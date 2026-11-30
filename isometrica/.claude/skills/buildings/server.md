@@ -23,8 +23,9 @@ table)`: the numbers a copy is checked by.
 - `core/serve.js` - the server on a worker: messages in, frames and saves
   out. `client/server.worker.js` puts it on a Web Worker;
   `tools/coreworker.mjs` on a node thread (`test:core`).
-- `client/host.js` - `InThread` (default), `OnWorker`, `Still` (a lab
-  stage with no world). `client/vkaria.js` makes the host (or is handed
+- `client/host.js` - `InThread` (default), `OnWorker`, `OnServer` (a
+  share of the world on a server: shares.md), `Still` (a lab stage with no
+  world). `client/vkaria.js` makes the host (or is handed
   one), `CoreClock` gives it the real ms a frame, `look` sends a look.
 
 ## A frame
@@ -107,7 +108,7 @@ same results at the same moments as before.
 - The copy plays every step, so the main thread does the world's work all
   the same; what leaves it is saving (the regions changed, every 5 ticks). Frames of
   state by region (a Table a region, `Published`) are for when the regions
-  hold their state in typed tables (steps 8, 9).
+  hold their state in typed tables.
 - Cars are the client's still (traffic, agents.md): they read the copy.
 - On a worker, the bulldozers in sight move a second at a time, and a
   demolition in sight comes down a tile each `KNOCK_MS`, not at its fall's

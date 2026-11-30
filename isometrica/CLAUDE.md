@@ -29,6 +29,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   (moves it on by real time in fixed steps, takes commands, writes frames:
   shared/replica), `mirror.js` (a copy playing them), `serve.js` (the
   server on a worker).
+- The world in shares, a server each (skill `buildings`, shares.md):
+  `share.js` (a share's world, its commands and frames, bulldozers handed
+  over), `sharehub.js` (shares in one thread), `shareclient.js` (copies of
+  the shares a client's rings cover, a little behind).
 
 `client/` - the world on screen:
 
@@ -49,9 +53,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
   chunks are drawn: the camera's rings, shared/interest).
-- Where the world runs: `host.js` (in the page by default, or on a worker,
-  `server.worker.js`: city-sim's `?worker=on`), the client's commands
-  through it; `vkaria.js` CoreClock gives it the real time a frame.
+- Where the world runs: `host.js` (in the page by default, on a worker,
+  `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
+  server: `?server=on`), the client's commands through it; `vkaria.js`
+  CoreClock gives it the real time a frame.
 - Camera and input: `view.js`, `turner.js` (turning),
   `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
   `glcanvas.js` (lines and words over the city).
@@ -88,10 +93,12 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 - `npm run build` - `dist/gfx` (`tools/packsprites.js`).
   Run it again after changing a generator while a dev server runs.
 - `npm run dev` - the lab. `npm run build:lab` - into `lab/dist`.
-- `npm run test:traffic`, `npm run test:cities`, `npm run test:core` -
-  headless tests (`test:core`: a town played in node, twice the same, saved
-  by region and put together the world to the byte, and over the local
-  server's protocol, on a worker thread too).
+- `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
+  `npm run test:shares` - headless tests (`test:core`: a town played in
+  node, twice the same, saved by region and put together the world to the
+  byte, and over the local server's protocol, on a worker thread too;
+  `test:shares`: the town in shares, two clients' copies the shares' to
+  the byte, bulldozers handed over an edge).
 - `npm run world:fingerprint|compare|bench|streams|chunks|traffic|smoke|works|worker|saves` - what
   the world costs and hands the GPU, against a game's build served
   (`tools/world/`, `docs/world.md` Measuring).
@@ -105,7 +112,7 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   clearing, roadworks, demolition, blasts, fire, ruins), and the city: area,
   road network, people, jobs, water; the core's clock, chance, names and
   commands (core.md); the world as a local server (server.md); saves a
-  region at a time (saves.md).
+  region at a time (saves.md); the world in shares on servers (shares.md).
 - `citygen` - city generation: `src/citygen`, the cities bench,
   `test:cities`.
 - `traffic` - how the traffic drives: Driver, junctions, lanes, routes,
@@ -128,5 +135,6 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 
 `README.md` - the overview and the index of the skills.
 `docs/performance.md` - where a frame and a tick go, the debug panel.
-`docs/world.md` - the design (not built yet) for a world far bigger than the
-screen: what isometrica puts into the engine's (`engine/docs/world.md`).
+`docs/world.md` - the design for a world far bigger than the screen: what
+isometrica puts into the engine's (`engine/docs/world.md`); its steps are
+built, and it keeps what is still to come.

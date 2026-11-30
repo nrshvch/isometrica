@@ -19,6 +19,10 @@ export var SIZE = 24;
 var DEPTH = 12,
   tree = Quadtree(0, 0, SIZE * Math.pow(2, DEPTH), DEPTH);
 
+//the regions' quadtree, in tiles (the servers' shares are nodes of it:
+//core/share)
+export var TREE = tree;
+
 //what the header says the save is (CityStore)
 export var FORM = "regions";
 

@@ -150,7 +150,7 @@ Works.DUE_EVERY = DUE_EVERY;
  * @param clear {function(number): number[]}
  * @returns {number[]} the tiles cleared
  */
-Works.prototype.clear = function (tiles, clear) {
+Works.prototype.clear = function (tiles, clear, beyond, crewed) {
   var cleared = [],
     self = this;
 
@@ -161,9 +161,29 @@ Works.prototype.clear = function (tiles, clear) {
     });
   });
 
-  if (cleared.length > 0) crew(this, cleared);
+  if (beyond === undefined || beyond === null) {
+    if (cleared.length > 0 && crewed !== false) crew(this, cleared);
 
-  return cleared;
+    return cleared;
+  }
+
+  //a stretch over a share's edge (core/share): the tiles the next share
+  //cleared wait here only while the crews are made, and are its to keep -
+  //a bulldozer gets to them there, handed over
+  var theirs = [];
+
+  beyond.forEach(function (t) {
+    if (self.waiting.has(key(t))) return;
+    wait(self, t);
+    theirs.push(t);
+  });
+  if (crewed !== false && cleared.length + theirs.length > 0)
+    crew(this, cleared.concat(theirs));
+  theirs.forEach(function (t) {
+    self.waiting.delete(key(t));
+  });
+
+  return cleared.concat(theirs);
 };
 
 /**
@@ -175,6 +195,10 @@ Works.prototype.clear = function (tiles, clear) {
  */
 Works.prototype.sweep = function (tiles) {
   var self = this;
+
+  //a share's world sweeps only its own (core/share)
+  if (this.world.owns !== null && this.world.owns !== undefined)
+    tiles = tiles.filter(this.world.owns);
 
   tiles.forEach(function (tile) {
     wait(self, tile);
@@ -249,6 +273,105 @@ Works.prototype.waitingCount = function () {
   return this.waiting.size;
 };
 
+//whether a tile is this world's to work: every tile, but in a share's
+//world (core/share)
+function owned(self, tile) {
+  var owns = self.world.owns;
+
+  return owns === null || owns === undefined || owns(tile);
+}
+
+/**
+ * The bulldozers whose next tile is another share's (core/share), standing
+ * at the edge to be handed over: their names.
+ *
+ * @returns {number[]}
+ */
+Works.prototype.held = function () {
+  var store = this.store,
+    cols = store.cols,
+    out = [];
+
+  if (this.world.owns === null || this.world.owns === undefined) return out;
+
+  for (var i = 0; i < store.count; i++) {
+    var slot = store.live[i],
+      queue = this.queues[slot];
+
+    if (
+      cols.phase[slot] === DRIVING &&
+      queue.length > 0 &&
+      !owned(this, queue[0])
+    )
+      out.push(cols.name[slot]);
+  }
+
+  return out.sort(function (a, b) {
+    return a - b;
+  });
+};
+
+/**
+ * A bulldozer let go of, to another share (core/share): taken out, and
+ * all of it there is - the row, its tiles still to get to.
+ *
+ * @param name {number}
+ * @returns {Object|null} as #adopt takes it; null for none of that name
+ */
+Works.prototype.release = function (name) {
+  var store = this.store,
+    cols = store.cols;
+
+  for (var i = 0; i < store.count; i++) {
+    var slot = store.live[i];
+
+    if (cols.name[slot] !== name) continue;
+
+    var d = {
+      name: name,
+      x: cols.x[slot],
+      y: cols.y[slot],
+      heading: cols.heading[slot],
+      phase: cols.phase[slot],
+      t: cols.t[slot],
+      age: cols.age[slot],
+      on: cols.on[slot],
+      got: cols.got[slot],
+      queue: this.queues[slot].slice(),
+    };
+
+    remove(this, slot);
+
+    return d;
+  }
+
+  return null;
+};
+
+/**
+ * A bulldozer handed over from another share (#release): on from here,
+ * stepped from this world's clock now.
+ *
+ * @param d {Object}
+ * @returns {number} its name
+ */
+Works.prototype.adopt = function (d) {
+  var slot = add(this, {
+    name: d.name,
+    x: d.x,
+    y: d.y,
+    heading: d.heading,
+    phase: d.phase,
+    t: d.t,
+    age: d.age,
+    on: d.on,
+    got: d.got,
+    queue: d.queue.slice(),
+  });
+
+  return this.store.cols.name[slot];
+};
+
 /**
  * Moves a bulldozer on by dt from time on the clock: each thing it does
  * taken to where it ends, or as far as dt goes.
@@ -304,9 +427,14 @@ function step(self, slot, time, dt) {
     while (
       queue.length > 0 &&
       !waiting.has(key(queue[0])) &&
-      cols.got[slot] !== queue[0]
+      cols.got[slot] !== queue[0] &&
+      owned(self, queue[0])
     )
       queue.shift();
+
+    //the next tile another share's: it waits here to be handed over
+    //(core/share)
+    if (queue.length > 0 && !owned(self, queue[0])) return true;
 
     if (queue.length === 0) {
       cols.phase[slot] = LEAVING;

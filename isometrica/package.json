@@ -16,6 +16,7 @@
     "test:traffic": "node tools/traffictest.mjs",
     "map:climate": "node tools/climatemap.mjs",
     "test:core": "node tools/coretest.mjs",
+    "test:shares": "node tools/sharetest.mjs",
     "test:cities": "node tools/citytest.mjs --seeds=12",
     "world:fingerprint": "node tools/world/fingerprint.mjs",
     "world:compare": "node tools/world/compare.mjs",

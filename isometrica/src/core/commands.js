@@ -31,7 +31,10 @@ var run = {
 
   /**
    * {type: "clear", tiles} - the ground and whatever stands on it cleared,
-   * every tile on its own, and the bulldozers sent (core/works).
+   * every tile on its own, and the bulldozers sent (core/works). Over a
+   * share's edge (core/share): beyond, the tiles the next share cleared, to
+   * crew with these; crew false, none sent from here (the first share's
+   * are).
    *
    * @returns {{cleared: number[], cost: number}} the tiles cleared, and what
    *          it all came to
@@ -39,18 +42,23 @@ var run = {
   clear: function (world, c) {
     var city = cityOf(world, c),
       cost = 0,
-      cleared = world.works.clear(c.tiles, function (tile) {
-        var tiles = city.clearTile(tile);
+      cleared = world.works.clear(
+        c.tiles,
+        function (tile) {
+          var tiles = city.clearTile(tile);
 
-        //every tile is charged on its own - with the rest of a building on
-        //it
-        cost +=
-          tiles.cost !== undefined
-            ? tiles.cost
-            : tiles.length * Config.clearTileCost;
+          //every tile is charged on its own - with the rest of a building on
+          //it
+          cost +=
+            tiles.cost !== undefined
+              ? tiles.cost
+              : tiles.length * Config.clearTileCost;
 
-        return tiles;
-      });
+          return tiles;
+        },
+        c.beyond,
+        c.crew,
+      );
 
     return { cleared: cleared, cost: cost };
   },
@@ -119,6 +127,19 @@ var run = {
     if (b !== null) b.look = c.look;
 
     return b;
+  },
+
+  /**
+   * {type: "release", name} - a bulldozer let go of, to the share its next
+   * tile is in (core/share; Works#release): what it is, or null.
+   */
+  release: function (world, c) {
+    return world.works.release(c.name);
+  },
+
+  /** {type: "adopt", dozer} - one handed over from another share. */
+  adopt: function (world, c) {
+    return world.works.adopt(c.dozer);
   },
 
   /** {type: "found", tile, name} - a city founded (CityService). */

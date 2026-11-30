@@ -48,6 +48,14 @@ function Logic(options) {
   this.seed = options.seed >>> 0;
   //the last name given (#name): saved with the world, never given twice
   this.named = 0;
+  //a world that is one server's share of a bigger one (core/share): the
+  //tiles it owns, and names counted every nameEvery from nameAt, apart
+  //from the other shares' - none and 1, a world of its own
+  this.owns = typeof options.owns === "function" ? options.owns : null;
+  if (options.names) {
+    this.nameEvery = options.names.every;
+    this.nameAt = options.names.at;
+  }
 
   this.messagingService = new MessagingService(this);
   this.time = new VTime(this);
@@ -100,8 +108,18 @@ Logic.prototype.realNow = function () {
  * @returns {number}
  */
 Logic.prototype.name = function () {
-  return ++this.named;
+  if (this.nameEvery === 1) return ++this.named;
+
+  var n = this.named + 1,
+    every = this.nameEvery;
+
+  n += (((this.nameAt - n) % every) + every) % every;
+
+  return (this.named = n);
 };
+
+Logic.prototype.nameEvery = 1;
+Logic.prototype.nameAt = 0;
 
 /**
  * Keeps a name given before (a save opened again): none given after it is

@@ -107,8 +107,10 @@ Restored all at once as before, waiting for the roads.
 
 `CitySync` still keeps a whole save: up goes `CityStore#read` (the regions
 put together), down comes one taken apart (`#write`). The Worker never
-looks into a save, so nothing of it changed; saving by region on the
-server is step 9.
+looks into a save, so nothing of it changed. With the world on the server
+(`?server=on`, shares.md) a share keeps its regions' rows itself, the same
+rows (`core/share` `keep`; city-sim's Durable Object, a row a region, only
+those changed written).
 
 ## Measuring
 

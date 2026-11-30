@@ -25,6 +25,7 @@
     "bench": "npm run bench -w shared",
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",
+    "test:shares": "npm run test:shares -w isometrica",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

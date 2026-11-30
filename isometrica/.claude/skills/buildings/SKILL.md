@@ -1,6 +1,6 @@
 ---
 name: buildings
-description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, client/host, in the page or on a worker). Load before changing core/city*, core/building*, core/logic, core/commands, core/construction, core/server, core/mirror, core/persistence, client/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
+description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, client/host, in the page or on a worker) and in shares on servers (core/share, sharehub, shareclient, test:shares). Load before changing core/city*, core/building*, core/logic, core/commands, core/construction, core/server, core/mirror, core/share*, core/persistence, client/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
 ---
 
 # Buildings and the city
@@ -39,6 +39,9 @@ saved.
 - `core/server.js`, `core/mirror.js`, `core/serve.js`, `client/host.js`,
   `client/server.worker.js` - the world as a local server: commands in,
   frames out, a copy the client reads (server.md).
+- `core/share.js`, `core/sharehub.js`, `core/shareclient.js`, `client/host.js`
+  OnServer - the world in shares, a server each: subscribed by rings,
+  bulldozers handed over (shares.md).
 - `client/buildman.js` - building views and their lifecycle on screen
   (`found`, `hold`, `demolitionOf`, `onDemolish`, `explode`, `fireUp`,
   `replace`, `showConstructionCost`). Hub: read in ranges.
@@ -88,7 +91,8 @@ saved.
 - `npm run test:cities` opens generated cities in the real core (cut off,
   wants, network). `npm run test:core` plays one in node, twice the same,
   saved by region and put together the world to the byte, and over the
-  protocol (in this thread, and on a worker thread).
+  protocol (in this thread, and on a worker thread). `npm run test:shares`
+  cuts it into shares, two clients subscribed, bulldozers over an edge.
 - In the game: city-sim, tap a building - Replace, Demolish, Blow up, Fire up.
 
 ## More
@@ -102,6 +106,9 @@ saved.
   that last, commands; `test:core`.
 - [server.md](server.md) - the world as a local server: the host in the
   page or on a worker, frames, the copy the client reads; `world:worker`.
+- [shares.md](shares.md) - the world in shares, a server each: what a
+  share is, commands over an edge, bulldozers handed over, clients
+  subscribed by their rings, a little behind; `test:shares`.
 - [city.md](city.md) - founding, area and network, people, jobs, water,
   services, catching up, the clock, saves.
 - [saves.md](saves.md) - a save a region at a time: the header and the

@@ -145,6 +145,29 @@ CityPersistence.prototype.prepare = function (requestedId) {
  */
 CityPersistence.prototype.open = function (requestedId, fromInitial) {
   var store = this._store,
+    opened = this.pick(requestedId, fromInitial);
+
+  this.put(opened);
+  this.opened = opened;
+
+  //a save of a build before step 8, one row: by region from now on - the
+  //same save, so nothing for the server (CityStore#writeRegions)
+  if (opened.saved && this._city !== null && !store.byRegion(opened.id))
+    this.save(true);
+
+  return this._id;
+};
+
+/**
+ * The city #open would put into the world, without putting it: what a
+ * world on a server is first opened from, if the server has none of it
+ * (client/host OnServer).
+ *
+ * @returns {{id: string, data: Object|null, saved: boolean, now: number,
+ *          regions: Array[]}}
+ */
+CityPersistence.prototype.pick = function (requestedId, fromInitial) {
+  var store = this._store,
     id = CityStore.isValidId(requestedId) ? requestedId : null,
     data = null,
     //a save of the player's, rather than the city everybody starts on
@@ -193,14 +216,7 @@ CityPersistence.prototype.open = function (requestedId, fromInitial) {
     regions: saved ? store.regions(id) : [],
   };
 
-  this.put(opened);
-  this.opened = opened;
-
-  //a save of a build before step 8, one row: by region from now on - the
-  //same save, so nothing for the server (CityStore#writeRegions)
-  if (saved && this._city !== null && !store.byRegion(id)) this.save(true);
-
-  return this._id;
+  return opened;
 };
 
 /**

@@ -91,8 +91,8 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run build` (both games), `build:city-sim`, `build:food-rider`,
   `build:lab`. Each builds isometrica's pictures first; the engine is
   imported from source.
-- `npm run test:traffic`, `npm run test:cities`, `npm run test:core` -
-  isometrica's headless tests.
+- `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
+  `npm run test:shares` - isometrica's headless tests.
 - `npm run lint`, `npm test` (shared's unit tests), `npm run bench`.
 - `npm run perf:check` - all of the checks above, the builds and the world's
   fingerprint in one table (`engine/perf/check.mjs`).
