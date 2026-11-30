@@ -99,7 +99,9 @@ export default [
   },
   {
     files: ["city-sim/worker/**/*.js"],
-    languageOptions: { globals: { ...globals.serviceworker } },
+    languageOptions: {
+      globals: { ...globals.serviceworker, WebSocketPair: "readonly" },
+    },
   },
 
   // node: tools, build configs, tests and benchmarks

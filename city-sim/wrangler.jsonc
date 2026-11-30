@@ -18,6 +18,9 @@
   "name": "dev",
   "main": "./worker/index.js",
   "compatibility_date": "2026-09-01",
+  // the engine's "events" (engine/events), not node's: isometrica's core, bundled for the world on
+  // the server (env.shares, worker/shares.js); the top level's Worker imports nothing of it
+  "alias": { "events": "../engine/events/dist/events.js" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -59,6 +62,34 @@
   },
   "routes": [{ "pattern": "dev.peeps.land", "custom_domain": true }],
   "env": {
+    // The world on the server (worker/world.js: worker/shares.js, a Durable Object a share of a
+    // city's world) - only here, for `npm run dev:shares` (local). Not deployed by the workflow,
+    // which deploys the top level and production; "shares" would be a Worker of its own, with
+    // saves of its own, at no address (workers_dev off, no routes).
+    "shares": {
+      "name": "shares",
+      "main": "./worker/world.js",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [],
+      "durable_objects": {
+        "bindings": [
+          { "name": "CITY_SAVES", "class_name": "CitySaves" },
+          { "name": "WORLD_SHARES", "class_name": "WorldShare" },
+        ],
+      },
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["CitySaves"] },
+        { "tag": "v2", "new_sqlite_classes": ["WorldShare"] },
+      ],
+      "ratelimits": [
+        {
+          "name": "SAVES_LIMIT",
+          "namespace_id": "1003",
+          "simple": { "limit": 120, "period": 60 },
+        },
+      ],
+    },
     "production": {
       "name": "prod",
       "workers_dev": true,

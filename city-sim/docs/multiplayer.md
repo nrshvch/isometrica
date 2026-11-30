@@ -35,7 +35,10 @@ How the world is cut into regions, simulated as far as somebody is watching
 it, saved and sent, for one player or many: the mechanism in
 [the engine](../../engine/docs/world.md), and what isometrica puts into it in
 [isometrica](../../isometrica/docs/world.md). A server's share of the world is
-a region of the engine's partition, a few levels up.
+a region of the engine's partition, a few levels up - built, behind
+`?server=on` and not deployed: a share of a city's world to a Durable
+Object, two players on one city seeing each other's builds (the `ui` skill,
+server.md).
 
 - The world runs on a server, ticking whether anybody is watching or not;
   players' browsers send what they do and draw what they are sent. The core

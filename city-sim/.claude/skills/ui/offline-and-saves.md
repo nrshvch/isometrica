@@ -44,12 +44,13 @@ HUD keeping clear of the notch and home bar by `env(safe-area-inset-*)`.
   save - the regions put together - half a minute after a change, when the
   page is put away, and when back online; one that comes down is taken
   apart into regions. So the server's saves, and this Worker, are as they
-  were (saving by region there is isometrica's step 9). A save made on top
-  of anything but the server's latest means it was saved elsewhere: the
-  player chooses which to keep; the same when opened. The address `/<id>`
-  opens a city anywhere (an old `/#/<id>` is taken as `/<id>`); the id is 12
-  characters made up by the browser - anyone with it can open and save over
-  the city. `npm run dev` has no Worker and saves in the browser only.
+  were (by region on the server is the world on the server, `?server=on`:
+  server.md). A save made on top of anything but the server's latest means
+  it was saved elsewhere: the player chooses which to keep; the same when
+  opened. The address `/<id>` opens a city anywhere (an old `/#/<id>` is
+  taken as `/<id>`); the id is 12 characters made up by the browser -
+  anyone with it can open and save over the city. `npm run dev` has no
+  Worker and saves in the browser only.
 - `worker/saves.js`: a Durable Object per city, keeping its last ten saves,
   gzipped.
   - `GET /api/cities/<id>` → 200 the save (Save-Rev, Saved-At), 404 none.

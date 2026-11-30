@@ -263,16 +263,21 @@ function load() {
       bridge,
       modules[2] ? modules[2].default : null,
       //the world on a worker, its copy here (isometrica client/host) -
-      //asked for with ?worker=on; in the page otherwise
-      onWorker() ? new Host.OnWorker(core, options) : null,
+      //asked for with ?worker=on; on the server, a share of it a Durable
+      //Object (worker/shares.js), with ?server=on; in the page otherwise
+      inAddress("server")
+        ? new Host.OnServer(core, options, Game.api + "/worlds")
+        : inAddress("worker")
+          ? new Host.OnWorker(core, options)
+          : null,
     );
   });
 }
 
-//whether the world runs on a worker: ?worker=on in the address
-function onWorker() {
+//whether the address asks for it: ?worker=on, ?server=on
+function inAddress(what) {
   try {
-    return new URLSearchParams(location.search).get("worker") === "on";
+    return new URLSearchParams(location.search).get(what) === "on";
   } catch {
     return false;
   }
@@ -322,9 +327,17 @@ export function start(requestedId) {
       return core.persistence.prepare(requestedId);
     })
     .then(function () {
-      var cities = core.cities;
+      //on the server, the world is the server's: what would have been
+      //opened here is only its first save, if it has none
+      if (client.host.connect)
+        return client.host.connect(
+          core.persistence.pick(requestedId, fromInitial(requestedId)),
+        );
 
-      var id = core.persistence.open(requestedId, fromInitial(requestedId));
+      return core.persistence.open(requestedId, fromInitial(requestedId));
+    })
+    .then(function (id) {
+      var cities = core.cities;
 
       //in the address bar, so the tab can be bookmarked or shared - the
       //screen it asked for, if any, kept after it

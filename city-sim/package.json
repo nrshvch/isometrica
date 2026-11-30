@@ -10,6 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "dev:worker": "npm run build && wrangler dev --env=",
+    "dev:shares": "npm run build && wrangler dev --env shares --local",
+    "test:server": "node tools/servertest.mjs",
     "generate:logo": "node tools/genlogo.js",
     "generate:icons": "node tools/genicons.js"
   },

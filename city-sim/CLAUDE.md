@@ -30,9 +30,12 @@ isometrica's: look there, and put such changes there.
   - `icons/` - generated (see below), denied for reading.
 - `worker/` - the Cloudflare Worker: serves the build and `/api/cities/<id>`
   (`saves.js`, a Durable Object per city). Merging clashing saves is
-  isometrica's `core/persistence/citysync.js`.
+  isometrica's `core/persistence/citysync.js`. In wrangler's "shares"
+  environment only (never deployed): `world.js` + `shares.js`, the world on
+  the server, a Durable Object a share (`?server=on`).
 - `public/sw.js` (Service Worker, offline), `public/manifest.webmanifest`.
-- `tools/` - `precache.js` (the build writes the file list into sw.js),
+- `tools/` - `servertest.mjs` (the world on the server, two pages),
+  `precache.js` (the build writes the file list into sw.js),
   `genlogo.js` (logo and home-screen icons), `icons.js` + `genicons.js` (UI
   icons → `src/ui/icons/`).
 
@@ -46,6 +49,8 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 - `npm run build` - into `dist/`, isometrica built first.
 - `npm run dev:worker` - built and served by the Worker with its saves,
   http://localhost:8787
+- `npm run dev:shares` - the same, with the world on the server
+  (`?server=on`); `npm run test:server` against it.
 - `npm run generate:logo`, `npm run generate:icons` - write checked-in files.
 - Deploy: `.github/workflows/city-sim.yml`.
 
@@ -53,7 +58,7 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 
 - `ui` - the screens and how isometrica's client talks to them, the
   border and ground shaping, offline play and releases, the saves Worker,
-  icons and logo.
+  the world on the server (server.md), icons and logo.
 
 ## Docs
 
