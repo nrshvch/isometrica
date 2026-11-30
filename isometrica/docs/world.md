@@ -10,8 +10,8 @@ The mechanism is the engine's, and is in
 addresses, records and their views, observers and the rings round them,
 tiers, the scheduler, effects worked out from their source and the time, one
 clock, seeded chance, and saving, sending and deciding by region. This is
-what isometrica puts into it. Steps 1 to 8 are built (The way there); the
-rest is not yet.
+what isometrica puts into it. Its nine steps are built (The way there);
+what is left is still to come there.
 
 ## What there is now
 
@@ -75,6 +75,15 @@ changes it marks its region, `Logic#touch`). The cars are kept by the same
 regions, only those whose cars drove. Opening reads all of it at once, as
 the city's sums are of the whole city; the server is still sent the whole
 save, put together from the regions.
+
+**The world can be on servers, a share each** (step 9; skill `buildings`,
+shares.md; city-sim's `?server=on`, not deployed): a share of 16 by 16
+regions is a world of its own under a server, its regions' records kept
+by it, a Durable Object in city-sim's own environment. A client is
+subscribed to the shares its coarse ring takes in, a copy of each opened
+from the share's base and the frames since and played a little behind; a
+command over a share's edge is done in both, a bulldozer coming to one is
+handed to the next. The page draws one share's world, its city's.
 
 **The smoke is worked out, not kept** (step 4; skill `rendering`,
 smoke.md): a puff is a function of its source, its seed and the time, its
@@ -192,7 +201,7 @@ on `OffscreenCanvas`), makes its sounds on another (`client/audio/audio.worker.j
 and can run the whole simulation on a third, as a local server
 (`client/server.worker.js`, `?worker=on`; step 7): the world there, the
 page's a copy playing its frames - commands in, frames out, the protocol
-the saves by region and the server will use. What is still to come there:
+the shares on servers use too (step 9). What is still to come there:
 a copy that takes state by region (typed tables, `Published` through shared
 memory) instead of playing every step, so that the simulation's work leaves
 the main thread; the bulldozers in sight stepped there with the camera's
@@ -290,6 +299,13 @@ then `npx vite preview` in `city-sim`) - and know nothing of the game.
   mid-demolition with its cars, `--migrate=<file>` opens that save (made
   by another build) five seconds on: the same city, buildings and names,
   the demolition going on and done, the cars, and over a reload again.
+- `npm run test:shares` - in node, no browser: a generated town cut into
+  shares, two clients subscribed by their rings, commands from both, a
+  frame lost and a share opened again, ground cleared over an edge: every
+  copy its share's world region by region to the byte, every bulldozer
+  owned by one share at every frame, the same twice. City-sim's
+  `npm run test:server` tries the Durable Object run locally
+  (`npm run dev:shares`) with two pages.
 - `npm run world:smoke -- <url>` - on a generated town (`--city=town` by
   default): the game objects and tickers there are for smoke, what it costs
   a frame (its tickers, or since step 4 its section), the chimneys in reach
@@ -309,132 +325,80 @@ download of their own. Cloud sessions have it; elsewhere,
 
 ## The way there
 
-Each step ships on its own, as a pull request of its own, measured before and
-after (above), with the debug panel's `Stats` and the traffic test
-(`npm run test:traffic`).
+Built, every step on its own, measured before and after (Measuring) with
+the debug panel's `Stats` and `npm run test:traffic`. How each works is in
+the skills now; here is what it came to.
 
-1. **The engine's parts, as libraries in `shared/`**, each with its tests and
-   its benchmark ([the engine's world](../../engine/docs/world.md),
-   libraries) - a pull request each:
-   - 1a `shared/typed`: the store of records, the dense list, the heap, the
-     ring, the bits, the map of numbers, the radix sort. Done when each is
-     tested against the plain way (an array, `Map`, `Array.prototype.sort`)
-     on seeded random cases and benchmarked beside it. _Done (skill `world` in `shared/`)._
-   - 1b `shared/spatial`, the partitions: a grid and an implicit quadtree.
-     Done when the contract tests hold (same position, same key; inside its
-     bounds; `within` as looking at everything; parents and children) and
-     keys are pinned. _Done._
-   - 1c `shared/spatial`, the indexes: a hashed grid for what moves, a packed
-     tree for what stays put. Done when their answers are those of looking at
-     everything and of `flatbush`/`kdbush` (in development only), and the
-     benchmark puts them side by side. _Done._
-   - 1d `shared/random`: a toss that does not depend on order, from a region,
-     a record and a step. Done when its numbers are pinned. _Done._
-   - 1e `shared/interest` and `shared/schedule`: rings, tiers, letting go after
-     a while; a budget a frame. Done when tested on made-up observers and
-     regions, nothing of the game in them. _Done._
-   - 1f `shared/draw`: draw lists and the table of pictures, and the ground
-     drawn from them. Done when `world:compare` says IDENTICAL against the
-     build before, and `world:bench`'s ground loop is no slower. _Done:
-     IDENTICAL, the ground loop 0.0404 → 0.0394 ms (the middle of six runs
-     each)._
-2. **isometrica's quadtree and rings that hold**, in place of `tilesman`'s
-   square: a ring more kept than drawn, let go of only after a while, worked
-   out once a frame from where the camera ended up. Done when `world:streams`
-   shows nothing made or let go of crossing an edge and back, nor on a
-   quarter turn or the view from above, and `world:chunks` holds. _Done:
-   only the 3 chunks ahead made the first time over (was 3/3 every way, 13/13
-   on a turn and from above), `world:compare` IDENTICAL; skill `rendering`,
-   chunks.md._
-3. **The traffic, the first agents.** Drivers become records in regions,
-   driven by the traffic system, not by their cars' game objects; the roads
-   they drive on come from the core, not from what is drawn, as far as the
-   coarse ring; a car's game object is only its view; coarse and dormant
-   tiers, with `advance`. Done when panning away and back finds the same
-   cars, the traffic test is the same to the byte in full, and what the
-   traffic costs goes with the regions watched. _Done: 86 of 88 cars round
-   the start found again twelve chunks away and back (was 0); the traffic
-   3.8 ms a frame over the town (3.3 before), 0.7 six chunks off, 0.08
-   twelve and sixty off with every car asleep (`world:traffic`, middles of
-   three); `test:traffic` the same but its `[n ms]`; `world:compare`
-   IDENTICAL; skill `traffic`, agents.md._
-4. **Smoke worked out, not kept**, drawn as one buffer of particles
-   (`docs/performance.md`, Later); sources brought in by their reach;
-   chimneys no longer tick. _Done: over the town no game objects nor tickers
-   for smoke (were 250 and 254), 0.27 ms a frame for all of it (its tickers
-   0.48 before, its drawing besides), 0.01 away; the same puffs at the same
-   time, asked again and after going twelve chunks away and back
-   (`world:smoke`, middles of three); `world:compare` IDENTICAL; skill
-   `rendering`, smoke.md._
-5. **Bulldozers and demolitions as agents**, saved and brought up to date.
-   _Done: with the camera twelve chunks away a demolition and the trees by
-   it are done in 26 and 15 s as before (28.7 and 16), the works keeping no
-   game object nor ticker from 8 s on (were 10 and 3); saved 6 s in and
-   opened again, the bulldozers go on and are done in 15 and 20 s (before,
-   the building stood half down for good) (`world:works`); idle, the works
-   take 0.008 ms a frame; `world:compare` IDENTICAL; a still frame 8.64 →
-   8.43 ms, update 0.63 → 0.50, 1548 game objects and 33.5 MB both
-   (`world:bench`, middles of three); skill `buildings`, going-up.md._
-6. **One clock, seeded chance, names that last**: building timed by the
-   game's clock, not `Date.now` (`core/construction.js:58`, `:60`); ids that
-   are not counted from 0 every time the page opens
-   (`core/construction.js:23`, `core/city.js:50`); the core with no browser in
-   it; what the player does sent as commands; nothing in the core waiting on a
-   browser - the bulldozers' clock moved on by the client's frames
-   (`client/clearworks.js`, `core/works.js` tick) among them. _Done: a town
-   played 36 game hours in node with a clearing, a demolition, a building
-   and a replace sent as commands comes out the same save twice, to the
-   byte, and opened again two minutes on catches up 120 ticks with all 217
-   names kept (`npm run test:core`); a save of the build before opens,
-   catches up and keeps its new names over a reload; `world:compare`
-   IDENTICAL, `test:cities` and `test:traffic` the same; a still frame 8.00
-   → 7.96 ms, update 0.48 → 0.50 (`world:bench`, middles of three); skill
-   `buildings`, core.md. Headless the world now goes at 0.4 of real time
-   (Found on the way), so fewer of the cars round the start are there after
-   twelve chunks away (71-77 of 88-96, was 75-90 of 80-96; 84 of 88 with the
-   clock moved by real time)._
-7. **The simulation on a worker**, as a local server: commands in, snapshots
-   out. Before saving by region and the server, because it brings in the
-   protocol they both use. _Done, the worker behind a flag (`?worker=on`):
-   the client sends commands and reads a copy through a host, in the page by
-   default; on a worker the copy is the worker's world after 40 s with the
-   bulldozers out, to the byte, at 1.1 KB a second (230 B in the page), a
-   command seen a page's frame later (478 ms headless), the main thread
-   0.49 ms a second on the world against 0.54 in the page (`world:worker`);
-   `test:core` the same over the protocol in a thread and on a worker
-   thread; the clock by real time in steps of 50 ms, so 92 of 96 cars round
-   the start found again (71 of 88 before); `world:compare` IDENTICAL; a
-   still frame 7.80 → 8.11 ms, update 0.51 → 0.62, the world ticking 2.5
-   times as often headless (`world:bench`, middles of three); a save of the
-   build before opens and plays in either; skill `buildings`, server.md. Not
-   on by default: the copy plays every step, so the work stays on the main
-   thread, and on a worker the bulldozers in sight go a second at a time._
-8. **Saving a region at a time**, and the cities' saves moved over.
-   _Done: a header and a record a region of 24 tiles (`shared/replica`,
-   `shared/records`), only the regions changed written, the cars kept by
-   the same regions; a town's save 32 KB every 5 s → 0.5 KB with nothing
-   changed, all saving 474 → 56 KB a minute with the camera still and
-   491 → 35 panning twenty chunks and back, the cars 24.6 → 12.7 KB a save
-   still and 26.6 → 5.7 panning, the city's save 0.8 → 0.3 ms on the main
-   thread (the cars' 0.5 → 1.1), read back whole 0.1 → 0.5 ms, what
-   storage holds the world to the byte (`world:saves`); in node 36 game
-   hours write 253 KB where whole saves were 2261, opened again from its
-   regions the same and saved again writing only the header
-   (`test:core`); a save of the build before opens moved over by region,
-   148 of 148 names, the demolition going on and done in 14 s, 11 of 11
-   cars, as before; the server still sent the whole save, put together;
-   `world:compare` IDENTICAL, a still frame 8.35 → 8.20 ms, update 0.75
-   → 0.81 (`world:bench`, middles of three); skill `buildings`, saves.md.
-   Opened whole, not lazily: the city's sums are of all of it._
-9. **Regions on the server**: a Durable Object for each server share, as the
-   saves have one each today; subscribing, regions and their changes, agents
-   handed over, drawing a little behind.
+1. **The engine's parts, as libraries in `shared/`**, each tested and
+   benchmarked - typed, spatial (partitions and indexes), random's toss,
+   interest and schedule, draw: shared's skill `world`. The ground drawn
+   from a draw list: `world:compare` IDENTICAL, its loop 0.0404 → 0.0394
+   ms.
+2. **isometrica's quadtree and rings that hold** (skill `rendering`,
+   chunks.md): only the 3 chunks ahead made the first time over an edge
+   (was 3/3 every way, 13/13 on a turn and from above).
+3. **The traffic, the first agents** (skill `traffic`, agents.md): 86 of
+   88 cars round the start found again twelve chunks away and back (was
+   0); 0.08 ms a frame with every car asleep.
+4. **Smoke worked out, not kept** (skill `rendering`, smoke.md): no game
+   objects nor tickers for it (were 250 and 254), 0.27 ms a frame for all
+   of it.
+5. **Bulldozers and demolitions as agents** (skill `buildings`,
+   going-up.md): done out of sight in the time they take in sight, saved
+   and going on after a reload (before, a demolition stood half down for
+   good).
+6. **One clock, seeded chance, names that last** (skill `buildings`,
+   core.md): a town played 36 game hours in node, the same save twice to
+   the byte (`npm run test:core`).
+7. **The simulation on a worker**, as a local server (skill `buildings`,
+   server.md; `?worker=on`): the copy the worker's world to the byte, 1.1
+   KB a second of frames; the clock by real time in steps of 50 ms.
+8. **Saving a region at a time** (skill `buildings`, saves.md): a town's
+   save every 5 s 32 KB → 0.5 KB with nothing changed, what storage holds
+   the world to the byte (`world:saves`).
+9. **Regions on the server** (skill `buildings`, shares.md; city-sim's
+   skill `ui`, server.md; `?server=on`, its own wrangler environment, not
+   deployed): a share of 16 by 16 regions a Durable Object, its regions'
+   records in its storage; clients subscribed to the shares their coarse
+   rings cover, a copy a share from its base and the frames since, played
+   100 ms behind, a lost frame asking for the base again; commands over an
+   edge done in both shares; bulldozers handed over. _Done: in node
+   (`npm run test:shares`) a town in 6 shares, two clients' 8 copies their
+   shares' worlds region by region to the byte, 17 handovers of which 10
+   bulldozers worked on both sides of an edge, never one in two shares nor
+   lost, a road a tile beyond one client's view in its copy, one where
+   nobody looked there once it panned over, the same twice; locally on the
+   Durable Object (`npm run test:server`) two pages see each other's
+   roads, a third finds both after they left, ground cleared over an edge
+   from node handed between two of them; the default unchanged:
+   `world:compare` IDENTICAL like for like (side1 1402 or 1409 quads on
+   either build), frame 8.48 → 8.31 ms, saves and the worker as at step 8._
 
-**Left open, to settle when building**, not before: how long the fixed step
-is (the traffic steps by the frame, as before); how long a region is kept
-once left when there is something in it to keep (the ground's rings and hold
-are tilesman's: chunks.md; the traffic's coarse ring reaches three to four
-chunks beyond the view, and its cars are kept asleep for good).
+**Settled on the way**: the world's fixed step is 50 ms (server.md; the
+traffic steps by the frame, as before); a region left is kept by the
+ground's rings and hold (chunks.md), and the traffic's cars asleep for
+good.
+
+### Still to come
+
+- **A city over more than one share**: every share's world has the city,
+  but its money, research and people are each share's own (shares.md, Not
+  yet). Its totals - and the road network, the sound's survey, a tick of
+  every building - kept by region and summed up the tree (Going over the
+  whole world, today).
+- **Copies that take state by region** instead of playing every step:
+  the regions' state in typed tables (Typed arrays, in isometrica), frames
+  of their changes (`shared/replica` Table, `Published`), so that the
+  simulation's work leaves the main thread and a page can draw the regions
+  of several shares - today it draws one share's world, the ground of the
+  next the noise's.
+- **The regions awake ticked, not the whole world**: two cities far apart,
+  one huge one (The cases) - a share's world still ticks all it has.
+- **Cars as the server's agents**, handed over as the bulldozers are; a
+  burning building's smoke as a source with its reach (What is what).
+- **The server as the game's**: saves through the shares rather than the
+  page, who may connect, a share asleep woken by an alarm (city-sim's
+  server.md, Not yet).
 
 **Once built**, how a part works is written in the skill of the package it is
 in (`<package>/.claude/skills/`), as the repository does it, and this design
@@ -531,7 +495,8 @@ keeps only what is still to come.
 - `City#timeEstablished` is `world.time.milliseconds`, which is no field of
   VTime: every city's founding time is saved as nothing.
 - A city's names and seed are kept with its save, in its header, not by
-  region: two players' cities would count from the same 0 (step 9).
+  region: two players' cities would count from the same 0. The shares of
+  one city count apart (step 9); two cities in one world do not yet.
 - `shared/replica`'s Writer padded a record with whatever an earlier frame
   had left in its buffer: the same records were not the same bytes, so a
   region made again always looked changed. It pads with zeros now.
@@ -547,3 +512,20 @@ keeps only what is still to come.
   origin on the way (`client/components/camerascript.js:533`, `:345`): the chunks no longer follow it
   (worked out once a frame), but whatever else listens to the camera moving
   hears it there (`cityman` keepWhere).
+- A copy cannot be opened from a world already running: its clock, the
+  time to its next tick and what is left of a step are not in a save, so a
+  copy opened from one goes on differently. A share keeps what its world
+  was opened from and every frame since, which a copy opens from and plays
+  (a new base is the share saved and opened again, its copies too).
+- Two shares opened from the same save would give the same names: each
+  counts its own, every 4^8th from its index (`Logic#name`).
+- A clear over a share's edge done in each share on its own sent a crew
+  from each, none crossing: the share of its first tile crews the whole
+  stretch, the tiles the others cleared waiting there only while it does.
+- A tile's corners on a share's edge (the ground's grid points) are moved
+  by the share of whichever tile was shaped: each share keeps its own.
+- wrangler left isometrica's `import Events from "events"` to node's
+  `events`: the engine's is aliased (`wrangler.jsonc` `alias`).
+- A page given a city's address it has nothing of, and the saves server
+  neither, opens no city under that id; on the server it asks the city's
+  directory which share the city is in (`home`) and is sent it.
