@@ -1,6 +1,6 @@
 ---
 name: world
-description: The libraries a world far bigger than the screen is built from - shared/typed (Store, List, Heap, BitSet, NumMap, RadixSort, Ring), shared/spatial (Grid, Quadtree, GridIndex, PackedTree), shared/schedule (Clock, Scheduler), shared/interest (observers, rings, levels), shared/draw (Pictures, DrawList, Visible), shared/integral (Integral), shared/replica (Writer, Reader, Replica, Table, Published), shared/records (Records, toText, fromText), and shared/random's toss. Load before using or changing any of them.
+description: The libraries a world far bigger than the screen is built from - shared/typed (Store, List, Heap, BitSet, NumMap, RadixSort, Ring), shared/spatial (Grid, Quadtree, GridIndex, PackedTree), shared/schedule (Clock, Scheduler), shared/interest (observers, rings, levels), shared/draw (Pictures, DrawList, Visible), shared/integral (Integral), shared/replica (Writer, Reader, Replica, Table, Published), shared/records (Records, toText, fromText), shared/shares (Shares, Cover, Feed, Follower, Owners), and shared/random's toss. Load before using or changing any of them.
 ---
 
 # The world's libraries
@@ -200,3 +200,35 @@ out)` the value held.
   marked, 10 changed, of 2000 records of 2 KB, against the whole as JSON.
 - Used by isometrica's saves by region and the cars' (its skill
   `buildings`, saves.md).
+
+## shares
+
+A world cut into shares for servers, and what goes between them and their
+copies. Nothing of a world in it: regions are a Quadtree's keys, agents
+numbers.
+
+- `Shares(tree, up)`: a share is the node `up` levels over a region (the
+  tree's deepest level) - `shareOf(region)` (-1 for what is no region),
+  `index(share)` (its cell along its level: unique, to count names apart
+  by), `regionsOf(share, out)`, `level`, `across`.
+- `Cover(shares, least)`: an observer's shares, from interest's changes -
+  `change(region, from, to)` counts the regions of a share at `least` or
+  above; `take(added, removed)` pushes the shares come and gone since (one
+  come and gone again in neither); `has`, `count`. NumMaps and a List.
+- `Feed(most)`: a share's last whole copy (`rebase(base)`) and its frames
+  since (`push`), for a copy coming in late or one that missed a version;
+  `due` once they come to more than `most` bytes (1 MB).
+- `Follower(delay)`: frames played `delay` ms after they came, in order
+  (`push(item, now)`, `take(now, play)`, `clear`) - a copy a little behind.
+- `Owners()`: who owns each agent as it is handed over - `place`,
+  `release(agent, from, to)` (only by its owner, not on its way),
+  `adopt(agent, to)` (only by the one it is on its way to), `remove`,
+  `ownerOf` (the one it is on its way to, while it is), `isMoving`; `count`,
+  `moving`. Never two owners, never none.
+- Tested: shares as the tree's parents, every region of one in it; Cover
+  against a Set of every region's share on seeded random changes; Owners
+  on seeded random walks, refusing what is not its owner's. Benchmarked:
+  Cover with 20 of 400 regions changed a step against a Set of every
+  region's share and its difference (0.002 ms against 0.024), 50 agents
+  handed over a step, a Follower's frame.
+- Used by isometrica's world in shares (its skill `buildings`, shares.md).

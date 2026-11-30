@@ -65,8 +65,12 @@ shared/<lib>/
 - `records` - Records: versioned records kept somewhere slow by key, the
   set of keys marked changed, written only when they came out different;
   toText / fromText (base64, for a Storage of strings).
+- `shares` - a world cut into shares for servers: Shares (a quadtree node
+  over the regions), Cover (an observer's shares from its rings), Feed (a
+  base and the frames since), Follower (frames played a little behind),
+  Owners (an agent handed over, owned by exactly one).
 
-How `typed`, `spatial`, `schedule`, `interest`, `draw`, `integral`, `replica` and `records` work, and the rules they keep:
+How `typed`, `spatial`, `schedule`, `interest`, `draw`, `integral`, `replica`, `records` and `shares` work, and the rules they keep:
 skill `world` (`.claude/skills/world/`).
 
 ## Commands (here, or at the root)
