@@ -1,7 +1,6 @@
 # Engine performance program - state
 
-Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
-60 lines: history goes to the run log, one line a run.
+Read first by `/engine-perf`. Under 60 lines; history in the run log.
 
 ## Decisions (the owner's)
 
@@ -25,33 +24,37 @@ Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
 
 ## Baseline and targets
 
-None yet - the apparatus step measures the baseline, then targets per scene
-are set here.
+C: `baseline.json` (R2). G: none yet (step 03). Targets per drawn frame:
+
+| scene | term | now | target (priority) |
+| --- | --- | --- | --- |
+| still-10k | frames/s, wakeups/s | 30, 60 | 0, 0 (P1) |
+| movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
+| still, pan | KB uploaded | 330 | ∝ changed; still ~0 (P2) |
+| all | cover / z-rejectable | 2.87 / 65% (100k: 9.7 / 90%) | opaque ~1.0 (P2) |
+| zoom z05, z025 | Mpx shaded | 29.0, 42.1 | ~7.6, as z1 (P3) |
 
 ## In flight
 
-- 02-bench - `engine-perf` - 2026-12-02 (with the catch-up before it).
+None.
 
 ## Parallel work
 
-- None unmerged. The world branch is on main: re-ranked around its
-  `shared/` libraries in this run. The multiplayer program (root skill
-  `multiplayer`) plans an engine core (its M1); no code yet - check
-  `npm run multiplayer:status` before a step touches `engine/engine/`.
+- None unmerged. Multiplayer plans an engine core (its M1, no code yet).
 
 ## Next step
 
-This run: catch up (audits, cost model, re-rank with the owner's direction),
-then step 02 (`steps/02-bench/BRIEF.md`).
+Step 03 - `npm run perf:gpu` (SKILL §5): the bench in real browsers, then one
+owner run for the G baseline. Then P1 (B8, B2, B1).
 
 ## GPU questions queued
 
-None.
+- G baseline of every scene; does the counted overdraw show as G-buffer ms?
+- Owner (art, B11 only): fades and baked shadows dithered, not blended?
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, seed knowledge (book, web,
-  audits at `e47e0d1`).
-- 2026-12-01 - first run: cost model, BACKLOG, P1-P3; step 01 on
-  `engine-perf`; the skill got the program branch, claims, `status.mjs`,
-  `CONSTRAINTS.md`, knowledge as a prior. Paused for the world branch.
+- 2026-12-01 - setup and first run: cost model, P1-P3, step 01 (ES modules),
+  the program branch, claims, `status.mjs`; paused for the world branch.
+- 2026-12-02 - caught up (audits, depth note; P2 = the engine's WebGL core);
+  step 02 adopted (R2): the bench and the C baseline.
