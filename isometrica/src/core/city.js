@@ -53,7 +53,9 @@ function City(world, tile, id) {
   this.root = this.world = world;
   this._id = world.cities.nameCity(id);
   this._tile = tile;
-  this.timeEstablished = world.time.milliseconds;
+  //founded when, game time (VTime#now: saved, unlike Logic#clock); a save
+  //puts its own back (#load)
+  this.timeEstablished = world.time ? world.time.now : 0;
 
   this.tilesParams = this.tileParamsService = new CityTilesParams(this);
   this.resourcesModule =
@@ -1438,7 +1440,11 @@ City.prototype.saveHead = function () {
 City.prototype.load = function (data) {
   this.name(data.name || "");
 
-  if (data.established !== undefined) this.timeEstablished = data.established;
+  //saves from before it was kept have none: founded at the world's start
+  this.timeEstablished =
+    typeof data.established === "number" && isFinite(data.established)
+      ? data.established
+      : 0;
 
   this.laboratoryService.load(data.research || {});
   //the land a save of before bought (data.area) is no more: the city has

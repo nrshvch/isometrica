@@ -492,8 +492,6 @@ keeps only what is still to come.
   layers from `client/renderlayer`: the core could not load in node without
   a `window` made for it, nor without the client. Now `globalThis`, and the
   layers are `data/renderlayer`.
-- `City#timeEstablished` is `world.time.milliseconds`, which is no field of
-  VTime: every city's founding time is saved as nothing.
 - A city's names and seed are kept with its save, in its header, not by
   region: two players' cities would count from the same 0. The shares of
   one city count apart (step 9); two cities in one world do not yet.
