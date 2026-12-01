@@ -47,8 +47,9 @@ always adapters outside it (Cloudflare, a Node server, a tunnel); where the
 server's identity of a connection comes from (R5). The engine's own design
 already points this way (`engine/docs/world.md`, Threads: "the same
 protocol - `postMessage` to a worker, or the network to a server"; Saving,
-sending, deciding). The engine's facts to fit: AMD sources built by r.js,
-no tests of its own, no import of `shared/` yet.
+sending, deciding). The engine's facts to fit: plain ES modules imported
+from source, no unit tests of its own yet, no import of `shared/` yet, and
+the engine-perf program working in it (`knowledge/gaps.md`).
 
 ### R1 - The private key _blocks M1-M5_
 

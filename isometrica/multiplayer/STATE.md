@@ -11,7 +11,7 @@ it starts work, and clears it when it ends.)
 
 ## Seen
 
-Seen at: `ef71777` (2026-12-01) - the code the program last caught up with.
+Seen at: `9622889` (2026-12-01) - the code the program last caught up with.
 Watches: `engine/engine`, `engine/docs/world.md`, `shared`, `isometrica/src`,
 `isometrica/.claude/skills`, `isometrica/docs/world.md`, `city-sim/src`,
 `city-sim/worker`, `city-sim/.claude/skills`, `city-sim/docs/multiplayer.md`,
@@ -50,3 +50,6 @@ if it changes how the game plays.
   M5, M7 follow, M11 sketched, R7, R9, R10 for the program; what is built
   outside the borders nobody's at once, earning nothing. The
   environment's setup script runs `npm ci`. No code of the world changed.
+- 2026-12-01 - rebased on main (`78b2fa6`): caught up - the engine is plain
+  ES modules from source (engine-perf's step 01), so the notes on how it is
+  built were wrong and are fixed; `Seen` moved to `9622889`.

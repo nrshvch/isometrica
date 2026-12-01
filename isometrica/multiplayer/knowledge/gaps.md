@@ -5,7 +5,7 @@ of the world's step 9, as it stood when the program began. File:line refs
 are from there; the status script's Freshness says when what it rests on has
 moved. Every line is _read in the code_ unless it says otherwise.
 
-Read at: `ef71777` (2026-12-01). Watches: `engine/engine`,
+Read at: `9622889` (2026-12-01). Watches: `engine/engine`,
 `engine/docs/world.md`, `shared/replica`, `shared/shares`, `shared/interest`,
 `shared/schedule`, `isometrica/src/core`, `isometrica/src/client/host.js`,
 `isometrica/src/client/server.worker.js`, `isometrica/src/client/player.js`,
@@ -68,10 +68,16 @@ multiplayer, transport-agnostic; isometrica builds its world on it.
 - **Vendor code is at the edge already**: Cloudflare only in
   `city-sim/worker/` (`shares.js` the Durable Object); none in isometrica or
   `shared/`.
-- **The engine's way of building**: AMD sources compiled by r.js into an ES
-  module a package (`engine/CLAUDE.md`), no tests of its own
-  (`engine/docs/world.md`, What the engine has). New engine parts have to fit
-  that, or change it.
+- **The engine is plain ES modules, imported from source**, nothing built,
+  importable in Node with no `window` (`engine/CLAUDE.md`; main's `95a1b7e`,
+  which replaced AMD and r.js). It has no unit tests of its own yet;
+  `npm run perf:check` (`engine/perf/check.mjs`) runs the repository's
+  checks after an engine change. New engine parts are plain modules and
+  bring their tests.
+- **The engine has another program in it**: `engine-perf` works on the
+  engine's frame (`engine/perf/STATE.md`). A multiplayer step that changes
+  `engine/engine` reads that state first, so the two do not collide; this
+  program does not change engine-perf's files.
 
 ## One world with many cities
 
