@@ -1,34 +1,20 @@
-/*RAF shim*/
-window.requestAnimFrame = (function () {
-    return  window.requestAnimationFrame ||
-        window.webkitRequestAnimationFrame ||
-        window.mozRequestAnimationFrame ||
-        window.oRequestAnimationFrame ||
-        window.msRequestAnimationFrame/* ||
-        function (callback) {
-            window.setTimeout(callback, 1000 / 60);
-        };
-    */
-})();
+// engine - entry point: every part of the engine loaded, and the namespace
+// they hang on (Isometrica.Engine) handed out as the default export.
+import namespace from "namespace";
+import "./config.js";
+import "./stats.js";
+import "./game.js";
+import "./gameobject.js";
+import "./component.js";
+import "./gameObjects/camera.js";
+import "./components/cameracomponent.js";
+import "./components/transformcomponent.js";
+import "./components/spriterenderer.js";
+import "./lib/assetmanager/assetmanager.js";
+import "./spritemanager.js";
+import "./components/textrenderer.js";
+import "./components/animatedspriterenderer.js";
+import "./components/renderer.js";
+import "./coroutine.js";
 
-define(function(require){
-    var namespace = require("namespace");
-
-    require("./config");
-    require("./stats");
-    require("./game");
-    require("./gameobject");
-    require("./component");
-    require("./gameObjects/camera");
-    require("./components/cameracomponent");
-    require("./components/transformcomponent");
-    require("./components/spriterenderer");
-    require("./lib/assetmanager/assetmanager");
-    require("./spritemanager");
-    require("./components/textrenderer");
-    require("./components/animatedspriterenderer");
-    require("./components/renderer");
-    require("./coroutine");
-
-    return namespace("Isometrica.Engine");
-});
+export default namespace("Isometrica.Engine");

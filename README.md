@@ -10,7 +10,7 @@ package of its own, with its own `package.json` and build:
   imports from none of them.
 - [`engine/`](engine) - the engine everything is drawn with, and the small
   packages it and the games use (`events`, `namespace`,
-  `reactive-property`). `npm run build` there builds them.
+  `reactive-property`), ES modules imported from source - nothing to build.
 - [`isometrica/`](isometrica) - the world: terrain, buildings, roads,
   traffic, lighting, and the generators that paint it. No game of its own.
 - [`city-sim/`](city-sim) - the city builder, at https://peeps.land.
@@ -52,7 +52,7 @@ https://isometrica-lab-dev.isometrica.workers.dev/
 
 > npm install
 
-- Start a game's dev server - each builds the engine and isometrica first
+- Start a game's dev server - each builds isometrica's pictures first
 
 > npm run dev:city-sim
 

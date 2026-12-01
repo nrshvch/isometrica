@@ -68,7 +68,7 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 
 ## Commands (here, or `-w isometrica` at the root)
 
-- `npm run build` - the engine, then `dist/gfx` (`tools/packsprites.js`).
+- `npm run build` - `dist/gfx` (`tools/packsprites.js`).
   Run it again after changing a generator while a dev server runs.
 - `npm run dev` - the lab. `npm run build:lab` - into `lab/dist`.
 - `npm run test:traffic`, `npm run test:cities` - headless tests.

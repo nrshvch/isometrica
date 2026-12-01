@@ -8,36 +8,32 @@
  * Because memory amount is limited asset manager should provide interface to load only currently needed resources
  * and release unneeded. It is upon programmer to decide whenever to release resources and which resources to load.
  */
-define(function (require) {
-        var namespace = require("namespace");
-        var Resource = require("./resource");
+import namespace from "namespace";
+import Resource from "./resource.js";
 
-        namespace("Isometrica.Engine").AssetManager = AssetManager;
+namespace("Isometrica.Engine").AssetManager = AssetManager;
 
-        function AssetManager() {
-            this.assets = {};
-        }
+function AssetManager() {
+    this.assets = {};
+}
 
-        AssetManager.prototype.assets = null;
+AssetManager.prototype.assets = null;
 
-        AssetManager.prototype.getAsset = function (path, type) {
-            if (this.assets[path] !== undefined)
-                return this.assets[path];
-            else if(type === Resource.ResourceTypeEnum.audio)
-                return new AssetManager.Resource(path, type);
-            else
-                return this.assets[path] = new AssetManager.Resource(path, type);
+AssetManager.prototype.getAsset = function (path, type) {
+    if (this.assets[path] !== undefined)
+        return this.assets[path];
+    else if(type === Resource.ResourceTypeEnum.audio)
+        return new AssetManager.Resource(path, type);
+    else
+        return this.assets[path] = new AssetManager.Resource(path, type);
 
-        };
+};
 
-        AssetManager.prototype.releaseAsset = function (path) {
-            if (this.assets[path] !== undefined)
-                delete this.assets[path];
-        };
+AssetManager.prototype.releaseAsset = function (path) {
+    if (this.assets[path] !== undefined)
+        delete this.assets[path];
+};
 
-        AssetManager.Resource = Resource;
+AssetManager.Resource = Resource;
 
-        return AssetManager;
-    }
-);
-
+export default AssetManager;

@@ -1,10 +1,8 @@
 // events - raw API (on/once/off/fire on arbitrary hosts)
-// Extracted verbatim from the pre-existing browserify bundle; AMD simplified
-// CommonJS wrapper added so r.js can build it. Do not reformat the body.
-define(function (require, exports, module) {
-
-var Event = require("./event");
-var Subscription = require("./subscription");
+// Extracted verbatim from the pre-existing browserify bundle, now an ES
+// module. Do not reformat the body.
+import Event from "./event.js";
+import Subscription from "./subscription.js";
 
 /**
  * Retrieve Event object from host
@@ -92,7 +90,6 @@ function _fire(host, event, sender, args){
     fire(host._events[event], sender, args);
 }
 
-
 function callableEvent(name) {
     function ev(a, b) {
         if(a === undefined && b === undefined) {
@@ -117,6 +114,4 @@ function Events(){
     this.Event = Event;
 }
 
-module.exports = new Events();
-
-});
+export default new Events();

@@ -1,9 +1,7 @@
 // events - single Event
-// Extracted verbatim from the pre-existing browserify bundle; AMD simplified
-// CommonJS wrapper added so r.js can build it. Do not reformat the body.
-define(function (require, exports, module) {
-
-var Subscription = require("./subscription");
+// Extracted verbatim from the pre-existing browserify bundle, now an ES
+// module. Do not reformat the body.
+import Subscription from "./subscription.js";
 
 function offByToken(e, sub) {
     var tkn = sub.token;
@@ -118,6 +116,4 @@ Event.prototype.fire = function (sender, args) {
     return fire(this, sender, args);
 };
 
-module.exports = Event;
-
-});
+export default Event;

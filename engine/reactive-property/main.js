@@ -1,9 +1,7 @@
 // reactive-property - entry point
-// Extracted verbatim from the pre-existing browserify bundle; AMD simplified
-// CommonJS wrapper added so r.js can build it. Do not reformat the body.
-define(function (require, exports, module) {
-
-var Events = require("./events");
+// Extracted verbatim from the pre-existing browserify bundle, now an ES
+// module. Do not reformat the body.
+import Events from "./events.js";
 
 function unsubscribe(prop) {
     var subs = prop._subs,
@@ -110,6 +108,4 @@ function reactiveProperty(defaultValue, validation) {
 
     return facade;
 }
-module.exports = reactiveProperty;
-
-});
+export default reactiveProperty;

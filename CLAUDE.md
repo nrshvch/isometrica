@@ -86,8 +86,11 @@ Many files are 20-120 KB, a third of it comments.
 - `npm install` - every workspace at once.
 - `npm run dev:city-sim`, `dev:food-rider`, `dev:isometrica` (the lab).
 - `npm run build` (both games), `build:city-sim`, `build:food-rider`,
-  `build:lab`. Each builds the engine and isometrica first.
+  `build:lab`. Each builds isometrica's pictures first; the engine is
+  imported from source.
 - `npm run test:traffic`, `npm run test:cities` - isometrica's headless tests.
 - `npm run lint`, `npm test` (shared's unit tests), `npm run bench`.
+- `npm run perf:check` - all of the checks above, the builds and the world's
+  fingerprint in one table (`engine/perf/check.mjs`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).

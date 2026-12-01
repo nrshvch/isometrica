@@ -1,16 +1,14 @@
-define(function (require) {
-    var namespace = require("namespace");
-    var GameObject = require("../gameobject");
-    var CameraComponent = require("../components/cameracomponent");
+import namespace from "namespace";
+import GameObject from "../gameobject.js";
+import CameraComponent from "../components/cameracomponent.js";
 
-    namespace("Isometrica.Engine").Camera = CameraObject;
+namespace("Isometrica.Engine").Camera = CameraObject;
 
-    function CameraObject(name) {
-        GameObject.call(this, name || "camera");
-        this.addComponent(new CameraComponent());
-    }
+function CameraObject(name) {
+    GameObject.call(this, name || "camera");
+    this.addComponent(new CameraComponent());
+}
 
-    CameraObject.prototype = Object.create(GameObject.prototype);
+CameraObject.prototype = Object.create(GameObject.prototype);
 
-    return CameraObject;
-});
+export default CameraObject;

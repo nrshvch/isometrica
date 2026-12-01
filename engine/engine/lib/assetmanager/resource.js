@@ -2,135 +2,132 @@
  * This class is a wrapper for Image, Audio, Blob objects.
  * It allows to download blob,image,audio,json or text files using xhr, and use progress events of xhr requests.
  */
-define(function (require) {
-    var EventManager = require("events");
+import EventManager from "../../../events/main.js";
 
-    function Resource(path, type) {
-        EventManager.call(this);
+function Resource(path, type) {
+    EventManager.call(this);
 
-        this.state = ResourceStateEnum.none;
-        this.type = type || ResourceTypeEnum.blob;
-        this.path = path;
-        this.data = null;
+    this.state = ResourceStateEnum.none;
+    this.type = type || ResourceTypeEnum.blob;
+    this.path = path;
+    this.data = null;
 
-        var self = this;
-        this.onProgress = function (e) {
-            self.dispatchEvent(self.events.progress, e);
-        };
+    var self = this;
+    this.onProgress = function (e) {
+        self.dispatchEvent(self.events.progress, e);
+    };
 
-        //this will be called once ajax/xhr loading will be finished
-        this.onLoad = function (xhr) {
-            var data;
+    //this will be called once ajax/xhr loading will be finished
+    this.onLoad = function (xhr) {
+        var data;
 
-            xhr = xhr.target;
+        xhr = xhr.target;
 
-            if (xhr.status === 200) {
-                if (self.type === ResourceTypeEnum.image) {
-                    data = new Image();
-                    data.addEventListener("load", function () {
-                        self.data = data;
-                        self.state = ResourceStateEnum.ready;
-                        self.dispatchEvent(self.events.done, self);
-                    });
-                    data.src = self.path;
-                    return;
-                } else if (self.type === ResourceTypeEnum.audio) {
-                    data = new Audio();
-                    data.addEventListener("canplaythrough", function () {
-                        self.data = data;
-                        self.state = ResourceStateEnum.ready;
-                        self.dispatchEvent(self.events.done, self);
-                    });
-                    data.setAttribute('src', self.path);
-                    return;
-                } else if (self.type === ResourceTypeEnum.blob) {
-                    data = xhr.response;
-                } else if (self.type === ResourceTypeEnum.json) {
-                    data = JSON.parse(xhr.response);
-                } else if (self.type === ResourceTypeEnum.text) {
-                    data = xhr.response
-                }
-
-                self.data = data;
-                self.state = ResourceStateEnum.ready;
-                self.dispatchEvent(self.events.done, self);
-
-            }else{
-                self.data = data;
-                self.state = ResourceStateEnum.failed;
-                self.dispatchEvent(self.events.done, self);
+        if (xhr.status === 200) {
+            if (self.type === ResourceTypeEnum.image) {
+                data = new Image();
+                data.addEventListener("load", function () {
+                    self.data = data;
+                    self.state = ResourceStateEnum.ready;
+                    self.dispatchEvent(self.events.done, self);
+                });
+                data.src = self.path;
+                return;
+            } else if (self.type === ResourceTypeEnum.audio) {
+                data = new Audio();
+                data.addEventListener("canplaythrough", function () {
+                    self.data = data;
+                    self.state = ResourceStateEnum.ready;
+                    self.dispatchEvent(self.events.done, self);
+                });
+                data.setAttribute('src', self.path);
+                return;
+            } else if (self.type === ResourceTypeEnum.blob) {
+                data = xhr.response;
+            } else if (self.type === ResourceTypeEnum.json) {
+                data = JSON.parse(xhr.response);
+            } else if (self.type === ResourceTypeEnum.text) {
+                data = xhr.response
             }
-        };
 
-        this.load();
-    }
+            self.data = data;
+            self.state = ResourceStateEnum.ready;
+            self.dispatchEvent(self.events.done, self);
 
-    var ResourceTypeEnum = {
-        blob: 0,
-        image: 1,
-        audio: 2,
-        json: 3,
-        text: 4
+        }else{
+            self.data = data;
+            self.state = ResourceStateEnum.failed;
+            self.dispatchEvent(self.events.done, self);
+        }
     };
 
-    var ResourceStateEnum = {
-        none: 0,
-        loading: 1,
-        ready: 2,
-        failed: 3
-    };
+    this.load();
+}
 
-    Resource.prototype = Object.create(EventManager.prototype);
+var ResourceTypeEnum = {
+    blob: 0,
+    image: 1,
+    audio: 2,
+    json: 3,
+    text: 4
+};
 
-    Resource.prototype.constructor = Resource;
+var ResourceStateEnum = {
+    none: 0,
+    loading: 1,
+    ready: 2,
+    failed: 3
+};
 
-    Resource.prototype.events = {
-        "done": 0,
-        "progress": 1
-    };
+Resource.prototype = Object.create(EventManager.prototype);
 
-    Resource.prototype.done = function (callback) {
-        if (this.state === ResourceStateEnum.ready)
-            callback(this);
-        else if (this.state === ResourceStateEnum.loading || this.state === ResourceStateEnum.none)
-            this.addEventListener(this.events.done, callback);
+Resource.prototype.constructor = Resource;
 
-        return this;
-    };
+Resource.prototype.events = {
+    "done": 0,
+    "progress": 1
+};
 
-    Resource.prototype.progress = function (callback) {
-        if (this.state === ResourceStateEnum.loading || this.state === ResourceStateEnum.none)
-            this.addEventListener(this.events.progress, callback);
+Resource.prototype.done = function (callback) {
+    if (this.state === ResourceStateEnum.ready)
+        callback(this);
+    else if (this.state === ResourceStateEnum.loading || this.state === ResourceStateEnum.none)
+        this.addEventListener(this.events.done, callback);
 
-        return this;
-    };
+    return this;
+};
 
+Resource.prototype.progress = function (callback) {
+    if (this.state === ResourceStateEnum.loading || this.state === ResourceStateEnum.none)
+        this.addEventListener(this.events.progress, callback);
 
-    Resource.prototype.load = function () {
-        //Don't load if it is already loaded
-        if (this.state === ResourceStateEnum.loading ||
-            this.state === ResourceStateEnum.ready) return;
+    return this;
+};
 
-        this.state = ResourceStateEnum.loading;
+Resource.prototype.load = function () {
+    //Don't load if it is already loaded
+    if (this.state === ResourceStateEnum.loading ||
+        this.state === ResourceStateEnum.ready) return;
 
-        var xhr = new XMLHttpRequest();
+    this.state = ResourceStateEnum.loading;
 
-        xhr.open("GET", this.path, true);
+    var xhr = new XMLHttpRequest();
 
-        //we'll parse json by ourself, so return text please.
-        xhr.responseType = this.type === ResourceTypeEnum.json || this.type === ResourceTypeEnum.text ? "text" : "blob";
+    xhr.open("GET", this.path, true);
 
-        //if progress callback was provided, then register it to XHR progress event
-        xhr.addEventListener('progress', this.onProgress);
-        xhr.addEventListener('load', this.onLoad);
+    //we'll parse json by ourself, so return text please.
+    xhr.responseType = this.type === ResourceTypeEnum.json || this.type === ResourceTypeEnum.text ? "text" : "blob";
 
-        xhr.send();
+    //if progress callback was provided, then register it to XHR progress event
+    xhr.addEventListener('progress', this.onProgress);
+    xhr.addEventListener('load', this.onLoad);
 
-        return xhr;
-    };
+    xhr.send();
 
-    Resource.ResourceTypeEnum = ResourceTypeEnum;
-    Resource.ResourceStateEnum = ResourceStateEnum;
+    return xhr;
+};
 
-    return Resource;
-});
+Resource.ResourceTypeEnum = ResourceTypeEnum;
+Resource.ResourceStateEnum = ResourceStateEnum;
+
+export default Resource;

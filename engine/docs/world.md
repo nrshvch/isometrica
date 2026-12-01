@@ -400,7 +400,7 @@ The engine keys these by region and leaves how to the game:
 
 Now: no tests of its own. `World` keeps every game object in one list and the slots the renderer
 culls by (`engine/engine/world.js`); every ticker is ticked every frame
-(`engine/engine/world.js:381`); `Game` steps by the frame's time
+(`engine/engine/world.js:379`); `Game` steps by the frame's time
 (`engine/engine/game.js`); `Stats` counts what a frame takes. Half way to typed already: the renderer culls from
 the slots, a `Float64Array`, and keeps what it draws a frame in typed arrays,
 sorted by a radix sort (`engine/engine/canvas2drenderer.js`) - but every

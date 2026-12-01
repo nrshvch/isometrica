@@ -4,10 +4,14 @@ Every directory here is a package of its own: `engine/`, `events/`,
 `namespace/`, `reactive-property/`. Packages never reach into isometrica or
 the games, and nothing game- or world-specific belongs here.
 
-- The sources are AMD (`define(function (require) {...})`), with `main.js`
-  the entry of each package. `build.js` compiles each one with r.js + almond
-  into a self-contained ES module in that package's `dist/` (not committed).
-  A package depending on another lists it as `external` in `build.js`.
+- Plain ES modules, imported from source - nothing is built. `main.js` is
+  each package's entry (`main` in its `package.json`). The engine imports
+  `events` by path (`../events/main.js`): in Node the bare name is Node's
+  own. `gl-matrix` (2.2.0, CommonJS) is imported as `import * as glMatrix`.
+- Importable in Node with no `window`: nothing touches `window` or
+  `document` on import - `namespace()` hangs `Isometrica` on `globalThis`,
+  and the `requestAnimFrame` shim goes on `window` when the first `Game` is
+  made (`game.js`).
 - `engine/engine/`:
   - `game.js` (the loop, 30 fps at most), `world.js`, `gameobject.js`,
     `component.js` + `components/` (transform, camera, sprite, text and
@@ -33,4 +37,5 @@ first.
 
 ## Commands
 
-- `npm run build` - here (isometrica's and the games' builds run it first).
+- `npm run perf:check` (root) - lint, format, tests, the builds and the
+  world's fingerprint after an engine change (`perf/check.mjs`).

@@ -8,17 +8,13 @@
     "./*": "./src/*.js"
   },
   "scripts": {
-    "prebuild": "npm run build --prefix ../engine",
     "build": "node tools/packsprites.js",
     "predev": "npm run build",
     "dev": "vite lab",
     "prebuild:lab": "npm run build",
     "build:lab": "vite build lab",
-    "pretest:traffic": "npm run build --prefix ../engine",
     "test:traffic": "node tools/traffictest.mjs",
-    "premap:climate": "npm run build --prefix ../engine",
     "map:climate": "node tools/climatemap.mjs",
-    "pretest:cities": "npm run build --prefix ../engine",
     "test:cities": "node tools/citytest.mjs --seeds=12",
     "world:fingerprint": "node tools/world/fingerprint.mjs",
     "world:compare": "node tools/world/compare.mjs",

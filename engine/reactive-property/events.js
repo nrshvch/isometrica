@@ -1,9 +1,7 @@
 // reactive-property - private (older) copy of events
-// Extracted verbatim from the pre-existing browserify bundle; AMD simplified
-// CommonJS wrapper added so r.js can build it. Do not reformat the body.
-define(function (require, exports, module) {
-
-var Event = require("./event");
+// Extracted verbatim from the pre-existing browserify bundle, now an ES
+// module. Do not reformat the body.
+import Event from "./event.js";
 
 /**
  * Retrieve Event object from host
@@ -111,6 +109,4 @@ function Events(){
     this.Event = Event;
 }
 
-module.exports = new Events();
-
-});
+export default new Events();

@@ -1,41 +1,40 @@
 /**
  * Created by User on 28.07.2014.
  */
-define(function(require){
-    var namespace = require("namespace");
-    var Coroutine = namespace("Isometrica.Engine.Coroutine");
+import namespace from "namespace";
 
-    var coroutineId = 0;
-    var coroutines = {};
+var Coroutine = namespace("Isometrica.Engine.Coroutine");
 
-    /*
-    Routine is a function that return a number, that indicates how long the delay should be, before executing routine next time,
-    if -1 is returned, routine won't be called again.
-     */
+var coroutineId = 0;
+var coroutines = {};
 
-    /**
-     *
-     * @param routine
-     * @param {...*} Optional parameters that will be passed to routine
-     * @returns {number}
-     */
-    Coroutine.startCoroutine = function(routine){
-        var cid = coroutineId++;
-        var args = Array.prototype.slice.call(arguments,1);
-        var timerHandler = function(){
-            var delay = routine.apply(this,args);
-            if(delay >= 0)
-                coroutines[cid] = setTimeout(timerHandler,delay);
-        };
-        timerHandler();
+/*
+Routine is a function that return a number, that indicates how long the delay should be, before executing routine next time,
+if -1 is returned, routine won't be called again.
+ */
 
-        return cid;
+/**
+ *
+ * @param routine
+ * @param {...*} Optional parameters that will be passed to routine
+ * @returns {number}
+ */
+Coroutine.startCoroutine = function(routine){
+    var cid = coroutineId++;
+    var args = Array.prototype.slice.call(arguments,1);
+    var timerHandler = function(){
+        var delay = routine.apply(this,args);
+        if(delay >= 0)
+            coroutines[cid] = setTimeout(timerHandler,delay);
     };
+    timerHandler();
 
-    Coroutine.stopCoroutine = function(coroutineId){
-        clearTimeout(coroutines[coroutineId]);
-        delete coroutines[coroutineId];
-    };
+    return cid;
+};
 
-    return Coroutine;
-});
+Coroutine.stopCoroutine = function(coroutineId){
+    clearTimeout(coroutines[coroutineId]);
+    delete coroutines[coroutineId];
+};
+
+export default Coroutine;

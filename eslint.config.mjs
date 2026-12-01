@@ -23,7 +23,7 @@ var ORDER =
   "Dependencies go shared <- engine <- isometrica <- the games, and never game to game (see CLAUDE.md, Code).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
-// for require() - the engine's AMD - and import()
+// for require() - CommonJS tools - and import()
 function boundary(files, forbidden, who) {
   var regex = forbidden.join("|"),
     message = who + " may not import this. " + ORDER;
@@ -110,28 +110,16 @@ export default [
       "isometrica/vite.mjs",
       "eslint.config.mjs",
       "shared/**/*.{test,bench}.js",
+      "engine/perf/**/*.mjs",
     ],
     languageOptions: { globals: { ...globals.node } },
   },
-  {
-    files: ["engine/build.js"],
-    languageOptions: {
-      sourceType: "commonjs",
-      globals: { ...globals.node },
-    },
-  },
-
-  // the engine's sources are AMD, built by r.js; main.js shims
-  // requestAnimFrame onto window
+  // the engine's sources are ES modules, imported from source; game.js
+  // shims requestAnimFrame onto window
   {
     files: ["engine/*/**/*.js"],
     languageOptions: {
-      sourceType: "script",
-      globals: {
-        ...globals.browser,
-        ...globals.amd,
-        requestAnimFrame: "readonly",
-      },
+      globals: { requestAnimFrame: "readonly" },
     },
   },
 
