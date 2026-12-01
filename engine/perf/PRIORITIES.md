@@ -43,6 +43,9 @@ Term ids are `knowledge/cost-model.md`'s, candidates `BACKLOG.md`'s.
 
 - Levers, in order: removal without a full compact (B7, cheap), spatial
   cull (B4), tickers at their own rate (B6), retained instance buffers (B5).
+  B4 and B6 integrate the world branch's `shared/spatial`, `shared/draw` and
+  `shared/schedule` once it is merged (STATE.md, Parallel work) - not built
+  again here.
 - Expected gain: visited objects N → V + cells; bytes uploaded 96·V → 96·M;
   ticks ∝ due. The "very many objects" goal.
 - Drawbacks: bookkeeping for movers and buffers; API change for tick rates -

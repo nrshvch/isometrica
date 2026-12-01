@@ -1,6 +1,6 @@
 ---
 name: engine-perf
-description: The engine performance program - each run is one iteration toward the best frame rate at scale and the longest battery life (least CPU, GPU, wakeups and bytes per frame). Use on /engine-perf, when asked to improve, measure or profile the engine's performance, or when a GPU run's results land in engine/perf/runs.
+description: The engine performance program - each run is one iteration toward the best frame rate at scale and the longest battery life (least CPU, GPU, wakeups and bytes per frame). Use on /engine-perf, when asked to improve, measure or profile the engine's performance, or when a GPU run's results land in engine/perf/runs. A question about how the program is going is `/engine-perf status` - read-only, never an iteration.
 ---
 
 # Engine performance program
@@ -15,10 +15,18 @@ This skill is the program. A run is one iteration: it continues from
 `engine/perf/STATE.md`, moves the program one step, and ends by making this
 skill better (§10). You orchestrate; subagents do the steps.
 
+**First, always:** `node engine/perf/status.mjs`. A session may have started
+from main or an old branch; the script fetches, finds the newest state, and
+says whether this checkout is behind it, what is in flight and what parallel
+work touches the program's files (§9a).
+
 ## Invocation
 
-`/engine-perf [continue | gpu | review | <focus>]`
+`/engine-perf [status | continue | gpu | review | <focus>]`
 
+- `status` - read-only: run `status.mjs`, answer in a few lines (where it
+  stands, what is in flight, what waits on the owner). No claim, no commit,
+  no subagent. Any question about the program ("how's it going?") is this.
 - nothing or `continue` - the next step in STATE.md.
 - `gpu` - a GPU run was pushed: pull, read its REPORT.md, settle the queued
   questions.
@@ -27,31 +35,9 @@ skill better (§10). You orchestrate; subagents do the steps.
 
 ## 1. Constraints (the owner's - don't relitigate)
 
-- Engine work. Measured on the engine's own lightweight benches
-  (`engine/perf/bench`) - never in city-sim or food-rider, not on
-  isometrica's benches.
-- Both CPU and GPU measured. GPU effects only on a real GPU, by the owner's
-  script. The container's GPU is software: its GPU timings are never used,
-  and a GPU question that can't be answered here is not "optimised on the CPU
-  instead" - that dilutes the results. Exact counts (pixels shaded, bytes
-  uploaded, draw calls) are not timings and are valid anywhere.
-- One script for the owner: `npm run perf:gpu` runs everything, writes its
-  report into the repo and pushes it. The owner is busy: never ask for a
-  second command or a choice of options.
-- Every client has some GPU.
-- The games keep working. Breaking engine changes are allowed; isometrica and
-  the games adapt in the same step.
-- The API games use stays friendly - objects, components, setters. Typed
-  arrays are the engine's insides, never what a game is handed.
-- The network is costly, memory is not: ship code, generate assets, cache.
-- Learn first, broadly - many sources, not one - and look at every classic
-  answer through the agentic lens (§4).
-- Three major priorities at a time; flexible; look ahead before going deep;
-  every drawback written down and justified.
-- Mindful orchestration: scripts over chains of tool calls, state in files,
-  not in context (§11).
-- Owner decisions already taken are in STATE.md, Decisions. Add new ones
-  there as the owner gives them.
+In `CONSTRAINTS.md` beside this file - read it every run. It and STATE.md's
+Decisions are the owner's: no run edits them except to add what the owner
+said, in their words, dated.
 
 ## 2. What the brief left open, and the program's answer
 
@@ -70,8 +56,10 @@ skill better (§10). You orchestrate; subagents do the steps.
 - **The boundary** - some GPU code lives in isometrica. When a gain needs code
   to cross into the engine, check STATE.md Decisions; ask the owner if it
   isn't covered.
-- **Parallel work** in the repo (culling, for one) - fetch main before a step
-  touches the same files; never fight it.
+- **Parallel work** in the repo (culling, for one) - `status.mjs` lists the
+  unmerged branches touching the program's files; STATE.md, Parallel work,
+  says what each means for the priorities. A lever that another branch is
+  building waits for it, or integrates it - never a second version.
 - **Mobile GPUs** (tilers) - the GPU script's server also shows a LAN URL a
   phone can open; mobile results are welcome, not required.
 - **When to stop** - each cost term is compared to its floor (§7); near the
@@ -80,7 +68,10 @@ skill better (§10). You orchestrate; subagents do the steps.
 ## 3. Learning
 
 Before choosing, and again in every `review`. Grep `engine/perf/knowledge/`
-first - nothing is researched twice.
+first - nothing is researched twice. Every note names the commit it was
+written at; before acting on one, `git log --oneline <commit>..<remote>/main --
+<its paths>` and the parallel work - a note older than what it describes is
+re-audited first, and says so.
 
 - The book `nrshvch/3d-with-canvas2d`: measurement discipline (§2, §8), CPU
   rules (§1, §7), images and sprites (§4.13, §6.18-6.19). Digest:
@@ -213,11 +204,15 @@ Before picking anything:
 
 ## 9. One iteration
 
-1. Read STATE.md - and only what the next step needs.
+1. `status.mjs`, then STATE.md - and only what the next step needs. Work on
+   the program branch (§9a).
 2. **Pick** - the argument decides the mode; otherwise the next step in STATE.
    Until there is a baseline, the step is the apparatus (benches, counting
    context, GPU script, baseline).
-3. **Brief** - `engine/perf/steps/NN-slug/BRIEF.md` from `brief.md`: goal,
+3. **Claim, then brief** - STATE.md, In flight: `NN-slug - <branch> -
+<date>`, committed and pushed to the program branch before any work. A
+   rejected push means someone moved first: fetch, re-read, re-pick. Then
+   `engine/perf/steps/NN-slug/BRIEF.md` from `brief.md`: goal,
    scope, constraints, look-ahead note, acceptance numbers, commands, report
    format.
 4. **Dispatch** - one general-purpose subagent per step, in the foreground.
@@ -228,9 +223,23 @@ Before picking anything:
    (a LEDGER negative).
 7. **GPU** - queue GPU questions in STATE.md. When they are worth a run, ask
    the owner for one `npm run perf:gpu`; carry on CPU-side meanwhile.
-8. Commit and push to the session's branch.
+8. Commit and push to the program branch (§9a); clear the claim.
 9. **Retro** (§10).
 10. STATE.md: the next step, one run-log line.
+
+## 9a. The program branch and claims
+
+- The program's truth is the branch `engine-perf` on GitHub (the remote
+  `status.mjs` finds). Every run starts from it, whatever the session started
+  from: `git switch engine-perf && git pull`, or in a worktree session a
+  branch from `<remote>/engine-perf`, pushed back with `git push <remote>
+HEAD:engine-perf`. Fast-forward only; never force.
+- Main gets the program by pull requests from `engine-perf`, opened when a
+  step is adopted; the owner merges. Skill and state fixes may go to main on
+  their own, small, so fresh sessions see them sooner.
+- One claim at a time in STATE.md, In flight. A claim whose branch has had no
+  commit for 48 hours is stale: the next run may take it, saying so in the
+  run log. Never two subagents on one step.
 
 ## 10. Retro - making this skill better
 
@@ -238,7 +247,7 @@ Every run ends here.
 
 - What cost the most tokens or turns? Could a script have done it? Write it.
 - Which rule here was missing, wrong or ignored? Fix it, here or in
-  `measuring.md`.
+  `measuring.md` - never in `CONSTRAINTS.md` or STATE.md's Decisions.
 - What did the run learn? Into `knowledge/`, marked measured or inferred.
 - Do the priorities still rank the same? Update PRIORITIES.md.
 - Prune what is stale: this skill stays under ~300 lines, STATE.md under 60.
@@ -255,8 +264,10 @@ Every run ends here.
 
 ## 12. Where things are
 
-- `engine/perf/STATE.md` - decisions, baseline and targets, the next step,
-  queued GPU questions, the run log.
+- `CONSTRAINTS.md` (beside this file) - the owner's; not edited by runs.
+- `engine/perf/status.mjs` - read-only: where the program stands.
+- `engine/perf/STATE.md` - decisions, baseline and targets, in flight,
+  parallel work, the next step, queued GPU questions, the run log.
 - `engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
   `steps/`.
 - `engine/perf/bench/`, `engine/perf/gpu/` - built by the first iterations.
