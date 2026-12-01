@@ -1,9 +1,21 @@
 # What multiplayer is missing
 
-The gap between the code and the owner's intent (`../INTENT.md`), read at
-`1a72999` (the world's step 9, before the program began). File:line refs are
-from there; check them again once HEAD has moved far past it. Every line is
-_read in the code_ unless it says otherwise.
+The gap between the code and the owner's intent (`../INTENT.md`): the code
+of the world's step 9, as it stood when the program began. File:line refs
+are from there; the status script's Freshness says when what it rests on has
+moved. Every line is _read in the code_ unless it says otherwise.
+
+Read at: `ef71777` (2026-12-01). Watches: `engine/engine`,
+`engine/docs/world.md`, `shared/replica`, `shared/shares`, `shared/interest`,
+`shared/schedule`, `isometrica/src/core`, `isometrica/src/client/host.js`,
+`isometrica/src/client/server.worker.js`, `isometrica/src/client/player.js`,
+`isometrica/src/client/buildman.js`, `isometrica/src/client/serviceman.js`,
+`isometrica/src/client/carman.js`, `isometrica/.claude/skills/buildings`,
+`isometrica/docs/world.md`, `city-sim/worker`, `city-sim/src/game.js`,
+`city-sim/src/ui/session.js`, `city-sim/src/ui/bridge.js`,
+`city-sim/src/ui/city/CityScreen.jsx`, `city-sim/src/client/terrainman.js`,
+`city-sim/docs/multiplayer.md`, `food-rider/src/game.js`,
+`food-rider/src/client/deliveryman.js`.
 
 ## What there is to build on
 

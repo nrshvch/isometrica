@@ -1,11 +1,13 @@
 // The multiplayer program's board (the root skill `multiplayer`, status):
 // what isometrica/multiplayer/ says - who is on it, where it is, what is
-// next, the milestones, the owner's open questions - and the program's work
-// on branches main has not got, so that a fresh session started from main
-// knows when it is behind. Read-only; fetches the branches by name first,
-// unless given --no-fetch. `npm run multiplayer:status` at the root.
+// next, the milestones, the owner's open questions - how much the code has
+// moved since the program last looked (Freshness), and the program's work on
+// branches main has not got, so that a fresh session started from main knows
+// when it is behind. Read-only, but for fetching: the branches by name, and
+// a shallow history deepened once; --no-fetch for neither.
+// `npm run multiplayer:status` at the root.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 var PROGRAM = "isometrica/multiplayer",
@@ -32,12 +34,17 @@ if (root === null) {
   process.exit(1);
 }
 
-function read(file) {
+//a file of the repository, "" if there is none
+function readAt(path) {
   try {
-    return readFileSync(join(root, PROGRAM, file), "utf8");
+    return readFileSync(join(root, path), "utf8");
   } catch {
     return "";
   }
+}
+
+function read(file) {
+  return readAt(PROGRAM + "/" + file);
 }
 
 //a markdown text's "## " sections: heading -> what is under it
@@ -99,6 +106,139 @@ console.log("In progress  " + first(state.get("In progress")));
 console.log("Now          " + first(state.get("Now")));
 console.log("Next         " + first(state.get("Next step")));
 console.log("Last run     " + (log.length > 0 ? log[log.length - 1] : "-"));
+
+// --- freshness: what moved in the code since the program looked
+
+//where a text last looked at the code - "Read at:" or "Seen at:" a commit
+//and its date - and the paths it rests on ("Watches:", to the end of the
+//paragraph); null for a text tied to no code
+function mark(text) {
+  var at =
+      /(?:Read|Seen) at:\s*`?([0-9a-f]{7,40})`?\s*\((\d{4}-\d{2}-\d{2})\)/.exec(
+        text,
+      ),
+    watches = /Watches:\s*([\s\S]*?)(?:\n\s*\n|$)/.exec(text);
+
+  if (at === null || watches === null) return null;
+
+  return {
+    commit: at[1],
+    date: at[2],
+    paths: watches[1]
+      .replace(/\s+/g, " ")
+      .replace(/\.\s*$/, "")
+      .split(",")
+      .map((p) => p.replace(/[`\s]/g, ""))
+      .filter(Boolean),
+  };
+}
+
+var deepened = false;
+
+//whether the commit is in HEAD's history - a shallow clone deepened once to
+//find it
+function inHistory(commit) {
+  var here = () =>
+    git(["merge-base", "--is-ancestor", commit, "HEAD"]) !== null;
+
+  if (here()) return true;
+  if (
+    !online ||
+    deepened ||
+    git(["rev-parse", "--is-shallow-repository"]) !== "true"
+  )
+    return false;
+
+  deepened = true;
+
+  var branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
+
+  if (branch === null || branch === "HEAD") return false;
+  git(["fetch", "--quiet", "--deepen=500", "origin", branch]);
+
+  return here();
+}
+
+//the commits on a mark's paths since it, and the files they touched - from
+//its commit, or from its date when the history has not got the commit
+function moved(m) {
+  var exact = inHistory(m.commit),
+    range = exact ? [m.commit + "..HEAD"] : ["--since=" + m.date, "HEAD"],
+    log = git(["log", "--format=%h %cs %s"].concat(range, ["--"], m.paths)),
+    files = git(
+      ["log", "--format=", "--name-only"].concat(range, ["--"], m.paths),
+    );
+
+  return {
+    exact: exact,
+    commits: log ? log.split("\n") : [],
+    files: files ? Array.from(new Set(files.split("\n").filter(Boolean))) : [],
+  };
+}
+
+var looked = [["STATE.md", read("STATE.md")]];
+
+try {
+  for (var note of readdirSync(join(root, PROGRAM, "knowledge"))
+    .filter((n) => n.endsWith(".md"))
+    .sort())
+    looked.push(["knowledge/" + note, read("knowledge/" + note)]);
+} catch {
+  //no notes yet
+}
+for (var design of [
+  "engine/docs/multiplayer.md",
+  "isometrica/docs/multiplayer.md",
+]) {
+  var text = readAt(design);
+
+  if (text !== "") looked.push([design, text]);
+}
+
+heading("Freshness - what moved in the code since the program looked");
+for (var [what, body0] of looked) {
+  var mk = mark(body0),
+    label = "  " + what.padEnd(30);
+
+  if (mk === null) {
+    console.log(label + "tied to no code");
+    continue;
+  }
+
+  var d = moved(mk),
+    since =
+      (what === "STATE.md" ? "seen at " : "read at ") +
+      mk.commit +
+      " (" +
+      mk.date +
+      ")" +
+      (d.exact ? "" : ", by date - the commit is not in this history");
+
+  if (d.commits.length === 0) {
+    console.log(
+      label + since + ": nothing since on its " + mk.paths.length + " paths",
+    );
+    continue;
+  }
+
+  console.log(
+    label +
+      since +
+      ": " +
+      d.commits.length +
+      " commit" +
+      (d.commits.length === 1 ? "" : "s") +
+      " since on its paths",
+  );
+  for (var c of d.commits.slice(0, 5)) console.log("      " + clip(c));
+  if (d.commits.length > 5)
+    console.log("      … and " + (d.commits.length - 5) + " more");
+  console.log(
+    "      files: " +
+      d.files.slice(0, 8).join(", ") +
+      (d.files.length > 8 ? " (+" + (d.files.length - 8) + ")" : ""),
+  );
+}
 
 // --- the milestones
 

@@ -20,10 +20,32 @@ state for the next fresh session. The files (`isometrica/multiplayer/`):
 - `STATE.md` - who is on it now, where it is, the next step, the run log.
 - `ROADMAP.md` - milestones M0-M10: outcome, "done when", status, evidence.
 - `QUESTIONS.md` - open: O for the owner, R for the program.
-- `knowledge/` - what was found, with the commit it was read at.
+- `knowledge/` - what was found, each note with where it last looked.
 - `steps/NN-slug/` - `BRIEF.md` and `REPORT.md` of a step.
 - The designs, once M0 writes them, a layer each as `docs/world.md` is:
   `engine/docs/multiplayer.md`, `isometrica/docs/multiplayer.md`.
+
+## Coming back to it
+
+Every run comes back after time away - a day or months - with other sessions
+and people having moved the code meanwhile. Like a developer back from a
+vacation: still knowing the project, but not trusting that it stood still.
+
+- What the program knows is the map to start from; the code is what is true.
+  Believe the state enough to know where to look, and look.
+- STATE.md `Seen` and every note and design say where they last looked -
+  `Read at:` or `Seen at:` a commit (and its date: a shallow or squashed
+  history may not have the commit) - and the paths they rest on
+  (`Watches:`). `npm run multiplayer:status`, Freshness, lists what moved on
+  those paths since.
+- Never act on a remembered file:line, behaviour or decision without opening
+  the code it stands on.
+- When the code disagrees, it wins. Update the note (what changed, at which
+  commit) and follow it through: a milestone whose evidence moved, a
+  question the change answered or opened, a decision of the program's whose
+  premise has gone, the next step.
+- The owner's decisions (INTENT.md) do not go stale because the code moved.
+  If the code now works against one, tell the owner; never quietly adapt.
 
 ## Invocation
 
@@ -32,22 +54,29 @@ state for the next fresh session. The files (`isometrica/multiplayer/`):
 - `status` - and **any question** about how it is going: read-only (below).
 - nothing or `continue` - one iteration: the next step in STATE.md.
 - `decide` - put the open owner questions to the owner and record answers.
-- `review` - check the state against the code, re-plan.
+- `review` - a catch-up over everything the program knows, then re-plan.
 - anything else - a focus: it becomes the next step's question.
 
 ## Status (read-only)
 
 1. `npm run multiplayer:status` - the board: in progress, now, next,
+   **Freshness** (what moved in the code since the program last looked),
    milestones, open owner questions, and **program work on branches main has
    not got** (it fetches them; `-- --no-fetch` to skip).
 2. Read only what the question needs: STATE.md, a milestone, a question.
+   Where Freshness shows commits on what the answer rests on, read their
+   subjects - and a changed skill, if short - enough to say whether it
+   matters.
 3. Answer in at most 250 words: where we are (milestone, last step, at which
    commit, on main or not), what is done and its evidence, what is next, what
-   waits on the owner (questions, merges), risks. If the status script shows
-   newer work on an unmerged branch, say that first - main is behind.
+   waits on the owner (questions, merges), risks - and how fresh that is
+   ("caught up at X; since, N commits on Y, which likely matter because…").
+   If the status script shows newer work on an unmerged branch, say that
+   first - main is behind.
 
-Change nothing, commit nothing. A "done" without evidence in ROADMAP.md is
-reported as claimed, not done.
+Change nothing, commit nothing: a catch-up that is due is said to be due, and
+done by the next run. A "done" without evidence in ROADMAP.md is reported as
+claimed, not done.
 
 ## One iteration
 
@@ -58,26 +87,37 @@ reported as claimed, not done.
    branch (name it; do not do it again); another branch is "In progress"
    from the last three days; `npm run lint` or `npm test` fails on HEAD
    before you start.
-2. **Claim.** STATE.md "In progress": the step, this branch, today. Commit
+2. **Catch up** (Coming back to it). For every entry of Freshness with
+   commits since: read their subjects; for what bears on the program, the
+   changed package skills first (they say how it works now), then the code
+   in ranges. Reconcile: notes fixed (struck or rewritten, with the commit)
+   and their `Read at` moved; done milestones whose ground moved have their
+   evidence run again; QUESTIONS and the program's own answers rechecked;
+   Next re-planned if it has to be; STATE.md `Seen` moved to HEAD. A run-log
+   line says what moved and what the program now thinks differently. In
+   proportion: a few commits take minutes; if the ground under the next step
+   was rewritten, or the watched paths took more than ~30 commits, this run
+   is the catch-up (as `review`) and the step waits for the next.
+3. **Claim.** STATE.md "In progress": the step, this branch, today. Commit
    and push it before the work.
-3. **Pick.** STATE.md Next, or the focus given. If it rests on an open owner
+4. **Pick.** STATE.md Next, or the focus given. If it rests on an open owner
    question, do not build on a guess: research it, lay out the options with a
    recommendation, ask (`decide`), and end the run there. An R question is
    the program's to settle - in the design, with its reasons.
-4. **Brief.** `steps/NN-slug/BRIEF.md` from `templates.md`. Short; for a
+5. **Brief.** `steps/NN-slug/BRIEF.md` from `templates.md`. Short; for a
    step of a few lines of change, the brief is a paragraph.
-5. **Do.** In this session - it is fresh already. Subagents where they pay:
+6. **Do.** In this session - it is fresh already. Subagents where they pay:
    read-only research in parallel; a build whose reading would flood this
    session (one general-purpose subagent, in the foreground, handed the
    brief); and an independent review of every diff that touches the private
    key, profiles or permissions.
-6. **Verify.** `npm run lint`, `npm run format:check`, `npm test` (and
+7. **Verify.** `npm run lint`, `npm run format:check`, `npm test` (and
    `npm run bench` if `shared/` changed), and the step's own end to end: the
    engine's own tests over an in-memory transport (once M1 makes them), the
    headless tests over the real protocol (`test:core`, `test:shares`, the
    multiplayer ones as they come), browsers where there are screens
    (city-sim's `test:server` with `dev:shares`). Through `tail -n 40`.
-7. **Write down.**
+8. **Write down.**
    - How it works → the skill of the package it is in (the engine's own,
      `engine/.claude/skills/multiplayer/`, made once there is engine code;
      isometrica's `buildings` server.md and shares.md, or a skill of its
@@ -86,15 +126,18 @@ reported as claimed, not done.
    - The designs keep only what is still to come, as `docs/world.md` does.
    - `REPORT.md`; ROADMAP Status and Evidence; QUESTIONS; STATE.md: clear
      In progress, write Now and Next, one run-log line.
-8. **Commit and push** to the session's branch: subject in the repository's
+   - A note or design written or checked this run: its `Read at` (commit
+     and date) and `Watches` (the paths it rests on) set, so the next run
+     knows what to look at again.
+9. **Commit and push** to the session's branch: subject in the repository's
    plain style, a body of at most five lines. Then tell the owner what was
    done, what is next, what waits on them - and that this branch has to reach
    main for the next session to start from it (as O7 settles: a pull request
    only if the owner has said so).
-9. **Retro**, short: what cost the most turns or tokens - a script? What rule
-   here was missing, wrong or ignored? Fix this skill or `templates.md` in a
-   commit of its own ("multiplayer skill: ..."). Never INTENT.md, never a
-   milestone's "done when".
+10. **Retro**, short: what cost the most turns or tokens - a script? What rule
+    here was missing, wrong or ignored? Fix this skill or `templates.md` in a
+    commit of its own ("multiplayer skill: ..."). Never INTENT.md, never a
+    milestone's "done when".
 
 ## Decide
 
@@ -106,9 +149,14 @@ QUESTIONS.md; change ROADMAP.md if it moves a milestone. Commit.
 
 ## Review
 
-- `knowledge/gaps.md` and every note against HEAD: refs that moved, findings
-  no longer true (say so in the note, with the commit).
+The catch-up of an iteration, over everything rather than only what
+Freshness flags - for when much has moved, or nobody has looked for long.
+
+- Every note and design against HEAD, whatever its paths took: refs that
+  moved, findings no longer true (say so in the note, with the commit),
+  `Watches` that miss what the note now rests on.
 - Every milestone marked done: run its evidence again. Failing → `blocked`.
+- The program's own answers to R questions: do their premises still hold?
 - The order of milestones and the next step: still right? Reasons in the
   run log.
 - The "All along - generic, by layer" check in ROADMAP.md.

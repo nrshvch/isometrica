@@ -9,6 +9,14 @@ milestones `ROADMAP.md`, what is open `QUESTIONS.md`.
 Nobody. (A run writes here its step, its branch and the date, pushed before
 it starts work, and clears it when it ends.)
 
+## Seen
+
+Seen at: `ef71777` (2026-12-01) - the code the program last caught up with.
+Watches: `engine/engine`, `engine/docs/world.md`, `shared`, `isometrica/src`,
+`isometrica/.claude/skills`, `isometrica/docs/world.md`, `city-sim/src`,
+`city-sim/worker`, `city-sim/.claude/skills`, `city-sim/docs/multiplayer.md`,
+`food-rider/src`.
+
 ## Now
 
 M0 - the design - not started. The program is set up; no code of it yet.
@@ -38,3 +46,6 @@ and what the program recommends.
 - 2026-12-01 - setup, the owner's layering: the engine owns the generic
   multiplayer, transport-agnostic; isometrica builds its world on it. INTENT
   decision; ROADMAP M1 the engine's core (M2-M10 after it); R0; gaps.
+- 2026-12-01 - setup, back from a vacation: every run catches up with the
+  code before it works (skill, Coming back to it); notes and this state say
+  where they looked (`Read at`/`Seen at`, `Watches`); status shows Freshness.

@@ -18,6 +18,24 @@ harness for long-running agents, and when not to use it. Written at setup,
   what lets a fresh session pick it up: state, a roadmap with evidence, open
   questions, and a status that is quick to ask for.
 
+## Back from a vacation
+
+The owner's idea (INTENT.md): the program can be run at any time, so what it
+knows may be out of date - like a developer back from a vacation, it keeps
+what it knows in mind and looks at the code before trusting it. How:
+
+- Everything the program writes about the code says where it looked: a
+  commit with its date (`Read at`, STATE.md `Seen at`) and the paths it
+  rests on (`Watches`). Cloud checkouts are shallow and branches may be
+  squashed when merged, so the date is the fallback when the commit is not
+  in the history.
+- The status script turns that into Freshness: per note, the commits on its
+  paths since, the files they touched. Cheap enough for every status.
+- Every iteration catches up before it works, in proportion to what moved;
+  `review` catches up on everything. Status only says a catch-up is due.
+- The code wins a disagreement, except over the owner's decisions: those go
+  back to the owner.
+
 ## From Anthropic's harness for long-running agents
 
 "Effective harnesses for long-running agents" (Anthropic Engineering,

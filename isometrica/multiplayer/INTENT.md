@@ -70,6 +70,10 @@ Throughout:
 - **Not one long session.** The intent kept as a skill, progress kept in
   state files; any fresh session can be asked "how is the multiplayer roadmap
   looking, where are we, what is still to be done" and answer from them.
+- **Run at any point in time, like a developer back from a vacation.**
+  Still smart and still knowing things, but the codebase has moved on: the
+  program keeps its state and knowledge in mind, yet looks at the code every
+  run and updates what it thinks.
 - The setup session (2026-12-01) took this in, checked it against the code
   and prepared the program; it **chose no technical solution**. Choosing is
   the program's work, with the owner deciding what is theirs to decide.
@@ -91,3 +95,8 @@ Throughout:
   multiplayer world on top of it. The engine may need to be provided a
   specific transport, so that it doesn't lock on Cloudflare Workers, tunnels
   or whatever - the engine stays abstract."
+- 2026-12-01 - "I could run it at any point of time, and while he has some
+  knowledge it's not guaranteed it's relevant anymore, so the agent should
+  keep its own state and knowledge in mind, yet still look at the code and
+  update his thoughts - like a developer who joins the project after a
+  vacation: still smart and knows stuff, but some of the codebase moved on."

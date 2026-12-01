@@ -50,8 +50,26 @@ Milestone: M<n> - <its outcome> | Questions: <O/R it rests on, answered>
 ## Run-log line - `STATE.md`
 
 ```markdown
-- <date> - <step NN or mode>: <what happened, one or two lines>; <commit>,
-  <branch> (<merged | not merged>).
+- <date> - <step NN or mode>: caught up <seen before> → <HEAD> (<what moved,
+  what the program now thinks differently, or "nothing that matters">);
+  <what happened>; <commit>, <branch> (<merged | not merged>).
+```
+
+## Knowledge note - `isometrica/multiplayer/knowledge/<topic>.md`
+
+The designs carry the same `Read at` / `Watches` lines. The status script
+reads them: a commit and its date (a shallow or squashed history may lack the
+commit), and the paths the note rests on, comma-separated, to its end.
+
+```markdown
+# <what it is about>
+
+<one paragraph: what this note is for; what is _measured_, _read in the
+code_, _inferred_ or _field-reported_>
+
+Read at: `<commit>` (<YYYY-MM-DD>). Watches: `<path>`, `<path>`.
+
+<the findings, with file:line refs>
 ```
 
 ## Owner decision - `INTENT.md`, Decisions
