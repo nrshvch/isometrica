@@ -58,6 +58,10 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 
 ### B4 - Cull by a spatial index
 
+- 2026-12-02: smaller gap now - the world branch made the loaded set the view
+  plus a near ring; `shared/spatial` and `shared/draw`'s `Visible` exist to
+  integrate (`knowledge/audit-isometrica.md`). Measure N/V before choosing.
+
 - Cost term: objects - O1, linear over N per viewport per frame; picking too.
 - Waste today: `canvas2drenderer.js:251-327`, `:512-581`.
 - Floor: cells on screen + V; nothing with a still camera and no movers.
@@ -82,6 +86,9 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Axis: C (bytes, calls), U, G; spike: count bytes for a pan with M = 0.
 
 ### B6 - Tickers at their own rate
+
+- 2026-12-02: cars and smoke no longer tick as game objects (traffic by
+  tier, smoke from source and time); `shared/schedule` exists to integrate.
 
 - Cost term: objects - O4, every ticker every frame.
 - Levers: per-ticker rate and tiers (on screen, near, far), time-sliced;
@@ -122,3 +129,43 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Levers: lit pass at a lower rate or resolution when it looks the same;
   opaque cores front-to-back with depth for early-Z; fewer targets.
 - Cost / risk: high / looks; G-only questions. After B3.
+
+### B11 - The z-buffer decides what is seen; opaque front to back
+
+- Cost term: pixels - P2 overdraw (G-buffer fill with early-Z off) and O3.
+- Today: painter's order by one key an object (`canvas2drenderer.js`,
+  `depthAxes·position`), `depthFunc(ALWAYS)` with per-pixel `gl_FragDepth`
+  from height maps, `discard` - early-Z off, every covered pixel shaded.
+- Floor: each screen pixel shaded once per target for opaque pictures.
+- Levers: depth test on the per-pixel depth (truer than the sort -
+  `knowledge/depth-and-gl-core.md`); opaque front to back with a depth
+  pre-pass (`EQUAL`) or `EXT_conservative_depth` where present; translucent
+  pixels (fades, baked shadows) after, back to front, no depth write; decals
+  and flat ties by a bias / agentic: a differential render (painter's vs
+  z-buffer, ids per pixel) counting changed pixels, every variant measured.
+- Expected gain: G-buffer pixels shaded ÷ overdraw factor (unmeasured -
+  step 02 counts it). The sort itself is <1 % of a frame (0.16 ms at 20k,
+  _measured_ in Node): keeping it costs nothing, it flips for opaque.
+- Cost / risk: high / picture changes where depth and order disagree (decals,
+  car lamps on unheighted pictures); needs the owner's word on fades
+  (dithered instead of blended would make every picture opaque).
+- Enables: retiring the per-tile building pieces that work around the sort.
+- Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
+
+### B12 - The engine's WebGL2 core
+
+- Cost term: enabler for O2 (B5), P2 (B11), P0 (B3); decided by the owner
+  (STATE, 2026-11-30) and the direction of 2026-12-02.
+- Today: no WebGL in the engine; `Config.gl` is isometrica's `Lighting` over
+  `glview.js`.
+- Levers: a `GLCore` in the engine - context, timer queries, texture-array
+  pages, instance stream with a declared layout, render targets with one
+  depth-stencil, passes `{target, program, blend, depth, outputs, uniforms}`
+  - isometrica's G-buffer, shine, stamp, xray, particles, lamps and lit pass
+  registered as passes (`knowledge/depth-and-gl-core.md`, part 5) / agentic:
+  move every pass at once, frame hashes and the world fingerprint identical.
+- Expected gain: none by itself; makes B5, B11, B3 engine work, measured on
+  the engine's benches.
+- Cost / risk: high / a big move across the boundary; Adreno workaround and
+  timer queries must move intact.
+- Axis: V (identical picture), C (identical command counts).

@@ -26,6 +26,10 @@ same scenes and backend in real browsers for G.
 
 - The skill's §1, §5 and §6 hold (`.claude/skills/engine-perf/SKILL.md`,
   `measuring.md` beside it).
+- This brief's file:line refs are from 2026-12-01, before the world branch
+  landed: open the code before relying on one; list the ones that moved in
+  the report. `knowledge/audit-engine.md` and `audit-isometrica.md` were
+  refreshed on 2026-12-02 - read them for the current frame path.
 - The engine is imported from source in Node (step 01 made it possible; it
   imports `events` by path, `Isometrica` hangs on `globalThis`, the rAF shim
   goes on at the first `new Game()` - see `engine/CLAUDE.md`).
@@ -46,6 +50,14 @@ same scenes and backend in real browsers for G.
   apart), bytes uploaded by buffer and texture calls, clears, and pixels
   shaded per pass - instanced quads clipped to the target, full-screen passes
   as the target's size. Unknown calls throw, so nothing is silently uncounted.
+- **Overdraw** (for the owner's question whether depth sorting is still
+  needed - `knowledge/depth-and-gl-core.md`): per sprite pass, a coverage
+  count per target pixel (a `Uint16Array` the size of the target, cleared
+  per pass, +1 per covered pixel of each quad): mean and max layers per
+  covered pixel, share of pixels covered more than once, and the pixels a
+  z-buffer would reject if each instance carried its sort depth (drawn back
+  to front, a pixel is wasted when a nearer instance later covers it). Rect
+  coverage, not alpha - say so; it is the upper bound of the waste.
 - **Time** is the runner's: a fake clock and a fake rAF that fires at a given
   display rate (60, 120), so wakeups, frames drawn and ticks per simulated
   second are exact. The minimal DOM/canvas stand-ins the engine needs live in
