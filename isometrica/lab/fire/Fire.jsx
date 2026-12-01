@@ -16,6 +16,16 @@ var SPEEDS = [
   { value: 2, label: "2×" },
 ];
 
+//how close the camera is (client/cameracontrol ZOOMS), as the game's top
+//bar says it
+var ZOOMS = [
+  { value: 0.5, label: "1× (the sky)" },
+  { value: 0.667, label: "2×" },
+  { value: 1, label: "3×" },
+  { value: 1.5, label: "4×" },
+  { value: 2, label: "5× (all in)" },
+];
+
 //how many hours of the game's time the fire goes on by a second
 var RATES = [
   { value: 1 / 12, label: "as in the game: 5 min a second" },
@@ -53,6 +63,8 @@ export default function Fire() {
     [rate, setRate] = useState(1 / 3),
     [top, setTop] = useState(false),
     [night, setNight] = useState(false),
+    [sound, setSound] = useState(true),
+    [zoom, setZoom] = useState(2),
     [kind, setKind] = useState(""),
     [seen, setSeen] = useState(null);
 
@@ -156,6 +168,28 @@ export default function Fire() {
           }}
         >
           at night
+        </Button>
+        <Select
+          title="how close the camera is: the fire heard as far off"
+          options={ZOOMS}
+          value={zoom}
+          disabled={!ready}
+          onChange={function (e) {
+            setZoom(+e.target.value);
+            scene().zoom(+e.target.value);
+          }}
+        />
+        <Button
+          className="px-1.5 py-0.5"
+          title="its fire heard as the game hears it"
+          on={sound}
+          disabled={!ready}
+          onClick={function () {
+            scene().hear(!sound);
+            setSound(!sound);
+          }}
+        >
+          sound
         </Button>
       </Header>
 

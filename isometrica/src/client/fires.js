@@ -57,6 +57,9 @@ var LASTS = { k: 1.5, s: 2.6, b: Infinity },
   DIES = 0.8,
   EMBERS = 0.12;
 
+//how loud what is left of it burning on is heard, next to all of it ablaze
+var REMAINS_HEARD = 0.4;
+
 //how often the buildings on fire are looked for afresh, ms
 var LOOK_EVERY = 1000;
 
@@ -401,6 +404,19 @@ Blaze.prototype.status = function () {
     ablaze: ablaze,
     sparks: this.sparks.length,
   };
+};
+
+/**
+ * How much of it burns to be heard (client/audio/soundman fires), 0..1: as
+ * much of it as is ablaze; once it is down, what is left of it burning on,
+ * fainter (REMAINS_HEARD); nothing smouldering, nor from a heap of rubble
+ * not come up yet.
+ */
+Blaze.prototype.burns = function () {
+  if (this.over || (this.pile && hidden(this))) return 0;
+  if (!this.down) return this.share;
+
+  return REMAINS_HEARD * remainsBurn(this, this.hours());
 };
 
 Blaze.prototype.end = function () {

@@ -7,8 +7,8 @@ description: The sound design program - each run is one round toward a game that
 
 One intent: **the game sounds real, spacious and of one piece.** Every sound
 made from numbers (never recorded), each in the house style, heard from
-where the camera is: far and roomy from the sky, close and dry zoomed all
-the way in.
+where the camera is: far, quiet and dull from the sky, close and full
+zoomed all the way in.
 
 This skill is the program. A run is one round: it continues from
 `isometrica/sound-design/STATE.md`, moves one thing one step, and ends by
@@ -40,8 +40,10 @@ this one is the process.
   found, the option says it is a guess.
 - **Distance is applied live, not baked in.** Generators make sounds dry and
   close; the game puts them at a distance from the camera every frame: from
-  the sky far and roomy, closer as it zooms in, and at the closest zoom no
-  distance at all. Every sound the game plays goes through it.
+  the sky quieter and duller (the air takes the highs first), closer as it
+  zooms in, and at the closest zoom no distance at all - by volume and
+  filters only, no reverb or echoes (V3: the city is open). Every sound the
+  game plays goes through it.
 - One house style (`STYLE.md`): new sounds sit in it, measured, not guessed.
 - The sound skill's "Must hold" holds: deterministic, seamless loops,
   pictures first, nothing before the first tap.
@@ -56,11 +58,20 @@ this one is the process.
    directions; each names the technique it replicates.
 4. **Audition** - `npm run sound:audition -w isometrica -- sound-design/rounds/NN-slug`
    renders every option dry-near and through the distance model (a loop:
-   held far, swept in, held near; a one-shot: near and far) into
+   held far, swept in, held near; a one-shot: near and far; a scene - a
+   bed and one-shots, scattered as the game will - a minute held far,
+   swept in, held near, and its one-shots on their own) into
    `rounds/NN-slug/out/` and prints one table of measures.
+   A sound that copies a real one (fire, rain, wind) is measured against a
+   recording of it (`npm run sound:texture -w isometrica -- ref.wav
+made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
+   gate - it finds what is wrong (a bed with no peaks, slow swells, a
+   crackle at a pitch), but V2 heard the closest by it (18.6) as a river
+   and picked one at 13.
 5. **Check against STYLE.md** - loudness, balance, width, seam within the
    house ranges, or the difference argued in OPTIONS.md. A seam over 3 is a
-   click: fix it before the owner hears it.
+   click; a scene's `repeat` over 0.1, a standout moment coming round with
+   its loop: fix them before the owner hears it.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the .wav files to the owner (SendUserFile in a cloud session; else their
    paths), with the table and one line each. Then stop and wait.
@@ -71,7 +82,9 @@ this one is the process.
 
 ## 3. Learning
 
-Grep `isometrica/sound-design/knowledge/` first - nothing is researched twice.
+Read `findings.md` (this folder) first - what the rounds have taught about
+making sounds, verdict by verdict. Grep `isometrica/sound-design/knowledge/`
+next - nothing is researched twice.
 Then, for what is missing:
 
 - Procedural audio: Farnell's _Designing Sound_ (its Practicals - fire,
@@ -101,15 +114,17 @@ Only what the owner picked, and as picked:
   one (fire, explosion...).
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
   STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
-- lint, format:check and the checks of the code touched.
+- lint, format:check and the checks of the code touched; for the game's
+  code, the bench looked at headless (Playwright on the lab's dev server):
+  its voices' gain and low-pass at each zoom, no page errors.
 
 ## 5. The distance model
 
-`sound-design/tools/distance.mjs` is the reference: gain, the air's
-low-pass, the body's high-pass, width, reverb send, predelay, each from
-`d` 0 (closest zoom) to 1 (the sky). Why each: `knowledge/spatial.md`. The
-game's live version must match it (BACKLOG S1). Change the model in both
-places, and in spatial.md, together.
+The game's `src/client/audio/distance.js` is the model (V7: round 05's
+B): gain and a low-pass, from `d` 0 (closest zoom) to 1 (the sky), no
+reverb (V3). `tools/distance.mjs` renders the same curve offline from it.
+Why each: `knowledge/spatial.md`. A change to the model is a round; once
+picked, into distance.js and spatial.md together.
 
 ## 6. Style
 
@@ -136,9 +151,14 @@ item: what, why, research needed, size.
 Every run ends here.
 
 - What cost the most tokens or turns? Script it.
+- Send the owner mp3 copies (`ffmpeg -b:a 256k`): a minute's wav is 10 MB.
+- Before building, measure the real thing (a recording's statistics) and
+  what is wrong with the last round against it: V1 was "toony" because
+  nothing was measured against reality.
 - What did the owner's verdict teach about their taste? Into STYLE.md
   (_heard_), so the next round's options are closer.
-- What did the research teach? Into `knowledge/`.
+- What did the research teach? Into `knowledge/`. What did a verdict teach
+  about how a sound is made (what is heard as what)? Into `findings.md`.
 - Which rule here was missing, wrong or ignored? Fix it here or in round.md.
 - Prune: this skill under ~200 lines, STATE.md under 60.
 
@@ -150,5 +170,9 @@ Every run ends here.
 - `STYLE.md` - the house style and the measured table.
 - `BACKLOG.md`, `LEDGER.md` (verdicts, `V<n>`), `knowledge/`.
 - `rounds/NN-slug/` - `options.mjs`, `OPTIONS.md`, `out/` (not committed).
-- `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`.
-- `round.md` (this folder) - the formats.
+- `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`, `scatter.mjs`
+  (beds and one-shots as the game will play them live), `texture.mjs`
+  (likeness to a real recording), `live.mjs` (Web Audio rendered in a
+  browser).
+- `round.md` (this folder) - the formats; `findings.md` - what the rounds
+  taught about making sounds.
