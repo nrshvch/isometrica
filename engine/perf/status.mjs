@@ -80,31 +80,43 @@ var R = remote();
 if (!process.argv.includes("--no-fetch") && git(["fetch", "--quiet", R], true) === null)
   console.log("(fetch from " + R + " failed - showing what is known locally)");
 
-var candidates = [R + "/" + PROGRAM, R + "/main", "HEAD"];
-var best = null;
-for (var ref of candidates) {
-  if (git(["rev-parse", "--verify", "--quiet", ref], true) === null) continue;
-  var when = Number(git(["log", "-1", "--format=%ct", ref, "--", "engine/perf/"], true) || 0);
-  // a tie goes to HEAD (last): it has the run's own edits on disk
-  if (best === null || when >= best.when) best = { ref: ref, when: when };
+function exists(ref) {
+  return git(["rev-parse", "--verify", "--quiet", ref], true) !== null;
 }
 
-if (best === null || best.when === 0) {
-  console.log("No engine/perf/STATE.md on " + candidates.join(", ") + ".");
+function contains(ref, other) {
+  return git(["merge-base", "--is-ancestor", other, ref], true) !== null;
+}
+
+// the program's truth is its branch; HEAD stands for it only when HEAD has
+// all of it (then HEAD's own edits on disk count too). Commit times don't
+// decide: a cherry-pick is newer and still lacks the steps.
+var truth = exists(R + "/" + PROGRAM) ? R + "/" + PROGRAM : R + "/main";
+if (!exists(truth)) truth = "HEAD";
+var best = { ref: contains("HEAD", truth) ? "HEAD" : truth };
+best.when = Number(git(["log", "-1", "--format=%ct", best.ref, "--", "engine/perf/"], true) || 0);
+
+if (best.when === 0 || show(best.ref, STATE) === null) {
+  console.log("No " + STATE + " on " + best.ref + ".");
   process.exit(0);
 }
 
 var state = show(best.ref, STATE);
-var behind = git(["rev-list", "--count", "HEAD.." + best.ref, "--", "engine/perf/", ".claude/skills/engine-perf/"], true);
+var behind = git(["rev-list", "--count", "HEAD.." + truth, "--", "engine/perf/", ".claude/skills/engine-perf/"], true);
 var branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
 
 console.log("Program state from " + best.ref + " (" + new Date(best.when * 1000).toISOString().slice(0, 10) + ")");
 console.log(
   "This checkout: " +
     branch +
-    (best.ref !== "HEAD" && Number(behind) > 0
-      ? " - BEHIND by " + behind + " program commits: work from " + best.ref + ", not from here"
-      : " - up to date with it"),
+    (best.ref === "HEAD"
+      ? " - has all of " + truth
+      : " - BEHIND " +
+        truth +
+        " by " +
+        behind +
+        " program commits: the skill and state loaded here may be old - work from " +
+        truth),
 );
 
 console.log("\n## In flight\n" + section(state, "In flight"));
