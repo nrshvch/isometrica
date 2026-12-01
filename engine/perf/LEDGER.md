@@ -48,8 +48,8 @@ LEDGER entry.
   (disturbed, timings unused): Edge 158 (ANGLE, Iris Xe, D3D11) all ten
   scenes `--quick`; Firefox 161 two scenes (no timer query); a forced
   SwiftShader run failed as it must. Node counts and hashes unchanged.
-- Drawbacks: Chrome not installed here - its path (Edge's code, another exe)
-  unproven; no full-length run yet (the owner's is the first); no power
+- Drawbacks: Chrome was not installed - installed 2026-12-02 (owner's yes),
+  its path then proven with `--quick` (Chrome 158, ANGLE Iris Xe D3D11); no full-length run yet (the owner's is the first); no power
   sampling; Windows thermal needs admin (recorded unavailable); macOS, Linux
   and Safari paths untested. The push went to the first remote; fixed to the
   GitHub one.

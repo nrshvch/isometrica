@@ -47,7 +47,7 @@ None. Nothing unmerged; multiplayer plans an engine core (its M1, no code).
 ## Next step
 
 Waiting on the owner: one `npm run perf:gpu` away from the machine (Chrome
-installed first, if agreed). Meanwhile CPU-side: P1 - B8, then B2, then B1.
+is installed). Meanwhile CPU-side: P1 - B8, then B2, then B1.
 
 ## GPU questions queued
 
