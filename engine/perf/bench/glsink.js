@@ -19,10 +19,22 @@
  * depth - the camera's depthAxes times where it stands, as the engine
  * sorts by - and 0), src0 (u, v, w, h on its page), src1 (page, 0, 0, 0),
  * src2 (0s): 96 bytes, as glview's.
+ *
+ * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
+ * options.timer, and while timing is on, one TIME_ELAPSED query
+ * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
+ * clears, each sprite pass and the lit pass; gpuPoll() takes in what has
+ * come back, a frame counted only once all its queries are in and none was
+ * disjoint (glview's gpuPhase, ~1000). Without the option nothing of it is
+ * called: the counting context's calls stay as they were.
  */
 var FLOATS = 24,
   //G-buffer targets: albedo, normal, height
-  TARGETS = 3;
+  TARGETS = 3,
+  //what a GPU query times: the clears, the sprite passes, the lit pass
+  CLEAR = 0,
+  SPRITES = 1,
+  LIT = 2;
 
 var SPRITE_VS = `#version 300 es
 in vec2 corner;
@@ -143,8 +155,9 @@ function texture2D(gl) {
  * @param canvas what is shown (Config.gl.canvas)
  * @param atlas {page, pages, entries: [{u, v, width, height, page, rgba}]}:
  *        the pictures, painted into a TEXTURE_2D_ARRAY once, here
+ * @param options {timer: true} to time the GPU (see the top)
  */
-export default function GLSink(gl, canvas, atlas) {
+export default function GLSink(gl, canvas, atlas, options) {
   var self = this;
 
   this.gl = gl;
@@ -241,11 +254,107 @@ export default function GLSink(gl, canvas, atlas) {
     }),
     litSize: gl.getUniformLocation(this.litProgram, "size"),
   };
+
+  //GPU time: the extension (null: none), whether frames are timed, the
+  //queries out with their frame and phase, the frame's sums so far, and the
+  //totals - ns by phase over the frames counted, and the frames dropped
+  this.timer =
+    options && options.timer
+      ? gl.getExtension("EXT_disjoint_timer_query_webgl2")
+      : null;
+  this.timing = false;
+  this.timed = false;
+  this.timedFrames = 0;
+  this.query = null;
+  this.pending = [];
+  this.pendingFrame = [];
+  this.pendingPhase = [];
+  this.pendingLast = [];
+  this.spareQueries = [];
+  this.gpuFrame = -1;
+  this.gpuFrameNs = [0, 0, 0];
+  this.gpuFrameBad = false;
+  this.gpu = { frames: 0, dropped: 0, ns: [0, 0, 0] };
 }
 
 var p = GLSink.prototype;
 
 p.FLOATS = FLOATS;
+p.CLEAR = CLEAR;
+p.SPRITES = SPRITES;
+p.LIT = LIT;
+
+//what the GPU does from here on is timed as phase, or not, with -1
+p.time = function (phase) {
+  var gl = this.gl,
+    timer = this.timer,
+    q;
+
+  if (!this.timed) return;
+  if (this.query !== null) gl.endQuery(timer.TIME_ELAPSED_EXT);
+  this.query = null;
+  if (phase < 0) return;
+
+  q = this.spareQueries.length > 0 ? this.spareQueries.pop() : gl.createQuery();
+  gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
+  this.query = q;
+  this.pending.push(q);
+  this.pendingFrame.push(this.timedFrames);
+  this.pendingPhase.push(phase);
+  this.pendingLast.push(false);
+};
+
+//takes in the timings come back, in the order asked - frames later; a
+//frame with any of them disjoint is dropped
+p.gpuPoll = function () {
+  var gl = this.gl,
+    timer = this.timer,
+    done = 0,
+    disjoint,
+    q,
+    i;
+
+  if (timer === null || this.pending.length === 0) return;
+  disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT);
+  if (disjoint) this.gpuFrameBad = true;
+
+  while (done < this.pending.length) {
+    q = this.pending[done];
+    if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
+
+    if (this.pendingFrame[done] !== this.gpuFrame) {
+      this.gpuFrame = this.pendingFrame[done];
+      this.gpuFrameNs[0] = this.gpuFrameNs[1] = this.gpuFrameNs[2] = 0;
+      this.gpuFrameBad = disjoint;
+    }
+    this.gpuFrameNs[this.pendingPhase[done]] += gl.getQueryParameter(
+      q,
+      gl.QUERY_RESULT,
+    );
+    if (this.pendingLast[done]) {
+      if (this.gpuFrameBad) this.gpu.dropped++;
+      else {
+        this.gpu.frames++;
+        for (i = 0; i < 3; i++) this.gpu.ns[i] += this.gpuFrameNs[i];
+      }
+    }
+    this.spareQueries.push(q);
+    done++;
+  }
+  if (done > 0) {
+    this.pending.splice(0, done);
+    this.pendingFrame.splice(0, done);
+    this.pendingPhase.splice(0, done);
+    this.pendingLast.splice(0, done);
+  }
+};
+
+//the totals back to none
+p.gpuReset = function () {
+  this.gpu.frames = 0;
+  this.gpu.dropped = 0;
+  this.gpu.ns[0] = this.gpu.ns[1] = this.gpu.ns[2] = 0;
+};
 
 p.instanced = function (program) {
   var gl = this.gl,
@@ -314,6 +423,8 @@ p.begin = function (viewport) {
     this.resize(viewport.width, viewport.height);
 
   this.D = viewport.camera.camera.depthAxes;
+  this.timed = this.timing && this.timer !== null;
+  this.time(CLEAR);
 
   gl.viewport(0, 0, this.width, this.height);
   gl.clearColor(0, 0, 0, 0);
@@ -387,6 +498,7 @@ p.flush = function () {
   this.count = 0;
   if (n === 0) return;
 
+  this.time(SPRITES);
   gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
 
@@ -435,6 +547,7 @@ p.light = function () {
   var gl = this.gl,
     i;
 
+  this.time(LIT);
   gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.useProgram(this.litProgram);
@@ -456,4 +569,11 @@ p.light = function () {
 };
 
 //the frame is done; the browser shows the canvas as it is
-p.end = function () {};
+p.end = function () {
+  if (!this.timed) return;
+  this.time(-1);
+  if (this.pending.length > 0)
+    this.pendingLast[this.pendingLast.length - 1] = true;
+  this.timedFrames++;
+  this.timed = false;
+};

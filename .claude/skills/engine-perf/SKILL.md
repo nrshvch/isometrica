@@ -151,7 +151,7 @@ Rules:
   save; G confirms.
 - Record negative results.
 
-The GPU script (built by the first iterations, improved by later ones): one
+The GPU script (`engine/perf/gpu/`, step 03; improved by later ones): one
 command, no arguments. It builds what it needs, serves the benches, finds the
 installed Chrome, Edge, Firefox and Safari, launches each headed with real-GPU
 settings, runs every scene and every flag config interleaved, records the
@@ -290,5 +290,7 @@ Every run ends here.
   context), `glsink.js` (the bench's `Config.gl`, glview's shape),
   `scenes.js`, `harness.mjs` (fake clock, rAF, DOM), `run.mjs`;
   `engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
-- `engine/perf/gpu/` - built by a later iteration.
+- `engine/perf/gpu/` (step 03): `run.mjs` (`npm run perf:gpu`), `page.js`
+  (the scenes through `glsink` on real WebGL2), `server.mjs` (lease,
+  watchdog, CPU samples), `browsers.mjs`, `machine.mjs`, `report.mjs`.
 - `engine/perf/runs/` - written by the owner's GPU script.
