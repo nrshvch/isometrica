@@ -94,7 +94,7 @@ Puffs let out once (a car, a fire, a blast, a bulldozer) are rows of where
 and when; when they are let out is still their emitter's.
 
 **Every ticker runs every frame**, far or near: the engine's `World.tick`
-(`engine/engine/world.js:381`) goes through every game object with something
+(`engine/engine/world.js:379`) goes through every game object with something
 to tick (the cars are stepped by the traffic system, by region, since step
 3, chimneys and puffs tick no more since step 4, and the bulldozers are
 stepped by region since step 5). A few scripts tick

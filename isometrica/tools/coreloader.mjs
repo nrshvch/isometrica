@@ -21,7 +21,7 @@ export function loader() {
         {
           //the engine's "events", not node's
           find: /^events$/,
-          replacement: path.join(here, "../../engine/events/dist/events.js"),
+          replacement: path.join(here, "../../engine/events/main.js"),
         },
       ],
     },
