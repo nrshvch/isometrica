@@ -35,7 +35,7 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   scene dirty and no rate limit fixes it.
 - Look-ahead: independent of the GL core - runs first. Makes the lit pass
   rate-limitable (B10). Cheaper path to most of it: B2 alone is a few lines.
-- Status: next (step 04) - the apparatus is done (R1-R3).
+- Status: in progress (step 04).
 
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 

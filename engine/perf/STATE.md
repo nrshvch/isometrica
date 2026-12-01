@@ -43,7 +43,8 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-None. Nothing unmerged; multiplayer plans an engine core (its M1, no code).
+- 04-idle - `engine-perf` - 2026-12-02. Nothing unmerged; multiplayer plans
+  an engine core (its M1, no code).
 
 ## Next step
 
