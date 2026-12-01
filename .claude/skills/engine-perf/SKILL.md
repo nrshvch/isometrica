@@ -270,9 +270,10 @@ Every run ends here.
 ## 11. Token discipline
 
 - One script per question, not a chain of tool calls: `npm run perf` prints
-  one C/U table; `npm run perf:check` runs lint, format, tests, the builds,
-  `test:traffic`, `test:cities` and the fingerprint compare, and prints one
-  summary.
+  one C/U table and its diff against `engine/perf/baseline.json`
+  (`--scene=`, `--flags=`, `--update`); `npm run perf:check` runs lint,
+  format, tests, the builds, `test:traffic`, `test:cities`, the bench's
+  counts and hashes and the fingerprint compare, and prints one summary.
 - Long output through `tail -n 40`; find with Grep, read big files in ranges.
 - Subagent reports: at most 400 words and one table, no pasted logs.
 - Findings into `knowledge/`, never derived twice.
@@ -285,5 +286,9 @@ Every run ends here.
   parallel work, the next step, queued GPU questions, the run log.
 - `engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
   `steps/`.
-- `engine/perf/bench/`, `engine/perf/gpu/` - built by the first iterations.
+- `engine/perf/bench/` (step 02): `countinggl.js` (the counting WebGL2
+  context), `glsink.js` (the bench's `Config.gl`, glview's shape),
+  `scenes.js`, `harness.mjs` (fake clock, rAF, DOM), `run.mjs`;
+  `engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
+- `engine/perf/gpu/` - built by a later iteration.
 - `engine/perf/runs/` - written by the owner's GPU script.

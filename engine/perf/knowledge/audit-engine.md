@@ -185,12 +185,15 @@ given in full. Re-check a ref before acting on it.
   `addComponent` 52, `getPosition` 44, `addGameObject` 39, `setPosition` 27,
   `rotate` 27, `setSprite` 26, `removeGameObject` 20, `destroy` 18,
   `addChild` 12, `setPivot` 8, `setLocalPosition` 8.
-- No WebGL, no workers, no tests, no benches in the engine (step 02's bench
-  is only a brief, `engine/perf/steps/02-bench/`). Vitest lives only in
-  `shared/`; CI runs lint, format, `npm test`, `npm run bench`
+- No WebGL, no workers, no unit tests in the engine. Since step 02:
+  `counters.js` (increments at the cull, sort, collect, compact, ticks,
+  invalidate, transform update events, animated `setSprite`) and
+  `flags.js`; the bench in `engine/perf/bench/` (`npm run perf`, its
+  baseline `engine/perf/baseline.json`). Vitest lives only in `shared/`;
+  CI runs lint, format, `npm test`, `npm run bench`
   (`.github/workflows/checks.yml`); `npm run perf:check`
-  (`engine/perf/check.mjs`) runs those, the builds and the world's
-  fingerprint.
+  (`engine/perf/check.mjs`) runs those, the builds, the bench's counts and
+  hashes, and the world's fingerprint.
 - `engine/docs/world.md` designs regions, typed records and views, typed draw
   lists, tiers, a scheduler and a simulation worker. In `shared/`: `typed`,
   `spatial`, `schedule`, `interest`, `draw`, `integral`, `replica` built
