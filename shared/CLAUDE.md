@@ -33,6 +33,8 @@ shared/<lib>/
 
 ## Libraries
 
+- `hash` - Hash: a 64-bit hash fed a piece at a time (u32, f64, str, the
+  bytes of a typed array); the same pieces, the same digest.
 - `random` - a seeded random stream (mulberry32): next, int, range, chance,
   pick, weighted, shuffle, fork(salt) for a stream of its own; and
   toss(seed, region, record, step) - a chance that does not depend on order.

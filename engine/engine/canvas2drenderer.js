@@ -9,6 +9,9 @@ import Renderer from "./components/renderer.js";
 import SpriteRenderer from "./components/spriterenderer.js";
 import World from "./world.js";
 import Stats from "./stats.js";
+import Counters from "./counters.js";
+
+var counts = Counters.counts;
 
 //what drawing a frame goes on (Stats): the slots brought up to date, the
 //culling, the grouping by layer and the sorting by depth; and every layer
@@ -325,6 +328,8 @@ function cull(world, gameObjects, viewport, self) {
         visible++;
     }
 
+    counts[Counters.CULL_VISITS] += count;
+
     return visible;
 }
 
@@ -363,6 +368,8 @@ function depthSort(start, end) {
     var min = Infinity,
         max = -Infinity,
         i, entry, key, range, scale, q, d, sum, c;
+
+    counts[Counters.SORTED] += end - start;
 
     for (i = start; i < end; i++) {
         key = depthKeys[order[i]];

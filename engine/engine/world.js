@@ -5,6 +5,9 @@
 */
 import EventManager from "../events/main.js";
 import Stats from "./stats.js";
+import Counters from "./counters.js";
+
+var counts = Counters.counts;
 
 /**
  * @param {Logic} logic
@@ -198,6 +201,7 @@ function compact(world) {
     var gameObjects = world.gameObjects,
         slots = world.slots,
         len = gameObjects.length,
+        moved = 0,
         gameObject, i, n, from, to, k;
 
     if (world._holes === 0)
@@ -212,6 +216,7 @@ function compact(world) {
                 to = n * SLOT_SIZE;
                 for (k = 0; k < SLOT_SIZE; k++)
                     slots[to + k] = slots[from + k];
+                moved++;
             }
 
             gameObject._worldIndex = n;
@@ -219,6 +224,8 @@ function compact(world) {
         }
     }
 
+    counts[Counters.COMPACTS]++;
+    counts[Counters.SLOTS_MOVED] += moved;
     gameObjects.length = n;
     world._holes = 0;
 }
@@ -253,6 +260,7 @@ p.invalidate = function (gameObject) {
 
     gameObject._staleIn = this;
     this.stale[this.staleCount++] = gameObject;
+    counts[Counters.INVALIDATIONS]++;
 };
 
 /**
@@ -264,6 +272,7 @@ p.invalidate = function (gameObject) {
 p.refreshSlots = function (refresh) {
     var stale = this.stale,
         count = this.staleCount,
+        refreshed = 0,
         gameObject, i;
 
     compact(this);
@@ -278,10 +287,13 @@ p.refreshSlots = function (refresh) {
 
         gameObject._staleIn = null;
 
-        if (gameObject.world === this)
+        if (gameObject.world === this) {
             refresh(this.slots, gameObject._worldIndex * SLOT_SIZE, gameObject);
+            refreshed++;
+        }
     }
 
+    counts[Counters.SLOTS_REFRESHED] += refreshed;
     this.staleCount = 0;
 };
 
@@ -377,7 +389,8 @@ p.unregisterTicker = function (gameObject) {
 };
 
 p.tick = function (time) {
-    var tickers = this.tickers;
+    var tickers = this.tickers,
+        ticked = 0;
 
     if (Stats.timingTickers()) {
         tickTimed(this, time);
@@ -389,10 +402,13 @@ p.tick = function (time) {
     // within its own tick(), which shrinks this list in place; the cursor
     // is a field so that unregisterTicker() can move it back when it does.
     try {
-        for (this._tickCursor = 0; this._tickCursor < this.tickersCount; this._tickCursor++)
+        for (this._tickCursor = 0; this._tickCursor < this.tickersCount; this._tickCursor++) {
             tickers[this._tickCursor].tick(time);
+            ticked++;
+        }
     } finally {
         this._tickCursor = -1;
+        counts[Counters.TICKERS] += ticked;
     }
 };
 
@@ -403,6 +419,7 @@ p.tick = function (time) {
  */
 function tickTimed(world, time) {
     var tickers = world.tickers,
+        ticked = 0,
         gameObject, t;
 
     try {
@@ -411,9 +428,11 @@ function tickTimed(world, time) {
             t = performance.now();
             gameObject.tick(time);
             Stats.ticked(tickerName(gameObject), performance.now() - t);
+            ticked++;
         }
     } finally {
         world._tickCursor = -1;
+        counts[Counters.TICKERS] += ticked;
     }
 }
 

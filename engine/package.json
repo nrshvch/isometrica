@@ -1,5 +1,6 @@
 {
   "name": "engine-packages",
   "description": "The engine and its helpers - every directory here is a package of its own, ES modules consumed from source",
-  "private": true
+  "private": true,
+  "type": "module"
 }

@@ -18,6 +18,9 @@ the games, and nothing game- or world-specific belongs here.
     animated-sprite renderers).
   - `viewport.js`, `canvas2drenderer.js`, `graphics.js`, `spritemanager.js`,
     `time.js`, `coroutine.js`, `stats.js`.
+  - `counters.js` - counts of the work done (cull visits, sorts, collects,
+    ticks...), only added to, for the bench; `flags.js` - the switches
+    every optimisation goes in behind (`Flags.on.<name>`), set by the bench.
   - `lib/` - AABB, bounding box, asset manager.
 - The WebGL renderer and the lighting are isometrica's (`client/glview.js`,
   `client/lighting.js`), not here.
@@ -46,5 +49,9 @@ in `isometrica/multiplayer/`; its design for this layer, once written,
 
 ## Commands
 
-- `npm run perf:check` (root) - lint, format, tests, the builds and the
-  world's fingerprint after an engine change (`perf/check.mjs`).
+- `npm run perf` (root) - the bench (`perf/bench/`): the scenes in Node on
+  a fake clock, through a bench `Config.gl` against a counting WebGL2
+  context; counts, hashes, allocations and U against `perf/baseline.json`.
+- `npm run perf:check` (root) - lint, format, tests, the builds, the bench's
+  counts and hashes, and the world's fingerprint after an engine change
+  (`perf/check.mjs`).

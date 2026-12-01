@@ -1,0 +1,364 @@
+/**
+ * The bench's scenes (skill engine-perf §5): generated, no assets, each by
+ * an id and set by N, zoom, motion, churn, idleness, viewport, dpr and the
+ * display's rate. Built from the engine's own API, so a browser page can
+ * build them the same (step 03).
+ *
+ * The world: sprites over a stretch `screens` times the viewport's area,
+ * seen by an unturned camera at its middle, on five layers shaped like
+ * isometrica's Config - ground (lit, flat, not sorted) tiling it all,
+ * decals (lit, flat, sorted), objects (lit, sorted), movers (lit, sorted),
+ * labels (not lit, sorted); depthAxes [0, 1, 0]: higher on the screen is
+ * further. Seeded (shared/random): the same scene every time.
+ */
+import Random from "shared/random";
+
+export var LAYERS = {
+  count: 5,
+  names: ["ground", "decals", "objects", "movers", "labels"],
+  //layers 0-3 lit, 0-1 flat, 0 not depth-sorted
+  litMask: 0b1111,
+  flatMask: 0b0011,
+  noSortMask: 0b0001,
+};
+
+var GROUND = 0,
+  DECALS = 1,
+  OBJECTS = 2,
+  MOVERS = 3,
+  LABELS = 4;
+
+//the pictures: sizes as a city's, packed on one 1024² page
+var PICTURES = [
+  ["tile", 64, 32],
+  ["decal", 32, 16],
+  ["small", 32, 48],
+  ["house", 48, 64],
+  ["tall", 64, 96],
+  ["tower", 96, 128],
+  ["anim0", 48, 64],
+  ["anim1", 48, 64],
+  ["anim2", 48, 64],
+  ["anim3", 48, 64],
+  ["car", 24, 16],
+  ["label", 40, 12],
+];
+
+//how often each object picture is drawn - a mean area of ~2,200 px
+var OBJECT_MIX = [
+  ["small", 0.4],
+  ["house", 0.35],
+  ["tall", 0.2],
+  ["tower", 0.05],
+];
+
+/**
+ * The atlas glsink paints and the sprites the scenes use: {page, pages,
+ * entries, sprite: {name: sprite}} - a sprite {width, height, u, v, page}.
+ */
+export function atlas() {
+  var page = 1024,
+    x = 0,
+    y = 0,
+    row = 0,
+    entries = [],
+    sprite = {};
+
+  PICTURES.forEach(function (pic, n) {
+    var w = pic[1],
+      h = pic[2],
+      rgba = new Uint8Array(w * h * 4);
+
+    if (x + w > page) {
+      x = 0;
+      y += row;
+      row = 0;
+    }
+    //a flat colour of its own, opaque but for a see-through corner
+    for (var i = 0; i < w * h; i++) {
+      rgba[i * 4] = (n * 53) & 255;
+      rgba[i * 4 + 1] = (n * 97) & 255;
+      rgba[i * 4 + 2] = (n * 31) & 255;
+      rgba[i * 4 + 3] = i % w < 2 && i < 2 * w ? 0 : 255;
+    }
+    sprite[pic[0]] = { width: w, height: h, u: x, v: y, page: 0 };
+    entries.push({ u: x, v: y, width: w, height: h, page: 0, rgba: rgba });
+    x += w;
+    row = Math.max(row, h);
+  });
+
+  return { page: page, pages: 1, entries: entries, sprite: sprite };
+}
+
+function scene(id, fields) {
+  var s = {
+    id: id,
+    //sprites in the world, and over how many viewports' area
+    n: 10000,
+    screens: 4,
+    zoom: 1,
+    //the page's size in CSS pixels, and its device pixel ratio (the engine
+    //does not read it yet: its backing store is CSS ÷ zoom)
+    viewport: [1280, 800],
+    dpr: 1,
+    //the display's refresh rate - how often rAF wakes
+    hz: 60,
+    //what changes: "still", "pan" (the camera, px/s), "movers" (that many
+    //of the movers move), "anim" (that many objects animate, 4 frames),
+    //"churn" (that many objects taken out and others put in, a frame)
+    motion: "still",
+    pan: 0,
+    movers: 0,
+    anim: 0,
+    churn: 0,
+    seed: 1,
+  };
+
+  for (var k in fields) s[k] = fields[k];
+
+  return s;
+}
+
+export var SCENES = [
+  scene("still-10k", {}),
+  scene("still-10k-h120", { hz: 120 }),
+  scene("pan-10k", { motion: "pan", pan: 240 }),
+  scene("movers-10k-1k", { motion: "movers", movers: 1000 }),
+  scene("anim-10k-1k", { motion: "anim", anim: 1000 }),
+  scene("churn-10k-100", { motion: "churn", churn: 100 }),
+  scene("zoom-10k-z1", { zoom: 1 }),
+  scene("zoom-10k-z05", { zoom: 0.5 }),
+  scene("zoom-10k-z025", { zoom: 0.25 }),
+  //~10k of them on the screen
+  scene("big-100k", { n: 100000, screens: 10 }),
+];
+
+/**
+ * Puts the scene into game (an Engine.Game whose Config the caller set):
+ * the camera and its viewport, then every sprite. Returns {camera,
+ * viewport, world: [w, h]}.
+ */
+export function build(Engine, game, s, pictures) {
+  var random = Random(s.seed),
+    world = game.scene,
+    W = Math.round(s.viewport[0] * Math.sqrt(s.screens)),
+    H = Math.round(s.viewport[1] * Math.sqrt(s.screens)),
+    sprites = pictures.sprite,
+    cols = Math.floor(W / 64),
+    rows = Math.floor(H / 32),
+    tiles = cols * rows,
+    decals = Math.round(s.n * 0.1),
+    movers = Math.round(s.n * 0.1),
+    labels = Math.round(s.n * 0.02),
+    objects = s.n - tiles - decals - movers - labels,
+    camera = new Engine.Camera(),
+    viewport = game.graphics.createViewport(),
+    churnable = [],
+    i,
+    j;
+
+  W = cols * 64;
+  H = rows * 32;
+  components(Engine);
+
+  camera.camera.depthAxes = [0, 1, 0];
+  camera.transform.setPosition(W / 2, H / 2, 50);
+  world.addGameObject(camera);
+  viewport.setCamera(camera);
+  camera.camera.setZoom(s.zoom);
+
+  function sprite(picture, layer, x, y, renderer) {
+    var o = new Engine.GameObject("sprite"),
+      r = renderer || new Engine.SpriteRenderer();
+
+    o.addComponent(r);
+    r.layer = layer;
+    r.setSprite(picture);
+    r.setPivot(picture.width >> 1, picture.height);
+    o.transform.setPosition(x, y, 0);
+    world.addGameObject(o);
+
+    return o;
+  }
+
+  function mix() {
+    var r = random.next(),
+      k;
+
+    for (k = 0; k < OBJECT_MIX.length - 1; k++) {
+      r -= OBJECT_MIX[k][1];
+      if (r < 0) break;
+    }
+
+    return sprites[OBJECT_MIX[k][0]];
+  }
+
+  //the ground, every 64×32 of it
+  for (j = 0; j < rows; j++)
+    for (i = 0; i < cols; i++)
+      sprite(sprites.tile, GROUND, i * 64 + 32, (j + 1) * 32);
+
+  for (i = 0; i < decals; i++)
+    sprite(sprites.decal, DECALS, random.int(0, W), random.int(0, H));
+
+  for (i = 0; i < objects; i++) {
+    var animated = i < s.anim,
+      r = null;
+
+    if (animated) {
+      r = new Engine.AnimatedSpriteRenderer();
+      for (j = 0; j < 4; j++) r.addFrame(sprites["anim" + j]);
+    }
+
+    var o = sprite(
+      animated ? sprites.anim0 : mix(),
+      OBJECTS,
+      random.int(0, W),
+      random.int(0, H),
+      r,
+    );
+
+    if (!animated) churnable.push(o);
+  }
+
+  for (i = 0; i < movers; i++) {
+    var m = sprite(sprites.car, MOVERS, random.int(0, W), random.int(0, H));
+
+    if (i < s.movers)
+      m.addComponent(
+        new Mover(
+          Engine,
+          m,
+          W,
+          H,
+          random.range(-120, 120),
+          random.range(-80, 80),
+        ),
+      );
+  }
+
+  for (i = 0; i < labels; i++)
+    sprite(sprites.label, LABELS, random.int(0, W), random.int(0, H));
+
+  if (s.pan > 0) camera.addComponent(new Pan(Engine, camera, W, H, s.pan));
+
+  if (s.churn > 0) {
+    var driver = new Engine.GameObject("churn");
+
+    driver.addComponent(
+      new Churn(Engine, world, churnable, s.churn, W, H, random.fork(1)),
+    );
+    world.addGameObject(driver);
+  }
+
+  return { camera: camera, viewport: viewport, world: [W, H] };
+}
+
+//the components that make things change - each its own ticker, as a
+//game's would be
+
+function components(Engine) {
+  [
+    [Mover, moverTick],
+    [Pan, panTick],
+    [Churn, churnTick],
+  ].forEach(function (pair) {
+    var Type = pair[0];
+
+    if (Type.prototype.tick === pair[1]) return;
+    Type.prototype = Object.create(Engine.Component.prototype);
+    Type.prototype.constructor = Type;
+    Type.prototype.tick = pair[1];
+  });
+}
+
+//a sprite going straight, turning back at the world's edges, by the time
+function Mover(Engine, o, W, H, vx, vy) {
+  Engine.Component.call(this);
+  var at = o.transform.getLocalPosition([]);
+
+  this.x = at[0];
+  this.y = at[1];
+  this.vx = vx;
+  this.vy = vy;
+  this.W = W;
+  this.H = H;
+}
+
+function moverTick(time) {
+  var dt = time.dt / 1000;
+
+  this.x += this.vx * dt;
+  this.y += this.vy * dt;
+  if (this.x < 0 || this.x > this.W) {
+    this.vx = -this.vx;
+    this.x = Math.min(this.W, Math.max(0, this.x));
+  }
+  if (this.y < 0 || this.y > this.H) {
+    this.vy = -this.vy;
+    this.y = Math.min(this.H, Math.max(0, this.y));
+  }
+  this.gameObject.transform.setPosition(this.x, this.y, 0);
+}
+
+//the camera going to and fro along x, speed px a second, a quarter of the
+//world's width either side of its middle
+function Pan(Engine, camera, W, H, speed) {
+  Engine.Component.call(this);
+  this.mid = W / 2;
+  this.y = H / 2;
+  this.reach = W / 4;
+  this.speed = speed;
+}
+
+function panTick(time) {
+  var span = 4 * this.reach,
+    s = ((time.time / 1000) * this.speed) % span,
+    //a triangle wave: 0 → reach → 0 → -reach → 0
+    off =
+      s < this.reach
+        ? s
+        : s < 3 * this.reach
+          ? 2 * this.reach - s
+          : s - 4 * this.reach;
+
+  this.gameObject.transform.setPosition(this.mid + off, this.y, 50);
+}
+
+//that many objects out of the world a frame, the longest in first, and as
+//many put back in elsewhere (the same gameObjects, as a pool would)
+function Churn(Engine, world, live, count, W, H, random) {
+  Engine.Component.call(this);
+  this.world = world;
+  this.live = live;
+  this.next = 0;
+  this.count = count;
+  this.out = [];
+  this.W = W;
+  this.H = H;
+  this.random = random;
+}
+
+function churnTick() {
+  var live = this.live,
+    out = this.out,
+    i,
+    o;
+
+  for (i = 0; i < this.count; i++) {
+    o = live[this.next];
+    this.world.removeGameObject(o);
+    out.push(o);
+    this.next = (this.next + 1) % live.length;
+  }
+  for (i = 0; i < out.length; i++) {
+    o = out[i];
+    o.transform.setPosition(
+      this.random.int(0, this.W),
+      this.random.int(0, this.H),
+      0,
+    );
+    this.world.addGameObject(o);
+  }
+  out.length = 0;
+}

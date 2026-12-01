@@ -100,7 +100,12 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (shared's unit tests), `npm run bench`.
-- `npm run perf:check` - all of the checks above, the builds and the world's
-  fingerprint in one table (`engine/perf/check.mjs`).
+- `npm run perf` - the engine's bench: generated scenes driven in Node
+  against a counting WebGL2 context, one table of counts, frame hashes and
+  CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,
+  `--scene=`, `--flags=`; `engine/perf/bench/`).
+- `npm run perf:check` - all of the checks above, the builds, the bench's
+  counts and hashes, and the world's fingerprint in one table
+  (`engine/perf/check.mjs`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).

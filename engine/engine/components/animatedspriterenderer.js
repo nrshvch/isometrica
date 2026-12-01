@@ -1,5 +1,6 @@
 import namespace from "namespace";
 import SpriteRenderer from "./spriterenderer.js";
+import Counters from "../counters.js";
 
 namespace("Isometrica.Engine").AnimatedSpriteRenderer = AnimatedSprite;
 
@@ -35,6 +36,7 @@ p.tick = function () {
 
         this.currentFrame = index;
         this.setSprite(this.frames[index]);
+        Counters.counts[Counters.ANIM_SET_SPRITE]++;
 
         //the frames not showing are kept wherever they are cached, or
         //they would be put away and back again every time round

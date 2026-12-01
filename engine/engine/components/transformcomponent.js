@@ -1,6 +1,9 @@
 import namespace from "namespace";
 import Component from "../component.js";
 import * as glMatrix from "gl-matrix";
+import Counters from "../counters.js";
+
+var counts = Counters.counts;
 
 var mat4 = glMatrix.mat4;
 var vec3 = glMatrix.vec3;
@@ -193,6 +196,7 @@ p.translate = function (x, y, z, relativeTo) {
     this.dirtyW = true; //flag to update worldToLocal
     moved(this);
 
+    counts[Counters.UPDATE_EVENTS]++;
     this.dispatchEvent(this.events.update, this);
 }
 
@@ -218,6 +222,7 @@ p.rotate = function (x, y, z, relativeTo) {
     this.dirtyW = true; //flag to update worldToLocal
     moved(this);
 
+    counts[Counters.UPDATE_EVENTS]++;
     this.dispatchEvent(this.events.update, this);
 }
 
@@ -296,6 +301,7 @@ p.setPosition = function (x, y, z) {
     this.dirtyW = true; //flag to update worldToLocal
     moved(this);
 
+    counts[Counters.UPDATE_EVENTS]++;
     this.dispatchEvent(this.events.update, this);
 }
 
@@ -309,6 +315,7 @@ p.setLocalPosition = function(x, y, z){
     this.dirtyW = true; //flag to update worldToLocal
     moved(this);
 
+    counts[Counters.UPDATE_EVENTS]++;
     this.dispatchEvent(this.events.update, this);
 }
 

@@ -1,9 +1,11 @@
 /**
  * npm run perf:check - the one check that the repository still works after an
  * engine change: lint, format, unit tests, both games' builds, the lab's,
- * traffic and cities headless, and the world's fingerprint compared with a
- * baseline. Every step runs, whatever the one before did; each one's output
- * goes to a log under the OS temp dir, and one table is printed.
+ * traffic and cities headless, the engine bench's counts and frame hashes
+ * against engine/perf/baseline.json (npm run perf; its U is not checked), and
+ * the world's fingerprint compared with a baseline. Every step runs, whatever
+ * the one before did; each one's output goes to a log under the OS temp dir,
+ * and one table is printed.
  *
  *   node engine/perf/check.mjs [--baseline=<fingerprint.json>]
  *
@@ -236,6 +238,7 @@ var STEPS = [
   ["build:lab", "npm run build:lab"],
   ["test:traffic", "npm run test:traffic"],
   ["test:cities", "npm run test:cities"],
+  ["perf:counts", "node engine/perf/bench/run.mjs --check"],
   ["world:compare", worldCompare],
 ];
 
