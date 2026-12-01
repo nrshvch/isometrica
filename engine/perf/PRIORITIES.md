@@ -27,7 +27,7 @@ taken when step 02's counts show them large.
   scene dirty and no rate limit fixes it.
 - Look-ahead: independent of the GL core - runs first. Makes the lit pass
   rate-limitable (B10). Cheaper path to most of it: B2 alone is a few lines.
-- Status: not started - after step 02.
+- Status: next (step 04) - the apparatus is done (R1-R3).
 
 ## P2 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
 
@@ -50,7 +50,8 @@ taken when step 02's counts show them large.
   run on G-buffer ms.
 - Look-ahead: after B11, impostors for far zoom and the lit pass at lower
   rate become pass-level changes. Locks in the pass API.
-- Status: not started - step 02 measures overdraw first.
+- Status: not started - overdraw counted (R2: cover 2.9, 65% z-rejectable);
+  its G-buffer ms waits on the owner's GPU run.
 
 ## P3 - Pixels in proportion to the screen, not the zoom (P0, P1)
 

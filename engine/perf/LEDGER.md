@@ -41,3 +41,19 @@ LEDGER entry.
   scenes; adds `shared/hash`, `engine/engine/counters.js` and `flags.js`.
 - Off switch: revert `9b87a55` (the counters are increments only).
 
+### R3 - `npm run perf:gpu`: the bench on a real GPU - adopted - 2026-12-02
+
+- Priority / backlog: apparatus; step 03 (`a501fea`)
+- Gain: none on the frame - the G ruler. Proven in dev runs to the temp dir
+  (disturbed, timings unused): Edge 158 (ANGLE, Iris Xe, D3D11) all ten
+  scenes `--quick`; Firefox 161 two scenes (no timer query); a forced
+  SwiftShader run failed as it must. Node counts and hashes unchanged.
+- Drawbacks: Chrome not installed here - its path (Edge's code, another exe)
+  unproven; no full-length run yet (the owner's is the first); no power
+  sampling; Windows thermal needs admin (recorded unavailable); macOS, Linux
+  and Safari paths untested. The push went to the first remote; fixed to the
+  GitHub one.
+- Why justified: every G gate (P1 idle CPU, P2 G-buffer ms, P3 zoom) needs it.
+- Forecloses / enables: enables G answers; opt-in timer queries in `glsink`.
+- Off switch: revert `a501fea`.
+
