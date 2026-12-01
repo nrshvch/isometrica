@@ -23,8 +23,7 @@ are set here.
 
 ## In flight
 
-- 01-esm - `claude/engine-perf-01` - 2026-12-01 (moves to `engine-perf`
-  when it is pushed).
+None.
 
 ## Parallel work
 
@@ -37,11 +36,10 @@ are set here.
 
 ## Next step
 
-First run (`/engine-perf`): read `knowledge/` (seeded 2026-12-01, below), fill
-the gaps in it, build the cost model (SKILL §7), write BACKLOG.md and the three
-priorities, then brief step 01 - the apparatus: the ESM conversion (decided),
-the counting context, the bench scenes, `npm run perf`, `perf:check`, the GPU
-script.
+Step 02 - `steps/02-bench/BRIEF.md` (written, not run): the counting
+context, the bench backend, the scenes, `npm run perf`, the baseline. Then
+03: the GPU script. Open from 01: `world:compare` once Playwright is on a
+machine (`npm run perf:check` then runs it).
 
 ## GPU questions queued
 
@@ -52,3 +50,6 @@ None.
 - 2026-12-01 - setup: the skill, this state, seed knowledge (the book, web
   research, audits of the engine and of isometrica's GPU path at `e47e0d1`).
   No engine changes.
+- 2026-12-01 - first run: cost model, BACKLOG (B1-B10), P1 idle / P2 pixels ∝
+  screen / P3 objects ∝ change; step 01 adopted (R1); the skill got a program
+  branch, claims, `status.mjs`, `CONSTRAINTS.md`; world branch noted.

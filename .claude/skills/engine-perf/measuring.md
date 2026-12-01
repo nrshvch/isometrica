@@ -20,6 +20,16 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
 - C predicts G: write what the counts say a change saves before the G run, and
   compare. A prediction that misses by far is a finding in itself.
 
+## Machines
+
+- Sessions may run on the owner's own machine (Windows 11, Node 26 on
+  2026-12-01), not only in a container: it has a real GPU, but G still comes
+  only from `npm run perf:gpu`, run by the owner.
+- V's world fingerprint (`isometrica/tools/world/`) needs Playwright, which
+  is no dependency of the repo (`page.mjs` looks for a global one). Without
+  it `perf:check` reports `world:compare` SKIPPED - an open V, written into
+  the step's LEDGER entry, never passed over.
+
 ## Traps (the book's, with its numbers)
 
 - **A CPU timer around draw calls lies.** Calls record; the GPU works later.
