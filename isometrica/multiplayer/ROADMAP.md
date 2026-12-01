@@ -61,17 +61,21 @@ Status: not started. Evidence: -
 
 ## M2 - One world, many cities
 
-Outcome: the server's world is a world, not a city. Many cities in it, each
-with one set of totals wherever its shares are, and a directory of the
-world's cities (where, name, owner) that can be read without opening shares.
+Outcome: the server's world is a world, not a city - an instance handed to
+isometrica, which a game picks: shared with other games or its own (INTENT.md,
+Decisions, O1). Many cities in it, each with one set of totals wherever its
+shares are, and a directory of the world's cities (where, name, owner) that
+can be read without opening shares.
 
 Done when:
 
 - A headless test like `test:shares`: two clients found two cities in one
   world; both run, save and open again; a client in reach of both sees both;
   city ids and names never collide; the same twice to the byte.
-- The world server runs that test with no game imported (no city-sim, no
-  food-rider), only a world definition, over a transport made for the test.
+- Two world instances side by side: a client of each sees only its own, and
+  a city id or name in one says nothing of the other.
+- The world server runs those tests with no game imported (no city-sim, no
+  food-rider), only world definitions, over a transport made for the test.
 
 Status: not started. Evidence: -
 
@@ -94,14 +98,19 @@ Status: not started. Evidence: -
 
 ## M4 - Ownership
 
-Outcome: a city belongs to a profile. The world refuses what a player may not
-do, by rules the game supplies: the engine the hook, isometrica the world's
-default, each game its own rules.
+Outcome: a city belongs to a profile and has borders the world keeps. A
+player does outside their own city all they can in single player - build,
+terraform, clear - but nothing inside another city's borders (INTENT.md,
+Decisions, O4). The world refuses what a player may not do, by rules the
+game supplies: the engine the hook, isometrica the world's default, each
+game its own rules.
 
 Done when:
 
-- A test: player B's build, clear and demolish on A's city are refused by the
-  server, and no copy changes; A's own commands work; B is told why.
+- A test: player B's build, clear, demolish and terraform inside A's
+  borders are refused by the server, and no copy changes; B is told why. A's
+  own commands work; B's building and terraforming outside any city's
+  borders work as in single player.
 - A player acts only as a city they own; nothing a client says about who it
   is, or which city it is, is taken on trust.
 
@@ -119,7 +128,8 @@ Done when:
   cities; a place too close to another city is refused with a reason; two
   picking the same place at once - one gets it; renames are seen by the other;
   the profile screen shows the player's name and city, both editable.
-- Single player still works as the owner decided it should (QUESTIONS O2).
+- Offline play still works as the owner decided (INTENT.md, Decisions, O2):
+  a single city in a world on a local worker, as today.
 
 Status: not started. Evidence: -
 
@@ -177,3 +187,5 @@ Checked in every `review`, not a milestone:
   still a player.
 - Cloudflare (or any host) is an adapter at the edge, swappable without
   touching the engine or isometrica.
+- isometrica is handed its world instance and never picks it: shared by
+  games, a game's own, or offline on a worker are the same code.

@@ -8,7 +8,8 @@ is still open is in `QUESTIONS.md`.
 ## The goal
 
 Many players in **one shared isometrica world**, each founding and running a
-city of their own in it - built in layers, each generic for the one above:
+city of their own in it - and as many worlds as games want, shared between
+games or a game's own - built in layers, each generic for the one above:
 
 - **The engine** owns the generic multiplayer tools and systems - it owns
   the scene, so what any multiplayer game needs is its own. It stays
@@ -100,3 +101,15 @@ Throughout:
   keep its own state and knowledge in mind, yet still look at the code and
   update his thoughts - like a developer who joins the project after a
   vacation: still smart and knows stuff, but some of the codebase moved on."
+- 2026-12-01 - Shared or separate worlds: both. "city-sim and food-rider may
+  share the one world in future, but at the same time I could introduce
+  another game in the isometrica setup with its own world" (a medieval
+  village to build and conquer others, say). Having a shared world or
+  several is pluggable, switchable by each game; isometrica itself does not
+  really own which world instance it will have. (O1)
+- 2026-12-01 - Multiplayer is the primary way to play. An offline mode with
+  a single city may still be possible: kept as it is, the game's world on a
+  locally running worker, or something like it. (O2)
+- 2026-12-01 - A player can do what they can in single player today - build
+  outside their own city, terraform and so on - but cannot affect anything
+  inside the borders of other players' cities. (O4)

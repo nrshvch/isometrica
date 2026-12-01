@@ -24,17 +24,19 @@ M0 - the design - not started. The program is set up; no code of it yet.
 ## Next step
 
 **01 - bearings and the design drafts** (M0). No code. Check
-`knowledge/gaps.md` against HEAD; research R0-R5 (`QUESTIONS.md`), R0 first:
-what the engine owns, the transport and host contract. Write
-`engine/docs/multiplayer.md` (the engine's generic part) and
-`isometrica/docs/multiplayer.md` (the world on it, the game's part): options
-for every _blocks M1-M5_ question, a recommendation each, the steps for
-M1-M5. Then put O1-O4 and O6 to the owner (`decide`), each with its options
-and what the program recommends.
+`knowledge/gaps.md` against HEAD; research the _blocks M1-M5_ R questions
+(`QUESTIONS.md`), R0 first - what the engine owns, the transport and host
+contract - then R9 (a world instance) and R10 (borders), as the owner's O1
+and O4 answers lean on them. Write `engine/docs/multiplayer.md` (the
+engine's generic part) and `isometrica/docs/multiplayer.md` (the world on
+it, the game's part): options, a recommendation each, the steps for M1-M5.
+Then put O3, O6 and O9 to the owner (`decide`) with the program's
+recommendation.
 
 ## Waiting on the owner
 
-- O1-O8 (`QUESTIONS.md`) - best answered after step 01 lays out the options.
+- Open: O3, O6, O9 (block M1-M5), O2's remainder, O5, O7, O8. Decided
+  2026-12-01: O1, O2, O4 (INTENT.md).
 - This branch merged to main, so that a fresh session finds the program.
 
 ## Run log
@@ -49,3 +51,7 @@ and what the program recommends.
 - 2026-12-01 - setup, back from a vacation: every run catches up with the
   code before it works (skill, Coming back to it); notes and this state say
   where they looked (`Read at`/`Seen at`, `Watches`); status shows Freshness.
+- 2026-12-01 - setup, the owner on O1, O2, O4: worlds pluggable per game
+  (shared or a game's own), multiplayer first with an offline single city on
+  a worker, nothing inside another city's borders. INTENT; M2, M4, M5's
+  "done when" follow; new O9, R9 (a world instance), R10 (borders).

@@ -14,6 +14,7 @@ Read at: `ef71777` (2026-12-01). Watches: `engine/engine`,
 `isometrica/docs/world.md`, `city-sim/worker`, `city-sim/src/game.js`,
 `city-sim/src/ui/session.js`, `city-sim/src/ui/bridge.js`,
 `city-sim/src/ui/city/CityScreen.jsx`, `city-sim/src/client/terrainman.js`,
+`city-sim/src/client/cityarea.js`, `city-sim/src/client/cityborder.js`,
 `city-sim/docs/multiplayer.md`, `food-rider/src/game.js`,
 `food-rider/src/client/deliveryman.js`.
 
@@ -102,7 +103,13 @@ multiplayer, transport-agnostic; isometrica builds its world on it.
 - **The clock is the game's.** `Game.tick` is 5 game minutes in city-sim, 1 in
   food-rider (`city-sim/src/game.js`, `food-rider/src/game.js`); the share
   server takes it from city-sim's `Game` (`city-sim/worker/shares.js:26`,
-  OPTIONS). A world shared by two games needs one clock: the world's.
+  OPTIONS). A world shared by two games needs one clock: the world's. Worlds
+  are pluggable per game (INTENT.md, O1), so the clock, and whatever else
+  makes a world, belongs to the world instance (QUESTIONS R9).
+- **Every world has the same land.** The ground's noise is seeded with
+  constants (`core/terrain.js:34`, `climate.js:74`, `woods.js:188`): a
+  game's own world would be the same country unless a world can give the
+  noise its own seed (R9).
 - **The whole share ticks**, not the regions awake (world.md, Still to come).
   Fine for a few cities a share; it grows with what a share holds.
 - **Cars are each page's own** (traffic, agents.md): two players see
@@ -132,6 +139,13 @@ count`, `who` a counter of sockets in the Durable Object
 - **Buildings know their city** (`Building#getCity`), roads too. The ground
   does not: "anything standing is the city's to clear - there are no borders"
   (`core/city.js:298`). Trees, cleared and shaped ground are nobody's.
+- **Borders are only drawn.** The owner's rule - nothing inside another
+  city's borders (INTENT.md, O4) - needs borders the server keeps. Today
+  city-sim's client works out a city's area to draw its line
+  (`city-sim/src/client/cityarea.js`, `cityborder.js`), from the core's
+  `CityRoads.AREA` (tiles within reach of a building,
+  `core/city/cityroads.js:28`); the core keeps none, and old saves' bought
+  land (`data.area`) is dropped on load (`core/city.js:1450`). QUESTIONS R10.
 - **The game's rules for this exist on paper only**: city-sim's
   `docs/multiplayer.md` (one player one city, played or abandoned, joining
   roads only to an abandoned city, decay). They are city-sim's; the world
