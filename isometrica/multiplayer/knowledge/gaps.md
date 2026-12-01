@@ -27,6 +27,39 @@ _read in the code_ unless it says otherwise.
 - **A player, in name.** `client/player.js` - `city()` is city 0, `name()` is
   "unnamed". Nothing uses it for identity.
 
+## The engine: nothing multiplayer yet
+
+The owner's layering (INTENT.md, Decisions): the engine owns the generic
+multiplayer, transport-agnostic; isometrica builds its world on it.
+
+- **The engine has none of it.** No server, copy, command, host or transport
+  in `engine/engine/` (grep for socket, postMessage, replica, server,
+  command: nothing). It does not import `shared/` yet.
+- **Its design points there already** (`engine/docs/world.md`). Threads:
+  playing alone and with others are "the same protocol", `postMessage` to a
+  worker or the network to a server, the same code in both (`:264`). Saving,
+  sending, deciding: keyed by region, "how and where is the game's" (`:387`).
+  Still to come: "the hooks for saving, sending and deciding; and the
+  simulation on a worker" (`:421`).
+- **What is generic today lives in isometrica**, over `shared/` libraries
+  that are generic already (`replica`, `shares`, `interest`, `schedule`):
+  `core/server.js` (fixed steps, commands, frames), `core/mirror.js` (a copy
+  playing them, a digest), `core/serve.js` (a server behind messages),
+  `core/sharehub.js` and `core/shareclient.js` (shares, subscriptions,
+  handing over), `client/host.js` (in the page, a worker, a server). Each is
+  bound to isometrica's `Logic` and commands in places; how much is the
+  candidates' list for R0.
+- **Transports are built into the hosts**: `client/host.js:123` makes the
+  Worker, `:309` the WebSocket from a URL. A transport handed in from outside
+  is what the owner asked for.
+- **Vendor code is at the edge already**: Cloudflare only in
+  `city-sim/worker/` (`shares.js` the Durable Object); none in isometrica or
+  `shared/`.
+- **The engine's way of building**: AMD sources compiled by r.js into an ES
+  module a package (`engine/CLAUDE.md`), no tests of its own
+  (`engine/docs/world.md`, What the engine has). New engine parts have to fit
+  that, or change it.
+
 ## One world with many cities
 
 - **The server's world is one city's.** Shares are named `<city id>:<share>`,

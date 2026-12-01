@@ -35,6 +35,15 @@ The engine's performance is a program, run as the skill `engine-perf`
 session). Its state, ledger and knowledge are in `perf/` here: `STATE.md`
 first.
 
+## Multiplayer
+
+Nothing here yet. By the owner's decision the engine is to own the generic
+multiplayer - the authority, copies, hosts - transport-agnostic: a worker, a
+socket, Cloudflare or a tunnel handed in, never built in; isometrica builds
+its shared world on it. Worked on as the root skill `multiplayer`, its state
+in `isometrica/multiplayer/`; its design for this layer, once written,
+`docs/multiplayer.md` here.
+
 ## Commands
 
 - `npm run perf:check` (root) - lint, format, tests, the builds and the

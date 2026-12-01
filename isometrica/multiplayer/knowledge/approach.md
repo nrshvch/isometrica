@@ -7,9 +7,9 @@ harness for long-running agents, and when not to use it. Written at setup,
 
 ## Why
 
-- The work is weeks long and spans every package: isometrica's world and
-  server, `shared/` libraries, a server that is no game's, and city-sim's
-  screens. One session would run out of context long before the end, and the
+- The work is weeks long and spans every package: the engine's generic
+  multiplayer, `shared/` libraries, isometrica's world on them, a server that
+  is no game's, and city-sim's screens. One session would run out of context long before the end, and the
   owner does not want one long session.
 - The repository has done this already, by hand: isometrica's
   `docs/world.md` went step by step (nine steps, each measured before and

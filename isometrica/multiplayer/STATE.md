@@ -15,12 +15,14 @@ M0 - the design - not started. The program is set up; no code of it yet.
 
 ## Next step
 
-**01 - bearings and the design draft** (M0). No code. Check
-`knowledge/gaps.md` against HEAD; research R1-R5 (`QUESTIONS.md`); write
-`isometrica/docs/multiplayer.md` - the generic layer and the game's part,
-options for every _blocks M1-M4_ question, a recommendation each, the steps
-for M1-M4; then put O1-O4 and O6 to the owner (`decide`), each with its
-options and what the program recommends.
+**01 - bearings and the design drafts** (M0). No code. Check
+`knowledge/gaps.md` against HEAD; research R0-R5 (`QUESTIONS.md`), R0 first:
+what the engine owns, the transport and host contract. Write
+`engine/docs/multiplayer.md` (the engine's generic part) and
+`isometrica/docs/multiplayer.md` (the world on it, the game's part): options
+for every _blocks M1-M5_ question, a recommendation each, the steps for
+M1-M5. Then put O1-O4 and O6 to the owner (`decide`), each with its options
+and what the program recommends.
 
 ## Waiting on the owner
 
@@ -33,3 +35,6 @@ options and what the program recommends.
   (`knowledge/gaps.md`), the program written (skill, state, roadmap,
   questions, `knowledge/approach.md` - why this way, and engine-perf
   reviewed). The environment's setup script now runs `npm ci`. No code.
+- 2026-12-01 - setup, the owner's layering: the engine owns the generic
+  multiplayer, transport-agnostic; isometrica builds its world on it. INTENT
+  decision; ROADMAP M1 the engine's core (M2-M10 after it); R0; gaps.

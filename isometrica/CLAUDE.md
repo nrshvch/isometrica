@@ -141,8 +141,9 @@ built, and it keeps what is still to come.
 
 ## Multiplayer
 
-One shared world for many players - profiles, cities' owners - as a generic
-layer games build on: a program, run as the root skill `multiplayer`
-(`/multiplayer`). Its intent, state, roadmap, open questions and findings
-are in `multiplayer/` here (`STATE.md` first); its design, once written,
-`docs/multiplayer.md`. `tools/multiplayerstatus.mjs` prints the board.
+One shared world for many players - profiles, cities' owners - built on the
+engine's generic, transport-agnostic multiplayer, with games on top: a
+program, run as the root skill `multiplayer` (`/multiplayer`). Its intent,
+state, roadmap, open questions and findings are in `multiplayer/` here
+(`STATE.md` first); its designs, once written, `docs/multiplayer.md` here
+and the engine's. `tools/multiplayerstatus.mjs` prints the board.

@@ -8,10 +8,17 @@ is still open is in `QUESTIONS.md`.
 ## The goal
 
 Many players in **one shared isometrica world**, each founding and running a
-city of their own in it - and that as a **generic** layer: isometrica gives
-the mechanism, and any game built on the world (city-sim, food-rider, games
-still to come) builds on it. Not locked to the two games there are; the idea
-of the isometrica world is shared across them.
+city of their own in it - built in layers, each generic for the one above:
+
+- **The engine** owns the generic multiplayer tools and systems - it owns
+  the scene, so what any multiplayer game needs is its own. It stays
+  abstract: the transport (a worker, a socket, a Cloudflare Worker, a tunnel,
+  anything) is provided to it, never built into it.
+- **isometrica** uses them and builds its huge shared world on top: cities,
+  their owners, what a player may do in the world.
+- **The games** (city-sim, food-rider, games still to come) build on
+  isometrica's world. Not locked to the two games there are; the idea of the
+  isometrica world is shared across them.
 
 ## Where it starts from
 
@@ -47,10 +54,14 @@ Throughout:
 
 - **No auth for now.** The private URL id is the identity until a provider
   is added.
-- **Generic first**: what is about the world goes in isometrica (and
-  libraries in `shared/`); what is about one game goes in that game's folder
-  (root `CLAUDE.md`, Packages). A new game must be able to use it without
-  touching city-sim or food-rider.
+- **Generic first, by layer**: what any multiplayer game needs goes in the
+  engine (its pure parts as libraries in `shared/`); what is about the
+  isometrica world goes in isometrica; what is about one game goes in that
+  game's folder (root `CLAUDE.md`, Packages). A new game must be able to use
+  it without touching city-sim or food-rider.
+- **No lock-in to a transport or a host.** Cloudflare Workers, Durable
+  Objects, tunnels or whatever else are adapters handed to the engine from
+  outside it, replaceable without touching the engine.
 - The repository's rules hold: data-oriented, tools first as `shared/`
   libraries with tests and a benchmark, lint and checks clean.
 
@@ -74,3 +85,9 @@ Throughout:
   changed by their owner.
 - 2026-12-01 - The work goes as a program of short sessions, intent in a
   skill and progress in state files.
+- 2026-12-01 - "Since engine owns the scene, some generic multiplayer tools,
+  systems etc. code should be owned by engine, rather than only by
+  isometrica; isometrica should use this stuff and build its huge
+  multiplayer world on top of it. The engine may need to be provided a
+  specific transport, so that it doesn't lock on Cloudflare Workers, tunnels
+  or whatever - the engine stays abstract."

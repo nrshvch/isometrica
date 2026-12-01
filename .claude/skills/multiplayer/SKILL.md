@@ -1,14 +1,16 @@
 ---
 name: multiplayer
-description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own, as a generic layer any game builds on. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in isometrica/multiplayer/.
+description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own; the generic, transport-agnostic part owned by the engine, isometrica's world built on it, any game on that. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in isometrica/multiplayer/.
 ---
 
 # The multiplayer program
 
 One goal, the owner's: **many players in one shared isometrica world**, each
-a profile behind a private link, owning cities they found and name - built as
-a **generic** layer that city-sim, food-rider and games still to come build
-on. The owner's words, constraints and decisions: `isometrica/multiplayer/INTENT.md`.
+a profile behind a private link, owning cities they found and name - built in
+layers: **the engine** owns the generic multiplayer and stays abstract, any
+transport handed to it; **isometrica** builds its huge world on it; city-sim,
+food-rider and games still to come build on that. The owner's words,
+constraints and decisions: `isometrica/multiplayer/INTENT.md`.
 Read it once a run; never argue it again, never edit it except to add a
 decision the owner has just given.
 
@@ -16,11 +18,12 @@ A run is short: it answers, or moves the program one step, and leaves the
 state for the next fresh session. The files (`isometrica/multiplayer/`):
 
 - `STATE.md` - who is on it now, where it is, the next step, the run log.
-- `ROADMAP.md` - milestones M0-M9: outcome, "done when", status, evidence.
+- `ROADMAP.md` - milestones M0-M10: outcome, "done when", status, evidence.
 - `QUESTIONS.md` - open: O for the owner, R for the program.
 - `knowledge/` - what was found, with the commit it was read at.
 - `steps/NN-slug/` - `BRIEF.md` and `REPORT.md` of a step.
-- The design, once M0 writes it: `isometrica/docs/multiplayer.md`.
+- The designs, once M0 writes them, a layer each as `docs/world.md` is:
+  `engine/docs/multiplayer.md`, `isometrica/docs/multiplayer.md`.
 
 ## Invocation
 
@@ -70,15 +73,17 @@ reported as claimed, not done.
    key, profiles or permissions.
 6. **Verify.** `npm run lint`, `npm run format:check`, `npm test` (and
    `npm run bench` if `shared/` changed), and the step's own end to end: the
+   engine's own tests over an in-memory transport (once M1 makes them), the
    headless tests over the real protocol (`test:core`, `test:shares`, the
    multiplayer ones as they come), browsers where there are screens
    (city-sim's `test:server` with `dev:shares`). Through `tail -n 40`.
 7. **Write down.**
-   - How it works → the package's skill (isometrica's `buildings`
-     server.md and shares.md, a skill of its own once the code is there;
-     city-sim's `ui`), and the package's `CLAUDE.md` map. Not into this
-     program's files.
-   - The design keeps only what is still to come, as `docs/world.md` does.
+   - How it works → the skill of the package it is in (the engine's own,
+     `engine/.claude/skills/multiplayer/`, made once there is engine code;
+     isometrica's `buildings` server.md and shares.md, or a skill of its
+     own; city-sim's `ui`), and that package's `CLAUDE.md` map. Not into
+     this program's files.
+   - The designs keep only what is still to come, as `docs/world.md` does.
    - `REPORT.md`; ROADMAP Status and Evidence; QUESTIONS; STATE.md: clear
      In progress, write Now and Next, one run-log line.
 8. **Commit and push** to the session's branch: subject in the repository's
@@ -106,16 +111,22 @@ QUESTIONS.md; change ROADMAP.md if it moves a milestone. Commit.
 - Every milestone marked done: run its evidence again. Failing → `blocked`.
 - The order of milestones and the next step: still right? Reasons in the
   run log.
-- The "All along - generic" check in ROADMAP.md.
+- The "All along - generic, by layer" check in ROADMAP.md.
 - Prune: STATE.md under 60 lines, this skill under 200.
 
 ## Rules
 
-- **Generic first.** isometrica - and libraries in `shared/` - holds the
-  mechanism: world, cities, players, profiles, ownership, the server. A game
-  holds its rules and screens, in its own folder (root `CLAUDE.md`, Packages).
-  city-sim's rules for multiplayer are its `docs/multiplayer.md`. The world
-  server and its tests import no game.
+- **Generic first, by layer.** What any multiplayer game needs is the
+  engine's (its pure pieces `shared/` libraries, the engine putting them
+  together). What is about the isometrica world - cities, their owners, what
+  a player may do in it - is isometrica's, on the engine's parts. A game
+  holds its rules and screens, in its own folder (root `CLAUDE.md`,
+  Packages); city-sim's rules for multiplayer are its `docs/multiplayer.md`.
+  The world server and its tests import no game.
+- **The engine stays abstract.** No transport or host is built into it: a
+  worker, a socket, Cloudflare, a Node server, a tunnel are handed in from
+  outside. No vendor code in the engine, isometrica or `shared/`; a host
+  adapter (today's Durable Object) lives at the edge and can be swapped.
 - **The server decides.** Who sent a command, and which city they act as,
   come from the server's side of the connection, never from what the client
   says. Every client copy stays the world to the byte.

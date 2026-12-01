@@ -33,9 +33,10 @@ belongs:
 - How the world works → `isometrica/`. Never in a game's files.
 - Engine performance → the root skill `engine-perf` (`/engine-perf`), a
   program run one iteration at a time; its state is in `engine/perf/`.
-- Multiplayer (one shared world, players, profiles, cities' owners) → the
-  root skill `multiplayer` (`/multiplayer`; `/multiplayer status` to ask
-  where it stands), a program; its state is in `isometrica/multiplayer/`.
+- Multiplayer (the engine's generic, transport-agnostic part; isometrica's
+  shared world on it: players, profiles, cities' owners) → the root skill
+  `multiplayer` (`/multiplayer`; `/multiplayer status` to ask where it
+  stands), a program; its state is in `isometrica/multiplayer/`.
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.

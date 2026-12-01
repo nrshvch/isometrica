@@ -1,9 +1,11 @@
 # Multiplayer - the roadmap
 
 Milestones toward `INTENT.md`, in the owner's order, with what they stand on
-put first. Each says what is true for a player when it is done and how that is
-shown - not how to build it: that is decided by the program, step by step, in
-`isometrica/docs/multiplayer.md` once M0 has written it.
+put first. Each says what is true for a player (or for a game built on the
+engine) when it is done and how that is shown - not how to build it: that is
+decided by the program, step by step, in the two designs M0 writes - the
+engine's `engine/docs/multiplayer.md` and isometrica's
+`isometrica/docs/multiplayer.md`, as `docs/world.md` is in both.
 
 Rules for a run (the skill `multiplayer`):
 
@@ -13,7 +15,7 @@ Rules for a run (the skill `multiplayer`):
   see.
 - **Done** needs evidence: the test or tool that shows every "done when", by
   name, passing at a commit. Nothing is done because the code is written.
-- The order can change in a `review`, with its reason. Milestones after M4
+- The order can change in a `review`, with its reason. Milestones after M5
   are sketches until M0 has looked at them.
 
 Status: `not started` | `designing` | `building (step NN)` | `done (commit)` |
@@ -21,22 +23,43 @@ Status: `not started` | `designing` | `building (step NN)` | `done (commit)` |
 
 ## M0 - The design settled
 
-Outcome: a design for the generic layer and for the first game on it, and the
-owner's decisions that M1-M4 need.
+Outcome: a design for each layer - the engine's generic multiplayer, what
+isometrica builds on it, what the first game adds - and the owner's
+decisions that M1-M5 need.
 
 Done when:
 
-- `isometrica/docs/multiplayer.md` exists: what isometrica provides, what a
-  game provides, the options taken and those left aside, the steps for
-  M1-M4.
-- Every question in `QUESTIONS.md` marked _blocks M1-M4_ is answered - the
+- `engine/docs/multiplayer.md` exists: the engine's generic parts, the
+  contract a transport and a host fulfil, what stays outside the engine.
+- `isometrica/docs/multiplayer.md` exists: what isometrica builds on the
+  engine's parts, what a game provides, the options taken and those left
+  aside, the steps for M1-M5.
+- Every question in `QUESTIONS.md` marked _blocks M1-M5_ is answered - the
   owner's by the owner (INTENT.md, Decisions), research by the program (in
-  the design, with its reasons).
+  the designs, with its reasons).
 - `knowledge/gaps.md` checked against HEAD.
 
 Status: not started. Evidence: -
 
-## M1 - One world, many cities
+## M1 - The engine's multiplayer core
+
+Outcome: the generic parts - the authority that moves a world on and takes
+commands, copies that play what it sends, hosts in the page, on a worker or
+remote - are the engine's (their pure pieces `shared/` libraries), with no
+transport built in. isometrica's world runs on them as it runs today.
+
+Done when:
+
+- The engine's own test runs a toy world - no isometrica - over an in-memory
+  transport: commands in, copies the same to the byte.
+- `npm run test:core` and `npm run test:shares` pass with isometrica on the
+  engine's parts; the game plays as before, in the page and on a worker.
+- No vendor in the engine: no Cloudflare, Durable Object, Node-only or
+  tunnel code; every transport is handed in from outside.
+
+Status: not started. Evidence: -
+
+## M2 - One world, many cities
 
 Outcome: the server's world is a world, not a city. Many cities in it, each
 with one set of totals wherever its shares are, and a directory of the
@@ -48,11 +71,11 @@ Done when:
   world; both run, save and open again; a client in reach of both sees both;
   city ids and names never collide; the same twice to the byte.
 - The world server runs that test with no game imported (no city-sim, no
-  food-rider), only a world definition.
+  food-rider), only a world definition, over a transport made for the test.
 
 Status: not started. Evidence: -
 
-## M2 - Players and profiles
+## M3 - Players and profiles
 
 Outcome: a player is a profile reached by a private link. A profile has a
 public id, a name its player can change, and its cities. The world knows who
@@ -69,11 +92,11 @@ Done when:
 
 Status: not started. Evidence: -
 
-## M3 - Ownership
+## M4 - Ownership
 
 Outcome: a city belongs to a profile. The world refuses what a player may not
-do, by rules the game supplies: isometrica the mechanism and a default, each
-game its own rules.
+do, by rules the game supplies: the engine the hook, isometrica the world's
+default, each game its own rules.
 
 Done when:
 
@@ -84,7 +107,7 @@ Done when:
 
 Status: not started. Evidence: -
 
-## M4 - Found a city in the shared world (first game: city-sim)
+## M5 - Found a city in the shared world (first game: city-sim)
 
 Outcome: a new player opens their private link, picks a free place and a
 name, and founds a city from scratch in the shared world. Players can see
@@ -100,7 +123,7 @@ Done when:
 
 Status: not started. Evidence: -
 
-## M5 - Neighbours in sight
+## M6 - Neighbours in sight
 
 Outcome: a player sees the cities round them, beyond their own city's share.
 
@@ -109,41 +132,48 @@ the noise's ground; the bytes a second it costs are measured.
 
 Status: not started. Evidence: -
 
-## M6 - Live
+## M7 - Live
 
-Outcome: the shared world deployed - dev first, then production - and kept
-up: pages connect again, shares sleep and wake, limits on sockets and on
-making profiles, its cost known.
+Outcome: the shared world deployed - dev first, then production - through a
+host adapter outside the engine, and kept up: pages connect again, shares
+sleep and wake, limits on sockets and on making profiles, its cost known.
 
 Done when: on the dev deployment, two real devices play one world for a day;
 a report with the numbers.
 
 Status: not started. Evidence: -
 
-## M7 - Start from a pregenerated city
+## M8 - Start from a pregenerated city
 
 Outcome: instead of a blank city, a player picks a generated one - size and
 place - and it is built there, theirs.
 
 Status: not started. Evidence: -
 
-## M8 - A world with cities of its own
+## M9 - A world with cities of its own
 
 Outcome: the world has generated cities nobody founded, placed by the world.
 Whose they are and what players may do with them: to be designed.
 
 Status: not started. Evidence: -
 
-## M9 - Logins
+## M10 - Logins
 
 Outcome: Telegram, then others, linked to an existing profile; the profile
 reached by the private link or by any linked login.
 
 Status: not started. Evidence: -
 
-## All along - generic
+## All along - generic, by layer
 
-Checked in every `review`, not a milestone: the world server and its tests
-import no game; what is a game's is in that game's folder; a second game
-(food-rider, or a game of a test) could use the shared world without
-touching city-sim. A courier with no city is still a player.
+Checked in every `review`, not a milestone:
+
+- The engine knows no isometrica, no game and no vendor; its multiplayer
+  parts run over any transport handed to them, and a test of its own runs
+  them over one made in memory.
+- The world server and its tests import no game; what is a game's is in that
+  game's folder; a second game (food-rider, or a game of a test) could use
+  the shared world without touching city-sim. A courier with no city is
+  still a player.
+- Cloudflare (or any host) is an adapter at the edge, swappable without
+  touching the engine or isometrica.
