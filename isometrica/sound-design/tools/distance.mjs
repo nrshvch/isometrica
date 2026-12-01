@@ -11,7 +11,7 @@ export var FAR = {
   top: [16000, 1800], // the air: low-pass Hz near .. far
   bottom: [30, 150], // the body lost far off: high-pass Hz near .. far
   width: 0.25, // stereo width far (1 near): far off a source is a point
-  wet: [0.08, 0.58], // reverb send near .. far: far is mostly its ring
+  wet: [0, 0], // reverb send near .. far: none - heard as a cave (V3); round 05 sets the rest
   predelay: 0.03, // s before the ring comes
 };
 

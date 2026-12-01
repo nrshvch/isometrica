@@ -49,4 +49,4 @@ about 10 s for their 24 s (FFTs at 2^20). Small enough at the game's start
 for one fire sound; to be weighed when finishing.
 
 Out of style: none - loudness at the house level, little above 2.5 kHz.
-Verdict:
+Verdict: V2 (LEDGER.md) - A picked for its crackle, its flames down; B, C heard as water.

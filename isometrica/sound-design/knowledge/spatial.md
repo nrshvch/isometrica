@@ -87,6 +87,14 @@ _inferred_, _heard_.
   sources that are attenuated as the camera rises; city builders lower
   birds, cars and the town's detail as the camera rises and raise a
   diffuse layer (Game Audio Learning). _sourced_ (summaries)
+- **Heard** (V3): round 03's three spaces - a diffuse reverb, echoes off
+  the town with a thin tail, a dark wash - were all heard as a cave or a
+  hall, with no distance in them. Outdoors in an open city, distance is
+  the level and the air's loss of the highs. _heard_
+- **Web Audio**: a low- or high-pass's Q is in dB (-3.01 Butterworth); a
+  plain 0.5 there is slightly resonant. Two biquads (a low-pass, Q -6 dB,
+  and a high shelf at 6 kHz) follow ISO 9613-1's air within 2-5 dB from
+  4 to 400 m, fitted per distance (round 05). _measured_
 - **Web Audio**: the DynamicsCompressorNode always adds make-up gain - a
   compressor on a far bus makes it louder, not quieter (measured, round
   03). One ConvolverNode on a shared send, not one a voice. _inferred_,

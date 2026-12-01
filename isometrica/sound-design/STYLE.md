@@ -23,7 +23,12 @@ owner's verdicts taught.
   ringing at a pitch (heard as toys). Measured against a recording of the
   real thing where one can be had (likeness 15 dB or more).
 - The space is live, not made into the sounds (V1): the generators make
-  them dry; the game puts them at a distance (round 03).
+  them dry; the game puts them at a distance - by volume and filters only:
+  no reverb, no echoes, no wash (_heard_, V3: any of them is a cave or a
+  hall; the city is open).
+- A fire is its crackle: discrete broadband clicks, clustered (_heard_,
+  V2). A continuous noise bed under it reads as wind or as running water
+  (V2), however well matched to a real one.
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers

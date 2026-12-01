@@ -14,13 +14,15 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 (V1) - Fire: the burning first, as a game's torch or fireplace;
   falls and collapses later. The space is modulated live (Web Audio), not
   made into the sounds. Realism above all, and deep research before options.
+- 2026-12-01 (V2, V3) - The fire is round 02 A's crackle; its flame bed down.
+  Distance by volume and filters only - no reverb, echoes or wash.
 
 ## Next step
 
-The owner's verdicts on round 02 (fire, burning only:
-`rounds/02-fire`) and round 03 (the space, live: `rounds/03-space`): LEDGER
-entries, then finish or another round. Then the fire's size (a building),
-then things falling in. Otherwise BACKLOG's top item.
+The owner's verdicts on round 04 (the fire's flames: `rounds/04-fire-flames`)
+and round 05 (distance by volume and filters: `rounds/05-distance`): LEDGER
+entries, then finish or another round. Finishing the fire wants the
+distance too (S1). Then the fire's size (a building), then things falling.
 
 ## Research hosts (cloud sessions)
 
@@ -46,3 +48,7 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
   burning only, measured against a real fire) and 03 (the space, live Web
   Audio). New tools: `texture.mjs` (likeness to a recording, McDermott &
   Simoncelli's statistics), `live.mjs` (Web Audio in headless Chromium).
+
+- 2026-12-01 - V2: round 02 A's crackle picked, flames heard as wind; the
+  textures as water. V3: round 03's spaces heard as caves. Rounds 04 (the
+  flames under A's crackle) and 05 (distance: volume and filters only).

@@ -167,7 +167,14 @@ statistics moved as a smaller flame's (hump up 4 bands, flutter 1.6 times
 faster, wood 8 dB down). What the fit taught (_measured_): a real fire's
 crackle starts above 1.4 kHz (below it, plain noise); a dense sizzle of
 tiny clicks lies under the bigger ones; flames and crackle rise together.
-Waiting for the owner.
+Heard (V2): A best - "the cracking is good" - but its flames a wind; B and
+C (textures) running water. _heard_
+
+## Round 04 (2026-12-01)
+
+Round 02 A's crackle kept; its flames at half (A), as Farnell's lapping
+putter at a quarter (B), or none - only puffs of flame as big cracks flare
+(C). Waiting for the owner.
 
 ## Sources
 

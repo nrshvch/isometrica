@@ -7,8 +7,8 @@ description: The sound design program - each run is one round toward a game that
 
 One intent: **the game sounds real, spacious and of one piece.** Every sound
 made from numbers (never recorded), each in the house style, heard from
-where the camera is: far and roomy from the sky, close and dry zoomed all
-the way in.
+where the camera is: far, quiet and dull from the sky, close and full
+zoomed all the way in.
 
 This skill is the program. A run is one round: it continues from
 `isometrica/sound-design/STATE.md`, moves one thing one step, and ends by
@@ -40,8 +40,10 @@ this one is the process.
   found, the option says it is a guess.
 - **Distance is applied live, not baked in.** Generators make sounds dry and
   close; the game puts them at a distance from the camera every frame: from
-  the sky far and roomy, closer as it zooms in, and at the closest zoom no
-  distance at all. Every sound the game plays goes through it.
+  the sky quieter and duller (the air takes the highs first), closer as it
+  zooms in, and at the closest zoom no distance at all - by volume and
+  filters only, no reverb or echoes (V3: the city is open). Every sound the
+  game plays goes through it.
 - One house style (`STYLE.md`): new sounds sit in it, measured, not guessed.
 - The sound skill's "Must hold" holds: deterministic, seamless loops,
   pictures first, nothing before the first tap.
@@ -62,10 +64,10 @@ this one is the process.
    `rounds/NN-slug/out/` and prints one table of measures.
    A sound that copies a real one (fire, rain, wind) is measured against a
    recording of it (`npm run sound:texture -w isometrica -- ref.wav
-made.wav`): McDermott & Simoncelli's statistics, the ear's own; their
-   convincing syntheses score about 20 dB, spectrum-only noise 5. The
-   agent cannot hear; this is the nearest it has - under ~15, do not
-   present it.
+made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
+   gate - it finds what is wrong (a bed with no peaks, slow swells, a
+   crackle at a pitch), but V2 heard the closest by it (18.6) as a river
+   and picked one at 13.
 5. **Check against STYLE.md** - loudness, balance, width, seam within the
    house ranges, or the difference argued in OPTIONS.md. A seam over 3 is a
    click; a scene's `repeat` over 0.1, a standout moment coming round with
@@ -115,7 +117,7 @@ Only what the owner picked, and as picked:
 ## 5. The distance model
 
 `sound-design/tools/distance.mjs` is the reference: gain, the air's
-low-pass, the body's high-pass, width, reverb send, predelay, each from
+low-pass, the body's high-pass, width (no reverb: V3), each from
 `d` 0 (closest zoom) to 1 (the sky). Why each: `knowledge/spatial.md`. The
 game's live version must match it (BACKLOG S1). Change the model in both
 places, and in spatial.md, together.

@@ -47,4 +47,4 @@ it - they bake in their distance today (BACKLOG S1).
 
 Out of style: none measured; STYLE.md has no numbers for distance yet - the
 pick sets them.
-Verdict:
+Verdict: V3 (LEDGER.md) - all rejected: caves and halls; volume and filters only.
