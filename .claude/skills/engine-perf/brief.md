@@ -24,6 +24,8 @@ Priority: P<n> - <its thesis> | Backlog: B<n>
 
 - The skill's §1 and §6 hold (`.claude/skills/engine-perf/SKILL.md`).
 - New behaviour behind `<flag>`; the old path stays until the gate.
+- Every file:line here and in `knowledge/` is from its as-of commit: open
+  the code before acting on a ref; list the ones that moved in the report.
 - <step-specific ones>
 
 ## Look-ahead
@@ -62,6 +64,7 @@ one table, no pasted logs. Commit on the session's branch.
 
 - Drawbacks met: <...>
 - Surprises: <...>
+- Knowledge that no longer holds: <note, claim, what the code says now>
 - GPU questions: <for STATE.md>
 - Next: <what this suggests>
 ```

@@ -1,5 +1,7 @@
 # Audit: the engine's per-frame path
 
+<!-- as-of: e47e0d1 | covers: engine/engine engine/events engine/namespace -->
+
 As of `e47e0d1` (2026-11-30). Read from the code, nothing timed - every item
 is _measured_ only in the sense of read; costs are _inferred_. Paths are under
 `engine/engine/` unless given in full. Re-check a ref before acting on it.

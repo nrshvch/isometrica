@@ -13,6 +13,7 @@
  * Usage: node engine/perf/status.mjs [--no-fetch]
  */
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 var PROGRAM = "engine-perf";
 var STATE = "engine/perf/STATE.md";
@@ -54,6 +55,22 @@ function remote() {
   return names.includes("origin") ? "origin" : names[0];
 }
 
+// a file as of a ref; for HEAD, as it is on disk - a run's own edits count
+function show(ref, file) {
+  if (ref === "HEAD") return existsSync(file) ? readFileSync(file, "utf8") : null;
+  return git(["show", ref + ":" + file], true);
+}
+
+function list(ref, dir) {
+  if (ref === "HEAD")
+    return existsSync(dir)
+      ? readdirSync(dir)
+          .filter((f) => f.endsWith(".md"))
+          .map((f) => dir + f)
+      : [];
+  return (git(["ls-tree", "--name-only", ref, dir], true) || "").split("\n").filter(Boolean);
+}
+
 function section(text, title) {
   var m = text.match(new RegExp("^## " + title + "\\s*\\n([\\s\\S]*?)(?=^## |$(?![\\s\\S]))", "m"));
   return m ? m[1].trim() : "(none)";
@@ -68,7 +85,8 @@ var best = null;
 for (var ref of candidates) {
   if (git(["rev-parse", "--verify", "--quiet", ref], true) === null) continue;
   var when = Number(git(["log", "-1", "--format=%ct", ref, "--", "engine/perf/"], true) || 0);
-  if (best === null || when > best.when) best = { ref: ref, when: when };
+  // a tie goes to HEAD (last): it has the run's own edits on disk
+  if (best === null || when >= best.when) best = { ref: ref, when: when };
 }
 
 if (best === null || best.when === 0) {
@@ -76,7 +94,7 @@ if (best === null || best.when === 0) {
   process.exit(0);
 }
 
-var state = git(["show", best.ref + ":" + STATE]);
+var state = show(best.ref, STATE);
 var behind = git(["rev-list", "--count", "HEAD.." + best.ref, "--", "engine/perf/", ".claude/skills/engine-perf/"], true);
 var branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
 
@@ -96,7 +114,7 @@ console.log("\n## GPU questions queued\n" + section(state, "GPU questions queued
 var log = section(state, "Run log").split(/\n(?=- )/);
 console.log("\n## Last runs\n" + log.slice(-3).join("\n"));
 
-var priorities = git(["show", best.ref + ":" + PRIORITIES], true);
+var priorities = show(best.ref, PRIORITIES);
 if (priorities) {
   console.log("\n## Priorities");
   var heads = priorities.match(/^## P\d.*$/gm) || [];
@@ -104,6 +122,36 @@ if (priorities) {
   heads.forEach(function (h, i) {
     console.log(h.slice(3) + "  [" + (statuses[i] || "- Status: ?").slice(10) + "]");
   });
+}
+
+// knowledge is a memory, not the truth: how far the code each note covers
+// has moved since the note was written (`<!-- as-of: <sha|date> | covers:
+// <paths> -->`, or `| external` for facts from outside the repo)
+console.log("\n## Knowledge - moved since written");
+var against = [best.ref];
+if (best.ref !== R + "/main") against.push(R + "/main");
+var notes = list(best.ref, "engine/perf/knowledge/");
+for (var note of notes.filter(Boolean)) {
+  var text = show(best.ref, note) || "";
+  var m = text.match(/<!--\s*as-of:\s*(\S+)\s*\|\s*(external|covers:([^>]*?))\s*-->/);
+  var label = note.slice("engine/perf/knowledge/".length).padEnd(22);
+  if (!m) {
+    console.log(label + "no as-of line - re-check it all before use");
+  } else if (m[2] === "external") {
+    var days = Math.round((Date.now() - Date.parse(m[1])) / 86400000);
+    console.log(label + "external, " + days + " days old" + (days > 180 ? " - re-check before acting on it" : ""));
+  } else if (git(["rev-parse", "--verify", "--quiet", m[1] + "^{commit}"], true) === null) {
+    console.log(label + "as-of " + m[1] + " is not a known commit - re-check it all");
+  } else {
+    var paths = m[3].trim().split(/\s+/);
+    var moved = against.map(function (h) {
+      var n = Number(git(["rev-list", "--count", m[1] + ".." + h, "--"].concat(paths), true) || 0);
+      if (n === 0) return h.replace(R + "/", "") + ": 0";
+      var files = (git(["diff", "--name-only", m[1], h, "--"].concat(paths), true) || "").split("\n").filter(Boolean);
+      return h.replace(R + "/", "") + ": " + n + " commits, " + files.length + " files";
+    });
+    console.log(label + "as-of " + m[1] + " - " + moved.join("; "));
+  }
 }
 
 // unmerged branches touching what the program works on
@@ -116,7 +164,8 @@ for (var line of refs.split("\n")) {
   if (name === R + "/main" || name === R + "/HEAD" || name === R + "/" + PROGRAM || name === R) continue;
   var ahead = Number(git(["rev-list", "--count", R + "/main.." + name], true) || 0);
   if (ahead === 0) continue;
-  var files = git(["diff", "--name-only", R + "/main..." + name, "--"].concat(WATCHED), true) || "";
+  // the program's own files are not parallel work
+  var files = git(["diff", "--name-only", R + "/main..." + name, "--"].concat(WATCHED, [":(exclude)engine/perf"]), true) || "";
   var touched = files.split("\n").filter(Boolean);
   if (touched.length === 0) continue;
   rows.push(
