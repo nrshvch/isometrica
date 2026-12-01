@@ -25,10 +25,10 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
 - Sessions may run on the owner's own machine (Windows 11, Node 26 on
   2026-12-01), not only in a container: it has a real GPU, but G still comes
   only from `npm run perf:gpu`, run by the owner.
-- V's world fingerprint (`isometrica/tools/world/`) needs Playwright, which
-  is no dependency of the repo (`page.mjs` looks for a global one). Without
-  it `perf:check` reports `world:compare` SKIPPED - an open V, written into
-  the step's LEDGER entry, never passed over.
+- V's world fingerprint (`isometrica/tools/world/`) needs Playwright and its
+  Chromium, global by design (`page.mjs`: `npm i -g playwright`, `npx
+playwright install chromium`). Missing, it is installed - asking the owner
+  first (CONSTRAINTS.md) - never skipped.
 
 ## Traps (the book's, with its numbers)
 

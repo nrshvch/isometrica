@@ -149,9 +149,10 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: high / picture changes where depth and order disagree (decals,
   car lamps on unheighted pictures). Owner, 2026-12-02: baked shadows in tree
   and stone pictures are dropped (first lever: every generated picture
-  opaque); runtime fades (`opacity` < 1: picking, leaving, demolition) stay
-  blended - a few objects drawn after the opaque ones, back to front, depth
-  tested, not written.
+  opaque); a building's runtime fade dithered, not blended (owner,
+  2026-12-02). Other runtime fades (cars leaving, clearing works) are blended
+  until decided: drawn after the opaque, back to front, depth tested, not
+  written.
 - Enables: retiring the per-tile building pieces that work around the sort.
 - Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
 

@@ -8,11 +8,15 @@
  * and one table is printed.
  *
  *   node engine/perf/check.mjs [--baseline=<fingerprint.json>]
+ *   node engine/perf/check.mjs --compare=<ref>..<ref>
  *
- * Without --baseline the fingerprint of `git merge-base HEAD main` is taken
- * in a temporary worktree (and kept in the temp dir, by commit, for the next
- * run). The fingerprint needs Playwright and its Chromium
- * (isometrica/tools/world/page.mjs); without them that step is SKIPPED.
+ * Without --baseline the fingerprint of the merge-base of HEAD and the GitHub
+ * remote's main is taken in a temporary worktree (and kept in the temp dir,
+ * by commit, for the next run). --compare runs only the world compare, both
+ * sides taken in worktrees: whether a past change kept the picture. The
+ * fingerprint needs Playwright and its Chromium, global by design
+ * (isometrica/tools/world/page.mjs); without them the step FAILS with the
+ * commands that install them - it is never skipped (CONSTRAINTS.md).
  * See .claude/skills/engine-perf/SKILL.md.
  */
 import { spawn, execSync } from "node:child_process";
@@ -28,8 +32,27 @@ var ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."),
   WIN = process.platform === "win32";
 
 var baselineArg = process.argv.slice(2).find(function (a) {
-  return a.indexOf("--baseline=") === 0;
-});
+    return a.indexOf("--baseline=") === 0;
+  }),
+  compareArg = process.argv.slice(2).find(function (a) {
+    return a.indexOf("--compare=") === 0;
+  });
+
+//main as the GitHub remote has it (a local main may be stale)
+function remoteMain() {
+  var remotes = execSync("git remote", { cwd: ROOT, encoding: "utf8" })
+    .split(/\s+/)
+    .filter(Boolean);
+
+  for (var r of remotes)
+    if (
+      /github\.com/.test(
+        execSync("git remote get-url " + r, { cwd: ROOT, encoding: "utf8" }),
+      )
+    )
+      return r + "/main";
+  return "main";
+}
 
 fs.mkdirSync(TMP, { recursive: true });
 
@@ -127,13 +150,13 @@ function cannotFingerprint() {
         path.join(globalRoot, "playwright"),
       );
     } catch {
-      return "Playwright is not installed (isometrica/tools/world/page.mjs)";
+      return "Playwright is not installed - install it (ask the owner first): npm i -g playwright && node \"$(npm root -g)/playwright/cli.js\" install chromium";
     }
   }
 
   try {
     if (!fs.existsSync(pw.chromium.executablePath()))
-      return "Playwright's Chromium is not installed (npx playwright install chromium)";
+      return "Playwright's Chromium is not installed - install it (ask the owner first): node \"$(npm root -g)/playwright/cli.js\" install chromium";
   } catch (e) {
     return "Playwright's Chromium: " + e.message;
   }
@@ -157,13 +180,25 @@ function fingerprint(repo, out, log) {
 async function baseline(log) {
   if (baselineArg) return path.resolve(baselineArg.slice(11));
 
-  var sha = execSync("git merge-base HEAD main", {
+  var sha = execSync("git merge-base HEAD " + remoteMain(), {
+    cwd: ROOT,
+    encoding: "utf8",
+  }).trim();
+
+  note(log, "baseline: merge-base " + sha);
+  return fingerprintAt(sha, log);
+}
+
+//the fingerprint of a commit's city-sim, built in a temporary worktree; kept
+//in the temp dir by commit
+async function fingerprintAt(ref, log) {
+  var sha = execSync("git rev-parse " + ref, {
       cwd: ROOT,
       encoding: "utf8",
     }).trim(),
     kept = path.join(TMP, "fingerprint-" + sha + ".json");
 
-  note(log, "baseline: merge-base " + sha);
+  note(log, "fingerprint of " + ref + " = " + sha);
   if (fs.existsSync(kept)) {
     note(log, "kept from an earlier run: " + kept);
     return kept;
@@ -204,10 +239,7 @@ async function baseline(log) {
 async function worldCompare(log) {
   var why = cannotFingerprint();
 
-  if (why) {
-    note(log, "SKIPPED: " + why);
-    return { skipped: why };
-  }
+  if (why) throw new Error(why);
 
   if (
     rows.some(function (row) {
@@ -241,6 +273,43 @@ var STEPS = [
   ["perf:counts", "node engine/perf/bench/run.mjs --check"],
   ["world:compare", worldCompare],
 ];
+
+//--compare=<a>..<b>: only the world compare, both sides in worktrees
+if (compareArg) {
+  var [refA, refB] = compareArg.slice(10).split(".."),
+    clog = path.join(TMP, "world-compare-refs.log"),
+    why = cannotFingerprint(),
+    code = 1;
+
+  fs.writeFileSync(clog, "");
+  if (why) console.log("FAIL " + why);
+  else {
+    try {
+      var fa = await fingerprintAt(refA, clog),
+        fb = await fingerprintAt(refB, clog);
+
+      code = await run(
+        'node tools/world/compare.mjs "' + fa + '" "' + fb + '"',
+        path.join(ROOT, "isometrica"),
+        clog,
+      );
+    } catch (e) {
+      note(clog, String(e && e.stack ? e.stack : e));
+    }
+    console.log(
+      "world:compare " +
+        refA +
+        ".." +
+        refB +
+        ": " +
+        (code === 0 ? "ok" : "FAIL") +
+        " (log " +
+        clog +
+        ")",
+    );
+  }
+  process.exit(code === 0 ? 0 : 1);
+}
 
 var rows = [],
   skips = [];

@@ -17,7 +17,6 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` is merged into
   main: merging the program's changes and that branch's together would be a
   nightmare. Only the knowledge and the skill go to main before it.
-  (Met: merged 2026-12-02, with step 01.)
 - 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
   i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
   The order of work is the program's call. Tested, not assumed (B11).
@@ -26,6 +25,8 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   `SHADOW_ALPHA` 0.12, stones' 0.3 in `isometrica/src/shared/gen/`). A
   building's transparency stays runtime only, never baked (it is today:
   `opacity` → the shader's alpha).
+- 2026-12-02 - "fade of buildings should also be dithered" - a building's
+  runtime fade becomes the on/off dither, not blended alpha.
 
 ## Baseline and targets
 
