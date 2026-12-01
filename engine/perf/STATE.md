@@ -42,7 +42,8 @@ C: `baseline.json` (R2). G: none yet (step 03). Targets per drawn frame:
 
 ## In flight
 
-None. Nothing unmerged; multiplayer plans an engine core (its M1, no code).
+- 03-gpu - `engine-perf` - 2026-12-02. Nothing unmerged; multiplayer plans
+  an engine core (its M1, no code).
 
 ## Next step
 
