@@ -18,6 +18,10 @@ Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
 - 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` is merged into
   main: merging the program's changes and that branch's together would be a
   nightmare. Only the knowledge and the skill go to main before it.
+  (Met: merged 2026-12-02, with step 01.)
+- 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
+  i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
+  The order of work is the program's call. Tested, not assumed (B11).
 
 ## Baseline and targets
 
@@ -26,26 +30,19 @@ are set here.
 
 ## In flight
 
-None. Step 01 (the ES modules, LEDGER R1 there) is done on the branch
-`engine-perf`, not merged: it predates the world branch.
+- 02-bench - `engine-perf` - 2026-12-02 (with the catch-up before it).
 
 ## Parallel work
 
-- `claude/lucid-noether-3mfucw-2` (the world branch, unmerged): builds
-  `shared/draw` culling, `shared/spatial`, `shared/schedule` tiers, traffic
-  and smoke as records, the simulation on a worker - see
-  `knowledge/audit-isometrica.md`, end. P3's spatial cull (B4) and tick
-  rates (B6) integrate those libraries once merged, never a second version.
-  Its `glview.js` changes overlap P2: rebase P2's steps on it.
+- None unmerged. The world branch is on main: re-ranked around its
+  `shared/` libraries in this run. The multiplayer program (root skill
+  `multiplayer`) plans an engine core (its M1); no code yet - check
+  `npm run multiplayer:status` before a step touches `engine/engine/`.
 
 ## Next step
 
-**Paused** (Decisions, 2026-12-01) until the world branch is on main. Then:
-catch up - re-audit both audits and the cost model from the merged code,
-re-rank P3 around its `shared/` libraries; carry step 01 onto the new main
-(rebase `engine-perf`, or redo the conversion: the world branch changes
-`engine/namespace/main.js` and adds `pretest:*` engine builds); then step 02
-(`steps/02-bench/BRIEF.md`).
+This run: catch up (audits, cost model, re-rank with the owner's direction),
+then step 02 (`steps/02-bench/BRIEF.md`).
 
 ## GPU questions queued
 
