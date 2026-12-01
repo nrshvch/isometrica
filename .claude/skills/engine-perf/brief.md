@@ -49,7 +49,10 @@ Priority: P<n> - <its thesis> | Backlog: B<n>
 ## Report
 
 `REPORT.md` beside this brief, in the template's shape: at most 400 words and
-one table, no pasted logs. Commit on the session's branch.
+one table, no pasted logs (if the Write tool refuses the file, write it with a
+shell heredoc). Commit on the program branch as
+`git commit -m "<one-line subject>" -m "<body, at most five lines>"` - the
+subject alone on its line; don't push.
 ```
 
 ## Step report - `engine/perf/steps/NN-slug/REPORT.md`

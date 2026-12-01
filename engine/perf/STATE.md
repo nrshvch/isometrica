@@ -15,6 +15,9 @@ Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
 - 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
   in pixels as long as it looks as good.
 - 2026-11-30 - r.js goes: the engine's packages become plain ES modules.
+- 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` is merged into
+  main: merging the program's changes and that branch's together would be a
+  nightmare. Only the knowledge and the skill go to main before it.
 
 ## Baseline and targets
 
@@ -23,8 +26,8 @@ are set here.
 
 ## In flight
 
-- 01-esm - `claude/engine-perf-01` - 2026-12-01 (moves to `engine-perf`
-  when it is pushed).
+None. Step 01 (the ES modules, LEDGER R1 there) is done on the branch
+`engine-perf`, not merged: it predates the world branch.
 
 ## Parallel work
 
@@ -37,11 +40,12 @@ are set here.
 
 ## Next step
 
-First run (`/engine-perf`): read `knowledge/` (seeded 2026-12-01, below), fill
-the gaps in it, build the cost model (SKILL §7), write BACKLOG.md and the three
-priorities, then brief step 01 - the apparatus: the ESM conversion (decided),
-the counting context, the bench scenes, `npm run perf`, `perf:check`, the GPU
-script.
+**Paused** (Decisions, 2026-12-01) until the world branch is on main. Then:
+catch up - re-audit both audits and the cost model from the merged code,
+re-rank P3 around its `shared/` libraries; carry step 01 onto the new main
+(rebase `engine-perf`, or redo the conversion: the world branch changes
+`engine/namespace/main.js` and adds `pretest:*` engine builds); then step 02
+(`steps/02-bench/BRIEF.md`).
 
 ## GPU questions queued
 
@@ -49,6 +53,8 @@ None.
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, seed knowledge (the book, web
-  research, audits of the engine and of isometrica's GPU path at `e47e0d1`).
-  No engine changes.
+- 2026-12-01 - setup: the skill, this state, seed knowledge (book, web,
+  audits at `e47e0d1`).
+- 2026-12-01 - first run: cost model, BACKLOG, P1-P3; step 01 on
+  `engine-perf`; the skill got the program branch, claims, `status.mjs`,
+  `CONSTRAINTS.md`, knowledge as a prior. Paused for the world branch.
