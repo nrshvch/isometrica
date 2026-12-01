@@ -65,9 +65,21 @@ A little toony on purpose, like the pixels:
   one picked at random each time: TNT, or a ripple of demolition charges and
   then it going; neither over two seconds. Each knows `at`, when into it the
   building goes up, so the game starts it that long before the pieces fly.
+- `fire` (`fire.js`) - a fire's crackle, the wood's and nothing else: no
+  flame bed or hiss under it (any noise there is heard as wind or as noise -
+  sound-design V2, V4). Broadband clicks of noise (steam and gas breaking
+  out of the cells: a click in every band at once, never ringing at a
+  pitch), each crackle a short run of them, clustered as a real fire's are
+  (a Hawkes process: each makes more likely for 400 ms), most small and a
+  few big (Pareto; a big one reaching lower), some with a breath of steam
+  after, over a sizzle of tiny ones; all of it paced by the flames'
+  flutter (log-normal, up to 14 Hz), which is not heard. Its numbers were
+  fitted to a real fire's statistics (sound-design rounds 02, 06); levelled
+  as the hum, which rounds the biggest cracks off a little, as picked. A
+  36-second loop, half a second to make. Not played by the game yet.
 
-`forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore` and `siren`
-loop; the rest play once.
+`forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`
+and `siren` loop; the rest play once.
 
 ## The music (`shared/gen/music.js`)
 

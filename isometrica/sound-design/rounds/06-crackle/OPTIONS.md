@@ -32,4 +32,4 @@ In the game: its level set by its peaks (crest 13-17), not through
 `dsp.level`, which rounds the biggest cracks off above 0.7 (the auditions
 do: as in round 04). How busy it is - C's flaring - can follow the fire
 itself (how many windows burn) rather than chance.
-Verdict:
+Verdict: V6 (LEDGER.md) - A picked, finished as `src/shared/gen/fire.js`; B a hammer on metal behind a wall.

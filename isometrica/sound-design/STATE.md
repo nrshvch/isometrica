@@ -16,14 +16,16 @@ Under 60 lines: history goes to the run log, one line a run.
   made into the sounds. Realism above all, and deep research before options.
 - 2026-12-01 (V2, V3) - The fire is round 02 A's crackle; its flame bed down.
   Distance by volume and filters only - no reverb, echoes or wash.
+- 2026-12-01 (V6) - The fire is its crackle alone (round 06 A), finished;
+  the owner wires it into the game.
 
 ## Next step
 
-The owner's verdict on round 06 (the crackle alone: `rounds/06-crackle`)
-and their choice of round 05's distance curves (V5: all good). Then finish
-both: the crackle into `src/shared/gen`, played by soundman for burning
-buildings (its level by its peaks, how busy by how much burns), and the
-distance live for every sound (S1). Then things falling in.
+The fire's crackle is finished (V6): `src/shared/gen/fire.js`, `fire/0`,
+in the lab; the owner wires it into the game (another session). Open: the
+owner's choice of round 05's distance curve (V5: all good), then the
+distance live for every sound (S1). Then the fire's size (a building:
+busier as more burns) and things falling in.
 
 ## Research hosts (cloud sessions)
 
@@ -56,3 +58,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-01 - V4: the crackle good in every sample, any noise under it
   not. V5: every distance curve good. Round 06: the crackle alone, with
   light puffs, or flaring.
+- 2026-12-01 - V6: round 06 A, the crackle alone, picked and finished into
+  `src/shared/gen/fire.js` (the sounds list, so the lab plays it). The
+  rounds' findings on making sounds into the skill's `findings.md`.

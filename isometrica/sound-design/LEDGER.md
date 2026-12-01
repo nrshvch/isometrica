@@ -69,3 +69,18 @@ Taste learned: distance as level and the air's loss of the highs, nothing
 added, is right; how strong is a detail.
 Next: the owner's choice of curve (A physics, B games, C smaller), then
 finish it live for every sound (S1).
+
+## V6 - 2026-12-01 - round 06 the crackle alone
+
+Picked: A | Rejected: B; C not taken
+Owner said: B is bad - like someone hitting a hammer on a metal sheet in a
+room behind a metal wall. A is best so far, since it is the simplest:
+proceed with it; add it to isometrica's lab, registered amongst the other
+sounds; the owner wires it into the game in another session. The findings
+on making sounds go into the sound-design skill.
+Taste learned: the simplest that is right; a band of noise in the mids
+with a soft attack is a muffled metallic knock, not a breath.
+Next: finished - `src/shared/gen/fire.js` (`fire/0`, "crackle"), in the
+lab's sounds page through the list; findings in
+`.claude/skills/sound-design/findings.md`. The distance curve (V5) still to
+choose; the game's wiring the owner's.

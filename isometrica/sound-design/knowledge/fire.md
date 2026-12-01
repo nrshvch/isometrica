@@ -180,8 +180,9 @@ noise, C very good but for its bassy puffs. _heard_
 ## Round 06 (2026-12-01)
 
 The crackle alone (A); with light puffs, no bass (B); flaring and calming
-(C). Its crest is 13-17: to be levelled by its peaks in the game.
-Waiting for the owner.
+(C). Its crest is 13-17. Heard (V6): A picked, the simplest; B "a hammer
+on a metal sheet in a room behind a metal wall". _heard_ Finished as
+`src/shared/gen/fire.js` (`fire/0`).
 
 ## Sources
 

@@ -13,16 +13,13 @@ the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
   characters to hear in the game (a lab page or bench to compare them). Also
   check which sounds bake in their own room (blast, bells, `dsp.heard`/`put`
   in skyline and country) and decide per sound. Size L. Owner's request.
-- **S2 Burning buildings** - a fire burns silently (`client/fires.js`).
-  Loop(s) for a burning building, and many fires as a few near voices plus a
-  bed for the rest (voice limiting). Research: `knowledge/fire.md`,
-  `knowledge/variation.md`. Owner (round 01): crackle, now and then
-  something inside giving way, never a looped feel, the space from the sky
-  and close. V1 rejected round 01: the burning itself first, as a torch or
-  a fireplace sounds in a game - round 02: A's crackle picked (V2); round
-  04 (its flames), waiting. Then its size (a
-  building), then things falling in (round 01's scatterer, its parts
-  remade). Finishing needs a live scatterer in soundman and S1. Size M.
+- **S2 Burning buildings** - a fire burns silently (`client/fires.js`). The
+  crackle is made (V6: `src/shared/gen/fire.js`, `fire/0`; rounds 01-06);
+  the owner wires it into the game. Still to come: how busy it is by how
+  much burns (round 06's C, by the fire not by chance), many fires as a few
+  near voices and the rest quieter (voice limiting), then things falling in
+  (round 01's scatterer; its parts remade - none of round 01's were fire).
+  Size M.
 - **S3 House style in words** - STYLE.md has numbers; it needs the owner's
   words on what the game should sound like (references: games or films
   they like the sound of). Ask at the next verdict. Size S.

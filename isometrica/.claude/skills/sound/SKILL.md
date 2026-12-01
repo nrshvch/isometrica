@@ -24,7 +24,7 @@ channel, for Web Audio's `createBuffer`.
   (`generate(name, rate)`, `list()`); `skyline.js` (the city from above),
   `country.js`
   (woods, offshore), `bells.js` (the church), `blast.js` (a building blown
-  up) - the real ones, each its own models.
+  up), `fire.js` (a fire's crackle) - the real ones, each its own models.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,

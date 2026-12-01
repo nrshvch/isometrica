@@ -82,7 +82,9 @@ made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
 
 ## 3. Learning
 
-Grep `isometrica/sound-design/knowledge/` first - nothing is researched twice.
+Read `findings.md` (this folder) first - what the rounds have taught about
+making sounds, verdict by verdict. Grep `isometrica/sound-design/knowledge/`
+next - nothing is researched twice.
 Then, for what is missing:
 
 - Procedural audio: Farnell's _Designing Sound_ (its Practicals - fire,
@@ -153,7 +155,8 @@ Every run ends here.
   nothing was measured against reality.
 - What did the owner's verdict teach about their taste? Into STYLE.md
   (_heard_), so the next round's options are closer.
-- What did the research teach? Into `knowledge/`.
+- What did the research teach? Into `knowledge/`. What did a verdict teach
+  about how a sound is made (what is heard as what)? Into `findings.md`.
 - Which rule here was missing, wrong or ignored? Fix it here or in round.md.
 - Prune: this skill under ~200 lines, STATE.md under 60.
 
@@ -169,4 +172,5 @@ Every run ends here.
   (beds and one-shots as the game will play them live), `texture.mjs`
   (likeness to a real recording), `live.mjs` (Web Audio rendered in a
   browser).
-- `round.md` (this folder) - the formats.
+- `round.md` (this folder) - the formats; `findings.md` - what the rounds
+  taught about making sounds.
