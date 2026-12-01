@@ -14,7 +14,7 @@ import { white, Biquad, ears, seamless, level } from "./dsp.js";
  * The crackle's numbers (sound-design rounds 02 and 06: fitted to a real
  * fire's statistics, the flames and hiss then taken out).
  */
-var CRACKLE = {
+export var CRACKLE = {
   //the flames' flutter - lapping: how fast at most, how much (log-normal)
   flutterHz: 14.2,
   flutter: 0.564,

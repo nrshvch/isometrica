@@ -21,11 +21,10 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-The fire's crackle is finished (V6): `src/shared/gen/fire.js`, `fire/0`,
-in the lab; the owner wires it into the game (another session). Open: the
-owner's choice of round 05's distance curve (V5: all good), then the
-distance live for every sound (S1). Then the fire's size (a building:
-busier as more burns) and things falling in.
+The owner's verdict on round 07 (the fire growing with how much burns:
+`rounds/07-intensity`); then finish the pick into `fire.js` (more ways, or
+a layer plan for the game). The owner wires the fire into the game. Open:
+round 05's distance curve (V5: all good), then S1. Then things falling in.
 
 ## Research hosts (cloud sessions)
 
@@ -40,24 +39,15 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, STYLE.md's measured table,
-  `tools/` (audition, measure, distance), seed knowledge (spatial, fire,
-  the system today), round 00 (fire sketch, three options, not yet judged).
-- 2026-12-01 - round 01, a building on fire: three scenes (small bits
-  falling; timbers going; no loop, windows). New tools: `scatter.mjs` (beds,
-  sway, grains, one-shots as the game will play them), audition's scenes,
-  `-parts`, `repeat`, seams measured round the join.
-- 2026-12-01 - V1: round 01 rejected (toony, wind). Rounds 02 (fire, the
-  burning only, measured against a real fire) and 03 (the space, live Web
-  Audio). New tools: `texture.mjs` (likeness to a recording, McDermott &
-  Simoncelli's statistics), `live.mjs` (Web Audio in headless Chromium).
-
-- 2026-12-01 - V2: round 02 A's crackle picked, flames heard as wind; the
-  textures as water. V3: round 03's spaces heard as caves. Rounds 04 (the
-  flames under A's crackle) and 05 (distance: volume and filters only).
-- 2026-12-01 - V4: the crackle good in every sample, any noise under it
-  not. V5: every distance curve good. Round 06: the crackle alone, with
-  light puffs, or flaring.
-- 2026-12-01 - V6: round 06 A, the crackle alone, picked and finished into
-  `src/shared/gen/fire.js` (the sounds list, so the lab plays it). The
-  rounds' findings on making sounds into the skill's `findings.md`.
+- 2026-12-01 - setup (the skill, state, style, tools, seed knowledge);
+  rounds 00-01 (fire sketch; a building on fire as scenes: `scatter.mjs`,
+  `repeat`). V1 rejected 01. Rounds 02 (fire measured against a real one:
+  `texture.mjs`) and 03 (space, live: `live.mjs`).
+- 2026-12-01 - V2: 02 A's crackle; V3: 03's spaces caves. Rounds 04 (the
+  flames under the crackle), 05 (distance: volume and filters).
+- 2026-12-01 - V4: the crackle, no noise under it; V5: every distance curve
+  good. Round 06; V6: the crackle alone, finished as `fire.js` (fire/0);
+  findings into the skill's `findings.md`.
+- 2026-12-01 - The owner: fire/0 is a fireplace, not a church burning down.
+  Round 07: the fire growing by windows ablaze - more places, bigger wood,
+  bigger wood and a roar.

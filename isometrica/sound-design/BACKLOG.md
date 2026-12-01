@@ -15,8 +15,9 @@ the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
   in skyline and country) and decide per sound. Size L. Owner's request.
 - **S2 Burning buildings** - a fire burns silently (`client/fires.js`). The
   crackle is made (V6: `src/shared/gen/fire.js`, `fire/0`; rounds 01-06);
-  the owner wires it into the game. Still to come: how busy it is by how
-  much burns (round 06's C, by the fire not by chance), many fires as a few
+  the owner wires it into the game. Round 07: how it grows with how much
+  burns (the owner: a church burning down is not a fireplace), waiting.
+  Still to come: many fires as a few
   near voices and the rest quieter (voice limiting), then things falling in
   (round 01's scatterer; its parts remade - none of round 01's were fire).
   Size M.
