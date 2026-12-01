@@ -216,7 +216,8 @@ on a metal sheet in a room behind a metal wall". _heard_ Finished as
 The fire growing with how many windows burn, one to a church's 40: A more
 places (fire/0 as up to eight voices), B bigger wood (the crackle busier,
 bigger, lower - four loops faded), C B and a roar under 120 Hz moving with
-the crackle. Waiting for the owner.
+the crackle. Heard (V7): C best, A good, B bad - the roar made the
+church. _heard_ Finished as `fire.js` ways 0-3 and `fireBlend(windows)`.
 
 ## Sources
 

@@ -44,4 +44,4 @@ a few voices for the nearest fire, the rest of the fires quieter.
 
 Out of style: the crackle's highs (V4, V6); C at a church is 69% low - the
 fire roaring, as the sources have it.
-Verdict:
+Verdict: V7 (LEDGER.md) - C picked (A good, B bad); finished as `fire.js` ways 0-3 and `fireBlend`.

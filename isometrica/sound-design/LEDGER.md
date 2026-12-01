@@ -96,3 +96,19 @@ step out, over the physics; the cheapest of the three, a filter a voice.
 Next: finished - `src/client/audio/distance.js` (fires, blasts, bells,
 horns, live), fires in soundman, the fire bench heard. Then the fire's
 size heard as how busy it crackles, and things falling in.
+
+## V8 - 2026-12-02 - round 07 the fire growing
+
+Picked: C | Rejected: B; A good
+Owner said: A is good, B bad, C is best - stick with C. Not blended for
+its own sake: the burning has to advance over a burning in the game,
+which can take any length of time.
+Taste learned: a big fire is its crackle grown and a deep roar under it
+(under 120 Hz, moving with the crackle, surging at a building's pace) -
+heard as best where every flat noise bed was wind (V2, V4); the crackle
+grown alone (B) is not enough. The sound follows the fire's state, never a
+clock.
+Next: finished - `fire.js` ways 0-3 (one window, a room, a house, a
+church) and `fireBlend(windows)`, how loud each is for a fire so big; and
+into the game in place of V7's one crackle (the owner asked): up as the
+fire catches, back down as it burns out.
