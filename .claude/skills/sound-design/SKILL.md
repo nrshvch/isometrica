@@ -114,15 +114,17 @@ Only what the owner picked, and as picked:
   one (fire, explosion...).
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
   STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
-- lint, format:check and the checks of the code touched.
+- lint, format:check and the checks of the code touched; for the game's
+  code, the bench looked at headless (Playwright on the lab's dev server):
+  its voices' gain and low-pass at each zoom, no page errors.
 
 ## 5. The distance model
 
-`sound-design/tools/distance.mjs` is the reference: gain, the air's
-low-pass, the body's high-pass, width (no reverb: V3), each from
-`d` 0 (closest zoom) to 1 (the sky). Why each: `knowledge/spatial.md`. The
-game's live version must match it (BACKLOG S1). Change the model in both
-places, and in spatial.md, together.
+The game's `src/client/audio/distance.js` is the model (V7: round 05's
+B): gain and a low-pass, from `d` 0 (closest zoom) to 1 (the sky), no
+reverb (V3). `tools/distance.mjs` renders the same curve offline from it.
+Why each: `knowledge/spatial.md`. A change to the model is a round; once
+picked, into distance.js and spatial.md together.
 
 ## 6. Style
 

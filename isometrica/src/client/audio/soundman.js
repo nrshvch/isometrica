@@ -1,7 +1,8 @@
 /**
  * What the game sounds like: music, the place, the church, the hum of the
- * town, thunder, horns, blasts - made in workers once the screen is painted.
- * For now only the hum and the places are heard (QUIET).
+ * town, thunder, horns, blasts, buildings on fire - made in workers once the
+ * screen is painted; what is at a place in the city heard as far off as the
+ * camera is (./distance). Music, thunder and horns kept quiet (QUIET).
  * See isometrica/.claude/skills/sound/in-game.md.
  */
 import engine from "engine";
@@ -16,9 +17,10 @@ import Maker from "./maker";
 import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
 import MusicPlayer from "./music";
+import { far, Voice } from "./distance";
 import { sleep, wake } from "./wake";
 
-//what is kept quiet for now
+//what is kept quiet for now (each Soundman's quiet: a bench may keep more)
 var QUIET = {
   music: true,
   places: false,
@@ -27,6 +29,7 @@ var QUIET = {
   thunder: true,
   horns: true,
   blasts: false,
+  fires: false,
 };
 
 //how loud each of them is, under everything
@@ -115,6 +118,18 @@ var BLASTS = BLAST_SOUND.ways.map(function (w, way) {
   BLAST_LATE = 0.5,
   BLAST_GAP = 150;
 
+//buildings on fire: their crackle (shared/gen/fire); how many are heard at
+//once, the loudest; how loud one is all ablaze, zoomed all the way in, by
+//how big - one tile .. FIRE_BIG tiles and more; how far off the screen one
+//is still heard (1 its edge); and how long one takes to come in, and to go
+var FIRE = "fire/0",
+  FIRES_HEARD = 4,
+  FIRE_LOUD = [0.9, 1.4],
+  FIRE_BIG = 9,
+  FIRE_OFF = 2,
+  FIRE_IN = 1.5,
+  FIRE_OUT = 1;
+
 //the horn each kind of car has: shared/gen/sounds horn ways
 var HORNS = {
   sedan: 0,
@@ -183,6 +198,7 @@ function wanted(which) {
 
 export default function Soundman(root) {
   this.root = root;
+  this.quiet = Object.assign({}, QUIET);
   //the music and the sounds, each on or off - and on, if either is
   //(the music never, while it is kept quiet)
   this.wants = {
@@ -203,6 +219,11 @@ export default function Soundman(root) {
   //the buildings blown up, their boom still to come: {e, wall}
   this.blasting = [];
   this.lastBlast = -Infinity;
+  //what plays at a place in the city, kept as far off as the camera is
+  //(distance): one-shots {voice, level, side}; and the buildings on fire
+  //heard, by blaze: {voice, fade, source}
+  this.placed = new Set();
+  this.burning = new Map();
   this.honked = new WeakMap();
   this.stood = new WeakMap();
   this.pitch = new WeakMap();
@@ -343,7 +364,7 @@ Soundman.prototype.start = function () {
   }
 
   //the boom made ready, for the first building blown up not to wait for it
-  if (this.wants.sounds && !QUIET.blasts)
+  if (this.wants.sounds && !this.quiet.blasts)
     for (var b = 0; b < BLASTS.length; b++) this.maker.get("sound", BLASTS[b]);
 
   this.level();
@@ -394,28 +415,41 @@ Soundman.prototype.frame = function () {
   if (wall - this.surveyed >= SURVEY_EVERY) {
     this.surveyed = wall;
     this.survey();
-    if (sounds && !QUIET.places) this.places(weather);
-    if (sounds && !QUIET.skyline) this.skyline();
-    if (sounds && !QUIET.bells) this.bells(wall);
+    if (sounds && !this.quiet.places) this.places(weather);
+    if (sounds && !this.quiet.skyline) this.skyline();
+    if (sounds && !this.quiet.bells) this.bells(wall);
     //(nothing new made for what is turned off)
     if (this.wants.music) this.music.update(this.place(), this.time(), weather);
   }
 
-  if (sounds && !QUIET.thunder) this.thunder(wall, weather);
-  if (sounds && !QUIET.blasts) this.blasts(wall);
+  if (sounds && !this.quiet.thunder) this.thunder(wall, weather);
+  if (sounds && !this.quiet.blasts) this.blasts(wall);
   else this.blasting.length = 0;
+  if (sounds && !this.quiet.fires) this.fires();
+
+  //what plays at a place, as far off as the camera is now
+  var d = this.distance();
+
+  this.placed.forEach(function (p) {
+    p.voice.set(p.level, d, p.side);
+  });
 
   if (wall - this.heard >= HORNS_EVERY) {
     var dt = wall - this.heard;
 
     this.heard = wall;
-    if (sounds && dt < 1000 && !QUIET.horns) this.horns(wall, dt);
+    if (sounds && dt < 1000 && !this.quiet.horns) this.horns(wall, dt);
   }
 };
 
 /* ------------------------------------------------------------------------
  * What is on screen
  * --------------------------------------------------------------------- */
+
+//how far off the camera hears the city, 0 all the way in .. 1 from the sky
+Soundman.prototype.distance = function () {
+  return far(this.root.camera.camera.zoom || 1);
+};
 
 //the tile at the middle of the screen, and how many tiles it is from there
 //to a corner of it
@@ -751,7 +785,7 @@ Soundman.prototype.skyline = function () {
  * day: a little while after a
  * church is first seen, then every minute or so (BELLS_FIRST, BELLS_EVERY)
  * - rung for a service, or tolled - from where the church is across the
- * screen, louder closer in. Its time goes on with no church on screen: one
+ * screen, as far off as the camera is. Its time goes on with no church on screen: one
  * due meanwhile rings as soon as a church is on screen again. Made ready
  * when a church is first seen.
  */
@@ -777,13 +811,11 @@ Soundman.prototype.bells = function (wall) {
   //(not made yet: the next time it is looked)
   if (buf === null) return;
 
-  var v = this.view(),
-    near = 0.6 + 0.4 * clamp((v.zoom - 0.5) / 1.5);
-
   this.bellAt = wall + between(BELLS_EVERY);
   this.play(buf, {
-    gain: BELLS_LOUD * near * (0.6 + 0.4 * smooth(land.oldtown / 0.06)),
+    gain: BELLS_LOUD * (0.6 + 0.4 * smooth(land.oldtown / 0.06)),
     pan: land.churchPan * 0.8,
+    far: true,
   });
 };
 
@@ -894,7 +926,7 @@ Soundman.prototype.thunder = function (wall, weather) {
  * @param e {Explosion}
  */
 Soundman.prototype.blast = function (e) {
-  if (!this.live() || !this.wants.sounds || QUIET.blasts) return;
+  if (!this.live() || !this.wants.sounds || this.quiet.blasts) return;
 
   var way = Math.floor(Math.random() * BLASTS.length);
 
@@ -960,20 +992,132 @@ Soundman.prototype.blasts = function (wall) {
 
     if (off > BLAST_OFF) continue;
 
-    var v = this.view(),
-      near = 0.45 + 0.55 * clamp((v.zoom - 0.5) / 1.5);
-
     this.lastBlast = wall;
     this.play(buf, {
-      gain:
-        BLAST_LOUD * near * (1 - 0.6 * smooth((off - 0.6) / (BLAST_OFF - 0.6))),
+      gain: BLAST_LOUD * (1 - 0.6 * smooth((off - 0.6) / (BLAST_OFF - 0.6))),
       pan: clamp((onScreen[0] + 1) / 2) * 1.2 - 0.6,
       //into it as far as it is late, at most to its boom
       offset: Math.min(lead, Math.max(0, lead - till)),
+      far: true,
     });
   }
 
   this.blasting = left;
+};
+
+/* ------------------------------------------------------------------------
+ * Buildings on fire
+ * --------------------------------------------------------------------- */
+
+/**
+ * The buildings on fire about the screen, the loudest few heard
+ * (FIRES_HEARD), each its crackle looping from somewhere into it: as loud as
+ * there is of it burning (client/fires Blaze#burns) and as big as it is,
+ * from where it is across the screen, quieter off it, as far off as the
+ * camera is. One no longer among them fades out. Made once one burns.
+ */
+Soundman.prototype.fires = function () {
+  var blazes = this.root.fires ? this.root.fires.blazes : null,
+    heard = [],
+    toViewport = null;
+
+  for (var tile in blazes) {
+    var b = blazes[tile],
+      burns = b.burns();
+
+    if (burns < 0.01) continue;
+
+    if (toViewport === null)
+      toViewport = this.root.camera.camera.getWorldToViewport();
+    vec3.transformMat4(onScreen, b.middle, toViewport);
+
+    var off = Math.max(Math.abs(onScreen[0]), Math.abs(onScreen[1]));
+
+    if (off > FIRE_OFF) continue;
+
+    var big = smooth(
+      (Math.sqrt(b.built.length) - 1) / (Math.sqrt(FIRE_BIG) - 1),
+    );
+
+    heard.push({
+      blaze: b,
+      level:
+        (FIRE_LOUD[0] + (FIRE_LOUD[1] - FIRE_LOUD[0]) * big) *
+        Math.sqrt(burns) *
+        (1 - smooth((off - 0.6) / (FIRE_OFF - 0.6))),
+      side: Math.max(-1, Math.min(1, onScreen[0])) * 0.6,
+    });
+  }
+
+  heard.sort(function (x, y) {
+    return y.level - x.level;
+  });
+  if (heard.length > FIRES_HEARD) heard.length = FIRES_HEARD;
+
+  var buf = null,
+    ctx = this.context,
+    d = this.distance(),
+    self = this;
+
+  if (heard.length > 0) {
+    buf = this.maker.ready("sound", FIRE);
+    if (buf === null) this.maker.get("sound", FIRE);
+  }
+
+  this.burning.forEach(function (f, blaze) {
+    for (var i = 0; i < heard.length; i++) if (heard[i].blaze === blaze) return;
+
+    self.unburn(blaze);
+  });
+
+  heard.forEach(function (h) {
+    var f = self.burning.get(h.blaze);
+
+    if (f === undefined) {
+      if (buf === null) return;
+
+      var now = ctx.currentTime;
+
+      f = {
+        voice: new Voice(ctx, self.buses.events),
+        fade: ctx.createGain(),
+        source: ctx.createBufferSource(),
+      };
+      f.fade.gain.setValueAtTime(0, now);
+      f.fade.gain.linearRampToValueAtTime(1, now + FIRE_IN);
+      f.fade.connect(f.voice.input);
+      f.source.buffer = buf;
+      f.source.loop = true;
+      f.source.connect(f.fade);
+      //somewhere into it, so two fires do not crackle together
+      f.source.start(0, Math.random() * buf.duration);
+      f.voice.set(h.level, d, h.side, true);
+      self.burning.set(h.blaze, f);
+    }
+
+    f.voice.set(h.level, d, h.side);
+  });
+};
+
+//a building on fire no longer heard: faded out, and let go
+Soundman.prototype.unburn = function (blaze) {
+  var f = this.burning.get(blaze),
+    g = f.fade.gain,
+    now = this.context.currentTime;
+
+  this.burning.delete(blaze);
+
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now);
+  else {
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+  }
+  g.linearRampToValueAtTime(0, now + FIRE_OUT);
+  f.source.onended = function () {
+    f.fade.disconnect();
+    f.voice.stop();
+  };
+  f.source.stop(now + FIRE_OUT);
 };
 
 /* ------------------------------------------------------------------------
@@ -1091,32 +1235,54 @@ Soundman.prototype.honk = function (d, p, wall, friendly) {
 
   this.lastHorn = wall;
 
-  var off = Math.sqrt(p.x * p.x + p.y * p.y),
-    v = this.view(),
-    near = 0.5 + 0.5 * clamp((v.zoom - 0.5) / 1.5);
+  var off = Math.sqrt(p.x * p.x + p.y * p.y);
 
   //each car its own pitch, a little
   if (!this.pitch.has(d)) this.pitch.set(d, 0.9 + Math.random() * 0.25);
 
   this.play(buf, {
-    gain: (friendly ? 0.35 : 0.5) * near * (1 - 0.45 * clamp(off)),
+    gain: (friendly ? 0.35 : 0.5) * (1 - 0.45 * clamp(off)),
     pan: p.x * 0.8,
     rate: this.pitch.get(d),
+    far: true,
   });
 };
 
 /* ------------------------------------------------------------------------ */
 
-//plays a buffer once: {when, gain, pan, rate, offset}
+//plays a buffer once: {when, gain, pan, rate, offset} - and with `far`, at
+//a place in the city: as far off as the camera is, all the while it plays
 Soundman.prototype.play = function (buf, o) {
   var ctx = this.context,
     s = ctx.createBufferSource(),
-    g = ctx.createGain(),
-    last = g;
+    gain = o.gain === undefined ? 1 : o.gain,
+    self = this;
 
   s.buffer = buf;
   if (o.rate) s.playbackRate.value = o.rate;
-  g.gain.value = o.gain === undefined ? 1 : o.gain;
+
+  if (o.far) {
+    var placed = {
+      voice: new Voice(ctx, this.buses.events),
+      level: gain,
+      side: Math.max(-1, Math.min(1, o.pan || 0)),
+    };
+
+    placed.voice.set(placed.level, this.distance(), placed.side, true);
+    s.connect(placed.voice.input);
+    this.placed.add(placed);
+    s.onended = function () {
+      placed.voice.stop();
+      self.placed.delete(placed);
+    };
+    s.start(o.when || 0, o.offset || 0);
+    return;
+  }
+
+  var g = ctx.createGain(),
+    last = g;
+
+  g.gain.value = gain;
   s.connect(g);
 
   if (o.pan && ctx.createStereoPanner) {

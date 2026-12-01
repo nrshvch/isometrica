@@ -1,6 +1,6 @@
 /**
  * The fire bench: one building set on fire (client/buildman fireUp), by a
- * clock of the bench's own.
+ * clock of the bench's own - and heard as the game hears it.
  * See isometrica/.claude/skills/lab/benches.md.
  */
 import BuildingData from "../../src/data/buildings";
@@ -65,10 +65,37 @@ export function Scene(world) {
     return self.at;
   };
 
+  //its fire heard the game's own way (client/audio/soundman fires), as far
+  //off as the camera is, and nothing else: from the first click
+  var sound = world.client.sound;
+
+  for (var k in sound.quiet) sound.quiet[k] = k !== "fires";
+  sound.wants.sounds = sound.on = true;
+
   world.ground(X, Y, W, H);
   this.put();
   world.look(0, 0);
 }
+
+/**
+ * Its fire heard, or not - from a click (a phone wants one to play), and
+ * for the bench only: not kept for the game, as Soundman#toggle would.
+ */
+Scene.prototype.hear = function (on) {
+  var sound = this.world.client.sound;
+
+  sound.wants.sounds = sound.on = on;
+  if (on) sound.start();
+  else if (sound.context !== null) sound.level();
+};
+
+/**
+ * The camera this close (client/cameracontrol ZOOMS): 0.5 from the sky ..
+ * 2 all the way in.
+ */
+Scene.prototype.zoom = function (z) {
+  this.world.client.camera.cameraScript.zoom(z);
+};
 
 //the lot it stands on, turned as it is: its corner, round the middle, and
 //its size

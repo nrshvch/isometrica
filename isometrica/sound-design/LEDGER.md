@@ -84,3 +84,15 @@ Next: finished - `src/shared/gen/fire.js` (`fire/0`, "crackle"), in the
 lab's sounds page through the list; findings in
 `.claude/skills/sound-design/findings.md`. The distance curve (V5) still to
 choose; the game's wiring the owner's.
+
+## V7 - 2026-12-01 - the distance curve, and the fire in the game
+
+Picked: round 05's B (the air, as games have it) | Not taken: A, C
+Owner said: add the fire's crackle to buildings on fire; distance applied
+live, the volume and the frequencies changing as the player zooms out.
+Asked which of round 05's curves, all heard as good (V5): B.
+Taste learned: a distance that reads at a glance, duller from the first
+step out, over the physics; the cheapest of the three, a filter a voice.
+Next: finished - `src/client/audio/distance.js` (fires, blasts, bells,
+horns, live), fires in soundman, the fire bench heard. Then the fire's
+size heard as how busy it crackles, and things falling in.

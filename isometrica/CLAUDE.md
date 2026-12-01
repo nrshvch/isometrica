@@ -60,7 +60,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Camera and input: `view.js`, `turner.js` (turning),
   `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
   `glcanvas.js` (lines and words over the city).
-- Sound: `audio/` (`soundman.js`, `music.js`, `maker.js`).
+- Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`).
 
 `shared/gen/` - the generators, run in the worker and in node tools:
 

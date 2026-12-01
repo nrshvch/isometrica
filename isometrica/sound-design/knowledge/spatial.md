@@ -32,23 +32,27 @@ _inferred_, _heard_.
 - SimCity 3000 chose the city's ambience by where the camera was centred.
   _field-reported_ (GOG forum).
 
-## For isometrica (the model in `tools/distance.mjs`)
+## For isometrica (the model: `src/client/audio/distance.js`)
 
 - The listener stands on the ground at the screen's centre; `d` comes from
-  the zoom (the sky, d = 1, at the farthest zoom; d = 0 at the closest) plus
-  a little more for a sound off the centre of the screen. Pan from where it
-  is across the screen, held within ±0.8 (hard pans sit in the ears on
-  headphones). _inferred_
-- Live in Web Audio, per voice: gain → BiquadFilter lowpass (and highpass) →
-  width (mid/side gains) → StereoPanner → the bus; a send → one shared
-  ConvolverNode (its impulse made by `dsp.js`, a high-pass before it), the
-  send growing with `d`. Parameters by `setTargetAtTime`, only when the view
-  changes. No HRTF PannerNode: too costly on phones, and the camera is not a
-  head. _inferred_
+  the zoom alone (d = log(2 / zoom) / log 4: the sky, 0.5, d = 1; all the
+  way in, 2, d = 0); off the centre of the screen a sound is quieter, not
+  farther. Pan from where it is across the screen, within ±0.8 (hard pans
+  sit in the ears on headphones). _inferred_, built
+- Live in Web Audio, per voice (V7, round 05's B): Butterworth low-pass
+  16 kHz → 1.2 kHz on a log scale → gain to -12 dB (d^0.8, Unreal's
+  "natural sound") → StereoPanner → the events bus. Nothing shared, no send:
+  no reverb (V3). Parameters by `setTargetAtTime` (0.08 s), only when they
+  move. No HRTF PannerNode: too costly on phones, and the camera is not a
+  head. `tools/distance.mjs` renders the same curve offline from it. _heard_
+- A sound's balance decides what the low-pass takes: the crackle (71% over
+  2.5 kHz) loses 11 dB at d 0.5 and 28 from the sky, where round 04's
+  crackle-and-flames lost 13. _measured_
 - Baked-in distance today: `dsp.heard`/`put` make far things duller and
   ringier inside skyline and country; the skyline also has a live low-pass
   by how busy the screen is (`soundman.js` skyline). The beds are "the city
-  from above" on purpose; events must come dry (BACKLOG S1). _inferred_
+  from above" on purpose, and keep their gain-only `near` by zoom; events
+  come dry and go through the model. _inferred_
 
 ## Round 03 research (2026-12-01, the pages read this time)
 

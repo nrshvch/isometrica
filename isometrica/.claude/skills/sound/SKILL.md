@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places, the town's hum, church bells, horns, thunder, blasts, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places, the town's hum, church bells, horns, thunder, blasts, buildings on fire, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound
@@ -28,11 +28,12 @@ channel, for Web Audio's `createBuffer`.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,
-  #painted), `maker.js` + `audio.worker.js` (made in two workers, kept),
+  #painted), `distance.js` (how far off by the zoom: a Voice of gain and
+  low-pass), `maker.js` + `audio.worker.js` (made in two workers, kept),
   `music.js` (the piece for the place, time and weather), `wake.js` (the one
   AudioContext, woken in a tap).
 - Lab: `lab/sounds.html` (`Sounds.jsx`), `lab/music.html` (`Music.jsx`,
-  `player.js`, `worker.js`).
+  `player.js`, `worker.js`); the fire bench plays the game's fires.
 - Tools: `tools/gensounds.js`, `tools/genmusic.js`.
 
 ## Must hold

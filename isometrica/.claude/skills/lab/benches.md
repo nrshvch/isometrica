@@ -34,7 +34,9 @@
   trees, set on fire the game's way (`client/buildman` fireUp) - over a day of
   game time by the bench's own clock: as fast as the game's or faster,
   stopped, an hour on, or to just before it comes down; by day or at night;
-  put up again.
+  put up again. Its crackle heard the game's own way (`Soundman` with all
+  but `fires` quiet; on from the first click, "sound" turns it off), at the
+  game's five zooms - quieter and duller further out (`client/audio/distance`).
 - `/climate.html` (`lab/climate/scene.js`): every zone on one island - desert
   at one end, savannah, green, arctic, north at the other - each a stretch as
   long as the others, its temperatures spread along it (what the world spreads

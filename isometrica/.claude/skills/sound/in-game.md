@@ -50,11 +50,33 @@ over two seconds.
 - A building blown up (`client/explosion`): its blast (`shared/gen/blast`),
   TNT or demolition charges, started `at` seconds early so it comes as the
   pieces fly however fast the game goes (soundman blasts), panned, quieter
-  further off and zoomed out.
+  further off the screen.
+- Buildings on fire (`client/fires`): the crackle (`fire/0`), a loop each,
+  from somewhere into it, for the loudest four within two half-screens of
+  the middle (soundman fires): as loud as there is of it ablaze
+  (Blaze#burns: the share of its windows; once down, what is left burning
+  on, fainter; nothing smouldering), louder the bigger it is, panned,
+  quieter off the screen; one dropping out of the four fades out in a
+  second, one coming in fades in. Made the first time one burns.
+
+## Distance
+
+Everything at a place in the city - fires, blasts, bells, horns - is heard
+as far off as the camera is, all the while it plays (`audio/distance.js`,
+sound-design round 05's B, V7): `d` from the zoom, 0 all the way in (2)
+.. 1 from the sky (0.5), each zoom step about as far again; the gain down
+to -12 dB (d^0.8), a low-pass from 16 kHz down to 1.2 kHz on a log scale,
+nothing else - no reverb (the city is open). A `Voice` (low-pass, gain,
+panner) a sound, set each frame, only what has moved, followed in 0.08 s.
+The crackle is mostly highs, so it loses more than its gain: about -11 dB
+at the game's usual zoom, -28 from the sky. The beds (places, the town's
+hum) are made as heard from above and keep their own `near` by zoom;
+thunder is the sky's.
 
 ## For now
 
-Only the hum of the town and the places are heard (QUIET): the music, the
+The hum of the town, the places, the bells, blasts and fires are heard
+(QUIET, a Soundman's `quiet`: a bench keeps more quiet): the music, the
 thunder and the horns are kept quiet - the music with no button or key to
 turn it on - and police cars make no sound.
 
