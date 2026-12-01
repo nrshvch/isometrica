@@ -15,3 +15,6 @@ isometrica/assets/terrain/terraingen
 isometrica/assets/previews
 .wrangler/
 isometrica/climate.png
+
+# sound-design auditions (rendered by tools/audition.mjs)
+isometrica/sound-design/rounds/*/out/

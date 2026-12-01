@@ -33,6 +33,9 @@ belongs:
 - How the world works → `isometrica/`. Never in a game's files.
 - Engine performance → the root skill `engine-perf` (`/engine-perf`), a
   program run one iteration at a time; its state is in `engine/perf/`.
+- How the game sounds → the root skill `sound-design` (`/sound-design`), a
+  program run a round at a time (research, options, the owner picks); its
+  state is in `isometrica/sound-design/`.
 - A game's screens, saves, rules, deploy → that game's folder. Never in
   `isometrica/` or `engine/`, and never in the other game.
 

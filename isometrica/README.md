@@ -64,5 +64,8 @@ Written down for working on it, as Claude skills in `.claude/skills/` - a
   the ground and the climate's zones, trees, stones, roads, vehicles, smoke.
 - [sound](.claude/skills/sound/SKILL.md) - the sounds and the music, made
   from numbers, and what the game plays when.
+  How the game should sound is worked on as a program, round by round (the
+  root [sound-design](../.claude/skills/sound-design/SKILL.md) skill; its
+  state, style and research in `sound-design/`).
 - [lab](.claude/skills/lab/SKILL.md) - the lab's pages and benches, how to
   add one, and how the lab is built and deployed.

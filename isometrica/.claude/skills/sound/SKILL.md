@@ -64,5 +64,9 @@ channel, for Web Audio's `createBuffer`.
 
 ## More
 
+New sounds, and how the game should sound, are the root `sound-design`
+program's (`/sound-design`; state, style and research in
+`isometrica/sound-design/`). This skill is how the code works.
+
 - [making.md](making.md) - every sound and the music, how each is modelled.
 - [in-game.md](in-game.md) - what the game plays when, and how it is woken.

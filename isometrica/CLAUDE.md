@@ -76,6 +76,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   costs and hands the GPU, against a game's build served (`tools/world/`,
   `docs/world.md` Measuring).
 - `npm run generate:*` - `tools/gen*.js`.
+- `npm run sound:audition -- <round>`, `sound:measure` - the sound-design
+  program's tools (`sound-design/tools/`).
 
 ## Skills (`.claude/skills/`)
 
@@ -94,7 +96,9 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   sprite cache, buildings out of boxes, ground and climate, trees, stones,
   roads, vehicles, smoke; `src/data` catalogue rows.
 - `sound` - sounds and music made from numbers (`shared/gen` sounds, music,
-  dsp...), and what the game plays when (`client/audio`).
+  dsp...), and what the game plays when (`client/audio`). New sounds and
+  reworking how the game sounds go through the root `sound-design` program
+  (state in `sound-design/`).
 - `lab` - the lab's pages and benches (`bench/stage.js`, `bench/world.js`),
   adding a page, building and deploying the lab.
 
