@@ -48,8 +48,9 @@ reported as claimed, not done.
 
 ## One iteration
 
-1. **Bearings.** `npm ci` if `node_modules` is missing. Fetch main and
-   merge it if it has commits this branch lacks. `npm run multiplayer:status`.
+1. **Bearings.** `npm ci` if `node_modules` is missing.
+   `npm run multiplayer:status`; if main has commits this branch lacks, say
+   so - merge it only if the owner asks. Work on the session's branch only.
    Stop and tell the owner if: work for the next step sits on an unmerged
    branch (name it; do not do it again); another branch is "In progress"
    from the last three days; `npm run lint` or `npm test` fails on HEAD

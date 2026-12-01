@@ -75,7 +75,8 @@ what this program does differently:
   and for an independent review of a diff (the private key and permissions
   most of all).
 
-These would make engine-perf better as well; they are not applied to it here.
+engine-perf was the owner's example for this program, nothing more: the
+program does not change it.
 
 ## When not to use it
 
