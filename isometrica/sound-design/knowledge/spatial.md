@@ -32,23 +32,77 @@ _inferred_, _heard_.
 - SimCity 3000 chose the city's ambience by where the camera was centred.
   _field-reported_ (GOG forum).
 
-## For isometrica (the model in `tools/distance.mjs`)
+## For isometrica (the model: `src/client/audio/distance.js`)
 
 - The listener stands on the ground at the screen's centre; `d` comes from
-  the zoom (the sky, d = 1, at the farthest zoom; d = 0 at the closest) plus
-  a little more for a sound off the centre of the screen. Pan from where it
-  is across the screen, held within ±0.8 (hard pans sit in the ears on
-  headphones). _inferred_
-- Live in Web Audio, per voice: gain → BiquadFilter lowpass (and highpass) →
-  width (mid/side gains) → StereoPanner → the bus; a send → one shared
-  ConvolverNode (its impulse made by `dsp.js`, a high-pass before it), the
-  send growing with `d`. Parameters by `setTargetAtTime`, only when the view
-  changes. No HRTF PannerNode: too costly on phones, and the camera is not a
-  head. _inferred_
+  the zoom alone (d = log(2 / zoom) / log 4: the sky, 0.5, d = 1; all the
+  way in, 2, d = 0); off the centre of the screen a sound is quieter, not
+  farther. Pan from where it is across the screen, within ±0.8 (hard pans
+  sit in the ears on headphones). _inferred_, built
+- Live in Web Audio, per voice (V7, round 05's B): Butterworth low-pass
+  16 kHz → 1.2 kHz on a log scale → gain to -12 dB (d^0.8, Unreal's
+  "natural sound") → StereoPanner → the events bus. Nothing shared, no send:
+  no reverb (V3). Parameters by `setTargetAtTime` (0.08 s), only when they
+  move. No HRTF PannerNode: too costly on phones, and the camera is not a
+  head. `tools/distance.mjs` renders the same curve offline from it. _heard_
+- A sound's balance decides what the low-pass takes: the crackle (71% over
+  2.5 kHz) loses 11 dB at d 0.5 and 28 from the sky, where round 04's
+  crackle-and-flames lost 13. _measured_
 - Baked-in distance today: `dsp.heard`/`put` make far things duller and
   ringier inside skyline and country; the skyline also has a live low-pass
   by how busy the screen is (`soundman.js` skyline). The beds are "the city
-  from above" on purpose; events must come dry (BACKLOG S1). _inferred_
+  from above" on purpose, and keep their gain-only `near` by zoom; events
+  come dry and go through the model. _inferred_
+
+## Round 03 research (2026-12-01, the pages read this time)
+
+- **Which cues, how strong** (Kolarik, Moore, Zahorik et al. 2016 review):
+  level and the direct-to-reverberant ratio are the primary cues; level
+  alone usually the more accurate, DRR as good in reverberant places;
+  spectrum (the air taking the highs) secondary, and only far off. Heard
+  distance is a compressive power function of the real one (Zahorik): far
+  sounds are heard nearer than they are, near ones farther. So the level
+  need not fall 6 dB a doubling to sound right. _sourced_
+- **Unreal's attenuation** (read in full): a volume curve (linear, log,
+  inverse, log reverse, "natural sound" between log and inverse, custom);
+  air absorption as a low-pass interpolated between a min and a max
+  distance, linearly or on a log frequency scale, with a high-pass beside
+  it - "to make your sound feel smaller and less dominant at a distance";
+  a reverb send by distance (linear or a curve); 3D stereo spread; a
+  "non-spatialized radius" inside which a large sound fills the field
+  instead of being a point; listener focus (louder where you look).
+  _sourced_
+- **Resonance Audio** (read): the space as three parts - direct sound
+  falling with distance, early reflections (the first few, which tell the
+  size and shape of the place), late reverb (indistinguishable density);
+  occlusion takes highs more than lows. _sourced_
+- **The air** (ISO 9613-1, its formulas in `rounds/03-space/space.js` air,
+  checked against the standard's table): at 20 C, 50%: 0.44, 1.31, 2.73,
+  4.66, 9.89, 29.7, 105 dB/km at 125 Hz .. 8 kHz. At 40 m it takes 4 dB at
+  8 kHz; at 400 m 12 dB at 4 kHz, 42 at 8 kHz. Games muffle far more than
+  air does, for readability. _sourced_ (formulas), measured
+- **Outdoors, in a town**: a street's first answer is separate reflections
+  off the facades, a smoother decay only later; reverberation grows with
+  the buildings' height over the street's width (Kang; a 99-street study
+  in Ghent). Not a hall: few, distinct, dull echoes and a thin tail.
+  _sourced_ (abstracts)
+- **Top-down games**: Game of Thrones: Winter is Coming - a 2D wind bed for
+  the zoomed-out view, never quite muted zoomed in, blended with 3D point
+  sources that are attenuated as the camera rises; city builders lower
+  birds, cars and the town's detail as the camera rises and raise a
+  diffuse layer (Game Audio Learning). _sourced_ (summaries)
+- **Heard** (V3): round 03's three spaces - a diffuse reverb, echoes off
+  the town with a thin tail, a dark wash - were all heard as a cave or a
+  hall, with no distance in them. Outdoors in an open city, distance is
+  the level and the air's loss of the highs. _heard_
+- **Web Audio**: a low- or high-pass's Q is in dB (-3.01 Butterworth); a
+  plain 0.5 there is slightly resonant. Two biquads (a low-pass, Q -6 dB,
+  and a high shelf at 6 kHz) follow ISO 9613-1's air within 2-5 dB from
+  4 to 400 m, fitted per distance (round 05). _measured_
+- **Web Audio**: the DynamicsCompressorNode always adds make-up gain - a
+  compressor on a far bus makes it louder, not quieter (measured, round
+  03). One ConvolverNode on a shared send, not one a voice. _inferred_,
+  measured
 
 ## Sources
 
@@ -62,3 +116,10 @@ _inferred_, _heard_.
 - To find: GDC Vault talks on city builders' and strategy games' audio
   (Cities: Skylines, Anno, Frostpunk, Against the Storm), camera-height
   ambience layers.
+- https://link.springer.com/article/10.3758/s13414-015-1015-1 (Kolarik et al. 2016)
+- https://resonance-audio.github.io/resonance-audio/discover/concepts.html
+- https://www.audiokinetic.com/en/community/blog/game-of-thrones-interactive-environment-sound-design/ (summary)
+- https://www.gameaudiolearning.com/knowledgebase/how-to-make-ambiences-for-games (summary)
+- https://www.ioa.org.uk/system/files/proceedings/j_kang_sound_fields_in_urban_streets_with_diffusely_reflecting_boundaries.pdf (summary)
+- https://www.iso.org/standard/17426.html (ISO 9613-1; the formulas)
+- blog.audiokinetic.com answers 403 to automated reads (CloudFront), even allowed.

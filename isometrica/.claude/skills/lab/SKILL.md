@@ -68,7 +68,8 @@ them all from `/`:
   As warm as the world's green wherever it is (`core/climate` setHeat),
   unless a bench lays out the climate its own way.
 - Both: ten in the morning in clear weather, nothing saved, nothing heard
-  (the game's sound is off; the explosion bench makes its boom itself), as
+  (the game's sound is off; the explosion bench makes its boom itself, the
+  fire bench has the game's own sound heard for its fire alone), as
   fast or slow as asked down to a tenth, or stopped - building sites
   `sitePace` times faster again if asked - turned round or seen from above.
   `window.bench` in the console.

@@ -113,6 +113,7 @@ export default [
       "eslint.config.mjs",
       "shared/**/*.{test,bench}.js",
       "engine/perf/**/*.mjs",
+      "isometrica/sound-design/rounds/**/*.mjs",
     ],
     languageOptions: { globals: { ...globals.node } },
   },

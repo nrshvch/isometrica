@@ -1,8 +1,8 @@
 /**
  * Sounds made from numbers, the same every time from their name: the cartoon
  * ones here (thunder, horn, siren, forest, sea, city, gulls) and the real
- * ones' models in skyline, country, bells, blast. generate(name, rate), list();
- * out as a Float32Array per channel, -1..1.
+ * ones' models in skyline, country, bells, blast, fire. generate(name,
+ * rate), list(); out as a Float32Array per channel, -1..1.
  * See isometrica/.claude/skills/sound/making.md.
  */
 
@@ -32,6 +32,7 @@ import { SKYLINE } from "./skyline.js";
 import { WOODS_SOUND, OFFSHORE_SOUND } from "./country.js";
 import { BELLS_SOUND } from "./bells.js";
 import { BLAST_SOUND } from "./blast.js";
+import { FIRE_SOUND } from "./fire.js";
 
 //how many samples a second, unless asked for another rate
 export var RATE = 44100;
@@ -1035,6 +1036,7 @@ export var SOUNDS = {
   offshore: OFFSHORE_SOUND,
   bells: BELLS_SOUND,
   blast: BLAST_SOUND,
+  fire: FIRE_SOUND,
 };
 
 /**

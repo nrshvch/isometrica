@@ -6,16 +6,23 @@
  * Usage: node sound-design/tools/audition.mjs <round folder> [seconds]
  *   loops: <name>-near.wav, <name>-zoom.wav (held far, swept in, held near)
  *   one-shots: <name>-near.wav, <name>-far.wav
+ *   scenes (beds and one-shots, played as the game will: scatter.mjs):
+ *   <name>-near.wav, <name>-zoom.wav, a minute unless the round says, and
+ *   <name>-parts.wav, its one-shots one after another
+ *   a round with dry: true - only <name>-near.wav, as made; with SOUND_REF=
+ *   a recording, each one's likeness to it (tools/texture.mjs)
  */
 import fs from "fs";
 import path from "path";
 import { pathToFileURL } from "url";
 import * as D from "../../src/shared/gen/dsp.js";
 import { distance, zoomIn } from "./distance.mjs";
+import { scatter } from "./scatter.mjs";
+import { likeness, readWav, stats } from "./texture.mjs";
 
 var RATE = 44100;
 
-function wav(ch, file) {
+export function wav(ch, file) {
   var n = ch[0].length,
     buf = Buffer.alloc(44 + n * 4),
     o = 44;
@@ -50,8 +57,8 @@ function db(x) {
 /**
  * What STYLE.md is kept in: loudness, peak, crest, how the energy falls in
  * low (<250 Hz), mid, high (>2.5 kHz), width (side over mid), and for a
- * loop the step where it comes round over a typical step (about 1 or less:
- * no seam; 3 or more: a click).
+ * loop the step where it comes round over a typical step either side of it
+ * (about 1 or less: no seam; 3 or more: a click).
  */
 export function measure(ch, loop) {
   var n = ch[0].length,
@@ -61,8 +68,7 @@ export function measure(ch, loop) {
     mid2 = 0,
     side2 = 0,
     top = 0,
-    sum = 0,
-    step = 0;
+    sum = 0;
 
   for (var i = 0; i < n; i++) {
     var m = (ch[0][i] + ch[1][i]) / 2,
@@ -77,17 +83,15 @@ export function measure(ch, loop) {
     side2 += s * s;
     sum += (ch[0][i] * ch[0][i] + ch[1][i] * ch[1][i]) / 2;
     top = Math.max(top, Math.abs(ch[0][i]), Math.abs(ch[1][i]));
-    if (i > 0) step += (ch[0][i] - ch[0][i - 1]) ** 2;
   }
 
   var rms = Math.sqrt(sum / n),
     all = e[0] + e[1] + e[2] || 1,
     seam = 0;
 
-  step = Math.sqrt(step / (n - 1)) || 1;
   if (loop)
     for (var c = 0; c < 2; c++)
-      seam = Math.max(seam, Math.abs(ch[c][n - 1] - ch[c][0]) / step);
+      seam = Math.max(seam, Math.abs(ch[c][n - 1] - ch[c][0]) / near(ch[c]));
 
   return {
     rms: db(rms),
@@ -103,9 +107,10 @@ export function measure(ch, loop) {
 
 async function main() {
   var dir = path.resolve(process.argv[2] || "."),
-    secs = Number(process.argv[3]) || 14,
     mod = (await import(pathToFileURL(path.join(dir, "options.mjs")).href))
       .default,
+    scene = mod.kind === "scene",
+    secs = Number(process.argv[3]) || mod.secs || (scene ? 60 : 14),
     out = path.join(dir, "out"),
     rows = [];
 
@@ -114,25 +119,167 @@ async function main() {
   for (var name of Object.keys(mod.options)) {
     var o = mod.options[name],
       rnd = D.seeded(D.seedOf(mod.name + "/" + name)),
-      dry = o.make(rnd, secs, RATE),
-      loop = mod.kind !== "oneshot";
+      loop = mod.kind !== "oneshot",
+      extra = {},
+      dry;
 
-    D.level(dry, mod.rms || 0.12);
+    if (scene) {
+      var made = o.make(rnd, RATE),
+        beds = made.beds.map((b) => b.grains || b.loop || b),
+        k = (mod.rms || 0.12) / Math.hypot(...beds.map((b) => D.rms(b))),
+        played;
+
+      beds.forEach((b) => D.scale(b, k));
+      played = scatter(rnd, RATE, secs, made.beds, made.kinds);
+      dry = played.ch;
+      var loops = made.beds.filter((b) => !b.grains).map((b) => b.loop || b);
+
+      extra.seam = Math.max(
+        0,
+        ...loops.map((b) => measure(b, true).seam),
+      ).toFixed(2);
+      extra.repeat = loops.length
+        ? Math.max(...loops.map((b) => repeats(dry, b[0].length))).toFixed(2)
+        : "-";
+      extra.laid = Object.entries(played.count)
+        .map(([kind, n]) => kind + " " + n)
+        .join(", ");
+    } else {
+      dry = o.make(rnd, secs, RATE);
+      D.level(dry, mod.rms || 0.12);
+    }
+
+    if (mod.dry) {
+      //only as made, zoomed all the way in: a round about the sound itself
+      D.peak(dry, Math.min(0.9, Math.max(...dry.map(peakOf))));
+      wav(dry, path.join(out, name + "-near.wav"));
+      rows.push({
+        option: name,
+        ...measure(dry, loop),
+        ...likeTo(dry),
+        about: o.about,
+      });
+      continue;
+    }
 
     var near = distance(dry, RATE, () => 0),
       far = loop
-        ? distance(dry, RATE, zoomIn(secs, 3))
+        ? distance(dry, RATE, zoomIn(secs, scene ? secs / 4 : 3))
         : distance(dry, RATE, () => 1);
 
     D.peak(near, Math.min(0.9, Math.max(...near.map(peakOf))));
     D.peak(far, Math.min(0.9, Math.max(...far.map(peakOf))));
     wav(near, path.join(out, name + "-near.wav"));
     wav(far, path.join(out, name + (loop ? "-zoom.wav" : "-far.wav")));
-    rows.push({ option: name, ...measure(near, loop), about: o.about });
+    if (scene) wav(parts(made.kinds), path.join(out, name + "-parts.wav"));
+    rows.push({
+      option: name,
+      ...measure(near, loop && !scene),
+      ...extra,
+      about: o.about,
+    });
   }
 
   console.table(rows);
   console.log("wrote", out);
+}
+
+/**
+ * How much a scene comes round: where it stands out (rising more than 6 dB
+ * in 10 ms above 1 kHz: a crackle, a knock) against itself `lag` samples
+ * on - 0 none come again, 1 all. An even texture going round is not heard
+ * as a loop; what stands out in it is.
+ */
+export function repeats(ch, lag) {
+  var frame = Math.round(RATE / 100),
+    hp = new D.Biquad(RATE, "highpass", 1000, 0.7),
+    on = [],
+    prev = 0;
+
+  for (var i = 0; i + frame <= ch[0].length; i += frame) {
+    var sum = 0;
+
+    for (var j = i; j < i + frame; j++) sum += hp.run(ch[0][j] + ch[1][j]) ** 2;
+
+    var e = 10 * Math.log10(1e-12 + sum);
+
+    on.push(e - prev > 6 ? 1 : 0);
+    prev = e;
+  }
+
+  var k = Math.round(lag / frame),
+    both = 0,
+    either = 0;
+
+  //within a frame either way: the same crackle a sample or two off
+  for (i = 1; i + k + 1 < on.length; i++) {
+    var a = on[i],
+      b = on[i + k - 1] || on[i + k] || on[i + k + 1];
+
+    both += a && b;
+    either += a || on[i + k];
+  }
+
+  return either ? both / either : 0;
+}
+
+//how like a real recording (SOUND_REF, measured only) it is: tools/texture.mjs
+var REF = process.env.SOUND_REF
+  ? stats(readWav(process.env.SOUND_REF).x, readWav(process.env.SOUND_REF).rate)
+  : null;
+
+function likeTo(ch) {
+  if (!REF) return {};
+
+  var n = Math.min(ch[0].length, RATE * 12),
+    mono = new Float32Array(n);
+
+  for (var i = 0; i < n; i++) mono[i] = (ch[0][i] + ch[1][i]) / 2;
+
+  var l = likeness(REF, stats(mono, RATE));
+
+  return {
+    like: l.all.toFixed(1),
+    "spec/sparse/corr/mod": [
+      l.spectrum,
+      l.sparsity,
+      l.correlation,
+      l.modulation,
+    ]
+      .map((v) => v.toFixed(0))
+      .join("/"),
+  };
+}
+
+//a scene's one-shots on their own, dry: three of each kind, a kind after another
+function parts(kinds) {
+  var all = [];
+
+  for (var name in kinds)
+    for (var s of kinds[name].pool.slice(0, 3)) all.push(s, null);
+
+  var n = all.reduce((t, s) => t + (s ? s.length : RATE * 0.6), 0),
+    ch = [new Float32Array(n), new Float32Array(n)],
+    at = 0;
+
+  for (s of all) {
+    if (s) D.lay(ch, s, at, 0, 0.6, false);
+    at += s ? s.length : RATE * 0.6;
+  }
+
+  return ch;
+}
+
+//a typical step either side of a loop's join (20 ms): what goes on there
+function near(c) {
+  var n = c.length,
+    k = Math.min(882, n >> 2),
+    sum = 0;
+
+  for (var i = 1; i < k; i++)
+    sum += (c[i] - c[i - 1]) ** 2 + (c[n - i] - c[n - i - 1]) ** 2;
+
+  return Math.sqrt(sum / (2 * (k - 1))) || 1;
 }
 
 function peakOf(c) {
@@ -143,4 +290,5 @@ function peakOf(c) {
   return t;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

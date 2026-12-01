@@ -60,7 +60,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Camera and input: `view.js`, `turner.js` (turning),
   `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
   `glcanvas.js` (lines and words over the city).
-- Sound: `audio/` (`soundman.js`, `music.js`, `maker.js`).
+- Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`).
 
 `shared/gen/` - the generators, run in the worker and in node tools:
 
@@ -72,7 +72,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `vehicles.js`, `smoke.js`, `looks.js`.
 - `catalog.js` - every painted picture and how to paint it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
-  `bells.js`, `blast.js`.
+  `bells.js`, `blast.js`, `fire.js`.
 
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...) and the layers it is drawn in (`renderlayer.js`).
@@ -103,8 +103,9 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   the world costs and hands the GPU, against a game's build served
   (`tools/world/`, `docs/world.md` Measuring).
 - `npm run generate:*` - `tools/gen*.js`.
-- `npm run sound:audition -- <round>`, `sound:measure` - the sound-design
-  program's tools (`sound-design/tools/`).
+- `npm run sound:audition -- <round>`, `sound:measure`, `sound:live`
+  (Web Audio rendered in a browser), `sound:texture` (likeness to a
+  recording) - the sound-design program's tools (`sound-design/tools/`).
 
 ## Skills (`.claude/skills/`)
 

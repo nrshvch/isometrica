@@ -3,19 +3,16 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
-- **S1 Live distance for every sound** - the owner's ask: from the sky the
-  city sounds far and spacious, not in the ears; closer zooming in; none at
-  the closest zoom. Today only the gain follows zoom (`knowledge/system.md`).
-  A small chain per voice (gain, low-pass, width, pan) and one shared reverb
-  send, driven by `d` from zoom and place on screen, matching
-  `tools/distance.mjs`. Options: two or three `d` mappings and reverb
-  characters to hear in the game (a lab page or bench to compare them). Also
-  check which sounds bake in their own room (blast, bells, `dsp.heard`/`put`
-  in skyline and country) and decide per sound. Size L. Owner's request.
-- **S2 Burning buildings** - a fire burns silently (`client/fires.js`).
-  Loop(s) for a burning building, and many fires as a few near voices plus a
-  bed for the rest (voice limiting). Research: `knowledge/fire.md`; round 00
-  is a sketch. Size M. Owner's request.
+- **S1 Live distance for every sound** - done for what is at a place
+  (V7: round 05's B, `client/audio/distance.js`: fires, blasts, bells,
+  horns). Left: the beds (places, skyline) have a gain-only `near` by zoom
+  and their own baked-in distance (`dsp.heard`/`put`); whether they too go
+  duller zooming out is a round, heard in the game. Size M.
+- **S2 Burning buildings** - heard (V7): the crackle a loop each, the
+  loudest four, by how much is ablaze and how big. Still to come: how busy
+  it crackles by how much burns (round 06's C, by the fire not by chance),
+  then things falling in (round 01's scatterer; its parts remade - none of
+  round 01's were fire), the collapse. Size M.
 - **S3 House style in words** - STYLE.md has numbers; it needs the owner's
   words on what the game should sound like (references: games or films
   they like the sound of). Ask at the next verdict. Size S.
