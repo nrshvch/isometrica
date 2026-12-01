@@ -9,6 +9,8 @@
  *   scenes (beds and one-shots, played as the game will: scatter.mjs):
  *   <name>-near.wav, <name>-zoom.wav, a minute unless the round says, and
  *   <name>-parts.wav, its one-shots one after another
+ *   a round with dry: true - only <name>-near.wav, as made; with SOUND_REF=
+ *   a recording, each one's likeness to it (tools/texture.mjs)
  */
 import fs from "fs";
 import path from "path";
@@ -16,10 +18,11 @@ import { pathToFileURL } from "url";
 import * as D from "../../src/shared/gen/dsp.js";
 import { distance, zoomIn } from "./distance.mjs";
 import { scatter } from "./scatter.mjs";
+import { likeness, readWav, stats } from "./texture.mjs";
 
 var RATE = 44100;
 
-function wav(ch, file) {
+export function wav(ch, file) {
   var n = ch[0].length,
     buf = Buffer.alloc(44 + n * 4),
     o = 44;
@@ -146,6 +149,19 @@ async function main() {
       D.level(dry, mod.rms || 0.12);
     }
 
+    if (mod.dry) {
+      //only as made, zoomed all the way in: a round about the sound itself
+      D.peak(dry, Math.min(0.9, Math.max(...dry.map(peakOf))));
+      wav(dry, path.join(out, name + "-near.wav"));
+      rows.push({
+        option: name,
+        ...measure(dry, loop),
+        ...likeTo(dry),
+        about: o.about,
+      });
+      continue;
+    }
+
     var near = distance(dry, RATE, () => 0),
       far = loop
         ? distance(dry, RATE, zoomIn(secs, scene ? secs / 4 : 3))
@@ -207,6 +223,34 @@ export function repeats(ch, lag) {
   return either ? both / either : 0;
 }
 
+//how like a real recording (SOUND_REF, measured only) it is: tools/texture.mjs
+var REF = process.env.SOUND_REF
+  ? stats(readWav(process.env.SOUND_REF).x, readWav(process.env.SOUND_REF).rate)
+  : null;
+
+function likeTo(ch) {
+  if (!REF) return {};
+
+  var n = Math.min(ch[0].length, RATE * 12),
+    mono = new Float32Array(n);
+
+  for (var i = 0; i < n; i++) mono[i] = (ch[0][i] + ch[1][i]) / 2;
+
+  var l = likeness(REF, stats(mono, RATE));
+
+  return {
+    like: l.all.toFixed(1),
+    "spec/sparse/corr/mod": [
+      l.spectrum,
+      l.sparsity,
+      l.correlation,
+      l.modulation,
+    ]
+      .map((v) => v.toFixed(0))
+      .join("/"),
+  };
+}
+
 //a scene's one-shots on their own, dry: three of each kind, a kind after another
 function parts(kinds) {
   var all = [];
@@ -246,4 +290,5 @@ function peakOf(c) {
   return t;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main();

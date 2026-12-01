@@ -17,7 +17,14 @@ owner's verdicts taught.
   feel", round 01): what stands out is a one-shot, scattered live; a loop
   holds an even texture, its slow swells put on live (knowledge/variation.md);
   a scene's `repeat` stays under 0.1.
-- (_heard_ on taste: nothing yet - BACKLOG S3.)
+- Real before anything (_heard_, V1: round 01 "vague, toony, unrealistic,
+  cheaply made"): a sound must be taken for the real thing on its own. No
+  filtered-noise bed with slow swells (heard as wind); no crackle or knock
+  ringing at a pitch (heard as toys). Measured against a recording of the
+  real thing where one can be had (likeness 15 dB or more).
+- The space is live, not made into the sounds (V1): the generators make
+  them dry; the game puts them at a distance (round 03).
+- (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
 

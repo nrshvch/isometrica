@@ -60,6 +60,12 @@ this one is the process.
    bed and one-shots, scattered as the game will - a minute held far,
    swept in, held near, and its one-shots on their own) into
    `rounds/NN-slug/out/` and prints one table of measures.
+   A sound that copies a real one (fire, rain, wind) is measured against a
+   recording of it (`npm run sound:texture -w isometrica -- ref.wav
+made.wav`): McDermott & Simoncelli's statistics, the ear's own; their
+   convincing syntheses score about 20 dB, spectrum-only noise 5. The
+   agent cannot hear; this is the nearest it has - under ~15, do not
+   present it.
 5. **Check against STYLE.md** - loudness, balance, width, seam within the
    house ranges, or the difference argued in OPTIONS.md. A seam over 3 is a
    click; a scene's `repeat` over 0.1, a standout moment coming round with
@@ -140,6 +146,9 @@ Every run ends here.
 
 - What cost the most tokens or turns? Script it.
 - Send the owner mp3 copies (`ffmpeg -b:a 256k`): a minute's wav is 10 MB.
+- Before building, measure the real thing (a recording's statistics) and
+  what is wrong with the last round against it: V1 was "toony" because
+  nothing was measured against reality.
 - What did the owner's verdict teach about their taste? Into STYLE.md
   (_heard_), so the next round's options are closer.
 - What did the research teach? Into `knowledge/`.
@@ -155,5 +164,7 @@ Every run ends here.
 - `BACKLOG.md`, `LEDGER.md` (verdicts, `V<n>`), `knowledge/`.
 - `rounds/NN-slug/` - `options.mjs`, `OPTIONS.md`, `out/` (not committed).
 - `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`, `scatter.mjs`
-  (beds and one-shots as the game will play them live).
+  (beds and one-shots as the game will play them live), `texture.mjs`
+  (likeness to a real recording), `live.mjs` (Web Audio rendered in a
+  browser).
 - `round.md` (this folder) - the formats.

@@ -3,7 +3,8 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
-- **S1 Live distance for every sound** - the owner's ask: from the sky the
+- **S1 Live distance for every sound** - round 03 (three live models in
+  Web Audio), waiting for the verdict. The owner's ask: from the sky the
   city sounds far and spacious, not in the ears; closer zooming in; none at
   the closest zoom. Today only the gain follows zoom (`knowledge/system.md`).
   A small chain per voice (gain, low-pass, width, pan) and one shared reverb
@@ -17,8 +18,10 @@ the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
   bed for the rest (voice limiting). Research: `knowledge/fire.md`,
   `knowledge/variation.md`. Owner (round 01): crackle, now and then
   something inside giving way, never a looped feel, the space from the sky
-  and close. Round 01: three scenes, waiting for the verdict. Finishing
-  needs a live scatterer in soundman and S1's chain for the space. Size M.
+  and close. V1 rejected round 01: the burning itself first, as a torch or
+  a fireplace sounds in a game - round 02, waiting. Then its size (a
+  building), then things falling in (round 01's scatterer, its parts
+  remade). Finishing needs a live scatterer in soundman and S1. Size M.
 - **S3 House style in words** - STYLE.md has numbers; it needs the owner's
   words on what the game should sound like (references: games or films
   they like the sound of). Ask at the next verdict. Size S.

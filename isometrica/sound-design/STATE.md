@@ -11,21 +11,27 @@ Under 60 lines: history goes to the run log, one line a run.
   sky, closer zooming in, none at the closest zoom. Generators make sounds
   dry. A skill in this repo, not a separate agent or repo.
 - 2026-12-01 - Burning buildings get a sound (BACKLOG S2), in its own session.
+- 2026-12-01 (V1) - Fire: the burning first, as a game's torch or fireplace;
+  falls and collapses later. The space is modulated live (Web Audio), not
+  made into the sounds. Realism above all, and deep research before options.
 
 ## Next step
 
-The owner's verdict on round 01 (fire, `rounds/01-building-fire`): a LEDGER
-entry, then another round or finish it - a live scatterer and sway in
-soundman (as `tools/scatter.mjs`), the fire's loudness from how much burns,
-and S1's distance chain for the space. Otherwise BACKLOG's top item.
+The owner's verdicts on round 02 (fire, burning only:
+`rounds/02-fire`) and round 03 (the space, live: `rounds/03-space`): LEDGER
+entries, then finish or another round. Then the fire's size (a building),
+then things falling in. Otherwise BACKLOG's top item.
 
-## Blocked hosts (cloud sessions)
+## Research hosts (cloud sessions)
 
-Not reachable on 2026-12-01: `mitp-content-server.mit.edu` (Farnell's
-companion site), `blog.audiokinetic.com`, `www.fmod.com`,
-`www.gamedeveloper.com`, `www.cs.princeton.edu` (proxy 403, and no DNS for
-the web-fetch agent). Search results still summarise
-them; ask the owner to allow them where a round needs the full text.
+Allowed in the environment since 2026-12-01 (round 02): aspress.co.uk,
+mitp-content-server.mit.edu, en.wikibooks.org, www.audiokinetic.com,
+blog.audiokinetic.com, dev.epicgames.com, www.fmod.com,
+www.gamedeveloper.com, mcdermottlab.mit.edu, arxiv.org,
+www.asoundeffect.com, designingsound.org, resonance-audio.github.io,
+webaudio.github.io. blog.audiokinetic.com still answers 403 (CloudFront).
+GitHub outside this repo is out of the session's scope. More: ask the owner
+(the environment's network settings).
 
 ## Run log
 
@@ -36,3 +42,7 @@ them; ask the owner to allow them where a round needs the full text.
   falling; timbers going; no loop, windows). New tools: `scatter.mjs` (beds,
   sway, grains, one-shots as the game will play them), audition's scenes,
   `-parts`, `repeat`, seams measured round the join.
+- 2026-12-01 - V1: round 01 rejected (toony, wind). Rounds 02 (fire, the
+  burning only, measured against a real fire) and 03 (the space, live Web
+  Audio). New tools: `texture.mjs` (likeness to a recording, McDermott &
+  Simoncelli's statistics), `live.mjs` (Web Audio in headless Chromium).

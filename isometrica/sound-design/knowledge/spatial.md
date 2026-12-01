@@ -50,6 +50,48 @@ _inferred_, _heard_.
   by how busy the screen is (`soundman.js` skyline). The beds are "the city
   from above" on purpose; events must come dry (BACKLOG S1). _inferred_
 
+## Round 03 research (2026-12-01, the pages read this time)
+
+- **Which cues, how strong** (Kolarik, Moore, Zahorik et al. 2016 review):
+  level and the direct-to-reverberant ratio are the primary cues; level
+  alone usually the more accurate, DRR as good in reverberant places;
+  spectrum (the air taking the highs) secondary, and only far off. Heard
+  distance is a compressive power function of the real one (Zahorik): far
+  sounds are heard nearer than they are, near ones farther. So the level
+  need not fall 6 dB a doubling to sound right. _sourced_
+- **Unreal's attenuation** (read in full): a volume curve (linear, log,
+  inverse, log reverse, "natural sound" between log and inverse, custom);
+  air absorption as a low-pass interpolated between a min and a max
+  distance, linearly or on a log frequency scale, with a high-pass beside
+  it - "to make your sound feel smaller and less dominant at a distance";
+  a reverb send by distance (linear or a curve); 3D stereo spread; a
+  "non-spatialized radius" inside which a large sound fills the field
+  instead of being a point; listener focus (louder where you look).
+  _sourced_
+- **Resonance Audio** (read): the space as three parts - direct sound
+  falling with distance, early reflections (the first few, which tell the
+  size and shape of the place), late reverb (indistinguishable density);
+  occlusion takes highs more than lows. _sourced_
+- **The air** (ISO 9613-1, its formulas in `rounds/03-space/space.js` air,
+  checked against the standard's table): at 20 C, 50%: 0.44, 1.31, 2.73,
+  4.66, 9.89, 29.7, 105 dB/km at 125 Hz .. 8 kHz. At 40 m it takes 4 dB at
+  8 kHz; at 400 m 12 dB at 4 kHz, 42 at 8 kHz. Games muffle far more than
+  air does, for readability. _sourced_ (formulas), measured
+- **Outdoors, in a town**: a street's first answer is separate reflections
+  off the facades, a smoother decay only later; reverberation grows with
+  the buildings' height over the street's width (Kang; a 99-street study
+  in Ghent). Not a hall: few, distinct, dull echoes and a thin tail.
+  _sourced_ (abstracts)
+- **Top-down games**: Game of Thrones: Winter is Coming - a 2D wind bed for
+  the zoomed-out view, never quite muted zoomed in, blended with 3D point
+  sources that are attenuated as the camera rises; city builders lower
+  birds, cars and the town's detail as the camera rises and raise a
+  diffuse layer (Game Audio Learning). _sourced_ (summaries)
+- **Web Audio**: the DynamicsCompressorNode always adds make-up gain - a
+  compressor on a far bus makes it louder, not quieter (measured, round
+  03). One ConvolverNode on a shared send, not one a voice. _inferred_,
+  measured
+
 ## Sources
 
 - https://dev.epicgames.com/documentation/en-us/unreal-engine/sound-attenuation-in-unreal-engine
@@ -62,3 +104,10 @@ _inferred_, _heard_.
 - To find: GDC Vault talks on city builders' and strategy games' audio
   (Cities: Skylines, Anno, Frostpunk, Against the Storm), camera-height
   ambience layers.
+- https://link.springer.com/article/10.3758/s13414-015-1015-1 (Kolarik et al. 2016)
+- https://resonance-audio.github.io/resonance-audio/discover/concepts.html
+- https://www.audiokinetic.com/en/community/blog/game-of-thrones-interactive-environment-sound-design/ (summary)
+- https://www.gameaudiolearning.com/knowledgebase/how-to-make-ambiences-for-games (summary)
+- https://www.ioa.org.uk/system/files/proceedings/j_kang_sound_fields_in_urban_streets_with_diffusely_reflecting_boundaries.pdf (summary)
+- https://www.iso.org/standard/17426.html (ISO 9613-1; the formulas)
+- blog.audiokinetic.com answers 403 to automated reads (CloudFront), even allowed.

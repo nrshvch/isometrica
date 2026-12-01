@@ -41,6 +41,17 @@ export default {
 };
 ```
 
+A round about a sound itself takes `dry: true`: only `<option>-near.wav`,
+as made. With `SOUND_REF=<a recording>` the audition adds each option's
+likeness to it (`tools/texture.mjs`; the recording is measured, never used
+or committed - only statistics are kept, as `reference.json`).
+
+A **live** round (the space, anything the game does as it plays) is a
+`space.js` of plain Web Audio exporting `MODELS`: name -> constructor
+`(ctx, out)` with `.voice(source)` and `voice.set(d, pan, at)`;
+`npm run sound:live -w isometrica -- <round>/space.js <dry.wav> <round>/out`
+renders it in headless Chromium through the camera's zoom tour.
+
 Dry and close: no reverb, no distance - the distance model adds them. A
 loop is made seamless (`D.seamless`, or laid round with `D.lay(..., true)`).
 Reuse `src/shared/gen/dsp.js`; a piece that would serve more than one sound
