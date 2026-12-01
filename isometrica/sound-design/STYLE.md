@@ -1,0 +1,35 @@
+# House style
+
+What the game sounds like, so every new sound fits. Words first, numbers
+after. A pick that moves the style updates this; `_heard_` marks what the
+owner's verdicts taught.
+
+## In words
+
+- Made from numbers, never recorded; the same name, the same sound.
+- The world's sounds are real (skyline, woods, offshore, bells, blasts); the
+  cartoon set in `sounds.js` (horns, sirens, thunder) is older and kept quiet.
+- Heard from the camera: the city from above is a hum, distant and wide;
+  what is close is dry and detailed (the distance model, SKILL §5).
+- Nothing harsh at the top: the real sounds keep under ~30% of their energy
+  above 2.5 kHz.
+- (_heard_: nothing yet - BACKLOG S3.)
+
+## In numbers
+
+`npm run sound:measure -w isometrica` (2026-12-01, dry, as made). rms and
+peak in dBFS; low/mid/high: % of the energy below 250 Hz, between, above
+2.5 kHz; width: side over mid (0 mono, 1 as wide as noise gets); seam: the
+loop's join over a typical step (under 3 is clean).
+
+| kind           | sounds               | rms          | crest | low/mid/high                | width   |
+| -------------- | -------------------- | ------------ | ----- | --------------------------- | ------- |
+| beds, the town | skyline/0-2          | -18.4        | 6-7   | 66/30/3                     | 0.7-0.8 |
+| beds, country  | woods/0-1            | -27.5..-25   | 8-9   | day 32/40/28, night 4/33/62 | 0.5-0.8 |
+| beds, sea      | offshore/0-1         | -28..-23     | 5     | 92/8/0                      | 1.0     |
+| events         | blast/0-1            | -18..-16.5   | 6-8   | 75/21/4                     | 0.35    |
+| events         | bells/0-1            | -28.6..-24.4 | 12-19 | 10/77/13                    | 0.2     |
+| cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2 |
+
+A new loop is levelled to rms 0.12 (-18.4 dBFS, the town's hum) before the
+game's gains; a new event to its kind's row.

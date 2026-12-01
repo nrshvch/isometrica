@@ -1,0 +1,60 @@
+# Formats
+
+## options.mjs
+
+```js
+import * as D from "../../../src/shared/gen/dsp.js";
+
+export default {
+  name: "fire", // seeds every option: D.seedOf(name + "/" + option)
+  kind: "loop", // or "oneshot"
+  rms: 0.12, // levelled to this before the distance model (STYLE.md)
+  options: {
+    A: {
+      about: "one line: the direction, and whose technique",
+      make: (rnd, secs, rate) => [left, right], // Float32Array each, dry
+    },
+  },
+};
+```
+
+Dry and close: no reverb, no distance - the distance model adds them. A
+loop is made seamless (`D.seamless`, or laid round with `D.lay(..., true)`).
+Reuse `src/shared/gen/dsp.js`; a piece that would serve more than one sound
+goes there once it is picked, not before.
+
+## OPTIONS.md
+
+```md
+# Round NN - <what>
+
+Asked: <the request, in the owner's words where there are any>
+Research: knowledge/<file>.md (<the sources it rests on>)
+
+| option | direction | replicates                   | listen for |
+| ------ | --------- | ---------------------------- | ---------- |
+| A      | ...       | Farnell Practical 11 / guess | ...        |
+
+<the audition table>
+
+Out of style: <a measure out of STYLE.md's ranges, and why, or "none">
+Verdict: <empty until the owner gives it; then V<n> in LEDGER.md>
+```
+
+## LEDGER entry
+
+```md
+## V<n> - <date> - round NN <what>
+
+Picked: <option, or the mix> | Rejected: <...>
+Owner said: <their words, short>
+Taste learned: <what goes into STYLE.md as _heard_>
+Next: <another round from the pick | finished in <commit>>
+```
+
+## BACKLOG item
+
+```md
+- **S<n> <what>** - why (what the player hears or misses); research needed;
+  size S/M/L; status.
+```
