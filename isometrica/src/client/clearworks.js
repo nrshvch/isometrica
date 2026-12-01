@@ -126,7 +126,7 @@ Clearworks.prototype.clear = function (command, done) {
   var self = this;
 
   return this.root.host.command(command, function (result) {
-    result.cleared.forEach(function (t) {
+    ((result && result.cleared) || []).forEach(function (t) {
       //nothing held - nothing of it in sight - so nothing a bulldozer has
       //to push over: in its dust, there and then
       if (self.held[t] === undefined) burst(self, t);

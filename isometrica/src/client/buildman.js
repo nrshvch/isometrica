@@ -619,6 +619,23 @@ function send(self, command, done) {
     : root.host.command(command, done);
 }
 
+//what the world said to a command, told to whoever asked (done) - at once in
+//the page, a frame on from a worker (client/host) - and returned: null
+//till it is known
+function told(done, error) {
+  if (done) done(error);
+
+  return error;
+}
+
+//the error in a command's result: a number for a fire, {error} otherwise -
+//and -1 ("can't build") for one the copy could not play (core/mirror)
+function errorOf(result) {
+  if (result === undefined || result === null) return -1;
+
+  return typeof result === "number" ? result : result.error;
+}
+
 function showCost(self, tile, sizeX, sizeY, amount, height) {
   showText(
     self,
@@ -1018,9 +1035,12 @@ function replacementOf(self, code, building) {
  * @param tile {number} any tile of the building
  * @param code {number|string} a building, or a type - another variant of
  *        it, for the kind the building is
- * @returns {number} ErrorCode - NONE once it is under way
+ * @param [done] {function(number)} told the world's answer, an ErrorCode -
+ *        at once in the page, a frame on from a worker (client/host)
+ * @returns {number|null} ErrorCode - NONE once it is under way; null till
+ *          the world has answered (on a worker)
  */
-Buildman.prototype.replace = function (tile, code) {
+Buildman.prototype.replace = function (tile, code, done) {
   var root = this.root,
     core = root.core,
     building = core.buildingService.get(tile),
@@ -1033,7 +1053,7 @@ Buildman.prototype.replace = function (tile, code) {
 
   if (!city || building === null || !Replacement.replaceable(building)) {
     this.showError(tile, ErrorCode.NOTHING_TO_CLEAR);
-    return ErrorCode.NOTHING_TO_CLEAR;
+    return told(done, ErrorCode.NOTHING_TO_CLEAR);
   }
 
   sizeX = Rotation.sizeX(building.data, building.rotation);
@@ -1048,7 +1068,7 @@ Buildman.prototype.replace = function (tile, code) {
       sizeY,
       errorText[ErrorCode.WRONG_FOOTPRINT],
     );
-    return ErrorCode.WRONG_FOOTPRINT;
+    return told(done, ErrorCode.WRONG_FOOTPRINT);
   }
 
   picked = replacementOf(this, code, building);
@@ -1062,7 +1082,7 @@ Buildman.prototype.replace = function (tile, code) {
   //what stands there brought down for it, the bulldozers sent
   //(core/commands replace)
   var self = this,
-    error = ErrorCode.NONE;
+    error = null;
 
   send(
     this,
@@ -1075,16 +1095,17 @@ Buildman.prototype.replace = function (tile, code) {
       look: picked.look,
     },
     function (result) {
-      error = result.error;
-      if (result.error !== ErrorCode.NONE)
+      error = errorOf(result);
+      if (error !== ErrorCode.NONE)
         showText(
           self,
-          result.tile,
+          building.tile,
           sizeX,
           sizeY,
-          errorText[result.error] || "can't build",
+          errorText[error] || "can't build",
         );
       else showCost(self, result.tile, sizeX, sizeY, result.cost);
+      told(done, error);
     },
   );
 
@@ -1170,9 +1191,12 @@ Buildman.prototype.demolish = function (tile) {
  * there.
  *
  * @param tile {number} any tile of the building
- * @returns {number} ErrorCode - NONE once it has gone up
+ * @param [done] {function(number)} told the world's answer, an ErrorCode -
+ *        at once in the page, a frame on from a worker (client/host)
+ * @returns {number|null} ErrorCode - NONE once it has gone up; null till
+ *          the world has answered (on a worker)
  */
-Buildman.prototype.explode = function (tile) {
+Buildman.prototype.explode = function (tile, done) {
   var self = this,
     root = this.root,
     building = root.core.buildingService.get(tile),
@@ -1181,18 +1205,18 @@ Buildman.prototype.explode = function (tile) {
     seen,
     blast = null,
     falls = [],
-    error = ErrorCode.NONE;
+    error = null;
 
   if (!city || building === null || !Replacement.replaceable(building)) {
     this.showError(tile, ErrorCode.NOTHING_TO_CLEAR);
-    return ErrorCode.NOTHING_TO_CLEAR;
+    return told(done, ErrorCode.NOTHING_TO_CLEAR);
   }
 
   //being demolished: the bulldozers are bringing it down already (core/city
   //explode)
   if (building.demolishing) {
     this.showError(tile, ErrorCode.BEING_CLEARED);
-    return ErrorCode.BEING_CLEARED;
+    return told(done, ErrorCode.BEING_CLEARED);
   }
 
   //it goes, and with it whatever was shown of it
@@ -1296,14 +1320,15 @@ Buildman.prototype.explode = function (tile) {
     },
     function (result) {
       root.blasted = null;
-      error = result.error;
+      error = errorOf(result);
 
-      if (result.error !== ErrorCode.NONE) {
+      if (error !== ErrorCode.NONE) {
         if (blast !== null) blast.stop();
         falls.forEach(function (f) {
           f.stop();
         });
-        self.showError(tile, result.error);
+        self.showError(tile, error);
+        told(done, error);
         return;
       }
 
@@ -1311,6 +1336,7 @@ Buildman.prototype.explode = function (tile) {
       falls.forEach(function (f) {
         f.start();
       });
+      told(done, error);
     },
   );
 
@@ -1358,36 +1384,39 @@ function onCollapsed(sender, args, self) {
  * it smoulders on a while - a burnt-out ruin then, till it is cleared
  * (client/fires). Looked at, it is looked at still, as it burns.
  *
- * @returns {number} ErrorCode
+ * @param [done] {function(number)} told the world's answer, an ErrorCode -
+ *        at once in the page, a frame on from a worker (client/host)
+ * @returns {number|null} ErrorCode; null till the world has answered (on a
+ *          worker)
  */
-Buildman.prototype.fireUp = function (tile) {
+Buildman.prototype.fireUp = function (tile, done) {
   var building = this.root.core.buildingService.get(tile),
     city = building !== null ? building.getCity() : null,
-    error;
+    error = null;
 
   if (!city || building === null || !Replacement.replaceable(building)) {
     this.showError(tile, ErrorCode.NOTHING_TO_CLEAR);
-    return ErrorCode.NOTHING_TO_CLEAR;
+    return told(done, ErrorCode.NOTHING_TO_CLEAR);
   }
 
   var self = this;
 
-  error = ErrorCode.NONE;
   this.root.host.command(
     { type: "fire", city: city.id(), tile: tile },
     function (result) {
-      error = result;
+      error = errorOf(result);
       if (error !== ErrorCode.NONE) self.showError(tile, error);
+      else {
+        //looked at still, as it is now - burning, in the copy too: what it
+        //gave the city it gives no more
+        if (self.root.serviceman) self.root.serviceman.reinspect();
+        changed();
+      }
+      told(done, error);
     },
   );
 
-  if (error !== ErrorCode.NONE) return error;
-
-  //looked at still, as it is now: what it gave the city it gives no more
-  if (this.root.serviceman) this.root.serviceman.reinspect();
-  changed();
-
-  return ErrorCode.NONE;
+  return error;
 };
 
 Buildman.prototype.events = events;

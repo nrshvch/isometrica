@@ -87,6 +87,11 @@ same results at the same moments as before.
   clearworks clear; city-sim terrainman). What `buildSelection` hears from
   the world (tile errors) is listened to until the last of its builds is
   answered; an explosion's trees are held (`root.blasted`) till then.
+  `Buildman#replace`, `explode` and `fireUp` show what the world answered
+  (an error, a cost; a fire's building looked at again) from `done`, and
+  tell it on to a `done` of their own; they return the ErrorCode only once
+  answered - in the page at once, on a worker `null` (before, an
+  optimistic NONE, the real error coming later).
 - `host.check()` - the worker's save against the copy's (savedAt left out):
   `world:worker`.
 
