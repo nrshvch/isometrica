@@ -5,7 +5,8 @@
  * replaced) - twice, and the two saves the same to the byte; saved by
  * region on the way, what storage holds put together and compared with the
  * world, opened again from its regions, and a save of one row moved over
- * (core/persistence/regions); then over the local server's protocol
+ * (core/persistence/regions), a site waiting for its ground opened again
+ * still waiting; then over the local server's protocol
  * (core/server, mirror, serve), in this thread and with the server on a
  * worker thread, the copy's save the server's. Exits 1 if the core reaches
  * for the client or a browser, does not go on, or comes out different.
@@ -284,6 +285,82 @@ function reopen(Logic, save, away) {
   world.persistence.halt();
 
   return { ticks: caught ? caught.ticks : 0, names: names, named: world.named };
+}
+
+/**
+ * A building site waiting for its ground to be cleared, saved and opened
+ * again at once: still waiting, then up once the bulldozers are done
+ * (citybuildings restore, clearing).
+ */
+function waitsOverReload(Logic, Replacement, save) {
+  var real = Date.UTC(2026, 0, 1);
+
+  function open(data) {
+    var world = new Logic({
+      tick: TICK,
+      saves: "coretest",
+      storage: memory(),
+      catchUp: true,
+      initialCity: null,
+      now: function () {
+        return real + world.clock;
+      },
+    });
+
+    world.driveBy();
+    world.start();
+    if (data.savedAt === undefined)
+      world.persistence.open("coretest0001", data);
+    else {
+      world.persistence._store.write("coretest0001", data, data.city.name);
+      world.persistence.open("coretest0001");
+    }
+
+    return world;
+  }
+
+  var world = open(save),
+    made = planOf(world, Replacement),
+    tile = made.ground[3];
+
+  world.command({ type: "build", code: made.house.buildingCode, tile: tile });
+  for (var f = 0; f < 10; f++) world.advance(FRAME);
+
+  var before = world.buildingService.get(tile),
+    waited = before !== null && before.clearing();
+
+  world.persistence.save();
+  var data = world.persistence.snapshot();
+
+  world.pause();
+  world.persistence.halt();
+  real += world.clock;
+
+  var again = open(JSON.parse(JSON.stringify(data))),
+    b = again.buildingService.get(tile),
+    still = b !== null && b.clearing(),
+    frames = 0;
+
+  while (
+    frames < 36000 &&
+    (again.buildingService.get(tile) === null ||
+      again.buildingService.get(tile).getProgress() < 1)
+  ) {
+    again.advance(FRAME);
+    frames++;
+  }
+
+  var up = again.buildingService.get(tile);
+
+  again.pause();
+  again.persistence.halt();
+
+  return {
+    waited: waited,
+    still: still,
+    built: up !== null && up.getProgress() === 1 && !up.clearing(),
+    seconds: (frames * FRAME) / 1000,
+  };
 }
 
 /**
@@ -677,6 +754,23 @@ try {
       " of " +
       all +
       " names kept, none given twice",
+  );
+
+  var site = waitsOverReload(
+    Logic,
+    Replacement,
+    JSON.parse(JSON.stringify(out.save)),
+  );
+
+  check(
+    site.waited && site.still && site.built,
+    "a site waiting for its ground, saved and opened again: still waiting (" +
+      site.waited +
+      "/" +
+      site.still +
+      "), up " +
+      site.seconds +
+      " s on once its ground was cleared",
   );
 
   var mods = {

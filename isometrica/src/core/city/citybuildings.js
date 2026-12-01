@@ -564,6 +564,18 @@ CityBuildings.prototype.restore = function (
 
   this.city.root.buildings.build(building);
 
+  //waiting for its ground still (buildBuilding): it goes on waiting, and
+  //goes up once its tiles are cleared - the bulldozers back at them with
+  //the works' save (Works#load); with none, at the next tick (settle)
+  if (more && more.clearing === true) {
+    building.awaitClearing();
+    if (building.clearing())
+      this._clearing.push({
+        building: building,
+        tiles: footprint(code, tile, building.rotation),
+      });
+  }
+
   this._buildings.push(building);
 
   if (code === BuildingCode.cityHall) this.cityHall = building;
@@ -621,6 +633,8 @@ CityBuildings.prototype.row = function (building) {
     demolition: building.demolishing
       ? { down: (building.down || []).slice() }
       : undefined,
+    //waiting for its ground to be cleared before it goes up (buildBuilding)
+    clearing: building.clearing() ? true : undefined,
   };
 };
 

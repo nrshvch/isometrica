@@ -5,7 +5,8 @@
 moved on a frame at a time for game hours with commands sent on the way,
 twice, and the two saves the same to the byte; saved by region on the way
 and put together again the world to the byte, opened again from its
-regions the same, a save of one row moved over (saves.md) - and fails if
+regions the same, a save of one row moved over (saves.md), a site waiting
+for its ground still waiting when opened again - and fails if
 anything of `client/`, or `window`, `document`, `localStorage`, is reached
 for.
 
@@ -93,4 +94,5 @@ done)` (sends and lets out the dust of what had no view), `vkaria.look`
   `blast`, `falls`) it reads off the world (on a worker, the page's copy).
 - A site waiting for its ground has the bulldozers sent by the core
   (`citybuildings` buildBuilding sweeps; before step 7 buildman did, so in
-  node nobody did).
+  node nobody did). Its row says so (`clearing`), so opened again it still
+  waits (`restore`); before, the bulldozers brought back let its tiles go.

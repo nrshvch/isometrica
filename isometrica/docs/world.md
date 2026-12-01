@@ -431,9 +431,6 @@ keeps only what is still to come.
   fall took (now `KNOCK_MS`, 2.4 s, in sight the fall's own). A
   demolition's view was never let go of once made; now it goes with its
   chunk.
-- A building site waiting for its ground is not kept waiting over a reload
-  (`Construction#clearing` is not saved), so the bulldozers brought back
-  let its tiles go at once.
 - `world:fingerprint`'s second side (a quarter turn from the start) is not
   steady: run to run, on the same build, its quads come out one of three
   ways (1402, 1406 or 1409, the shore drawn from tiles a little apart), so
