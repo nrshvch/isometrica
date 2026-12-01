@@ -138,3 +138,11 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 `docs/world.md` - the design for a world far bigger than the screen: what
 isometrica puts into the engine's (`engine/docs/world.md`); its steps are
 built, and it keeps what is still to come.
+
+## Multiplayer
+
+One shared world for many players - profiles, cities' owners - as a generic
+layer games build on: a program, run as the root skill `multiplayer`
+(`/multiplayer`). Its intent, state, roadmap, open questions and findings
+are in `multiplayer/` here (`STATE.md` first); its design, once written,
+`docs/multiplayer.md`. `tools/multiplayerstatus.mjs` prints the board.

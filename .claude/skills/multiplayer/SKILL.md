@@ -1,0 +1,138 @@
+---
+name: multiplayer
+description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own, as a generic layer any game builds on. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in isometrica/multiplayer/.
+---
+
+# The multiplayer program
+
+One goal, the owner's: **many players in one shared isometrica world**, each
+a profile behind a private link, owning cities they found and name - built as
+a **generic** layer that city-sim, food-rider and games still to come build
+on. The owner's words, constraints and decisions: `isometrica/multiplayer/INTENT.md`.
+Read it once a run; never argue it again, never edit it except to add a
+decision the owner has just given.
+
+A run is short: it answers, or moves the program one step, and leaves the
+state for the next fresh session. The files (`isometrica/multiplayer/`):
+
+- `STATE.md` - who is on it now, where it is, the next step, the run log.
+- `ROADMAP.md` - milestones M0-M9: outcome, "done when", status, evidence.
+- `QUESTIONS.md` - open: O for the owner, R for the program.
+- `knowledge/` - what was found, with the commit it was read at.
+- `steps/NN-slug/` - `BRIEF.md` and `REPORT.md` of a step.
+- The design, once M0 writes it: `isometrica/docs/multiplayer.md`.
+
+## Invocation
+
+`/multiplayer [status | continue | decide | review | <focus>]`
+
+- `status` - and **any question** about how it is going: read-only (below).
+- nothing or `continue` - one iteration: the next step in STATE.md.
+- `decide` - put the open owner questions to the owner and record answers.
+- `review` - check the state against the code, re-plan.
+- anything else - a focus: it becomes the next step's question.
+
+## Status (read-only)
+
+1. `npm run multiplayer:status` - the board: in progress, now, next,
+   milestones, open owner questions, and **program work on branches main has
+   not got** (it fetches them; `-- --no-fetch` to skip).
+2. Read only what the question needs: STATE.md, a milestone, a question.
+3. Answer in at most 250 words: where we are (milestone, last step, at which
+   commit, on main or not), what is done and its evidence, what is next, what
+   waits on the owner (questions, merges), risks. If the status script shows
+   newer work on an unmerged branch, say that first - main is behind.
+
+Change nothing, commit nothing. A "done" without evidence in ROADMAP.md is
+reported as claimed, not done.
+
+## One iteration
+
+1. **Bearings.** `npm ci` if `node_modules` is missing. Fetch main and
+   merge it if it has commits this branch lacks. `npm run multiplayer:status`.
+   Stop and tell the owner if: work for the next step sits on an unmerged
+   branch (name it; do not do it again); another branch is "In progress"
+   from the last three days; `npm run lint` or `npm test` fails on HEAD
+   before you start.
+2. **Claim.** STATE.md "In progress": the step, this branch, today. Commit
+   and push it before the work.
+3. **Pick.** STATE.md Next, or the focus given. If it rests on an open owner
+   question, do not build on a guess: research it, lay out the options with a
+   recommendation, ask (`decide`), and end the run there. An R question is
+   the program's to settle - in the design, with its reasons.
+4. **Brief.** `steps/NN-slug/BRIEF.md` from `templates.md`. Short; for a
+   step of a few lines of change, the brief is a paragraph.
+5. **Do.** In this session - it is fresh already. Subagents where they pay:
+   read-only research in parallel; a build whose reading would flood this
+   session (one general-purpose subagent, in the foreground, handed the
+   brief); and an independent review of every diff that touches the private
+   key, profiles or permissions.
+6. **Verify.** `npm run lint`, `npm run format:check`, `npm test` (and
+   `npm run bench` if `shared/` changed), and the step's own end to end: the
+   headless tests over the real protocol (`test:core`, `test:shares`, the
+   multiplayer ones as they come), browsers where there are screens
+   (city-sim's `test:server` with `dev:shares`). Through `tail -n 40`.
+7. **Write down.**
+   - How it works → the package's skill (isometrica's `buildings`
+     server.md and shares.md, a skill of its own once the code is there;
+     city-sim's `ui`), and the package's `CLAUDE.md` map. Not into this
+     program's files.
+   - The design keeps only what is still to come, as `docs/world.md` does.
+   - `REPORT.md`; ROADMAP Status and Evidence; QUESTIONS; STATE.md: clear
+     In progress, write Now and Next, one run-log line.
+8. **Commit and push** to the session's branch: subject in the repository's
+   plain style, a body of at most five lines. Then tell the owner what was
+   done, what is next, what waits on them - and that this branch has to reach
+   main for the next session to start from it (as O7 settles: a pull request
+   only if the owner has said so).
+9. **Retro**, short: what cost the most turns or tokens - a script? What rule
+   here was missing, wrong or ignored? Fix this skill or `templates.md` in a
+   commit of its own ("multiplayer skill: ..."). Never INTENT.md, never a
+   milestone's "done when".
+
+## Decide
+
+Open owner questions from QUESTIONS.md, at most four at a time
+(AskUserQuestion), each standing on its own: the question, the evidence, the
+options, the program's recommendation first. Write each answer into
+INTENT.md Decisions, dated, in the owner's words; take it out of
+QUESTIONS.md; change ROADMAP.md if it moves a milestone. Commit.
+
+## Review
+
+- `knowledge/gaps.md` and every note against HEAD: refs that moved, findings
+  no longer true (say so in the note, with the commit).
+- Every milestone marked done: run its evidence again. Failing → `blocked`.
+- The order of milestones and the next step: still right? Reasons in the
+  run log.
+- The "All along - generic" check in ROADMAP.md.
+- Prune: STATE.md under 60 lines, this skill under 200.
+
+## Rules
+
+- **Generic first.** isometrica - and libraries in `shared/` - holds the
+  mechanism: world, cities, players, profiles, ownership, the server. A game
+  holds its rules and screens, in its own folder (root `CLAUDE.md`, Packages).
+  city-sim's rules for multiplayer are its `docs/multiplayer.md`. The world
+  server and its tests import no game.
+- **The server decides.** Who sent a command, and which city they act as,
+  come from the server's side of the connection, never from what the client
+  says. Every client copy stays the world to the byte.
+- **The private key is a credential.** Made with `crypto`, never
+  `Math.random`; stored hashed; out of the address bar once read; never in a
+  frame, a save, a directory, a log or a report.
+- **Nothing breaks on the way.** New behaviour behind a flag, as `?server=on`
+  is, until the owner decides otherwise; single player as O2 says.
+- The repository's rules: data-oriented, tools first as tested and measured
+  `shared/` libraries, checks clean - fix what lint finds.
+- Evidence over claims: a "done when" is done when its test passes, named in
+  ROADMAP.md with the commit.
+- Unmeasured and unread things are said to be: _inferred_,
+  _field-reported_.
+
+## Token discipline
+
+- `npm run multiplayer:status` before reading any of the state by hand.
+- Big files in ranges round a Grep match; long output through `tail -n 40`.
+- Reports: at most 400 words and one table, no pasted logs.
+- Found once, written once in `knowledge/`; grep it before researching.

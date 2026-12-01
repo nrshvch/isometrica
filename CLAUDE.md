@@ -33,6 +33,9 @@ belongs:
 - How the world works → `isometrica/`. Never in a game's files.
 - Engine performance → the root skill `engine-perf` (`/engine-perf`), a
   program run one iteration at a time; its state is in `engine/perf/`.
+- Multiplayer (one shared world, players, profiles, cities' owners) → the
+  root skill `multiplayer` (`/multiplayer`; `/multiplayer status` to ask
+  where it stands), a program; its state is in `isometrica/multiplayer/`.
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.
@@ -93,6 +96,8 @@ Many files are 20-120 KB, a third of it comments.
   imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
   `npm run test:shares` - isometrica's headless tests.
+- `npm run multiplayer:status` - where the multiplayer program stands,
+  and its work on branches not merged yet.
 - `npm run lint`, `npm test` (shared's unit tests), `npm run bench`.
 - `npm run perf:check` - all of the checks above, the builds and the world's
   fingerprint in one table (`engine/perf/check.mjs`).

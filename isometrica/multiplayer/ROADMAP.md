@@ -1,0 +1,149 @@
+# Multiplayer - the roadmap
+
+Milestones toward `INTENT.md`, in the owner's order, with what they stand on
+put first. Each says what is true for a player when it is done and how that is
+shown - not how to build it: that is decided by the program, step by step, in
+`isometrica/docs/multiplayer.md` once M0 has written it.
+
+Rules for a run (the skill `multiplayer`):
+
+- A run changes a milestone's **Status** and **Evidence** only. Its outcome
+  and its "done when" change only by the owner's decision (INTENT.md,
+  Decisions), or by `review` with a reason in the run log that the owner can
+  see.
+- **Done** needs evidence: the test or tool that shows every "done when", by
+  name, passing at a commit. Nothing is done because the code is written.
+- The order can change in a `review`, with its reason. Milestones after M4
+  are sketches until M0 has looked at them.
+
+Status: `not started` | `designing` | `building (step NN)` | `done (commit)` |
+`blocked (on what)`.
+
+## M0 - The design settled
+
+Outcome: a design for the generic layer and for the first game on it, and the
+owner's decisions that M1-M4 need.
+
+Done when:
+
+- `isometrica/docs/multiplayer.md` exists: what isometrica provides, what a
+  game provides, the options taken and those left aside, the steps for
+  M1-M4.
+- Every question in `QUESTIONS.md` marked _blocks M1-M4_ is answered - the
+  owner's by the owner (INTENT.md, Decisions), research by the program (in
+  the design, with its reasons).
+- `knowledge/gaps.md` checked against HEAD.
+
+Status: not started. Evidence: -
+
+## M1 - One world, many cities
+
+Outcome: the server's world is a world, not a city. Many cities in it, each
+with one set of totals wherever its shares are, and a directory of the
+world's cities (where, name, owner) that can be read without opening shares.
+
+Done when:
+
+- A headless test like `test:shares`: two clients found two cities in one
+  world; both run, save and open again; a client in reach of both sees both;
+  city ids and names never collide; the same twice to the byte.
+- The world server runs that test with no game imported (no city-sim, no
+  food-rider), only a world definition.
+
+Status: not started. Evidence: -
+
+## M2 - Players and profiles
+
+Outcome: a player is a profile reached by a private link. A profile has a
+public id, a name its player can change, and its cities. The world knows who
+sent every command, from the server's side. Shaped so that a login provider
+attaches to the same profile later.
+
+Done when:
+
+- A test with two profiles on separate private links: each acts as itself;
+  a rename is seen by the other.
+- The private key appears in no frame, save, directory row, log line, or
+  (after entering) the address bar - checked by the test, not by reading.
+- An unknown key does not reach anybody's profile.
+
+Status: not started. Evidence: -
+
+## M3 - Ownership
+
+Outcome: a city belongs to a profile. The world refuses what a player may not
+do, by rules the game supplies: isometrica the mechanism and a default, each
+game its own rules.
+
+Done when:
+
+- A test: player B's build, clear and demolish on A's city are refused by the
+  server, and no copy changes; A's own commands work; B is told why.
+- A player acts only as a city they own; nothing a client says about who it
+  is, or which city it is, is taken on trust.
+
+Status: not started. Evidence: -
+
+## M4 - Found a city in the shared world (first game: city-sim)
+
+Outcome: a new player opens their private link, picks a free place and a
+name, and founds a city from scratch in the shared world. Players can see
+their profile and their city and rename both.
+
+Done when:
+
+- In browsers (in the spirit of city-sim's `test:server`): two players found
+  cities; a place too close to another city is refused with a reason; two
+  picking the same place at once - one gets it; renames are seen by the other;
+  the profile screen shows the player's name and city, both editable.
+- Single player still works as the owner decided it should (QUESTIONS O2).
+
+Status: not started. Evidence: -
+
+## M5 - Neighbours in sight
+
+Outcome: a player sees the cities round them, beyond their own city's share.
+
+Done when: a city across a share's edge is drawn with what stands there, not
+the noise's ground; the bytes a second it costs are measured.
+
+Status: not started. Evidence: -
+
+## M6 - Live
+
+Outcome: the shared world deployed - dev first, then production - and kept
+up: pages connect again, shares sleep and wake, limits on sockets and on
+making profiles, its cost known.
+
+Done when: on the dev deployment, two real devices play one world for a day;
+a report with the numbers.
+
+Status: not started. Evidence: -
+
+## M7 - Start from a pregenerated city
+
+Outcome: instead of a blank city, a player picks a generated one - size and
+place - and it is built there, theirs.
+
+Status: not started. Evidence: -
+
+## M8 - A world with cities of its own
+
+Outcome: the world has generated cities nobody founded, placed by the world.
+Whose they are and what players may do with them: to be designed.
+
+Status: not started. Evidence: -
+
+## M9 - Logins
+
+Outcome: Telegram, then others, linked to an existing profile; the profile
+reached by the private link or by any linked login.
+
+Status: not started. Evidence: -
+
+## All along - generic
+
+Checked in every `review`, not a milestone: the world server and its tests
+import no game; what is a game's is in that game's folder; a second game
+(food-rider, or a game of a test) could use the shared world without
+touching city-sim. A courier with no city is still a player.

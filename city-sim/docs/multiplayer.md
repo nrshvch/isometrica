@@ -4,6 +4,11 @@
 turns. None of it is built yet; Phase 0 only makes sure nothing in the single
 player game stands in its way.
 
+These are city-sim's rules. The shared world under them - players, profiles,
+who owns a city, the server - is isometrica's and generic, worked on as the
+multiplayer program (`isometrica/multiplayer/`, the root skill
+`multiplayer`), with city-sim its first game.
+
 ## Cities
 
 - One player, one city.

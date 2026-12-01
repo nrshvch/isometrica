@@ -26,6 +26,7 @@
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",
     "test:shares": "npm run test:shares -w isometrica",
+    "multiplayer:status": "node isometrica/tools/multiplayerstatus.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

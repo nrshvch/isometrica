@@ -1,0 +1,134 @@
+# What multiplayer is missing
+
+The gap between the code and the owner's intent (`../INTENT.md`), read at
+`1a72999` (the world's step 9, before the program began). File:line refs are
+from there; check them again once HEAD has moved far past it. Every line is
+_read in the code_ unless it says otherwise.
+
+## What there is to build on
+
+- **A server for the world, deterministic, by region.** Commands in, frames
+  out (`core/server.js`), copies that play them to the byte (`core/mirror.js`),
+  in the page, on a worker or on a server (`client/host.js`). isometrica's
+  skill `buildings`, server.md.
+- **The world in shares.** 16×16 regions each, a `Logic` each, commands
+  planned over shares' edges, bulldozers handed over, clients subscribed by
+  their rings (`core/share.js`, `sharehub.js`, `shareclient.js`; shares.md).
+  `npm run test:shares` passes (8 of 8 checks, run 2026-12-01).
+- **A Durable Object a share**, run locally only (`city-sim/worker/shares.js`,
+  `?server=on`, never deployed; city-sim's skill `ui`, server.md).
+- **One ground for everyone.** The terrain, climate and woods noise are seeded
+  with constants (`core/terrain.js:34`, `climate.js:74`, `woods.js:188`): every
+  city already stands on the same world, 65536 tiles each way (16-bit tile x
+  and y; `city-sim/src/ui/world/WorldMap.jsx` WORLD).
+- **Cities placed apart.** A blank or generated city goes somewhere random
+  near the camera (`city-sim/src/ui/session.js:461` startFreshCity, `:508`
+  startGeneratedCity); the initial city still opens where it stands.
+- **A player, in name.** `client/player.js` - `city()` is city 0, `name()` is
+  "unnamed". Nothing uses it for identity.
+
+## One world with many cities
+
+- **The server's world is one city's.** Shares are named `<city id>:<share>`,
+  the directory `<city id>:home`, the route `/api/worlds/<city id>/shares/…`
+  (`city-sim/worker/shares.js:28`). A shared world needs a world id, with
+  cities inside it.
+- **A city's totals are each share's own** (money, research, people):
+  shares.md, Not yet. With many cities a share holds parts of several, and a
+  city near an edge is in several shares.
+- **City numbers count per `Logic`** (`core/citysrv.js:49` nameCity). Shares
+  are separate `Logic`s, so two cities founded in two shares get the same
+  number (world.md, Found on the way: "two players' cities would count from
+  the same 0").
+- **No directory of cities.** Nothing lists a world's cities (where, what
+  name, whose) without opening their shares - wanted for a map, for picking a
+  place, for a profile.
+- **Founding checks nothing.** `found {tile, name}` (`core/commands.js:145`)
+  → `City.establish` (`core/city.js:1526`): no distance to other cities, no
+  "is this place free".
+- **The page draws one share's world.** The next share's ground is the
+  noise's, not what was done there (shares.md, Not yet; world.md, Still to
+  come: copies that take state by region). Neighbours across an edge are
+  unseen.
+- **Half the world is unsafe.** A tile's neighbour by index arithmetic is
+  wrong from y = 32768 and at x = 65535 (world.md, Found on the way). Cities
+  spread over the world will land there; the default spot for a generated
+  city is x 32768 (`session.js:510`).
+- **The clock is the game's.** `Game.tick` is 5 game minutes in city-sim, 1 in
+  food-rider (`city-sim/src/game.js`, `food-rider/src/game.js`); the share
+  server takes it from city-sim's `Game` (`city-sim/worker/shares.js:26`,
+  OPTIONS). A world shared by two games needs one clock: the world's.
+- **The whole share ticks**, not the regions awake (world.md, Still to come).
+  Fine for a few cities a share; it grows with what a share holds.
+- **Cars are each page's own** (traffic, agents.md): two players see
+  different traffic. Acceptable or not is a product question, not a blocker.
+
+## Players and profiles
+
+- **No identity anywhere.** The address `/<id>` is a city's save id: 12
+  characters from `Math.random` (`core/persistence/citystore.js:25`, `:601`).
+  Whoever has it can read and overwrite the save (`city-sim/worker/saves.js`:
+  GET/PUT for any well-formed id) and connect to its shares.
+- **No profile** - no player name, no list of a player's cities, no record
+  to hang a Telegram or Google login on later.
+- **Frames name sockets, not players.** A command's id is `who × 2^20 +
+count`, `who` a counter of sockets in the Durable Object
+  (`city-sim/worker/shares.js:33`, `core/shareclient.js`).
+- _Inferred_: a private key in the address leaks through history, Referer
+  headers, screenshots and logs unless it is taken out of the address once
+  read and never echoed. `Math.random` is not a source for it.
+
+## Ownership and who may do what
+
+- **Commands carry no actor.** The server does any well-formed command; the
+  only refusal is `release`/`adopt` from a client (`core/share.js` plan).
+- **A command without a city is the first city's** (`core/commands.js:11`
+  cityOf → `getCities()[0]`).
+- **Buildings know their city** (`Building#getCity`), roads too. The ground
+  does not: "anything standing is the city's to clear - there are no borders"
+  (`core/city.js:298`). Trees, cleared and shaped ground are nobody's.
+- **The game's rules for this exist on paper only**: city-sim's
+  `docs/multiplayer.md` (one player one city, played or abandoned, joining
+  roads only to an abandoned city, decay). They are city-sim's; the world
+  needs a place for a game to plug such rules in.
+
+## Saves and single player
+
+- **Saves are a city's**, in localStorage first and on the saves server
+  (`CitySaves`, a Durable Object per city id), merged when they clash
+  (`core/persistence/citysync.js`) - an offline-first game. On a shared world
+  the shares are the authority and the page's copy saves nothing (city-sim
+  server.md, Not yet).
+- **The server is city-sim's.** `WorldShare` imports `../src/game.js`, runs in
+  city-sim's Worker, and is opened from a city's first save. Not deployed; no
+  alarms, no reconnecting, no limits on sockets, a rebase reloads the page.
+- **Existing players' cities** live in localStorage and `CitySaves`, every
+  one opened where it was made - many of them on the same spot (the initial
+  city).
+
+## The client's "the city"
+
+`getCity(0)` or `getCities()[0]` stands for "the player's city" in 13 places:
+isometrica `client/serviceman.js:112`, `client/carman.js:2766`,
+`client/buildman.js:1917`, `:1926`, `:2371`, `client/player.js:6`,
+`core/commands.js:14`; city-sim `src/ui/city/CityScreen.jsx:157`,
+`src/ui/bridge.js:236`, `src/ui/session.js:389`, `:426`,
+`src/client/terrainman.js:159`; food-rider `src/client/deliveryman.js:141`.
+With many cities in one world, "mine" has to come from the player.
+
+## The games
+
+- **city-sim**: founding, the city screen, the HUD's menu of new cities
+  (`Hud.jsx`), the debug world map - the screens for a profile, renaming, and
+  picking a place will be its own.
+- **food-rider**: plays alone on Peepstown (`data/initialcity`) in
+  localStorage. In a shared world a courier is a player with no city - a sign
+  that a player must not need a city to be one.
+
+## Tests to build on
+
+`npm run test:core` (the town over the protocol, twice the same),
+`npm run test:shares` (shares in one thread, two clients), city-sim's
+`npm run test:server` (the Durable Object run locally, two pages). Multiplayer
+needs the same kind of test with players in it: two profiles, a refused
+command, a rename seen by the other, two foundings at one spot.
