@@ -24,6 +24,13 @@ the games, and nothing game- or world-specific belongs here.
 screen: regions with stable keys, records and views, rings and tiers, the
 scheduler, threads, and the `shared/` libraries it is built from.
 
+## Performance
+
+The engine's performance is a program, run as the skill `engine-perf`
+(`/.claude/skills/engine-perf/`, at the root so it can be invoked from any
+session). Its state, ledger and knowledge are in `perf/` here: `STATE.md`
+first.
+
 ## Commands
 
 - `npm run build` - here (isometrica's and the games' builds run it first).

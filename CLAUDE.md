@@ -31,6 +31,8 @@ once you read or edit a file in that package, so knowledge stays where it
 belongs:
 
 - How the world works → `isometrica/`. Never in a game's files.
+- Engine performance → the root skill `engine-perf` (`/engine-perf`), a
+  program run one iteration at a time; its state is in `engine/perf/`.
 - A game's screens, saves, rules, deploy → that game's folder. Never in
   `isometrica/` or `engine/`, and never in the other game.
 
