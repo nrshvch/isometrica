@@ -45,3 +45,27 @@ others, and distance lowers the volume.
 Taste learned: distance is level and the air's loss of the highs, nothing
 added; a reverb or echoes of any kind is heard as an enclosed place.
 Next: round 05 - volume and filters only, three curves.
+
+## V4 - 2026-12-01 - round 04 the fire's flames
+
+Picked: the crackle (in every option) | Rejected: A, B; C nearly
+Owner said: the crackle is good in every sample. A still has the wind-like
+noise; B is better but a random general noise, not like fire; C very good
+but for its bassy puffs. "We could leave just the crackle, without this
+noise pattern added, and it should be enough, unless you have other
+ideas."
+Taste learned: no noise bed of any kind under the crackle - however
+shaped (rush, putter), it is heard as wind or as noise. The crackle alone
+carries a fire.
+Next: round 06 - the crackle alone; with light puffs (no bass); or its
+heat flaring and calming. Then finish.
+
+## V5 - 2026-12-01 - round 05 distance by volume and filters
+
+Picked: all good ("the distance effect is good in every sample") - which
+one to finish is the owner's to say.
+Owner said: the distance effect is good in every sample.
+Taste learned: distance as level and the air's loss of the highs, nothing
+added, is right; how strong is a detail.
+Next: the owner's choice of curve (A physics, B games, C smaller), then
+finish it live for every sound (S1).
