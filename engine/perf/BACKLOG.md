@@ -147,8 +147,11 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   step 02 counts it). The sort itself is <1 % of a frame (0.16 ms at 20k,
   _measured_ in Node): keeping it costs nothing, it flips for opaque.
 - Cost / risk: high / picture changes where depth and order disagree (decals,
-  car lamps on unheighted pictures); needs the owner's word on fades
-  (dithered instead of blended would make every picture opaque).
+  car lamps on unheighted pictures). Owner, 2026-12-02: baked shadows in tree
+  and stone pictures are dropped (first lever: every generated picture
+  opaque); runtime fades (`opacity` < 1: picking, leaving, demolition) stay
+  blended - a few objects drawn after the opaque ones, back to front, depth
+  tested, not written.
 - Enables: retiring the per-tile building pieces that work around the sort.
 - Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
 
