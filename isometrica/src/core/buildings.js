@@ -25,7 +25,7 @@ import Terrain from "./terrain";
 import TerrainType from "./terraintype";
 import TileIterator from "./tileiterator";
 import "./tileiteratoraction";
-import { Heap } from "shared/typed";
+import { Heap, NumMap } from "shared/typed";
 /**
  * @type {BuildingPositioning}
  */
@@ -245,6 +245,8 @@ function Buildings(world) {
   //what is going up, by the name, soonest finished first: when on the
   //world's clock (Construction start)
   this.dueAt = Heap(64);
+  //the one live entry of each in it: when, by the name (schedule)
+  this.queued = NumMap(64);
 }
 
 Buildings.events = events;
@@ -302,30 +304,61 @@ Buildings.prototype.build = function (building) {
 };
 
 /**
- * Has something going up finished at a time on the world's clock (due).
+ * Has something going up finished at a time on the world's clock (due): one
+ * live entry a building - an entry of one no later is left to come up, and
+ * pushed again then for the rest (a site a bench paces sets its time every
+ * frame: lab/bench/world). Stale entries are dropped once they are as many
+ * as the live ones (compact).
  *
  * @param building {Construction}
  * @param at {number}
  */
 Buildings.prototype.schedule = function (building, at) {
+  var queued = this.queued.get(building.id, -1);
+
+  if (queued >= 0 && queued <= at) return;
+
+  this.queued.set(building.id, at);
   this.dueAt.push(at, building.id);
+  if (this.dueAt.size > 2 * this.queued.size + 64) compact(this);
 };
+
+//the heap made again of the live entries alone
+function compact(self) {
+  var heap = self.dueAt;
+
+  heap.clear();
+  self.queued.forEach(function (id, at) {
+    heap.push(at, id);
+  });
+}
 
 /**
  * Finishes whatever is going up whose time is up by the world's clock
  * (Logic#advance), soonest first - not one set going again, or waiting for
- * its ground, since (Construction dueAt).
+ * its ground, since (Construction dueAt); one set to finish later since is
+ * put back in for then.
  *
  * @param clock {number}
  */
 Buildings.prototype.due = function (clock) {
-  var heap = this.dueAt;
+  var heap = this.dueAt,
+    queued = this.queued;
 
   while (heap.size > 0 && heap.peekKey() <= clock) {
     var at = heap.peekKey(),
-      building = this.buildings[heap.pop()];
+      id = heap.pop(),
+      building = this.buildings[id];
 
-    if (building !== undefined && building.dueAt() === at) building.finish();
+    //an entry left behind by an earlier one since
+    if (queued.get(id, -1) !== at) continue;
+    queued.delete(id);
+    if (building === undefined) continue;
+
+    var due = building.dueAt();
+
+    if (due === at) building.finish();
+    else if (due > at) this.schedule(building, due);
   }
 };
 

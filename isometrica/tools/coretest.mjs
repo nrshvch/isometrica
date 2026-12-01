@@ -6,7 +6,8 @@
  * region on the way, what storage holds put together and compared with the
  * world, opened again from its regions, and a save of one row moved over
  * (core/persistence/regions), a site waiting for its ground opened again
- * still waiting; then over the local server's protocol
+ * still waiting, sites paced as a bench paces them with the heap of due
+ * times kept small; then over the local server's protocol
  * (core/server, mirror, serve), in this thread and with the server on a
  * worker thread, the copy's save the server's. Exits 1 if the core reaches
  * for the client or a browser, does not go on, or comes out different.
@@ -361,6 +362,63 @@ function waitsOverReload(Logic, Replacement, save) {
     built: up !== null && up.getProgress() === 1 && !up.clearing(),
     seconds: (frames * FRAME) / 1000,
   };
+}
+
+/**
+ * Sites paced as a lab bench paces them (lab/bench/world sites): their
+ * progress set every frame, faster and slower than the clock - the
+ * buildings' heap of due times stays as big as what goes up, not growing
+ * by an entry a site a frame (Buildings#schedule).
+ */
+function pacedSites(Logic, save) {
+  var world = new Logic({
+    tick: TICK,
+    saves: "coretest",
+    storage: memory(),
+    catchUp: true,
+    initialCity: null,
+  });
+
+  world.driveBy();
+  world.start();
+  world.persistence.open("coretest0001", save);
+
+  var going = world.cities
+      .getCities()[0]
+      .buildingService.getBuildings()
+      .filter(function (b) {
+        return b.getProgress() === 1 && b.data.constructionTime > 0;
+      })
+      .slice(0, 20),
+    heap = world.buildings.dueAt,
+    most = 0,
+    frames = 0;
+
+  var done = going.map(function (b) {
+    b.rebuild();
+    return 0;
+  });
+  while (frames < 20000 && world.buildings.underConstruction().length > 0) {
+    //each its own progress, as the bench keeps it, whatever the clock says
+    going.forEach(function (b, i) {
+      if (b.getProgress() === 1) return;
+      done[i] = Math.min(
+        1,
+        done[i] + ((i % 2 ? 1.5 : 0.1) * FRAME) / b.data.constructionTime,
+      );
+      b.setProgress(done[i]);
+    });
+    world.advance(FRAME);
+    most = Math.max(most, heap.size);
+    frames++;
+  }
+
+  var left = world.buildings.underConstruction().length;
+
+  world.pause();
+  world.persistence.halt();
+
+  return { sites: going.length, frames: frames, most: most, left: left };
 }
 
 /**
@@ -771,6 +829,19 @@ try {
       "), up " +
       site.seconds +
       " s on once its ground was cleared",
+  );
+
+  var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));
+
+  check(
+    paced.left === 0 && paced.most <= 2 * paced.sites + 64,
+    "sites paced as a bench paces them: " +
+      paced.sites +
+      " up in " +
+      paced.frames +
+      " frames, the heap of due times at most " +
+      paced.most +
+      " entries",
   );
 
   var mods = {

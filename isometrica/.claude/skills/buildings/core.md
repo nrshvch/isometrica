@@ -6,7 +6,8 @@ moved on a frame at a time for game hours with commands sent on the way,
 twice, and the two saves the same to the byte; saved by region on the way
 and put together again the world to the byte, opened again from its
 regions the same, a save of one row moved over (saves.md), a site waiting
-for its ground still waiting when opened again - and fails if
+for its ground still waiting when opened again, sites paced as a bench
+paces them with the heap of due times kept small - and fails if
 anything of `client/`, or `window`, `document`, `localStorage`, is reached
 for.
 
@@ -22,7 +23,10 @@ for.
   moves it a tick at a time; a node tool moves it as fast as it likes.
 - On it: a building going up (`core/construction.js` `_startedAt`, `_dueAt`;
   finished by `Buildings#due`, a `shared/typed` Heap of when and the
-  building's name - an entry for one set going again since is passed over);
+  building's name - one live entry a building (`queued`): one due later
+  since is pushed again when its entry comes up, one due sooner pushed anew,
+  and the stale entries dropped once as many as the live (`compact`), so a
+  bench setting a site's time every frame does not grow it);
   a tile being cleared (`core/terrain.js` startClearing, CLEARING_MOST);
   research (`core/city/laboratory.js`); the bulldozers (`Works#tick`, moved
   on by `advance` - `works.clock` is their count of it, kept apart only so a
