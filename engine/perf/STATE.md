@@ -42,20 +42,20 @@ C: `baseline.json` (R2). G: none yet (step 03). Targets per drawn frame:
 
 ## In flight
 
-- 03-gpu - `engine-perf` - 2026-12-02. Nothing unmerged; multiplayer plans
-  an engine core (its M1, no code).
+None. Nothing unmerged; multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-Step 03 - `npm run perf:gpu` (SKILL §5): the bench in real browsers, then one
-owner run for the G baseline. Then P1 (B8, B2, B1).
+Waiting on the owner: one `npm run perf:gpu` away from the machine (Chrome
+installed first, if agreed). Meanwhile CPU-side: P1 - B8, then B2, then B1.
 
 ## GPU questions queued
 
 - G baseline of every scene; does the counted overdraw show as G-buffer ms?
+- Is a 10k frame main-thread bound on the owner's GPU (sustained ≈ JS ms)?
+  A dev run on Iris Xe hinted so (disturbed, _inferred_).
 
 ## Run log
 
 - 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
-- 2026-12-02 - caught up (audits, depth note; P2 = the engine's WebGL core);
-  step 02 adopted (R2): the bench and the C baseline.
+- 2026-12-02 - caught up; P2 = the engine's WebGL core; steps 02, 03 (R2, R3).

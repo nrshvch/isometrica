@@ -351,7 +351,12 @@ if (inRepo) {
     said = "the commit FAILED - commit " + rel + " by hand";
   else if (!opt.push) said = "committed, not pushed (--no-push)";
   else {
-    var remote = (git(["remote"]) || "origin").split(/\s+/)[0];
+    //the GitHub remote, as status.mjs finds it (another may refuse a push)
+    var remotes = (git(["remote"]) || "origin").split(/\s+/).filter(Boolean),
+      remote =
+        remotes.find(function (r) {
+          return /github\.com/.test(git(["remote", "get-url", r]) || "");
+        }) || remotes[0];
 
     said =
       git(["push", remote, "HEAD"]) === null

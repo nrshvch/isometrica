@@ -24,6 +24,9 @@ Priority: P<n> - <its thesis> | Backlog: B<n>
 
 - The skill's §1 and §6 hold (`.claude/skills/engine-perf/SKILL.md`).
 - New behaviour behind `<flag>`; the old path stays until the gate.
+- A step that runs something which commits or pushes (the GPU script) tests
+  it only with output to the OS temp dir - the permission classifier
+  refuses a run that could commit.
 - Every file:line here and in `knowledge/` is from its as-of commit: open
   the code before acting on a ref; list the ones that moved in the report.
 - <step-specific ones>
