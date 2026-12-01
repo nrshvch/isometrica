@@ -5,6 +5,10 @@ _inferred_. Paths under `isometrica/src/client/` unless given in full. This is
 not engine code; it is here because the engine's frame ends in it and the
 owner decided the engine may take over its generic parts (STATE.md).
 
+**Stale where the world branch lands** - see "Parallel work" at the end: the
+ground, the chunks, the traffic, the smoke and the simulation change there.
+Re-audit those parts from the merged code before acting on them.
+
 ## The frame
 
 - Engine loop → `Canvas2dRenderer.render` → `renderGL` (`Config.gl` is
@@ -162,3 +166,30 @@ Files importing `"engine"`: isometrica 38, city-sim 3, food-rider 2.
 | 8 | lamps: every street light and car each frame, `generateMipmap` | visible lamps | quadratic at night |
 | 9 | 4-5 screen-sized clears a frame, rAF at display rate, no idle skip | no | ∝ pixels |
 | 10 | chunk streaming in the pointer handler, turn rebuilds (16 chunks 59 ms; a quarter turn 57 ms) | linear | more chunks a move |
+
+## Parallel work: the world branch (unmerged, read 2026-12-01)
+
+`claude/lucid-noether-3mfucw-2`, 22 commits ahead of main at `1a72999`,
+builds `engine/docs/world.md`. Read from its commit messages and diffstat,
+not its code - _field-reported_ by its own measurements. What it changes in
+the items above:
+
+- Libraries in `shared/`: `typed` (Store, RadixSort, ...), `spatial` (Grid,
+  Morton quadtree, GridIndex, a packed R-tree), `schedule` (Clock, Scheduler
+  by tier and budget), `interest` (rings), `draw` (Pictures, DrawList,
+  Visible: cull by matrix, sort by layer and depth), `integral`, `replica`,
+  `records`, `shares` (`82507ee`, `2e2b5bb`).
+- Ground: a chunk's tiles are a DrawList culled by `Visible` (`a9c0fb1`).
+- Chunks: rings from `shared/interest` replace tilesman's square (`e608413`).
+- Traffic: drivers are records stepped by region, full near / coarse / asleep;
+  a car's game object only in view (`f8cdb0b`) - "every ticker every frame"
+  no longer holds for cars.
+- Smoke: no game objects or tickers; puffs as rows of one draw list, worked
+  out from source, seed and wind (`2f12e3f`) - 250 tickers fewer over a town.
+- Simulation: `core/server` steps the world in 50 ms steps; `client/host`
+  runs it in the page or on a worker (`?worker=on`) (`20bb160`); shares on
+  servers (`b0730d2`). "No simulation worker" no longer holds there.
+- Touches `glview.js` (+83/-), `lighting.js`, `renderlayer.js`, `vkaria.js`,
+  `engine/namespace/main.js` (`window` → `globalThis`, the same change step
+  01 makes), and adds `pretest:core`/`pretest:shares` running the r.js build
+  that step 01 removes - merge note for whichever lands second.

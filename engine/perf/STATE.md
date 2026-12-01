@@ -21,6 +21,20 @@ Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
 None yet - the apparatus step measures the baseline, then targets per scene
 are set here.
 
+## In flight
+
+- 01-esm - `claude/engine-perf-01` - 2026-12-01 (moves to `engine-perf`
+  when it is pushed).
+
+## Parallel work
+
+- `claude/lucid-noether-3mfucw-2` (the world branch, unmerged): builds
+  `shared/draw` culling, `shared/spatial`, `shared/schedule` tiers, traffic
+  and smoke as records, the simulation on a worker - see
+  `knowledge/audit-isometrica.md`, end. P3's spatial cull (B4) and tick
+  rates (B6) integrate those libraries once merged, never a second version.
+  Its `glview.js` changes overlap P2: rebase P2's steps on it.
+
 ## Next step
 
 First run (`/engine-perf`): read `knowledge/` (seeded 2026-12-01, below), fill
