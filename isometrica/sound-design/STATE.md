@@ -14,14 +14,17 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Whatever the owner asks; otherwise BACKLOG's top item. Fire (S2) starts
-from round 00's sketch and `knowledge/fire.md`: first read the sources
-listed there as unread, then a proper round 01.
+The owner's verdict on round 01 (fire, `rounds/01-building-fire`): a LEDGER
+entry, then another round or finish it - a live scatterer and sway in
+soundman (as `tools/scatter.mjs`), the fire's loudness from how much burns,
+and S1's distance chain for the space. Otherwise BACKLOG's top item.
 
 ## Blocked hosts (cloud sessions)
 
 Not reachable on 2026-12-01: `mitp-content-server.mit.edu` (Farnell's
-companion site), `blog.audiokinetic.com`. Search results still summarise
+companion site), `blog.audiokinetic.com`, `www.fmod.com`,
+`www.gamedeveloper.com`, `www.cs.princeton.edu` (proxy 403, and no DNS for
+the web-fetch agent). Search results still summarise
 them; ask the owner to allow them where a round needs the full text.
 
 ## Run log
@@ -29,3 +32,7 @@ them; ask the owner to allow them where a round needs the full text.
 - 2026-12-01 - setup: the skill, this state, STYLE.md's measured table,
   `tools/` (audition, measure, distance), seed knowledge (spatial, fire,
   the system today), round 00 (fire sketch, three options, not yet judged).
+- 2026-12-01 - round 01, a building on fire: three scenes (small bits
+  falling; timbers going; no loop, windows). New tools: `scatter.mjs` (beds,
+  sway, grains, one-shots as the game will play them), audition's scenes,
+  `-parts`, `repeat`, seams measured round the join.

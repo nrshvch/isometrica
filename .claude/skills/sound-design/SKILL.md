@@ -56,11 +56,14 @@ this one is the process.
    directions; each names the technique it replicates.
 4. **Audition** - `npm run sound:audition -w isometrica -- sound-design/rounds/NN-slug`
    renders every option dry-near and through the distance model (a loop:
-   held far, swept in, held near; a one-shot: near and far) into
+   held far, swept in, held near; a one-shot: near and far; a scene - a
+   bed and one-shots, scattered as the game will - a minute held far,
+   swept in, held near, and its one-shots on their own) into
    `rounds/NN-slug/out/` and prints one table of measures.
 5. **Check against STYLE.md** - loudness, balance, width, seam within the
    house ranges, or the difference argued in OPTIONS.md. A seam over 3 is a
-   click: fix it before the owner hears it.
+   click; a scene's `repeat` over 0.1, a standout moment coming round with
+   its loop: fix them before the owner hears it.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the .wav files to the owner (SendUserFile in a cloud session; else their
    paths), with the table and one line each. Then stop and wait.
@@ -136,6 +139,7 @@ item: what, why, research needed, size.
 Every run ends here.
 
 - What cost the most tokens or turns? Script it.
+- Send the owner mp3 copies (`ffmpeg -b:a 256k`): a minute's wav is 10 MB.
 - What did the owner's verdict teach about their taste? Into STYLE.md
   (_heard_), so the next round's options are closer.
 - What did the research teach? Into `knowledge/`.
@@ -150,5 +154,6 @@ Every run ends here.
 - `STYLE.md` - the house style and the measured table.
 - `BACKLOG.md`, `LEDGER.md` (verdicts, `V<n>`), `knowledge/`.
 - `rounds/NN-slug/` - `options.mjs`, `OPTIONS.md`, `out/` (not committed).
-- `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`.
+- `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`, `scatter.mjs`
+  (beds and one-shots as the game will play them live).
 - `round.md` (this folder) - the formats.

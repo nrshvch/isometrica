@@ -18,6 +18,29 @@ export default {
 };
 ```
 
+A **scene** (a sound that goes on and must not come round: a bed and
+one-shots, played as the game will by `tools/scatter.mjs`):
+
+```js
+export default {
+  name: "building-fire",
+  kind: "scene",
+  secs: 60, // how long the audition plays it
+  rms: 0.12, // the beds together levelled to this; one-shots' gains are peaks over it
+  options: {
+    A: {
+      about: "...",
+      make: (rnd, rate) => ({
+        beds: [{ loop: [left, right], sway: [0.8, 0.6] }], // or [L, R], or {grains, len, fade}
+        kinds: {
+          pops: { pool: [mono...], every: [0.3, 2.6], gain: [0.3, 0.75], pitch: 3, pan: 0.6, avoid: 4 },
+        },
+      }),
+    },
+  },
+};
+```
+
 Dry and close: no reverb, no distance - the distance model adds them. A
 loop is made seamless (`D.seamless`, or laid round with `D.lay(..., true)`).
 Reuse `src/shared/gen/dsp.js`; a piece that would serve more than one sound
@@ -35,7 +58,7 @@ Research: knowledge/<file>.md (<the sources it rests on>)
 | ------ | --------- | ---------------------------- | ---------- |
 | A      | ...       | Farnell Practical 11 / guess | ...        |
 
-<the audition table>
+<the audition table; a scene's has `repeat` and `laid`>
 
 Out of style: <a measure out of STYLE.md's ranges, and why, or "none">
 Verdict: <empty until the owner gives it; then V<n> in LEDGER.md>

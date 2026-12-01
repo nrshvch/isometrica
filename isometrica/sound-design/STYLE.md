@@ -13,7 +13,11 @@ owner's verdicts taught.
   what is close is dry and detailed (the distance model, SKILL §5).
 - Nothing harsh at the top: the real sounds keep under ~30% of their energy
   above 2.5 kHz.
-- (_heard_: nothing yet - BACKLOG S3.)
+- Nothing comes round (_heard_: "stay away from a looped, repetitive
+  feel", round 01): what stands out is a one-shot, scattered live; a loop
+  holds an even texture, its slow swells put on live (knowledge/variation.md);
+  a scene's `repeat` stays under 0.1.
+- (_heard_ on taste: nothing yet - BACKLOG S3.)
 
 ## In numbers
 

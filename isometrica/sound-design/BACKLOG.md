@@ -14,8 +14,11 @@ the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
   in skyline and country) and decide per sound. Size L. Owner's request.
 - **S2 Burning buildings** - a fire burns silently (`client/fires.js`).
   Loop(s) for a burning building, and many fires as a few near voices plus a
-  bed for the rest (voice limiting). Research: `knowledge/fire.md`; round 00
-  is a sketch. Size M. Owner's request.
+  bed for the rest (voice limiting). Research: `knowledge/fire.md`,
+  `knowledge/variation.md`. Owner (round 01): crackle, now and then
+  something inside giving way, never a looped feel, the space from the sky
+  and close. Round 01: three scenes, waiting for the verdict. Finishing
+  needs a live scatterer in soundman and S1's chain for the space. Size M.
 - **S3 House style in words** - STYLE.md has numbers; it needs the owner's
   words on what the game should sound like (references: games or films
   they like the sound of). Ask at the next verdict. Size S.
