@@ -21,6 +21,11 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
   i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
   The order of work is the program's call. Tested, not assumed (B11).
+- 2026-12-02 - Baked shadows in pictures go: "baked shadows should go away
+  and can be dropped, we only today rely on dynamic shadow or none" (trees'
+  `SHADOW_ALPHA` 0.12, stones' 0.3 in `isometrica/src/shared/gen/`). A
+  building's transparency stays runtime only, never baked (it is today:
+  `opacity` → the shader's alpha).
 
 ## Baseline and targets
 
@@ -36,11 +41,7 @@ C: `baseline.json` (R2). G: none yet (step 03). Targets per drawn frame:
 
 ## In flight
 
-None.
-
-## Parallel work
-
-- None unmerged. Multiplayer plans an engine core (its M1, no code yet).
+None. Nothing unmerged; multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
@@ -50,11 +51,9 @@ owner run for the G baseline. Then P1 (B8, B2, B1).
 ## GPU questions queued
 
 - G baseline of every scene; does the counted overdraw show as G-buffer ms?
-- Owner (art, B11 only): fades and baked shadows dithered, not blended?
 
 ## Run log
 
-- 2026-12-01 - setup and first run: cost model, P1-P3, step 01 (ES modules),
-  the program branch, claims, `status.mjs`; paused for the world branch.
+- 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
 - 2026-12-02 - caught up (audits, depth note; P2 = the engine's WebGL core);
   step 02 adopted (R2): the bench and the C baseline.

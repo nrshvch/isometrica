@@ -42,8 +42,8 @@ taken when step 02's counts show them large.
   owner's decision and by making B5, B11 and B3 engine work measured on
   engine benches; B11 changes pixels where depth and order disagree -
   justified only if the diff render shows them fixed (decal bias, lamp
-  heights) or agreed by the owner; fades blended vs dithered is an art call
-  (STATE, owner questions).
+  heights) or agreed by the owner. Baked shadows are dropped and runtime
+  fades stay blended, drawn after the opaque (owner, 2026-12-02).
 - Gate: B12 - frame hashes and world fingerprint identical, else revert. B11
   - step 02's overdraw count says the waste is worth it (kill if mean
   coverage per covered pixel < ~1.3 at the bench and city scenes), then a G
