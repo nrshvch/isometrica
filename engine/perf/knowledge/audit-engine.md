@@ -1,6 +1,6 @@
 # Audit: the engine's per-frame path
 
-<!-- as-of: d0df700 | covers: engine/engine engine/events engine/namespace -->
+<!-- as-of: 9b87a55 | covers: engine/engine engine/events engine/namespace -->
 
 As of `d0df700` (2026-12-01; caught up from `e47e0d1` - the move from AMD to
 plain ES modules, `95a1b7e`, changed no behaviour but the rAF shim's place).

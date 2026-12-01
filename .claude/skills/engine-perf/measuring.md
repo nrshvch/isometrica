@@ -50,6 +50,10 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
   or covered window gets no rAF - a watchdog fails the run instead of waiting.
 - **Software GPUs rank backwards.** SwiftShader put pattern sprites 3-5×
   ahead; a real GPU put them 5.9× behind. Never a G number from one.
+- **U across processes** varied 1.5-1.85× on the owner's Windows machine
+  with identical code (2026-12-02): `npm run perf`'s U diff against the
+  baseline is a hint, never a claim. A U claim is an A/B of flags
+  interleaved in one process.
 - **Noise.** Chromium's spread is ±2-10 ms on the book's scenes: no ranking
   inside ~10%. Interleave A/B (ABAB...) so drift lands on both.
 - **Disturbed runs** (the owner used the machine, a window lost focus) are

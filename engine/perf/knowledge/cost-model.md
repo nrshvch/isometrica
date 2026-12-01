@@ -1,6 +1,6 @@
 # Cost model of a frame and of a second
 
-<!-- as-of: d0df700 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
+<!-- as-of: 9b87a55 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
 
 SKILL §7, derived 2026-12-01, caught up 2026-12-02 at `d0df700` (the world
 branch on main; audits refreshed). Every term _inferred_ until the apparatus counts it (C) and a
@@ -50,3 +50,9 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
 - **The owner's depth question** (2026-12-02): the sort (O3) is cheap; the
   waste is P2's overdraw with early-Z off. WebGL's z-buffer is the lever for
   P2, not for O3 (`depth-and-gl-core.md`).
+- **Counted** (step 02, R2, `baseline.json`): T1, T2, O1, O2 (96 B × V
+  exactly), O3, O5 (100 removals → 6 340 slots moved), O7, P0 (1.02 / 4.10 /
+  16.4 Mpx backing) and P2's overdraw (×2.9; ×9.7 at 100k) are _measured_ C
+  now, none contradicted. big-100k's cull is ~60 ns an object (_inferred_
+  from U), not a slot read.
+
