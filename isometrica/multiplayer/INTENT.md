@@ -130,3 +130,6 @@ Throughout:
   later. For now no design decision is sacrificed for old saves. (O2)
 - 2026-12-01 - The program may decide on its own to run a review - when it
   sees, say, a lot of new commits since its last run.
+- 2026-12-01 - What a player builds away from their city is nobody's the
+  moment it stands outside the borders, and earns nothing for the city or
+  the player. (R10's game rule)

@@ -116,9 +116,11 @@ Done when:
   borders work as in single player.
 - Something standing outside every city's borders - even A's - can be
   changed by B; once B's borders grow round it, it is B's city's.
-- A city whose first part is pulled down while it has built elsewhere: its
-  centre and borders move there; what is left standing is nobody's and earns
-  nothing.
+- What A builds outside A's borders is nobody's at once and earns nothing,
+  for the city or the player.
+- A city's centre and borders migrate as the owner describes (O3), by the
+  mechanism the design settles (QUESTIONS R10); what is left standing
+  outside them is nobody's and earns nothing.
 - A player acts only as a city they own; nothing a client says about who it
   is, or which city it is, is taken on trust.
 

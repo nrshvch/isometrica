@@ -30,8 +30,8 @@ contract - then R9 (a world instance), R10 (borders) and R7 (Cloudflare), on
 which the owner's answers lean. Write `engine/docs/multiplayer.md` (the
 engine's generic part) and `isometrica/docs/multiplayer.md` (the world on
 it, the game's part): options, a recommendation each, the steps for M1-M5.
-Then ask the owner to confirm R10's game rule (a city's buildings standing
-apart) and to look over the designs.
+Then ask the owner to look over the designs, and R10's migration mechanism
+if it changes how the game plays.
 
 ## Waiting on the owner
 
@@ -42,10 +42,11 @@ apart) and to look over the designs.
 ## Run log
 
 - 2026-12-01 - setup (one session, branch `claude/lucid-noether-3mfucw-2`,
-  not merged): the intent checked against the code (`knowledge/gaps.md`) and
+  its pull request to main): the intent checked against the code (`knowledge/gaps.md`) and
   the program written - skill, state, roadmap, questions, `approach.md`
   (engine-perf as the example). The owner's layering (the engine owns the
   generic, transport-agnostic part); every run catching up first, the
   program reviewing on its own (Advice); O1-O4, O6, O9 decided, so M2, M4,
-  M5, M7 follow, M11 sketched, R7, R9, R10 for the program. The
+  M5, M7 follow, M11 sketched, R7, R9, R10 for the program; what is built
+  outside the borders nobody's at once, earning nothing. The
   environment's setup script runs `npm ci`. No code of the world changed.

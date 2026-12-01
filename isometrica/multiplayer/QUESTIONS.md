@@ -130,8 +130,9 @@ the world's own state, kept by region and checked by the server; how it
 grows, and what happens where two meet; what "affect" covers - build, clear,
 demolish, terraform, a fire spreading, a blast's reach, a bulldozer crew
 crossing, a road joined to it; what a city's centre is and when it moves;
-which of it is the engine's hook, isometrica's rule, or a game's. **Confirm
-with the owner** (a game rule): whether a city's own buildings standing apart
-from it - built far off, as in O3's migration - still earn and are its own,
-only unprotected, until its centre leaves them; or are nobody's the moment
-they stand apart.
+which of it is the engine's hook, isometrica's rule, or a game's. Decided by
+the owner too: what a player builds away from the city is nobody's the
+moment it stands outside the borders, and earns nothing. So settle how O3's
+migration then happens - the centre and borders moving to where the player
+has built far off, though what they built there was nobody's - and put the
+mechanism to the owner if it changes how the game plays.
