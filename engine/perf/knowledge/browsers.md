@@ -1,5 +1,7 @@
 # Browsers and GPUs: facts that bite
 
+<!-- as-of: 2026-11-30 | external -->
+
 Gathered 2026-11-30 from the book (`book.md`, § refs to its README) and web
 research (`research.md`). Marked: _measured_ (by the book, on its fixtures),
 _sourced_ (a cited page), _inferred_ (not checked this session).

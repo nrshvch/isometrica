@@ -1,5 +1,7 @@
 # Techniques: gain, trap, source
 
+<!-- as-of: 2026-11-30 | external -->
+
 From the web research of 2026-11-30 and the book. Each: what it is, the gain
 claimed (and where), the trap, the status here. Status: _sourced_ (claimed by
 the cited page), _measured_ (by the book), _inferred_ (general knowledge, not

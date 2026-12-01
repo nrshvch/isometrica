@@ -1,5 +1,7 @@
 # Audit: the real GPU path (isometrica) and what the games use
 
+<!-- as-of: e47e0d1 | covers: isometrica/src/client/glview.js isometrica/src/client/lighting.js isometrica/src/client/glcanvas.js isometrica/src/client/groundchunk.js isometrica/src/client/tilesman.js isometrica/src/client/renderlayer.js isometrica/src/client/vkaria.js isometrica/src/client/generator.js isometrica/src/client/carman.js isometrica/src/client/traffic.js isometrica/tools/world -->
+
 As of `e47e0d1` (2026-11-30). Read from the code, nothing timed - costs are
 _inferred_. Paths under `isometrica/src/client/` unless given in full. This is
 not engine code; it is here because the engine's frame ends in it and the

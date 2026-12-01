@@ -1,5 +1,7 @@
 # Cost model of a frame and of a second
 
+<!-- as-of: 2a2afc7 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
+
 SKILL §7, derived 2026-12-01 from `audit-engine.md` and `audit-isometrica.md`
 at `2a2afc7`. Every term _inferred_ until the apparatus counts it (C) and a
 GPU run times it (G). N loaded objects, V visible, M moved or changed, T

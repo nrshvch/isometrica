@@ -1,5 +1,7 @@
 # The book: what transfers
 
+<!-- as-of: 2026-11-30 | external -->
+
 `nrshvch/3d-with-canvas2d` - "Guide for fastest Canvas 2D rendering" (README,
 v1.61, September 2026), a measured document: every number has a fixture and a
 registry entry (§10.5). Most of it is triangles in canvas2d; what transfers to

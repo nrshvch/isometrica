@@ -15,9 +15,17 @@ This skill is the program. A run is one iteration: it continues from
 `engine/perf/STATE.md`, moves the program one step, and ends by making this
 skill better (§10). You orchestrate; subagents do the steps.
 
-**First, always:** `node engine/perf/status.mjs`. A session may have started
-from main or an old branch; the script fetches, finds the newest state, and
-says whether this checkout is behind it, what is in flight and what parallel
+**Coming back to a moving codebase.** The program may be run at any time,
+after days or weeks in which the code moved on. Run it like a developer back
+from a vacation: still knows the project and keeps its own state and
+knowledge in mind, but takes nothing in them as current until the code says
+so. Knowledge is a prior, not the truth: each run looks at the code it acts
+on, and updates what it knew where the code moved.
+
+**First, always:** `node engine/perf/status.mjs`. It fetches, finds the
+newest state (a session may have started from main or an old branch), and
+says whether this checkout is behind it, what is in flight, how far the code
+under each knowledge note has moved since it was written, and what unmerged
 work touches the program's files (§9a).
 
 ## Invocation
@@ -68,10 +76,13 @@ said, in their words, dated.
 ## 3. Learning
 
 Before choosing, and again in every `review`. Grep `engine/perf/knowledge/`
-first - nothing is researched twice. Every note names the commit it was
-written at; before acting on one, `git log --oneline <commit>..<remote>/main --
-<its paths>` and the parallel work - a note older than what it describes is
-re-audited first, and says so.
+first - nothing is researched twice, but nothing is trusted unchecked
+either. Every note starts with `<!-- as-of: <commit> | covers: <paths> -->`
+(or `<date> | external`); `status.mjs` counts the commits since on those
+paths. Before a note is acted on: if what it covers moved, read the diff and
+the code, then rewrite what changed in the note and move its as-of - a
+catch-up, not a fresh audit. External facts older than ~6 months are
+re-checked at their source.
 
 - The book `nrshvch/3d-with-canvas2d`: measurement discipline (§2, §8), CPU
   rules (§1, §7), images and sprites (§4.13, §6.18-6.19). Digest:
@@ -204,8 +215,11 @@ Before picking anything:
 
 ## 9. One iteration
 
-1. `status.mjs`, then STATE.md - and only what the next step needs. Work on
-   the program branch (§9a).
+1. **Catch up** - `status.mjs`, then STATE.md, only what the next step
+   needs. Work on the program branch (§9a). For the notes, cost-model terms,
+   backlog candidates and priorities the step leans on: where their code
+   moved (or parallel work lands on it), read it and update them first. A
+   priority the code made moot or harder is re-ranked before it is picked.
 2. **Pick** - the argument decides the mode; otherwise the next step in STATE.
    Until there is a baseline, the step is the apparatus (benches, counting
    context, GPU script, baseline).
@@ -248,7 +262,8 @@ Every run ends here.
 - What cost the most tokens or turns? Could a script have done it? Write it.
 - Which rule here was missing, wrong or ignored? Fix it, here or in
   `measuring.md` - never in `CONSTRAINTS.md` or STATE.md's Decisions.
-- What did the run learn? Into `knowledge/`, marked measured or inferred.
+- What did the run learn? Into `knowledge/`, marked measured or inferred;
+  every note it re-checked gets its as-of moved to this commit.
 - Do the priorities still rank the same? Update PRIORITIES.md.
 - Prune what is stale: this skill stays under ~300 lines, STATE.md under 60.
 
