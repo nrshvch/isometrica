@@ -55,4 +55,19 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
   16.4 Mpx backing) and P2's overdraw (×2.9; ×9.7 at 100k) are _measured_ C
   now, none contradicted. big-100k's cull is ~60 ns an object (_inferred_
   from U), not a slot read.
+- **Timed on a real GPU** (G, run `runs/2026-12-01-desktop-118bkp9`, Iris Xe,
+  Chrome/Edge 158, Firefox 161, _measured_):
+  - 10k at zoom 1: ~2.2 ms a frame, CPU (main 2.17) and GPU (2.16-2.40)
+    even - pipelined, neither the bottleneck. GPU: clears 0.5, sprites 1.3
+    (~60 %), lit 0.35.
+  - Overdraw is GPU time: sprite ms grows with counted pixels shaded (×4.5
+    vs ×3.8 at z05; ×3.3 vs ×3.8 at 100k).
+  - Zoomed out is the biggest frame gap: z05 10.9 ms, z025 31 ms (×14) in
+    Chromium; at z025 the clears alone are 14 ms - P0 multiplies every pass.
+    Firefox: 5.8 and 9.1 ms.
+  - 100k loaded (14k visible): CPU-bound, main 8.9 ms vs GPU 5.5 - the cull
+    over every loaded object (O1) is the gap.
+  - Still: rAF 60/s for 30 frames/s, main thread 64 ms/s, the browser's
+    processes 0.23 CPU s/s (Chrome 0.235, Edge 0.229, Firefox 0.233) while
+    nothing changes - P1's floor is ~0.
 

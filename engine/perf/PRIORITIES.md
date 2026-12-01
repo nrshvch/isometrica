@@ -11,6 +11,12 @@ demoted: the world branch shrank the loaded set and took cars and smoke off
 the tickers; its levers (B4, B6, B7) stay in the backlog as cheap ones,
 taken when step 02's counts show them large.
 
+Re-ranked again 2026-12-02 by the first G run (`knowledge/cost-model.md`,
+end): zoomed out is the largest frame-time gap (z025 31 ms vs 2.2 at z1 in
+Chromium, clears alone 14 ms), so pixels ∝ screen moves up to P2; the WebGL
+core (enabler, no gain of its own) is P3. At 10k and zoom 1 CPU and GPU are
+even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
+
 ## P1 - Do nothing when nothing changes (T1, T2)
 
 - Levers, in order: animated sprites change only on a frame change (B8),
@@ -18,6 +24,8 @@ taken when step 02's counts show them large.
   changed (B1).
 - Expected gain: still scenes 30 → 0 frames/s and H → 0 wakeups/s; moving at
   30 fps on a 120 Hz display 4× fewer wakeups. The largest battery lever.
+  G: the browser's processes use 0.23 CPU s/s on a still scene today
+  (Iris Xe, all three browsers) - the target is ~0.
 - Drawbacks: a missed invalidation shows a stale frame - justified by a
   differential "always draw" mode hashed in CI; things that animate on their
   own (sea, weather, smoke, blinkers) must ask for frames - a small, explicit
@@ -29,7 +37,27 @@ taken when step 02's counts show them large.
   rate-limitable (B10). Cheaper path to most of it: B2 alone is a few lines.
 - Status: next (step 04) - the apparatus is done (R1-R3).
 
-## P2 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
+## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
+
+- Levers, in order: fixed backing store with zoom in the projection (B3),
+  mipmapped or generated LOD pictures for minification, then the lit pass
+  cost (B10).
+- Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
+  The "no lag zoomed out" goal.
+- Drawbacks: zoomed-out look changes in pixels - the owner agreed if it looks
+  as good (Decisions); +1/3 texture memory for mips - memory is cheap.
+- Gate: C pixel counts on a zoom sweep, a V side by side zoomed out, one G
+  run; kill if minified pictures can't be made to look as good.
+- Expected G: z05 10.9 → ~2.5 ms, z025 31 → ~2.5 ms in Chromium (every
+  pass ∝ backing pixels, _measured_ shape; the minified sampling adds a
+  little). The largest frame-time gain the program has.
+- Look-ahead: the viewport half (`viewport.js`) and the bench sink go first,
+  measured on the bench; isometrica's glview adapts its projection in the
+  same step (CONSTRAINTS: the games keep working). Later the core (P3) owns
+  the projection.
+- Status: not started.
+
+## P3 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
 
 - Levers, in order: the engine's WebGL2 core with isometrica's passes plugged
   in, picture identical (B12); sprite data kept on the GPU, uploads ∝ change
@@ -50,22 +78,6 @@ taken when step 02's counts show them large.
   run on G-buffer ms.
 - Look-ahead: after B11, impostors for far zoom and the lit pass at lower
   rate become pass-level changes. Locks in the pass API.
-- Status: not started - overdraw counted (R2: cover 2.9, 65% z-rejectable);
-  its G-buffer ms waits on the owner's GPU run.
-
-## P3 - Pixels in proportion to the screen, not the zoom (P0, P1)
-
-- Levers, in order: fixed backing store with zoom in the projection (B3),
-  mipmapped or generated LOD pictures for minification, then the lit pass
-  cost (B10).
-- Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
-  The "no lag zoomed out" goal.
-- Drawbacks: zoomed-out look changes in pixels - the owner agreed if it looks
-  as good (Decisions); +1/3 texture memory for mips - memory is cheap.
-- Gate: C pixel counts on a zoom sweep, a V side by side zoomed out, one G
-  run; kill if minified pictures can't be made to look as good.
-- Look-ahead: lands in the engine core once B12 is in (the projection and
-  sampling are the core's); the viewport half (`viewport.js`) can go first.
-  Ranked under P2 only because it is cheaper on the core than before it; if
-  B12 slips, B3 goes ahead in glview.
-- Status: not started.
+- Status: not started. G: sprite passes ~1.3 of ~2.2 GPU ms at 10k (Iris
+  Xe), growing with the counted overdraw - B11's gain is real but the frame
+  is CPU/GPU even at 10k, so B5 (CPU) and B11 (GPU) pay together.
