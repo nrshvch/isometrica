@@ -31,7 +31,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "perf": "node --expose-gc --min-semi-space-size=256 --max-semi-space-size=256 engine/perf/bench/run.mjs",
-    "perf:check": "node engine/perf/check.mjs"
+    "perf:check": "node engine/perf/check.mjs",
+    "perf:gpu": "node engine/perf/gpu/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

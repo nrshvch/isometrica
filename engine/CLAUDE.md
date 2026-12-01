@@ -55,3 +55,6 @@ in `isometrica/multiplayer/`; its design for this layer, once written,
 - `npm run perf:check` (root) - lint, format, tests, the builds, the bench's
   counts and hashes, and the world's fingerprint after an engine change
   (`perf/check.mjs`).
+- `npm run perf:gpu` (root) - the owner's G run (`perf/gpu/`): the same
+  scenes and `glsink` in every installed browser on the real GPU, into
+  `perf/runs/`, committed and pushed.

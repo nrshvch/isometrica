@@ -107,5 +107,9 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run perf:check` - all of the checks above, the builds, the bench's
   counts and hashes, and the world's fingerprint in one table
   (`engine/perf/check.mjs`).
+- `npm run perf:gpu` - the owner's: the bench's scenes in every installed
+  browser on the real GPU; writes, commits and pushes
+  `engine/perf/runs/<date>-<machine>/` (`engine/perf/gpu/`; development:
+  `-- --quick --browsers=edge`, written to the temp dir, opens windows).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).

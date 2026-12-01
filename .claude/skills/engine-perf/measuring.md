@@ -73,12 +73,15 @@ floor, not against zero; near it, move on.
 - **Chrome / Edge**: headed (headless falls back to SwiftShader unless forced),
   temp `--user-data-dir`, `--no-first-run`, `--ignore-gpu-blocklist`,
   `--disable-background-timer-throttling`, `--disable-renderer-backgrounding`,
-  `--window-size`, `--app=<url>`. Check `WEBGL_debug_renderer_info`'s
+  `--disable-backgrounding-occluded-windows`, on Windows
+  `--disable-features=CalculateNativeWinOcclusion` (a covered window gets no
+  frames), `--window-size`, `--app=<url>`. Check `WEBGL_debug_renderer_info`'s
   unmasked renderer is not SwiftShader / llvmpipe before timing.
   `--use-angle=metal|d3d11|vulkan` only if the default backend is wrong.
   `--disable-gpu-vsync` / `--disable-frame-rate-limit` are unreliable in recent
   Chrome _(field-reported)_ - overload vsync instead.
-- **Firefox**: a temp profile with a `user.js`; WebGL is on the GPU unless
+- **Firefox**: a temp profile with a `user.js`, `-no-remote -new-instance
+-wait-for-browser` (its launcher process otherwise exits at once); WebGL is on the GPU unless
   blocklisted - check the renderer string; `webgl.force-enabled` only if it
   is _(inferred)_.
 - **Safari** (macOS): `open -a Safari <url>`, close only that tab with
@@ -148,3 +151,27 @@ and Linux.
 7. **Caveats.**
 
 Generated from the JSON by the script; numbers are copied, never typed.
+
+### As built (step 03, `engine/perf/gpu/`)
+
+- The page builds the bench's scenes with the engine and `glsink` on a real
+  context (vite-bundled into the temp dir) and drives the frames itself - the
+  engine's tick, its clock moved 1/60 s a frame - N a rAF callback, N doubled
+  from 1 until 4 callbacks average ≥50 ms (cap 1024; under 20 ms
+  `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base
+  only so far); sustained = the rounds' median of wall ÷ frames; main ms =
+  the callbacks' JS; then a window of its own with `glsink`'s timer queries
+  (clears, sprite passes, lit pass). `HIDDEN≈0` marks sustained within 5% of
+  main: the frame is the JS's, and the GPU's cost is only in the queries.
+- Then still-10k on the engine's own loop (30 fps cap, real rAF) for 20 s:
+  rAF and frames a second counted in the page, the browser's process tree
+  (found by its temp profile's path) sampled for CPU at both ends, by kind
+  (browser, gpu, renderer, other). Power is not sampled yet.
+- Renderer string checked by the page and the server; one lease a browser;
+  the server's watchdog fails a page quiet for 20 s; a launch that fails is
+  a failed attempt. Dev: `--quick` (2 scenes, short phases, temp dir, never
+  committed), `--browsers=`, `--scenes=`, `--out=`, `--browser-arg=`
+  (`--use-angle=swiftshader --enable-unsafe-swiftshader` proves the renderer
+  check), `--phone` (waits for a phone at the LAN URL).
+- A newly queued GPU question gets its answer in `report.mjs` (ANSWERS);
+  `node engine/perf/gpu/report.mjs <run dir>` rewrites a report.
