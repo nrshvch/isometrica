@@ -28,3 +28,7 @@ to `engine/perf/STATE.md`, Decisions, the same way. Don't relitigate either.
   every drawback written down and justified.
 - Mindful orchestration: scripts over chains of tool calls, state in files,
   not in context (SKILL §11).
+- 2026-12-02 - "dont block the workflow or skip stuff simply because something
+  is not installed or you need approval from me - just ask for permission to
+  install stuff." A missing tool is installed (asking first), never a reason
+  to skip a check.

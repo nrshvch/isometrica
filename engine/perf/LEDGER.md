@@ -16,7 +16,8 @@ LEDGER entry.
   the bare name); `Isometrica` hangs on `globalThis`; the rAF shim goes on at
   the first `new Game()`. V half-closed: test:traffic and test:cities output
   identical, the 16 namespace keys the same, both games run with no console
-  errors - but `world:compare` not run (no Playwright on the machine).
+  errors. V closed 2026-12-02: `world:compare` 29e508b..95a1b7e IDENTICAL
+  (every ground quad, 16 000 picks, the grid, three sides and above).
 - Why justified: owner's decision; Node can now drive the engine (step 02).
 - Forecloses / enables: enables Node benches and per-module flags; the world
   branch's `pretest:*` engine builds must go when it merges.
@@ -34,6 +35,7 @@ LEDGER entry.
   map, stamp, shine, lamps, overlay); overdraw is rect coverage (an upper
   bound); some counters add once a call. U across processes varies 1.5-1.85×
   here: only A/B inside one run counts (measuring.md).
+  V: `perf:check` with `world:compare` against main (`75b6b94`) IDENTICAL.
 - Why justified: every later gain is a diff against it.
 - Forecloses / enables: enables flags A/B, step 03's browser runs on the same
   scenes; adds `shared/hash`, `engine/engine/counters.js` and `flags.js`.
