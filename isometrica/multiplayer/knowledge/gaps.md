@@ -146,6 +146,14 @@ count`, `who` a counter of sockets in the Durable Object
   `CityRoads.AREA` (tiles within reach of a building,
   `core/city/cityroads.js:28`); the core keeps none, and old saves' bought
   land (`data.area`) is dropped on load (`core/city.js:1450`). QUESTIONS R10.
+- **A centre that moves exists already.** `City#center` (`core/city.js:1337`)
+  is the town hall if one stands, else the middle of what is linked to the
+  city by road (`roadService.linked`), else of all it has built, else where
+  it was founded - so the owner's migrating centre (INTENT.md, O3) has a
+  start. The founding tile (`City#tile`, `:1322`) never moves, and the
+  cities are looked up by it (`core/citysrv.js`, `_citiesByTile`). "Linked"
+  against "standing apart" is the core's (`cityroads.js`); city-sim draws
+  both (`cityarea.js`).
 - **The game's rules for this exist on paper only**: city-sim's
   `docs/multiplayer.md` (one player one city, played or abandoned, joining
   roads only to an abandoned city, decay). They are city-sim's; the world

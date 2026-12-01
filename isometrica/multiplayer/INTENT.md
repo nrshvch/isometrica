@@ -113,3 +113,20 @@ Throughout:
 - 2026-12-01 - A player can do what they can in single player today - build
   outside their own city, terraform and so on - but cannot affect anything
   inside the borders of other players' cities. (O4)
+- 2026-12-01 - What stands outside a city's borders is not protected at all:
+  "that's the idea of city borders - anything staying outside is basically an
+  abandoned building or road; if someone builds a city around it, he can
+  claim those." (O9)
+- 2026-12-01 - One city per player. "He can migrate, and this happens
+  naturally": a player built a city, earned some money, built outside it
+  somewhere far away and destroyed the initial city - then by the game's
+  mechanics the city centre and borders migrate to the new city, and the
+  buildings left standing in the old one belong to no one, earn no money,
+  and in future will decay. (O3)
+- 2026-12-01 - Cloudflare: set up everything necessary on Cloudflare, and
+  decide on the design and the services needed. (O6)
+- 2026-12-01 - Old saves of single-player cities are not to be affected;
+  they may be wired to or migrated into the single-player/offline game
+  later. For now no design decision is sacrificed for old saves. (O2)
+- 2026-12-01 - The program may decide on its own to run a review - when it
+  sees, say, a lot of new commits since its last run.

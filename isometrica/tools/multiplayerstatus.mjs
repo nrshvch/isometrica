@@ -195,6 +195,13 @@ for (var design of [
   if (text !== "") looked.push([design, text]);
 }
 
+//past these since STATE.md's Seen, a run is a review, not a step (the
+//skill's Catch up): commits on the watched paths, and days
+var REVIEW_COMMITS = 30,
+  REVIEW_DAYS = 30,
+  stateMark = null,
+  stateMoved = null;
+
 heading("Freshness - what moved in the code since the program looked");
 for (var [what, body0] of looked) {
   var mk = mark(body0),
@@ -205,14 +212,20 @@ for (var [what, body0] of looked) {
     continue;
   }
 
-  var d = moved(mk),
-    since =
-      (what === "STATE.md" ? "seen at " : "read at ") +
-      mk.commit +
-      " (" +
-      mk.date +
-      ")" +
-      (d.exact ? "" : ", by date - the commit is not in this history");
+  var d = moved(mk);
+
+  if (what === "STATE.md") {
+    stateMark = mk;
+    stateMoved = d;
+  }
+
+  var since =
+    (what === "STATE.md" ? "seen at " : "read at ") +
+    mk.commit +
+    " (" +
+    mk.date +
+    ")" +
+    (d.exact ? "" : ", by date - the commit is not in this history");
 
   if (d.commits.length === 0) {
     console.log(
@@ -239,6 +252,65 @@ for (var [what, body0] of looked) {
       (d.files.length > 8 ? " (+" + (d.files.length - 8) + ")" : ""),
   );
 }
+
+//the workspaces a commit's package.json lists, as one string
+function workspaces(rev) {
+  try {
+    return JSON.stringify(
+      JSON.parse(git(["show", rev + ":package.json"]) || "{}").workspaces || [],
+    );
+  } catch {
+    return "[]";
+  }
+}
+
+//what the next run should be: a review when much has moved, or what moved
+//is beyond what the program watches; a catch-up; or nothing to catch up on
+function advice() {
+  if (stateMark === null) return "review - STATE.md has no Seen to go by";
+
+  var why = [],
+    days = Math.floor((Date.now() - Date.parse(stateMark.date)) / 86400000),
+    all = git(
+      stateMoved.exact
+        ? ["rev-list", "--count", stateMark.commit + "..HEAD"]
+        : ["rev-list", "--count", "--since=" + stateMark.date, "HEAD"],
+    );
+
+  if (stateMoved.commits.length > REVIEW_COMMITS)
+    why.push(stateMoved.commits.length + " commits on the watched paths");
+  if (days > REVIEW_DAYS) why.push(days + " days since the last catch-up");
+  if (stateMoved.exact) {
+    var was = new Set(
+        (git(["ls-tree", "--name-only", stateMark.commit]) || "").split("\n"),
+      ),
+      fresh = (git(["ls-tree", "--name-only", "HEAD"]) || "")
+        .split("\n")
+        .filter((n) => n && !was.has(n));
+
+    if (fresh.length > 0) why.push("new at the top: " + fresh.join(", "));
+    if (workspaces(stateMark.commit) !== workspaces("HEAD"))
+      why.push("the workspaces changed");
+  }
+
+  var tail =
+    " (" + (all || "0") + " commits in all since " + stateMark.commit + ")";
+
+  if (why.length > 0) return "review - " + why.join("; ") + tail;
+  if (stateMoved.commits.length > 0)
+    return (
+      "catch up - " +
+      stateMoved.commits.length +
+      " commit" +
+      (stateMoved.commits.length === 1 ? "" : "s") +
+      " on the watched paths" +
+      tail
+    );
+
+  return "up to date - nothing moved on the watched paths" + tail;
+}
+
+console.log("\nAdvice       " + advice());
 
 // --- the milestones
 

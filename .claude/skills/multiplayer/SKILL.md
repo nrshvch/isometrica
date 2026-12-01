@@ -18,7 +18,7 @@ A run is short: it answers, or moves the program one step, and leaves the
 state for the next fresh session. The files (`isometrica/multiplayer/`):
 
 - `STATE.md` - who is on it now, where it is, the next step, the run log.
-- `ROADMAP.md` - milestones M0-M10: outcome, "done when", status, evidence.
+- `ROADMAP.md` - milestones M0-M11: outcome, "done when", status, evidence.
 - `QUESTIONS.md` - open: O for the owner, R for the program.
 - `knowledge/` - what was found, each note with where it last looked.
 - `steps/NN-slug/` - `BRIEF.md` and `REPORT.md` of a step.
@@ -46,6 +46,11 @@ vacation: still knowing the project, but not trusting that it stood still.
   premise has gone, the next step.
 - The owner's decisions (INTENT.md) do not go stale because the code moved.
   If the code now works against one, tell the owner; never quietly adapt.
+- **The program decides itself when a run is a review** (the owner's wish).
+  The status script's Advice says `review` past 30 commits on the watched
+  paths or 30 days since `Seen`, or when something new appeared beyond them
+  (a top-level folder, a workspace); the program also reviews when its own
+  reading says the ground moved under it. It says why in the run log.
 
 ## Invocation
 
@@ -74,8 +79,8 @@ vacation: still knowing the project, but not trusting that it stood still.
    If the status script shows newer work on an unmerged branch, say that
    first - main is behind.
 
-Change nothing, commit nothing: a catch-up that is due is said to be due, and
-done by the next run. A "done" without evidence in ROADMAP.md is reported as
+Change nothing, commit nothing: a catch-up or a review that is due (Advice)
+is said to be due, and done by the next run. A "done" without evidence in ROADMAP.md is reported as
 claimed, not done.
 
 ## One iteration
@@ -95,9 +100,9 @@ claimed, not done.
    evidence run again; QUESTIONS and the program's own answers rechecked;
    Next re-planned if it has to be; STATE.md `Seen` moved to HEAD. A run-log
    line says what moved and what the program now thinks differently. In
-   proportion: a few commits take minutes; if the ground under the next step
-   was rewritten, or the watched paths took more than ~30 commits, this run
-   is the catch-up (as `review`) and the step waits for the next.
+   proportion: a few commits take minutes. If Advice says `review`, or the
+   ground under the next step was rewritten, this run becomes a `review` on
+   its own - no need to ask - and the step waits for the next run.
 3. **Claim.** STATE.md "In progress": the step, this branch, today. Commit
    and push it before the work.
 4. **Pick.** STATE.md Next, or the focus given. If it rests on an open owner
@@ -149,18 +154,15 @@ QUESTIONS.md; change ROADMAP.md if it moves a milestone. Commit.
 
 ## Review
 
-The catch-up of an iteration, over everything rather than only what
-Freshness flags - for when much has moved, or nobody has looked for long.
+The catch-up over everything, not only what Freshness flags:
 
-- Every note and design against HEAD, whatever its paths took: refs that
-  moved, findings no longer true (say so in the note, with the commit),
-  `Watches` that miss what the note now rests on.
-- Every milestone marked done: run its evidence again. Failing → `blocked`.
-- The program's own answers to R questions: do their premises still hold?
-- The order of milestones and the next step: still right? Reasons in the
-  run log.
-- The "All along - generic, by layer" check in ROADMAP.md.
-- Prune: STATE.md under 60 lines, this skill under 200.
+- Every note and design against HEAD: refs that moved, findings no longer
+  true (say so, with the commit), `Watches` that miss what it now rests on -
+  what Advice found new at the top among them.
+- Every milestone marked done: its evidence run again; failing → `blocked`.
+  The program's R answers: do their premises hold? The milestones' order and
+  the next step, reasons in the run log. ROADMAP's "All along" check.
+- Prune: STATE.md under 60 lines, this skill about 200 at most.
 
 ## Rules
 

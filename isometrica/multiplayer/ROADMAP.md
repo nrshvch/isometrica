@@ -96,14 +96,17 @@ Done when:
 
 Status: not started. Evidence: -
 
-## M4 - Ownership
+## M4 - Ownership and borders
 
 Outcome: a city belongs to a profile and has borders the world keeps. A
 player does outside their own city all they can in single player - build,
 terraform, clear - but nothing inside another city's borders (INTENT.md,
-Decisions, O4). The world refuses what a player may not do, by rules the
-game supplies: the engine the hook, isometrica the world's default, each
-game its own rules.
+Decisions, O4). What stands outside every city's borders is nobody's, and a
+city whose borders grow round it claims it (O9). A city's centre and borders
+migrate with what it has; what it leaves behind is nobody's and earns
+nothing (O3). The world refuses what a player may not do, by rules the game
+supplies: the engine the hook, isometrica the world's default, each game its
+own rules.
 
 Done when:
 
@@ -111,6 +114,11 @@ Done when:
   borders are refused by the server, and no copy changes; B is told why. A's
   own commands work; B's building and terraforming outside any city's
   borders work as in single player.
+- Something standing outside every city's borders - even A's - can be
+  changed by B; once B's borders grow round it, it is B's city's.
+- A city whose first part is pulled down while it has built elsewhere: its
+  centre and borders move there; what is left standing is nobody's and earns
+  nothing.
 - A player acts only as a city they own; nothing a client says about who it
   is, or which city it is, is taken on trust.
 
@@ -127,9 +135,12 @@ Done when:
 - In browsers (in the spirit of city-sim's `test:server`): two players found
   cities; a place too close to another city is refused with a reason; two
   picking the same place at once - one gets it; renames are seen by the other;
-  the profile screen shows the player's name and city, both editable.
+  the profile screen shows the player's name and city, both editable; a
+  player with a city cannot found a second (O3).
 - Offline play still works as the owner decided (INTENT.md, Decisions, O2):
-  a single city in a world on a local worker, as today.
+  a single city in a world on a local worker, as today. Old single-player
+  saves are left as they are - not deleted, not rewritten - though no design
+  bends to keep them playable.
 
 Status: not started. Evidence: -
 
@@ -144,9 +155,12 @@ Status: not started. Evidence: -
 
 ## M7 - Live
 
-Outcome: the shared world deployed - dev first, then production - through a
-host adapter outside the engine, and kept up: pages connect again, shares
-sleep and wake, limits on sockets and on making profiles, its cost known.
+Outcome: the shared world deployed on Cloudflare (INTENT.md, Decisions, O6)
+
+- dev first, then production - with every service it needs set up there,
+  through a host adapter outside the engine, and kept up: pages connect again,
+  shares sleep and wake, limits on sockets and on making profiles, its cost
+  known.
 
 Done when: on the dev deployment, two real devices play one world for a day;
 a report with the numbers.
@@ -171,6 +185,15 @@ Status: not started. Evidence: -
 
 Outcome: Telegram, then others, linked to an existing profile; the profile
 reached by the private link or by any linked login.
+
+Status: not started. Evidence: -
+
+## M11 - What is nobody's decays
+
+Outcome: buildings and roads that belong to no city - left behind when a
+city moved on (O3), or standing outside every border (O9) - decay over time,
+as the owner means to have it later; city-sim's `docs/multiplayer.md` sketches
+ruins that stay.
 
 Status: not started. Evidence: -
 

@@ -11,46 +11,13 @@ _blocks M1-M5_ marks what M0 must settle.
 
 ## For the owner
 
-### O2 (what is left) - An offline city into the shared world?
-
-Decided: multiplayer first, an offline single city kept as it is (INTENT.md,
-Decisions). Left: can a city played offline - and the cities players have
-saved today - be brought into a shared world later (at a free place, as the
-player's), or do offline and online cities stay apart for good?
-
-### O3 - How many cities may a profile own? _blocks M1-M5_
-
-city-sim's own doc says one player, one city (`city-sim/docs/multiplayer.md`).
-Is that a city-sim rule over a world that allows any number, or the world's
-rule?
-
-### O9 - A player's things outside their own borders _blocks M1-M5_
-
-Decided: a player builds and terraforms outside their city as in single
-player, and cannot affect anything inside another city's borders (INTENT.md,
-Decisions, O4). Left: what a player built outside their own borders - a road
-out to a quarry, a house standing apart - may others pull it down, as it is
-inside nobody's borders? And when a city's borders grow over such things of
-another player's, or up to them: whose are they then? Options: protected
-wherever they stand (ownership by the thing, borders only for the land);
-protected only inside borders, as the decision reads; protected for a while,
-then anyone's (city-sim's doc has roads cut off "for a few game days").
+None of these blocks M1-M5: O1-O4, O6 and O9 are decided (INTENT.md).
 
 ### O5 - A lost private link
 
 Until a login is linked, losing the link loses the profile. Is that fine for
 now, with the game prompting the player to keep the link? One link on two
 devices is one profile - meant to be shared only on purpose.
-
-### O6 - Where the shared world is deployed _blocks M1-M5_
-
-The code side is decided: the engine is transport-agnostic and the host is
-an adapter (INTENT.md, Decisions). What is left is where it runs: today
-city-sim's Worker, importing city-sim's `Game`. Worlds are pluggable per game
-(O1, decided), so whatever serves them serves several world instances, some
-shared by games. Options: a world service of its own (its own deployment and
-address) every game connects to; inside each game's deployment, as now; one
-per world.
 
 ### O7 - How a run's work reaches main
 
@@ -117,12 +84,18 @@ Telegram (Mini App initData, the Login Widget: HMAC checked on the server),
 Google (OpenID Connect): how each links to a profile made by a private link.
 Nothing built before M9, but M2's shape has to allow it.
 
-### R7 - The first host adapter at scale
+### R7 - The Cloudflare design _blocks M1-M5_
 
-Whatever O6 picks, behind the engine's host contract (R0). For Durable
-Objects, today's: WebSocket hibernation, alarms to wake a share, what a
-player playing costs a month, limits per address and per profile - and what
-another host (a Node server, a tunnel) would need of the same contract.
+The host is Cloudflare (O6, decided): set up everything needed there, and
+decide the design and the services. Behind the engine's host contract (R0),
+at the edge. Settle: which services for what - Workers, Durable Objects
+(shares, profiles, a world's directory: R2), D1, KV, R2, Queues, rate limits;
+one deployment for every world or one per game (worlds are pluggable, O1);
+WebSocket hibernation, alarms to wake a share; what a player playing costs a
+month; limits per address and per profile; how it is set up - declared in
+`wrangler.jsonc` and shipped by the deploy workflow (it holds the account's
+token, `.github/workflows/_deploy.yml`), and what needs the API or the
+dashboard once.
 
 ### R8 - What others do
 
@@ -137,7 +110,8 @@ Worlds are pluggable per game; isometrica does not own which instance it has
 one must agree: a tick is 5 game minutes in city-sim, 1 in food-rider,
 `Game.tick`), its ground (the noise is seeded with constants today,
 `core/terrain.js:34`, so every world has the same land), what may be built
-in it (one game's catalogue or several), its rules; who creates one and
+in it (one game's catalogue or several), its rules (one city a player is
+the owner's for city-sim, O3 - a world's rule or a game's?); who creates one and
 hands it over (the game, its deployment); how a game names the world it
 joins; how an offline world on a worker is one more instance (O2).
 
@@ -148,8 +122,16 @@ decided), but a border exists only on screen: city-sim's client works out a
 city's area to draw it (`city-sim/src/client/cityarea.js`, from the core's
 `CityRoads.AREA`); the core keeps none ("there are no borders",
 `core/city.js:298`; old saves' bought land, `data.area`, dropped at
-`:1450`). Settle: the border as the world's own state, kept by region and
-checked by the server; how it grows and what happens where two meet; what
-"affect" covers - build, clear, demolish, terraform, a fire spreading, a
-blast's reach, a bulldozer crew crossing, a road joined to it; and which of
-it is the engine's hook, isometrica's rule, or a game's (O9).
+`:1450`). The owner's rules: what stands outside every city's borders is
+nobody's, and claimed by the city whose borders grow round it (O9); one city
+a player, whose centre and borders migrate with what it has, what is left
+behind nobody's, earning nothing, to decay later (O3). Settle: the border as
+the world's own state, kept by region and checked by the server; how it
+grows, and what happens where two meet; what "affect" covers - build, clear,
+demolish, terraform, a fire spreading, a blast's reach, a bulldozer crew
+crossing, a road joined to it; what a city's centre is and when it moves;
+which of it is the engine's hook, isometrica's rule, or a game's. **Confirm
+with the owner** (a game rule): whether a city's own buildings standing apart
+from it - built far off, as in O3's migration - still earn and are its own,
+only unprotected, until its centre leaves them; or are nobody's the moment
+they stand apart.
