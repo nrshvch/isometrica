@@ -19,10 +19,11 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-The owner's verdicts on round 04 (the fire's flames: `rounds/04-fire-flames`)
-and round 05 (distance by volume and filters: `rounds/05-distance`): LEDGER
-entries, then finish or another round. Finishing the fire wants the
-distance too (S1). Then the fire's size (a building), then things falling.
+The owner's verdict on round 06 (the crackle alone: `rounds/06-crackle`)
+and their choice of round 05's distance curves (V5: all good). Then finish
+both: the crackle into `src/shared/gen`, played by soundman for burning
+buildings (its level by its peaks, how busy by how much burns), and the
+distance live for every sound (S1). Then things falling in.
 
 ## Research hosts (cloud sessions)
 
@@ -52,3 +53,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-01 - V2: round 02 A's crackle picked, flames heard as wind; the
   textures as water. V3: round 03's spaces heard as caves. Rounds 04 (the
   flames under A's crackle) and 05 (distance: volume and filters only).
+- 2026-12-01 - V4: the crackle good in every sample, any noise under it
+  not. V5: every distance curve good. Round 06: the crackle alone, with
+  light puffs, or flaring.

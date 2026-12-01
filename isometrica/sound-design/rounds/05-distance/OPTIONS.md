@@ -40,4 +40,4 @@ panner. Nothing shared. Mixes are easy: B's low-pass with A's level, etc.
 
 Round 03's filters had Web Audio's Q taken as a plain number (it is dB):
 slightly resonant. Fixed here.
-Verdict:
+Verdict: V5 (LEDGER.md) - all good; the curve to finish is the owner's to choose.

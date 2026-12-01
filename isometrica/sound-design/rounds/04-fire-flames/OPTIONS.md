@@ -29,4 +29,4 @@ wind. C is narrow because its puffs sit near the middle.
 Out of style: B has 31% of its energy above 2.5 kHz (the house keeps under
 ~30%): with the flames and hiss down, the crackle is most of what is left -
 the crackle the owner liked; not dulled.
-Verdict:
+Verdict: V4 (LEDGER.md) - the crackle good in all; no noise under it; C nearly (its puffs too bassy).

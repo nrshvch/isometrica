@@ -174,7 +174,14 @@ C (textures) running water. _heard_
 
 Round 02 A's crackle kept; its flames at half (A), as Farnell's lapping
 putter at a quarter (B), or none - only puffs of flame as big cracks flare
-(C). Waiting for the owner.
+(C). Heard (V4): the crackle good in every one; A a wind, B a general
+noise, C very good but for its bassy puffs. _heard_
+
+## Round 06 (2026-12-01)
+
+The crackle alone (A); with light puffs, no bass (B); flaring and calming
+(C). Its crest is 13-17: to be levelled by its peaks in the game.
+Waiting for the owner.
 
 ## Sources
 
