@@ -1,9 +1,124 @@
 # Backlog
 
-Candidate gains, found by SKILL §7 (cost model → waste → floor → gap). The
-format is `.claude/skills/engine-perf/brief.md`, BACKLOG candidate. A
-candidate leaves the backlog by becoming a lever of a priority, or by being
-rejected (then a LEDGER entry says why).
+Candidate gains, found by SKILL §7 (cost model → waste → floor → gap; the model
+is `knowledge/cost-model.md`, its term ids used here). The format is
+`.claude/skills/engine-perf/brief.md`, BACKLOG candidate. A candidate leaves the
+backlog by becoming a lever of a priority, or by being rejected (then a LEDGER
+entry says why). Every expected gain is _inferred_ until C/G measure it.
 
-Empty - the first run fills it. The raw material: `knowledge/audit-engine.md`
-and `knowledge/audit-isometrica.md` (the top-ten lists at their ends).
+### B1 - Draw only when something changed
+
+- Cost term: time - T2, every frame at the cap whether or not anything changed.
+- Waste today: `game.js:49-58` runs tick → render every capped frame.
+- Floor: 0 frames/s still; a frame only when the world, the camera, a renderer
+  or a self-animating thing (sea, weather, blinkers) asks for one.
+- Levers: dirty flag from `world.invalidate` + camera + an explicit
+  `requestFrame()` for things animating on their own / agentic: a debug
+  "always draw" mode that hashes both paths frame by frame (a differential test
+  for missed invalidations) in CI.
+- Expected gain: still scenes: frames 30 → 0/s, so every O and P term × 0.
+- Cost / risk: medium / a missed invalidation shows a stale frame.
+- Drawbacks: every game-side thing that changes on its own must say so.
+- Forecloses / enables: enables B2's zero-wakeup idle; makes P1 rate-limiting
+  possible (lighting only when the light changes).
+- Axis: C (frames, ticks still), V (hash both modes), G (process CPU s/s idle);
+  spike: a still scene, count frames with the flag.
+
+### B2 - Wake only when a frame is due; dt from rAF
+
+- Cost term: time - T1, rAF at H to draw at R.
+- Waste today: `game.js:38` asks for rAF before deciding; `time.js:40-50` uses
+  `Date.now()`.
+- Floor: one wakeup per drawn frame; none when still.
+- Levers: `setTimeout` to the next due frame, then one rAF / rAF timestamp dt.
+- Expected gain: moving at 30 fps on 120 Hz: wakeups 120 → 30/s (4×).
+- Cost / risk: low / timer jitter in frame pacing (measure pacing in G).
+- Drawbacks: frame timing no longer phase-locked to vsync between frames.
+- Axis: C (wakeups), G (process CPU, pacing); spike: count rAF callbacks.
+
+### B3 - Pixels in proportion to the screen, not the zoom
+
+- Cost term: pixels - P0 multiplies every pass by 1/z².
+- Waste today: `viewport.js:374-386` sizes the backing store CSS ÷ zoom, the
+  page shrinks it; finer than the screen shows.
+- Floor: the screen's own pixels (CSS × dpr), at every zoom.
+- Levers: fixed backing store, zoom in the projection; minified pictures from
+  mipmaps of the texture array or generated half/quarter pictures / agentic:
+  generate every LOD of every picture (the generators are ours), pick per
+  device by measuring.
+- Expected gain: zoom 0.5: 4× fewer pixels on G-buffer, lit pass, clears;
+  0.25: 16×.
+- Cost / risk: medium / the zoomed-out look (owner: may differ in pixels if it
+  looks as good); crosses into glview (decided: the engine may take it over).
+- Drawbacks: mipmaps cost 1/3 more texture memory (memory is cheap); a
+  shader path for minified sampling.
+- Forecloses / enables: enables zoomed-out impostors (B9) at screen cost.
+- Axis: C (pixels shaded per pass), V (look zoomed out), G; spike: the counts
+  of a zoom sweep, then one G run.
+
+### B4 - Cull by a spatial index
+
+- Cost term: objects - O1, linear over N per viewport per frame; picking too.
+- Waste today: `canvas2drenderer.js:251-327`, `:512-581`.
+- Floor: cells on screen + V; nothing with a still camera and no movers.
+- Levers: uniform grid on the iso plane, objects bucketed by their bounds,
+  movers re-bucketed on move / agentic: property tests against the linear cull
+  (same visible set on random scenes), both paths behind a flag.
+- Expected gain: visited objects N → V + cells (5-20× at city scale zoomed in).
+- Cost / risk: medium / tall sprites spanning cells, movers' bookkeeping.
+- Axis: C (objects visited), U; spike: scene with N ≫ V.
+
+### B5 - Retained instance buffers
+
+- Cost term: objects - O2, every visible sprite re-collected and re-uploaded.
+- Waste today: `spriterenderer.js:176-179` → `glview.js:1512`, `:1556`.
+- Floor: bytes ∝ changed sprites; camera moves change a uniform only.
+- Levers: instance data in world units kept on the GPU per chunk/layer,
+  `bufferSubData` dirty ranges, free lists / agentic: rewrite the hand-over
+  into the data-oriented shape, migrate every renderer at once.
+- Expected gain: bytes uploaded per still-camera frame 96·V → 96·M.
+- Cost / risk: high / takes over glview's batching; order within a layer.
+- Drawbacks: fragmentation, a second ordering structure.
+- Axis: C (bytes, calls), U, G; spike: count bytes for a pan with M = 0.
+
+### B6 - Tickers at their own rate
+
+- Cost term: objects - O4, every ticker every frame.
+- Levers: per-ticker rate and tiers (on screen, near, far), time-sliced;
+  game objects without tick never registered.
+- Expected gain: ticks ∝ due, not loaded.
+- Cost / risk: medium / semantics of dt for slowed tickers (API change).
+- Axis: C (ticks/frame), U.
+
+### B7 - Removal without a full compact
+
+- Cost term: objects - O5, O(N) after any removal (`world.js:199-226`).
+- Levers: swap-remove or a free list; order kept by sort keys, not by index.
+- Expected gain: churn scenes O(N) → O(removed) a frame. Cost / risk: low.
+- Axis: C (slots touched), U.
+
+### B8 - Animated sprites invalidate on frame change only
+
+- Cost term: objects - O7 (`animatedspriterenderer.js:19`, `:30-45`).
+- Levers: step by dt and `speed`, `setSprite` only when the frame changes, no
+  loop over all frames. Needed by B1 (else animations keep the world dirty
+  every frame). Cost / risk: low; fixes the ignored `speed`.
+- Axis: C (invalidations/frame), V.
+
+### B9 - Lighter moves and objects (data-oriented transforms)
+
+- Cost term: objects - O6, O8; also the one-level propagation bug
+  (`transformcomponent.js:44-48`).
+- Levers: transforms as typed arrays per field, objects as views; dispatch
+  only when listened to / agentic: rewrite the scene store whole
+  (`engine/docs/world.md`).
+- Expected gain: constant factor on moves, memory ∝ N. Cost / risk: high.
+- Axis: U, C (allocations).
+
+### B10 - Lighting and G-buffer pixel cost
+
+- Cost term: pixels - P1, P2 (isometrica's passes, the engine's once glview is
+  taken over).
+- Levers: lit pass at a lower rate or resolution when it looks the same;
+  opaque cores front-to-back with depth for early-Z; fewer targets.
+- Cost / risk: high / looks; G-only questions. After B3.
