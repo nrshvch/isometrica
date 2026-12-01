@@ -84,3 +84,17 @@ Next: finished - `src/shared/gen/fire.js` (`fire/0`, "crackle"), in the
 lab's sounds page through the list; findings in
 `.claude/skills/sound-design/findings.md`. The distance curve (V5) still to
 choose; the game's wiring the owner's.
+
+## V7 - 2026-12-01 - round 07 the fire growing
+
+Picked: C | Rejected: B; A good
+Owner said: A is good, B bad, C is best - stick with C. Not blended for
+its own sake: the burning has to advance over a burning in the game,
+which can take any length of time.
+Taste learned: a big fire is its crackle grown and a deep roar under it
+(under 120 Hz, moving with the crackle, surging at a building's pace) -
+heard as best where every flat noise bed was wind (V2, V4); the crackle
+grown alone (B) is not enough. The sound follows the fire's state, never a
+clock.
+Next: finished - `fire.js` ways 0-3 (one window, a room, a house, a
+church) and `fireBlend(windows)`, how loud each is for a fire so big.

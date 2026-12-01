@@ -64,3 +64,20 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
 - Mp3 copies to the owner (a minute's wav is 10 MB); renders peak-matched,
   so say when one is quieter on the whole for it.
 - Say plainly when an option is under the bar, and why it is there anyway.
+
+## Size
+
+- **A big fire is its crackle grown and a roar under it.** The crackle
+  grown alone (busier, bigger, lower) was bad; more places burning, good;
+  the grown crackle with a roar under it best (V7). The roar that worked is
+  not a bed: under 120 Hz, as loud as the crackle is busy, surging at the
+  building's puffing pace, absent from a small fire - where every flat
+  noise bed before was wind (V2, V4).
+- **The sound follows the state, never a clock.** A fire in the game takes
+  any time: the sound is loops made once at a few sizes, faded by the
+  fire's own state (windows ablaze), so it holds and moves at any pace
+  (V7).
+- **Level a heavy-tailed texture with care.** The crackle's sizes are
+  Pareto (a few huge cracks), so its rms swings with its biggest few: say
+  each way's true loudness (`LOUD`), measured from the very buffers the
+  game makes.

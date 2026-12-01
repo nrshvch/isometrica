@@ -16,15 +16,16 @@ Under 60 lines: history goes to the run log, one line a run.
   made into the sounds. Realism above all, and deep research before options.
 - 2026-12-01 (V2, V3) - The fire is round 02 A's crackle; its flame bed down.
   Distance by volume and filters only - no reverb, echoes or wash.
-- 2026-12-01 (V6) - The fire is its crackle alone (round 06 A), finished;
-  the owner wires it into the game.
+- 2026-12-01 (V6, V7) - The fire is its crackle alone when small (round 06
+  A), grown and roaring when big (round 07 C), following the fire's state,
+  never a clock; the owner wires it into the game.
 
 ## Next step
 
-The owner's verdict on round 07 (the fire growing with how much burns:
-`rounds/07-intensity`); then finish the pick into `fire.js` (more ways, or
-a layer plan for the game). The owner wires the fire into the game. Open:
-round 05's distance curve (V5: all good), then S1. Then things falling in.
+The fire is finished (V7): `src/shared/gen/fire.js` ways 0-3 (one window
+to a church) and `fireBlend(windows)`; the owner wires it into the game.
+Open: round 05's distance curve (V5: all good), then S1. Then things
+falling in (BACKLOG S2).
 
 ## Research hosts (cloud sessions)
 
@@ -51,3 +52,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-01 - The owner: fire/0 is a fireplace, not a church burning down.
   Round 07: the fire growing by windows ablaze - more places, bigger wood,
   bigger wood and a roar.
+- 2026-12-01 - V7: round 07 C picked - the crackle grown and a roar under
+  it; finished as fire.js's four ways and fireBlend, following the fire at
+  any pace.
