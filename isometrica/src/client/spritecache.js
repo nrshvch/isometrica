@@ -4,6 +4,7 @@ import CachedSprite from "./cachedsprite";
 import Generator from "./generator";
 import Preloader from "./preloader";
 import Pixels from "shared/pixels";
+import Frames from "./frames";
 
 //Sits between the pictures the game has and the renderers that draw them.
 //
@@ -725,6 +726,8 @@ SpriteCache.prototype.loadSheet = function (sheet) {
           var image = Pixels.fromImage(bitmap);
 
           bitmap.close();
+          //a frame to show it in
+          Frames.ask("painting");
 
           return (sheet.image = image);
         },

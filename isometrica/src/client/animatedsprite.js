@@ -6,7 +6,10 @@
 //showing are kept on their pages, or the round would paint them over and over.
 //A frame not painted yet when its turn comes - the sea coming on the screen
 //for the first time, the frames painted a few at a time - leaves the one
-//shown last up till it is, rather than the water gone black.
+//shown last up till it is, rather than the water gone black. Drawn, it asks
+//for the frame its next one shows in (client/frames), once a round.
+
+import Frames from "./frames";
 
 /**
  * @param frames {CachedSprite[]} in the order they are shown, all one size
@@ -25,10 +28,22 @@ function AnimatedSprite(frames, ms) {
   this.shown = null;
 }
 
+//the change of frame last asked for, by every wave there is
+var askedFor = -1;
+
 //the frame of the moment, the others kept where they are
 function current(self) {
   var frames = self.frames,
-    now = frames[Math.floor(performance.now() / self.ms) % frames.length];
+    t = performance.now(),
+    n = Math.floor(t / self.ms),
+    now = frames[n % frames.length],
+    next = (n + 1) * self.ms;
+
+  //a hair after it, for the frame drawn then to be past it
+  if (next !== askedFor) {
+    askedFor = next;
+    Frames.askAt("sea", next + 1);
+  }
 
   for (var i = 0; i < frames.length; i++)
     if (frames[i] !== now) frames[i].keep();

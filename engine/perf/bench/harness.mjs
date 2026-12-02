@@ -1,8 +1,9 @@
 /**
  * The engine run in Node for the bench: a fake clock (Date.now,
- * performance.now) and a fake requestAnimationFrame that fires at the
- * scene's display rate, so wakeups, frames and ticks per simulated second
- * are exact; and the few DOM stand-ins the engine touches (window, the
+ * performance.now), a fake requestAnimationFrame that fires at the scene's
+ * display rate and fake timers for the loop (Engine.Game.timers, wakeDue)
+ * that fire at their time in between, so wakeups, timers, frames and ticks
+ * per simulated second are exact; and the few DOM stand-ins the engine touches (window, the
  * canvas). All of it here, none of it in the engine.
  *
  * A Run is one scene in one config (engine flags on): its own game, clock,
@@ -40,6 +41,30 @@ export function install() {
   };
   Date.now = function () {
     return EPOCH + Math.floor(current === null ? 0 : current.now);
+  };
+  //the loop's timers: this run's, fired by refresh at their time
+  Engine.Game.timers = {
+    set: function (fn, ms) {
+      var run = current;
+
+      run.timerIds++;
+      run.timers.push({
+        id: run.timerIds,
+        at: run.now + Math.max(0, ms),
+        fn: fn,
+      });
+
+      return run.timerIds;
+    },
+    clear: function (id) {
+      var timers = current.timers;
+
+      for (var i = 0; i < timers.length; i++)
+        if (timers[i].id === id) {
+          timers.splice(i, 1);
+          return;
+        }
+    },
   };
   Object.defineProperty(performance, "now", {
     configurable: true,
@@ -83,6 +108,10 @@ export function Run(scene, flags, pictures) {
   this.waking = [];
   this.wakeups = 0;
   this.frames = 0;
+  //the loop's timers set and not fired yet ({id, at, fn}), and how many fired
+  this.timers = [];
+  this.timerIds = 0;
+  this.timerWakeups = 0;
   //while timing: real ms spent in the wakeups that drew a frame
   this.timing = false;
   this.spent = 0;
@@ -134,7 +163,34 @@ p.refresh = function (after) {
     i;
 
   this.refreshes++;
-  this.now = (this.refreshes * 1000) / this.scene.hz;
+
+  var at = (this.refreshes * 1000) / this.scene.hz;
+
+  //the timers due by this refresh first, each at its own time: a wakeup
+  //of their own that draws nothing (it asks for the rAF)
+  for (;;) {
+    var first = -1;
+
+    for (i = 0; i < this.timers.length; i++)
+      if (
+        this.timers[i].at <= at &&
+        (first < 0 || this.timers[i].at < this.timers[first].at)
+      )
+        first = i;
+    if (first < 0) break;
+
+    var timer = this.timers.splice(first, 1)[0];
+
+    this.now = timer.at;
+    this.timerWakeups++;
+    gl.bench.begin();
+    timer.fn();
+    gl.bench.end();
+    if (gl.bench.frame.calls !== 0)
+      throw new Error("GL calls on a timer's wakeup");
+  }
+
+  this.now = at;
   this.queue = this.waking;
   this.waking = queue;
 
@@ -170,11 +226,18 @@ p.run = function (seconds, after) {
   for (var i = 0; i < n; i++) this.refresh(after);
 };
 
-/** Refreshes until frames more are drawn. */
+/**
+ * Refreshes until frames more are drawn - with idleSkip, frames asked for
+ * all the while, or a still scene would never draw (allocation and U are
+ * per frame drawn).
+ */
 p.draw = function (frames, after) {
   var until = this.frames + frames;
 
+  //standing, so dt goes as it would drawn always (Time#tickAt)
+  if (Flags.on.idleSkip) this.game.requestFrames("bench", Infinity);
   while (this.frames < until) this.refresh(after);
+  if (Flags.on.idleSkip) this.game.requestFrames("bench", 0);
 };
 
 /** The backing store's pixels: what every full-screen pass covers. */

@@ -63,7 +63,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
-  chunks are drawn: the camera's rings, shared/interest).
+  chunks are drawn: the camera's rings, shared/interest), `frames.js`
+  (frames asked of the engine's loop; skill `rendering`, camera.md).
 - Where the world runs: `host.js` (in the page by default, on a worker,
   `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
   server: `?server=on`), the client's commands through it; `vkaria.js`
@@ -112,7 +113,7 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run world:fingerprint|compare|bench|streams|chunks|traffic|smoke|works|worker|saves` - what
+- `npm run world:fingerprint|compare|bench|streams|chunks|traffic|smoke|works|worker|saves|frames` - what
   the world costs and hands the GPU, against a game's build served
   (`tools/world/`, `docs/world.md` Measuring); `world:fire` - a fire
   answered in the game's own client, near or `--away`.

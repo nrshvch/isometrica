@@ -529,7 +529,7 @@ Regrowth.prototype = Object.create(engine.Component.prototype);
 Regrowth.prototype.profileName = "regrowth";
 
 Regrowth.prototype.tick = function (time) {
-  this.since += time.dt;
+  this.since += time.gone;
   if (this.since < REGROWTH_EVERY) return;
   this.since = 0;
 

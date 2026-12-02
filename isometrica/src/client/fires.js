@@ -15,6 +15,7 @@ import Carman from "./carman";
 import Smoke from "./smoke";
 import { changed } from "./looks";
 
+import Frames from "./frames";
 /**
  * Buildings on fire (core/building ignite), burning down over a day of game
  * time, all of it worked out from when it was set on fire.
@@ -271,7 +272,7 @@ FiresScript.prototype.profileName = "fires";
 FiresScript.prototype.tick = function (time) {
   var fires = this.fires;
 
-  fires.look += time.dt;
+  fires.look += time.gone;
   if (fires.look >= LOOK_EVERY) {
     fires.look = 0;
     look(fires);
@@ -280,6 +281,8 @@ FiresScript.prototype.tick = function (time) {
   for (var tile in fires.blazes) {
     var blaze = fires.blazes[tile];
 
+    //burning by the clock: the next frame (client/frames)
+    Frames.ask("fires");
     blaze.tick(time.dt);
     if (blaze.over) {
       blaze.end();

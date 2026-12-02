@@ -36,6 +36,8 @@ shines at night.
 - Ground: `terrain.js` (shapeTile, showGrid), `groundchunk.js`,
   `chunkman.js`, `tilesman.js` (which chunks are drawn: rings that hold;
   Tilesman#hold), `animatedsprite.js` (the sea).
+- `frames.js` - frames asked of the engine's loop by what changes the
+  picture by itself (camera.md, Ground and frames).
 - Engine side: `engine/engine/canvas2drenderer.js` (renderGL, cull),
   `viewport.js` (Viewport#restRect), `components/cameracomponent.js`
   (depthAxes), `game.js` (30 fps at most).

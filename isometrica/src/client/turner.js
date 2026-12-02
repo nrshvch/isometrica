@@ -6,6 +6,7 @@
 import View from "./view";
 import Carman from "./carman";
 import Config from "./config";
+import Frames from "./frames";
 
 //how much more of the city each picture of it takes in than the screen
 //shows, across and down
@@ -937,6 +938,8 @@ Turner.prototype.close = function () {
   setTimeout(function () {
     if (self.box.parentNode) self.box.parentNode.removeChild(self.box);
     if (self.root.tilesman) self.root.tilesman.hold(false);
+    //the chunks caught up, and the game seen again: a frame (client/frames)
+    Frames.ask("turn");
     self.active = false;
 
     //a key pressed while it was ending: on to that

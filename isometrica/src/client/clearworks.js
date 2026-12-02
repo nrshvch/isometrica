@@ -12,6 +12,7 @@ import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "shared/interest";
 import { COARSE, DORMANT, FULL, Scheduler } from "shared/schedule";
 import { GridIndex } from "shared/spatial";
 
+import Frames from "./frames";
 var Terrain = Core.Terrain;
 
 /**
@@ -240,6 +241,8 @@ ClearworksScript.prototype.tick = function (time) {
 
   Stats.begin(TIME);
   man.stamp = (man.stamp + 1) >>> 0 || 1;
+  //bulldozers out go on by the clock: the next frame (client/frames)
+  if (works.store.count > 0) Frames.ask("works");
 
   //the works' clock is the world's, moved on before any of this
   //(core/logic advance, client/vkaria): those asleep brought up to date
@@ -252,7 +255,7 @@ ClearworksScript.prototype.tick = function (time) {
     man.scheduler.coarse(performance.now());
   }
 
-  man.looked += time.dt;
+  man.looked += time.gone;
   if (man.looked >= LOOK_EVERY) {
     man.looked = 0;
     unheld(man);

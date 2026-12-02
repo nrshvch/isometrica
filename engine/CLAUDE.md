@@ -25,6 +25,47 @@ the games, and nothing game- or world-specific belongs here.
 - The WebGL renderer and the lighting are isometrica's (`client/glview.js`,
   `client/lighting.js`), not here.
 
+## Frames (`game.js`, `world.js`, `time.js`)
+
+The loop draws at most `fps` (30) a second. Three flags (`flags.js`, off by
+default; the bench's configs, a game's `?engine=a,b` in isometrica) make it
+do nothing while nothing changes (perf step 04):
+
+- `animFrames` - an animated sprite sets its sprite, and invalidates, only
+  when its frame changes: one a 1000/30 ms of `time.time`, as before.
+- `wakeDue` - between frames a timer, not a rAF a refresh: it goes off half
+  a refresh before the refresh the frame is due at (the refresh learnt from
+  rAFs one after another), in hops of 30 ms at most (Chrome on Windows runs
+  longer timers by the 15.6 ms system tick). A rAF stamped before its timer
+  ran out (Chrome, its compositor awake) counts as the next refresh. dt is
+  the rAF stamps', never assumed.
+- `idleSkip` - no tick and no render unless the world changed or a frame
+  was asked for. A change asks by itself: `World#invalidate`, an object
+  added or removed, the camera, the viewport resized, input on the window,
+  `run`, `resume`. Plain field writes that don't invalidate (a text,
+  opacity, layer, enabled) don't; they ask.
+
+Asking (a source is a name, counted by it):
+
+- `game.requestFrame(source, ms)` - one frame, the next or `ms` on (from
+  the frame's time inside a frame, else `performance.now()`);
+  `requestFrameAt(source, at)` at a time of the page's clock. One pending a
+  source, the soonest: a source asks again each frame it is ticked or drawn
+  in while it goes on.
+- `game.requestFrames(source, fps)` - standing, `fps` a second
+  (`Infinity`: every frame there is), until asked with 0. A rate is for
+  what moves slowly (a drift, a clock hand) - fewer frames, less power.
+- `game.changed(source)` - the world changed by source; `game.asked()` -
+  frames asked and changes made by source, rAF wakeups, timers, frames
+  drawn (`world:frames` in isometrica reads it).
+- Time: `time.time` goes on by all the time there was; `dt` counts from
+  when a frame was asked for after the world stood still, so nothing jumps;
+  `time.gone` is all of it since the last tick - for "look every N ms".
+  `pause` stops the loop and its timer, `resume` starts the clock afresh.
+- The bench puts its own timers in (`Game.timers`); `npm run perf`'s
+  differential draws every frame against idleSkip and wants the same
+  picture every refresh.
+
 ## Docs
 
 `docs/world.md` - the design (not built yet) for a world far bigger than the
@@ -50,11 +91,14 @@ in `isometrica/multiplayer/`; its design for this layer, once written,
 ## Commands
 
 - `npm run perf` (root) - the bench (`perf/bench/`): the scenes in Node on
-  a fake clock, through a bench `Config.gl` against a counting WebGL2
-  context; counts, hashes, allocations and U against `perf/baseline.json`.
+  a fake clock and timers, through a bench `Config.gl` against a counting
+  WebGL2 context; counts, hashes, allocations and U against
+  `perf/baseline.json`; `--flags=` for a config; the frame flags'
+  differential (Frames).
 - `npm run perf:check` (root) - lint, format, tests, the builds, the bench's
   counts and hashes, and the world's fingerprint after an engine change
   (`perf/check.mjs`).
 - `npm run perf:gpu` (root) - the owner's G run (`perf/gpu/`): the same
-  scenes and `glsink` in every installed browser on the real GPU, into
-  `perf/runs/`, committed and pushed.
+  scenes and `glsink` in every installed browser on the real GPU, base and
+  the frame flags on, and the engine's own loop on still and moving scenes,
+  into `perf/runs/`, committed and pushed.

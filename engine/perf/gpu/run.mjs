@@ -89,10 +89,14 @@ if (opt.scenes)
       throw new Error("perf:gpu: no scene " + id + " - there are " + ids.join(", "));
   });
 
+//the loop's levers, all on (engine/perf step 04)
+var IDLE_FLAGS = ["animFrames", "wakeDue", "idleSkip"];
+
 var PLAN = {
   scenes: opt.scenes || (opt.quick ? ["still-10k", "big-100k"] : ids),
-  //the configs, interleaved per scene: base only until a flag exists
-  configs: [[]],
+  //the configs, interleaved per scene: the engine's flags off, and on
+  //(engine/engine/flags.js; step 04's three)
+  configs: [[], IDLE_FLAGS],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,
   targetMs: 50,
@@ -106,8 +110,14 @@ var PLAN = {
   drainCallbacks: 60,
   stallMs: 3000,
   refreshCallbacks: opt.quick ? 30 : 120,
+  //the engine's own loop: each scene in each config, by turns
   idle: {
-    scene: "still-10k",
+    runs: [
+      ["still-10k", []],
+      ["still-10k", IDLE_FLAGS],
+      ["movers-10k-1k", []],
+      ["movers-10k-1k", IDLE_FLAGS],
+    ],
     settleMs: opt.quick ? 1000 : 3000,
     seconds: opt.quick ? 4 : 20,
   },
@@ -147,7 +157,7 @@ var found = browsers.find(),
   current = null,
   started = new Date().toISOString(),
   env = machine(),
-  timeoutMs = (opt.quick ? 5 : 25) * 60000;
+  timeoutMs = (opt.quick ? 8 : 40) * 60000;
 
 env.run = {
   started: started,

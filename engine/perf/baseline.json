@@ -18,10 +18,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -35,7 +37,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -131,8 +134,8 @@
     "9e8d210b3a5cd1c1",
     "9e8d210b3a5cd1c1"
    ],
-   "alloc": 2944.8,
-   "u": 611.4125000000143
+   "alloc": 2966.133333333333,
+   "u": 564.9124999999913
   },
   "still-10k-h120": {
    "params": {
@@ -151,10 +154,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 240,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -168,7 +173,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -264,8 +270,8 @@
     "9e8d210b3a5cd1c1",
     "9e8d210b3a5cd1c1"
    ],
-   "alloc": 965.3333333333334,
-   "u": 632.1249999999736
+   "alloc": 1621.8666666666666,
+   "u": 567.3875000000237
   },
   "pan-10k": {
    "params": {
@@ -284,10 +290,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -301,7 +309,8 @@
     "ticks": 60,
     "invalidations": 60,
     "updateEvents": 60,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -397,8 +406,8 @@
     "62b15c9eef3ab3c6",
     "6f3005e10752b6ac"
    ],
-   "alloc": 4707.733333333334,
-   "u": 665.7375000000059
+   "alloc": 4729.066666666667,
+   "u": 599.975000000029
   },
   "movers-10k-1k": {
    "params": {
@@ -417,10 +426,12 @@
     "movers": 1000,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -434,7 +445,8 @@
     "ticks": 60000,
     "invalidations": 60000,
     "updateEvents": 60000,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -530,8 +542,8 @@
     "08dfbd5940469a1c",
     "8aa043eec4641730"
    ],
-   "alloc": 519.2,
-   "u": 834.2874999999026
+   "alloc": 548.5333333333333,
+   "u": 848.9625000000274
   },
   "anim-10k-1k": {
    "params": {
@@ -550,10 +562,12 @@
     "movers": 0,
     "anim": 1000,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -567,7 +581,8 @@
     "ticks": 60000,
     "invalidations": 60000,
     "updateEvents": 0,
-    "animSetSprite": 60000
+    "animSetSprite": 60000,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -663,8 +678,8 @@
     "34b5cfa9460d4985",
     "13dcfb60ec84fe6f"
    ],
-   "alloc": 317.8666666666667,
-   "u": 749.7374999999806
+   "alloc": 339.2,
+   "u": 744.2250000000286
   },
   "churn-10k-100": {
    "params": {
@@ -683,10 +698,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 100,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -700,7 +717,8 @@
     "ticks": 60,
     "invalidations": 6000,
     "updateEvents": 6000,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -796,8 +814,144 @@
     "224ecbe4cdbf27f1",
     "e040e3f133869c3e"
    ],
-   "alloc": 7506.133333333333,
-   "u": 818.1499999998323
+   "alloc": 7527.466666666666,
+   "u": 807.2125000000483
+  },
+  "blink-10k": {
+   "params": {
+    "id": "blink-10k",
+    "n": 10000,
+    "screens": 4,
+    "zoom": 1,
+    "viewport": [
+     1280,
+     800
+    ],
+    "dpr": 1,
+    "hz": 60,
+    "motion": "blink",
+    "pan": 0,
+    "movers": 0,
+    "anim": 0,
+    "churn": 0,
+    "blink": 500,
+    "seed": 1
+   },
+   "seconds": 2,
+   "wakeups": 120,
+   "timers": 0,
+   "frames": 60,
+   "backing": 1024000,
+   "engine": {
+    "cullVisits": 600120,
+    "slotsRefreshed": 4,
+    "sorted": 168060,
+    "collects": 211260,
+    "compacts": 0,
+    "slotsMoved": 0,
+    "tickers": 60,
+    "ticks": 60,
+    "invalidations": 4,
+    "updateEvents": 0,
+    "animSetSprite": 0,
+    "frameRequests": 60
+   },
+   "gl": {
+    "calls": 5940,
+    "draws": 360,
+    "instances": 211320,
+    "programSwitches": 180,
+    "programRebinds": 180,
+    "textureSwitches": 0,
+    "textureRebinds": 480,
+    "bufferSwitches": 0,
+    "bufferRebinds": 300,
+    "framebufferSwitches": 240,
+    "framebufferRebinds": 240,
+    "vaoSwitches": 180,
+    "vaoRebinds": 180,
+    "uniforms": 840,
+    "bytesUploaded": 20280960,
+    "bufferBytes": 20280960,
+    "textureBytes": 0,
+    "clears": 120,
+    "clearedPixels": 122880000,
+    "pixelsShaded": 455245980,
+    "quadPixels": 393805980,
+    "fullPixels": 61440000
+   },
+   "overdraw": {
+    "overdrawPasses": 5,
+    "overdrawFragments": 6562665,
+    "covered": 2285734,
+    "coveredMore": 999627,
+    "maxLayers": 17,
+    "zRejectable": 4254952
+   },
+   "hashes": [
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "e7582bba686bad4b",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "78793a9e5746cc11",
+    "e7582bba686bad4b"
+   ],
+   "alloc": 631.4666666666667,
+   "u": 592.1000000000731
   },
   "zoom-10k-z1": {
    "params": {
@@ -816,10 +970,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -833,7 +989,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -929,8 +1086,8 @@
     "9e8d210b3a5cd1c1",
     "9e8d210b3a5cd1c1"
    ],
-   "alloc": 487.46666666666664,
-   "u": 631.6124999998465
+   "alloc": 507.73333333333335,
+   "u": 620.7375000001321
   },
   "zoom-10k-z05": {
    "params": {
@@ -949,10 +1106,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 4096000,
    "engine": {
@@ -966,7 +1125,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -1062,8 +1222,8 @@
     "0aaf7b96ceed5fe6",
     "0aaf7b96ceed5fe6"
    ],
-   "alloc": 455.46666666666664,
-   "u": 2300.324999999816
+   "alloc": 475.73333333333335,
+   "u": 1998.974999999973
   },
   "zoom-10k-z025": {
    "params": {
@@ -1082,10 +1242,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 16384000,
    "engine": {
@@ -1099,7 +1261,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -1195,8 +1358,8 @@
     "199f8e8505d5b6cf",
     "199f8e8505d5b6cf"
    ],
-   "alloc": 348.8,
-   "u": 2346.7000000000553
+   "alloc": 475.73333333333335,
+   "u": 1594.225000000165
   },
   "big-100k": {
    "params": {
@@ -1215,10 +1378,12 @@
     "movers": 0,
     "anim": 0,
     "churn": 0,
+    "blink": 0,
     "seed": 1
    },
    "seconds": 2,
    "wakeups": 120,
+   "timers": 0,
    "frames": 60,
    "backing": 1024000,
    "engine": {
@@ -1232,7 +1397,8 @@
     "ticks": 0,
     "invalidations": 0,
     "updateEvents": 0,
-    "animSetSprite": 0
+    "animSetSprite": 0,
+    "frameRequests": 0
    },
    "gl": {
     "calls": 5940,
@@ -1328,8 +1494,8 @@
     "20941061d16ceb46",
     "20941061d16ceb46"
    ],
-   "alloc": 316.8,
-   "u": 9396.825000000263
+   "alloc": 443.73333333333335,
+   "u": 8253.637499999968
   }
  }
 }

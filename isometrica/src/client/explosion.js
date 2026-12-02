@@ -9,6 +9,7 @@ import Felling from "./felling";
 import Smoke from "./smoke";
 import { changed } from "./looks";
 
+import Frames from "./frames";
 /**
  * A building blown up (core/city explode): charges, fireball, pieces flung,
  * the rest coming down a tile at a time in a cloud of dust.
@@ -246,6 +247,7 @@ ExplosionScript.prototype.tick = function (time) {
     dt = time.dt;
 
   if (self.state === "standing" || self.state === "over") return;
+  Frames.ask("explosion");
 
   self.t += dt;
 
