@@ -77,18 +77,18 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   after, over a sizzle of tiny ones; all paced by the flames' flutter
   (log-normal, up to 14 Hz), which is not heard. Its numbers were fitted
   to a real fire's statistics (sound-design rounds 02, 06). Bigger, the
-  crackle grows (six times busier, more big cracks, reaching down to 280 Hz
-  - timbers, not twigs - longer runs, wider) and a roar rises under it:
-    under 120 Hz, as loud as the crackle is busy, surging at a building's
-    puffing (about every 2 s), its lows outweighing the highs at a church
-    (round 07, V7). Each way levelled as the hum (which rounds the biggest
-    cracks off a little, as picked); `LOUD` is how much quieter each truly
-    is, and `fireBlend(windows)` the four gains for a fire with so many
-    windows ablaze (`client/fires.js` Blaze status): the two nearest its
-    size, at equal power - so the sound follows the fire at its own pace,
-    holds as long as it burns and falls back as it dies. 36 s (crackle) and
-    24 s loops, about half a second each to make; about 38 MB as floats, all
-    four. Not played by the game yet.
+  crackle grows - six times busier, more big cracks, reaching down to
+  280 Hz (timbers, not twigs), longer runs, wider - and a roar rises under
+  it: under 120 Hz, as loud as the crackle is busy, surging at a
+  building's puffing (about every 2 s), its lows outweighing the highs at
+  a church (round 07, V8). Each way levelled as the hum (which rounds the
+  biggest cracks off a little, as picked); `LOUD` is how much quieter each
+  truly is, and `fireBlend(windows)` the four gains for a fire with so many
+  windows' worth ablaze: the two nearest its size, at equal power, a
+  church at 24 windows or more, the crackle going out under one - so the
+  sound follows the fire at its own pace, holds as long as it burns and
+  falls back as it dies (in-game.md). 36 s (crackle) and 24 s loops, about
+  half a second each to make; about 38 MB as floats, all four.
 
 `forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`
 and `siren` loop; the rest play once.

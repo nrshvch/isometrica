@@ -88,8 +88,9 @@ in rubble or a ruin that stands till it is cleared away.
   (FireRenderer: white-hot root to orange and red, flickering, lighting
   round at night), soot over each, sparks; smoke out of the windows and a
   black column off the top as big as the building (client/smoke plume),
-  thicker as more burns, drifting with the wind. Its crackle as loud as
-  there is of it burning (Blaze#burns; the sound skill, in-game.md).
+  thicker as more burns, drifting with the wind. Its fire heard as big as
+  there is of it burning - a crackle catching, a roar at its height, back
+  down as it burns out (Blaze#burns; the sound skill, in-game.md).
 - Lights stay on where the wires hold and go out as it burns out; then it
   stands gutted or as a roofless shell, or falls floor onto floor in dust
   and smoke (fall), the ruin burning on and smouldering.

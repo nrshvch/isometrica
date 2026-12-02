@@ -216,8 +216,13 @@ on a metal sheet in a room behind a metal wall". _heard_ Finished as
 The fire growing with how many windows burn, one to a church's 40: A more
 places (fire/0 as up to eight voices), B bigger wood (the crackle busier,
 bigger, lower - four loops faded), C B and a roar under 120 Hz moving with
-the crackle. Heard (V7): C best, A good, B bad - the roar made the
-church. _heard_ Finished as `fire.js` ways 0-3 and `fireBlend(windows)`.
+the crackle. Heard (V8): C best, A good, B bad - the roar made the
+church. _heard_ Finished as `fire.js` ways 0-3 and `fireBlend(windows)`, and into the
+game (soundman fires, burn): on the fire bench the church's sound rose to
+the church loop as its windows caught (20 of 22 ablaze), fell back through
+the house and the room as they burnt out and it came down, and went out
+with the embers. Windows are no measure of size: a church has 22, a
+bungalow 23, the old town's big blocks over 120 - the top set at 24.
 
 ## Sources
 

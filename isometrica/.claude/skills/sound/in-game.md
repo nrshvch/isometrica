@@ -51,13 +51,20 @@ over two seconds.
   TNT or demolition charges, started `at` seconds early so it comes as the
   pieces fly however fast the game goes (soundman blasts), panned, quieter
   further off the screen.
-- Buildings on fire (`client/fires`): the crackle (`fire/0`), a loop each,
-  from somewhere into it, for the loudest four within two half-screens of
-  the middle (soundman fires): as loud as there is of it ablaze
-  (Blaze#burns: the share of its windows; once down, what is left burning
-  on, fainter; nothing smouldering), louder the bigger it is, panned,
-  quieter off the screen; one dropping out of the four fades out in a
-  second, one coming in fades in. Made the first time one burns.
+- Buildings on fire (`client/fires`): the fire by how big it is, for the
+  loudest four within two half-screens of the middle (soundman fires,
+  burn): how many windows' worth of it is ablaze (Blaze#burns times its
+  windows - each window flaring up and dying down; once down, what is left
+  burning on, fainter; nothing smouldering) picks its loops and how loud
+  each plays (`fireBlend`: `fire/0` the crackle of a window or two, `fire/1`
+  a room, `fire/2` a house, `fire/3` a church at its height, 24 windows or
+  more, the two nearest faded at equal power, followed in 0.6 s). So the
+  sound grows as the fire catches and falls back as it burns out, at the
+  fire's own pace, the last crackle going out with the embers. Each loop
+  from somewhere into it, started when wanted and made (the next one up
+  made ready), let go after 4 s silent; panned, quieter off the screen; a
+  fire dropping out of the four fades out in a second, one coming in fades
+  in.
 
 ## Distance
 

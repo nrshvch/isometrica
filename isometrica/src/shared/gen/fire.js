@@ -214,9 +214,11 @@ function flutter(w, rate, m, p) {
  * A bigger fire (sound-design round 07)
  * --------------------------------------------------------------------- */
 
-//how big each way is: 0 one window .. 1 a church (MOST windows), by log
+//how big each way is: 0 one window .. 1 a church (MOST windows), by log -
+//a church has 22 windows (the big blocks of the old town over 120): its
+//fire at its height is the biggest there is
 var SIZES = [0, 1 / 3, 2 / 3, 1],
-  MOST = 40,
+  MOST = 24,
   //how long a bigger one is before it comes round, s
   BIGGER = 24,
   //how loud each way is against a church, dB, as made (each is levelled
@@ -315,20 +317,20 @@ export function unlevelled(rnd, way, rate) {
 }
 
 /**
- * How loud each of fire's four ways plays for a fire with `windows`
- * ablaze (client/fires.js Blaze status): the two nearest its size, faded at
+ * How loud each of fire's four ways plays for a fire with `windows` of it
+ * ablaze (client/fires Blaze#burns times its windows, a window flaring up
+ * and dying down counted as part of one): the two nearest its size, faded at
  * equal power, each as loud as it is against a church - so the sound grows
  * from one window to a church however long the fire takes, and falls back
- * as it dies. 1 window: the crackle alone; MOST or more: a church.
+ * as it dies. 1 window: the crackle alone; under one, the crackle going out
+ * with it; MOST or more: a church.
  *
  * @returns {number[]} a gain for each way, 0..1
  */
 export function fireBlend(windows) {
-  var s =
-      Math.max(
-        0,
-        Math.min(1, Math.log(Math.max(1, windows)) / Math.log(MOST)),
-      ) *
+  var w = Math.max(0, windows || 0),
+    s =
+      Math.min(1, Math.log(Math.max(1, w)) / Math.log(MOST)) *
       (SIZES.length - 1),
     a = Math.min(SIZES.length - 2, Math.floor(s)),
     u = s - a,
@@ -336,6 +338,7 @@ export function fireBlend(windows) {
 
   out[a] = Math.cos((u * Math.PI) / 2) * Math.pow(10, LOUD[a] / 20);
   out[a + 1] = Math.sin((u * Math.PI) / 2) * Math.pow(10, LOUD[a + 1] / 20);
+  if (w < 1) out[0] *= w;
 
   return out;
 }
