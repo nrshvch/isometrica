@@ -1,0 +1,56 @@
+{
+ "browser": "edge",
+ "exe": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+ "version": "158.0.4370.45",
+ "outcome": "failed",
+ "disturbed": false,
+ "attempts": [
+  {
+   "started": "2026-12-02T07:01:01.956Z",
+   "ended": "2026-12-02T07:01:06.760Z",
+   "minutes": 0.08,
+   "args": [
+    "--user-data-dir=C:\\Users\\Denis\\AppData\\Local\\Temp\\isometrica-perf-gpu-profile-edge-nDw9Zv",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-features=CalculateNativeWinOcclusion,Translate",
+    "--disable-extensions",
+    "--disable-sync",
+    "--window-position=0,0",
+    "--window-size=1320,900",
+    "--app=http://127.0.0.1:54731/?tag=edge"
+   ],
+   "renderer": null,
+   "error": "the browser exited (0) before a result",
+   "stack": null
+  },
+  {
+   "started": "2026-12-02T07:01:06.760Z",
+   "ended": "2026-12-02T07:01:12.810Z",
+   "minutes": 0.1,
+   "args": [
+    "--user-data-dir=C:\\Users\\Denis\\AppData\\Local\\Temp\\isometrica-perf-gpu-profile-edge-9NnRL4",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--ignore-gpu-blocklist",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    "--disable-features=CalculateNativeWinOcclusion,Translate",
+    "--disable-extensions",
+    "--disable-sync",
+    "--window-position=0,0",
+    "--window-size=1320,900",
+    "--app=http://127.0.0.1:54731/?tag=edge"
+   ],
+   "renderer": null,
+   "error": "the browser exited (0) before a result",
+   "stack": null
+  }
+ ],
+ "result": null
+}
