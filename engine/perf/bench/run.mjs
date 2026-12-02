@@ -14,6 +14,10 @@
  * --check   counts and hashes against the baseline only - no U, exit 1 if
  *           any differs (npm run perf:check)
  *
+ * Always, last: the idle loop's differential test - every scene drawn
+ * always (DRAWN) beside idle (IDLE), refresh by refresh: each frame the
+ * idle one skips must hash as the last one it drew; exit 1 if not.
+ *
  * Per scene: WARM s of simulated time, then COUNT s counted - wakeups,
  * frames and ticks per second; per drawn frame the engine's counters, the
  * context's counts, a hash; overdraw on the first frame counted. Then,
@@ -138,6 +142,7 @@ function counts(run) {
 
   wakeups = run.wakeups;
   frames = run.frames;
+  var timers = run.timerWakeups;
   gl.bench.overdraw = true;
   run.run(COUNT, function (drew) {
     var i;
@@ -159,6 +164,7 @@ function counts(run) {
   return {
     seconds: COUNT,
     wakeups: run.wakeups - wakeups,
+    timers: run.timerWakeups - timers,
     frames: run.frames - frames,
     backing: run.backing(),
     engine: engine,
@@ -266,8 +272,10 @@ var COLUMNS = [
   ["scene", (r) => r.scene],
   ["config", (r) => r.config],
   ["wake/s", (r) => fmt(r.wakeups / r.seconds)],
+  ["timer/s", (r) => fmt(r.timers / r.seconds)],
   ["frames/s", (r) => fmt(r.frames / r.seconds)],
   ["ticks/s", (r) => fmt(r.engine.ticks / r.seconds)],
+  ["inval", (r) => fmt(per(r.engine.invalidations, r.frames))],
   ["cull", (r) => fmt(per(r.engine.cullVisits, r.frames))],
   ["refresh", (r) => fmt(per(r.engine.slotsRefreshed, r.frames))],
   ["sorted", (r) => fmt(per(r.engine.sorted, r.frames))],
@@ -351,7 +359,7 @@ function table(rows) {
 function differences(a, b) {
   var out = [];
 
-  ["wakeups", "frames", "backing"].forEach(function (k) {
+  ["wakeups", "timers", "frames", "backing"].forEach(function (k) {
     if (a[k] !== b[k]) out.push(k + " " + a[k] + " → " + b[k]);
   });
   ["engine", "gl", "overdraw"].forEach(function (group) {
@@ -387,9 +395,63 @@ function ratio(base, now) {
   );
 }
 
+/* the differential test: idle against always drawn */
+
+var DRAWN = ["animFrames", "wakeDue"],
+  IDLE = ["animFrames", "wakeDue", "idleSkip"];
+
+//both configs refresh by refresh, WARM + COUNT s after two frames each:
+//{frames: drawn always, skipped: of them not by idle, wrong: the first
+//refresh where idle's last frame hashed otherwise, or -1, idleFrames}
+function differential(scene) {
+  var a = new Run(scene, DRAWN, pictures),
+    b = new Run(scene, IDLE, pictures),
+    out = { frames: 0, skipped: 0, wrong: -1, idleFrames: 0 },
+    hashA,
+    hashB,
+    drewA,
+    drewB,
+    n = Math.round((WARM + COUNT) * scene.hz);
+
+  //past the first frame's uploads: a frame of the same picture hashes the
+  //same from then on
+  a.activate();
+  a.draw(2);
+  b.activate();
+  b.draw(2);
+  hashA = a.gl.bench.frame.hash;
+  hashB = b.gl.bench.frame.hash;
+
+  for (var r = 0; r < n; r++) {
+    drewA = drewB = false;
+    a.activate();
+    a.gl.bench.mode = "count";
+    a.refresh(function (drew) {
+      if (!drew) return;
+      drewA = true;
+      hashA = a.gl.bench.frame.hash;
+    });
+    b.activate();
+    b.gl.bench.mode = "count";
+    b.refresh(function (drew) {
+      if (!drew) return;
+      drewB = true;
+      hashB = b.gl.bench.frame.hash;
+    });
+    if (drewB) out.idleFrames++;
+    if (!drewA) continue;
+    out.frames++;
+    if (!drewB) out.skipped++;
+    if (hashA !== hashB && out.wrong < 0) out.wrong = r;
+  }
+
+  return out;
+}
+
 /* the run */
 
-var pictures = atlas(),
+var diffFailed = false,
+  pictures = atlas(),
   results = [],
   t0 = realNow();
 
@@ -491,5 +553,31 @@ if (update) {
   });
 }
 
+console.log(
+  "\ndifferential, " +
+    IDLE.join(",") +
+    " against " +
+    DRAWN.join(",") +
+    " - frames drawn always; of them skipped idle, each to hash as idle's last; idle's own:",
+);
+scenes.forEach(function (s) {
+  var d = differential(s);
+
+  if (d.wrong >= 0) diffFailed = true;
+  console.log(
+    "  " +
+      s.id +
+      ": " +
+      (d.wrong < 0 ? "ok" : "FAIL at refresh " + d.wrong) +
+      " - " +
+      d.frames +
+      " drawn, " +
+      d.skipped +
+      " skipped, idle drew " +
+      d.idleFrames,
+  );
+  globalThis.gc();
+});
+
 console.log("\n" + seconds + " s");
-process.exit(check && failed ? 1 : 0);
+process.exit((check && failed) || diffFailed ? 1 : 0);

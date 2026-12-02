@@ -10,6 +10,7 @@ import Trees from "../data/trees";
 import Smoke from "./smoke";
 import { changed } from "./looks";
 
+import Frames from "./frames";
 var Terrain = Core.Terrain;
 
 /**
@@ -781,6 +782,7 @@ DemolitionScript.prototype.tick = function (time) {
     fell = false;
 
   self.since += dt;
+  Frames.ask("demolition");
   if (self.flickers.length > 0) flickering(self);
 
   for (var tile in self.columns) {

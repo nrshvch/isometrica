@@ -29,6 +29,7 @@ import Lighting from "./lighting";
 import Soundman from "./audio/soundman";
 import View from "./view";
 import Host from "./host";
+import Frames from "./frames";
 
 //how long the world's ticks take (core/logic timed), for a debug panel
 //(engine Stats): a tick of the clock, or the ticks made up for at once when
@@ -100,8 +101,12 @@ function Vkaria(core, ui, play, host) {
   engine.Config.noLayerDepthSortingMask = 3;
   engine.Config.noLayerClearMask = 0;
 
-  //init engine
+  //init engine; the engine's flags as asked in the address (?engine=a,b:
+  //engine/engine/flags.js) - to measure them in the game (tools/world)
+  engineFlags();
   this.game = new engine.Game();
+  //whatever changes the picture by itself asks this game for frames
+  Frames.game = this.game;
 
   //every picture there is, by name - see prepare. What is on screen is kept
   //on a few big canvases, and what has gone unseen longest is put away from
@@ -273,7 +278,35 @@ CoreClock.prototype.tick = function (time) {
 
   this.last = now;
   this.root.host.frame(ms);
+  coreDue(this.root);
 };
+
+//the world in the page goes on only in frames: the next one asked for when
+//it next does anything of its own - its tick, or a building due to finish
+//(core/logic advance) - a world on a worker or a server sends its own
+function coreDue(root) {
+  var core = root.core;
+
+  if (!root.host.inThread || !core || core.follows || !core.buildings) return;
+
+  var due = core.untilTick,
+    heap = core.buildings.dueAt;
+
+  if (heap && heap.size > 0) due = Math.min(due, heap.peekKey() - core.clock);
+  Frames.ask("coreclock", Math.max(0, due));
+}
+
+//the engine's switches named in the address, ?engine=animFrames,idleSkip
+function engineFlags() {
+  var m =
+    typeof location !== "undefined" &&
+    /[?&]engine=([\w,]+)/.exec(location.search);
+
+  if (m)
+    m[1].split(",").forEach(function (name) {
+      if (name) engine.Flags.set(name, true);
+    });
+}
 
 /**
  * Whether the world goes by the game's time (time.dt: a bench's speed)

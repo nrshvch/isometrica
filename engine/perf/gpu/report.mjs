@@ -452,17 +452,21 @@ function tablesSection(ok) {
         ),
     );
 
-    var i = r.idle,
-      cpu = i && i.cpu;
+    //one idle run (step 03's records), or one a scene and config
+    [].concat(r.idle || []).forEach(function (i) {
+      var cpu = i.cpu;
 
-    if (i)
       parts.push(
-        "Still (" +
+        "The engine's own loop, " +
           i.scene +
-          ", the engine's own loop, " +
+          " [" +
+          (i.config || "base") +
+          "], " +
           fmt(i.seconds, 1) +
           " s): rAF " +
           fmt(i.rafPerSecond, 1) +
+          "/s, timers " +
+          fmt(i.timersPerSecond, 1) +
           "/s, frames " +
           fmt(i.framesPerSecond, 1) +
           "/s, main thread " +
@@ -487,6 +491,7 @@ function tablesSection(ok) {
             : (cpu && cpu.unmeasured) || "unmeasured") +
           ".",
       );
+    });
   });
 
   return parts.join("\n\n");

@@ -6,6 +6,7 @@
 import EventManager from "../events/main.js";
 import Stats from "./stats.js";
 import Counters from "./counters.js";
+import Flags from "./flags.js";
 
 var counts = Counters.counts;
 
@@ -126,6 +127,35 @@ p.stale = null;
 p.staleCount = 0;
 
 /**
+ * Whether nothing has changed since the loop last said so (the new loop,
+ * Game: at the start of every frame, and before each ticker with
+ * idleSkip). The first change after tells the game (Game#changed), by what
+ * changed it: the ticker ticking, the camera, the frame being drawn, or
+ * else the world. Never set by the old loop: it never hears.
+ * @type {boolean}
+ */
+p.quiet = false;
+
+//the first change since the world was quiet, told the game
+function changed(world, gameObject) {
+    var logic = world.logic,
+        source;
+
+    world.quiet = false;
+    if (logic === null || typeof logic.changed !== "function")
+        return;
+
+    if (world._tickCursor >= 0)
+        source = tickerName(world.tickers[world._tickCursor]);
+    else if (gameObject !== null && gameObject.camera !== undefined)
+        source = "camera";
+    else
+        source = logic.inFrame ? "render" : "world";
+
+    logic.changed(source);
+}
+
+/**
  * Array with gameObjects
  * @param {GameObject} gameObject
  */
@@ -174,6 +204,8 @@ p.removeGameObject = function (gameObject) {
     if (gameObject.world !== this)
         return;
 
+    if (this.quiet)
+        changed(this, null);
     take(this, gameObject);
     gameObject.transform.destroy();
 };
@@ -255,6 +287,9 @@ function reserveSlots(world, count) {
  * @param {GameObject} gameObject
  */
 p.invalidate = function (gameObject) {
+    if (this.quiet)
+        changed(this, gameObject);
+
     if (gameObject._staleIn === this)
         return;
 
@@ -397,6 +432,11 @@ p.tick = function (time) {
         return;
     }
 
+    if (Flags.on.idleSkip) {
+        tickWatched(this, time);
+        return;
+    }
+
     // tickersCount is read fresh every iteration (not cached) because a
     // gameObject can unregister itself -- or another gameObject -- from
     // within its own tick(), which shrinks this list in place; the cursor
@@ -411,6 +451,28 @@ p.tick = function (time) {
         counts[Counters.TICKERS] += ticked;
     }
 };
+
+/**
+ * The same as p.tick, each ticker watched (idleSkip): one that changed the
+ * world asks for the next frame in its own name (Game#changed) - a ticker
+ * that changes nothing keeps nothing awake.
+ */
+function tickWatched(world, time) {
+    var tickers = world.tickers,
+        ticked = 0;
+
+    try {
+        for (world._tickCursor = 0; world._tickCursor < world.tickersCount; world._tickCursor++) {
+            world.quiet = true;
+            tickers[world._tickCursor].tick(time);
+            ticked++;
+        }
+    } finally {
+        world._tickCursor = -1;
+        world.quiet = true;
+        counts[Counters.TICKERS] += ticked;
+    }
+}
 
 /**
  * The same as p.tick, every ticker timed and the time put down to its

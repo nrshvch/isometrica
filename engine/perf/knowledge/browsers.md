@@ -25,6 +25,13 @@ _sourced_ (a cited page), _inferred_ (not checked this session).
   - _sourced_ (Chrome blog, memory-and-energy-saver-mode).
 - Hidden tabs: no rAF, timers throttled heavily - _sourced_ (Chrome 88 timer
   throttling).
+- A rAF asked for from a timer while the compositor is still awake (a
+  refresh after a frame) runs at once, stamped with the refresh already
+  gone; once it sleeps, at the next refresh - step 04, _measured_ (Chrome
+  158, Windows, 60 Hz).
+- On Windows a timer of 32 ms or more fires by the 15.6 ms system tick (7-9
+  ms late seen), a shorter one to the ms - step 04, _measured_; Chromium's
+  high-resolution timer threshold.
 - `EXT_disjoint_timer_query_webgl2` on desktop - _sourced_ (caniuse).
   `measureUserAgentSpecificMemory` Chromium-only, needs cross-origin
   isolation.

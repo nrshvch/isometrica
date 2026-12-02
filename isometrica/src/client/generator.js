@@ -26,6 +26,8 @@
 //Where there is no worker - or none is left - the same core paints on the
 //main thread instead.
 
+import Frames from "./frames";
+
 //how many pictures a worker is handed at a time: one to paint, the next
 //ready for it
 var IN_FLIGHT = 2;
@@ -349,7 +351,12 @@ function receive(self, worker, message) {
     waiters = sheet.waiters || [];
 
   if (job.ahead) self.comingCount--;
-  else self.wantedPainting--;
+  else {
+    self.wantedPainting--;
+    //wanted on the screen: a frame to show it in (client/frames) - one
+    //painted ahead waits for whatever frame wants it
+    Frames.ask("painting");
+  }
   sheet.waiters = undefined;
 
   if (message.type !== "picture") {

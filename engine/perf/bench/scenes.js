@@ -105,12 +105,15 @@ function scene(id, fields) {
     hz: 60,
     //what changes: "still", "pan" (the camera, px/s), "movers" (that many
     //of the movers move), "anim" (that many objects animate, 4 frames),
-    //"churn" (that many objects taken out and others put in, a frame)
+    //"churn" (that many objects taken out and others put in, a frame),
+    //"blink" (one object's picture swapped every that many ms of time,
+    //asking for a frame for each - the idle loop's differential test)
     motion: "still",
     pan: 0,
     movers: 0,
     anim: 0,
     churn: 0,
+    blink: 0,
     seed: 1,
   };
 
@@ -126,6 +129,7 @@ export var SCENES = [
   scene("movers-10k-1k", { motion: "movers", movers: 1000 }),
   scene("anim-10k-1k", { motion: "anim", anim: 1000 }),
   scene("churn-10k-100", { motion: "churn", churn: 100 }),
+  scene("blink-10k", { motion: "blink", blink: 500 }),
   scene("zoom-10k-z1", { zoom: 1 }),
   scene("zoom-10k-z05", { zoom: 0.5 }),
   scene("zoom-10k-z025", { zoom: 0.25 }),
@@ -251,6 +255,14 @@ export function build(Engine, game, s, pictures) {
     world.addGameObject(driver);
   }
 
+  if (s.blink > 0) {
+    var blinker = sprite(sprites.small, OBJECTS, W / 2, H / 2);
+
+    blinker.addComponent(
+      new Blink(Engine, blinker, sprites.small, sprites.house, s.blink),
+    );
+  }
+
   return { camera: camera, viewport: viewport, world: [W, H] };
 }
 
@@ -262,6 +274,7 @@ function components(Engine) {
     [Mover, moverTick],
     [Pan, panTick],
     [Churn, churnTick],
+    [Blink, blinkTick],
   ].forEach(function (pair) {
     var Type = pair[0];
 
@@ -361,4 +374,25 @@ function churnTick() {
     this.world.addGameObject(o);
   }
   out.length = 0;
+}
+
+//one sprite showing a, then b, by turns, every period ms of the game's
+//time - and asking for the frame of its next turn (Game#requestFrame)
+function Blink(Engine, o, a, b, period) {
+  Engine.Component.call(this);
+  this.a = a;
+  this.b = b;
+  this.period = period;
+  this.turn = -1;
+}
+
+function blinkTick(time) {
+  var turn = Math.floor(time.time / this.period),
+    game = this.gameObject.world.logic;
+
+  if (turn !== this.turn) {
+    this.turn = turn;
+    this.gameObject.spriteRenderer.setSprite(turn % 2 === 0 ? this.a : this.b);
+  }
+  game.requestFrame("blink", (turn + 1) * this.period - time.time);
 }

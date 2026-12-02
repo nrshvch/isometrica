@@ -5,6 +5,7 @@ import View from "./view";
 import Carman from "./carman";
 import Smoke from "./smoke";
 
+import Frames from "./frames";
 /**
  * A tree pushed over by the bulldozer clearing it (client/clearworks).
  * See isometrica/.claude/skills/buildings/going-up.md (Clearing ground).
@@ -176,6 +177,7 @@ FellingScript.prototype.tick = function (time) {
   var renderer = this.gameObject.spriteRenderer,
     root = this.root,
     t = (this.t += time.dt);
+  Frames.ask("felling");
 
   //shuddering, the pictures of it going over asked for meanwhile
   if (t < SHUDDER_MS) {

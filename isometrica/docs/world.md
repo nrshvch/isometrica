@@ -299,6 +299,11 @@ then `npx vite preview` in `city-sim`) - and know nothing of the game.
   mid-demolition with its cars, `--migrate=<file>` opens that save (made
   by another build) five seconds on: the same city, buildings and names,
   the demolition going on and done, the cars, and over a reload again.
+- `npm run world:frames -- <url>` - on a generated town, the camera still,
+  with the engine's frame flags on (`--flags=`, default
+  animFrames,wakeDue,idleSkip): the frames, rAF wakeups and timers a
+  second, and the frames each source asked for and the world changes it
+  made, by day, at night, in rain and zoomed out (engine/perf step 04).
 - `npm run test:shares` - in node, no browser: a generated town cut into
   shares, two clients subscribed by their rings, commands from both, a
   frame lost and a share opened again, ground cleared over an edge: every

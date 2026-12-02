@@ -16,6 +16,7 @@ import { Integral } from "shared/integral";
 import { toss } from "shared/random";
 import { GridIndex } from "shared/spatial";
 import { NumMap, Store } from "shared/typed";
+import Frames from "./frames";
 
 var Stats = engine.Stats,
   SECTION = Stats.section("smoke"),
@@ -711,6 +712,7 @@ Smoke.draw = function (lighting) {
     drawn++;
   }
 
+  if (seen.count > 0) Frames.ask("smoke");
   Stats.count(ON_SCREEN, seen.count);
   Stats.count(DRAWN, drawn);
   Stats.end(SECTION);

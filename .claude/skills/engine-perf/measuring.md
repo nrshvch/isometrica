@@ -152,19 +152,20 @@ and Linux.
 
 Generated from the JSON by the script; numbers are copied, never typed.
 
-### As built (step 03, `engine/perf/gpu/`)
+### As built (steps 03-04, `engine/perf/gpu/`)
 
 - The page builds the bench's scenes with the engine and `glsink` on a real
   context (vite-bundled into the temp dir) and drives the frames itself - the
   engine's tick, its clock moved 1/60 s a frame - N a rAF callback, N doubled
   from 1 until 4 callbacks average ≥50 ms (cap 1024; under 20 ms
-  `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base
-  only so far); sustained = the rounds' median of wall ÷ frames; main ms =
+  `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base,
+  and animFrames+wakeDue+idleSkip: `IDLE_FLAGS` in `run.mjs`); sustained = the rounds' median of wall ÷ frames; main ms =
   the callbacks' JS; then a window of its own with `glsink`'s timer queries
   (clears, sprite passes, lit pass). `HIDDEN≈0` marks sustained within 5% of
   main: the frame is the JS's, and the GPU's cost is only in the queries.
-- Then still-10k on the engine's own loop (30 fps cap, real rAF) for 20 s:
-  rAF and frames a second counted in the page, the browser's process tree
+- Then the engine's own loop (30 fps cap, real rAF and timers) for 20 s
+  each on still-10k and movers-10k-1k, base and with `IDLE_FLAGS`: rAF,
+  timers and frames a second counted in the page, the browser's process tree
   (found by its temp profile's path) sampled for CPU at both ends, by kind
   (browser, gpu, renderer, other). Power is not sampled yet.
 - Renderer string checked by the page and the server; one lease a browser;

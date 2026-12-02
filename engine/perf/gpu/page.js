@@ -418,16 +418,17 @@ async function refreshRate(callbacks) {
   return { medianIntervalMs: round(m), hz: round(1000 / m, 1) };
 }
 
-//the engine's own loop on the idle scene, as a game runs it: its 30 fps cap,
-//the real clock and rAF; the processes' CPU sampled by the server around it
-async function idle(plan) {
+//the engine's own loop on a scene in a config, as a game runs it: its 30
+//fps cap, the real clock and rAF (and its timers, wakeDue); the processes'
+//CPU sampled by the server around it
+async function idle(plan, id, flags) {
   var scene = SCENES.find(function (s) {
-      return s.id === plan.idle.scene;
+      return s.id === id;
     }),
     bench;
 
   simNow = null;
-  bench = new Bench(scene, []);
+  bench = new Bench(scene, flags);
   try {
     bench.activate();
     bench.game.resume();
@@ -439,6 +440,7 @@ async function idle(plan) {
       r0 = rafCalls,
       b0 = rafBusy,
       f0 = bench.game.time.frame,
+      w0 = bench.game.timerWakeups,
       t0 = performance.now();
 
     await sleep(plan.idle.seconds * 1000);
@@ -447,14 +449,16 @@ async function idle(plan) {
       r1 = rafCalls,
       b1 = rafBusy,
       f1 = bench.game.time.frame,
+      w1 = bench.game.timerWakeups,
       seconds = (t1 - t0) / 1000,
       cpu = await post("cpu", {}, "mark=end");
 
     return {
       scene: scene.id,
-      config: "base",
+      config: bench.config,
       seconds: round(seconds),
       rafPerSecond: round((r1 - r0) / seconds, 2),
+      timersPerSecond: round((w1 - w0) / seconds, 2),
       framesPerSecond: round((f1 - f0) / seconds, 2),
       mainMsPerSecond: round((b1 - b0) / seconds, 3),
       cpuStart: cpu0.at,
@@ -508,7 +512,7 @@ async function main() {
     plan: plan,
     refresh: null,
     scenes: [],
-    idle: null,
+    idle: [],
     disturbed: disturbed,
   };
 
@@ -531,7 +535,12 @@ async function main() {
     });
   }
 
-  result.idle = await idle(plan);
+  for (var k = 0; k < plan.idle.runs.length; k++) {
+    beat("idle " + plan.idle.runs[k][0]);
+    result.idle.push(
+      await idle(plan, plan.idle.runs[k][0], plan.idle.runs[k][1]),
+    );
+  }
   measuring = false;
   result.ended = new Date().toISOString();
   status("done");

@@ -406,6 +406,12 @@ p.setSize = function (width, height) {
 
     Events.fire(this, this.events.resize, this);
 
+    //a frame for the new size (the new loop; the old one draws anyway)
+    var game = this.graphics !== null && this.graphics !== undefined ? this.graphics.game : null;
+
+    if (game && typeof game.changed === "function" && game.scene.quiet)
+        game.changed("viewport");
+
     return this;
 };
 

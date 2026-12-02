@@ -24,8 +24,11 @@ var names = [
     "invalidations",
     //transforms' update events dispatched (a move, a turn)
     "updateEvents",
-    //setSprite by animated sprites, every tick
-    "animSetSprite"
+    //setSprite by animated sprites: every tick, or (animFrames) only when
+    //the frame changes
+    "animSetSprite",
+    //frames asked for (Game#requestFrame, a change of the world included)
+    "frameRequests"
 ];
 
 var counts = new Float64Array(names.length),
@@ -43,6 +46,7 @@ var counts = new Float64Array(names.length),
         INVALIDATIONS: 8,
         UPDATE_EVENTS: 9,
         ANIM_SET_SPRITE: 10,
+        FRAME_REQUESTS: 11,
 
         reset: function () {
             counts.fill(0);

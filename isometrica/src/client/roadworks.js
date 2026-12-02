@@ -6,6 +6,7 @@ import RenderLayer from "./renderlayer";
 import Carman from "./carman";
 import WorkLights from "./worklights";
 
+import Frames from "./frames";
 var Terrain = Core.Terrain,
   Surface = Core.Surface;
 
@@ -60,13 +61,17 @@ RoadworksScript.prototype.profileName = "roadworks";
 RoadworksScript.prototype.tick = function (time) {
   var man = this.man;
 
-  man.scanned += time.dt;
+  man.scanned += time.gone;
   if (man.scanned >= SCAN_EVERY) {
     man.scanned = 0;
     scan(man);
   }
 
-  for (var key in man.crews) man.crews[key].forEach(move);
+  for (var key in man.crews) {
+    man.crews[key].forEach(move);
+    //crews at work go on by the clock: the next frame (client/frames)
+    if (man.crews[key].length > 0) Frames.ask("roadworks");
+  }
 };
 
 /**

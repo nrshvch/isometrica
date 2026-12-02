@@ -11,6 +11,7 @@ import View from "./view";
 import GLView from "./glview";
 import Weather from "./weather";
 import Wind from "./wind";
+import Frames from "./frames";
 
 var Stats = engine.Stats;
 
@@ -304,6 +305,7 @@ Lighting.prototype.begin = function (viewport, M) {
   this.sky = sun(hourNow);
   if (!this.plain) weatherSky(this, this.sky, this.weather, viewport);
   this.night = !this.plain && within(hourNow, SHINE_FROM, SHINE_TO);
+  moving(this);
   this.M = M;
   this.width = viewport.width;
   this.height = viewport.height;
@@ -324,6 +326,23 @@ Lighting.prototype.begin = function (viewport, M) {
   );
   this.view.gpuPhase(0);
 };
+
+//what of the light goes on changing by the clock, each asking for the next
+//frame (client/frames): the sun by the hour while the day goes by; the
+//clouds' shadows drifting and changing while the sun is out; the fog's
+//banks drifting; the rain falling
+function moving(self) {
+  if (self.dayNight) Frames.ask("daylight");
+  if (self.plain) return;
+
+  var w = self.sky.weather;
+
+  if (!w) return;
+  if (w.cloud > 0 && self.sky.step !== null) Frames.ask("clouds");
+  if (w.fog > 0) Frames.ask("fog");
+  if (w.rain > 0) Frames.ask("rain");
+  if (w.flash > 0) Frames.ask("lightning");
+}
 
 //the layer drawn next: lit, flat ground
 Lighting.prototype.layer = function (lit, flat) {
@@ -582,8 +601,16 @@ function beacons(self, ctx, tops) {
   ctx.fillStyle = BEACON;
 
   tops.forEach(function (t) {
+    var into = (now + t.phase) % (BEACON_ON + BEACON_OFF);
+
+    //on or off next, a frame then (client/frames)
+    Frames.ask(
+      "beacons",
+      (into < BEACON_ON ? BEACON_ON : BEACON_ON + BEACON_OFF) - into,
+    );
+
     //each in its own time
-    if ((now + t.phase) % (BEACON_ON + BEACON_OFF) >= BEACON_ON) return;
+    if (into >= BEACON_ON) return;
 
     var p = t.high;
 
@@ -652,7 +679,15 @@ Lighting.prototype.light = function () {
 Lighting.prototype.end = function () {
   this.view.gpuPhase(-1);
 
-  if (this.onFrame !== null) this.onFrame();
+  //the smooth turn takes every frame (client/turner)
+  if (this.onFrame !== null) {
+    Frames.ask("turn");
+    this.onFrame();
+  }
+
+  //pictures that had to wait to be painted onto a page: the next frame
+  if (this.root.sprites && this.root.sprites.cache.behind())
+    Frames.ask("painting");
 
   //and in what time is left, the world got ready to be seen from the other
   //sides (client/preloader)
@@ -871,6 +906,9 @@ function carLights(view, M, w, h, cars) {
     var glows = car.type ? car.type.glows : null;
 
     if (glows) {
+      //sweeping round all the while
+      Frames.ask("lightbars");
+
       var turn =
         ((Date.now() + (renderer.lamps || 0) * FLASH_TURN) / FLASH_TURN) *
         Math.PI *
@@ -1061,10 +1099,12 @@ Lighting.blinkers = function (go, x, y, up) {
 
   if (aim === undefined || !sprite) return null;
 
-  //each car blinking in its own time
-  var phase = (renderer.lamps || 0) * 997;
+  //each car blinking in its own time, a frame asked for its next turn
+  var phase = (renderer.lamps || 0) * 997,
+    t = Date.now() + phase;
 
-  if (Math.floor((Date.now() + phase) / BLINK_MS) % 2 === 1) return null;
+  Frames.ask("blinkers", BLINK_MS - (t % BLINK_MS));
+  if (Math.floor(t / BLINK_MS) % 2 === 1) return null;
 
   //as far ahead as its headlights, and out to its side - on the right
   //of the way it goes as it is seen, the side as it turns; both sides for

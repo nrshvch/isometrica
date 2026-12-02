@@ -29,6 +29,7 @@ import {
 } from "../core/persistence/regions";
 import { GridIndex } from "shared/spatial";
 
+import Frames from "./frames";
 var Terrain = Core.Terrain;
 
 //Cars driving about the roads, for the look of it - they carry nothing and
@@ -2208,8 +2209,8 @@ CarManScript.prototype.tick = function (time) {
   var man = this.man,
     Stats = engine.Stats;
 
-  this.elapsed += time.dt;
-  this.saved += time.dt;
+  this.elapsed += time.gone;
+  this.saved += time.gone;
   man.clock += time.dt;
   man.stamp = (man.stamp + 1) >>> 0 || 1;
   man.stepped = man.coarseSteps = 0;
@@ -2221,6 +2222,8 @@ CarManScript.prototype.tick = function (time) {
 
   //where everything is, for everything to look at as it drives
   man.traffic.frame(man.clock);
+  //awake, it drives on by the clock: the next frame (client/frames)
+  if (man.traffic.drivers.length > 0) Frames.ask("traffic");
 
   Stats.begin(FULL_TIME);
   man.scheduler.full(time.dt);

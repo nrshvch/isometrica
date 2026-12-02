@@ -98,3 +98,19 @@ shaping too: what is being placed is drawn again from the new side.
 - Frame rate: at most 30 a second (`engine/engine/game.js`); the clock and
   the drawing hold still while the page is out of sight (`vkaria.js`). A game
   may draw fewer (city-sim's pace).
+- Frames asked for (the engine's `idleSkip`, off by default; engine
+  `CLAUDE.md`, Frames): with it on, a frame is drawn only when the world
+  changed or something asked. A change to the engine's world (a move, a
+  sprite set, added, removed, the camera) asks by itself; what changes the
+  picture by the clock asks through `client/frames.js` (`Frames.ask`,
+  `askAt`, `every`), again each frame it is drawn or ticked: lighting
+  (daylight while the day goes by, clouds, fog, rain, lightning, beacons and
+  blinkers at their next turn, lightbars), smoke, the sea (its next wave),
+  traffic while cars are awake, bulldozers, roadworks, fires, collapses,
+  blasts, felling, demolition, floating words, the smooth turn, pictures
+  painted (`generator.js`, `spritecache.js`, pages behind), and the
+  core's clock at its next tick or building due (`vkaria.js` CoreClock).
+  Not asking: plain field writes (a text, opacity, layer, enabled), which
+  need input or an ask. A "look every N ms" accumulator adds `time.gone`
+  (all the time since its last tick), not `dt`. `?engine=a,b` turns
+  engine flags on; `npm run world:frames` counts what each source asks.

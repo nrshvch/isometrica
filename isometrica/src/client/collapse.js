@@ -7,6 +7,7 @@ import BuildingCode from "../data/buildingcode";
 import Smoke from "./smoke";
 import { changed } from "./looks";
 
+import Frames from "./frames";
 /**
  * A building coming down by itself - blown up, or brought down by a blast
  * next to it - a tile at a time, no fence, no bulldozer; and which tiles are
@@ -151,6 +152,7 @@ CollapseScript.prototype.tick = function (time) {
     all = true;
 
   if (!self.going || self.done) return;
+  Frames.ask("collapse");
 
   self.t += time.dt;
 
