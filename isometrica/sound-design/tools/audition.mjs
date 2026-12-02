@@ -17,7 +17,7 @@ import path from "path";
 import { pathToFileURL } from "url";
 import * as D from "../../src/shared/gen/dsp.js";
 import { distance, zoomIn } from "./distance.mjs";
-import { scatter } from "./scatter.mjs";
+import { layAny, length, scatter } from "./scatter.mjs";
 import { likeness, readWav, stats } from "./texture.mjs";
 
 var RATE = 44100;
@@ -185,26 +185,34 @@ async function main() {
 }
 
 /**
- * How much a scene comes round: where it stands out (rising more than 6 dB
- * in 10 ms above 1 kHz: a crackle, a knock) against itself `lag` samples
- * on - 0 none come again, 1 all. An even texture going round is not heard
- * as a loop; what stands out in it is.
+ * How much a scene comes round: where it stands out (above 1 kHz, rising
+ * more than 6 dB in 10 ms to 6 dB over the half second round it: a
+ * crackle, a knock - not a noise's grain dipping and back) against itself
+ * `lag` samples on - 0 none come again, 1 all. An even texture going round
+ * is not heard as a loop; what stands out in it is.
  */
 export function repeats(ch, lag) {
   var frame = Math.round(RATE / 100),
     hp = new D.Biquad(RATE, "highpass", 1000, 0.7),
-    on = [],
-    prev = 0;
+    es = [],
+    on = [];
 
   for (var i = 0; i + frame <= ch[0].length; i += frame) {
     var sum = 0;
 
     for (var j = i; j < i + frame; j++) sum += hp.run(ch[0][j] + ch[1][j]) ** 2;
 
-    var e = 10 * Math.log10(1e-12 + sum);
+    es.push(10 * Math.log10(1e-12 + sum));
+  }
 
-    on.push(e - prev > 6 ? 1 : 0);
-    prev = e;
+  for (i = 0; i < es.length; i++) {
+    var round = es.slice(Math.max(0, i - 25), i + 26).sort((x, y) => x - y);
+
+    on.push(
+      i > 0 && es[i] - es[i - 1] > 6 && es[i] - round[round.length >> 1] > 6
+        ? 1
+        : 0,
+    );
   }
 
   var k = Math.round(lag / frame),
@@ -258,13 +266,13 @@ function parts(kinds) {
   for (var name in kinds)
     for (var s of kinds[name].pool.slice(0, 3)) all.push(s, null);
 
-  var n = all.reduce((t, s) => t + (s ? s.length : RATE * 0.6), 0),
+  var n = all.reduce((t, s) => t + (s ? length(s) : RATE * 0.6), 0),
     ch = [new Float32Array(n), new Float32Array(n)],
     at = 0;
 
   for (s of all) {
-    if (s) D.lay(ch, s, at, 0, 0.6, false);
-    at += s ? s.length : RATE * 0.6;
+    if (s) layAny(ch, s, at, 0, 0.6);
+    at += s ? length(s) : RATE * 0.6;
   }
 
   return ch;

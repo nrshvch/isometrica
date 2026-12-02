@@ -13,10 +13,11 @@ import * as D from "../../src/shared/gen/dsp.js";
 var lin = (a, b, u) => a + (b - a) * u;
 
 /**
- * @param beds {Array} [L, R] loops, or {loop: [L, R], sway: [s, depth]} a
- *   loop its gain wandering to a new 1 - depth..1 about every s, or
+ * @param beds {Array} [L, R] loops, or {loop: [L, R], sway: [s, depth],
+ *   gain} a loop its gain wandering to a new 1 - depth..1 about every s,
+ *   times gain (under the scene's level: a near silence), or
  *   {grains: [L, R], len: [s, s], fade: s}
- * @param kinds {Object} name: {pool: [Float32Array] mono, peak 1,
+ * @param kinds {Object} name: {pool: [Float32Array] mono or [L, R], peak 1,
  *   every: [s, s] from one start to the next, gain: [a, b], pitch: semitones
  *   either way, pan: 0..1 how far off centre at most, avoid: how many last}
  * @return {{ch: Float32Array[], count: Object}} secs long, and how many of
@@ -32,7 +33,8 @@ export function scatter(rnd, rate, secs, beds, kinds) {
     else {
       var g = b.sway ? sway(rnd, rate, n, b.sway) : null;
 
-      for (var c = 0; c < 2; c++) round(ch[c], (b.loop || b)[c], g);
+      for (var c = 0; c < 2; c++)
+        round(ch[c], (b.loop || b)[c], g, b.gain ?? 1);
     }
   }
 
@@ -55,13 +57,12 @@ export function scatter(rnd, rate, secs, beds, kinds) {
 
       var f = Math.pow(2, ((2 * rnd() - 1) * (k.pitch || 0)) / 12);
 
-      D.lay(
+      layAny(
         ch,
         faster(k.pool[i], f),
         Math.round(t * rate),
         (2 * rnd() - 1) * (k.pan ?? 0.6),
         lin(k.gain[0], k.gain[1], rnd()),
-        false,
       );
       count[name]++;
       t += lin(k.every[0], k.every[1], rnd());
@@ -72,9 +73,31 @@ export function scatter(rnd, rate, secs, beds, kinds) {
 }
 
 //a loop played round and round from its start, times g if there is one
-function round(out, loop, g) {
+function round(out, loop, g, gain) {
   for (var i = 0; i < out.length; i++)
-    out[i] += loop[i % loop.length] * (g ? g[i] : 1);
+    out[i] += loop[i % loop.length] * (g ? g[i] : 1) * gain;
+}
+
+/**
+ * Lays a one-shot in at `at`, mono into both ears at pan, or [L, R] with
+ * pan as a balance - the far ear quieter - as a StereoPannerNode does.
+ */
+export function layAny(ch, s, at, pan, gain) {
+  if (!Array.isArray(s)) return D.lay(ch, s, at, pan, gain, false);
+
+  var e = D.ears(pan);
+
+  for (var c = 0; c < 2; c++) {
+    var k = gain * Math.min(1, Math.SQRT2 * e[c]);
+
+    for (var i = 0, j = at; i < s[c].length && j < ch[c].length; i++, j++)
+      ch[c][j] += s[c][i] * k;
+  }
+}
+
+//how long a one-shot is, mono or [L, R]
+export function length(s) {
+  return Array.isArray(s) ? s[0].length : s.length;
 }
 
 /**
@@ -145,6 +168,7 @@ function grains(rnd, rate, ch, b) {
 //a sound played f times as fast: higher and shorter, as playbackRate does
 export function faster(s, f) {
   if (f === 1) return s;
+  if (Array.isArray(s)) return s.map((c) => faster(c, f));
 
   var n = Math.floor((s.length - 1) / f),
     out = new Float32Array(n);

@@ -19,15 +19,18 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 (V6) - The fire is its crackle alone (round 06 A), finished.
 - 2026-12-01 (V7) - Distance is round 05's B, live
   (`src/client/audio/distance.js`); burning buildings crackle in the game.
+- 2026-12-02 - The owner: the beds go by the zoom as the fire does (done:
+  one voice for the places and the town's hum); birds only over the green,
+  the open north only wind, the desert some wind and silence (round 08).
 
 ## Next step
 
-The fire grows and dies in the game (V8): `fire.js` ways 0-3 by
-`fireBlend`, soundman fires/burn - heard on the fire bench. Next: the
-owner hears it in the game; how loud a fire is against the hum
-(FIRE_LOUD), and whether a building's size should count beyond its
-windows (a church has 22, a bungalow 23). Then S2's rest: things falling
-in; then S1's beds.
+Round 08 (the wind of the north and the desert) waits on the owner's
+verdict; the pick finished as a generator and a live scatterer (a bed and
+gusts) in soundman, by `land.cold` / `land.dry`, in place of the sea's
+wind. Also heard in the game: the beds by the zoom (quieter at the usual
+zoom than before: about 4-6 dB), the fire against the hum (FIRE_LOUD).
+Then S2's rest (things falling in); S1's beds remade near.
 
 ## Research hosts (cloud sessions)
 
@@ -56,3 +59,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-02 - Round 07 (the fire growing); V8: C, finished as fire.js's four
   ways and fireBlend, and into the game in place of V7's one crackle: up
   as it catches, down as it burns out (checked on the fire bench).
+- 2026-12-02 - The owner's asks: beds by the zoom, birds by the climate (in
+  the game; `sound:bench`). Round 08 (the wilds' wind, against a real wind;
+  scatter takes stereo one-shots, `repeat` counts only what stands out).
