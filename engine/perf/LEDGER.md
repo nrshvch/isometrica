@@ -55,6 +55,9 @@ LEDGER entry.
   GitHub one.
 - Why justified: every G gate (P1 idle CPU, P2 G-buffer ms, P3 zoom) needs it.
 - Forecloses / enables: enables G answers; opt-in timer queries in `glsink`.
+- Superseded in part: Edge 158's launcher began handing off to a new
+  process and exiting at once (2026-12-02); the run now follows the profile
+  (`52df710`).
 - Off switch: revert `a501fea`.
 
 
@@ -82,4 +85,11 @@ LEDGER entry.
   every later rate limit (B10, B13) builds on.
 - Forecloses / enables: enables rate-limiting isometrica's sources (B13) and
   the lit pass (B10). Default-on waits for the owner's G run (STATE).
+- G (runs `2026-12-02-desktop-118bkp9` and `-2` for Edge, Iris Xe, the
+  engine's own loop, 20 s, process CPU s/s, base → all three): still-10k
+  Chrome 0.285 → 0.006, Edge 0.239 → 0.002, Firefox 0.278 → 0.007 (rAF 60 →
+  0, frames 30 → 0); movers Chrome 0.248 → 0.205, Edge 0.257 → 0.234,
+  Firefox 0.259 → 0.274 (rAF 60 → 30; timers 34, 32, 47/s - Firefox's timers
+  wake more). Frame cost unchanged. Default-on goes with B13: in the game,
+  play-tested, Firefox's timers looked at.
 - Off switch: the flags (default off); revert `524099b`.
