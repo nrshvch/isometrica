@@ -31,6 +31,26 @@
   hall, church, market (district squares: church, market).
 - Farms along roads outside urban blocks (reach <= 1.7), spaced.
 
+## Tiny town (`tiny`, `village` + `hamlet`: 7-15 buildings, 20-70 people)
+
+Peepsville's size (`city-sim/src/initialcity.js`: a gravel crossroads paved
+where it meets, church, farmers' market, corner shop, four farmsteads, a
+tower). `hamlet.js`, u/v as the small town (`village.js frameOf`, `lay`).
+Layouts (`LAYOUTS`, forced via `generate({layout})`): crossroads, tee,
+street, bend (an L, the other two ways stubs or nothing). Each way out of
+the middle: on out to the window's edge (main gravel or asphalt, the cross
+road gravel mostly), or a gravel stub of 2-4 past the paving; the middle,
+`MIDDLE` (2) each way, asphalt or cobble so shops, the town hall and a house
+have their road. Lots are every footprint along the arms, sorted by distance
+from the crossing (+ jitter) and taken nearest first: church or town hall
+(rarely both, zone `civic`), corner shop or farmers' market (or both), a
+modern house 35%, then the water tower by the road where it reaches all that
+wants water (`water.js` counts sources already standing), then 3-5
+farmsteads/cottages/crofts and more till `jobs <= needBeds + 0.8 *
+villageBeds` (balance's rule, so nothing is swapped), and 55% a farm (2x2,
+3x2, 2x3, zone `farm`) along a road out, 1-2 tiles past the last house on
+its side. No blocks: trees stay between the houses.
+
 ## Small town (`town`, `village: true`: 60-100 buildings, 400-900 people)
 
 `village.js`, u along the main road, v across (long axis of the site).

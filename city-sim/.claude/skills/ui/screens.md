@@ -18,7 +18,8 @@ day and night going by, the grid over the ground (kept off if switched off),
 the city's address at https://peeps.land shared or copied, the game put on
 the home screen where the browser can (`install.js`), a new city (on empty
 land; Peepsville, `initialcity.js`; Peepstown, `peepstown.js`; or generated
-afresh: "New random town", "New random city", "New Peepsopolis" -
+afresh: "New tiny town", "New random town", "New random city", "New
+Peepsopolis" -
 isometrica's citygen, `session.js` startGenerated, see
 `docs/cities.md#generated-cities`), each under an id of its own, and the five
 cities played most lately. On a phone the money and the time take the top,

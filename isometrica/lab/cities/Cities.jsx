@@ -8,6 +8,7 @@ import { Scene, SIZE_NAMES, LAYOUT_NAMES } from "./scene.js";
 import { Button, Header, Input, Select } from "../ui/kit.jsx";
 
 var SIZE_LABELS = {
+  tiny: "tiny town (Peepsville's size)",
   town: "small town",
   city: "city (Peepstown's size)",
   metropolis: "Peepsopolis",
@@ -19,17 +20,24 @@ function asked() {
     seed = parseInt(q.get("seed"), 10),
     layout = q.get("layout");
 
+  size = SIZE_NAMES.indexOf(size) >= 0 ? size : "city";
+
   return {
-    size: SIZE_NAMES.indexOf(size) >= 0 ? size : "city",
+    size: size,
     seed: isFinite(seed) ? seed : 1,
-    layout: LAYOUT_NAMES.indexOf(layout) >= 0 ? layout : "",
+    layout: layoutFor(size, layout),
   };
+}
+
+//the layout asked for, if the size has it
+function layoutFor(size, layout) {
+  return (LAYOUT_NAMES[size] || []).indexOf(layout) >= 0 ? layout : "";
 }
 
 function keep(want) {
   var q = new URLSearchParams({ size: want.size, seed: String(want.seed) });
 
-  if (want.size === "town" && want.layout) q.set("layout", want.layout);
+  if (want.layout) q.set("layout", want.layout);
   window.history.replaceState(null, "", "#" + q.toString());
 }
 
@@ -125,14 +133,17 @@ export default function Cities() {
           })}
           value={want.size}
           onChange={function (e) {
-            change({ size: e.target.value });
+            change({
+              size: e.target.value,
+              layout: layoutFor(e.target.value, want.layout),
+            });
           }}
         />
-        {want.size === "town" && (
+        {LAYOUT_NAMES[want.size] && (
           <Select
-            title="how the small town is laid out"
+            title="how the town is laid out"
             options={[{ value: "", label: "any layout" }].concat(
-              LAYOUT_NAMES.map(function (n) {
+              LAYOUT_NAMES[want.size].map(function (n) {
                 return { value: n, label: n };
               }),
             )}
@@ -228,11 +239,11 @@ export default function Cities() {
 
         <aside className="w-72 flex-none overflow-y-auto border-l border-line px-2.5 py-2 max-[700px]:h-[45%] max-[700px]:w-auto max-[700px]:border-t max-[700px]:border-l-0">
           <Note>
-            A town generated afresh, the way a new random town, city or
-            Peepsopolis is made in the city builder, on flat grass and nothing
-            else - no water, no hills, nobody in it, no traffic - for how its
-            roads and buildings are laid out. Drag to look round, the wheel to
-            zoom.
+            A town generated afresh, the way a new tiny town, random town, city
+            or Peepsopolis is made in the city builder, on flat grass and
+            nothing else - no water, no hills, nobody in it, no traffic - for
+            how its roads and buildings are laid out. Drag to look round, the
+            wheel to zoom.
           </Note>
 
           {s && s.error && (

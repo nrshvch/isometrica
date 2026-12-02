@@ -101,8 +101,8 @@ export var PAGES = [
     id: "cities",
     name: "City bench",
     about:
-      "A town generated afresh - a small town, a city of Peepstown's size or " +
-      "Peepsopolis - on flat grass, its roads and buildings as the " +
+      "A town generated afresh - a tiny town, a small town, a city of " +
+      "Peepstown's size or Peepsopolis - on flat grass, its roads and buildings as the " +
       "generator lays them out: another seed, size or layout at a click, " +
       "from any side or from above.",
   },

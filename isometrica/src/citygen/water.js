@@ -42,6 +42,15 @@ export default function water(plan, random, near) {
     });
   }
 
+  //what a source already standing reaches is watered (hamlet.js puts one up)
+  plan.standing().forEach(function (b) {
+    if (b.code !== WATER_TOWER && b.code !== PUMP) return;
+
+    reaches(b.x, b.y, radius(b.code), wants).forEach(function (d) {
+      covered.add(d);
+    });
+  });
+
   var byHouses = near ? beside(plan) : null;
 
   function sites(w) {
