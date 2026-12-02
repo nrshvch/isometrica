@@ -64,10 +64,12 @@ in rubble or a ruin that stands till it is cleared away.
   off every floor flung any way and high, falling all round; what is left
   stands blackened an instant (`client/burnt.js` "c"), then comes down a
   tile at a time, floor onto floor, tiles behind left open, rubble coming up
-  under the dust, smouldering a while (`client/fires.js`). A cloud of dust
-  rolls out and hangs (client/smoke cloud) while what the blast took the
-  health out of comes down too, nearest first (`client/buildman.js`
-  explode, `client/collapse.js`). Turned round, it is down at once.
+  under the dust. A cloud of grey dust rolls out and hangs (client/smoke
+  cloud) while what the blast took the health out of comes down too,
+  nearest first (`client/buildman.js` explode, `client/collapse.js`). No
+  fire and no black smoke after the fireball: the rubble does not burn -
+  black smoke only off a building near it the damage sets on fire later
+  (hazards; Fire below). Turned round, it is down at once.
 - Rubble heaps (`client/rubble.js`) are one pile per building: each runs on
   into the same building's heaps beside it, over corners where four meet
   (`shared/gen/stones.js` pile), lying on the slope as it is. A heap the

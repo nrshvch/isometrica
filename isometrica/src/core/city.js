@@ -823,10 +823,9 @@ City.prototype.treesIn = function (tiles) {
  *
  * @param yard {function(number): boolean} whether a tile of it was only its
  *        yard - as whoever draws it knows; as it knows, without
- * @param [smoke] {number} the game's time its rubble was left smouldering
  * @returns {number[]} every tile of it
  */
-function bringDown(self, building, yard, smoke) {
+function bringDown(self, building, yard) {
   var terrain = self.world.terrain,
     tiles = building.tiles(),
     //a site going up has no yard yet to wreck: bare ground
@@ -853,7 +852,7 @@ function bringDown(self, building, yard, smoke) {
   tiles.forEach(function (t, i) {
     if (yards[i]) {
       if (wrecks) self.buildingService.leaveWreck(t, building);
-    } else self.buildingService.leaveRubble(t, pile, smoke, building, burnt);
+    } else self.buildingService.leaveRubble(t, pile, building, burnt);
   });
 
   return tiles;
@@ -862,7 +861,7 @@ function bringDown(self, building, yard, smoke) {
 /**
  * Blows up what stands on tile, for nothing - any building at all, a church,
  * a water tower or the town hall as much as a house: it comes down (see
- * bringDown), its rubble smouldering a while, and the blast off it - off
+ * bringDown), its rubble not burning, and the blast off it - off
  * the building itself, not its yard - knocks the health out of whatever
  * stands round it (blast), a part of it at a time: a part next to it or
  * across a road from it comes down, a yard as near is wrecked (Building
@@ -887,7 +886,6 @@ function bringDown(self, building, yard, smoke) {
  */
 City.prototype.explode = function (tile, yard) {
   var building = this.world.buildingService.get(tile),
-    now = this.world.time.now,
     self = this;
 
   if (
@@ -924,7 +922,7 @@ City.prototype.explode = function (tile, yard) {
     hit = [];
 
   building.damage(100);
-  bringDown(this, building, yard, now);
+  bringDown(this, building, yard);
 
   round.forEach(function (r) {
     hit.push(self.hit(r.building, r.parts, yard, corner));

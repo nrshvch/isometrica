@@ -67,10 +67,6 @@ Building.prototype.fire = null;
 //of it left
 Building.prototype.health = 100;
 
-//for a heap of rubble a building blown up left (City#explode): when it was
-//left smouldering, of the game's time - kept in the save - or null
-Building.prototype.smoke = null;
-
 //the tiles of it that are down - a part of the building come down, a heap
 //of rubble there now; a yard wrecked - knocked down by a blast next to it
 //(City#explode, knock), the rest of it standing; kept in the save - or
@@ -575,16 +571,17 @@ function demand(self) {
 //what of a building goes into its save, kept behind a setter that marks its
 //region changed (Logic#touch), whoever sets it - so that a save by region
 //writes the regions changed, not the world (core/persistence/regions)
-[
+var SAVED = [
   "look",
   "fire",
   "health",
-  "smoke",
   "down",
   "yards",
   "demolishing",
   "surface",
-].forEach(function (name) {
+];
+
+SAVED.forEach(function (name) {
   var own = "_" + name;
 
   Building.prototype[own] = Building.prototype[name];

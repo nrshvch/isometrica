@@ -543,9 +543,8 @@ CityBuildings.prototype.restore = function (
   if (Array.isArray(surface)) building.surface = surface.slice();
   //on fire, or burnt down, since then (core/building ignite)
   if (typeof fire === "number") building.restoreFire(fire);
-  //knocked about, and a heap of rubble smouldering since then
+  //knocked about
   if (more && typeof more.health === "number") building.health = more.health;
-  if (more && typeof more.smoke === "number") building.smoke = more.smoke;
   //parts of it down, and which tiles are only its yard
   if (more && Array.isArray(more.down)) building.down = more.down.slice();
   if (more && Array.isArray(more.yards)) building.yards = more.yards.slice();
@@ -622,10 +621,8 @@ CityBuildings.prototype.row = function (building) {
     surface: building.surface || undefined,
     //when it was set on fire, if it was
     fire: building.fire !== null ? building.fire : undefined,
-    //how sound it is, knocked about by a blast, and since when a heap of
-    //rubble has smouldered
+    //how sound it is, knocked about by a blast
     health: building.health < 100 ? building.health : undefined,
-    smoke: building.smoke !== null ? building.smoke : undefined,
     //parts of it down, and which tiles are only its yard
     down: building.down !== null ? building.down : undefined,
     yards: building.yards !== null ? building.yards : undefined,
@@ -667,12 +664,11 @@ CityBuildings.prototype.load = function (list) {
  *
  * @param tile {number}
  * @param pile {number} the pile it is a heap of
- * @param [smoke] {number} the game's time it was left smouldering
  * @param [of] {Building} what it is the rubble of
  * @param [burnt] {boolean} whether that was burnt out when it came down
  * @returns {Building}
  */
-CityBuildings.prototype.leaveRubble = function (tile, pile, smoke, of, burnt) {
+CityBuildings.prototype.leaveRubble = function (tile, pile, of, burnt) {
   var look = { pile: pile };
 
   //what it is the rubble of, to be drawn as that come down - burnt, if it
@@ -693,9 +689,6 @@ CityBuildings.prototype.leaveRubble = function (tile, pile, smoke, of, burnt) {
     0,
     true,
     look,
-    undefined,
-    undefined,
-    { smoke: smoke },
   );
 };
 

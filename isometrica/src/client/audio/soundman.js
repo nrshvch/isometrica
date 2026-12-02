@@ -125,7 +125,7 @@ var BLASTS = BLAST_SOUND.ways.map(function (w, way) {
 //ablaze is, zoomed all the way in; how far off the screen one is still
 //heard (1 its edge); how long one takes to come in, and to go; how fast its
 //loops follow the fire, s; how long one stays started silent; and how many
-//windows a tile of a heap of rubble counts as
+//windows a tile counts as of a ruin first seen down, its windows not known
 var FIRES = FIRE_SOUND.ways.map(function (w, way) {
     return "fire/" + way;
   }),
@@ -136,7 +136,7 @@ var FIRES = FIRE_SOUND.ways.map(function (w, way) {
   FIRE_OUT = 1,
   FIRE_FOLLOW = 0.6,
   FIRE_IDLE = 4,
-  FIRE_PILE = 4;
+  FIRE_DOWN = 4;
 
 //the horn each kind of car has: shared/gen/sounds horn ways
 var HORNS = {
@@ -1049,7 +1049,7 @@ Soundman.prototype.fires = function () {
     var windows =
         b.windows && b.windows.length
           ? b.windows.length
-          : FIRE_PILE * b.built.length,
+          : FIRE_DOWN * b.built.length,
       gains = fireBlend(burns * windows),
       level = FIRE_LOUD * (1 - smooth((off - 0.6) / (FIRE_OFF - 0.6)));
 
