@@ -42,12 +42,12 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-None. Multiplayer plans an engine core (its M1, no code).
+- 05-screen-pixels - `engine-perf` - 2026-12-02. Multiplayer plans an
+  engine core (its M1, no code).
 
 ## Next step
 
-Step 05 - P2: fixed backing store, zoom in the projection (B3), a zoom sweep.
-P1's next (B13) waits behind it: in the town traffic asks every frame.
+Step 05 (claimed). P1's next (B13) waits behind it: traffic asks every frame.
 
 ## GPU questions queued
 
