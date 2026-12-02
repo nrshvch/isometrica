@@ -35,9 +35,9 @@ A little toony on purpose, like the pixels:
   town an octave at a time, each wandering, falling off above 250 Hz, the top
   soaked up by the air; cars, lorries and buses rising out of it over seconds
   and sinking back (tyres, cylinders firing, a bus through its gears, its
-  brakes hissing); real horns (a diaphragm through a trumpet, tapped, leaned
-  on, answering each other in jams), each back off the buildings; the wind up
-  there; all in the long ring of the streets (an eight-line FDN). 36-second
+  brakes hissing, back off the buildings); the wind up there; all in the
+  long ring of the streets (an eight-line FDN). No horns: the cars near the
+  camera are to sound their own (sound-design rounds 08, 09). 36-second
   loops, two to six seconds each to make.
 - `woods` and `offshore` (`country.js`) - the country from above, as real as
   the skyline: the air and the leaves soft and smooth, rising and falling,

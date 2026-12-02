@@ -40,6 +40,9 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
 - **What comes round in a loop is what stands out in it.** Standout events
   are one-shots scattered live; a loop holds an even texture, its slow swells
   put on live (`tools/scatter.mjs`, the audition's `repeat`).
+- **A model's pitch is its own: measure it.** A horn's diaphragm opening
+  its own contacts buzzed 2.1 times its spring's frequency (round 09 B):
+  find a physical model's strongest peaks before it is presented.
 - **Level by what was heard.** `dsp.level` rounds peaks over 0.7 off: a
   sound with a high crest (the crackle, 15) is limited a little by it - as it
   was auditioned and picked, so the generator keeps it.

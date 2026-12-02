@@ -53,6 +53,10 @@ _inferred_, _heard_.
   by how busy the screen is (`soundman.js` skyline). The beds are "the city
   from above" on purpose, and keep their gain-only `near` by zoom; events
   come dry and go through the model. _inferred_
+- The town's hum is the sky's: loudest from the sky, -9 dB zoomed all the
+  way in, where the cars near the camera are heard instead - each its own
+  engine and horn, through the model and faded out zooming out (gone from
+  d 0.85). The owner's (2026-12-02), rounds 08 and 09. _heard_
 
 ## Round 03 research (2026-12-01, the pages read this time)
 

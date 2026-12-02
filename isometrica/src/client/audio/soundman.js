@@ -94,14 +94,17 @@ var SKYLINE = { day: "skyline/0", rush: "skyline/1", night: "skyline/2" };
 //be heard far off - so many times as far as the screen reaches; how much
 //of the screen being shops, offices and works, and how many cars going on
 //it a tile, is as busy as it gets; how loud it is far off, next to over
-//the busy middle; and how much of the top of it is left far off, and over
-//the busy middle, Hz
+//the busy middle; how much of the top of it is left far off, and over the
+//busy middle, Hz; and how loud it is zoomed all the way in, next to from
+//the sky - the town's hum is what is heard from up high, the streets close
+//up (the owner, 2026-12-02)
 var AROUND = 2.5,
   BUSY_BUILT = 0.2,
   BUSY_CARS = 0.02,
   FAR_OFF = 0.28,
   FAR_DULL = 700,
-  NEAR_DULL = 18000;
+  NEAR_DULL = 18000,
+  HUM_IN = 0.35;
 
 //a building blown up: its blast, one of its ways at random - and how far
 //into each it goes up, s (shared/gen/blast); how
@@ -741,13 +744,13 @@ Soundman.prototype.places = function (weather) {
  * The hum of the town, from above: full over the busy middle of one - the
  * shops, offices and works on screen, and the cars going about it - and far
  * off, faint and dull, wherever there is any of the town on screen or round
- * about it; hushed in the woods. The day's, the rush hour's and the night's
- * by the clock, one into the next.
+ * about it; hushed in the woods; quieter zoomed in, where the streets are
+ * heard instead. The day's, the rush hour's and the night's by the clock,
+ * one into the next.
  */
 Soundman.prototype.skyline = function () {
   var land = this.land,
     ctx = this.context,
-    v = this.view(),
     built = smooth(land.busy / BUSY_BUILT),
     going = smooth(land.cars / BUSY_CARS),
     //as busy as it gets: the middle of a town, with its traffic
@@ -756,9 +759,9 @@ Soundman.prototype.skyline = function () {
     about = smooth(Math.max(land.city, land.around) / 0.12),
     //the woods hush what is far off, not the town itself on screen
     woods = smooth((land.forest - 0.25) / 0.35) * (1 - busy),
-    //closer in, a little louder
-    near = 0.8 + 0.2 * clamp((v.zoom - 0.5) / 1.5),
-    gain = Math.max(FAR_OFF * about, busy) * (1 - woods) * near,
+    //from the sky all of it, zoomed in less
+    high = HUM_IN + (1 - HUM_IN) * Math.pow(this.distance(), 0.8),
+    gain = Math.max(FAR_OFF * about, busy) * (1 - woods) * high,
     day = this.daylight(),
     rush = day * this.rush(),
     self = this;

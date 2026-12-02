@@ -3,6 +3,13 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
+- **S4 The cars' own sound** - the owner's request (2026-12-02): each car
+  near the camera its engine (petrol; a small diesel; a big diesel) and
+  its horn, stereo, heard zoomed in, gone zooming out - the street close
+  up, where the hum was all there was. The hum's horns out and the hum the
+  sky's: done. Rounds 08 (engines) and 09 (horns) out for verdicts; then
+  finished live (a voice a car, an AudioWorklet). Size L.
+
 - **S1 Live distance for every sound** - done for what is at a place
   (V7: round 05's B, `client/audio/distance.js`: fires, blasts, bells,
   horns). Left: the beds (places, skyline) have a gain-only `near` by zoom

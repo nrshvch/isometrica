@@ -10,7 +10,9 @@ owner's verdicts taught.
 - The world's sounds are real (skyline, woods, offshore, bells, blasts); the
   cartoon set in `sounds.js` (horns, sirens, thunder) is older and kept quiet.
 - Heard from the camera: the city from above is a hum, distant and wide;
-  what is close is dry and detailed (the distance model, SKILL §5).
+  what is close is dry and detailed (the distance model, SKILL §5). The
+  hum is the sky's - quieter zoomed in, no horns in it; close up, each car
+  its own engine and horn, gone zooming out (the owner, 2026-12-02).
 - Nothing harsh at the top: the real sounds keep under ~30% of their energy
   above 2.5 kHz - continuous ones; a sparse crackle is most of it up there
   (fire/0: 71%) and was heard as right (V4, V6).
@@ -41,7 +43,7 @@ loop's join over a typical step (under 3 is clean).
 
 | kind           | sounds               | rms          | crest | low/mid/high                | width     |
 | -------------- | -------------------- | ------------ | ----- | --------------------------- | --------- |
-| beds, the town | skyline/0-2          | -18.4        | 6-7   | 66/30/3                     | 0.7-0.8   |
+| beds, the town | skyline/0-2          | -18.4        | 5-6   | 67/29/2                     | 0.7-0.8   |
 | beds, country  | woods/0-1            | -27.5..-25   | 8-9   | day 32/40/28, night 4/33/62 | 0.5-0.8   |
 | beds, sea      | offshore/0-1         | -28..-23     | 5     | 92/8/0                      | 1.0       |
 | events         | blast/0-1            | -18..-16.5   | 6-8   | 75/21/4                     | 0.35      |

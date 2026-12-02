@@ -38,7 +38,9 @@ over two seconds.
   offices, works on screen, and the cars about it; faint, dull and far off
   over the outskirts and quiet streets of houses, or with the town just off
   screen (looked for two and a half screens round); hushed in the woods.
-  The day's, the rush hour's and the night's by the hour the city is drawn at
+  It is the city from the sky: all of it there, quieter zooming in (HUM_IN,
+  -9 dB all the way in), where the streets are to be heard instead. The
+  day's, the rush hour's and the night's by the hour the city is drawn at
   (`Lighting#shownHour`), one into the next; with the day and night not going
   by, ten in the morning's all the while, as are the places'.
 - Thunder: each flash to come is known ahead (`Weather.flashesAhead`, the

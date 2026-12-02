@@ -46,6 +46,13 @@ as made. With `SOUND_REF=<a recording>` the audition adds each option's
 likeness to it (`tools/texture.mjs`; the recording is measured, never used
 or committed - only statistics are kept, as `reference.json`).
 
+A sound that **follows the game's state** (a fire by how much burns, an
+engine by its car's speed) has its own `render.mjs` in the round (07, 08):
+the model a function of that state, run along a scripted scene the way
+the game would (a drive, a street with a zoom from the sky), through the
+distance model; its state machine (round 08's Gearbox) goes to `src/` with
+the pick.
+
 A **live** round (the space, anything the game does as it plays) is a
 `space.js` of plain Web Audio exporting `MODELS`: name -> constructor
 `(ctx, out)` with `.voice(source)` and `voice.set(d, pan, at)`;

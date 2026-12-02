@@ -152,6 +152,9 @@ Every run ends here.
 
 - What cost the most tokens or turns? Script it.
 - Send the owner mp3 copies (`ffmpeg -b:a 256k`): a minute's wav is 10 MB.
+- Look at a render before sending it: `ffmpeg -lavfi showspectrumpic`
+  pictures (Read them), rms over time, a model's peaks against its notes -
+  gears changing, a knock's band, a zoom's handover, a pitch off by 2x.
 - Before building, measure the real thing (a recording's statistics) and
   what is wrong with the last round against it: V1 was "toony" because
   nothing was measured against reality.

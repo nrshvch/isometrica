@@ -8,8 +8,10 @@ about where it stands. Re-check on `review`.
   fire, the loudest four (V7). Music, thunder, horns are kept quiet.
 - Distance (V7): fires, blasts, bells and horns through
   `client/audio/distance.js` - gain and low-pass by the zoom, live while
-  they play. The beds (places, skyline) keep a gain-only `near` by zoom;
-  the skyline also its live low-pass by how busy the screen is.
+  they play. The beds (places, skyline) keep a gain-only `near` by zoom -
+  the places louder zoomed in, the skyline quieter (2026-12-02: the hum is
+  the sky's, HUM_IN); the skyline also its live low-pass by how busy the
+  screen is, and no horns in it since round 08/09.
 - Buses: `this.buses.places`, `this.buses.events` (soundman). New voices go
   through `Soundman#play` (one-shots) and `#loop`.
 - Everything is made in two workers the first time it is wanted

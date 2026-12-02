@@ -10,24 +10,28 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 - Distance is live, from the camera: far and spacious from the
   sky, closer zooming in, none at the closest zoom. Generators make sounds
   dry. A skill in this repo, not a separate agent or repo.
-- 2026-12-01 - Burning buildings get a sound (BACKLOG S2), in its own session.
-- 2026-12-01 (V1) - Fire: the burning first, as a game's torch or fireplace;
-  falls and collapses later. The space is modulated live (Web Audio), not
-  made into the sounds. Realism above all, and deep research before options.
-- 2026-12-01 (V2, V3) - The fire is round 02 A's crackle; its flame bed down.
+- 2026-12-01 (V1-V3) - Realism above all, deep research before options.
   Distance by volume and filters only - no reverb, echoes or wash.
-- 2026-12-01 (V6) - The fire is its crackle alone (round 06 A), finished.
-- 2026-12-01 (V7) - Distance is round 05's B, live
-  (`src/client/audio/distance.js`); burning buildings crackle in the game.
+- 2026-12-01 (V6-V8) - The fire is its crackle, grown with a roar under it
+  by how much burns (`fire.js`, `fireBlend`); distance is round 05's B,
+  live (`src/client/audio/distance.js`).
+- 2026-12-02 - The cars sound their own: an engine each (petrol for light
+  cars; a small diesel for vans, a big one for buses and lorries), in
+  stereo, heard zoomed in, almost none zoomed out; a horn now and then, a
+  long one in a jam. The town's hum loses its horns and is the sky's:
+  louder zoomed out, quieter in (done: skyline, soundman HUM_IN).
 
 ## Next step
 
-The fire grows and dies in the game (V8): `fire.js` ways 0-3 by
-`fireBlend`, soundman fires/burn - heard on the fire bench. Next: the
-owner hears it in the game; how loud a fire is against the hum
-(FIRE_LOUD), and whether a building's size should count beyond its
-windows (a church has 22, a bungalow 23). Then S2's rest: things falling
-in; then S1's beds.
+Rounds 08 (engines: A Farnell's, B pulses through pipes, C grains of gas)
+and 09 (horns: A the hum's, B a machine) wait for the owner's verdicts.
+Then finish the picks: the engine model in `src/shared/gen/` run live in
+an AudioWorklet (and in node for the lab), a voice a car near the middle
+(at most eight), its gearbox from the car's speed (round 08 `engines.mjs`
+Gearbox, `render.mjs` the scene); the horns through soundman's `horns()`,
+un-quieted. Also waiting: the owner hears the fire in the game (V8: how
+loud against the hum, FIRE_LOUD; a building's size beyond its windows);
+then S2's rest (things falling in), S1's beds.
 
 ## Research hosts (cloud sessions)
 
@@ -36,23 +40,18 @@ mitp-content-server.mit.edu, en.wikibooks.org, www.audiokinetic.com,
 blog.audiokinetic.com, dev.epicgames.com, www.fmod.com,
 www.gamedeveloper.com, mcdermottlab.mit.edu, arxiv.org,
 www.asoundeffect.com, designingsound.org, resonance-audio.github.io,
-webaudio.github.io. blog.audiokinetic.com still answers 403 (CloudFront).
-GitHub outside this repo is out of the session's scope. More: ask the owner
-(the environment's network settings).
+webaudio.github.io. blog.audiokinetic.com still answers 403 (CloudFront);
+sccode.org does not resolve (round 08). GitHub outside this repo is out of
+the session's scope. More: ask the owner (the environment's network).
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, STYLE.md, `tools/`, seed
-  knowledge, round 00. Round 01 (a building on fire, scenes; `scatter.mjs`).
-- 2026-12-01 - V1: round 01 rejected (toony). Rounds 02 (fire against a
-  real one; `texture.mjs`) and 03 (the space live; `live.mjs`).
-- 2026-12-01 - V2, V3: 02 A's crackle; spaces heard as caves. Rounds 04
-  (flames under it) and 05 (distance by volume and filters).
-- 2026-12-01 - V4, V5: the crackle alone; every curve good. Round 06. V6:
-  06 A finished into `src/shared/gen/fire.js`; `findings.md`.
-- 2026-12-01 - V7: round 05's B picked; finished live
-  (`client/audio/distance.js`) for fires, blasts, bells, horns; burning
-  buildings crackle (soundman fires, Blaze#burns), the fire bench hears them.
-- 2026-12-02 - Round 07 (the fire growing); V8: C, finished as fire.js's four
-  ways and fireBlend, and into the game in place of V7's one crackle: up
-  as it catches, down as it burns out (checked on the fire bench).
+- 2026-12-01 - setup; rounds 01-03 (V1: 01 toony; V2, V3: 02 A's crackle,
+  spaces heard as caves); rounds 04, 05 (V4, V5); 06 (V6: finished,
+  `fire.js`); V7: round 05's B live, burning buildings crackle.
+- 2026-12-02 - Round 07 (the fire growing); V8: C, finished as fire.js's
+  four ways and fireBlend, in the game: up as it catches, down as it dies.
+- 2026-12-02 - Asked: the cars' own engines and horns; the hum without
+  horns, the sky's - done (skyline.js, soundman HUM_IN). Research
+  (knowledge/vehicles.md); rounds 08 (engines, own render.mjs: drives and
+  a street zoomed in from the sky) and 09 (horns).
