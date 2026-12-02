@@ -1,6 +1,6 @@
 ---
 name: citygen
-description: Generated cities - isometrica/src/citygen (small town, Peepstown-size city, Peepsopolis), the city-sim menu rows that start them, the lab's city bench (isometrica/lab/cities) and npm run test:cities. Load before changing or debugging city generation, its layouts, placement, water, jobs balance or save output.
+description: Generated cities - isometrica/src/citygen (tiny town, small town, Peepstown-size city, Peepsopolis), the city-sim menu rows that start them, the lab's city bench (isometrica/lab/cities) and npm run test:cities. Load before changing or debugging city generation, its layouts, placement, water, jobs balance or save output.
 ---
 
 # City generation
@@ -17,7 +17,8 @@ All in `isometrica/src/citygen/` unless a path says otherwise:
 - `ground.js` - world terrain + earthworks, `Ground(flat)`; `plan.js` - the
   planning grid (window round the site); `site.js` - site search
 - `streets.js` - city/Peepsopolis streets, boulevards, roundabouts, square;
-  `village.js` - small-town layouts and build-up
+  `village.js` - small-town layouts and build-up; `hamlet.js` - the tiny
+  town's (Peepsville's size)
 - `grade.js` - road surfaces that meet, levelling
 - `lots.js` - zones, palettes, strips of lots, civic, farms; `catalogue.js` -
   kinds of building off `data/buildings`
@@ -33,8 +34,8 @@ All in `isometrica/src/citygen/` unless a path says otherwise:
 ## Pipeline (`generate`)
 
 Site (skipped with `flat`), streets (`layStreets` + boulevards + roundabouts +
-square, or `layVillage`), `grade`, `buildUp` / `buildVillage`, `water`,
-`balance`, name, `saveOf`.
+square, or `layVillage`, or `layHamlet`), `grade`, `buildUp` /
+`buildVillage` / `buildHamlet`, `water`, `balance`, name, `saveOf`.
 
 Each stage takes its own `random.fork(n)`, so a change in one stage does not
 reshuffle the others. Same seed + spot = same city; keep it that way (no
@@ -52,12 +53,13 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
 ## Testing
 
 - `npm run test:cities` (root or isometrica): 12 seeds x every size, real core.
-  Flags: `--size=town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
+  Flags: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
   `--map` letters: `#` asphalt `%` cobble `:` gravel, arrows one-way, `~`
   water, `+` kept; buildings by kind (`check.js LETTERS`), anchor in caps.
 - Lab bench: `npm run dev -w isometrica` -> `/cities.html#size=city&seed=7`;
   flat grass, no mechanics; `window.bench.scene`.
-- In-game: city-sim menu "New random town/city", "New Peepsopolis".
+- In-game: city-sim menu "New tiny town", "New random town/city", "New
+  Peepsopolis".
 
 ## More
 

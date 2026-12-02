@@ -3,7 +3,8 @@
  * have it. See isometrica/.claude/skills/citygen.
  */
 import generate, { SIZES } from "../../src/citygen/index.js";
-import { LAYOUTS } from "../../src/citygen/village.js";
+import { LAYOUTS as TOWN_LAYOUTS } from "../../src/citygen/village.js";
+import { LAYOUTS as TINY_LAYOUTS } from "../../src/citygen/hamlet.js";
 import { info } from "../../src/citygen/catalogue.js";
 import BuildingCode from "../../src/data/buildingcode.js";
 import Core from "../../src/core/main.js";
@@ -13,10 +14,14 @@ var Terrain = Core.Terrain;
 
 var MARGIN = 2;
 
-var ZOOM = { town: 1.5, city: 1, metropolis: 0.5 };
+var ZOOM = { tiny: 2, town: 1.5, city: 1, metropolis: 0.5 };
 
 export var SIZE_NAMES = Object.keys(SIZES);
-export var LAYOUT_NAMES = Object.keys(LAYOUTS);
+//the layouts a size can be asked for, by size
+export var LAYOUT_NAMES = {
+  tiny: Object.keys(TINY_LAYOUTS),
+  town: Object.keys(TOWN_LAYOUTS),
+};
 
 export function Scene(world) {
   this.world = world;

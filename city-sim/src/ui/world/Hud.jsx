@@ -431,7 +431,8 @@ function InstallHowTo({ how }) {
  * shares things, or else copied - the game put on the home screen, where
  * it can be - a new city: blank, the one a new
  * player starts on, the big one, or one generated afresh somewhere new -
- * a small town, a city of Peepstown's size, or Peepsopolis, a megacity -
+ * a tiny town, a small town, a city of Peepstown's size, or Peepsopolis,
+ * a megacity -
  * and, under them, the other cities saved here, to go back to. Put away by
  * a click anywhere else, or Escape.
  */
@@ -672,6 +673,16 @@ function Menu({ client, world, cityId, address, busy }) {
               }}
             />
           )}
+          <Row
+            icon="dice"
+            label="New tiny town"
+            sub="A few houses, a church, a shop"
+            disabled={busy}
+            onClick={function () {
+              setOpen(false);
+              startGenerated("tiny");
+            }}
+          />
           <Row
             icon="dice"
             label="New random town"

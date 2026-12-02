@@ -546,7 +546,9 @@ export function startGenerated(size) {
   ask(
     size === "metropolis"
       ? "Do you really want to start on a new Peepsopolis?"
-      : "Do you really want to start on a new random " +
+      : size === "tiny"
+        ? "Do you really want to start on a new tiny town?"
+        : "Do you really want to start on a new random " +
           (size === "town" ? "town" : "city") +
           "?",
     function () {

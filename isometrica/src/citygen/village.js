@@ -41,7 +41,7 @@ export var ALLOWED = {
 var CENTRE = 6;
 
 //u along the main road, v across - whichever way the site is longer
-function frameOf(plan) {
+export function frameOf(plan) {
   var alongX = plan.rx >= plan.ry;
 
   return {
@@ -59,7 +59,7 @@ function frameOf(plan) {
   };
 }
 
-function lay(plan, f, u, v, du, dv, n, material, level) {
+export function lay(plan, f, u, v, du, dv, n, material, level) {
   for (var i = 0; i < n; i++, u += du, v += dv) {
     var t = f.xy(u, v);
 

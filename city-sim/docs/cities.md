@@ -226,8 +226,8 @@ Phase 0 has no decay: an abandoned house already empties and pays nothing.
 
 ## Generated cities
 
-**Done** for all three sizes: a small town, a city about Peepstown's size,
-and Peepsopolis, the big one. The menu starts a new game on one generated
+**Done** for all four sizes: a tiny town the size of Peepsville, a small
+town, a city about Peepstown's size, and Peepsopolis, the big one. The menu starts a new game on one generated
 afresh (`isometrica/src/citygen`): built up, all of it, somewhere about where a
 blank city would go, a new one every time - the seed and the spot go over
 the page reloading on it (`ui/session.js`), so the same seed and spot are the
@@ -312,6 +312,30 @@ How one is made, in order (`citygen/index.js`):
    port or a mouth by the water, a hill up high, a ford, a field or a bury
    anywhere else; a small town a village's name, Little this as often as
    not.
+
+### A tiny town
+
+**Done.** A hamlet the size of Peepsville, the city a new player starts on
+(`citygen/hamlet.js`): where a road or two meet, paved there, and the
+handful of buildings a place that small has, close round it. Its roads,
+one way of four:
+
+- **a crossroads**, two roads on out into the country or one of them only a
+  lane a few tiles long each way;
+- **a tee**, a road coming off another;
+- **a street**, the one road through;
+- **a bend**, the road turning where the hamlet is, a lane on now and then
+  the other ways - Peepsville's.
+
+The roads out are gravel, now and then asphalt; where they meet, a few tiles
+each way, cobbles or asphalt. Round that, nearest first: a church, or the
+town hall instead, now and then both; a corner shop or a farmers' market,
+now and then both; a modern house one time in three; the water tower by the
+road, for the shop and whatever else wants water; and then three to five
+farmsteads, cottages and crofts, more if the jobs want more people to fill
+them. One time in two a farm out along a road, a field or two past the last
+house. Seven to fifteen buildings and a few dozen people, no flats, no
+offices; trees between the houses, fields round them.
 
 ### A small town
 

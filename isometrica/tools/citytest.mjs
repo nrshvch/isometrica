@@ -2,7 +2,7 @@
  * Generates cities headless and checks them (lab/cities/check.js); exits 1
  * on any failure.
  *
- *   node tools/citytest.mjs [--size=town,city,metropolis] [--seed=N]
+ *   node tools/citytest.mjs [--size=tiny,town,city,metropolis] [--seed=N]
  *                           [--seeds=N] [--at=x,y] [--map]
  *
  * See isometrica/.claude/skills/citygen.
