@@ -860,10 +860,12 @@ function onBuildingBuilt(sender, building, self) {
   showConstructionCost(self, building);
   rewall(self, building);
   repile(self, tilesOf(building));
+  powerSoon(self);
 }
 
 function onBuildingUpdated(sender, building, self) {
   updateBuilding(self, building);
+  powerSoon(self);
 }
 
 function onBuildingRemoved(sender, building, self) {
@@ -878,6 +880,49 @@ function onBuildingRemoved(sender, building, self) {
   removeBuilding(self, building.tile);
   rewall(self, building);
   repile(self, tilesOf(building));
+  powerSoon(self);
+}
+
+/**
+ * Once what is going on now is done - the world's events for it all fired,
+ * a building taken on by its city - every building's power switched again
+ * if a city's network has come out otherwise (core/city/cityroads version):
+ * on for one joined to it, off for one cut off (BuildingView#power). A
+ * view drawn as it changed may have asked before the network knew.
+ */
+function powerSoon(self) {
+  if (self.powerDue) return;
+
+  self.powerDue = true;
+  setTimeout(function () {
+    self.powerDue = false;
+    repower(self);
+  }, 0);
+}
+
+function repower(self) {
+  var cities = self.root.core.cities.getCities(),
+    changed = false,
+    version,
+    views,
+    i;
+
+  for (i = 0; i < cities.length; i++) {
+    version = cities[i].roads.version();
+
+    if (self.networks.get(cities[i]) !== version) {
+      self.networks.set(cities[i], version);
+      changed = true;
+    }
+  }
+
+  if (!changed) return;
+
+  views = self.getBuildingViews();
+
+  for (i = 0; i < views.length; i++)
+    if (views[i].view && views[i].view.power !== undefined)
+      views[i].view.power();
 }
 
 var events = {
@@ -913,6 +958,12 @@ function Buildman(main) {
   //what the last road was laid in and which ways it went, for the next to
   //start out the same (build) - till the page is left
   this.lastRoad = { material: "gravel", way: "two" };
+
+  //each city's network as its buildings' power was last switched by it,
+  //city -> CityRoads#version, and whether that is to be looked at again
+  //(powerSoon)
+  this.networks = new Map();
+  this.powerDue = false;
 }
 
 Buildman.events = events;

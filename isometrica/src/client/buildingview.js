@@ -261,6 +261,62 @@ BuildingView.prototype.setTileOpacity = function (tile, k) {
   }
 };
 
+/**
+ * Switches its power on or off as the building is now (unpowered): off, not
+ * a window of it lit nor the warning light on its top (client/lighting
+ * dark) - and whether it may have a warning light at all (beaconed). As it
+ * is drawn, and whenever the city's network is worked out again, a building
+ * cut off from it or joined to it again (client/buildman).
+ */
+BuildingView.prototype.power = function () {
+  var b = this.building;
+
+  if (b === null || b.data === null || b.staticData === null) return;
+
+  var off = unpowered(b.data),
+    beacon = beaconed(b.staticData),
+    children = this.gameObject.transform.children,
+    renderer,
+    i;
+
+  for (i = 0; i < children.length; i++) {
+    renderer = children[i].gameObject.spriteRenderer;
+
+    if (renderer) {
+      renderer.dark = off;
+      renderer.beacon = beacon;
+    }
+  }
+};
+
+//whether the power is off in a building: burnt down, a part of it come
+//down (not only its yard), or cut off from the city (core/city/cityroads
+//cutOff). One going up keeps its machines' lights (client/worklights)
+function unpowered(model) {
+  var state = model.getState();
+
+  if (state === BuildingState.ruin) return true;
+  if (state !== BuildingState.ready && state !== BuildingState.burning)
+    return false;
+
+  if (model.down !== null)
+    for (var i = 0; i < model.down.length; i++)
+      if (!model.isYard(model.down[i])) return true;
+
+  var city = model.getCity();
+
+  return city !== null && city.roads.cutOff(model) !== null;
+}
+
+//whether a warning light may stand on its top (client/lighting beacons):
+//not on the town's own nor the old town's - a church's spire, a town hall's
+//clock tower are no masts
+function beaconed(staticData) {
+  var gen = staticData.compound ? staticData.compound.gen : null;
+
+  return gen !== "civic" && gen !== "oldtown";
+}
+
 //how a yard is run down (shared/gen/isobox setWorn): wrecked by a blast (1),
 //or burnt (2)
 var WORN_BLAST = 1;
@@ -470,6 +526,9 @@ BuildingView.prototype.update = function () {
       at.z * tileZStep,
       at.y * tileSize,
     );
+
+    //its lights on, or its power off
+    this.power();
 
     //its chimneys' tops in the world, as they stand on it
     if (tops !== null) {
