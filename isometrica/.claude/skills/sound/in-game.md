@@ -20,7 +20,8 @@ over two seconds.
 - The place: the screen looked over twice a second, a grid of points sorted
   into sea, shore, town, and the land out of town by its zone of the
   climate (core/climate; GROUND): the green's woods and fields, the cold's
-  (arctic, north), the dry's (savannah, desert). The green's woods and
+  (arctic, north - and the sea frozen over there, and its shore: ice), the
+  dry's (savannah, desert). The green's woods and
   fields (a little less) `woods` - birds by day, crickets and the owl at
   night; never over snow or sand. The sea `offshore`, a breeze or a gale by
   the weather. The cold `wind/0`, the north's wind blowing all the while,

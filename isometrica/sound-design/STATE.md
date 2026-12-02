@@ -51,4 +51,5 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-02 - The owner's asks: beds by the zoom, birds by the climate (in
   the game; `sound:bench`). Round 08 (the wilds' wind, against a real wind;
   scatter takes stereo one-shots, `repeat` counts only what stands out).
-  V9: C, finished as `shared/gen/wind.js` and soundman wilds (gusts live).
+  V9: C, finished as `shared/gen/wind.js` and soundman wilds (gusts live);
+  the sea frozen over is the north's (the owner).

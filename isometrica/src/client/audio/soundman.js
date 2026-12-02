@@ -552,6 +552,15 @@ Soundman.prototype.survey = function () {
 
       n++;
 
+      //water frozen over, and its shore, are the cold's: ice and snow, the
+      //north's wind - not the sea's
+      if (
+        (type === TerrainType.water || type === TerrainType.shore) &&
+        Climate.frozenAt(x, y)
+      ) {
+        count.cold++;
+        continue;
+      }
       if (type === TerrainType.water) {
         count.sea++;
         continue;
