@@ -60,8 +60,8 @@ regions, the list, then the header, which makes it the city's.
 
 - `Terrain` - `modify`, `clear`, `fell`, `bare`, `load`.
 - `Buildings` - `build`, a building removed, a state changed; and
-  `Building`'s saved fields (`look`, `fire`, `health`, `smoke`, `down`,
-  `yards`, `demolishing`, `surface`) are setters that mark it, whoever sets
+  `Building`'s saved fields (`look`, `fire`, `health`, `down`, `yards`,
+  `demolishing`, `surface`) are setters that mark it, whoever sets
   them (`City#tileDown` pushes to `down`, so marks it itself).
 - `CityPopulation` - people moving in or out of a house.
 

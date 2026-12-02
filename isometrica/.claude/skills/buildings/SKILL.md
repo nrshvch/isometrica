@@ -24,7 +24,7 @@ saved.
   `cityroads.js` (area, network, cut off), `citypopulation.js`,
   `cityjobs.js`, `citywater.js`, `citystats.js`.
 - `core/building.js` - one building: `fire`, `health`, `down`, `yards`,
-  `smoke`, `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
+  `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
   `damage`, `hazards`, `fallsLater`. `core/burning.js` - what it burns down
   to. `core/construction.js` - going up, `awaitClearing`.
   `core/replacement.js` - what may go up in its place and turned which way.
@@ -70,9 +70,8 @@ saved.
 - A building put up waits for its ground to be cleared (at most a tenth of
   the way up till then); one put up by Replace starts on cleared ground.
 - Saved: the world's `seed` and last name given (`named`); a building's `id`,
-  `fire`, `health`, `smoke`, `down`, `yards`,
-  `demolishing`, `surface`, `look`; the terrain's `bareFor`; the bulldozers
-  out and the tiles waiting for them (`works`) - by region, so whatever
+  `fire`, `health`, `down`, `yards`, `demolishing`, `surface`, `look`; the
+  terrain's `bareFor`; the bulldozers out and the tiles waiting for them (`works`) - by region, so whatever
   changes any of it marks its region (`Logic#touch`; saves.md). Not saved:
   the city's area and network (worked out again), anything only drawn.
 - What a bulldozer does - a tile cleared, a tile of a building down - is

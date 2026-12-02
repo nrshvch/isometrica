@@ -27,11 +27,6 @@ var Terrain = Core.Terrain,
   REMAINS = CoreBuilding.REMAINS / HOUR,
   SMOULDERS = CoreBuilding.SMOULDERS / HOUR;
 
-//a heap of rubble left by a building blown up (core/city explode, smoke):
-//how long the fire in it burns on, and it smoulders, hours
-var PILE_REMAINS = 1.5,
-  PILE_SMOULDERS = 7;
-
 //how far up the world a pixel up the screen is, and a tile across
 var PER_PIXEL = Config.tileZStep / 8,
   TILE = Config.tileSize;
@@ -227,15 +222,12 @@ Fires.prototype.falling = function () {
   return false;
 };
 
-//whether something is on fire, or smouldering still, by now: a building
-//set on fire, and a heap of rubble a building blown up left
+//whether a building set on fire is on fire, or smouldering still, by now -
+//a heap of rubble a blast left never is (coming-down.md, Blown up)
 function alight(model, now) {
-  if (typeof model.fire === "number")
-    return now - model.fire < CoreBuilding.SMOULDERS;
-  if (typeof model.smoke === "number")
-    return now - model.smoke < PILE_SMOULDERS * HOUR;
-
-  return false;
+  return (
+    typeof model.fire === "number" && now - model.fire < CoreBuilding.SMOULDERS
+  );
 }
 
 //every building on fire in sight with a blaze, and none for what is not -
@@ -336,14 +328,7 @@ function Blaze(fires, building) {
   this.collapse = null;
   this.since = 0;
   this.knocks = [];
-  //a heap of rubble smouldering, down from the start - and from when, and
-  //how long what is left burns on and smoulders, hours
-  this.pile = typeof model.fire !== "number";
-  this.start = this.pile ? model.smoke : model.fire;
-  this.remains = this.pile ? 0 : BURNS;
-  this.burnsOn = this.pile ? PILE_REMAINS : REMAINS;
-  this.smoulders = this.pile ? PILE_SMOULDERS : SMOULDERS;
-  this.down = this.pile || model.getState() === BuildingState.ruin;
+  this.down = model.getState() === BuildingState.ruin;
   this.over = false;
   this.clock = 0;
   //how tall it stands, pixels - as its windows say, once they do
@@ -370,17 +355,9 @@ function Blaze(fires, building) {
   });
 }
 
-//whether it is not to be seen yet: a heap of rubble under the dust of what
-//it was, coming down still (client/collapse)
-function hidden(self) {
-  var view = self.building.view;
-
-  return !view || view.opacity < 1;
-}
-
 //how long it has burnt, of the game's time, hours
 Blaze.prototype.hours = function () {
-  return (this.fires.now() - this.start) / HOUR;
+  return (this.fires.now() - this.model.fire) / HOUR;
 };
 
 Blaze.prototype.status = function () {
@@ -397,7 +374,7 @@ Blaze.prototype.status = function () {
     phase:
       h < BURNS && !this.down
         ? "burning"
-        : h < this.burnsOn
+        : h < REMAINS
           ? "remains burning"
           : "smouldering",
     windows: this.windows ? this.windows.length : 0,
@@ -409,11 +386,10 @@ Blaze.prototype.status = function () {
 /**
  * How much of it burns to be heard (client/audio/soundman fires), 0..1: as
  * much of it as is ablaze; once it is down, what is left of it burning on,
- * fainter (REMAINS_HEARD); nothing smouldering, nor from a heap of rubble
- * not come up yet.
+ * fainter (REMAINS_HEARD); nothing smouldering.
  */
 Blaze.prototype.burns = function () {
-  if (this.over || (this.pile && hidden(this))) return 0;
+  if (this.over) return 0;
   if (!this.down) return this.share;
 
   return REMAINS_HEARD * remainsBurn(this, this.hours());
@@ -441,10 +417,7 @@ Blaze.prototype.tick = function (dt) {
 
   this.clock += dt;
 
-  //a heap of rubble not come up yet, under a building coming down
-  if (this.pile && hidden(this)) return;
-
-  if (h >= this.smoulders) {
+  if (h >= SMOULDERS) {
     this.over = true;
     return;
   }
@@ -1008,17 +981,12 @@ function embersOf(self) {
 
 //how much of what is left of it burns still, 0..1, hours h in
 function remainsBurn(self, h) {
-  return Math.max(
-    0,
-    Math.min(1, 1 - (h - self.remains) / (self.burnsOn - self.remains)),
-  );
+  return Math.max(0, Math.min(1, 1 - (h - BURNS) / (REMAINS - BURNS)));
 }
 
 //how far it has cooled smouldering, 0..1, hours h in
 function cooled(self, h) {
-  return h < self.burnsOn
-    ? 0
-    : Math.min(1, (h - self.burnsOn) / (self.smoulders - self.burnsOn));
+  return h < REMAINS ? 0 : Math.min(1, (h - REMAINS) / (SMOULDERS - REMAINS));
 }
 
 /**
@@ -1112,7 +1080,7 @@ FireRenderer.prototype.render = function (layer, viewportRenderer) {
   var gl = engine.Config.gl,
     blaze = this.blaze;
 
-  if (!gl || !layer.fillRect || (blaze.pile && hidden(blaze))) return;
+  if (!gl || !layer.fillRect) return;
 
   var M = viewportRenderer.M,
     h = blaze.hours(),

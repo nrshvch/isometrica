@@ -195,7 +195,7 @@ export default function Explosion() {
             and pieces torn off it thrown all round, then what is left of it,
             blackened, coming down a tile at a time in a cloud of dust that
             hangs over it. Heaps of rubble are left where the building stood,
-            smouldering, and its yard wrecked, till the bulldozers clear them
+            not burning, and its yard wrecked, till the bulldozers clear them
             away. With its neighbours, the blast off the building itself - not
             its yard - brings down the parts of what is round it within two
             tiles of it, the rest of each standing, open where its parts came
