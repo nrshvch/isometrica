@@ -22,11 +22,12 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-The fire is heard in the game and the distance is live (V7). Next: the
-owner hears it in the game or on the fire bench (zoom and sound in its
-bar) - how loud a fire is against the hum (FIRE_LOUD, soundman), and the
-crackle from the sky (-28 dB: it is mostly highs). Then S2's rest: busier
-as more burns, things falling in; then S1's beds.
+The fire grows and dies in the game (V8): `fire.js` ways 0-3 by
+`fireBlend`, soundman fires/burn - heard on the fire bench. Next: the
+owner hears it in the game; how loud a fire is against the hum
+(FIRE_LOUD), and whether a building's size should count beyond its
+windows (a church has 22, a bungalow 23). Then S2's rest: things falling
+in; then S1's beds.
 
 ## Research hosts (cloud sessions)
 
@@ -52,3 +53,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 - 2026-12-01 - V7: round 05's B picked; finished live
   (`client/audio/distance.js`) for fires, blasts, bells, horns; burning
   buildings crackle (soundman fires, Blaze#burns), the fire bench hears them.
+- 2026-12-02 - Round 07 (the fire growing); V8: C, finished as fire.js's four
+  ways and fireBlend, and into the game in place of V7's one crackle: up
+  as it catches, down as it burns out (checked on the fire bench).

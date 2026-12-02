@@ -91,6 +91,33 @@ thing; without the correlations, fire lost its character. _sourced_
 - Procedural fire is hard: Nemisindo's fire model scored "slight
   resemblance" (40/100) to real ones in a 2026 MUSHRA test. _sourced_
 
+## A fire's size (round 07)
+
+- Combustion noise grows with the heat: total sound from flames scales with
+  the heat release rate (some work: acoustic power as its square); broad,
+  random-phase, peaks typically under 500 Hz; the peak tied to the flame's
+  length (a Strouhal scaling: bigger flames, lower). _sourced_ (combustion
+  noise reviews, summaries)
+- Wildfires: crackling broadband and impulsive, about 3-12 kHz; the ratio
+  of low- to high-frequency energy grows with intensity - about 1.15 for an
+  incipient surface fire, 65 for an intense crown fire; a fire raises
+  200-500 Hz over the background; a big prescribed burn gives infrasound,
+  2-90 Hz, from its active front. _sourced_ (Viegas et al.; a WSN
+  classification paper; Applied Acoustics 2025 - summaries)
+- A burning house as recorded (Pole Position's Burning House Library, from
+  inside and round about): fire "at various intensity", random debris as it
+  falls apart; libraries describe big fires as a roar with crackling wood
+  and louder pops as beams go. _sourced_ (A Sound Effect, read)
+- Chimney fires are heard as "a freight train or a low-flying airplane" -
+  air rushing up the flue to feed it. _sourced_
+- Games scale fire with layers faded by an intensity parameter (a Wwise
+  blend container, FMOD's parameter sheets); Farnell's whole fire is
+  several of his fires through different filters at once. _sourced_ (Wwise
+  docs, summaries; Farnell's patch, read)
+- N independent sources: +10 log N dB, wider. _inferred_ (physics)
+- Puffing at a building's size (1.5 / sqrt(D)): 10 m, about 0.5 Hz.
+  _sourced_ (Cetegen & Ahmed)
+
 ## Chadwick & James, "Animating Fire with Sound" (SIGGRAPH 2011)
 
 - Two bands: a low-frequency flame sound from a combustion model driven by
@@ -184,6 +211,19 @@ The crackle alone (A); with light puffs, no bass (B); flaring and calming
 on a metal sheet in a room behind a metal wall". _heard_ Finished as
 `src/shared/gen/fire.js` (`fire/0`).
 
+## Round 07 (2026-12-01)
+
+The fire growing with how many windows burn, one to a church's 40: A more
+places (fire/0 as up to eight voices), B bigger wood (the crackle busier,
+bigger, lower - four loops faded), C B and a roar under 120 Hz moving with
+the crackle. Heard (V8): C best, A good, B bad - the roar made the
+church. _heard_ Finished as `fire.js` ways 0-3 and `fireBlend(windows)`, and into the
+game (soundman fires, burn): on the fire bench the church's sound rose to
+the church loop as its windows caught (20 of 22 ablaze), fell back through
+the house and the room as they burnt out and it came down, and went out
+with the embers. Windows are no measure of size: a church has 22, a
+bungalow 23, the old town's big blocks over 120 - the top set at 24.
+
 ## Sources
 
 - https://aspress.co.uk/sd/practical11.html (Farnell's patches, read)
@@ -208,4 +248,10 @@ on a metal sheet in a room behind a metal wall". _heard_ Finished as
   https://en.wikibooks.org/wiki/Designing_Sound_in_SuperCollider/Creaking_door,
   https://www.cs.ubc.ca/~kvdoel/jass/creaking/creaking.html
 - https://www.cs.cornell.edu/projects/FractureSound/
-- https://www.asoundeffect.com/burning-house-sound-effects/
+- https://www.asoundeffect.com/burning-house-sound-effects/,
+  https://www.asoundeffect.com/sound-library/burning-house-library/ (read)
+- https://www.researchgate.net/publication/252301298_Acoustic_characterization_of_a_forest_fire_event
+- https://www.researchgate.net/publication/315633580_An_algorithm_of_the_wildfire_classification_by_its_acoustic_emission_spectrum_using_Wireless_Sensor_Networks
+- http://web.stanford.edu/group/ihmegroup/cgi-bin/MatthiasIhme/wp-content/papercite-data/pdf/ihme2017combustion.pdf
+- https://blackseametalworks.com/blogs/news/the-sounds-and-signs-of-a-chimney-fire-and-how-to-react-fast
+- https://www.audiokinetic.com/learn/videos/GV05BtSlpSw/ (blend containers)

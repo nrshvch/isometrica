@@ -16,6 +16,7 @@ import Terrain from "../../core/terrain";
 import Maker from "./maker";
 import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
+import { FIRE_SOUND, fireBlend } from "../../shared/gen/fire.js";
 import MusicPlayer from "./music";
 import { far, Voice } from "./distance";
 import { sleep, wake } from "./wake";
@@ -118,17 +119,24 @@ var BLASTS = BLAST_SOUND.ways.map(function (w, way) {
   BLAST_LATE = 0.5,
   BLAST_GAP = 150;
 
-//buildings on fire: their crackle (shared/gen/fire); how many are heard at
-//once, the loudest; how loud one is all ablaze, zoomed all the way in, by
-//how big - one tile .. FIRE_BIG tiles and more; how far off the screen one
-//is still heard (1 its edge); and how long one takes to come in, and to go
-var FIRE = "fire/0",
+//buildings on fire (shared/gen/fire): four loops by how big a fire is -
+//one window's crackle .. a church ablaze - faded by fireBlend as it grows
+//and dies; how many are heard at once, the loudest; how loud a church all
+//ablaze is, zoomed all the way in; how far off the screen one is still
+//heard (1 its edge); how long one takes to come in, and to go; how fast its
+//loops follow the fire, s; how long one stays started silent; and how many
+//windows a tile of a heap of rubble counts as
+var FIRES = FIRE_SOUND.ways.map(function (w, way) {
+    return "fire/" + way;
+  }),
   FIRES_HEARD = 4,
-  FIRE_LOUD = [0.9, 1.4],
-  FIRE_BIG = 9,
+  FIRE_LOUD = 1,
   FIRE_OFF = 2,
   FIRE_IN = 1.5,
-  FIRE_OUT = 1;
+  FIRE_OUT = 1,
+  FIRE_FOLLOW = 0.6,
+  FIRE_IDLE = 4,
+  FIRE_PILE = 4;
 
 //the horn each kind of car has: shared/gen/sounds horn ways
 var HORNS = {
@@ -1011,10 +1019,13 @@ Soundman.prototype.blasts = function (wall) {
 
 /**
  * The buildings on fire about the screen, the loudest few heard
- * (FIRES_HEARD), each its crackle looping from somewhere into it: as loud as
- * there is of it burning (client/fires Blaze#burns) and as big as it is,
+ * (FIRES_HEARD), each by how much of it burns (client/fires Blaze#burns,
+ * times its windows): its fire's loops faded by fireBlend - the crackle of
+ * a window or two catching, growing to a house or a church ablaze as more
+ * catch, and back as they burn out, the last crackle going out with it -
  * from where it is across the screen, quieter off it, as far off as the
- * camera is. One no longer among them fades out. Made once one burns.
+ * camera is. One no longer among them fades out. Each loop made once one
+ * burns big enough for it, the next one up made ready.
  */
 Soundman.prototype.fires = function () {
   var blazes = this.root.fires ? this.root.fires.blazes : null,
@@ -1035,34 +1046,30 @@ Soundman.prototype.fires = function () {
 
     if (off > FIRE_OFF) continue;
 
-    var big = smooth(
-      (Math.sqrt(b.built.length) - 1) / (Math.sqrt(FIRE_BIG) - 1),
-    );
+    var windows =
+        b.windows && b.windows.length
+          ? b.windows.length
+          : FIRE_PILE * b.built.length,
+      gains = fireBlend(burns * windows),
+      level = FIRE_LOUD * (1 - smooth((off - 0.6) / (FIRE_OFF - 0.6)));
 
     heard.push({
       blaze: b,
-      level:
-        (FIRE_LOUD[0] + (FIRE_LOUD[1] - FIRE_LOUD[0]) * big) *
-        Math.sqrt(burns) *
-        (1 - smooth((off - 0.6) / (FIRE_OFF - 0.6))),
+      gains: gains,
+      level: level,
+      loud: level * Math.hypot.apply(Math, gains),
       side: Math.max(-1, Math.min(1, onScreen[0])) * 0.6,
     });
   }
 
   heard.sort(function (x, y) {
-    return y.level - x.level;
+    return y.loud - x.loud;
   });
   if (heard.length > FIRES_HEARD) heard.length = FIRES_HEARD;
 
-  var buf = null,
-    ctx = this.context,
+  var ctx = this.context,
     d = this.distance(),
     self = this;
-
-  if (heard.length > 0) {
-    buf = this.maker.ready("sound", FIRE);
-    if (buf === null) this.maker.get("sound", FIRE);
-  }
 
   this.burning.forEach(function (f, blaze) {
     for (var i = 0; i < heard.length; i++) if (heard[i].blaze === blaze) return;
@@ -1074,36 +1081,90 @@ Soundman.prototype.fires = function () {
     var f = self.burning.get(h.blaze);
 
     if (f === undefined) {
-      if (buf === null) return;
-
       var now = ctx.currentTime;
 
       f = {
         voice: new Voice(ctx, self.buses.events),
         fade: ctx.createGain(),
-        source: ctx.createBufferSource(),
+        loops: FIRES.map(function () {
+          return null;
+        }),
       };
       f.fade.gain.setValueAtTime(0, now);
       f.fade.gain.linearRampToValueAtTime(1, now + FIRE_IN);
       f.fade.connect(f.voice.input);
-      f.source.buffer = buf;
-      f.source.loop = true;
-      f.source.connect(f.fade);
-      //somewhere into it, so two fires do not crackle together
-      f.source.start(0, Math.random() * buf.duration);
       f.voice.set(h.level, d, h.side, true);
       self.burning.set(h.blaze, f);
     }
 
     f.voice.set(h.level, d, h.side);
+    self.burn(f, h.gains);
   });
+};
+
+/**
+ * A fire's loops, each as loud as fireBlend has it: started from somewhere
+ * into it (two fires not crackling together) once it is wanted and made,
+ * the one above made ready meanwhile; let go once it has been silent
+ * FIRE_IDLE s.
+ */
+Soundman.prototype.burn = function (f, gains) {
+  var ctx = this.context,
+    now = ctx.currentTime;
+
+  for (var k = 0; k < FIRES.length; k++) {
+    var g = gains[k],
+      loop = f.loops[k];
+
+    if (g > 0 && k + 1 < FIRES.length && f.loops[k + 1] === null)
+      if (this.maker.ready("sound", FIRES[k + 1]) === null)
+        this.maker.get("sound", FIRES[k + 1]);
+
+    if (loop === null) {
+      if (g < 0.001) continue;
+
+      var buf = this.maker.ready("sound", FIRES[k]);
+
+      if (buf === null) {
+        this.maker.get("sound", FIRES[k]);
+        continue;
+      }
+
+      loop = f.loops[k] = {
+        source: ctx.createBufferSource(),
+        gain: ctx.createGain(),
+        was: 0,
+        silent: null,
+      };
+      loop.gain.gain.setValueAtTime(0, now);
+      loop.source.buffer = buf;
+      loop.source.loop = true;
+      loop.source.connect(loop.gain);
+      loop.gain.connect(f.fade);
+      loop.source.start(0, Math.random() * buf.duration);
+    }
+
+    if (Math.abs(g - loop.was) > 0.002) {
+      loop.gain.gain.setTargetAtTime(g, now, FIRE_FOLLOW);
+      loop.was = g;
+    }
+
+    if (g >= 0.001) loop.silent = null;
+    else if (loop.silent === null) loop.silent = now;
+    else if (now - loop.silent > FIRE_IDLE) {
+      loop.source.stop();
+      loop.gain.disconnect();
+      f.loops[k] = null;
+    }
+  }
 };
 
 //a building on fire no longer heard: faded out, and let go
 Soundman.prototype.unburn = function (blaze) {
   var f = this.burning.get(blaze),
     g = f.fade.gain,
-    now = this.context.currentTime;
+    now = this.context.currentTime,
+    left = 0;
 
   this.burning.delete(blaze);
 
@@ -1113,11 +1174,24 @@ Soundman.prototype.unburn = function (blaze) {
     g.setValueAtTime(g.value, now);
   }
   g.linearRampToValueAtTime(0, now + FIRE_OUT);
-  f.source.onended = function () {
+
+  function gone() {
+    if (--left > 0) return;
     f.fade.disconnect();
     f.voice.stop();
-  };
-  f.source.stop(now + FIRE_OUT);
+  }
+
+  f.loops.forEach(function (loop) {
+    if (loop === null) return;
+    left++;
+    loop.source.onended = gone;
+    loop.source.stop(now + FIRE_OUT);
+  });
+
+  if (left === 0) {
+    left = 1;
+    gone();
+  }
 };
 
 /* ------------------------------------------------------------------------

@@ -1,20 +1,24 @@
 /**
- * A fire's crackle - the wood's and nothing else: no flame bed, which is
- * heard as wind or as noise. Broadband clicks in short runs, clustered as
- * a real fire's are, most small and a few big, some with a breath of steam
- * after, over a sizzle of tiny ones; all of it coming and going with the
- * flames' flutter, though the flames themselves are not heard. Its numbers
- * were fitted to a real fire's statistics. Loops.
+ * A fire, by how big it is - four loops, from one window burning to a
+ * church ablaze, which the game fades between as the fire grows and dies
+ * (fireBlend), however long that takes. Small, the wood's crackle and
+ * nothing else - no flame bed, which is heard as wind or as noise:
+ * broadband clicks in short runs, clustered as a real fire's are, most
+ * small and a few big, some with a breath of steam after, over a sizzle of
+ * tiny ones; all of it coming and going with the flames' flutter. Its
+ * numbers were fitted to a real fire's statistics. Bigger, the crackle
+ * grows - busier, bigger, lower cracks (timbers, not twigs) - and a deep
+ * roar rises under it, moving with it and surging at a building's pace.
  * See isometrica/.claude/skills/sound/making.md (The real ones: fire).
  */
 
-import { white, Biquad, ears, seamless, level } from "./dsp.js";
+import { white, Biquad, ears, seamless, level, seeded, wander } from "./dsp.js";
 
 /**
  * The crackle's numbers (sound-design rounds 02 and 06: fitted to a real
  * fire's statistics, the flames and hiss then taken out).
  */
-var CRACKLE = {
+export var CRACKLE = {
   //the flames' flutter - lapping: how fast at most, how much (log-normal)
   flutterHz: 14.2,
   flutter: 0.564,
@@ -206,12 +210,141 @@ function flutter(w, rate, m, p) {
   return out;
 }
 
+/* ------------------------------------------------------------------------
+ * A bigger fire (sound-design round 07)
+ * --------------------------------------------------------------------- */
+
+//how big each way is: 0 one window .. 1 a church (MOST windows), by log -
+//a church has 22 windows (the big blocks of the old town over 120): its
+//fire at its height is the biggest there is
+var SIZES = [0, 1 / 3, 2 / 3, 1],
+  MOST = 24,
+  //how long a bigger one is before it comes round, s
+  BIGGER = 24,
+  //how loud each way is against a church, dB, as made (each is levelled
+  //alike; the game puts this back, fireBlend)
+  LOUD = [-14.8, -14, -7.2, 0];
+
 /**
- * A fire, by its way: 0 its crackle. Levelled as the town's hum, which
- * rounds the biggest cracks off a little - as it was heard and picked.
+ * The crackle at a size: more of it, bigger pieces more often, the big ones
+ * reaching lower, longer runs, a denser sizzle, wider.
  */
-function fire(rnd, way, rate) {
-  return level(crackle(rnd, rate, SECONDS, CRACKLE), 0.12);
+export function grown(s) {
+  return {
+    ...CRACKLE,
+    rate: log(CRACKLE.rate, CRACKLE.rate * 6, s),
+    tail: lin(CRACKLE.tail, 1.25, s),
+    bigHz: log(CRACKLE.bigHz, 280, s),
+    bigAt: log(CRACKLE.bigAt, 4, s),
+    clicks: lin(CRACKLE.clicks, 4, s),
+    spanMs: lin(CRACKLE.spanMs, 130, s),
+    sizzle: log(CRACKLE.sizzle, CRACKLE.sizzle * 6, s),
+    fizz: lin(CRACKLE.fizz, 0.75, s),
+    width: lin(CRACKLE.width, 1, s),
+  };
 }
 
-export var FIRE_SOUND = { loop: true, make: fire, ways: ["crackle"] };
+/**
+ * A big fire's roar under its crackle - not a bed of its own: as loud as
+ * the crackle is busy (the gas out of the wood feeds the flames), only
+ * under 120 Hz (a rumble, not wind's whoosh), surging at the puffing of a
+ * fire a building's size (1.5 / sqrt(D): 10 m, about half a second), and
+ * louder the bigger the fire (combustion noise grows with the heat; a big
+ * fire's lows outweigh its highs). Seamless round the crackle's loop.
+ */
+function roar(rnd, rate, ch, size) {
+  var n = ch[0].length,
+    over = Math.round(0.5 * rate),
+    m = n + over,
+    w = white(rnd),
+    out = [new Float32Array(m), new Float32Array(m)],
+    act = 0,
+    fast = 1 - Math.exp(-1 / (0.25 * rate)),
+    puff = wander(rnd, n / rate, 1 / (2 * lin(1.2, 0.5, size))),
+    loud = 2 * Math.pow(size, 1.5),
+    shape = [0, 1].map(() => [
+      new Biquad(rate, "highpass", 25, 0.7),
+      new Biquad(rate, "lowpass", 120, 0.7),
+      new Biquad(rate, "lowpass", 120, 0.7),
+    ]),
+    i,
+    busy = (j) => (Math.abs(ch[0][j]) + Math.abs(ch[1][j])) * 20;
+
+  //how busy the crackle is, over a quarter second - from a second before
+  for (i = n - rate; i < n; i++) act += fast * (busy(i) - act);
+
+  for (i = 0; i < m; i++) {
+    var j = i % n;
+
+    act += fast * (busy(j) - act);
+
+    var g = Math.sqrt(act) * (0.4 + 1.2 * puff(j / rate)) * loud,
+      common = w();
+
+    for (var c = 0; c < 2; c++) {
+      var y = 0.8 * common + 0.6 * w();
+
+      for (var f of shape[c]) y = f.run(y);
+      out[c][i] = y * g;
+    }
+  }
+
+  return [seamless(out[0], n, over), seamless(out[1], n, over)];
+}
+
+/**
+ * A fire, by its way: 0 one window's crackle, 1 a room, 2 a house, 3 a
+ * church ablaze. Each levelled as the town's hum, which rounds the biggest
+ * cracks off a little - as it was heard and picked; LOUD says how much
+ * quieter each is in truth.
+ */
+function fire(rnd, way, rate) {
+  return level(unlevelled(rnd, way, rate), 0.12);
+}
+
+//a way as made, before it is levelled - what LOUD was measured from
+export function unlevelled(rnd, way, rate) {
+  if (way === 0) return crackle(rnd, rate, SECONDS, CRACKLE);
+
+  var s = SIZES[way],
+    ch = crackle(rnd, rate, BIGGER, grown(s)),
+    r = roar(seeded(Math.floor(rnd() * 2147483647)), rate, ch, s);
+
+  for (var c = 0; c < 2; c++)
+    for (var i = 0; i < ch[c].length; i++) ch[c][i] += r[c][i];
+
+  return ch;
+}
+
+/**
+ * How loud each of fire's four ways plays for a fire with `windows` of it
+ * ablaze (client/fires Blaze#burns times its windows, a window flaring up
+ * and dying down counted as part of one): the two nearest its size, faded at
+ * equal power, each as loud as it is against a church - so the sound grows
+ * from one window to a church however long the fire takes, and falls back
+ * as it dies. 1 window: the crackle alone; under one, the crackle going out
+ * with it; MOST or more: a church.
+ *
+ * @returns {number[]} a gain for each way, 0..1
+ */
+export function fireBlend(windows) {
+  var w = Math.max(0, windows || 0),
+    s =
+      Math.min(1, Math.log(Math.max(1, w)) / Math.log(MOST)) *
+      (SIZES.length - 1),
+    a = Math.min(SIZES.length - 2, Math.floor(s)),
+    u = s - a,
+    out = SIZES.map(() => 0);
+
+  out[a] = Math.cos((u * Math.PI) / 2) * Math.pow(10, LOUD[a] / 20);
+  out[a + 1] = Math.sin((u * Math.PI) / 2) * Math.pow(10, LOUD[a + 1] / 20);
+  if (w < 1) out[0] *= w;
+
+  return out;
+}
+
+export var FIRE_SOUND = {
+  loop: true,
+  make: fire,
+  ways: ["crackle", "a room", "a house", "a church"],
+};
