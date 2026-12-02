@@ -30,6 +30,10 @@ owner's verdicts taught.
 - A fire is its crackle: discrete broadband clicks, clustered (_heard_,
   V2). A continuous noise bed under it reads as wind or as running water
   (V2), however well matched to a real one.
+- Wind is plain (_heard_, V9): of Farnell's whistling wind, the game's
+  woosh with a hiss of snow or sand, and a wind fitted to a recorded one,
+  the plainest - the fitted one - for the north and the desert both. The
+  closest to the real thing by the measure was the one picked.
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
@@ -47,6 +51,8 @@ loop's join over a typical step (under 3 is clean).
 | events         | blast/0-1            | -18..-16.5   | 6-8   | 75/21/4                     | 0.35      |
 | events         | bells/0-1            | -28.6..-24.4 | 12-19 | 10/77/13                    | 0.2       |
 | loops, fire    | fire/0-3             | -23.9..-19   | 9-16  | 1/28/71 .. 58/19/23         | 0.27-0.42 |
+| beds, wind     | wind/0-1             | -28, -46.4   | 5-6   | 40/58/2                     | 1.0       |
+| events, gusts  | gust/0-15            | -32.9..-26   | 6-8   | 37/60/3                     | 1.0       |
 | cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2   |
 
 A new loop is levelled to rms 0.12 (-18.4 dBFS, the town's hum) before the

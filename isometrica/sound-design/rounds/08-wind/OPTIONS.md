@@ -57,4 +57,4 @@ the snow and sand, with its rumble cut; C is the closest to the real one.
 Out of style: width 1.0 (each ear its own wind), over the beds' 0.5-0.8 - as
 the sea's (offshore 1.0), a wind all round. A's highs (22%) over the 30%
 limit's spirit for a continuous bed: argued above.
-Verdict:
+Verdict: V9 - C for the north and the desert (LEDGER.md).

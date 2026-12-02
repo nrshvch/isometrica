@@ -65,7 +65,9 @@ measured (`tools/texture.mjs`):
 
 ## Heard
 
-- (round 08: awaiting the verdict)
+- Round 08 (V9): C, the wind fitted to the recording, for the north and
+  the desert both - over Farnell's (whistles; sand ticking) and the game's
+  woosh (a hiss of snow, of sand). Plain wind, nothing in it. _heard_
 
 ## Sources
 

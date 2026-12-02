@@ -3,11 +3,10 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
-- **S4 The wilds' wind** (the owner, 2026-12-02) - birds only over the
-  green (done: the survey by core/climate); the open north only wind, the
-  desert some wind and silence: round 08 (Farnell's, the game's woosh, a
-  real wind fitted), the sea's wind standing in meanwhile. Then the
-  scatterer live in soundman (a bed and gusts). Size M.
+- **S4 The wilds' wind** (the owner, 2026-12-02) - done: birds only over
+  the green; the north and the desert their own wind and gusts (round 08's
+  C, V9). Left: the wind by the weather (a storm harder and gustier there
+  too), and whether a town in the snow hushes it. Size S.
 - **S1 Live distance for every sound** - done (V7: round 05's B,
   `client/audio/distance.js`), the beds too since 2026-12-02 (the owner:
   "make same for other sounds"): the places and the town's hum through one

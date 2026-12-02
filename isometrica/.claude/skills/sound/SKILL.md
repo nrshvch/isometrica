@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places, the town's hum, church bells, horns, thunder, blasts, buildings on fire, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the town's hum, church bells, horns, thunder, blasts, buildings on fire, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound
@@ -24,7 +24,8 @@ channel, for Web Audio's `createBuffer`.
   (`generate(name, rate)`, `list()`); `skyline.js` (the city from above),
   `country.js`
   (woods, offshore), `bells.js` (the church), `blast.js` (a building blown
-  up), `fire.js` (a fire, by how big) - the real ones, each its own models.
+  up), `fire.js` (a fire, by how big), `wind.js` (the open north and the
+  desert: beds and gusts) - the real ones, each its own models.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,

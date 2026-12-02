@@ -112,3 +112,16 @@ Next: finished - `fire.js` ways 0-3 (one window, a room, a house, a
 church) and `fireBlend(windows)`, how loud each is for a fire so big; and
 into the game in place of V7's one crackle (the owner asked): up as the
 fire catches, back down as it burns out.
+
+## V9 - 2026-12-02 - round 08 the wind of the open north and the desert
+
+Picked: C for the north and the desert | Not taken: A (Farnell's, howling;
+sand ticking), B (the game's woosh, snow and sand hissing)
+Owner said: "C north is best. and C for desert too."
+Taste learned: a wind as plain as a real one - fitted to a recording's
+spectrum, nothing in it but the wind - over a model's whistles and over a
+hiss of what it blows. The closest by the measure (likeness 6, spectrum 12)
+was the one heard as best.
+Next: finished - `shared/gen/wind.js` (`wind/0-1` beds, `gust/0-15`,
+`WIND`), into the game in place of the sea's wind over snow and sand
+(soundman wilds: the gusts scattered live through the beds' voice).
