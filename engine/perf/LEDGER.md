@@ -57,3 +57,29 @@ LEDGER entry.
 - Forecloses / enables: enables G answers; opt-in timer queries in `glsink`.
 - Off switch: revert `a501fea`.
 
+
+### R4 - Frames only when something changes (animFrames, wakeDue, idleSkip) - adopted behind flags, off until G - 2026-12-02
+
+- Priority / backlog: P1; B8, B2, B1; step 04 (`524099b`)
+- Gain: C (`npm run perf`, one process): still-10k all three flags 60 rAF +
+  30 frames/s → 0 + 0 after settling (90/90 frames skipped); movers and anim
+  wakeups 60 → 30 rAF/s (+30 timers); blink-10k 4 frames/s. animFrames alone:
+  anim-10k-1k hashes equal to base. Real Chrome (`--quick`, temp, disturbed):
+  still-10k 0 rAF, 0.007 CPU s/s vs 0.65 base; movers 29.9 rAF/s, even 33 ms.
+- Drawbacks: a source that forgets to ask freezes under idleSkip - plain
+  writes (text, opacity, layer, enabled) aren't changes; justified by the
+  always-draw vs idleSkip differential in `npm run perf` (ok, 11 scenes).
+  wakeDue's dt from rAF stamps moves movers' hashes (fractional dt) - time
+  only, not a look change. Timer hops (≤30 ms, Windows runs long timers
+  7-9 ms late) add wakeups. In isometrica something always asks (traffic,
+  clouds, smoke, blinkers every frame - `world:frames`): idleSkip gains
+  nothing in the game yet; wakeDue halves its rAFs. The brief's kill
+  criterion half met: kept (cheap), reported plainly.
+  V: `perf:check` clean, `world:compare` IDENTICAL with the flags off (as the
+  games run); base counts and hashes equal to the baseline.
+- Why justified: the still floor reached on the bench; a request-a-frame API
+  (`Game#requestFrame/At/requestFrames`, isometrica's `client/frames.js`)
+  every later rate limit (B10, B13) builds on.
+- Forecloses / enables: enables rate-limiting isometrica's sources (B13) and
+  the lit pass (B10). Default-on waits for the owner's G run (STATE).
+- Off switch: the flags (default off); revert `524099b`.

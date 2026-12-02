@@ -14,9 +14,8 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
   in pixels as long as it looks as good.
 - 2026-11-30 - r.js goes: the engine's packages become plain ES modules.
-- 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` is merged into
-  main: merging the program's changes and that branch's together would be a
-  nightmare. Only the knowledge and the skill go to main before it.
+- 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` was on main
+  (merged 2026-12-02); only knowledge and the skill went to main before it.
 - 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
   i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
   The order of work is the program's call. Tested, not assumed (B11).
@@ -43,20 +42,19 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 04-idle - `engine-perf` - 2026-12-02. Nothing unmerged; multiplayer plans
-  an engine core (its M1, no code).
+None. Multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-Step 04 - P1: animated sprites change only on a frame change (B8), wake only
-when a frame is due (B2), then draw only when something changed (B1).
+Step 05 - P2: fixed backing store, zoom in the projection (B3), a zoom sweep.
+P1's next (B13) waits behind it: in the town traffic asks every frame.
 
 ## GPU questions queued
 
-None. Answered by the first run (`cost-model.md`, end).
+- P1 (R4): still, movers: base vs `IDLE_FLAGS` - CPU s/s, rAF, pacing.
 
 ## Run log
 
 - 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
-- 2026-12-02 - caught up, steps 02-03 (R2, R3), the owner's G run; re-ranked:
-  P2 pixels ∝ screen, P3 the WebGL core.
+- 2026-12-02 - caught up; steps 02-04 (R2-R4); the owner's G run re-ranked
+  P2 pixels ∝ screen, P3 the WebGL core; P1's flags in, off until G.

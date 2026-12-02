@@ -203,6 +203,7 @@ given in full. Re-check a ref before acting on it.
 ## Top ten (N loaded, V visible, T tickers, M moved, A animated)
 
 1. No idle skip: full CPU and GPU frame at the cap, always - O(N + V).
+   (Flags off only since step 04: `idleSkip`, `wakeDue`, `animFrames`, R4.)
 2. Linear cull of every loaded object, per viewport, per frame - O(N).
 3. Every visible sprite re-handed to GL each frame - O(V), static or not.
 4. Every sorted layer re-sorted each frame - O(V + 512·layers).

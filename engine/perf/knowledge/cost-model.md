@@ -70,4 +70,7 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
   - Still: rAF 60/s for 30 frames/s, main thread 64 ms/s, the browser's
     processes 0.23 CPU s/s (Chrome 0.235, Edge 0.229, Firefox 0.233) while
     nothing changes - P1's floor is ~0.
-
+- **Frames only on change** (step 04, R4, flags off by default): the bench's
+  still scene reaches T1 = T2 = 0; moving, T1 = R. In the town T2 stays R -
+  traffic, clouds, smoke and blinkers ask every frame (`world:frames`,
+  _measured_ headless): the game's T2 floor is the cars' need (B13).

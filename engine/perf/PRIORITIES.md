@@ -35,7 +35,10 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   scene dirty and no rate limit fixes it.
 - Look-ahead: independent of the GL core - runs first. Makes the lit pass
   rate-limitable (B10). Cheaper path to most of it: B2 alone is a few lines.
-- Status: in progress (step 04).
+- Status: levers in behind flags, off until G (step 04, R4): the bench's
+  still scene 0 frames, 0 wakeups. In the town something always asks
+  (traffic, clouds, smoke every frame), so the game gains wakeDue's halving
+  only; the next lever is B13, after P2.
 
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 

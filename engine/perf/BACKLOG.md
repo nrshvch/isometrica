@@ -173,3 +173,17 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: high / a big move across the boundary; Adreno workaround and
   timer queries must move intact.
 - Axis: V (identical picture), C (identical command counts).
+
+### B13 - Fewer frames asked for by isometrica's own sources
+
+- Cost term: time - T2 in the game: with step 04's flags on, a still town is
+  still drawn 30/s - traffic, clouds, smoke, blinkers and lightbars ask every
+  frame (`world:frames`, step 04); the sea, beacons, the clock and painting
+  ~1-2/s.
+- Levers: clouds and daylight at a rate (`requestFrames`, `weatherSky` caps
+  dt at 0.1 s), smoke by its particles' speed, traffic quiet with no car on
+  screen, painting only while it paints.
+- Expected gain: frames/s in a still town 30 → the cars' need; 0 zoomed in on
+  a carless street. _inferred_ - `world:frames` measures it.
+- Cost / risk: low each / a source too slow looks steppy (V side by side).
+- Axis: C (`world:frames` per source), V, G (process CPU s/s in the game).
