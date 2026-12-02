@@ -35,7 +35,8 @@ It has no borders: all land is the city's (`Construction#getCity`).
   something put down, without putting it down.
 - Every building wants to be part of it (#linked). One that is not is cut
   off: costs and earns nothing, waters nothing, its people move out, "cut
-  off" over it. A road a building wants (`data/buildings` requires) must be
+  off" over it, its power off (no window lit, no warning light: rendering
+  skill, light.md). A road a building wants (`data/buildings` requires) must be
   right alongside, no tile between - and may need to be cobble or asphalt
   rather than gravel; off them a town house holds nobody
   (`Building#citizenCapacity`).

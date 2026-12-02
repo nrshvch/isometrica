@@ -326,14 +326,82 @@ function spriteOf(part, turns) {
  * @param [side] {boolean} as it is seen from the side even while the world is
  *        looked at from above (client/view top) - for the catalogue's
  *        pictures
+ * @param [cars] {number} how full it is, 0..1, for how many of the cars the
+ *        seed has parked are there (park) - all of them, left out
  * @returns {{x: number, z: number, pivotX: number, pivotY: number,
  *            sprite: CachedSprite, overlays: Object[]}[]} x, z the tile in
- *          the block; overlays, what is drawn over it (overlaysOf)
+ *          the block; overlays, what is drawn over it (overlaysOf); and
+ *          dealt, how many cars the seed has parked in its bays
  */
-function pieces(sprites, look, compound, turns, seed, side) {
-  var size = footprint(compound);
+function pieces(sprites, look, compound, turns, seed, side, cars) {
+  var size = footprint(compound),
+    list = tilePieces(sprites, look.tiles, size[0], size[1], turns, seed, side);
 
-  return tilePieces(sprites, look.tiles, size[0], size[1], turns, seed, side);
+  park(list, cars);
+
+  return list;
+}
+
+/**
+ * How many of the cars dealt to a building's bays are parked there, it as
+ * full as cars says (0..1, all of them for undefined): as many as that of
+ * them, one at least while anybody is there, none while nobody is.
+ */
+function parked(dealt, cars) {
+  if (cars === undefined) return dealt;
+
+  return cars > 0 ? Math.ceil(Math.min(1, cars) * dealt) : 0;
+}
+
+/**
+ * Takes the cars off the bays of the pieces of a building that are not
+ * there, it as full as cars says (parked): the ones that came first stay -
+ * each car's turn its bay's own (overlaysOf arrives), the same from every
+ * side - so a car comes as somebody moves in, and goes as they move out,
+ * the rest staying as they are. A drive's cover goes with the last car
+ * under it.
+ */
+function park(list, cars) {
+  var all = [];
+
+  list.forEach(function (piece) {
+    piece.overlays.forEach(function (o) {
+      if (o.arrives !== undefined) all.push(o);
+    });
+  });
+
+  list.dealt = all.length;
+
+  var keep = parked(all.length, cars);
+
+  if (keep >= all.length) return;
+
+  all.sort(function (a, b) {
+    return a.arrives - b.arrives;
+  });
+
+  var gone = new Set(all.slice(keep));
+
+  list.forEach(function (piece) {
+    if (
+      !piece.overlays.some(function (o) {
+        return gone.has(o);
+      })
+    )
+      return;
+
+    var left = piece.overlays.filter(function (o) {
+      return !gone.has(o);
+    });
+
+    piece.overlays = left.some(function (o) {
+      return o.arrives !== undefined;
+    })
+      ? left
+      : left.filter(function (o) {
+          return o.cover !== true;
+        });
+  });
 }
 
 /**
@@ -448,6 +516,8 @@ function tilePieces(sprites, tiles, sizeX, sizeY, turns, seed, side) {
 function overlaysOf(sprites, parts, up, turns, seed, laid) {
   var vehicles = sprites.generated.vehicles,
     random = seeded("bays" + seed),
+    //each bay's turn to have its car there as the building fills (park)
+    arrive = seeded("arrive" + seed),
     out = [],
     //the jib, with the crane under it - first, and its lights over it
     high = [];
@@ -484,6 +554,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
               bay: bay,
               car: car,
               look: car && car.looks[bay.headings[way]],
+              arrives: arrive(),
             };
           })
           .sort(function (a, b) {
@@ -505,6 +576,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
                 },
               ],
               move: null,
+              arrives: dealt.arrives,
             });
           });
         return;
@@ -534,6 +606,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
               pivotY: f.pivotY + up[i],
             };
           }),
+          cover: true,
         });
         return;
       }
@@ -1019,5 +1092,6 @@ export default {
   smallSite: smallSite,
   lotPieces: lotPieces,
   pieces: pieces,
+  parked: parked,
   preview: preview,
 };

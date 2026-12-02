@@ -62,7 +62,13 @@ picked at random among its designs and options:
   vehicle generator's, different per building (`blocks` baysOverlay); what
   of a house stands in front of them is drawn again over them (cover), so a
   car behind a hedge stays behind it whichever way the house is turned - the
-  same for a site's front fence over its digger and lorry. A house goes up
+  same for a site's front fence over its digger and lorry. Only as many of
+  them are there as the building has people, of its beds and jobs - none
+  while nobody lives or works there or it is going up, one at least for
+  anybody - each bay's car coming in a turn of its own as they move in and
+  going as they move out (`client/compoundbuilding.js` park, parked;
+  `buildingview.js` carsOf, park, told every tick by `buildman.js` again).
+  On fire it keeps the cars it had as it caught. A house goes up
   as the common site, then its walls on their slab (site). Smoke rises from
   chimneys of houses lived in while a fire is going.
 

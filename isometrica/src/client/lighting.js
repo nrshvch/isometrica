@@ -464,7 +464,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
 
   //the top of anything tall, for its warning light: a mast up off a roof -
   //an office tower's - or the top of something tall that is no house, shop
-  //nor office - a water tower
+  //nor office - a water tower; never a church's spire (beacon false)
   var top = sprite.top;
 
   if (
@@ -473,7 +473,9 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
     top.h >= BEACON_MIN &&
     (top.spike >= BEACON_SPIKE || renderer.lights === undefined) &&
     renderer.lamps === undefined &&
-    //nothing lit of a building fenced off to come down (client/demolition)
+    renderer.beacon !== false &&
+    //nothing lit of a building with its power off (client/buildingview
+    //unpowered, client/demolition)
     renderer.dark !== true &&
     renderer.opacity > 0.99
   )
@@ -1144,10 +1146,12 @@ Lighting.brakeLights = function (go, x, y, up) {
  * for more of them - a building's windows by its own hours (windows, see
  * windowsOn); a car's lamps by its own (lamps, see lampsOn), and a street
  * light's with every other one's (city, see cityOn), all or nothing;
- * anything else never - nor a building fenced off to come down, dark.
+ * anything else never - nor a building with its power off, dark.
  */
 Lighting.shines = function (renderer) {
-  //a building fenced off to come down: all of it dark (client/demolition)
+  //its power off - burnt down, a part of it come down, cut off from the
+  //city (client/buildingview unpowered), fenced off to come down (client/
+  //demolition): all of it dark
   if (renderer.dark === true) return 0;
   if (renderer.lamps !== undefined) return lampsOn(renderer.lamps) ? 2 : 0;
   if (renderer.windows !== undefined)
