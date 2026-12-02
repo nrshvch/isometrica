@@ -37,8 +37,8 @@ A little toony on purpose, like the pixels:
   and sinking back (tyres, cylinders firing, a bus through its gears, its
   brakes hissing, back off the buildings); the wind up there; all in the
   long ring of the streets (an eight-line FDN). No horns: the cars near the
-  camera are to sound their own (sound-design rounds 08, 09). 36-second
-  loops, two to six seconds each to make.
+  camera sound their own (`motor`, `carhorn`). 36-second loops, two to six
+  seconds each to make.
 - `woods` and `offshore` (`country.js`) - the country from above, as real as
   the skyline: the air and the leaves soft and smooth, rising and falling,
   no tone or grain; what stands out far off, duller the further, ringing
@@ -89,9 +89,31 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   sound follows the fire at its own pace, holds as long as it burns and
   falls back as it dies (in-game.md). 36 s (crackle) and 24 s loops, about
   half a second each to make; about 38 MB as floats, all four.
+- `motor` (`motors.js`) - the cars' engines, made a sample at a time from
+  rpm and load, live in the game (in-game.md): a light car's petrol four,
+  a van's small diesel four, a bus's or lorry's big diesel six. Each firing
+  a grain of noise - the gas rushing out, a 0.7 ms rise and a few ms' fall,
+  longer the bigger the engine - through the exhaust's three broad
+  resonances (fixed in Hz, so the pitch moves through them), the pulse's
+  push under it; a diesel's each starting with a click (its combustion,
+  1-3 kHz, most idling). No oscillator: the pitch is the firings' rhythm,
+  each cylinder a little early or late, no two alike (sound-design round
+  08's C, V9). `Gearbox`: from the car's speed to rpm and load - up three
+  gears pulling away, no faster than the engine pulls, off the throttle at
+  each change, down them braking, idling standing. `MOTORS` has each
+  engine's numbers; `loud` makes cruising as loud as the hum. The lab's
+  `motor/0-2` is a drive: idling, pulling away, cruising, braking, idle.
+- `carhorn` (`horns.js`) - each kind's horn, pressed four ways (a tap,
+  beep-beep, leaning on it 1.6-2.4 s, tap-tap-and-lean): a light car's two
+  trumpets a minor third apart (405/500 Hz), a van's disc horn (420), a
+  bus's low pair (300/360), a lorry's air horns, a chord (196/247/294). The
+  diaphragm's clicks at each note through the trumpet's resonance (a disc
+  brighter, air lower), bending up into tune, soft-clipped (round 09's A,
+  V10: the horn the hum had). `carhorn/<kind*4+press>`, `carhornWay`.
 
 `forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`
-and `siren` loop; the rest play once.
+and `siren` loop; the rest play once (`motor` is a drive for the lab; the
+game makes it live).
 
 ## The music (`shared/gen/music.js`)
 

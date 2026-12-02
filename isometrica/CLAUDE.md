@@ -60,7 +60,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Camera and input: `view.js`, `turner.js` (turning),
   `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
   `glcanvas.js` (lines and words over the city).
-- Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`).
+- Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`,
+  `motor.worklet.js`).
 
 `shared/gen/` - the generators, run in the worker and in node tools:
 
@@ -72,7 +73,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `vehicles.js`, `smoke.js`, `looks.js`.
 - `catalog.js` - every painted picture and how to paint it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
-  `bells.js`, `blast.js`, `fire.js`.
+  `bells.js`, `blast.js`, `fire.js`, `motors.js`, `horns.js`.
 
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...) and the layers it is drawn in (`renderlayer.js`).

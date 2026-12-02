@@ -88,3 +88,17 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   was first scaled to 40 windows; the bench showed a church has 22 (a
   bungalow 23, big blocks over 120), so the church never reached its own
   sound. Measure the thing the sound follows, in the game, first.
+
+## Live
+
+- **A sound that follows a thing's state each frame is made live.** An
+  engine's pitch and grain follow the car's speed, any time: an
+  AudioWorklet a car (`motor.worklet.js`, bundled by Vite `?worker&url`),
+  its model the generator's own function, so the lab's drive (in node) and
+  the game's are the same sound (V9).
+- **Pick the voices heard by place, not by loudness.** Eight engines
+  picked loudest first were all lorries and buses; nearest the middle,
+  whatever kind, they are the street as it is.
+- **Headless, nothing is made until the screen is painted** - never, in a
+  slow container: set `vkaria.sound.painted` and `vkaria.sound.maker.clear`
+  to return true for the check, and say so.

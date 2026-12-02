@@ -112,3 +112,25 @@ Next: finished - `fire.js` ways 0-3 (one window, a room, a house, a
 church) and `fireBlend(windows)`, how loud each is for a fire so big; and
 into the game in place of V7's one crackle (the owner asked): up as the
 fire catches, back down as it burns out.
+
+## V9 - 2026-12-02 - round 08 the cars' own engines
+
+Picked: C | Not taken: A, B
+Owner said: "C engines".
+Taste learned: an engine heard as its events - each firing a grain of gas
+through the pipe's broad resonances, a diesel's starting with a click -
+over the textbook's tonal hum (A) and the ringing pipes (B): rough over
+smooth, as the fire's crackle (V6). Nothing ringing at a pitch, again.
+Next: finished - `shared/gen/motors.js` (motor, Gearbox, MOTORS), live in
+the game an AudioWorklet a car (`client/audio/motor.worklet.js`), the
+eight nearest the middle; `motor/0-2` a drive in the lab.
+
+## V10 - 2026-12-02 - round 09 the cars' horns
+
+Picked: A | Not taken: B
+Owner said: "A horns".
+Taste learned: the horn the hum had - clean, a little buzzy, cutting
+through (38-46% highs: a short warning may be bright) - over the
+diaphragm's rougher machine. Kept as heard, out of the highs' rule.
+Next: finished - `shared/gen/horns.js` (`carhorn/0-15`: four kinds, four
+presses), each kind its own in the game, a jam leant on, a toot going by.

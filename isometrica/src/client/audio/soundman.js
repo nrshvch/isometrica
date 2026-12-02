@@ -1,8 +1,9 @@
 /**
  * What the game sounds like: music, the place, the church, the hum of the
- * town, thunder, horns, blasts, buildings on fire - made in workers once the
+ * town, thunder, blasts, buildings on fire, the cars near the camera - each
+ * its engine (live, ./motor.worklet) and horn - made in workers once the
  * screen is painted; what is at a place in the city heard as far off as the
- * camera is (./distance). Music, thunder and horns kept quiet (QUIET).
+ * camera is (./distance). Music and thunder kept quiet (QUIET).
  * See isometrica/.claude/skills/sound/in-game.md.
  */
 import engine from "engine";
@@ -17,6 +18,9 @@ import Maker from "./maker";
 import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
 import { FIRE_SOUND, fireBlend } from "../../shared/gen/fire.js";
+import { MOTORS, Gearbox } from "../../shared/gen/motors.js";
+import { carhornWay } from "../../shared/gen/horns.js";
+import MOTOR_WORKLET from "./motor.worklet.js?worker&url";
 import MusicPlayer from "./music";
 import { far, Voice } from "./distance";
 import { sleep, wake } from "./wake";
@@ -28,7 +32,8 @@ var QUIET = {
   skyline: false,
   bells: false,
   thunder: true,
-  horns: true,
+  horns: false,
+  motors: false,
   blasts: false,
   fires: false,
 };
@@ -141,18 +146,44 @@ var FIRES = FIRE_SOUND.ways.map(function (w, way) {
   FIRE_IDLE = 4,
   FIRE_DOWN = 4;
 
-//the horn each kind of car has: shared/gen/sounds horn ways
-var HORNS = {
-  sedan: 0,
-  hatchback: 0,
-  taxi: 1,
-  police: 1,
-  pickup: 2,
-  van: 2,
-  truck: 3,
-  lorry: 3,
-  bus: 3,
-};
+//the cars near the camera (shared/gen/motors, horns): the engine and the
+//horn each kind of car has; how many engines are heard at once, the
+//loudest - the nearest the middle of the screen; how loud each is cruising
+//(each made as loud as the town's hum); how far out the cars are heard -
+//faded out zooming out, gone by d CARS_GONE (the owner: heard zoomed in,
+//almost none zoomed out); how often which are heard is looked at, ms; how
+//long one takes to come in or go, s; how high over the middle the camera
+//hears from all the way in, and how long a tile is, m - for the pitch
+//going by
+var MOTOR_OF = {
+    sedan: "petrol",
+    hatchback: "petrol",
+    taxi: "petrol",
+    police: "petrol",
+    pickup: "van",
+    van: "van",
+    truck: "big",
+    lorry: "big",
+    bus: "big",
+  },
+  HORN_OF = {
+    sedan: "car",
+    hatchback: "car",
+    taxi: "car",
+    police: "car",
+    pickup: "car",
+    van: "van",
+    truck: "lorry",
+    lorry: "lorry",
+    bus: "bus",
+  },
+  MOTORS_HEARD = 8,
+  MOTOR_LOUD = { petrol: 0.58, van: 0.75, big: 1.17 },
+  CARS_GONE = 0.85,
+  MOTORS_EVERY = 250,
+  MOTOR_FADE = 0.3,
+  EAR_HIGH = 30,
+  TILE = 11;
 
 //where each is kept on or off in the browser - and where both were, before
 //they were turned on and off on their own
@@ -174,6 +205,12 @@ function smooth(k) {
   k = clamp(k);
 
   return k * k * (3 - 2 * k);
+}
+
+//how much of the cars is heard as far off as d: all of them zoomed all the
+//way in, none from d CARS_GONE out
+function close(d) {
+  return 1 - smooth(d / CARS_GONE);
 }
 
 function stored(key) {
@@ -235,6 +272,13 @@ export default function Soundman(root) {
   //heard, by blaze: {voice, fade, source}
   this.placed = new Set();
   this.burning = new Map();
+  //the cars' engines heard, by driver: {node, voice, box, motor, fade,
+  //wanted, ...}; the worklet they run in - null not loaded yet, "loading",
+  //true, or false (none in this browser)
+  this.running = new Map();
+  this.worklet = null;
+  this.motorsAt = -Infinity;
+  this.motorWall = null;
   this.honked = new WeakMap();
   this.stood = new WeakMap();
   this.pitch = new WeakMap();
@@ -442,15 +486,19 @@ Soundman.prototype.frame = function () {
   var d = this.distance();
 
   this.placed.forEach(function (p) {
-    p.voice.set(p.level, d, p.side);
+    p.voice.set(p.level * (p.close ? close(d) : 1), d, p.side);
   });
 
   if (wall - this.heard >= HORNS_EVERY) {
     var dt = wall - this.heard;
 
     this.heard = wall;
-    if (sounds && dt < 1000 && !this.quiet.horns) this.horns(wall, dt);
+    if (sounds && dt < 1000 && !this.quiet.horns && close(d) > 0.01)
+      this.horns(wall, dt);
   }
+
+  if (sounds && !this.quiet.motors) this.motors(wall, d);
+  else if (this.running.size > 0) this.motorsOff();
 };
 
 /* ------------------------------------------------------------------------
@@ -1296,13 +1344,16 @@ Soundman.prototype.horns = function (wall, dt) {
 Soundman.prototype.honk = function (d, p, wall, friendly) {
   if (wall - this.lastHorn < HORN_GAP) return;
 
-  var kind = this.kind(d, wall),
-    way = HORNS[kind] === undefined ? 0 : HORNS[kind];
-
-  //a toot going by: the short ones
-  if (friendly && way === 3) way = 0;
-
-  var name = "horn/" + way,
+  var kind = HORN_OF[this.kind(d, wall)] || "car",
+    //a toot going by, a tap or two; in a jam, leant on
+    how = friendly
+      ? Math.random() < 0.5
+        ? "tap"
+        : "beep-beep"
+      : Math.random() < 0.6
+        ? "lean"
+        : "tap-tap-lean",
+    name = "carhorn/" + carhornWay(kind, how),
     buf = this.maker.ready("sound", name);
 
   if (buf === null) {
@@ -1315,20 +1366,223 @@ Soundman.prototype.honk = function (d, p, wall, friendly) {
   var off = Math.sqrt(p.x * p.x + p.y * p.y);
 
   //each car its own pitch, a little
-  if (!this.pitch.has(d)) this.pitch.set(d, 0.9 + Math.random() * 0.25);
+  if (!this.pitch.has(d)) this.pitch.set(d, 0.97 + Math.random() * 0.07);
 
   this.play(buf, {
-    gain: (friendly ? 0.35 : 0.5) * (1 - 0.45 * clamp(off)),
+    gain: (friendly ? 0.8 : 1) * (1 - 0.45 * clamp(off)),
     pan: p.x * 0.8,
     rate: this.pitch.get(d),
     far: true,
+    close: true,
   });
+};
+
+/* ------------------------------------------------------------------------
+ * Engines
+ * --------------------------------------------------------------------- */
+
+/**
+ * The cars near the camera, each its engine, live: the loudest few on
+ * screen - the nearest the middle - by kind (MOTOR_OF), each from where it
+ * is, as far off as the camera is and faded out zooming out (close); its
+ * speed through its gearbox (shared/gen/motors) to the engine's rpm and
+ * load, a little higher coming than going. The worklet loaded once the
+ * pictures are in; none in a browser without one.
+ */
+Soundman.prototype.motors = function (wall, d) {
+  var ctx = this.context,
+    self = this;
+
+  if (this.worklet === null) {
+    if (!this.painted()) return;
+    if (!ctx.audioWorklet) {
+      this.worklet = false;
+      return;
+    }
+
+    this.worklet = "loading";
+    ctx.audioWorklet.addModule(MOTOR_WORKLET).then(
+      function () {
+        self.worklet = true;
+      },
+      function () {
+        self.worklet = false;
+      },
+    );
+    return;
+  }
+
+  if (this.worklet !== true) return;
+
+  var dt =
+      this.motorWall === null
+        ? 0
+        : Math.min(0.5, (wall - this.motorWall) / 1000),
+    near = close(d);
+
+  this.motorWall = wall;
+
+  if (wall - this.motorsAt >= MOTORS_EVERY) {
+    this.motorsAt = wall;
+    this.pickMotors(wall, near);
+  }
+
+  var toViewport = this.root.camera.camera.getWorldToViewport(),
+    v = this.view(),
+    high = (EAR_HIGH * 2) / v.zoom,
+    now = ctx.currentTime;
+
+  this.running.forEach(function (c, driver) {
+    c.fade = clamp(c.fade + ((c.wanted ? 1 : -1) * dt) / MOTOR_FADE);
+    if (c.fade <= 0 && !c.wanted) {
+      self.motorOff(driver, c);
+      return;
+    }
+
+    var p = driver.alive ? self.where(driver, toViewport) : null;
+
+    c.box.step(speedOf(driver), dt);
+
+    //coming or going, m/s - the pitch a little up or down for it
+    var r = Math.hypot((driver.x - v.x) * TILE, (driver.y - v.y) * TILE, high);
+
+    if (c.r !== null && dt > 0)
+      c.away += (Math.max(-30, Math.min(30, (r - c.r) / dt)) - c.away) * 0.3;
+    c.r = r;
+
+    c.node.parameters
+      .get("rpm")
+      .setTargetAtTime((c.box.rpm * 343) / (343 + c.away), now, 0.03);
+    c.node.parameters.get("load").setTargetAtTime(c.box.load, now, 0.03);
+
+    if (p !== null) {
+      c.side = Math.max(-1, Math.min(1, p.x * 0.8));
+      c.on = onScreenGain(p);
+    } else c.on = 0;
+
+    c.voice.set(MOTOR_LOUD[c.motor] * c.on * c.fade * near, d, c.side);
+  });
+};
+
+//how fast a driver goes, of its own cruise: 0 standing .. 1 cruising
+function speedOf(driver) {
+  if (!driver.alive || driver.parked || !(driver.v0 > 0)) return 0;
+
+  return Math.min(1.4, driver.v / driver.v0);
+}
+
+//how loud from where on screen: quieter off the middle, gone off the edge
+function onScreenGain(p) {
+  return (
+    (1 - 0.45 * clamp(Math.hypot(p.x, p.y))) *
+    (1 - smooth((Math.abs(p.x) - 0.95) / 0.25))
+  );
+}
+
+//which cars' engines are heard: the loudest on screen, so many
+Soundman.prototype.pickMotors = function (wall, near) {
+  var traffic = this.root.carman && this.root.carman.traffic,
+    toViewport = this.root.camera.camera.getWorldToViewport(),
+    heard = [],
+    self = this;
+
+  if (traffic && near > 0.01)
+    traffic.drivers.forEach(function (driver) {
+      if (!driver.alive || driver.parked) return;
+
+      var motor = MOTOR_OF[self.kind(driver, wall)],
+        p = motor ? self.where(driver, toViewport) : null;
+
+      if (p === null) return;
+
+      heard.push({
+        driver: driver,
+        motor: motor,
+        //the nearest the middle, whatever kind: as many lorries as there are
+        loud: onScreenGain(p),
+      });
+    });
+
+  heard.sort(function (a, b) {
+    return b.loud - a.loud;
+  });
+  heard.length = Math.min(heard.length, MOTORS_HEARD);
+
+  var wanted = new Set();
+
+  heard.forEach(function (h) {
+    if (h.loud <= 0) return;
+    wanted.add(h.driver);
+    if (!self.running.has(h.driver)) self.motorOn(h.driver, h.motor);
+  });
+
+  this.running.forEach(function (c, driver) {
+    c.wanted = wanted.has(driver);
+  });
+};
+
+//a car's engine started, silent, to come in
+Soundman.prototype.motorOn = function (driver, motor) {
+  var ctx = this.context,
+    node;
+
+  try {
+    node = new AudioWorkletNode(ctx, "motor", {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+      processorOptions: { motor: motor, seed: (driver.id || 0) * 7919 + 1 },
+    });
+  } catch {
+    this.worklet = false;
+    return;
+  }
+
+  var voice = new Voice(ctx, this.buses.events),
+    box = new Gearbox(MOTORS[motor]);
+
+  box.at(speedOf(driver));
+  node.parameters.get("rpm").value = box.rpm;
+  node.parameters.get("load").value = box.load;
+  node.connect(voice.input);
+  voice.set(0, this.distance(), 0, true);
+
+  this.running.set(driver, {
+    node: node,
+    voice: voice,
+    box: box,
+    motor: motor,
+    fade: 0,
+    wanted: true,
+    on: 0,
+    side: 0,
+    r: null,
+    away: 0,
+  });
+};
+
+Soundman.prototype.motorOff = function (driver, c) {
+  c.node.port.postMessage("stop");
+  c.node.disconnect();
+  c.voice.stop();
+  this.running.delete(driver);
+};
+
+//every engine stopped: the sounds turned off
+Soundman.prototype.motorsOff = function () {
+  var self = this;
+
+  this.running.forEach(function (c, driver) {
+    self.motorOff(driver, c);
+  });
+  this.motorWall = null;
 };
 
 /* ------------------------------------------------------------------------ */
 
 //plays a buffer once: {when, gain, pan, rate, offset} - and with `far`, at
-//a place in the city: as far off as the camera is, all the while it plays
+//a place in the city: as far off as the camera is, all the while it plays;
+//with `close` too, one of the cars' sounds: faded out zooming out
 Soundman.prototype.play = function (buf, o) {
   var ctx = this.context,
     s = ctx.createBufferSource(),
@@ -1339,13 +1593,20 @@ Soundman.prototype.play = function (buf, o) {
   if (o.rate) s.playbackRate.value = o.rate;
 
   if (o.far) {
-    var placed = {
-      voice: new Voice(ctx, this.buses.events),
-      level: gain,
-      side: Math.max(-1, Math.min(1, o.pan || 0)),
-    };
+    var d = this.distance(),
+      placed = {
+        voice: new Voice(ctx, this.buses.events),
+        level: gain,
+        side: Math.max(-1, Math.min(1, o.pan || 0)),
+        close: !!o.close,
+      };
 
-    placed.voice.set(placed.level, this.distance(), placed.side, true);
+    placed.voice.set(
+      placed.level * (placed.close ? close(d) : 1),
+      d,
+      placed.side,
+      true,
+    );
     s.connect(placed.voice.input);
     this.placed.add(placed);
     s.onended = function () {

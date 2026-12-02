@@ -37,4 +37,4 @@ Out of style: A's car and van horns have 38-46% above 2.5 kHz (house: under
 30% for what goes on; a horn is short and meant to cut through - as the
 old ones in `sounds.js`). B's car and bus are under it.
 
-Verdict:
+Verdict: A (V10) - finished: `shared/gen/horns.js`, in the game.

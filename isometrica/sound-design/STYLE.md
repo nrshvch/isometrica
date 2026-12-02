@@ -7,8 +7,9 @@ owner's verdicts taught.
 ## In words
 
 - Made from numbers, never recorded; the same name, the same sound.
-- The world's sounds are real (skyline, woods, offshore, bells, blasts); the
-  cartoon set in `sounds.js` (horns, sirens, thunder) is older and kept quiet.
+- The world's sounds are real (skyline, woods, offshore, bells, blasts, the
+  cars' engines and horns); the cartoon set in `sounds.js` (horns, sirens,
+  thunder) is older and kept quiet.
 - Heard from the camera: the city from above is a hum, distant and wide;
   what is close is dry and detailed (the distance model, SKILL §5). The
   hum is the sky's - quieter zoomed in, no horns in it; close up, each car
@@ -32,6 +33,9 @@ owner's verdicts taught.
 - A fire is its crackle: discrete broadband clicks, clustered (_heard_,
   V2). A continuous noise bed under it reads as wind or as running water
   (V2), however well matched to a real one.
+- An engine is its firings: a grain of gas each, rough, no oscillator
+  (_heard_, V9) - as the fire is its crackle. A horn may be bright: short,
+  and meant to cut through (_heard_, V10: 38-46% highs).
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
@@ -49,7 +53,11 @@ loop's join over a typical step (under 3 is clean).
 | events         | blast/0-1            | -18..-16.5   | 6-8   | 75/21/4                     | 0.35      |
 | events         | bells/0-1            | -28.6..-24.4 | 12-19 | 10/77/13                    | 0.2       |
 | loops, fire    | fire/0-3             | -23.9..-19   | 9-16  | 1/28/71 .. 58/19/23         | 0.27-0.42 |
+| live, engines  | motor/0-2 (drives)   | -22.2..-20.2 | 9-12  | 52-57/37-39/6-9             | mono      |
+| events, horns  | carhorn/0-15         | -19.5..-15.4 | 2-5   | car 4/58/38, lorry 10/72/18 | mono      |
 | cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2   |
 
 A new loop is levelled to rms 0.12 (-18.4 dBFS, the town's hum) before the
-game's gains; a new event to its kind's row.
+game's gains; a new event to its kind's row. An engine cruising is as loud
+as the hum (`MOTORS` loud); the lab's drives are scaled to a 0.9 peak
+(pulling hard is 6 dB over cruising).

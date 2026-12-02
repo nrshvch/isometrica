@@ -116,7 +116,9 @@ Only what the owner picked, and as picked:
   STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
 - lint, format:check and the checks of the code touched; for the game's
   code, the bench looked at headless (Playwright on the lab's dev server):
-  its voices' gain and low-pass at each zoom, no page errors.
+  its voices' gain and low-pass at each zoom, no page errors. A cloud
+  container paints too slowly for `Soundman#painted` ever to be true:
+  the check sets it and the maker's `clear` to true (findings, Live).
 
 ## 5. The distance model
 

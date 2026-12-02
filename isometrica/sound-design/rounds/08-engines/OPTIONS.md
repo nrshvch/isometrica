@@ -59,4 +59,4 @@ Open, for the finish: the game's cars get to speed in about a second; the
 engines here pull away over 2.5 s (car) to 4.5 s (lorry). Heard in the
 game, the engine may follow a little behind the car.
 
-Verdict:
+Verdict: C (V9) - finished: `shared/gen/motors.js`, live in the game.

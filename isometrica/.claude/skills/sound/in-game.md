@@ -45,10 +45,23 @@ over two seconds.
   by, ten in the morning's all the while, as are the places'.
 - Thunder: each flash to come is known ahead (`Weather.flashesAhead`, the
   same sums as `Weather.flash`), so its thunder starts a moment before.
+- The cars' engines (soundman motors): the eight nearest the middle of the
+  screen, whatever kind, each its own live voice - an AudioWorkletNode
+  (`audio/motor.worklet.js`, `motor` from `shared/gen/motors`; bundled by
+  Vite, `?worker&url`), loaded once the screen is painted: sedans,
+  hatchbacks, taxis and police cars the petrol, pickups and vans the small
+  diesel, trucks, lorries and buses the big one (MOTOR_OF). Every 250 ms the
+  eight are picked again; one coming in fades in over 0.3 s, one going out
+  fades and is stopped. Each frame its Gearbox is stepped by the car's speed
+  over its own cruising one (`speedOf`), rpm and load set on the node; panned where
+  it is, quieter off the middle and gone past the screen's edge, a little
+  higher coming than going (doppler, from how fast it nears the camera).
+  Without AudioWorklet, none.
 - Horns: a car stood in a jam three and a half seconds may honk (and again
-  after nine); two cars going by each other now and then toot. A bus or a
-  lorry honks, a van meep-meeps, a taxi beep-beeps; each car a little higher
-  or lower, panned to where it is on screen, quieter further off.
+  after nine): leaning on it, or tap-tap-and-lean; two cars going by each
+  other now and then toot, a tap or beep-beep. Each kind its own (HORN_OF:
+  `carhorn` car, van, bus, lorry); each car a little higher or lower,
+  panned to where it is on screen, quieter further off.
 - A building blown up (`client/explosion`): its blast (`shared/gen/blast`),
   TNT or demolition charges, started `at` seconds early so it comes as the
   pieces fly however fast the game goes (soundman blasts), panned, quieter
@@ -70,24 +83,26 @@ over two seconds.
 
 ## Distance
 
-Everything at a place in the city - fires, blasts, bells, horns - is heard
-as far off as the camera is, all the while it plays (`audio/distance.js`,
+Everything at a place in the city - fires, blasts, bells, horns, engines -
+is heard as far off as the camera is, all the while it plays (`audio/distance.js`,
 sound-design round 05's B, V7): `d` from the zoom, 0 all the way in (2)
 .. 1 from the sky (0.5), each zoom step about as far again; the gain down
 to -12 dB (d^0.8), a low-pass from 16 kHz down to 1.2 kHz on a log scale,
 nothing else - no reverb (the city is open). A `Voice` (low-pass, gain,
 panner) a sound, set each frame, only what has moved, followed in 0.08 s.
 The crackle is mostly highs, so it loses more than its gain: about -11 dB
-at the game's usual zoom, -28 from the sky. The beds (places, the town's
-hum) are made as heard from above and keep their own `near` by zoom;
-thunder is the sky's.
+at the game's usual zoom, -28 from the sky. The cars - engines and horns -
+fade out besides (`close(d)`: gone by d 0.85, -15 dB in all at d 0.5), so
+from the sky the town is its hum. The beds (places, the town's hum) are
+made as heard from above and keep their own `near` by zoom; thunder is the
+sky's.
 
 ## For now
 
-The hum of the town, the places, the bells, blasts and fires are heard
-(QUIET, a Soundman's `quiet`: a bench keeps more quiet): the music, the
-thunder and the horns are kept quiet - the music with no button or key to
-turn it on - and police cars make no sound.
+The hum of the town, the places, the bells, the cars' engines and horns,
+blasts and fires are heard (QUIET, a Soundman's `quiet`: a bench keeps more
+quiet): the music and the thunder are kept quiet - the music with no button
+or key to turn it on - and police cars have no siren.
 
 ## Waking, switching, quiet
 

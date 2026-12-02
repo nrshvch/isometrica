@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places, the town's hum, church bells, horns, thunder, blasts, buildings on fire, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, motors, horns) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound
@@ -24,12 +24,15 @@ channel, for Web Audio's `createBuffer`.
   (`generate(name, rate)`, `list()`); `skyline.js` (the city from above),
   `country.js`
   (woods, offshore), `bells.js` (the church), `blast.js` (a building blown
-  up), `fire.js` (a fire, by how big) - the real ones, each its own models.
+  up), `fire.js` (a fire, by how big), `motors.js` (the cars' engines, and
+  their gearbox), `horns.js` (the cars' horns) - the real ones, each its own
+  models.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,
   #painted), `distance.js` (how far off by the zoom: a Voice of gain and
   low-pass), `maker.js` + `audio.worker.js` (made in two workers, kept),
+  `motor.worklet.js` (a car's engine, live, an AudioWorklet),
   `music.js` (the piece for the place, time and weather), `wake.js` (the one
   AudioContext, woken in a tap).
 - Lab: `lab/sounds.html` (`Sounds.jsx`), `lab/music.html` (`Music.jsx`,

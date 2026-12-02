@@ -20,18 +20,15 @@ Under 60 lines: history goes to the run log, one line a run.
   stereo, heard zoomed in, almost none zoomed out; a horn now and then, a
   long one in a jam. The town's hum loses its horns and is the sky's:
   louder zoomed out, quieter in (done: skyline, soundman HUM_IN).
+- 2026-12-02 (V9, V10) - Engines are round 08's C, grains of gas, live
+  (`motors.js`, `motor.worklet.js`); horns round 09's A (`horns.js`).
 
 ## Next step
 
-Rounds 08 (engines: A Farnell's, B pulses through pipes, C grains of gas)
-and 09 (horns: A the hum's, B a machine) wait for the owner's verdicts.
-Then finish the picks: the engine model in `src/shared/gen/` run live in
-an AudioWorklet (and in node for the lab), a voice a car near the middle
-(at most eight), its gearbox from the car's speed (round 08 `engines.mjs`
-Gearbox, `render.mjs` the scene); the horns through soundman's `horns()`,
-un-quieted. Also waiting: the owner hears the fire in the game (V8: how
-loud against the hum, FIRE_LOUD; a building's size beyond its windows);
-then S2's rest (things falling in), S1's beds.
+The owner hears the cars in the game (S4: engines against the hum,
+MOTOR_LOUD; the engines following the cars - they pull away over 2.5-4.5 s,
+the cars in about one) and the fire (V8: FIRE_LOUD; a building's size
+beyond its windows); then S2's rest (things falling in), S1's beds.
 
 ## Research hosts (cloud sessions)
 
@@ -55,3 +52,5 @@ the session's scope. More: ask the owner (the environment's network).
   horns, the sky's - done (skyline.js, soundman HUM_IN). Research
   (knowledge/vehicles.md); rounds 08 (engines, own render.mjs: drives and
   a street zoomed in from the sky) and 09 (horns).
+- 2026-12-02 - V9 (08: C), V10 (09: A) finished: motors.js and a worklet a
+  car (the eight nearest the middle), horns.js by kind; checked headless.
