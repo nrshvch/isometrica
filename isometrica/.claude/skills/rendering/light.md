@@ -88,7 +88,7 @@ to the ground (a crown shadows as a column). None at night.
   its yard), cut off from the city, or fenced off to come down has nothing
   lit - no window, no beacon (the renderer's `dark`: `buildingview.js`
   power, `demolition.js`). Switched as it is drawn, and by `buildman.js`
-  (powerSoon) once a city's network comes out otherwise after a building is
+  (again) once a city's network comes out otherwise after a building is
   put up, changed or gone.
 - Beacons: what stands tall has a red warning light on top blinking in its
   own time, day and night - an office tower on its roof mast, the water
