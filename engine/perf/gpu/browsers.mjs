@@ -394,7 +394,12 @@ export function launch(name, exe, url, extra, gone) {
       throw new Error("can't start " + exe + ": " + e.message, { cause: e });
     }
     child.on("exit", function (code) {
-      if (gone) gone("the browser exited (" + code + ") before a result");
+      //Edge's launcher hands off to a new browser process and exits at once
+      //(measured 2026-12-02, Edge 158): gone only if none runs on the profile
+      setTimeout(function () {
+        if (gone && tree(processes(image), profile).length === 0)
+          gone("the browser exited (" + code + ") before a result");
+      }, 3000);
     });
   }
   child.on("error", function (e) {
