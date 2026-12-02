@@ -230,7 +230,8 @@ Before picking anything:
    scope, constraints, look-ahead note, acceptance numbers, commands, report
    format.
 4. **Dispatch** - one general-purpose subagent per step, in the foreground.
-   Read-only research may fan out in parallel.
+   Read-only research may fan out in parallel. A subagent cut off (a usage
+   limit) is resumed with SendMessage, its edits in the tree - never anew.
 5. **Verify** - the check script; read only the step's REPORT.md.
 6. **Gate** - adopt (flag on; a LEDGER entry: gain with axis and run,
    drawbacks, why justified, what it forecloses, the off switch) or revert
