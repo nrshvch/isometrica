@@ -34,7 +34,7 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 | scene | term | now | target (priority) |
 | --- | --- | --- | --- |
-| still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; ~0 (P1) |
+| still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
 | movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
 | 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
 | zoom z05, z025 | Mpx shaded; ms | 29.0, 42.1; 10.9, 31 | ~7.6; ~2.5 (P2) |
@@ -51,7 +51,7 @@ P1's next (B13) waits behind it: in the town traffic asks every frame.
 
 ## GPU questions queued
 
-- P1 (R4): still, movers: base vs `IDLE_FLAGS` - CPU s/s, rAF, pacing.
+None. P1's answered by the 2026-12-02 runs (R4): still ~0 CPU s/s.
 
 ## Run log
 

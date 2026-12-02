@@ -74,3 +74,6 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
   still scene reaches T1 = T2 = 0; moving, T1 = R. In the town T2 stays R -
   traffic, clouds, smoke and blinkers ask every frame (`world:frames`,
   _measured_ headless): the game's T2 floor is the cars' need (B13).
+  G (R4, the engine's own loop, Iris Xe): still 0.24-0.29 → 0.002-0.007
+  process CPU s/s in Chrome, Edge and Firefox; moving at 30 fps -17 %, -9 %,
+  +6 % (Firefox wakes on 47 timers a second for 29 frames). _measured_.
