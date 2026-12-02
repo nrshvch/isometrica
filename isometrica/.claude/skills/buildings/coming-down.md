@@ -103,8 +103,8 @@ in rubble or a ruin that stands till it is cleared away.
   "frame" (concrete frame: flats, offices, department store, waterworks) -
   gutted, frame and floors standing, may come down hours later
   (collapsesAt); "walls" (brick or stone under timber or steel: bungalow,
-  shop, supermarket, mall, market hall, church, town hall) - roof gone,
-  walls standing; "fallen" (timber, or two storeys under a tiled roof:
+  shop, supermarket, mall, market hall, church, town hall, firehouse) -
+  roof gone, walls standing; "fallen" (timber, or two storeys under a tiled roof:
   cottage, farm, croft, old town houses, town house, terrace, villa) -
   floors fallen in, stumps of the ground floor round charred beams.
 

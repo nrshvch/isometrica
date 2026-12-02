@@ -24,6 +24,7 @@ var LETTERS = {
   square: "q",
   church: "c",
   townhall: "x",
+  firehouse: "e",
 };
 
 export function letterOf(b) {

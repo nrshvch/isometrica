@@ -382,6 +382,53 @@ var TYPES = {
       return b;
     },
   },
+  //a fire engine: red, a white band down its sides, the lockers' shutters,
+  //blue lamps on the cab and the ladder along its roof - a fire station's
+  //(shared/gen/civic firehouse), not out on the streets (street: false)
+  firetruck: {
+    length: 24,
+    width: 7.5,
+    speed: 0.8,
+    weight: 0,
+    street: false,
+    engine: [0, 3.75, 3.4],
+    tailpipe: [6.4, 7, 1.2],
+    colors: ["red"],
+    build: function (c) {
+      var b = [],
+        shutter = [206, 208, 212],
+        white = LIVERY_LIGHT,
+        l;
+      wheels(b, 24, 7.5, [3.6, 17.6, 20.6], 1.6);
+      //the crew cab, glazed front and sides, a bumper across its foot
+      b.push(box(0, 7, 0, 7.5, 1.6, 10.4, c));
+      b.push(box(-0.3, 0, 0.2, 7.3, 1.6, 3.2, white));
+      b.push(box(-0.15, 0, 0.7, 6.8, 5.8, 9.2, GLASS));
+      b.push(box(0.8, 6.2, -0.15, 7.65, 6, 9, GLASS));
+      b.push(box(-0.2, 0, 0.4, 1.8, 3.6, 4.8, HEADLIGHT));
+      b.push(box(-0.2, 0, 5.7, 7.1, 3.6, 4.8, HEADLIGHT));
+      //its lamps, a blue one each side over the windscreen
+      b.push(box(0.6, 2.2, 0.6, 2.4, 10.4, 11.4, LAMP_BLUE));
+      b.push(box(0.6, 2.2, 5.1, 6.9, 10.4, 11.4, LAMP_BLUE));
+      //the body: lockers down both sides behind shutters, the white band
+      //under them
+      b.push(box(7, 24, 0, 7.5, 1.6, 10, c));
+      for (l = 7.8; l + 4 <= 23.6; l += 5.2)
+        b.push(box(l, l + 4.2, -0.15, 7.65, 4.8, 8.8, shutter));
+      b.push(box(0, 24, -0.2, 7.7, 3.2, 4.2, white));
+      b.push(box(24, 24.2, 0.4, 1.6, 2.4, 3.6, TAILLIGHT));
+      b.push(box(24, 24.2, 5.9, 7.1, 2.4, 3.6, TAILLIGHT));
+      //the ladder on the roof, from over the cab to the back: its two
+      //rails and the rungs between them
+      b.push(box(8, 9, 2.2, 5.3, 10, 11, CHASSIS));
+      b.push(box(20, 21, 2.2, 5.3, 10, 11, CHASSIS));
+      b.push(box(1, 24, 1.8, 2.6, 11, 12, white));
+      b.push(box(1, 24, 4.9, 5.7, 11, 12, white));
+      for (l = 2; l < 24; l += 2)
+        b.push(box(l, l + 0.6, 2.6, 4.9, 11.2, 11.8, BUMPER));
+      return b;
+    },
+  },
   //a tipper lorry, come to a building site with a load of gravel
   lorry: {
     length: 17,
