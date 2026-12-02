@@ -33,6 +33,7 @@ import { WOODS_SOUND, OFFSHORE_SOUND } from "./country.js";
 import { BELLS_SOUND } from "./bells.js";
 import { BLAST_SOUND } from "./blast.js";
 import { FIRE_SOUND } from "./fire.js";
+import { WIND_SOUND, GUST_SOUND } from "./wind.js";
 
 //how many samples a second, unless asked for another rate
 export var RATE = 44100;
@@ -1037,6 +1038,8 @@ export var SOUNDS = {
   bells: BELLS_SOUND,
   blast: BLAST_SOUND,
   fire: FIRE_SOUND,
+  wind: WIND_SOUND,
+  gust: GUST_SOUND,
 };
 
 /**

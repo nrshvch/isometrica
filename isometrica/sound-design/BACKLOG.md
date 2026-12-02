@@ -3,11 +3,18 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
-- **S1 Live distance for every sound** - done for what is at a place
-  (V7: round 05's B, `client/audio/distance.js`: fires, blasts, bells,
-  horns). Left: the beds (places, skyline) have a gain-only `near` by zoom
-  and their own baked-in distance (`dsp.heard`/`put`); whether they too go
-  duller zooming out is a round, heard in the game. Size M.
+- **S4 The wilds' wind** (the owner, 2026-12-02) - done: birds only over
+  the green; the north and the desert their own wind and gusts (round 08's
+  C, V9). Left: the wind by the weather (a storm harder and gustier there
+  too), and whether a town in the snow hushes it. Size S.
+- **S1 Live distance for every sound** - done (V7: round 05's B,
+  `client/audio/distance.js`), the beds too since 2026-12-02 (the owner:
+  "make same for other sounds"): the places and the town's hum through one
+  voice. Left: the beds were made far (`dsp.heard`/`put`: birds 35-220 m
+  off, a ring in the trees) - remade dry and near, zoomed all the way in
+  the birds would be close; and from the sky, a wind layer under it all as
+  top-down games have (knowledge/spatial.md, Game of Thrones: Winter is
+  Coming). Rounds, heard in the game. Size M.
 - **S2 Burning buildings** - heard (V7), growing with the fire (V8: round
   07's C, four loops faded by how many windows' worth burns, up as it
   catches and down as it burns out). Still to come: things falling in

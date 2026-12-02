@@ -19,15 +19,18 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 (V6) - The fire is its crackle alone (round 06 A), finished.
 - 2026-12-01 (V7) - Distance is round 05's B, live
   (`src/client/audio/distance.js`); burning buildings crackle in the game.
+- 2026-12-02 - The owner: the beds go by the zoom as the fire does (done:
+  one voice for the places and the town's hum); birds only over the green,
+  the open north only wind, the desert some wind and silence.
+- 2026-12-02 (V9) - The wind of the north and the desert is round 08's C,
+  fitted to a real one, plain; its gusts scattered live.
 
 ## Next step
 
-The fire grows and dies in the game (V8): `fire.js` ways 0-3 by
-`fireBlend`, soundman fires/burn - heard on the fire bench. Next: the
-owner hears it in the game; how loud a fire is against the hum
-(FIRE_LOUD), and whether a building's size should count beyond its
-windows (a church has 22, a bungalow 23). Then S2's rest: things falling
-in; then S1's beds.
+The owner hears in the game: the north's and the desert's wind (V9), the
+beds by the zoom (quieter at the usual zoom than before: about 4-6 dB),
+the fire against the hum (FIRE_LOUD). Then S2's rest (things falling in);
+S1's beds remade near; S4's wind by the weather.
 
 ## Research hosts (cloud sessions)
 
@@ -42,17 +45,10 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, STYLE.md, `tools/`, seed
-  knowledge, round 00. Round 01 (a building on fire, scenes; `scatter.mjs`).
-- 2026-12-01 - V1: round 01 rejected (toony). Rounds 02 (fire against a
-  real one; `texture.mjs`) and 03 (the space live; `live.mjs`).
-- 2026-12-01 - V2, V3: 02 A's crackle; spaces heard as caves. Rounds 04
-  (flames under it) and 05 (distance by volume and filters).
-- 2026-12-01 - V4, V5: the crackle alone; every curve good. Round 06. V6:
-  06 A finished into `src/shared/gen/fire.js`; `findings.md`.
-- 2026-12-01 - V7: round 05's B picked; finished live
-  (`client/audio/distance.js`) for fires, blasts, bells, horns; burning
-  buildings crackle (soundman fires, Blaze#burns), the fire bench hears them.
-- 2026-12-02 - Round 07 (the fire growing); V8: C, finished as fire.js's four
-  ways and fireBlend, and into the game in place of V7's one crackle: up
-  as it catches, down as it burns out (checked on the fire bench).
+- 2026-12-01 - setup (skill, state, style, tools); rounds 00-06 (the fire,
+  the space, distance); V1-V6: the crackle, `fire.js`; V7: distance live.
+- 2026-12-02 - Round 07; V8: the fire growing (fire.js ways, fireBlend).
+- 2026-12-02 - The owner's asks: beds by the zoom, birds by the climate (in
+  the game; `sound:bench`). Round 08 (the wilds' wind, against a real wind;
+  scatter takes stereo one-shots, `repeat` counts only what stands out).
+  V9: C, finished as `shared/gen/wind.js` and soundman wilds (gusts live).

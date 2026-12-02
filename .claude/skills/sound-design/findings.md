@@ -37,6 +37,12 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   15-30 ms; a dense sizzle of tiny clicks under the bigger ones; clustered;
   coming and going with the flames; almost nothing slower than 1 Hz
   (`knowledge/fire.md`).
+- **A real wind, measured** (round 08): smooth Gaussian noise, most at
+  250-450 Hz, steep under 200 Hz and over ~1.5 kHz, bands barely moving
+  together, swelling 2-3 dB. Its edges make it - octave levels alone cannot
+  (`knowledge/wind.md`). Farnell's wind is far brighter than it (22% over
+  2.5 kHz against 2%). Fitted to it, plain, it was picked over Farnell's
+  whistles and over a hiss of snow or sand (V9).
 - **What comes round in a loop is what stands out in it.** Standout events
   are one-shots scattered live; a loop holds an even texture, its slow swells
   put on live (`tools/scatter.mjs`, the audition's `repeat`).

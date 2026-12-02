@@ -37,7 +37,8 @@
     "sound:audition": "node sound-design/tools/audition.mjs",
     "sound:measure": "node sound-design/tools/measure.mjs",
     "sound:live": "node sound-design/tools/live.mjs",
-    "sound:texture": "node sound-design/tools/texture.mjs"
+    "sound:texture": "node sound-design/tools/texture.mjs",
+    "sound:bench": "node sound-design/tools/bench.mjs"
   },
   "dependencies": {
     "engine": "file:../engine/engine",

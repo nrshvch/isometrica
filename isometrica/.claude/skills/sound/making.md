@@ -49,6 +49,20 @@ A little toony on purpose, like the pixels:
   By night crickets near and far on their own beats and a tawny owl.
   `offshore`: a breeze and a gale over the sea, no waves (the sea on screen
   is calm). 36-second loops, one to three seconds each to make.
+- `wind` and `gust` (`wind.js`) - the wind over the open north and the
+  desert, as plain as a real one (sound-design round 08's C, V9): octaves
+  of pink noise as loud as a recorded wind's (most at 250-500 Hz), each
+  wandering a little on its own, between its edges - a steep cut under
+  200 Hz, its top falling over 600 Hz and opening to 840 as it blows
+  harder, the higher octaves following the wind the more; each ear its own
+  noise, the wind reaching the second 0.35 s late. Nothing else: no
+  whistle, no hiss of snow or sand. `wind/0` the north blowing all the
+  while, wandering; `wind/1` the desert, hardly a breath, 18 dB under.
+  `gust/0-7` the north's gusts, `gust/8-15` the desert's: 4-12 s each, up
+  over a quarter to a half of it and down slower, fluttering (Farnell's
+  squall), their ends faded; as loud as each blows, the loudest peaking
+  8 times the north's bed. `WIND` is how the game scatters them. 47 and
+  41 s loops, about half a second each to make; a gust 70 ms.
 - `bells` (`bells.js`) - the old town's small church: one small bell, rung
   for a service (swung, a stroke about a second, coming up and dying down)
   or tolled (a few slow strokes). Its partials as founders name them - hum
@@ -90,8 +104,8 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   falls back as it dies (in-game.md). 36 s (crackle) and 24 s loops, about
   half a second each to make; about 38 MB as floats, all four.
 
-`forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`
-and `siren` loop; the rest play once.
+`forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`,
+`wind` and `siren` loop; the rest play once.
 
 ## The music (`shared/gen/music.js`)
 

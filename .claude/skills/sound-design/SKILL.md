@@ -115,8 +115,10 @@ Only what the owner picked, and as picked:
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
   STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
 - lint, format:check and the checks of the code touched; for the game's
-  code, the bench looked at headless (Playwright on the lab's dev server):
-  its voices' gain and low-pass at each zoom, no page errors.
+  code, `npm run sound:bench -w isometrica` (the fire bench headless, on
+  the lab's dev server, the pictures built first: `npm run build -w
+isometrica`): the voices' gain and low-pass at each zoom, the places in
+  each zone of the climate, no page errors.
 
 ## 5. The distance model
 
@@ -173,6 +175,6 @@ Every run ends here.
 - `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`, `scatter.mjs`
   (beds and one-shots as the game will play them live), `texture.mjs`
   (likeness to a real recording), `live.mjs` (Web Audio rendered in a
-  browser).
+  browser), `bench.mjs` (the game's sound on the fire bench, headless).
 - `round.md` (this folder) - the formats; `findings.md` - what the rounds
   taught about making sounds.
