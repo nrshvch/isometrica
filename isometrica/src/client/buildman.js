@@ -1403,6 +1403,8 @@ Buildman.prototype.explode = function (tile, done) {
       }
 
       if (blast !== null) blast.light();
+      //and the police called to it (client/police)
+      if (root.police) root.police.blast(building.tile, from);
       falls.forEach(function (f) {
         f.start();
       });

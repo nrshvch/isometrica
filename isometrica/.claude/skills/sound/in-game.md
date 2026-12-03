@@ -98,6 +98,13 @@ over two seconds.
   made ready), let go after 4 s silent; panned, quieter off the screen; a
   fire dropping out of the four fades out in a second, one coming in fades
   in.
+- Police sirens (`client/police`, traffic cars.md): a police car called out
+  to a fire or a blast has its siren going while it drives there
+  (CarAgent#siren), off as it pulls in. The loudest three within three
+  half-screens of the middle (soundman sirens, SIREN_OFF - a siren
+  carries), each a loop from somewhere into it, each car's a little faster
+  or slower; in in 0.15 s, out in 0.5. For now the old cartoon wail
+  (`siren/0`): sound-design round 13 picks the police's own.
 
 ## Distance
 
@@ -133,9 +140,9 @@ is the sky's; the music none.
 ## For now
 
 The hum of the town, the places, the bells, the cars' engines and horns,
-blasts, fires and animals are heard (QUIET, a Soundman's `quiet`: a bench
-keeps more quiet): the music and the thunder are kept quiet - the music
-with no button or key to turn it on - and police cars have no siren.
+blasts, fires, animals and police sirens are heard (QUIET, a Soundman's
+`quiet`: a bench keeps more quiet): the music and the thunder are kept
+quiet - the music with no button or key to turn it on.
 
 ## Waking, switching, quiet
 

@@ -71,7 +71,8 @@ in rubble or a ruin that stands till it is cleared away.
   nearest first (`client/buildman.js` explode, `client/collapse.js`). No
   fire and no black smoke after the fireball: the rubble does not burn -
   black smoke only off a building near it the damage sets on fire later
-  (hazards; Fire below). Turned round, it is down at once.
+  (hazards; Fire below). Turned round, it is down at once. The police come
+  and stand by a while (the traffic skill, cars.md: Called out).
 - Rubble heaps (`client/rubble.js`) are one pile per building: each runs on
   into the same building's heaps beside it, over corners where four meet
   (`shared/gen/stones.js` pile), lying on the slope as it is. A heap the
@@ -94,7 +95,9 @@ in rubble or a ruin that stands till it is cleared away.
   black column off the top as big as the building (client/smoke plume),
   thicker as more burns, drifting with the wind. Its fire heard as big as
   there is of it burning - a crackle catching, a roar at its height, back
-  down as it burns out (Blaze#burns; the sound skill, in-game.md).
+  down as it burns out (Blaze#burns; the sound skill, in-game.md). The
+  police come, siren going, and stand by at the kerb till it is out (the
+  traffic skill, cars.md: Called out).
 - Lights stay on where the wires hold and go out as it burns out; then it
   stands gutted or as a roofless shell, or falls floor onto floor in dust
   and smoke (fall), the ruin burning on and smouldering.

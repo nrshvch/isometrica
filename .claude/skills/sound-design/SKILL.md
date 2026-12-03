@@ -67,10 +67,12 @@ this one is the process.
 made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
    gate - it finds what is wrong (a bed with no peaks, slow swells, a
    crackle at a pitch), but V2 heard the closest by it (18.6) as a river
-   and picked one at 13.
+   and picked one at 13. A tonal sound (a siren, a horn) has its pitch
+   tracked through each option (`tools/pitch.mjs`): does it go where the
+   research says.
 5. **Check against STYLE.md** - loudness, balance, width, seam within the
-   house ranges, or the difference argued in OPTIONS.md. A seam over 3 is a
-   click; a scene's `repeat` over 0.1, a standout moment coming round with
+   house ranges, or the difference argued in OPTIONS.md. A seam (a loop's,
+   as made) over 3 is a click; a scene's `repeat` over 0.1, a standout moment coming round with
    its loop: fix them before the owner hears it.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the .wav files to the owner (SendUserFile in a cloud session; else their
@@ -180,7 +182,8 @@ Every run ends here.
 - `rounds/NN-slug/` - `options.mjs`, `OPTIONS.md`, `out/` (not committed).
 - `tools/` - `audition.mjs`, `measure.mjs`, `distance.mjs`, `scatter.mjs`
   (beds and one-shots as the game will play them live), `texture.mjs`
-  (likeness to a real recording), `live.mjs` (Web Audio rendered in a
-  browser), `bench.mjs` (the game's sound on the fire bench, headless).
+  (likeness to a real recording), `pitch.mjs` (a tone's pitch through
+  each option), `live.mjs` (Web Audio rendered in a browser), `bench.mjs`
+  (the game's sound on the fire bench, headless).
 - `round.md` (this folder) - the formats; `findings.md` - what the rounds
   taught about making sounds.

@@ -50,7 +50,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
 - Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
   by region and tier, their game objects views; 80 KB), `coreroads.js` (the
-  core's roads, which they drive on), `pathfinding/`.
+  core's roads, which they drive on), `pathfinding/`, `police.js` (the
+  police called out to a fire or a blast).
 - Drawing: `glview.js` (WebGL), `lighting.js` (sun, shadows, night),
   `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
