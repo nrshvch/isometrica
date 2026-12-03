@@ -112,7 +112,7 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   push under it; a diesel's each starting with a click (its combustion,
   1-3 kHz, most idling). No oscillator: the pitch is the firings' rhythm,
   each cylinder a little early or late, no two alike (sound-design round
-  08's C, V9). `Gearbox`: from the car's speed to rpm and load - up three
+  10's C, V11). `Gearbox`: from the car's speed to rpm and load - up three
   gears pulling away, no faster than the engine pulls, off the throttle at
   each change, down them braking, idling standing. `MOTORS` has each
   engine's numbers; `loud` makes cruising as loud as the hum. The lab's
@@ -122,8 +122,8 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   trumpets a minor third apart (405/500 Hz), a van's disc horn (420), a
   bus's low pair (300/360), a lorry's air horns, a chord (196/247/294). The
   diaphragm's clicks at each note through the trumpet's resonance (a disc
-  brighter, air lower), bending up into tune, soft-clipped (round 09's A,
-  V10: the horn the hum had). `carhorn/<kind*4+press>`, `carhornWay`.
+  brighter, air lower), bending up into tune, soft-clipped (round 11's A,
+  V12: the horn the hum had). `carhorn/<kind*4+press>`, `carhornWay`.
 
 - `moo` and `baa` (`calls.js`) - the farms' cows and sheep calling
   (sound-design round 09's C, V10: the owner heard it as the closest, though

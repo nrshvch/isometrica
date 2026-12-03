@@ -1,11 +1,11 @@
 /**
- * Round 10 - the bend (Doppler), after the sound is made: a street zoomed
+ * Round 12 - the bend (Doppler), after the sound is made: a street zoomed
  * all the way in, cars going by - through the game's own Voice
  * (src/client/audio/distance.js, BEND), rendered in headless Chromium's
  * OfflineAudioContext, so what is heard is the code that ships. The options
  * are where the ear is and how much more than real (OPTIONS.md).
  *
- * Usage: node sound-design/rounds/10-bend/bend.mjs [option...]
+ * Usage: node sound-design/rounds/12-bend/bend.mjs [option...]
  *   out/<option>-bend.wav: the street; and a tone going by, measured
  */
 import fs from "fs";

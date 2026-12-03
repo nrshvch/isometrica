@@ -53,7 +53,7 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   are one-shots scattered live; a loop holds an even texture, its slow swells
   put on live (`tools/scatter.mjs`, the audition's `repeat`).
 - **A model's pitch is its own: measure it.** A horn's diaphragm opening
-  its own contacts buzzed 2.1 times its spring's frequency (round 09 B):
+  its own contacts buzzed 2.1 times its spring's frequency (round 11 B):
   find a physical model's strongest peaks before it is presented.
 - **Level by what was heard.** `dsp.level` rounds peaks over 0.7 off: a
   sound with a high crest (the crackle, 15) is limited a little by it - as it
@@ -107,11 +107,11 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   engine's pitch and grain follow the car's speed, any time: an
   AudioWorklet a car (`motor.worklet.js`, bundled by Vite `?worker&url`),
   its model the generator's own function, so the lab's drive (in node) and
-  the game's are the same sound (V9).
+  the game's are the same sound (V11).
 - **Pick the voices heard by place, not by loudness.** Eight engines
   picked loudest first were all lorries and buses; nearest the middle,
   whatever kind, they are the street as it is.
-- **Bend after, never in the generator** (the owner, round 10): Doppler
+- **Bend after, never in the generator** (the owner, round 12): Doppler
   is the voice's - a delay as long as the sound takes to come - so all of
   a sound bends together, whatever made it. Count only the thing's own
   going (its distance now and where it was, from the ear now): the camera

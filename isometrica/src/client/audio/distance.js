@@ -22,12 +22,13 @@ export var FAR = { db: -12, curve: 0.8, top: [16000, 1200], follow: 0.08 };
  * up at the camera a car going by hardly bends. Only the thing's own going
  * bends it, never the camera's (dragging the city would bend every car):
  * the delay drifts back to the distance over `settle` s, at most `drift`
- * (s a s - a few cents) meanwhile. `more`: how much more than real;
+ * (s a s - a few cents) meanwhile. `more`: how much more than real - twice,
+ * as games do (sound-design round 12's C, V13);
  * `speed` of sound, m/s; `follow`, s; the longest delay, s.
  */
 export var BEND = {
   ear: 8,
-  more: 1,
+  more: 2,
   speed: 343,
   settle: 4,
   drift: 0.005,

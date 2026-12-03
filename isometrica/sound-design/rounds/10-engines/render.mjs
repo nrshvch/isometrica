@@ -1,5 +1,5 @@
 /**
- * Round 08 - the cars' own engines, rendered for the owner (OPTIONS.md):
+ * Round 10 - the cars' own engines, rendered for the owner (OPTIONS.md):
  *
  *   out/<option>-drive.wav - the three engines one after another, zoomed
  *     all the way in: each idling, pulling away up through its gears,
@@ -10,7 +10,7 @@
  *     through the distance model and faded out zooming out; the town's hum
  *     under them as the game now turns it (quieter zoomed in, no horns).
  *
- * Usage: node sound-design/rounds/08-engines/render.mjs [option...]
+ * Usage: node sound-design/rounds/10-engines/render.mjs [option...]
  */
 import fs from "fs";
 import path from "path";

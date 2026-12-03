@@ -1,4 +1,4 @@
-# Round 10 - the bend, coming and going
+# Round 12 - the bend, coming and going
 
 Asked: "does the sound bend as the car drives past? is it felt when the car
 comes toward or goes away?" - it hardly was (the engine's firing alone,
@@ -15,7 +15,7 @@ going lower: the engine, its exhaust's resonances, the diesel's clicks,
 the horn, together. Only the car's own going bends it, never the camera's.
 The engines' own pitch nudge is gone; the horns bend and pan along with
 their car. The options are where the ear is and how much more than real.
-The game plays B until the verdict.
+The game played B until the verdict: C.
 
 | option | direction             | replicates                                              | listen for                                                                                          |
 | ------ | --------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -43,4 +43,4 @@ bent none of them.
 
 Out of style: none.
 
-Verdict:
+Verdict: C (V13) - `BEND.more` 2 in `distance.js`, in the game.

@@ -50,7 +50,7 @@ A sound that **follows the game's state** (a fire by how much burns, an
 engine by its car's speed) has its own `render.mjs` in the round (07, 08):
 the model a function of that state, run along a scripted scene the way
 the game would (a drive, a street with a zoom from the sky), through the
-distance model; its state machine (round 08's Gearbox) goes to `src/` with
+distance model; its state machine (round 10's Gearbox) goes to `src/` with
 the pick.
 
 A **live** round (the space, anything the game does as it plays) is a

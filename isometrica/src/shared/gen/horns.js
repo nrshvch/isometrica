@@ -1,7 +1,7 @@
 /**
  * The cars' horns, real: each kind its own, pressed four ways - a tap,
  * beep-beep, leaning on it in a jam, tap-tap-and-lean. One-shots, made
- * once and played where the car is. Sound-design round 09's A (V10) - the
+ * once and played where the car is. Sound-design round 11's A (V12) - the
  * horn the town's hum had. See isometrica/.claude/skills/sound/making.md
  * (The real ones).
  */
@@ -12,7 +12,7 @@ import { between, white, OnePole, Biquad, soft } from "./dsp.js";
  * The horns: a light car's pair of trumpets a minor third apart (HELLA
  * TE20: 400/500 Hz), a van's one disc horn (HELLA Compact: 420 Hz), a
  * bus's low pair, a lorry's air horns - a chord; and how loud each is
- * while it sounds (rms), as heard in round 09.
+ * while it sounds (rms), as heard in round 11.
  */
 export var CARHORNS = {
   car: { notes: [405, 500], kind: "trumpet", loud: 0.12 },
