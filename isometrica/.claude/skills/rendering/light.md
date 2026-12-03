@@ -77,8 +77,9 @@ to the ground (a crown shadows as a column). None at night.
 - When: every finished building puts a few lights on in the hour from half
   past eight, each at its own time, more a while later - never all: every
   storey and tile lit one of two ways, a run of glass pane by pane, about a
-  third of the windows first, two thirds with more. Homes and shops keep them
-  on till sunrise, offices a few; a building going up has none (windowsOn).
+  third of the windows first, two thirds with more. Homes, shops and the
+  firehouse keep them on till sunrise, offices a few; a building going up
+  has none (windowsOn).
   Street lights on about nine, off about half past five, a block of six by
   six tiles at a time within twenty minutes either side (cityOn); car lamps
   up to three quarters of an hour after, each in its own time (lampsOn).

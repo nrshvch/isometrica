@@ -1,5 +1,6 @@
 /**
- * The town's own buildings in the catalogue: church, town hall, square.
+ * The town's own buildings in the catalogue: church, town hall, fire
+ * station, square.
  * See isometrica/.claude/skills/generators/buildings.md (The town's own).
  */
 import BuildingClassCode from "./classcode";
@@ -51,6 +52,18 @@ var CIVIC = [
     time: 150000,
     requires: { road: "cobble", water: true },
     townHall: true,
+  },
+  //its engines out onto the street, its hydrants on the water
+  {
+    kind: 3,
+    footprint: "firehouse",
+    size: [2, 2],
+    name: "firehouse",
+    cost: 20000,
+    upkeep: 50,
+    jobs: 10,
+    time: 140000,
+    requires: { road: "cobble", water: true },
   },
 ];
 

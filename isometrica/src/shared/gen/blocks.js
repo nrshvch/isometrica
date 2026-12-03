@@ -322,9 +322,10 @@ var PARKED = ["sedan", "hatchback", "pickup", "van"];
 
 /**
  * A vehicle from shared/gen/vehicles - the same boxes the driving ones are
- * painted from - with its middle at x, y on ground z high, going dir.
+ * painted from - with its middle at x, y on ground z high, going dir: one
+ * painted into a building, a fire station's engines (shared/gen/civic).
  */
-function vehicle(b, type, color, x, y, z, dir) {
+export function vehicle(b, type, color, x, y, z, dir) {
   var t = Vehicles.TYPES[type];
 
   Vehicles.place(

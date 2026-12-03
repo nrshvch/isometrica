@@ -1,6 +1,6 @@
 /**
- * The town's own buildings - a church, a town hall, a square - painted whole
- * and cut into tiles.
+ * The town's own buildings - a church, a town hall, a fire station, a square
+ * - painted whole and cut into tiles.
  * See isometrica/.claude/skills/generators/buildings.md (The town's own).
  */
 import * as iso from "./isobox.js";
@@ -14,9 +14,12 @@ import {
   METAL,
   CONCRETE,
   GLASSY,
+  MATTE,
   LIT,
   made,
   madeOf,
+  finishOf,
+  vehicle,
   random,
   namesOf,
   tree,
@@ -577,6 +580,393 @@ function townhall(o, rnd, stage, W, D) {
   return b;
 }
 
+/* --- The fire station --------------------------------------------------- */
+
+//what a fire station is built of: red siding, white trim and doors that roll
+//up out of the way; or red brick dressed in white stone, wooden doors that
+//swing open - and what its apron is laid with
+var FIREHOUSES = {
+  modern: {
+    wall: madeOf([182, 44, 40], "siding"),
+    trim: [244, 244, 240],
+    door: [226, 228, 230],
+    roof: [96, 98, 104],
+    apron: madeOf([192, 190, 184], "concrete"),
+  },
+  historic: {
+    wall: madeOf([158, 56, 44], "brick"),
+    trim: madeOf([238, 232, 218], "stone"),
+    door: madeOf([126, 84, 52], "wood"),
+    roof: [84, 88, 102],
+    apron: SETTS,
+  },
+};
+
+var INSIDE = [170, 166, 158],
+  PANES = [92, 126, 160],
+  HYDRANT = [204, 40, 36],
+  WHITE = [246, 246, 242],
+  BELL = [176, 134, 60];
+
+//the engine house: the back row of tiles, its front a little behind the
+//seam so all of it stands there; its two bays, the first the open one,
+//and how deep that is
+var HOUSE = { x0: 3, x1: 43, y0: 33, y1: 61 },
+  BAYS = [
+    [7, 20],
+    [26, 39],
+  ],
+  BAY_DEPTH = 20;
+
+//how high a bay's opening is u along it, w across: from its sides at lo,
+//square or arched up to hi in the middle
+function openingAt(u, w, lo, hi) {
+  var k = (2 * u) / w - 1;
+
+  return lo + (hi - lo) * Math.sqrt(Math.max(0, 1 - k * k));
+}
+
+/**
+ * The engine house r, walls to z1, its bays along its front: each a door in
+ * a frame - shut, a face on the wall, rolled up out of sight or swung out on
+ * the apron, open, cut through it - each a unit at a time under its arch;
+ * the one open its floor, its back and side walls, what is seen in it
+ * darker (isobox indoor), and its engine out before it. The
+ * house is whole behind the bays, and all in front touches it, so it burns
+ * and falls in as one (isobox ruined).
+ */
+function engineHouse(b, r, z1, P, lo, hi, modern) {
+  var finish = finishOf(P.wall, MATTE),
+    open = BAYS[0],
+    y1 = r.y0 + BAY_DEPTH;
+
+  b.push(box(r.x0 - 0.3, r.x1 + 0.3, r.y0 - 0.3, r.y1 + 0.3, 1, 1.8, CONCRETE));
+  b.push(box(r.x0, r.x1, y1, r.y1, 1.8, z1, P.wall, finish));
+  b.push(box(r.x0, open[0], r.y0, y1, 1.8, z1, P.wall, finish));
+  b.push(box(open[1], r.x1, r.y0, y1, 1.8, z1, P.wall, finish));
+
+  BAYS.forEach(function (bay, i) {
+    var w = bay[1] - bay[0];
+
+    for (var u = 0; u < w; u++) {
+      var a = bay[0] + u,
+        h = Math.round(openingAt(u + 0.5, w, lo, hi));
+
+      //over the open one, the wall from its arch up
+      if (i === 0) b.push(box(a, a + 1, r.y0, y1, h, z1, P.wall, finish));
+      //the frame round it
+      b.push(face(r, "-y", a, a + 1, h, h + 1.2, 0, 0.3, P.trim));
+      //and shut, the door in it
+      if (i > 0) b.push(face(r, "-y", a, a + 1, 1, h, 0.15, 0.3, P.door));
+    }
+    [bay[0] - 1, bay[1]].forEach(function (a) {
+      b.push(face(r, "-y", a, a + 1, 1, lo + 1, 0, 0.3, P.trim));
+    });
+  });
+
+  //the open bay: its floor, its back wall and the one side of it seen,
+  //each lined inside - and its engine out on the apron before it, whole on
+  //the front tiles, so it stands whatever becomes of the house
+  b.push(box(open[0], open[1], r.y0, y1, 1, 1.2, CONCRETE));
+  b.push(box(open[0], open[1], y1 - 1, y1, 1.2, hi, INSIDE));
+  b.push(box(open[1] - 0.3, open[1], r.y0 + 0.6, y1 - 1, 1.2, hi, INSIDE));
+  b.push(iso.indoor(open[0], open[1], r.y0 + 0.6, y1 - 1, 1, hi));
+  vehicle(b, "firetruck", "red", (open[0] + open[1]) / 2, r.y0 - 14, 1.2, "y-");
+
+  var shut = BAYS[1],
+    mid = (shut[0] + shut[1]) / 2;
+
+  if (modern) {
+    //rolled up, the foot of the door shows under the lintel; shut, its
+    //sections one over another, a row of windows across them
+    b.push(box(open[0], open[1], r.y0, r.y0 + 1, lo - 1, lo, P.door));
+    for (var z = 2.6; z < lo; z += 2)
+      b.push(
+        face(
+          r,
+          "-y",
+          shut[0],
+          shut[1],
+          z,
+          z + 0.3,
+          0.3,
+          0.4,
+          darker(P.door, 0.18),
+        ),
+      );
+    for (var x = shut[0] + 1; x < shut[1] - 1; x += 2.75)
+      b.push(face(r, "-y", x, x + 2, 9.6, 11.2, 0.3, 0.4, PANES, GLASSY));
+    return;
+  }
+
+  //wooden doors: the two leaves meeting in the middle, a row of panes over
+  //their panels; open, folded back flat against the apron's sides
+  b.push(
+    face(
+      r,
+      "-y",
+      mid - 0.3,
+      mid + 0.3,
+      1,
+      hi - 0.5,
+      0.3,
+      0.45,
+      darker(P.door, 0.35),
+    ),
+  );
+  [shut[0] + 1, mid + 0.5].forEach(function (x) {
+    b.push(face(r, "-y", x, x + 5, 9, 11, 0.3, 0.4, PANES, GLASSY));
+    b.push(face(r, "-y", x, x + 5, 3, 3.6, 0.3, 0.45, darker(P.door, 0.25)));
+    b.push(face(r, "-y", x, x + 5, 6.4, 7, 0.3, 0.45, darker(P.door, 0.25)));
+  });
+  [
+    [open[0] - 0.7, open[0]],
+    [open[1], open[1] + 0.7],
+  ].forEach(function (q) {
+    var y0 = r.y0 - (open[1] - open[0]) / 2;
+
+    b.push(box(q[0], q[1], y0, r.y0, 1, lo - 0.5, P.door));
+    b.push(
+      box(q[0] - 0.1, q[1] + 0.1, y0 + 0.8, r.y0 - 0.8, 9, 11, PANES, GLASSY),
+    );
+  });
+}
+
+//a bollard, banded red and white, keeping the corner of the apron
+function bollard(b, x, y) {
+  b.push(box(x, x + 1, y, y + 1, 1, 4, HYDRANT));
+  b.push(box(x, x + 1, y, y + 1, 2.4, 3.2, WHITE));
+}
+
+//a hydrant: a red post, its cap and the outlets either side
+function hydrant(b, x, y) {
+  b.push(box(x - 0.8, x + 0.8, y - 0.8, y + 0.8, 1, 4, HYDRANT));
+  b.push(box(x - 1.3, x + 1.3, y - 0.4, y + 0.4, 2.4, 3.2, HYDRANT));
+  b.push(box(x - 0.6, x + 0.6, y - 0.6, y + 0.6, 4, 4.8, WHITE));
+}
+
+/**
+ * A fire station on two tiles by two, its front to the street at -y: its
+ * engine house along the back row, its two bays onto the apron in front of
+ * them out to the street - one shut, the other open, its engine out on the
+ * apron - and on the corner its tower, where the hoses hang to dry and the
+ * lookout is kept, at the top.
+ */
+function firehouse(o, rnd, stage) {
+  var W = 2 * TILE,
+    D = 2 * TILE,
+    P = FIREHOUSES[o.style],
+    modern = o.style === "modern",
+    r = HOUSE,
+    //the tower, and the wing behind it
+    t = modern
+      ? { x0: 50, x1: 60, y0: 34, y1: 41 }
+      : { x0: 46, x1: 57, y0: 35, y1: 46 },
+    wg = modern
+      ? { x0: r.x1, x1: 61, y0: 38, y1: 61 }
+      : { x0: r.x1, x1: 61, y0: 46, y1: 61 },
+    b = [];
+
+  if (stage)
+    return site(
+      W,
+      D,
+      [
+        { rect: r, storeys: 2 },
+        { rect: wg, storeys: modern ? 2 : 1 },
+        { rect: t, storeys: 4 },
+      ],
+      stage,
+      rnd,
+    );
+
+  //the ground: grass, the apron out to the street, bollards at its corners,
+  //a hydrant by it, the town's flag, bushes at the back
+  lawn(b, 0, W, 0, D);
+  paved(b, 1, r.x1 + 1, 0.3, r.y0, P.apron);
+  bollard(b, 1.5, 1);
+  bollard(b, r.x1 - 0.5, 1);
+  hydrant(b, r.x1 + 3, 4);
+  flagpole(b, W - 6, 8, FLAG);
+  bush(b, 2.5, D - 2.5, 2);
+  bush(b, W - 3, D - 3, 2);
+
+  if (modern) {
+    //lines down the apron, a bay's way out each
+    BAYS.forEach(function (bay) {
+      [bay[0] + 0.4, bay[1] - 1].forEach(function (x) {
+        b.push(box(x, x + 0.6, 2, r.y0 - 1, 1.2, 1.25, WHITE));
+      });
+    });
+
+    //a hall a storey and a half high, a white band over its doors, a flat
+    //roof behind a white coping
+    engineHouse(b, r, 21, P, 14, 14, true);
+    b.push(face(r, "-y", r.x0, r.x1, 16, 19, 0, 0.3, P.trim));
+    windowsOn(b, r, "-x", [38, 45, 52], 4, 13, 4, P);
+    windowsOn(b, r, "+y", [8, 17, 26, 35], 4, 13, 4, P);
+    b.push(box(r.x0 - 0.3, r.x1 + 0.3, r.y0 - 0.3, r.y1 + 0.3, 21, 22, P.trim));
+    b.push(
+      box(r.x0 + 0.7, r.x1 - 0.7, r.y0 + 0.7, r.y1 - 0.7, 21.5, 21.7, P.roof),
+    );
+
+    //the wing: two storeys of the crew's rooms, a door under a canopy and a
+    //path up to it
+    var top = walls(b, wg, 1, 2, P);
+
+    windowsAround(b, wg, 1, 2, 3, PANE + 1, P, { "-y": [44, 48] });
+    doorOn(b, wg, "-y", 44.5, 3.5, 1.1, 9, P);
+    b.push(face(wg, "-y", 43, 49.5, 10.5, 11.3, 0, 3, P.trim));
+    paved(b, 44, 48, 0.3, wg.y0, SLABS);
+    flatRoof(b, wg, top, P.trim, 0.4);
+
+    //the tower: oblong in section, white corners, the lookout glazed all
+    //round under a roof standing out over it, and its mast
+    var tz = 44;
+
+    b.push(box(t.x0, t.x1, t.y0, t.y1, 1, tz, P.wall, finishOf(P.wall, MATTE)));
+    [
+      [t.x0, t.y0],
+      [t.x1 - 1, t.y0],
+      [t.x0, t.y1 - 1],
+      [t.x1 - 1, t.y1 - 1],
+    ].forEach(function (c) {
+      b.push(
+        box(c[0] - 0.2, c[0] + 1.2, c[1] - 0.2, c[1] + 1.2, 1, tz + 7, P.trim),
+      );
+    });
+    [12, 24, 36].forEach(function (z) {
+      windowOn(b, t, "-y", (t.x0 + t.x1) / 2 - 1, 2, z, 4, P);
+      windowOn(b, t, "-x", (t.y0 + t.y1) / 2 - 1, 2, z, 4, P);
+    });
+    b.push(
+      box(t.x0 - 0.3, t.x1 + 0.3, t.y0 - 0.3, t.y1 + 0.3, tz, tz + 1, P.trim),
+    );
+    b.push(
+      box(
+        t.x0 + 0.3,
+        t.x1 - 0.3,
+        t.y0 + 0.3,
+        t.y1 - 0.3,
+        tz + 1,
+        tz + 6,
+        PANES,
+        GLASSY,
+      ),
+    );
+    b.push(
+      box(t.x0 - 1, t.x1 + 1, t.y0 - 1, t.y1 + 1, tz + 6, tz + 7.2, P.trim),
+    );
+    b.push(
+      box(
+        t.x1 - 2.5,
+        t.x1 - 1.5,
+        t.y1 - 2.5,
+        t.y1 - 1.5,
+        tz + 7.2,
+        tz + 16,
+        POLE,
+      ),
+    );
+    b.push(box(t.x1 - 3, t.x1 - 1, t.y1 - 3, t.y1 - 1, tz + 10, tz + 11, POLE));
+
+    return b;
+  }
+
+  //two storeys of brick: the engines' below, under a white band, the crew's
+  //rooms over them, a cornice and a hipped roof of slate
+  engineHouse(b, r, 28, P, 12.5, 15, false);
+  b.push(face(r, "-y", r.x0, r.x1, 17, 18, 0, 0.5, P.trim));
+  b.push(box(r.x0 - 0.5, r.x1 + 0.5, r.y0 - 0.5, r.y1 + 0.5, 27, 28, P.trim));
+  windowsOn(b, r, "-y", [8.5, 15.5, 27.5, 34.5], 3, 20, 5.5, P);
+  windowsOn(b, r, "-x", [38, 46, 54], 3, 20, 5.5, P);
+  [5, 20].forEach(function (z) {
+    windowsOn(b, r, "+y", [8.5, 15.5, 27.5, 34.5], 3, z, 5.5, P);
+  });
+  [13.5, 32.5].forEach(function (x) {
+    b.push(face(r, "-y", x - 0.5, x + 0.5, 16, 17, 0, 1.6, IRON));
+    b.push(face(r, "-y", x - 0.6, x + 0.6, 15.2, 16, 1, 1.8, LAMP, GLOWS));
+  });
+  pitched(
+    b,
+    r,
+    28,
+    { kind: "hip", axis: "x", rise: 8, over: 1, color: P.roof },
+    P.wall,
+  );
+
+  //the hose room behind the tower, a storey under a roof of its own
+  var hz = walls(b, wg, 1, 1, P);
+
+  windowsAround(b, wg, 1, 1, 3, PANE + 1, P, { "-x": "all" });
+  pitched(
+    b,
+    wg,
+    hz,
+    { kind: "gable", axis: "x", rise: 6, over: 1, color: P.roof },
+    P.wall,
+  );
+
+  //the tower: brick banded with stone, a door at its foot, slits up it,
+  //the lookout open on every side round its bell, a pyramid roof over it
+  var mx = (t.x0 + t.x1) / 2,
+    my = (t.y0 + t.y1) / 2,
+    lz = 48;
+
+  b.push(box(t.x0 - 0.3, t.x1 + 0.3, t.y0 - 0.3, t.y1 + 0.3, 1, 1.8, CONCRETE));
+  b.push(box(t.x0, t.x1, t.y0, t.y1, 1.8, lz, P.wall, finishOf(P.wall, MATTE)));
+  [17, 29, lz - 1].forEach(function (z) {
+    b.push(
+      box(t.x0 - 0.4, t.x1 + 0.4, t.y0 - 0.4, t.y1 + 0.4, z, z + 1, P.trim),
+    );
+  });
+  doorOn(b, t, "-y", mx - 2, 4, 1.8, 10, P);
+  paved(b, mx - 2, mx + 2, 0.3, t.y0, SLABS);
+  [21, 33, 40].forEach(function (z) {
+    windowOn(b, t, "-y", mx - 0.75, 1.5, z, 4.5, P);
+    windowOn(b, t, "-x", my - 0.75, 1.5, z, 4.5, P);
+  });
+  [
+    [t.x0, t.y0],
+    [t.x1 - 1.6, t.y0],
+    [t.x0, t.y1 - 1.6],
+    [t.x1 - 1.6, t.y1 - 1.6],
+  ].forEach(function (c) {
+    b.push(box(c[0], c[0] + 1.6, c[1], c[1] + 1.6, lz, lz + 8, P.trim));
+  });
+  balustrade(b, t.x0 + 1.6, t.x1 - 1.6, t.y0 + 0.4, lz, P.trim);
+  b.push(box(mx - 1.2, mx + 1.2, my - 1.2, my + 1.2, lz + 3.5, lz + 6, BELL));
+  b.push(
+    box(t.x0 - 0.6, t.x1 + 0.6, t.y0 - 0.6, t.y1 + 0.6, lz + 8, lz + 9, P.trim),
+  );
+
+  var sh = pyramid(
+    b,
+    t.x0 - 0.4,
+    t.x1 + 0.4,
+    t.y0 - 0.4,
+    t.y1 + 0.4,
+    lz + 9,
+    1.2,
+    P.roof,
+    made("slate"),
+  );
+
+  b.push(
+    box(
+      mx - 0.3,
+      mx + 0.3,
+      my - 0.3,
+      my + 0.3,
+      lz + 9 + sh,
+      lz + 13 + sh,
+      GOLD,
+    ),
+  );
+
+  return b;
+}
+
 /* --- The square --------------------------------------------------------- */
 
 //what stands in the middle of a square
@@ -768,6 +1158,7 @@ var DESIGNS = {
   church: church,
   townhall: townhallOn(1, 2),
   townhallwide: townhallOn(2, 1),
+  firehouse: firehouse,
   square: square,
 };
 
@@ -776,6 +1167,7 @@ var OPTIONS = {
   church: ["style", "roof"],
   townhall: ["style"],
   townhallwide: ["style"],
+  firehouse: ["style"],
   square: ["paving", "stand"],
 };
 
@@ -783,6 +1175,7 @@ var AXES = {
   church: { style: Object.keys(CHURCHES), roof: Object.keys(CHURCH_ROOFS) },
   townhall: { style: Object.keys(HALLS) },
   townhallwide: { style: Object.keys(HALLS) },
+  firehouse: { style: Object.keys(FIREHOUSES) },
   square: { paving: ["slabs", "cobbles"], stand: STANDS },
 };
 
@@ -791,6 +1184,7 @@ var SIZES = {
   church: [1, 2],
   townhall: [1, 2],
   townhallwide: [2, 1],
+  firehouse: [2, 2],
   square: [1, 1],
 };
 
@@ -823,6 +1217,7 @@ var FOOTPRINTS = {
   church: [design("church")],
   townhall: [design("townhall")],
   "townhall-wide": [design("townhallwide")],
+  firehouse: [design("firehouse")],
   square: [design("square")],
 };
 

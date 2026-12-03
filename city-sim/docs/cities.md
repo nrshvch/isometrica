@@ -73,7 +73,8 @@ What a building wants of the city:
   square, the church, the old town, the water tower. One that is not is cut
   off;
 - **a road** (`requires` in the data), for a house in town, a shop, offices,
-  flats and the town hall: a road of the city's network right alongside it,
+  flats, the town hall and the firehouse: a road of the city's network right
+  alongside it,
   no tile between, of at least the material it asks for;
 - **water**, as before.
 
