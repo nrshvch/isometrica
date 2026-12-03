@@ -28,6 +28,8 @@ saved.
   `damage`, `hazards`, `fallsLater`. `core/burning.js` - what it burns down
   to. `core/construction.js` - going up, `awaitClearing`.
   `core/replacement.js` - what may go up in its place and turned which way.
+  `core/levels.js` - a block of flats or offices a level, a storey, higher
+  (going-up.md, Upgrades).
 - `core/works.js` - the bulldozers as records: clearing, sweeping a site,
   bringing a demolition down a tile at a time; stepped, saved, caught up.
 - `core/surface.js`, `core/rotation.js`, `core/terrain.js` (`beingCleared`,
@@ -70,7 +72,8 @@ saved.
 - A building put up waits for its ground to be cleared (at most a tenth of
   the way up till then); one put up by Replace starts on cleared ground.
 - Saved: the world's `seed` and last name given (`named`); a building's `id`,
-  `fire`, `health`, `down`, `yards`, `demolishing`, `surface`, `look`; the
+  `fire`, `health`, `down`, `yards`, `demolishing`, `surface`, `look`,
+  `level`, how far along an upgrade is; the
   terrain's `bareFor`; the bulldozers out and the tiles waiting for them (`works`) - by region, so whatever
   changes any of it marks its region (`Logic#touch`; saves.md). Not saved:
   the city's area and network (worked out again), anything only drawn.
@@ -92,12 +95,13 @@ saved.
   saved by region and put together the world to the byte, and over the
   protocol (in this thread, and on a worker thread). `npm run test:shares`
   cuts it into shares, two clients subscribed, bulldozers over an edge.
-- In the game: city-sim, tap a building - Replace, Demolish, Blow up, Fire up.
+- In the game: city-sim, tap a building - Upgrade (flats, offices), Replace,
+  Demolish, Blow up, Fire up.
 
 ## More
 
 - [going-up.md](going-up.md) - sites, clearing and the bulldozers as
-  records (core/works), roads being laid, surfaces,
+  records (core/works), upgrades, roads being laid, surfaces,
   shaping the ground, work lights.
 - [coming-down.md](coming-down.md) - demolition, blasts, collapse, fire,
   ruins and rubble, health.

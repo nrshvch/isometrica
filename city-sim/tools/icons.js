@@ -359,6 +359,21 @@ var WORLD = {
     line([9.75, 11.9], [9.75, 15.5], [14.25, 15.5], [14.25, 11.9]),
   ],
 
+  //a block, a storey more coming down onto its top, an arrow going up by
+  //it - upgraded, a level up
+  upgrade: [
+    shape([
+      [4, 21],
+      [4, 11],
+      [13, 11],
+      [13, 21],
+    ]),
+    line([4, 16], [13, 16]),
+    line([4, 8.5], [4, 5], [13, 5], [13, 8.5]),
+    line([18.5, 21], [18.5, 4]),
+    line([15, 7.5], [18.5, 4], [22, 7.5]),
+  ],
+
   //a house, a plus by it - something new built
   build: [
     line([3, 11], [11, 4], [19, 11]),

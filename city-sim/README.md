@@ -35,8 +35,12 @@ What the player can do:
   back over in half a game day. A building put up waits for its ground to be
   cleared.
 - Tap a building to see what it is worth - how far along, what it makes,
-  who lives or works in it, what it goes without, its health - and Replace,
-  Demolish, Blow up or Fire up it:
+  who lives or works in it, what it goes without, its health - and Upgrade,
+  Replace, Demolish, Blow up or Fire up it:
+  - Upgrade - a block of flats or offices a storey higher, a level at a time
+    up to level 10, eleven storeys: half its price the first time, twice the
+    one before each time after, and half the time it took to go up, its
+    people and jobs in it meanwhile; a storey's worth more of them after.
   - Replace - anything that fits its ground, the old one coming down and the
     new one going up on it.
   - Demolish - fenced off and brought down a tile at a time by the

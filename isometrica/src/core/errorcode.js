@@ -26,6 +26,11 @@ var ErrorCode = {
   //set on fire, what is not standing finished - going up, on fire already,
   //burnt down (core/city fireUp)
   CANT_BURN: 16,
+  //upgraded, what has no levels, or is not standing finished, or is being
+  //upgraded already (core/city quoteUpgrade)
+  CANT_UPGRADE: 17,
+  //upgraded, a block at the top level already (core/levels MAX)
+  TOP_LEVEL: 18,
 };
 
 export default ErrorCode;

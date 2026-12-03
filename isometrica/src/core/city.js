@@ -21,6 +21,7 @@ import TerrainType from "./terraintype";
 import Surface from "./surface";
 import Rotation from "./rotation";
 import BuildingState from "./buildingstate";
+import Levels from "./levels";
 
 var Core = namespace("Isometrica.Core");
 
@@ -1124,6 +1125,60 @@ City.prototype.fireUp = function (tile) {
   building.ignite(this.world.time.now);
 
   return ErrorCode.NONE;
+};
+
+/**
+ * What upgrading the building on tile would come to (core/levels): what it
+ * costs and the level it goes up to - or why it cannot be: it has no levels,
+ * is not standing finished (going up, on fire, burnt down, being
+ * demolished) or is being upgraded already (CANT_UPGRADE), is at the top
+ * level (TOP_LEVEL), or the city is short of the money (NOT_ENOUGH_RES, its
+ * cost said all the same).
+ *
+ * @param tile {number}
+ * @returns {{error: number, cost: number, level: number}} level the one it
+ *          would go up to
+ */
+City.prototype.quoteUpgrade = function (tile) {
+  var building = this.world.buildingService.get(tile),
+    r = { error: ErrorCode.NONE, cost: 0, level: 0 };
+
+  if (building === null || !Levels.levelled(building.data))
+    r.error = ErrorCode.CANT_UPGRADE;
+  else if (building.level >= Levels.MAX) r.error = ErrorCode.TOP_LEVEL;
+  else if (
+    building.getState() !== BuildingState.ready ||
+    building.demolishing ||
+    building.upgrading()
+  )
+    r.error = ErrorCode.CANT_UPGRADE;
+  else {
+    r.cost = Levels.costOf(building.data, building.level);
+    r.level = building.level + 1;
+    if (!this.resourcesService.hasEnoughResource(Resource.money, r.cost))
+      r.error = ErrorCode.NOT_ENOUGH_RES;
+  }
+
+  return r;
+};
+
+/**
+ * Upgrades the building on tile to the next level, a storey more on it, for
+ * what #quoteUpgrade says: paid for now, it goes on standing as it is, its
+ * people and jobs in it, while the storey goes up (Building#upgrade).
+ *
+ * @param tile {number}
+ * @returns {{error: number, cost: number, level: number}} as #quoteUpgrade
+ */
+City.prototype.upgrade = function (tile) {
+  var r = this.quoteUpgrade(tile);
+
+  if (r.error !== ErrorCode.NONE) return r;
+
+  this.resourcesService.subResource(Resource.money, r.cost);
+  this.world.buildingService.get(tile).upgrade();
+
+  return r;
 };
 
 /**

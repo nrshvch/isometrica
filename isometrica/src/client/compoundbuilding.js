@@ -27,9 +27,13 @@ import {
   lotTiles,
   yardRows,
   endsOf,
+  atStoreys,
+  upgradeTiles,
+  upgradeStageOf,
 } from "../shared/gen/stacking";
 import BuildingClassCode from "../data/classcode";
 import Core from "../core/main";
+import Levels from "../core/levels";
 import Pixels from "shared/pixels";
 import View from "./view";
 
@@ -239,6 +243,51 @@ function pickDesign(designs, random) {
  */
 function siteLook(look, stage, seed, small) {
   return { tiles: siteTiles(look.tiles, stage, seed, small) };
+}
+
+/**
+ * A block's look as high as it has been upgraded (core/levels): the look it
+ * keeps is the one it was put up with, its storeys over or under that worked
+ * out from its level wherever it is drawn. The same look for one at the level
+ * it was put up at, or with no levels.
+ *
+ * @param look {{tiles: Object[]}|null}
+ * @param data {Object} what it is, data/buildings
+ * @param [level] {number} its level (core/building level)
+ * @returns {{tiles: Object[]}|null}
+ */
+function atLevel(look, data, level) {
+  if (
+    !look ||
+    !Array.isArray(look.tiles) ||
+    typeof level !== "number" ||
+    !Levels.levelled(data) ||
+    level === Levels.baseOf(data)
+  )
+    return look;
+
+  return { tiles: atStoreys(look.tiles, Levels.storeysAt(level)) };
+}
+
+/**
+ * The look of a block a storey more is going up on (Building#upgrade): its
+ * site round it, the new storey's frame on top, then finished - see
+ * shared/gen/stacking upgradeTiles.
+ *
+ * @param look {{tiles: Object[]}} as it stands now (atLevel)
+ * @param level {number} the level it stands at now
+ * @param progress {number} 0..1, how far along the upgrade is
+ * @param seed {number} the same for the same block every time
+ */
+function upgradeLook(look, level, progress, seed) {
+  return {
+    tiles: upgradeTiles(
+      look.tiles,
+      Levels.storeysAt(level),
+      upgradeStageOf(progress),
+      seed,
+    ),
+  };
 }
 
 /**
@@ -1153,6 +1202,8 @@ export default {
   sampleLook: sampleLook,
   pickLook: pickLook,
   siteLook: siteLook,
+  atLevel: atLevel,
+  upgradeLook: upgradeLook,
   smallSite: smallSite,
   lotPieces: lotPieces,
   pieces: pieces,

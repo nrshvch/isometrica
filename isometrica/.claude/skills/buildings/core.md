@@ -6,7 +6,8 @@ moved on a frame at a time for game hours with commands sent on the way,
 twice, and the two saves the same to the byte; saved by region on the way
 and put together again the world to the byte, opened again from its
 regions the same, a save of one row moved over (saves.md), a site waiting
-for its ground still waiting when opened again, sites paced as a bench
+for its ground still waiting when opened again, a block upgraded twice on
+the way and one opened again halfway still upgrading, sites paced as a bench
 paces them with the heap of due times kept small - and fails if
 anything of `client/`, or `window`, `document`, `localStorage`, is reached
 for.
@@ -86,12 +87,14 @@ for.
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),
+  `upgrade` (tile: a block a level up, going-up.md),
   `terraform` (tiles, direction), `found` (tile, name), `look` (tile, look:
   a block's parts picked, a bus stop); `city` names the city, the first
   otherwise. Plain JSON, sent as such through the host (`client/host.js`,
   server.md), done in the page there and then, on a worker a frame later.
 - The client sends them with `host.command(c, done)`: `buildman` (build,
-  replace, demolish, explode, fireUp, founding), `clearworks.clear(command,
+  replace, demolish, explode, fireUp, upgrade, founding),
+  `clearworks.clear(command,
 done)` (sends and lets out the dust of what had no view), `vkaria.look`
   (compoundbuilding, carman), city-sim's `terrainman` (clear, terraform),
   the lab's bench. What it asks of the world without changing it (quotes,

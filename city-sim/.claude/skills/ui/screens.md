@@ -32,10 +32,13 @@ Where a thumb is: the bar of the world's buttons - the city, the catalogue, a
 road, the ground, or those of the action going on, its tick faded while it
 cannot be pressed - and over it a card of what to do, and over that a new
 release ready (`UpdateReady.jsx`). A building tapped (nothing else going on):
-the bar has only Replace, Demolish, Blow up and Fire up, and the card says
-what it is and what it is worth (isometrica `client/worth.js` describe) -
-how far along it is, what it makes a tick, who lives or works in it, what it
-goes without, its health - kept up to date; a tap anywhere else puts it away.
+the bar has only Upgrade (a block of flats or offices; faded while one goes
+on, or at the top level), Replace, Demolish, Blow up and Fire up, and the
+card says what it is and what it is worth (isometrica `client/worth.js`
+describe) - how far along it is, its level and what the next costs, or how
+far along the upgrade is, what it makes a tick, who lives or works in it,
+what it goes without, its health - kept up to date; a tap anywhere else puts
+it away.
 
 ## Tools
 

@@ -10,6 +10,7 @@ import Resource from "../resourcecode";
 import Config from "../config";
 import Building from "../building";
 import BuildingState from "../buildingstate";
+import Levels from "../levels";
 import Terrain from "../terrain";
 import TileIterator from "../tileiterator";
 
@@ -543,6 +544,13 @@ CityBuildings.prototype.restore = function (
   if (Array.isArray(surface)) building.surface = surface.slice();
   //on fire, or burnt down, since then (core/building ignite)
   if (typeof fire === "number") building.restoreFire(fire);
+  //upgraded (core/levels): as far as it had come, and one going on picks up
+  //where it was left
+  if (more && typeof more.level === "number")
+    building.level = Math.max(
+      building.level,
+      Math.min(Levels.MAX, Math.floor(more.level)),
+    );
   //knocked about
   if (more && typeof more.health === "number") building.health = more.health;
   //parts of it down, and which tiles are only its yard
@@ -562,6 +570,15 @@ CityBuildings.prototype.restore = function (
   }
 
   this.city.root.buildings.build(building);
+
+  if (
+    more &&
+    typeof more.upgrade === "number" &&
+    building.getState() === BuildingState.ready &&
+    !building.demolishing &&
+    building.level < Levels.MAX
+  )
+    building.upgrade(more.upgrade);
 
   //waiting for its ground still (buildBuilding): it goes on waiting, and
   //goes up once its tiles are cleared - the bulldozers back at them with
@@ -632,6 +649,13 @@ CityBuildings.prototype.row = function (building) {
       : undefined,
     //waiting for its ground to be cleared before it goes up (buildBuilding)
     clearing: building.clearing() ? true : undefined,
+    //upgraded past the level it was put up at (core/levels), and how far
+    //along an upgrade going on is
+    level:
+      building.level > Levels.baseOf(building.data)
+        ? building.level
+        : undefined,
+    upgrade: building.upgrading() ? building.upgradeProgress() : undefined,
   };
 };
 
@@ -679,6 +703,8 @@ CityBuildings.prototype.leaveRubble = function (tile, pile, of, burnt) {
       tile: of.tile,
       rotation: of.rotation || 0,
       look: of.look || undefined,
+      //as many storeys high as it was upgraded to (core/levels)
+      level: of.level > Levels.baseOf(of.data) ? of.level : undefined,
     };
     if (burnt) look.of.burnt = true;
   }
@@ -734,6 +760,10 @@ CityBuildings.prototype.leaveWreck = function (tile, building) {
         tile: building.tile,
         rotation: building.rotation || 0,
         look: building.look || undefined,
+        level:
+          building.level > Levels.baseOf(building.data)
+            ? building.level
+            : undefined,
       },
     },
   );

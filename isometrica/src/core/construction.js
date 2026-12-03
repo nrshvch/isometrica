@@ -79,6 +79,7 @@ Construction.constructor = constructor;
 Construction.events = events;
 Construction.init = init;
 Construction.CLEAR_SHARE = CLEAR_SHARE;
+Construction.clockOf = clockOf;
 
 Construction.prototype.id = -1;
 Construction.prototype.tile = -1;

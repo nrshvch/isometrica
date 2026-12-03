@@ -15,7 +15,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   a city and every change made to it - build, clear, explode, replace. Hub,
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
-  `burning.js`, `replacement.js`, `buildingstate.js`.
+  `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
 - Ground: `terrain.js` (tile index, heights), `surface.js`, `climate.js`,
   `woods.js`, `ambient.js`. Also `rotation.js`, `roadrules.js`.
 - `works.js` - the bulldozers as records: clearing, sweeping, demolishing a

@@ -673,6 +673,8 @@ errorText[ErrorCode.ON_SHORE] = "on shore";
 errorText[ErrorCode.WRONG_FOOTPRINT] = "doesn't fit";
 errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing there";
 errorText[ErrorCode.CANT_BURN] = "won't burn";
+errorText[ErrorCode.CANT_UPGRADE] = "can't upgrade";
+errorText[ErrorCode.TOP_LEVEL] = "top level";
 
 /**
  * Puts code down on each of anchors and tells the player why whatever did not
@@ -1477,6 +1479,54 @@ Buildman.prototype.fireUp = function (tile, done) {
       else {
         //looked at still, as it is now - burning, in the copy too: what it
         //gave the city it gives no more
+        if (self.root.serviceman) self.root.serviceman.reinspect();
+        changed();
+      }
+      told(done, error);
+    },
+  );
+
+  return error;
+};
+
+/**
+ * Upgrades the building on tile to its next level (core/city upgrade): a
+ * storey more goes up on it, paid for now - what it cost floating up over
+ * it - its people and jobs in it meanwhile.
+ *
+ * @param tile {number}
+ * @param [done] {function(number)} told the world's answer, an ErrorCode -
+ *        at once in the page, a frame on from a worker (client/host)
+ * @returns {number|null} ErrorCode; null till the world has answered (on a
+ *          worker)
+ */
+Buildman.prototype.upgrade = function (tile, done) {
+  var building = this.root.core.buildingService.get(tile),
+    city = building !== null ? building.getCity() : null,
+    error = null;
+
+  if (!city || building === null) {
+    this.showError(tile, ErrorCode.CANT_UPGRADE);
+    return told(done, ErrorCode.CANT_UPGRADE);
+  }
+
+  var self = this;
+
+  this.root.host.command(
+    { type: "upgrade", city: city.id(), tile: tile },
+    function (result) {
+      error = errorOf(result);
+      if (error !== ErrorCode.NONE) self.showError(tile, error);
+      else {
+        showCost(
+          self,
+          building.tile,
+          Rotation.sizeX(building.data, building.rotation),
+          Rotation.sizeY(building.data, building.rotation),
+          result.cost,
+          0,
+        );
+        //looked at still, as it is now - being upgraded
         if (self.root.serviceman) self.root.serviceman.reinspect();
         changed();
       }

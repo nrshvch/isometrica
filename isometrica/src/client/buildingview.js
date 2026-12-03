@@ -13,7 +13,8 @@ import BuildingState from "../core/buildingstate";
 import Core from "../core/main";
 import CompoundBuilding from "./compoundbuilding";
 import Rotation from "../core/rotation";
-import { stageOf, STAGES } from "../shared/gen/stacking";
+import { stageOf, STAGES, UPGRADE_STAGE } from "../shared/gen/stacking";
+import Levels from "../core/levels";
 import SiteRenderer from "./siterenderer";
 import WorkLights from "./worklights";
 import View from "./view";
@@ -349,7 +350,11 @@ function carsOf(view, model) {
     return 0;
 
   var data = BuildingData[model.buildingCode],
-    room = (data.citizenCapacity || 0) + (data.jobs || 0),
+    //at its level (core/levels)
+    room =
+      model.bedsAtLevel !== undefined
+        ? model.bedsAtLevel() + model.jobsAtLevel()
+        : (data.citizenCapacity || 0) + (data.jobs || 0),
     city = model.getCity();
 
   if (room === 0 || city === null) return undefined;
@@ -401,6 +406,15 @@ BuildingView.prototype.update = function () {
         )
       : null;
 
+    //as many storeys high as it has been upgraded to (core/levels)
+    look = CompoundBuilding.atLevel(look, staticData, b.data.level);
+
+    //a storey more going up on it (core/building upgrade): how far along
+    var upgrade =
+      look && b.data.upgrading !== undefined && b.data.upgrading()
+        ? b.data.upgradeProgress()
+        : null;
+
     if (collecting === null) {
       clearTimeout(this.stageTimer);
       this.stageTimer = null;
@@ -408,6 +422,7 @@ BuildingView.prototype.update = function () {
       this.drawnAs = {
         state: b.data.getState(),
         progress: b.data.getProgress(),
+        upgrade: upgrade,
       };
       //no bays drawn yet (addParts)
       this.dealt = 0;
@@ -464,6 +479,8 @@ BuildingView.prototype.update = function () {
 
     if (b.data.getState() === BuildingState.underConstruction && look) {
       drawSite(this, staticData, look, at.rotation);
+    } else if (upgrade !== null) {
+      drawUpgrade(this, staticData, look, at.rotation, upgrade);
     } else if (lots !== null) {
       //any other building goes up on a building site like the blocks' -
       //the same all the while
@@ -721,7 +738,12 @@ function drawPieceOf(self, of, tile, as) {
     at = drawnAt(data, wreck.tile, wreck.rotation),
     pieces = CompoundBuilding.pieces(
       vkaria.sprites,
-      wreck.look,
+      //as high as it was upgraded to, if it was (core/levels)
+      CompoundBuilding.atLevel(
+        wreck.look,
+        data,
+        typeof wreck.level === "number" ? wreck.level : Levels.baseOf(data),
+      ),
       data.compound,
       at.rotation,
       wreck.tile,
@@ -932,6 +954,38 @@ function drawSite(self, staticData, look, turns) {
       },
       //a moment past it, so that it is there by then
       (STAGES[stage] - progress) * staticData.constructionTime + 50,
+    );
+}
+
+/**
+ * A block a storey more is going up on (core/building upgrade), as the site
+ * round it is at the moment (CompoundBuilding upgradeLook) - and the redraw
+ * for when the storey is finished under its roof. Its being finished is told
+ * by the world (stateChange).
+ */
+function drawUpgrade(self, staticData, look, turns, progress) {
+  var data = self.building.data;
+
+  addParts(
+    self.gameObject,
+    staticData.compound,
+    turns,
+    self.opacity,
+    undefined,
+    CompoundBuilding.upgradeLook(look, data.level, progress, data.tile),
+    data.tile,
+    undefined,
+    data,
+    self,
+  );
+
+  if (progress < UPGRADE_STAGE && collecting === null)
+    self.stageTimer = setTimeout(
+      function () {
+        self.stageTimer = null;
+        self.update();
+      },
+      (UPGRADE_STAGE - progress) * Levels.timeOf(staticData) + 50,
     );
 }
 
