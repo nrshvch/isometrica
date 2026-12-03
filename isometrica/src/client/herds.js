@@ -664,19 +664,27 @@ function prepare(self, lighting, kinds) {
 
 /**
  * Every animal in view, for whatever listens to them (client/audio): its
- * kind's name, where it is in tiles, and whether it is looking up - out of
- * the grass, as it calls.
+ * kind's name, where it is in tiles, whether it is looking up - out of the
+ * grass - and the call it makes (shared/gen/animals: "moo", "baa").
  */
 Herds.prototype.inView = function (fn) {
   var animals = this.animals,
     c = animals.cols,
-    levels = this.pens.cols.level;
+    levels = this.pens.cols.level,
+    kinds = (this.root.generated && this.root.generated.animals) || null;
 
   for (var i = 0; i < animals.count; i++) {
-    var s = animals.live[i];
+    var s = animals.live[i],
+      name = KINDS[c.kind[s]];
 
     if (levels[c.pen[s]] === VIEW)
-      fn(KINDS[c.kind[s]], c.x[s], c.y[s], c.state[s] !== GRAZE);
+      fn(
+        name,
+        c.x[s],
+        c.y[s],
+        c.state[s] !== GRAZE,
+        kinds && kinds[name] ? kinds[name].call : null,
+      );
   }
 };
 

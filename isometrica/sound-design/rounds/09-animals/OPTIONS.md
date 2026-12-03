@@ -42,4 +42,4 @@ Out of style: none - the seam is the field's (a near silence under the
 calls), the calls are one-shots. Not heard by the agent: a synthesized voice
 can tip into the toony (STYLE.md); if all three do, the next round is
 recordings' statistics (a real moo measured) or a physical model.
-Verdict:
+Verdict: V10 - C, for now (LEDGER.md).

@@ -2,7 +2,8 @@
  * The game's sound on the lab's fire bench, headless: what the Soundman
  * plays at each zoom and in each zone of the climate - the beds' distance
  * voice (gain, low-pass), the shares of the place it surveys, every loop's
- * gain, the fires' voices - and any page error. The check of SKILL §4 for
+ * gain, the fires' voices, the farms' animals' last calls - and any page
+ * error. The check of SKILL §4 for
  * the game's code, in one run.
  *
  * Usage: node sound-design/tools/bench.mjs [url]
@@ -53,8 +54,9 @@ function read(page) {
       fires,
       land,
       loops,
-      //the wilds' last gusts (soundman wilds)
+      //the wilds' last gusts (soundman wilds), the animals' last calls
       gusts: s.gusted,
+      calls: s.called,
     };
   });
 }

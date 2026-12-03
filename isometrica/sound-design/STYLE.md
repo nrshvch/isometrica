@@ -34,6 +34,10 @@ owner's verdicts taught.
   woosh with a hiss of snow or sand, and a wind fitted to a recorded one,
   the plainest - the fitted one - for the north and the desert both. The
   closest to the real thing by the measure was the one picked.
+- A voice made from numbers is heard as electric (_heard_, V10): Farnell's
+  creature, MiRo's clean voice and that voice rough all "sound too
+  electric, like a synth"; the rough one (jitter, shimmer, subharmonics,
+  breath) the closest. Clean, steady pitch and formants read as a synth.
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
@@ -53,6 +57,7 @@ loop's join over a typical step (under 3 is clean).
 | loops, fire    | fire/0-3             | -23.9..-19   | 9-16  | 1/28/71 .. 58/19/23         | 0.27-0.42 |
 | beds, wind     | wind/0-1             | -28, -46.4   | 5-6   | 40/58/2                     | 1.0       |
 | events, gusts  | gust/0-15            | -32.9..-26   | 6-8   | 37/60/3                     | 1.0       |
+| events, calls  | moo/0-7, baa/0-7     | -17.5..-15   | 2-5   | moo 60/38/2, baa 41/55/4    | 0 (mono)  |
 | cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2   |
 
 A new loop is levelled to rms 0.12 (-18.4 dBFS, the town's hum) before the

@@ -20,6 +20,7 @@ import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
 import { FIRE_SOUND, fireBlend } from "../../shared/gen/fire.js";
 import { WIND } from "../../shared/gen/wind.js";
+import { CALLS } from "../../shared/gen/calls.js";
 import MusicPlayer from "./music";
 import { far, Voice } from "./distance";
 import { sleep, wake } from "./wake";
@@ -34,6 +35,7 @@ var QUIET = {
   horns: true,
   blasts: false,
   fires: false,
+  animals: false,
 };
 
 //how loud each of them is, under everything
@@ -101,6 +103,18 @@ var BELLS_EVERY = [40000, 90000],
   BELLS_FIRST = [4000, 12000],
   TOLL_ODDS = 0.3,
   BELLS_LOUD = 0.55;
+
+//the farms' animals calling (shared/gen/calls, sound-design round 09):
+//how long till the next moo or bleat, s, with one cow or sheep on screen -
+//with more, as much sooner as the root of how many (counted to
+//ANIMALS_MOST); the first a few seconds after they are first seen; two
+//calls at least so far apart, ms; how loud one is in the middle of the
+//screen, zoomed all the way in
+var ANIMALS_EVERY = { moo: [15, 40], baa: [10, 25] },
+  ANIMALS_MOST = 16,
+  ANIMALS_FIRST = [2, 6],
+  ANIMALS_GAP = 1200,
+  ANIMALS_LOUD = 0.5;
 
 //the designs of the old town with a church in them (shared/gen/oldtown)
 var CHURCHES = /^oldtown\/(church22|square23|town33)\//;
@@ -280,6 +294,10 @@ export default function Soundman(root) {
     church: 0,
     churchPan: 0,
   };
+  //the animals' calls: when the next of each comes, and the last few
+  this.calls = { moo: null, baa: null };
+  this.called = { moo: [], baa: [] };
+  this.lastCall = -Infinity;
   this.churches = new WeakMap();
   this.bellAt = null;
   this.dull = null;
@@ -461,6 +479,7 @@ Soundman.prototype.frame = function () {
     }
     if (sounds && !this.quiet.skyline) this.skyline();
     if (sounds && !this.quiet.bells) this.bells(wall);
+    if (sounds && !this.quiet.animals) this.animals(wall);
     //(nothing new made for what is turned off)
     if (this.wants.music) this.music.update(this.place(), this.time(), weather);
   }
@@ -923,6 +942,86 @@ Soundman.prototype.bells = function (wall) {
     pan: land.churchPan * 0.8,
     far: true,
   });
+};
+
+/**
+ * The farms' cows and sheep on screen (client/herds) calling now and then:
+ * a moo or a bleat (shared/gen/calls) from one of them - one looking up, if
+ * any is - the next as much sooner as there are more of them, never one of
+ * the last few again, a little higher or lower, from where it is across the
+ * screen, quieter off its middle, as far off as the camera is. Made ready
+ * once they are first seen.
+ */
+Soundman.prototype.animals = function (wall) {
+  var herds = this.root.herds;
+
+  if (!herds) return;
+
+  var toViewport = this.root.camera.camera.getWorldToViewport(),
+    seen = { moo: [], baa: [] },
+    self = this;
+
+  herds.inView(function (kind, x, y, up, call) {
+    if (seen[call] === undefined) return;
+
+    var p = self.where({ x: x, y: y }, toViewport);
+
+    if (p !== null) seen[call].push({ x: p.x, y: p.y, up: up });
+  });
+
+  for (var call in seen) {
+    var them = seen[call],
+      c = CALLS[call];
+
+    if (them.length === 0) {
+      this.calls[call] = null;
+      continue;
+    }
+
+    if (this.calls[call] === null) {
+      for (var k = 0; k < c.names.length; k++)
+        this.maker.get("sound", c.names[k]);
+      this.calls[call] = wall + between(ANIMALS_FIRST) * 1000;
+      continue;
+    }
+
+    if (wall < this.calls[call] || wall - this.lastCall < ANIMALS_GAP) continue;
+
+    var last = this.called[call],
+      name;
+
+    do name = c.names[Math.floor(Math.random() * c.names.length)];
+    while (last.includes(name));
+
+    var buf = this.maker.ready("sound", name);
+
+    //(not made yet: the next time it is looked)
+    if (buf === null) continue;
+
+    last.push(name);
+    if (last.length > CALLS.avoid) last.shift();
+    this.lastCall = wall;
+    this.calls[call] =
+      wall +
+      (between(ANIMALS_EVERY[call]) * 1000) /
+        Math.sqrt(Math.min(them.length, ANIMALS_MOST));
+
+    var up = them.filter(function (a) {
+        return a.up;
+      }),
+      from = up.length > 0 ? up : them,
+      p = from[Math.floor(Math.random() * from.length)];
+
+    this.play(buf, {
+      gain:
+        ANIMALS_LOUD *
+        between(c.gain) *
+        (1 - 0.45 * clamp(Math.sqrt(p.x * p.x + p.y * p.y))),
+      pan: p.x * 0.8,
+      rate: Math.pow(2, ((2 * Math.random() - 1) * CALLS.pitch) / 12),
+      far: true,
+    });
+  }
 };
 
 //a number between from and to

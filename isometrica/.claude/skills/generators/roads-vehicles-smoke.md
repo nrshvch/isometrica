@@ -80,8 +80,9 @@ pivot (its middle, on the ground) of every pose every way; names
 - Drawn in view as particles of the buildings layer (rendering skill,
   smoke.md): a draw list after the buildings, every pixel as near as it
   stands (over -1), so a barn in front hides it and nothing behind does.
-- Their sound: the sound-design program (round 09); `Herds#inView` lists
-  the ones in sight for it.
+- Their sound: `shared/gen/calls` (a moo, a bleat), played by the
+  Soundman from `Herds#inView` - the ones in sight, each with its call
+  (sound skill, in-game.md).
 
 ## Smoke (`shared/gen/smoke.js`)
 

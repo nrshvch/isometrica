@@ -104,6 +104,20 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   falls back as it dies (in-game.md). 36 s (crackle) and 24 s loops, about
   half a second each to make; about 38 MB as floats, all four.
 
+- `moo` and `baa` (`calls.js`) - the farms' cows and sheep calling
+  (sound-design round 09's C, V10: the owner heard it as the closest, though
+  still a little electric). A mammal's voice, source and filter: a sawtooth
+  larynx and breath through the formants of a tract as long as the animal
+  is big (Moore et al. 2017's MiRo: L = 3.15 + 11.53 log10 kg, 600 for a
+  cow, 70 for a ewe; Rn = (2n - (m + 1)) c/4L, the mouth m shutting moving
+  them down; every other one turned over), up to ~3.3 kHz. A moo shut at
+  ~81 Hz, opening as it rises to ~153 Hz, shutting as it falls; a bleat's
+  "b", its pitch up and slowly down, quavering 8-11 Hz. Rough as real calls
+  are: each cycle a little longer or shorter (jitter) and louder or softer
+  (shimmer), every other one quieter at a moo's height (a subharmonic),
+  breathier at the ends. `moo/0-7`, `baa/0-7`, mono, a quarter of them low
+  (the mouth shut, quieter); `CALLS` how round 09 scattered them.
+
 `forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`,
 `wind` and `siren` loop; the rest play once.
 
