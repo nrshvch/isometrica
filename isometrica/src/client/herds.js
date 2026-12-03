@@ -2,13 +2,17 @@ import engine from "engine";
 import Config from "./config";
 import View from "./view";
 import RenderLayer from "./renderlayer";
-import { NEAR, VIEW } from "shared/interest";
+import CoreTerrain from "../core/terrain";
+import TerrainType from "../core/terraintype";
+import Climate from "../core/climate";
+import { COARSE, NEAR, VIEW } from "shared/interest";
 import { Store } from "shared/typed";
 import { DrawList, Pictures, Visible } from "shared/draw";
 import Random, { toss } from "shared/random";
 
 /**
- * The farms' animals - cows and sheep - walking about their pens: rows of
+ * The animals - the farms' cows and sheep walking about their pens, and the
+ * wild bears roaming the land of a region near the camera (ranges): rows of
  * typed columns stepped once a frame near the camera, not at all further
  * off (nothing there looks at them), drawn only in view, as rows of a draw
  * list after the buildings, each pixel hidden behind what stands nearer.
@@ -36,11 +40,38 @@ var HEADINGS = ["x+", "x+y+", "y+", "x-y+", "x-", "x-y-", "y-", "x+y-"];
 
 //the kinds, by number, and which of them a pen of cows or sheep is
 //made of: mostly the first, now and then the second
-var KINDS = ["cow", "brown", "sheep", "black"],
+var KINDS = ["cow", "brown", "sheep", "black", "polar", "bear"],
   HERDS = {
     cows: { kinds: [0, 1], odd: 0.4 },
     sheep: { kinds: [2, 3], odd: 0.08 },
+    polar: { kinds: [4, 4], odd: 0 },
+    bear: { kinds: [5, 5], odd: 0 },
   };
+
+//the wild ones' ranges, by number (0 is a farm's pen): no fence, the land of
+//a whole region - only the tiles of the zones (core/climate) each lives in,
+//never one people cleared or built on, over the water only where it is
+//frozen; how likely a region is to have any, and how many at most
+var RANGES = [
+  null,
+  {
+    herd: "polar",
+    zones: { arctic: true, polar: true },
+    water: true,
+    chance: 0.3,
+    most: 2,
+  },
+  {
+    herd: "bear",
+    zones: { temperate: true },
+    water: false,
+    chance: 0.1,
+    most: 2,
+  },
+];
+
+//a region's rolls apart from any farm's
+var WILD = 1 << 20;
 
 //how long it grazes, stands, and walks at most, ms; how long a step of its
 //legs lasts as it walks; how far it walks at most and at least, tiles
@@ -87,7 +118,12 @@ function Herds(root) {
   );
   //the pens, by slot: the region each is in and its level, and the rest -
   //its grass as [x0, x1, y0, y1] in tiles, its animals' handles - by slot
-  this.pens = Store({ region: Float64Array, level: Uint8Array }, 16);
+  this.pens = Store(
+    { region: Float64Array, level: Uint8Array, range: Uint8Array },
+    16,
+  );
+  //the regions whose wild ones were rolled: each its range's pen, or null
+  this.wild = new Map();
   this.grass = [];
   this.herd = [];
   //each owner's pens - its building view - and what they were made from
@@ -121,6 +157,14 @@ Herds.prototype.init = function () {
       var p = pens.live[i];
 
       if (pens.cols.region[p] === key) pens.cols.level[p] = to;
+    }
+
+    if (to >= COARSE && !self.wild.has(key)) roam(self, key, to);
+    else if (to < COARSE && self.wild.has(key)) {
+      var h = self.wild.get(key);
+
+      self.wild.delete(key);
+      if (h !== null) drop(self, h);
     }
   });
   this.listening = true;
@@ -167,26 +211,114 @@ Herds.prototype.release = function (owner) {
   if (had === undefined) return;
 
   had.pens.forEach(function (h) {
-    var p = self.pens.slot(h);
-
-    if (p < 0) return;
-
-    self.herd[p].forEach(function (a) {
-      self.animals.remove(a);
-    });
-    self.herd[p] = null;
-    self.grass[p] = null;
-    self.pens.remove(h);
+    drop(self, h);
   });
   this.owners.delete(owner);
 };
 
+//a pen gone, and its animals with it
+function drop(self, h) {
+  var p = self.pens.slot(h);
+
+  if (p < 0) return;
+
+  self.herd[p].forEach(function (a) {
+    self.animals.remove(a);
+  });
+  self.herd[p] = null;
+  self.grass[p] = null;
+  self.pens.remove(h);
+}
+
+/**
+ * The wild ones of a region come near the camera, the same each time: the
+ * range of the zone at its middle, its whole land, rolled to have a bear or
+ * two on it - or none (null).
+ */
+function roam(self, key, level) {
+  var tm = self.root.tilesman,
+    core = self.root.core;
+
+  self.wild.set(key, null);
+  if (key < 0 || !core || !core.world || !core.world.terrain) return;
+
+  var n = tm.chunkSize,
+    x0 = tm.cornerX(key),
+    y0 = tm.cornerY(key),
+    zone = Climate.zoneAt(x0 + (n >> 1), y0 + (n >> 1)),
+    r;
+
+  for (r = 1; r < RANGES.length; r++) if (RANGES[r].zones[zone.id]) break;
+  if (r === RANGES.length || roll(key, WILD, 0) >= RANGES[r].chance) return;
+
+  var pen = {
+      kind: RANGES[r].herd,
+      n: 1 + Math.floor(roll(key, WILD, 1) * RANGES[r].most),
+      rects: [[x0, x0 + n - 1, y0, y0 + n - 1]],
+    },
+    h = fill(self, pen, 0, key, 0, r);
+
+  self.pens.cols.level[self.pens.slot(h)] = level;
+  self.wild.set(key, h);
+}
+
+//whether an animal of pen p may stand at x, y: anywhere in a farm's pen; on
+//a range, only on its land
+function walks(self, p, x, y) {
+  var range = RANGES[self.pens.cols.range[p]];
+
+  if (range === null) return true;
+
+  var tx = Math.round(x),
+    ty = Math.round(y),
+    terrain = self.root.core.world.terrain,
+    tile = CoreTerrain.convertToIndex(tx, ty);
+
+  if (!range.zones[Climate.zoneAt(tx, ty).id]) return false;
+  if (terrain.clearedTiles[tile]) return false;
+
+  return range.water || terrain.getTerrainType(tile) === TerrainType.grass;
+}
+
+//whether its way from x0, y0 to x1, y1 keeps to the land it may stand on
+function walksTo(self, p, x0, y0, x1, y1) {
+  if (self.pens.cols.range[p] === 0) return true;
+
+  for (var k = 1; k <= 4; k++)
+    if (!walks(self, p, x0 + ((x1 - x0) * k) / 4, y0 + ((y1 - y0) * k) / 4))
+      return false;
+
+  return true;
+}
+
+//how high the ground is at x, y in tiles, world units - the water's
+//surface where it is under it (client Terrain draws it at 0)
+function groundAt(self, x, y) {
+  var terrain = self.root.core.world.terrain,
+    gx = x + 0.5,
+    gy = y + 0.5,
+    ix = Math.floor(gx),
+    iy = Math.floor(gy),
+    fx = gx - ix,
+    fy = gy - iy,
+    h =
+      (terrain.getGridPointHeight(ix, iy) * (1 - fx) +
+        terrain.getGridPointHeight(ix + 1, iy) * fx) *
+        (1 - fy) +
+      (terrain.getGridPointHeight(ix, iy + 1) * (1 - fx) +
+        terrain.getGridPointHeight(ix + 1, iy + 1) * fx) *
+        fy;
+
+  return Math.max(h, 0) * Config.tileZStep;
+}
+
 /**
  * A pen and its animals: each its kind and its place by the farm's tile,
  * the same every time - put down apart from one another - grazing, the
- * most of them, or about to look up.
+ * most of them, or about to look up. On a range (RANGES), only where its
+ * land is: one with nowhere to stand is left out.
  */
-function fill(self, pen, z, tile, k) {
+function fill(self, pen, z, tile, k, range) {
   var tm = self.root.tilesman,
     h = self.pens.add(),
     p = self.pens.slot(h),
@@ -201,6 +333,7 @@ function fill(self, pen, z, tile, k) {
     i;
 
   self.pens.cols.region[p] = region;
+  self.pens.cols.range[p] = range || 0;
   self.pens.cols.level[p] = self.listening ? tm.levelOf(region) : VIEW;
   self.grass[p] = rects;
   self.herd[p] = [];
@@ -234,8 +367,17 @@ function fill(self, pen, z, tile, k) {
 
       c.x[s] = at[0];
       c.y[s] = at[1];
-      if (clear(self, p, s, at[0], at[1], at[0], at[1])) break;
+      if (
+        walks(self, p, at[0], at[1]) &&
+        clear(self, p, s, at[0], at[1], at[0], at[1])
+      )
+        break;
     }
+    if (!walks(self, p, c.x[s], c.y[s])) {
+      self.animals.remove(a);
+      continue;
+    }
+    if (range) c.z[s] = groundAt(self, c.x[s], c.y[s]);
     c.tx[s] = c.x[s];
     c.ty[s] = c.y[s];
     self.herd[p].push(a);
@@ -375,6 +517,7 @@ function wander(self, s) {
       dy = ty - y;
 
     if (dx * dx + dy * dy < NEAR_ENOUGH * NEAR_ENOUGH) continue;
+    if (!walksTo(self, p, x, y, tx, ty)) continue;
     if (!clear(self, p, s, x, y, tx, ty)) continue;
 
     c.tx[s] = tx;
@@ -436,6 +579,8 @@ function step(self, s, dt, kinds) {
 
     c.x[s] = nx;
     c.y[s] = ny;
+    //up and down the hills of its range, out over the ice
+    if (self.pens.cols.range[c.pen[s]] !== 0) c.z[s] = groundAt(self, nx, ny);
     return;
   }
 
@@ -513,10 +658,10 @@ Herds.prototype.layer = RenderLayer.buildingsLayer;
 //a picture's number: which kind, pose and way it faces as it is seen
 //(HEADINGS), and from above or from the side
 function pictureOf(kind, pose, seen, top) {
-  return ((top ? 4 : 0) + kind) * 32 + pose * 8 + seen;
+  return ((top ? KINDS.length : 0) + kind) * 32 + pose * 8 + seen;
 }
 
-var PICTURES = 8 * 32;
+var PICTURES = 2 * KINDS.length * 32;
 
 /**
  * Draws the animals in view through lighting (Lighting particles): each in
@@ -622,8 +767,8 @@ function prepare(self, lighting, kinds) {
 
     if (ready[p] !== -1) continue;
 
-    var top = p >= 4 * 32,
-      kind = Math.floor(p / 32) % 4,
+    var top = p >= KINDS.length * 32,
+      kind = Math.floor(p / 32) % KINDS.length,
       pose = Math.floor(p / 8) % 4,
       look = kinds[KINDS[kind]],
       seen = look && look.poses[POSES[pose]][HEADINGS[p % 8]];

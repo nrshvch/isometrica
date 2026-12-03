@@ -44,9 +44,9 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `explosion.js`, `collapse.js`, `fires.js`, `rubble.js`, `ruin.js`,
   `burnt.js`, `felling.js`. Smoke: `smoke.js` (puffs worked out from their
   source and the time, drawn as particles), `wind.js`.
-- The farms' animals: `herds.js` (cows and sheep as records walking their
-  farms' pens near the camera, drawn after the buildings; skill
-  `generators`, roads-vehicles-smoke.md).
+- The animals: `herds.js` (cows and sheep as records walking their farms'
+  pens, bears roaming regions' wild land, near the camera, drawn after the
+  buildings; skill `generators`, roads-vehicles-smoke.md).
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
 - Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
   by region and tier, their game objects views; 80 KB), `coreroads.js` (the
