@@ -125,3 +125,15 @@ was the one heard as best.
 Next: finished - `shared/gen/wind.js` (`wind/0-1` beds, `gust/0-15`,
 `WIND`), into the game in place of the sea's wind over snow and sand
 (soundman wilds: the gusts scattered live through the beds' voice).
+
+## V10 - 2026-12-03 - round 09 the farms' animals calling
+
+Picked: C, for now | Not taken: A (Farnell's creature), B (MiRo, clean)
+Owner said: "all three sound too electric like a synth, the C is most
+closest. You can integrate C for now, ill see if i want improve the sound
+later"
+Taste learned: a voice made from numbers is heard as a synth; roughness
+(jitter, shimmer, a subharmonic, breath) moves it closest to an animal.
+Next: finished - `shared/gen/calls.js` (`moo/0-7`, `baa/0-7`, the round's
+C sample for sample), soundman animals from `herds.inView`. A better voice
+later, if the owner asks (BACKLOG S5).

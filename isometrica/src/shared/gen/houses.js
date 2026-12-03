@@ -577,6 +577,34 @@ function pitched(b, r, z, roof, wall) {
 //out of (describe smoke) - null while no house is
 var smoking = null;
 
+//the pens of the house being painted, for its animals (describe pens,
+//client/herds) - null while no house is
+var penning = null;
+
+//how far the middle of an animal keeps from the edge of its grass: half the
+//longest of the kind (shared/gen/animals), so it fits any way round
+var KEEP_OFF = { cows: 4.4, sheep: 3.1 };
+
+/**
+ * A pen of n animals of a kind - "cows" or "sheep" - on the grass of the
+ * house being painted: areas, [x0, x1, y0, y1], where nothing stands - in
+ * place of animals painted on it, walked about it by client/herds. Kept as
+ * where the middle of one may be, any way round.
+ */
+function pen(kind, n, areas) {
+  if (penning === null || n <= 0) return;
+
+  var m = KEEP_OFF[kind],
+    rects = [];
+
+  areas.forEach(function (a) {
+    if (a[1] - a[0] > 2 * m && a[3] - a[2] > 2 * m)
+      rects.push([a[0] + m, a[1] - m, a[2] + m, a[3] - m]);
+  });
+
+  if (rects.length > 0) penning.push({ kind: kind, n: n, rects: rects });
+}
+
 //a chimney at x, y going up through the roof - height, the roof's there
 function chimney(b, x, y, z, height, color) {
   if (smoking !== null) smoking.push([x + 1.2, y + 1.2, z + height + 3.6]);
@@ -1037,62 +1065,6 @@ function haystack(b, x, y, r, h) {
 
     return [1, 1 + h * k, (u * 2) / (r * r), (v * 2) / (r * r), 1 / h];
   });
-}
-
-//a cow standing along x (axis "x") or along y, its head at the + end,
-//black and white or brown
-function cow(b, x, y, axis, brown) {
-  var body = brown ? [150, 92, 58] : [238, 234, 226],
-    patch = brown ? [236, 226, 210] : [44, 40, 40],
-    alongX = axis === "x";
-
-  function bx(l0, l1, c0, c1, z0, z1, col) {
-    return alongX
-      ? box(x + l0, x + l1, y + c0, y + c1, z0, z1, col)
-      : box(x + c0, x + c1, y + l0, y + l1, z0, z1, col);
-  }
-
-  [-2.4, 1.6].forEach(function (l) {
-    [-1, 0.4].forEach(function (c) {
-      b.push(bx(l, l + 0.7, c, c + 0.6, 1, 2.7, darker(body, 0.25)));
-    });
-  });
-  b.push(bx(-3, 2.6, -1.3, 1.3, 2.6, 5.2, body));
-  b.push(bx(-1.6, 0.4, -1.4, 0.2, 3.4, 5.3, patch));
-  b.push(bx(0.9, 2.2, -0.4, 1.4, 2.8, 4.6, patch));
-  b.push(bx(2.4, 4.3, -0.9, 0.9, 3.6, 5.6, body));
-  b.push(bx(3.9, 4.6, -0.7, 0.7, 3.6, 4.6, [226, 150, 150]));
-  b.push(bx(2.6, 3, -1.4, 1.4, 5.2, 5.7, [232, 226, 200]));
-  b.push(bx(-3.4, -3, -0.2, 0.2, 2.6, 4.6, darker(body, 0.2)));
-}
-
-//a sheep: a round woolly back, a dark face
-function sheep(b, x, y, dir) {
-  round(b, x, y, 1.7, [242, 238, 226], 0.1, function (u, v) {
-    var d = (u * u + v * v) / 2.9;
-
-    if (d >= 1) return null;
-
-    var k = Math.sqrt(1 - d);
-
-    return [2.2, 2.6 + 1.6 * k, u, v, 1.4];
-  });
-  [-0.8, 0.5].forEach(function (a) {
-    [-0.8, 0.5].forEach(function (c) {
-      b.push(box(x + a, x + a + 0.4, y + c, y + c + 0.4, 1, 2.3, [52, 46, 44]));
-    });
-  });
-  b.push(
-    box(
-      x + 1.4 * dir[0] - 0.6,
-      x + 1.4 * dir[0] + 0.6,
-      y + 1.4 * dir[1] - 0.6,
-      y + 1.4 * dir[1] + 0.6,
-      3,
-      4.4,
-      [52, 46, 44],
-    ),
-  );
 }
 
 //a goat, brown and boxy, horns on
@@ -1732,16 +1704,26 @@ function farmOn(D, o, rnd, stage) {
       { kind: "gable", axis: "y", rise: 10, over: 1, color: [92, 90, 96] },
       red.wall,
     );
-    cow(b, 6, 40, "y", false);
-    cow(b, 5, 52.5, "y", rnd() < 0.5);
     haystack(b, 22, 30.5, 3.5, 5.5);
     trough(b, 2, 9, 60, 61.6);
-    if (deep) {
-      cow(b, 10, 72, "x", rnd() < 0.5);
-      cow(b, 20, 84, "x", false);
-      cow(b, 7, 88, "y", true);
-      gardenTree(b, 25, 70, 3.8, 14);
-    }
+    if (deep) gardenTree(b, 25, 70, 3.8, 14);
+    //the cows about it: beside the barn and round the haystack, and below
+    //the trough on a croft, round the tree
+    pen(
+      "cows",
+      deep ? 5 : 2,
+      [
+        [0, 11, 26, 59.5],
+        [0, 18.5, 26, 35],
+      ].concat(
+        deep
+          ? [
+              [0, 24.4, 62, D],
+              [0, 32, 70.6, D],
+            ]
+          : [],
+      ),
+    );
   } else if (o.layout === "field") {
     wheat(b, 1, 31, 27, D - 1);
     b.push(box(15, 17.5, 27, D - 1, 0.9, 1.05, DIRT));
@@ -1751,23 +1733,16 @@ function farmOn(D, o, rnd, stage) {
   } else {
     lawn(b, 0, TILE, 26, D, [124, 170, 88]);
     shed(b, 21, 30, 51, 61, WOOD);
-    sheep(b, 7, 33, [1, 0]);
-    sheep(b, 14, 40, [0, 1]);
-    sheep(b, 6.5, 48, [1, 0]);
-    sheep(b, 13, 55, [-1, 0]);
-    sheep(b, 20, 44, [0, -1]);
     gardenTree(b, 26, 37, 3.6, 13);
-    if (deep) {
-      [
-        [8, 68, [1, 0]],
-        [17, 74, [0, 1]],
-        [24, 82, [-1, 0]],
-        [10, 86, [0, -1]],
-      ].forEach(function (q) {
-        sheep(b, q[0], q[1], q[2]);
-      });
-      haystack(b, 25, 90, 3, 4.5);
-    }
+    if (deep) haystack(b, 25, 90, 3, 4.5);
+    //the sheep all over it, but for the tree's trunk, the shed and the
+    //haystack
+    pen("sheep", deep ? 9 : 5, [
+      [0, 20.5, 26, D],
+      [0, 32, 26, 36.2],
+      [0, 32, 37.8, 50.5],
+      [0, 32, 61.5, deep ? 86.5 : D],
+    ]);
   }
 
   return { boxes: b, bays: [] };
@@ -1782,6 +1757,7 @@ function farmOn(D, o, rnd, stage) {
 function sideways(paint, D, turns) {
   return function (o, rnd, stage) {
     var from = smoking !== null ? smoking.length : 0,
+      pens = penning !== null ? penning.length : 0,
       built = paint(o, rnd, stage),
       i;
 
@@ -1794,6 +1770,20 @@ function sideways(paint, D, turns) {
 
       smoking[i] = [at[0], at[1], smoking[i][2]];
     }
+
+    //and its pens, corner to corner
+    for (i = pens; penning !== null && i < penning.length; i++)
+      penning[i].rects = penning[i].rects.map(function (r) {
+        var a = turn(r[0], r[2]),
+          c = turn(r[1], r[3]);
+
+        return [
+          Math.min(a[0], c[0]),
+          Math.max(a[0], c[0]),
+          Math.min(a[1], c[1]),
+          Math.max(a[1], c[1]),
+        ];
+      });
 
     //no bays to turn: nothing parks at a croft
     return { boxes: iso.rotate(built.boxes, 1, D / TILE, turns), bays: [] };
@@ -2426,7 +2416,11 @@ function longhouse(W) {
       } else {
         haystack(b, 74, 10, 4, 6);
         haycart(b, 84, 18);
-        cow(b, 72, 23, "x", rnd() < 0.5);
+        //a cow behind the hay
+        pen("cows", 1, [
+          [64, 96, 22.5, TILE],
+          [64, 79.5, 14.5, TILE],
+        ]);
       }
     }
 
@@ -2538,31 +2532,22 @@ function farmyard(W, D) {
         [10, 16],
       ]);
 
-      var spots = [],
-        x,
-        y;
+      //as many as there is room for: a sheep every 12 by 11, a cow on
+      //every other
+      var spots =
+        Math.ceil((field.x1 - 5 - field.x0 - 6) / 12) *
+        Math.ceil((field.y1 - 4 - field.y0 - 6) / 11);
 
-      for (y = field.y0 + 6; y < field.y1 - 4; y += 11)
-        for (x = field.x0 + 6; x < field.x1 - 5; x += 12)
-          spots.push([x + (rnd() - 0.5) * 3, y + (rnd() - 0.5) * 3]);
-
-      spots.forEach(function (q, i) {
-        if (o.layout === "cows") {
-          if (i % 2 === 0) cow(b, q[0], q[1], i % 4 ? "x" : "y", rnd() < 0.4);
-        } else
-          sheep(
-            b,
-            q[0],
-            q[1],
-            [
-              [1, 0],
-              [0, 1],
-              [-1, 0],
-              [0, -1],
-            ][i % 4],
-          );
-      });
       trough(b, field.x0 + 3, field.x0 + 10, field.y1 - 3.5, field.y1 - 1.9);
+      //inside the rails, but for the trough
+      pen(
+        o.layout === "cows" ? "cows" : "sheep",
+        o.layout === "cows" ? Math.ceil(spots / 2) : spots,
+        [
+          [field.x0 + 1, field.x1 - 1, field.y0 + 1, field.y1 - 4],
+          [field.x0 + 11, field.x1 - 1, field.y0 + 1, field.y1 - 1],
+        ],
+      );
     }
 
     return { boxes: b, bays: [] };
@@ -3895,9 +3880,12 @@ function house(id) {
       o[axis] = p[3 + k];
     });
     smoking = [];
+    penning = [];
     built = DESIGNS[p[1]](o, random(id));
     built.chimneys = smoking;
+    built.pens = penning;
     smoking = null;
+    penning = null;
   }
 
   //every edge on a grid of 1/1024, so that moving the house a tile over -
@@ -4050,19 +4038,37 @@ function cover(key, turns) {
  * Every part, by sprite name - "gen/houses/semi/std/brick/hip/picket/1/0/r2" -
  * with its size and pivot, without painting it; and for a tile with bays,
  * what of it covers the cars in them, the same size; what every kind of house
- * can be, for whoever puts one together; the bays with what covers them; and
- * the tops of every house's chimneys, for its smoke.
+ * can be, for whoever puts one together; the bays with what covers them; the
+ * tops of every house's chimneys, for its smoke; and its pens, for its
+ * animals.
  */
 export function describe() {
   var sizes = {},
     over = {},
-    smoke = {};
+    smoke = {},
+    pens = {};
 
   Object.keys(PARTS).forEach(function (key) {
     var frame = key.indexOf("houses/frame/") === 0,
       bays = frame ? [] : tileBays(key),
       id = key.split("/").slice(0, -2).join("/"),
-      tops = frame ? [] : house(id).chimneys;
+      tops = frame ? [] : house(id).chimneys,
+      penned = frame ? [] : house(id).pens;
+
+    //the animals' pens, by the house - on its footprint as it is painted:
+    //{kind, n, rects: [x0, x1, y0, y1]} (pen)
+    if (penned.length > 0)
+      pens[id] = penned.map(function (q) {
+        return {
+          kind: q.kind,
+          n: q.n,
+          rects: q.rects.map(function (r) {
+            return r.map(function (v) {
+              return Math.round(v * 10) / 10;
+            });
+          }),
+        };
+      });
 
     //where the smoke comes out of a house, by the house - on its footprint
     //as it is painted, not turned: [x, y, how high]
@@ -4097,6 +4103,7 @@ export function describe() {
       turns: TURNS,
       overlays: over,
       smoke: smoke,
+      pens: pens,
     },
   };
 }

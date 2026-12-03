@@ -3,6 +3,13 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
+- **S5 The farms' animals** (the owner, 2026-12-02) - done: the cows and
+  sheep in sight moo and bleat (round 09's C, V10: `shared/gen/calls.js`,
+  soundman animals). Left, if the owner asks: all three options were heard
+  as "too electric, like a synth" - a voice less synthetic: measure real
+  calls first (recordings' statistics, a host that serves them), then a
+  physical model (a vocal-fold oscillator, a tube tract) or a richer
+  source. Research: knowledge/animals.md. Size M.
 - **S4 The wilds' wind** (the owner, 2026-12-02) - done: birds only over
   the green; the north and the desert their own wind and gusts (round 08's
   C, V9). Left: the wind by the weather (a storm harder and gustier there

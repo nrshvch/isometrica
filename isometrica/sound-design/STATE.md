@@ -24,13 +24,15 @@ Under 60 lines: history goes to the run log, one line a run.
   the open north only wind, the desert some wind and silence.
 - 2026-12-02 (V9) - The wind of the north and the desert is round 08's C,
   fitted to a real one, plain; its gusts scattered live.
+- 2026-12-03 (V10) - The farms' animals call with round 09's C, for now:
+  all three heard as synths, C the closest; the owner may ask for better.
 
 ## Next step
 
-The owner hears in the game: the north's and the desert's wind (V9), the
-beds by the zoom (quieter at the usual zoom than before: about 4-6 dB),
-the fire against the hum (FIRE_LOUD). Then S2's rest (things falling in);
-S1's beds remade near; S4's wind by the weather.
+The owner hears in the game: the farms' animals (V10; S5's rest if they
+ask), the north's and the desert's wind (V9), the beds by the zoom (about
+4-6 dB quieter at the usual zoom), the fire against the hum (FIRE_LOUD).
+Then S2's rest (things falling in); S1's beds near; S4's wind by weather.
 
 ## Research hosts (cloud sessions)
 
@@ -40,8 +42,8 @@ blog.audiokinetic.com, dev.epicgames.com, www.fmod.com,
 www.gamedeveloper.com, mcdermottlab.mit.edu, arxiv.org,
 www.asoundeffect.com, designingsound.org, resonance-audio.github.io,
 webaudio.github.io. blog.audiokinetic.com still answers 403 (CloudFront).
-GitHub outside this repo is out of the session's scope. More: ask the owner
-(the environment's network settings).
+Not allowed: Wikimedia Commons (recordings, round 09). GitHub outside this
+repo is out of scope. More: ask the owner (the environment's network).
 
 ## Run log
 
@@ -52,3 +54,6 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
   the game; `sound:bench`). Round 08 (the wilds' wind, against a real wind;
   scatter takes stereo one-shots, `repeat` counts only what stands out).
   V9: C, finished as `shared/gen/wind.js` and soundman wilds (gusts live).
+- 2026-12-02/03 - The owner's ask: live animals on the farms; round 09 (a
+  moo and a bleat: Farnell P29, MiRo, MiRo rough). V10: C, finished as
+  `shared/gen/calls.js` and soundman animals (from `herds.inView`).

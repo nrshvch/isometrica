@@ -26,6 +26,11 @@ import { changed } from "./looks";
 
 var Terrain = Core.Terrain;
 
+//to a 64th of a tile: the same pens whichever way the camera is turned
+function round64(v) {
+  return Math.round(v * 64) / 64;
+}
+
 /**
  * How a building on tile, turned rotation, is drawn with the camera turned
  * the way it is (see client/view): from the tile of its footprint nearest
@@ -414,6 +419,9 @@ BuildingView.prototype.update = function () {
     //its chimneys' tops, put in again below if it has any (client/smoke)
     var tops = null;
 
+    //its animals' pens, handed in again below if it has any (client/herds)
+    var pens = null;
+
     //clear old GOs - each one lets go of the view as it is destroyed, so
     //off a copy of the list - and its chimneys
     if (collecting === null) {
@@ -425,7 +433,14 @@ BuildingView.prototype.update = function () {
     }
 
     //being demolished: nothing of its own - the demolition stands in for
-    //it, fenced off, as far down as it has come (client/demolition)
+    //it, fenced off, as far down as it has come (client/demolition) - and
+    //its animals gone
+    if (
+      b.data.demolishing ||
+      (b.data.clearing !== undefined && b.data.clearing())
+    ) {
+      if (vkaria.herds && collecting === null) vkaria.herds.release(this);
+    }
     if (b.data.demolishing) return;
 
     //its ground still being cleared before it goes up (core/construction
@@ -545,6 +560,32 @@ BuildingView.prototype.update = function () {
           tops = tops || [];
           tops.push([w[0], top[1] * tileZStep, w[1]]);
         });
+
+      //and its animals out in their pens, in the world - not while it
+      //burns, nor before it is built
+      if (look && collecting === null && !burning)
+        pens = CompoundBuilding.pens(
+          vkaria.sprites,
+          look,
+          staticData.compound,
+          at.rotation,
+        ).map(function (pen) {
+          return {
+            kind: pen.kind,
+            n: pen.n,
+            rects: pen.rects.map(function (r) {
+              var a = View.unvector(r[0], r[2]),
+                c = View.unvector(r[1], r[3]);
+
+              return [
+                Math.min(a[0], c[0]),
+                Math.max(a[0], c[0]),
+                Math.min(a[1], c[1]),
+                Math.max(a[1], c[1]),
+              ];
+            }),
+          };
+        });
     }
 
     if (collecting !== null) {
@@ -589,6 +630,24 @@ BuildingView.prototype.update = function () {
         top[2] += at.y * tileSize;
       });
       Smoke.chimneys(this, b.data, tops);
+    }
+
+    //its pens in the world, as it stands - none, and its animals are gone
+    if (vkaria.herds && collecting === null) {
+      if (pens !== null && pens.length > 0) {
+        pens.forEach(function (pen) {
+          pen.rects = pen.rects.map(function (r) {
+            return [
+              round64(r[0] + at.x),
+              round64(r[1] + at.x),
+              round64(r[2] + at.y),
+              round64(r[3] + at.y),
+            ];
+          });
+        });
+        //on its lawn, a unit over the ground it stands level on
+        vkaria.herds.penned(this, b.data, pens, at.z * tileZStep + 1);
+      } else vkaria.herds.release(this);
     }
 
     //a part of it to be open, not painted yet: drawn again soon
@@ -881,6 +940,7 @@ function drawSite(self, staticData, look, turns) {
  */
 BuildingView.prototype.dispose = function () {
   Smoke.release(this);
+  if (vkaria.herds) vkaria.herds.release(this);
   clearTimeout(this.stageTimer);
   this.stageTimer = null;
 };

@@ -687,7 +687,10 @@ function project(x, y, z) {
 //every picture the same square round the vehicle's middle (topFrame)
 var view = "iso",
   TOP = 2,
-  topSquare = null;
+  topSquare = null,
+  //the square seen from above of whatever else is painted the way a vehicle
+  //is (paintPlaced), while it is painted
+  topOther = null;
 
 function setView(v) {
   view = v === "top" ? "top" : "iso";
@@ -941,7 +944,7 @@ function shadeNormal(color, n) {
  */
 function measure(boxes) {
   if (view === "top") {
-    var f = topFrame();
+    var f = topOther || topFrame();
 
     return { x: -f.pivotX, y: -f.pivotY, w: f.w, h: f.h };
   }
@@ -1340,6 +1343,36 @@ function toImage(p) {
   }
 
   return { width: p.w, height: p.h, data: data };
+}
+
+/**
+ * Boxes placed the way something goes (place) painted as a vehicle is - for
+ * what else is painted like one, the animals (shared/gen/animals): as it
+ * looks, or "deferred" or "night", and seen from the side or from above,
+ * top the square it is seen in from there (topFrame).
+ *
+ * @returns {{width, height, data}}
+ */
+export function paintPlaced(boxes, look, v, top) {
+  setView(v);
+  topOther = top || null;
+  try {
+    if (look === "deferred") return renderDeferred(boxes);
+    if (look === "night") return renderNight(boxes);
+
+    return toImage(render(boxes));
+  } finally {
+    setView("iso");
+    topOther = null;
+  }
+}
+
+/**
+ * Where on the screen placed boxes are as they are seen from the side:
+ * their top left corner off the origin, and their size.
+ */
+export function measurePlaced(boxes) {
+  return measure(boxes);
 }
 
 //for whatever else is painted with cars in it: a car park full of them

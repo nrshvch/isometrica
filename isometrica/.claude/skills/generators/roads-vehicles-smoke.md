@@ -1,4 +1,4 @@
-# Roads, vehicles, smoke
+# Roads, vehicles, animals, smoke
 
 ## Roads (`shared/gen/roads.js`)
 
@@ -48,6 +48,42 @@ truck driving away keeps its cab in front and the light on the same side. The
 lit bits are laid over, one picture per flash. `describe()` also gives speeds,
 pivots and where the exhaust smoke comes out. Units: a tile 32, a road about
 20, a lane 10; a car 13 by 6.
+
+## Animals (`shared/gen/animals.js`, `client/herds.js`)
+
+The farms' cows and sheep, live - no farm paints them any more. Out of
+boxes, Minecraft-blocky, in the vehicles' frame (l from the nose back, w
+across, z up) and painted by their raycaster (`vehicles.paintPlaced`) eight
+ways round, from the side or above, lit alike: a cow (black on white, now and
+then brown with a white face), a sheep (now and then a black one). Four
+poses: standing, the two steps of walking (diagonal legs forward, the
+forward one lifted), grazing (head down in the grass). `describe()` gives
+each kind's length, width and speed in tiles, its call, and the picture and
+pivot (its middle, on the ground) of every pose every way; names
+`gen/animals/<kind>/<pose>/<dir>`.
+
+- Pens: a farm painted in `houses.js` says where its animals may walk -
+  `pen(kind, n, rects)` beside the barn, the shed, the byre's hay plot, the
+  farmyard; each rectangle kept off what stands in it by half the animal's
+  length (KEEP_OFF), turned with the house (`sideways`), in `describe()` as
+  `pens` per house id. `CompoundBuilding.pens` puts a building's together
+  (its tiles, its rotation) as tiles from its first tile's middle;
+  `BuildingView` turns them as the camera does and hands them to
+  `vkaria.herds` (`penned`) while the farm stands, lets go (`release`) as it
+  is cleared, demolished or goes.
+- Herds (`client/herds.js`): the animals are rows of typed columns (where,
+  where to, heading, kind, what it is doing, for how long), filled from the
+  farm's tile (`shared/random` toss): the same ones in the same places each
+  time it is drawn. Stepped once a frame only where a region is NEAR the
+  camera: grazing (most of the time), looking about, or walking to a spot
+  in its pen a little off (not through another, kept APART); in step with
+  its speed (STEP_MS).
+- Drawn in view as particles of the buildings layer (rendering skill,
+  smoke.md): a draw list after the buildings, every pixel as near as it
+  stands (over -1), so a barn in front hides it and nothing behind does.
+- Their sound: `shared/gen/calls` (a moo, a bleat), played by the
+  Soundman from `Herds#inView` - the ones in sight, each with its call
+  (sound skill, in-game.md).
 
 ## Smoke (`shared/gen/smoke.js`)
 

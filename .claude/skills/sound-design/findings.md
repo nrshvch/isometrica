@@ -43,6 +43,12 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   (`knowledge/wind.md`). Farnell's wind is far brighter than it (22% over
   2.5 kHz against 2%). Fitted to it, plain, it was picked over Farnell's
   whistles and over a hiss of snow or sand (V9).
+- **A voice from numbers is heard as a synth** (V10): source and filter
+  (a pulse or a sawtooth through band-pass formants), however well its
+  numbers are sourced (F0, tract length, contours), was "too electric";
+  jitter, shimmer, a subharmonic and breath made it the closest. Steady,
+  clean periodicity is what gives it away. Measure a real call before the
+  next voice.
 - **What comes round in a loop is what stands out in it.** Standout events
   are one-shots scattered live; a loop holds an even texture, its slow swells
   put on live (`tools/scatter.mjs`, the audition's `repeat`).

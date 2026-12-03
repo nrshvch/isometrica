@@ -50,6 +50,15 @@ over two seconds.
   The day's, the rush hour's and the night's by the hour the city is drawn at
   (`Lighting#shownHour`), one into the next; with the day and night not going
   by, ten in the morning's all the while, as are the places'.
+- The farms' animals (`client/herds`, soundman animals): the cows and sheep
+  on screen (Herds#inView) call now and then - a moo or a bleat
+  (`shared/gen/calls`), one not among the last three, a semitone either
+  way, louder or softer, from one of them (one looking up out of the grass,
+  if any is), panned to where it is, quieter off the middle. The next
+  after 15-40 s with one cow on screen, 10-25 s with one sheep, as much
+  sooner as the root of how many there are (up to 16); two calls at least
+  1.2 s apart; made ready once they are first seen, the first a few
+  seconds on.
 - Thunder: each flash to come is known ahead (`Weather.flashesAhead`, the
   same sums as `Weather.flash`), so its thunder starts a moment before.
 - Horns: a car stood in a jam three and a half seconds may honk (and again
@@ -77,7 +86,8 @@ over two seconds.
 
 ## Distance
 
-Everything at a place in the city - fires, blasts, bells, horns - and the
+Everything at a place in the city - fires, blasts, bells, horns, the
+animals - and the
 beds - the places, the wind's gusts, the town's hum - are heard as far off
 as the camera is,
 all the while they play (`audio/distance.js`,
@@ -97,7 +107,8 @@ the music none.
 
 ## For now
 
-The hum of the town, the places, the bells, blasts and fires are heard
+The hum of the town, the places, the bells, blasts, fires and animals are
+heard
 (QUIET, a Soundman's `quiet`: a bench keeps more quiet): the music, the
 thunder and the horns are kept quiet - the music with no button or key to
 turn it on - and police cars make no sound.

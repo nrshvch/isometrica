@@ -65,7 +65,9 @@ pictures are numbers in one `Pictures` table (shared/draw), six a kind.
 
 ## Drawn
 
-- `Lighting.particles` is the smoke: after the buildings layer has handed
+- `Lighting.particles` is a list of what draws particles into a layer - the
+  smoke, and the farms' animals (`client/herds`, generators skill). The
+  smoke: after the buildings layer has handed
   over its pictures, `Smoke.draw` culls the list (shared/draw `Visible`, the
   engine's cull) and hands each puff to `Lighting#particle`, the floats of
   its picture got once a frame (`glQuad`). `GLView#particles` marks where
@@ -77,5 +79,9 @@ pictures are numbers in one `Pictures` table (shared/draw), six a kind.
   height nearer (the shader's `billboard`), so what stands in front of it
   hides it and nothing behind does. With `?light=0` they go over the layer
   as they are.
+- An animal is a solid particle (`over` -1): a picture with heights of its
+  own, standing on the ground, every pixel as near as it stands (the
+  shader's `solid`) - a building's tile drawn after it in the layer's order
+  cannot cover it, and a barn in front still hides it.
 - Debug panel: the `smoke` section, counters `smoke sources`, `puffs`,
   `puffs on screen`, `puffs drawn` (those with their pictures painted).
