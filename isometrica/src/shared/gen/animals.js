@@ -1,5 +1,5 @@
 /**
- * The farms' animals - cows and sheep - out of boxes, blocky, painted eight
+ * The animals - the farms' cows and sheep, the wild bears - out of boxes, blocky, painted eight
  * ways round as the vehicles are (shared/gen/vehicles paintPlaced), in each
  * of their poses: standing, the two steps of walking, grazing head down.
  * client/herds walks them about their pens.
@@ -139,6 +139,39 @@ function sheep(look) {
 }
 
 /**
+ * A bear: a heavy body on thick legs, a round head with small ears and a
+ * paler snout, a hump over the shoulders (a brown bear's); nose down to the
+ * ground sniffing, as the others graze.
+ */
+function bear(look) {
+  return function (pose) {
+    var b = [],
+      fur = look.fur,
+      paw = darker(fur, 0.25),
+      graze = pose === "graze",
+      hl = graze ? -0.4 : 0,
+      hz = graze ? 0.6 : 3.2;
+
+    legs(b, pose, 1.8, 6.4, 0.2, 2.2, 1.2, 2.4, paw);
+    b.push(box(1.4, 8, 0, 3.4, 2.2, 5, fur));
+    b.push(box(1.6, 4.2, 0.3, 3.1, 5, 5.3 + look.hump, fur));
+    b.push(box(6.2, 8.4, 0.4, 3, 2.6, 4.8, fur));
+
+    if (graze) b.push(box(0.6, 2, 0.8, 2.6, 1.6, 4, fur));
+    b.push(box(hl + 0.6, hl + 2.4, 0.5, 2.9, hz, hz + 2, fur));
+    b.push(box(hl - 0.4, hl + 0.8, 1.1, 2.3, hz, hz + 1, look.snout));
+    b.push(box(hl - 0.6, hl - 0.3, 1.4, 2, hz + 0.5, hz + 1, [24, 20, 20]));
+    b.push(box(hl + 1.6, hl + 2.2, 0.5, 1.1, hz + 2, hz + 2.6, fur));
+    b.push(box(hl + 1.6, hl + 2.2, 2.3, 2.9, hz + 2, hz + 2.6, fur));
+    //its eyes
+    b.push(box(hl + 0.5, hl + 0.8, 0.9, 1.2, hz + 1.2, hz + 1.5, [24, 20, 20]));
+    b.push(box(hl + 0.5, hl + 0.8, 2.2, 2.5, hz + 1.2, hz + 1.5, [24, 20, 20]));
+
+    return b;
+  };
+}
+
+/**
  * The kinds: how long and wide each is, in units (a tile is 32), how fast it
  * walks (tiles a second), the call it makes (client/herds), and its boxes in
  * each pose.
@@ -183,6 +216,22 @@ var KINDS = {
     speed: 0.12,
     call: "baa",
     build: sheep({ wool: [70, 64, 62], face: [40, 36, 36] }),
+  },
+  //the wild ones (client/herds ranges): a polar bear in the north, a brown
+  //bear in the green - silent, no call of their own yet
+  polar: {
+    length: 8.4,
+    width: 3.4,
+    speed: 0.13,
+    call: null,
+    build: bear({ fur: [236, 232, 218], snout: [214, 206, 188], hump: 0 }),
+  },
+  bear: {
+    length: 8.4,
+    width: 3.4,
+    speed: 0.13,
+    call: null,
+    build: bear({ fur: [108, 70, 44], snout: [150, 110, 76], hump: 0.6 }),
   },
 };
 

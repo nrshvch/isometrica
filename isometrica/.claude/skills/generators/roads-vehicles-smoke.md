@@ -51,7 +51,7 @@ pivots and where the exhaust smoke comes out. Units: a tile 32, a road about
 
 ## Animals (`shared/gen/animals.js`, `client/herds.js`)
 
-The farms' cows and sheep, live - no farm paints them any more. Out of
+The farms' cows and sheep and the wild bears, live - no farm paints them any more. Out of
 boxes, Minecraft-blocky, in the vehicles' frame (l from the nose back, w
 across, z up) and painted by their raycaster (`vehicles.paintPlaced`) eight
 ways round, from the side or above, lit alike: a cow (black on white, now and
@@ -78,6 +78,13 @@ pivot (its middle, on the ground) of every pose every way; names
   camera: grazing (most of the time), looking about, or walking to a spot
   in its pen a little off (not through another, kept APART); in step with
   its speed (STEP_MS).
+- Bears, wild (`polar`, `bear`): no pen - a range, the land of a whole
+  region (24 tiles a side), rolled by its key once it comes to COARSE (the
+  same bears each time), let go below it. RANGES says which climate zones
+  each walks (polar bears the arctic and the north, over the ice too; brown
+  bears the green, never on water or shore), never a tile people cleared or
+  built on (core/terrain `clearedTiles`); their z follows the ground as
+  they walk. No call of their own yet.
 - Drawn in view as particles of the buildings layer (rendering skill,
   smoke.md): a draw list after the buildings, every pixel as near as it
   stands (over -1), so a barn in front hides it and nothing behind does.
