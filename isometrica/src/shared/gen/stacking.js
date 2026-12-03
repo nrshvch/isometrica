@@ -318,6 +318,115 @@ export function siteTiles(tiles, stage, seed, small) {
 }
 
 /**
+ * A block's tiles as many storeys high as storeys says (core/levels): on
+ * each tile of its wall, the storeys over its ground storey as many as there
+ * should be - one more each time the same as the top one under its roof, or
+ * as many fewer taken off there - and its yards as they are. A tile with no
+ * storey over its ground to go by stays as it is, and tiles that come out
+ * the same are the same objects.
+ *
+ * @param tiles {Object[]} {x, y, parts}, as client/compoundbuilding keeps
+ *        them
+ * @param storeys {number}
+ * @returns {Object[]}
+ */
+export function atStoreys(tiles, storeys) {
+  var want = Math.max(1, storeys - 1);
+
+  return tiles.map(function (tile) {
+    var parts = tile.parts,
+      uppers = 0;
+
+    if (kindOf(parts[0]) !== "ground") return tile;
+
+    while (uppers + 1 < parts.length && kindOf(parts[uppers + 1]) === "upper")
+      uppers++;
+
+    if (uppers === 0 || uppers === want) return tile;
+
+    return {
+      x: tile.x,
+      y: tile.y,
+      parts: parts
+        .slice(0, 1 + Math.min(uppers, want))
+        .concat(
+          repeat(parts[uppers], Math.max(0, want - uppers)),
+          parts.slice(1 + uppers),
+        ),
+    };
+  });
+}
+
+/**
+ * What a block looks like while a storey more goes up on it (core/levels
+ * upgrade): the building site round it - the fence, the crane on a yard of
+ * its a couple of storeys over the new top, the rest of its yards taken up by
+ * the lorry, the office, the materials - and on its wall, the storeys it has
+ * with the new one's bare frame on top of them, its roof off (stage 0); then
+ * the storey finished and its roof on again (stage 1).
+ *
+ * @param tiles {Object[]} the block's tiles as it stands, storeys high
+ * @param storeys {number} how many storeys it has before the upgrade
+ * @param stage {number} 0 or 1, see upgradeStageOf
+ * @param seed {number} the same for the same block every time
+ * @returns {Object[]}
+ */
+export function upgradeTiles(tiles, storeys, stage, seed) {
+  var dealt = deal(tiles.length, seed, false),
+    taller = atStoreys(tiles, storeys + 1),
+    yards = [];
+
+  tiles.forEach(function (tile, i) {
+    if (kindOf(tile.parts[0]) === "yard") yards.push(i);
+  });
+
+  var crane = yards.length > 0 ? yards[Math.abs(seed) % yards.length] : -1;
+
+  return fenced(
+    tiles.map(function (tile, i) {
+      var first = tile.parts[0],
+        kind = kindOf(first),
+        parts;
+
+      if (kind === "yard")
+        parts =
+          i === crane
+            ? lot("crane", storeys + 1 + 2)
+            : lot(
+                dealt[i] === "dig" || dealt[i] === "crane"
+                  ? "materials"
+                  : dealt[i],
+              );
+      else if (kind !== "ground") parts = tile.parts;
+      else if (stage === 0)
+        parts = tile.parts
+          .filter(function (part) {
+            return kindOf(part) !== "roof";
+          })
+          .concat([first.split("/")[0] + "/frame/" + first.split("/")[3]]);
+      else parts = taller[i].parts;
+
+      return { x: tile.x, y: tile.y, parts: parts };
+    }),
+  );
+}
+
+//how far along an upgrade has to be for the storey going up on it to be
+//finished, its roof on again (upgradeTiles)
+export var UPGRADE_STAGE = 0.5;
+
+/**
+ * Which stage an upgrade is at: 0, the frame going up; 1, finished under the
+ * roof.
+ *
+ * @param progress {number} 0..1
+ * @returns {number}
+ */
+export function upgradeStageOf(progress) {
+  return progress >= UPGRADE_STAGE ? 1 : 0;
+}
+
+/**
  * What a shop looks like while it goes up: a building site like any other to
  * begin with; then the steel frame of the building where it will stand
  * (shared/gen/shops frame), and a crane on its car park if it has one, a

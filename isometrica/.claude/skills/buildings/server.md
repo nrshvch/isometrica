@@ -83,11 +83,12 @@ same results at the same moments as before.
   (`writeBatch`, its storage, its server sync). The
   camera's view (`setView`) is sent to the worker for its saves.
 - A command's `done` comes as its frame is played, a frame later: callers
-  pass `done` (buildman build, replace, demolish, explode, fireUp, found;
+  pass `done` (buildman build, replace, demolish, explode, fireUp, upgrade,
+  found;
   clearworks clear; city-sim terrainman). What `buildSelection` hears from
   the world (tile errors) is listened to until the last of its builds is
   answered; an explosion's trees are held (`root.blasted`) till then.
-  `Buildman#replace`, `explode` and `fireUp` show what the world answered
+  `Buildman#replace`, `explode`, `fireUp` and `upgrade` show what the world answered
   (an error, a cost; a fire's building looked at again) from `done`, and
   tell it on to a `done` of their own; they return the ErrorCode only once
   answered - in the page at once, on a worker `null` (before, an

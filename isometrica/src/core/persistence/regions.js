@@ -695,7 +695,8 @@ function gather(world, city, key, works) {
     for (var i = 0; i < list.length; i++) {
       b = list[i];
       v = city.buildingService.row(b);
-      if (v.progress !== undefined) p.going = true;
+      //going up, or upgraded: how far along it is goes with the clock
+      if (v.progress !== undefined || v.upgrade !== undefined) p.going = true;
       p.buildings.push(v);
       n = population.getResidents(b);
       if (n > 0) p.residents.push([b.tile, n]);

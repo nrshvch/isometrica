@@ -84,6 +84,8 @@ stacked as high as it must reach), cranetop (the cab), fence (blue tarp on
 posts along the site's edges - back stretches laid under everything on the
 tile, front ones over it, each turn painted with its own stretches,
 partBoxes), rail (a small site's low timber rail). Which tile has what:
-`stacking.js` siteTiles, lotTiles. What moves - the digger, the lorry (the
+`stacking.js` siteTiles, lotTiles, upgradeTiles (a storey more going up on
+a block standing; atStoreys lays a block as many storeys high as its level:
+buildings skill, going-up.md). What moves - the digger, the lorry (the
 vehicle generator's) and the crane's jib (a frame per heading) - is drawn
 over by `client/siterenderer.js`.

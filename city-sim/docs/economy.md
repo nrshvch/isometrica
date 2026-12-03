@@ -14,6 +14,27 @@ its care. The cars are drawn by each player's browser alone
 (`isometrica/src/client/traffic.js`), so the traffic that wears a road has to
 be worked out by the core, the same for everyone.
 
+## Upgrades
+
+**Done.** A block of flats or offices is upgraded a storey at a time, from
+the level it goes up at (a storey less than it has: the catalogue's are
+levels 2 to 5) to level 10, eleven storeys (`isometrica/src/core/levels.js`).
+
+- The first upgrade costs half the block's price, each after twice the one
+  before: a $72,000 block's next ones cost $36,000, $72,000, $144,000...
+- It takes half the time the block took to go up, its people and jobs in it
+  meanwhile; after, it holds a storey's worth more of them, and an office a
+  storey's worth more money.
+- Demolished or set on fire meanwhile, the upgrade is lost with its money.
+
+**Open.** Whether the cost should keep doubling all the way: a 4-storey
+block (level 3) costs 63.5 times its price to take to level 10, the last
+storey alone 32 times - for a $69,000 office block, $2.2 million for $168 a
+tick more, paid back over three and a half hours of play. Whether the
+catalogue's blocks should go up at two storeys, level 1. Whether a building
+other than a block - a house, a shop - is upgraded into a better one of its
+kind.
+
 ## What comes in
 
 **Done** (kept as it is). Money comes in as the city earns it, every tick,

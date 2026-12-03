@@ -213,7 +213,8 @@ function Demolition(root, building, tiles, options) {
 function asDrawn(data, drawn) {
   var out = Object.create(data),
     state = drawn ? drawn.state : BuildingState.ready,
-    progress = drawn ? drawn.progress : 1;
+    progress = drawn ? drawn.progress : 1,
+    upgrade = drawn && typeof drawn.upgrade === "number" ? drawn.upgrade : null;
 
   //whole, as it stood: what of it is down, or coming down, is the
   //demolition's to show
@@ -225,6 +226,13 @@ function asDrawn(data, drawn) {
   };
   out.getProgress = function () {
     return progress;
+  };
+  //a storey more going up on it, as it was drawn (core/building upgrade)
+  out.upgrading = function () {
+    return upgrade !== null;
+  };
+  out.upgradeProgress = function () {
+    return upgrade;
   };
 
   return out;
