@@ -99,6 +99,11 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
 - **Pick the voices heard by place, not by loudness.** Eight engines
   picked loudest first were all lorries and buses; nearest the middle,
   whatever kind, they are the street as it is.
+- **Bend after, never in the generator** (the owner, round 10): Doppler
+  is the voice's - a delay as long as the sound takes to come - so all of
+  a sound bends together, whatever made it. Count only the thing's own
+  going (its distance now and where it was, from the ear now): the camera
+  dragged would bend everything.
 - **Headless, nothing is made until the screen is painted** - never, in a
   slow container: set `vkaria.sound.painted` and `vkaria.sound.maker.clear`
   to return true for the check, and say so.

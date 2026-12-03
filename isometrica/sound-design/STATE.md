@@ -15,17 +15,18 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 (V6-V8) - The fire is its crackle, grown with a roar under it
   by how much burns (`fire.js`, `fireBlend`); distance is round 05's B,
   live (`src/client/audio/distance.js`).
-- 2026-12-02 - The cars sound their own: an engine each (petrol for light
-  cars; a small diesel for vans, a big one for buses and lorries), in
-  stereo, heard zoomed in, almost none zoomed out; a horn now and then, a
-  long one in a jam. The town's hum loses its horns and is the sky's:
-  louder zoomed out, quieter in (done: skyline, soundman HUM_IN).
-- 2026-12-02 (V9, V10) - Engines are round 08's C, grains of gas, live
-  (`motors.js`, `motor.worklet.js`); horns round 09's A (`horns.js`).
+- 2026-12-02 (V9, V10) - The cars sound their own, heard zoomed in, almost
+  none zoomed out: an engine each, live (round 08's C, `motors.js`) - petrol,
+  a small diesel, a big one - and horns (round 09's A, `horns.js`). The
+  town's hum loses its horns and is the sky's (soundman HUM_IN).
+- 2026-12-03 - What moves bends, after the sound is made: a general
+  mechanism in the distance model (distance.js BEND), not in generators.
 
 ## Next step
 
-The owner hears the cars in the game (S4: engines against the hum,
+Round 10 (the bend: A real from the camera, B real from the street - in
+the game until then - C twice real) waits for the verdict. The owner hears
+the cars in the game (S4: engines against the hum,
 MOTOR_LOUD; the engines following the cars - they pull away over 2.5-4.5 s,
 the cars in about one) and the fire (V8: FIRE_LOUD; a building's size
 beyond its windows); then S2's rest (things falling in), S1's beds.
@@ -54,3 +55,5 @@ the session's scope. More: ask the owner (the environment's network).
   a street zoomed in from the sky) and 09 (horns).
 - 2026-12-02 - V9 (08: C), V10 (09: A) finished: motors.js and a worklet a
   car (the eight nearest the middle), horns.js by kind; checked headless.
+- 2026-12-03 - Asked: do the cars bend going by? Hardly; the bend made the
+  distance model's (a delay a voice), round 10 out (A/B/C, own bend.mjs).

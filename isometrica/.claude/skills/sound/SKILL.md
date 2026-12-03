@@ -31,7 +31,7 @@ channel, for Web Audio's `createBuffer`.
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,
   #painted), `distance.js` (how far off by the zoom: a Voice of gain and
-  low-pass), `maker.js` + `audio.worker.js` (made in two workers, kept),
+  low-pass; what moves bent through a delay, BEND), `maker.js` + `audio.worker.js` (made in two workers, kept),
   `motor.worklet.js` (a car's engine, live, an AudioWorklet),
   `music.js` (the piece for the place, time and weather), `wake.js` (the one
   AudioContext, woken in a tap).

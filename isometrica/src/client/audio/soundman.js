@@ -22,7 +22,7 @@ import { MOTORS, Gearbox } from "../../shared/gen/motors.js";
 import { carhornWay } from "../../shared/gen/horns.js";
 import MOTOR_WORKLET from "./motor.worklet.js?worker&url";
 import MusicPlayer from "./music";
-import { far, Voice } from "./distance";
+import { far, Voice, BEND } from "./distance";
 import { sleep, wake } from "./wake";
 
 //what is kept quiet for now (each Soundman's quiet: a bench may keep more)
@@ -147,14 +147,13 @@ var FIRES = FIRE_SOUND.ways.map(function (w, way) {
   FIRE_DOWN = 4;
 
 //the cars near the camera (shared/gen/motors, horns): the engine and the
-//horn each kind of car has; how many engines are heard at once, the
-//loudest - the nearest the middle of the screen; how loud each is cruising
+//horn each kind of car has; how many engines are heard at once - the
+//nearest the middle of the screen; how loud each is cruising
 //(each made as loud as the town's hum); how far out the cars are heard -
 //faded out zooming out, gone by d CARS_GONE (the owner: heard zoomed in,
 //almost none zoomed out); how often which are heard is looked at, ms; how
-//long one takes to come in or go, s; how high over the middle the camera
-//hears from all the way in, and how long a tile is, m - for the pitch
-//going by
+//long one takes to come in or go, s; how long a tile is, m - for the
+//bend going by (distance.js BEND)
 var MOTOR_OF = {
     sedan: "petrol",
     hatchback: "petrol",
@@ -182,7 +181,6 @@ var MOTOR_OF = {
   CARS_GONE = 0.85,
   MOTORS_EVERY = 250,
   MOTOR_FADE = 0.3,
-  EAR_HIGH = 30,
   TILE = 11;
 
 //where each is kept on or off in the browser - and where both were, before
@@ -482,10 +480,25 @@ Soundman.prototype.frame = function () {
   else this.blasting.length = 0;
   if (sounds && !this.quiet.fires) this.fires();
 
-  //what plays at a place, as far off as the camera is now
-  var d = this.distance();
+  //what plays at a place, as far off as the camera is now; a car's horn
+  //where the car has got to, bent as it comes or goes
+  var d = this.distance(),
+    toViewport = null,
+    self = this;
 
   this.placed.forEach(function (p) {
+    if (p.from) {
+      var at = p.from.alive
+        ? self.where(
+            p.from,
+            toViewport ||
+              (toViewport = self.root.camera.camera.getWorldToViewport()),
+          )
+        : null;
+
+      if (at !== null) p.side = Math.max(-1, Math.min(1, at.x * 0.8));
+      self.bend(p.voice, p.from, p, wall);
+    }
     p.voice.set(p.level * (p.close ? close(d) : 1), d, p.side);
   });
 
@@ -1374,6 +1387,7 @@ Soundman.prototype.honk = function (d, p, wall, friendly) {
     rate: this.pitch.get(d),
     far: true,
     close: true,
+    from: d,
   });
 };
 
@@ -1428,8 +1442,6 @@ Soundman.prototype.motors = function (wall, d) {
   }
 
   var toViewport = this.root.camera.camera.getWorldToViewport(),
-    v = this.view(),
-    high = (EAR_HIGH * 2) / v.zoom,
     now = ctx.currentTime;
 
   this.running.forEach(function (c, driver) {
@@ -1442,17 +1454,9 @@ Soundman.prototype.motors = function (wall, d) {
     var p = driver.alive ? self.where(driver, toViewport) : null;
 
     c.box.step(speedOf(driver), dt);
+    self.bend(c.voice, driver, c, wall);
 
-    //coming or going, m/s - the pitch a little up or down for it
-    var r = Math.hypot((driver.x - v.x) * TILE, (driver.y - v.y) * TILE, high);
-
-    if (c.r !== null && dt > 0)
-      c.away += (Math.max(-30, Math.min(30, (r - c.r) / dt)) - c.away) * 0.3;
-    c.r = r;
-
-    c.node.parameters
-      .get("rpm")
-      .setTargetAtTime((c.box.rpm * 343) / (343 + c.away), now, 0.03);
+    c.node.parameters.get("rpm").setTargetAtTime(c.box.rpm, now, 0.03);
     c.node.parameters.get("load").setTargetAtTime(c.box.load, now, 0.03);
 
     if (p !== null) {
@@ -1465,6 +1469,35 @@ Soundman.prototype.motors = function (wall, d) {
 };
 
 //how fast a driver goes, of its own cruise: 0 standing .. 1 cruising
+/**
+ * A car's voice bent as it comes or goes (distance.js BEND): how far it is
+ * from the ear over the screen's middle, and how much of that its own
+ * going since `track` last saw it - the camera's moving not counted.
+ */
+Soundman.prototype.bend = function (voice, driver, track, wall) {
+  var v = this.view(),
+    x = driver.x,
+    y = driver.y,
+    r = Math.hypot((x - v.x) * TILE, (y - v.y) * TILE, BEND.ear),
+    was =
+      track.bentAt === undefined
+        ? r
+        : Math.hypot(
+            (track.bentX - v.x) * TILE,
+            (track.bentY - v.y) * TILE,
+            BEND.ear,
+          ),
+    dt =
+      track.bentAt === undefined
+        ? 0
+        : Math.min(0.5, (wall - track.bentAt) / 1000);
+
+  voice.away(r, r - was, dt);
+  track.bentX = x;
+  track.bentY = y;
+  track.bentAt = wall;
+};
+
 function speedOf(driver) {
   if (!driver.alive || driver.parked || !(driver.v0 > 0)) return 0;
 
@@ -1538,7 +1571,7 @@ Soundman.prototype.motorOn = function (driver, motor) {
     return;
   }
 
-  var voice = new Voice(ctx, this.buses.events),
+  var voice = new Voice(ctx, this.buses.events, true),
     box = new Gearbox(MOTORS[motor]);
 
   box.at(speedOf(driver));
@@ -1547,7 +1580,7 @@ Soundman.prototype.motorOn = function (driver, motor) {
   node.connect(voice.input);
   voice.set(0, this.distance(), 0, true);
 
-  this.running.set(driver, {
+  var c = {
     node: node,
     voice: voice,
     box: box,
@@ -1556,9 +1589,10 @@ Soundman.prototype.motorOn = function (driver, motor) {
     wanted: true,
     on: 0,
     side: 0,
-    r: null,
-    away: 0,
-  });
+  };
+
+  this.bend(voice, driver, c, performance.now());
+  this.running.set(driver, c);
 };
 
 Soundman.prototype.motorOff = function (driver, c) {
@@ -1595,12 +1629,14 @@ Soundman.prototype.play = function (buf, o) {
   if (o.far) {
     var d = this.distance(),
       placed = {
-        voice: new Voice(ctx, this.buses.events),
+        voice: new Voice(ctx, this.buses.events, !!o.from),
         level: gain,
         side: Math.max(-1, Math.min(1, o.pan || 0)),
         close: !!o.close,
+        from: o.from || null,
       };
 
+    if (o.from) this.bend(placed.voice, o.from, placed, performance.now());
     placed.voice.set(
       placed.level * (placed.close ? close(d) : 1),
       d,

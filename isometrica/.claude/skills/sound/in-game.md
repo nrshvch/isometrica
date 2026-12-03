@@ -53,15 +53,15 @@ over two seconds.
   diesel, trucks, lorries and buses the big one (MOTOR_OF). Every 250 ms the
   eight are picked again; one coming in fades in over 0.3 s, one going out
   fades and is stopped. Each frame its Gearbox is stepped by the car's speed
-  over its own cruising one (`speedOf`), rpm and load set on the node; panned where
-  it is, quieter off the middle and gone past the screen's edge, a little
-  higher coming than going (doppler, from how fast it nears the camera).
-  Without AudioWorklet, none.
+  over its own cruising one (`speedOf`), rpm and load set on the node;
+  panned where it is, quieter off the middle and gone past the screen's
+  edge, bent as it comes and goes (Distance). Without AudioWorklet, none.
 - Horns: a car stood in a jam three and a half seconds may honk (and again
   after nine): leaning on it, or tap-tap-and-lean; two cars going by each
   other now and then toot, a tap or beep-beep. Each kind its own (HORN_OF:
   `carhorn` car, van, bus, lorry); each car a little higher or lower,
-  panned to where it is on screen, quieter further off.
+  panned to where its car is as it drives, bent with it, quieter further
+  off.
 - A building blown up (`client/explosion`): its blast (`shared/gen/blast`),
   TNT or demolition charges, started `at` seconds early so it comes as the
   pieces fly however fast the game goes (soundman blasts), panned, quieter
@@ -93,7 +93,14 @@ panner) a sound, set each frame, only what has moved, followed in 0.08 s.
 The crackle is mostly highs, so it loses more than its gain: about -11 dB
 at the game's usual zoom, -28 from the sky. The cars - engines and horns -
 fade out besides (`close(d)`: gone by d 0.85, -15 dB in all at d 0.5), so
-from the sky the town is its hum. The beds (places, the town's hum) are
+from the sky the town is its hum. What moves - the cars' engines and
+horns - bends, coming and going (Doppler, `BEND`, `Voice#away`; round 10):
+its voice through a delay as long as its sound takes to come to an ear 8 m
+over the street at the screen's middle, all of it bent together, so a car
+going by drops 1.4 semitones at 50 km/h, most of it in 1.6 s. Only the
+car's own going counts (soundman `bend`: its distance now and where it was,
+both from the ear now), never the camera's; the delay drifts back to the
+distance a few cents at most. The beds (places, the town's hum) are
 made as heard from above and keep their own `near` by zoom; thunder is the
 sky's.
 
