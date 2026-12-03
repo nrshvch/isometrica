@@ -47,7 +47,9 @@ picked at random among its designs and options:
   beehives, a well, a woodpile and goat, or flowers; a farmstead on two (barn
   and cows, wheat, or sheep behind); a croft on three, or along the street on
   three facing a lane up its side; hamlets side by side (beside); a longhouse
-  (house and byre under one roof); a farm round its yard. No fences.
+  (house and byre under one roof); a farm round its yard. No fences. The
+  cows and sheep are not painted: a farm gives pens, and they walk them
+  (roads-vehicles-smoke.md, Animals).
 - town: fences or hedges; a bungalow with garage along the street (set back
   on bigger lots, a car on the drive, a back garden); a bungalow end on with
   a carport; a two-storey house end on, drive to a garage at the back (on

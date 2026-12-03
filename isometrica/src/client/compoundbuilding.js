@@ -784,6 +784,69 @@ function chimneys(sprites, look, compound, turns) {
 }
 
 /**
+ * The pens of a farm put together out of parts - where its animals go about
+ * (shared/gen/houses describe pens, client/herds) - turned with it, as its
+ * chimneys are: each {kind, n, rects}, every rect [x0, x1, y0, y1] in tiles
+ * across and deep from the middle of its first tile.
+ *
+ * @returns {Object[]} none for a building with none
+ */
+function pens(sprites, look, compound, turns) {
+  var size = footprint(compound),
+    X = size[0] * 32,
+    Y = size[1] * 32,
+    seen = {},
+    out = [];
+
+  function turned(x, y) {
+    var at = [
+      [x, y],
+      [y, X - x],
+      [X - x, Y - y],
+      [Y - y, x],
+    ][turns];
+
+    return [at[0] / 32 - 0.5, at[1] / 32 - 0.5];
+  }
+
+  look.tiles.forEach(function (tile) {
+    var first = tile.parts[0],
+      meta = first && sprites.generated[first.split("/")[0]];
+
+    if (!meta || !meta.pens) return;
+
+    var p = first.split("/"),
+      id = p.slice(0, -2).join("/"),
+      dx = (tile.x - +p[p.length - 2]) * 32,
+      dy = (tile.y - +p[p.length - 1]) * 32,
+      key = id + "@" + dx + "," + dy;
+
+    if (!meta.pens[id] || seen[key]) return;
+    seen[key] = true;
+
+    meta.pens[id].forEach(function (pen) {
+      out.push({
+        kind: pen.kind,
+        n: pen.n,
+        rects: pen.rects.map(function (r) {
+          var a = turned(r[0] + dx, r[2] + dy),
+            b = turned(r[1] + dx, r[3] + dy);
+
+          return [
+            Math.min(a[0], b[0]),
+            Math.max(a[0], b[0]),
+            Math.min(a[1], b[1]),
+            Math.max(a[1], b[1]),
+          ];
+        }),
+      });
+    });
+  });
+
+  return out;
+}
+
+/**
  * An old town with its wall round it (shared/gen/oldtown wall): for every
  * tile of it, along every edge with no old town beyond it, a stretch of
  * wall - a gatehouse where a road comes up to it (not one going past), and
@@ -1085,6 +1148,7 @@ export default {
   walled: walled,
   townsAround: townsAround,
   chimneys: chimneys,
+  pens: pens,
   lookOf: lookOf,
   sampleLook: sampleLook,
   pickLook: pickLook,

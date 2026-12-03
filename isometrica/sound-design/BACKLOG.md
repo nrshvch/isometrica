@@ -3,6 +3,12 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
+- **S5 The farms' animals** (the owner, 2026-12-02) - the cows and sheep
+  walk their pens (`client/herds`), silent; a farm should moo and bleat now
+  and then, the animals in sight. Research: knowledge/animals.md. Round 09
+  (a moo and a bleat three ways), waiting for the verdict; then the pick
+  finished into `shared/gen` and played from `herds.inView` through the
+  distance model. Size M.
 - **S4 The wilds' wind** (the owner, 2026-12-02) - done: birds only over
   the green; the north and the desert their own wind and gusts (round 08's
   C, V9). Left: the wind by the weather (a storm harder and gustier there

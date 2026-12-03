@@ -27,7 +27,9 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-The owner hears in the game: the north's and the desert's wind (V9), the
+The owner's verdict on round 09 (the farms' animals calling, S5). Then
+the pick into `shared/gen` and the game (`client/herds` inView). Before it,
+the owner hears in the game: the north's and the desert's wind (V9), the
 beds by the zoom (quieter at the usual zoom than before: about 4-6 dB),
 the fire against the hum (FIRE_LOUD). Then S2's rest (things falling in);
 S1's beds remade near; S4's wind by the weather.
@@ -52,3 +54,5 @@ GitHub outside this repo is out of the session's scope. More: ask the owner
   the game; `sound:bench`). Round 08 (the wilds' wind, against a real wind;
   scatter takes stereo one-shots, `repeat` counts only what stands out).
   V9: C, finished as `shared/gen/wind.js` and soundman wilds (gusts live).
+- 2026-12-02 - The owner's ask: live animals on the farms (silent, in the
+  game); round 09 (a moo and a bleat: Farnell P29, MiRo, MiRo rough).

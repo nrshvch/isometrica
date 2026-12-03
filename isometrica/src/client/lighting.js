@@ -389,8 +389,9 @@ function upOf(M) {
 }
 
 /**
- * What draws particles into a layer, after the rest of it: {layer,
- * draw(lighting)} - the smoke (client/smoke), which hands each to particle.
+ * What draws particles into a layer, after the rest of it: a list of {layer,
+ * draw(lighting)} - the smoke (client/smoke) and the farms' animals
+ * (client/herds), which hand each to particle.
  */
 Lighting.prototype.particles = null;
 
@@ -398,7 +399,9 @@ Lighting.prototype.particles = null;
  * A particle - a puff of smoke - at x, y on the screen, w by h, as see-
  * through as alpha, dithered: standing as high as height in the world and
  * over the ground by over, its pictures where src (16 floats from at, as
- * client/cachedsprite glQuad fills them in) says.
+ * client/cachedsprite glQuad fills them in) says. Over -1: standing on the
+ * ground with heights of its own, as near as each pixel of it stands - an
+ * animal (client/herds, glview).
  */
 Lighting.prototype.particle = function (
   x,
@@ -508,10 +511,16 @@ function keepInSight(sight, d, from) {
 //the layer's batch drawn, what is kept in sight where it is hidden, and
 //over them what it drew as lines, shapes and words (context)
 Lighting.prototype.flush = function () {
-  //the particles of the layer, after the rest of it (client/smoke)
-  if (this.particles !== null && this.layerIndex === this.particles.layer) {
-    this.view.particles();
-    this.particles.draw(this);
+  //the particles of the layer, after the rest of it (client/smoke,
+  //client/herds)
+  var drawers = this.particles,
+    started = false;
+
+  for (var i = 0; drawers !== null && i < drawers.length; i++) {
+    if (drawers[i].layer !== this.layerIndex) continue;
+    if (!started) this.view.particles();
+    started = true;
+    drawers[i].draw(this);
   }
 
   if (this.tops.size > 0) {

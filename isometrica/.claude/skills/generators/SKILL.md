@@ -1,6 +1,6 @@
 ---
 name: generators
-description: How isometrica paints every picture itself - shared/gen generators, the painting worker, build-time manifests, sprite cache and canvas pages, painting ahead; buildings out of boxes (isobox, blocks), houses, shops, flats, civic, old town, parks; ground, climate zones, woods, trees, stones, roads, vehicles, smoke. Load before changing shared/gen, data/, the sprite cache or tools/gen*.
+description: How isometrica paints every picture itself - shared/gen generators, the painting worker, build-time manifests, sprite cache and canvas pages, painting ahead; buildings out of boxes (isobox, blocks), houses, shops, flats, civic, old town, parks; ground, climate zones, woods, trees, stones, roads, vehicles, farm animals, smoke. Load before changing shared/gen, data/, the sprite cache or tools/gen*.
 ---
 
 # Generators
@@ -56,7 +56,8 @@ Painting takes milliseconds, so nothing painted is kept between visits.
 - Ground: `terrain.js`, `trees.js`, `stones.js`, `names.js`; where things
   grow and lie in `core/climate.js`, `core/woods.js`, `core/ambient.js`,
   `data/trees.js`, `data/rocks.js` - see [ground.md](ground.md).
-- `roads.js`, `vehicles.js`, `smoke.js` - see
+- `roads.js`, `vehicles.js`, `animals.js` (and `client/herds.js`, the
+  animals walking their pens), `smoke.js` - see
   [roads-vehicles-smoke.md](roads-vehicles-smoke.md).
 - Sound generators (`sounds.js`, `music.js`, `dsp.js`...) are the sound
   skill's.
