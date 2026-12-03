@@ -271,7 +271,9 @@ uniform bool colours;
 uniform vec4 albedoSrc;
 //a puff of smoke, drawn after what it is among (GLView particles): as near
 //as its middle is, a little nearer by half its height, all of it - hidden
-//where what is drawn before it stands nearer
+//where what is drawn before it stands nearer. One with heights of its own
+//standing on the ground (over -1: an animal, client/herds) is as near as
+//each pixel of it stands
 uniform bool billboard;
 
 const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0,
@@ -299,9 +301,13 @@ void main() {
 
   if (shape <= 0.0) discard;
 
-  gl_FragDepth = billboard
-    ? depthOf(vRect.y + 0.5 * vRect.w, vElev + 0.5 * vRect.w)
-    : gl_FragCoord.z;
+  bool solid = billboard && vOver < 0.0;
+
+  gl_FragDepth = solid
+    ? depthOf(size.y - gl_FragCoord.y, height(at))
+    : billboard
+      ? depthOf(vRect.y + 0.5 * vRect.w, vElev + 0.5 * vRect.w)
+      : gl_FragCoord.z;
 
   if (colours) {
     out0 = vec4(c.rgb, shape);

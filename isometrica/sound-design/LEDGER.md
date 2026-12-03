@@ -113,7 +113,32 @@ church) and `fireBlend(windows)`, how loud each is for a fire so big; and
 into the game in place of V7's one crackle (the owner asked): up as the
 fire catches, back down as it burns out.
 
-## V9 - 2026-12-02 - round 08 the cars' own engines
+## V9 - 2026-12-02 - round 08 the wind of the open north and the desert
+
+Picked: C for the north and the desert | Not taken: A (Farnell's, howling;
+sand ticking), B (the game's woosh, snow and sand hissing)
+Owner said: "C north is best. and C for desert too."
+Taste learned: a wind as plain as a real one - fitted to a recording's
+spectrum, nothing in it but the wind - over a model's whistles and over a
+hiss of what it blows. The closest by the measure (likeness 6, spectrum 12)
+was the one heard as best.
+Next: finished - `shared/gen/wind.js` (`wind/0-1` beds, `gust/0-15`,
+`WIND`), into the game in place of the sea's wind over snow and sand
+(soundman wilds: the gusts scattered live through the beds' voice).
+
+## V10 - 2026-12-03 - round 09 the farms' animals calling
+
+Picked: C, for now | Not taken: A (Farnell's creature), B (MiRo, clean)
+Owner said: "all three sound too electric like a synth, the C is most
+closest. You can integrate C for now, ill see if i want improve the sound
+later"
+Taste learned: a voice made from numbers is heard as a synth; roughness
+(jitter, shimmer, a subharmonic, breath) moves it closest to an animal.
+Next: finished - `shared/gen/calls.js` (`moo/0-7`, `baa/0-7`, the round's
+C sample for sample), soundman animals from `herds.inView`. A better voice
+later, if the owner asks (BACKLOG S5).
+
+## V11 - 2026-12-02 - round 10 the cars' own engines
 
 Picked: C | Not taken: A, B
 Owner said: "C engines".
@@ -125,7 +150,7 @@ Next: finished - `shared/gen/motors.js` (motor, Gearbox, MOTORS), live in
 the game an AudioWorklet a car (`client/audio/motor.worklet.js`), the
 eight nearest the middle; `motor/0-2` a drive in the lab.
 
-## V10 - 2026-12-02 - round 09 the cars' horns
+## V12 - 2026-12-02 - round 11 the cars' horns
 
 Picked: A | Not taken: B
 Owner said: "A horns".
@@ -134,3 +159,15 @@ through (38-46% highs: a short warning may be bright) - over the
 diaphragm's rougher machine. Kept as heard, out of the highs' rule.
 Next: finished - `shared/gen/horns.js` (`carhorn/0-15`: four kinds, four
 presses), each kind its own in the game, a jam leant on, a toot going by.
+
+## V13 - 2026-12-03 - round 12 the bend, coming and going
+
+Picked: C | Not taken: A (real, from the camera), B (real, from the street)
+Owner said: the resulting sound "bent all together, like a general
+mechanism, a postprocess, rather than baked in generating"; then "go with
+C".
+Taste learned: a car going by is to be heard going by - twice real, as
+games do (2.8 semitones at 50 km/h, most of it in 1.6 s), over the
+physics from the camera (hardly felt) or from the street.
+Next: finished - `BEND.more` 2 (distance.js); the engines and horns bend
+through it, the camera's moving never.

@@ -389,8 +389,9 @@ function upOf(M) {
 }
 
 /**
- * What draws particles into a layer, after the rest of it: {layer,
- * draw(lighting)} - the smoke (client/smoke), which hands each to particle.
+ * What draws particles into a layer, after the rest of it: a list of {layer,
+ * draw(lighting)} - the smoke (client/smoke) and the farms' animals
+ * (client/herds), which hand each to particle.
  */
 Lighting.prototype.particles = null;
 
@@ -398,7 +399,9 @@ Lighting.prototype.particles = null;
  * A particle - a puff of smoke - at x, y on the screen, w by h, as see-
  * through as alpha, dithered: standing as high as height in the world and
  * over the ground by over, its pictures where src (16 floats from at, as
- * client/cachedsprite glQuad fills them in) says.
+ * client/cachedsprite glQuad fills them in) says. Over -1: standing on the
+ * ground with heights of its own, as near as each pixel of it stands - an
+ * animal (client/herds, glview).
  */
 Lighting.prototype.particle = function (
   x,
@@ -464,7 +467,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
 
   //the top of anything tall, for its warning light: a mast up off a roof -
   //an office tower's - or the top of something tall that is no house, shop
-  //nor office - a water tower
+  //nor office - a water tower; never a church's spire (beacon false)
   var top = sprite.top;
 
   if (
@@ -473,7 +476,9 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
     top.h >= BEACON_MIN &&
     (top.spike >= BEACON_SPIKE || renderer.lights === undefined) &&
     renderer.lamps === undefined &&
-    //nothing lit of a building fenced off to come down (client/demolition)
+    renderer.beacon !== false &&
+    //nothing lit of a building with its power off (client/buildingview
+    //unpowered, client/demolition)
     renderer.dark !== true &&
     renderer.opacity > 0.99
   )
@@ -506,10 +511,16 @@ function keepInSight(sight, d, from) {
 //the layer's batch drawn, what is kept in sight where it is hidden, and
 //over them what it drew as lines, shapes and words (context)
 Lighting.prototype.flush = function () {
-  //the particles of the layer, after the rest of it (client/smoke)
-  if (this.particles !== null && this.layerIndex === this.particles.layer) {
-    this.view.particles();
-    this.particles.draw(this);
+  //the particles of the layer, after the rest of it (client/smoke,
+  //client/herds)
+  var drawers = this.particles,
+    started = false;
+
+  for (var i = 0; drawers !== null && i < drawers.length; i++) {
+    if (drawers[i].layer !== this.layerIndex) continue;
+    if (!started) this.view.particles();
+    started = true;
+    drawers[i].draw(this);
   }
 
   if (this.tops.size > 0) {
@@ -1144,10 +1155,12 @@ Lighting.brakeLights = function (go, x, y, up) {
  * for more of them - a building's windows by its own hours (windows, see
  * windowsOn); a car's lamps by its own (lamps, see lampsOn), and a street
  * light's with every other one's (city, see cityOn), all or nothing;
- * anything else never - nor a building fenced off to come down, dark.
+ * anything else never - nor a building with its power off, dark.
  */
 Lighting.shines = function (renderer) {
-  //a building fenced off to come down: all of it dark (client/demolition)
+  //its power off - burnt down, a part of it come down, cut off from the
+  //city (client/buildingview unpowered), fenced off to come down (client/
+  //demolition): all of it dark
   if (renderer.dark === true) return 0;
   if (renderer.lamps !== undefined) return lampsOn(renderer.lamps) ? 2 : 0;
   if (renderer.windows !== undefined)

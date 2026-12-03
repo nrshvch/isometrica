@@ -58,7 +58,9 @@ in rubble or a ruin that stands till it is cleared away.
   all of it (bringDown) as falls says. Trees in reach go over.
 - Health (0..100, saved) also decides what comes down or catches fire by
   itself later: under HAZARD (50) it may (`building.js` hazards,
-  fallsLater), the less health the sooner.
+  fallsLater), the less health the sooner. Nothing else does: a building
+  standing empty - nobody living or working in it - at full health never
+  catches fire.
 - Drawn (`client/explosion.js`): charges flash at its foot, it shakes, a
   fireball out of the building (not its yard; client/smoke fire), pieces torn
   off every floor flung any way and high, falling all round; what is left
@@ -101,8 +103,8 @@ in rubble or a ruin that stands till it is cleared away.
   "frame" (concrete frame: flats, offices, department store, waterworks) -
   gutted, frame and floors standing, may come down hours later
   (collapsesAt); "walls" (brick or stone under timber or steel: bungalow,
-  shop, supermarket, mall, market hall, church, town hall) - roof gone,
-  walls standing; "fallen" (timber, or two storeys under a tiled roof:
+  shop, supermarket, mall, market hall, church, town hall, firehouse) -
+  roof gone, walls standing; "fallen" (timber, or two storeys under a tiled roof:
   cottage, farm, croft, old town houses, town house, terrace, villa) -
   floors fallen in, stumps of the ground floor round charred beams.
 

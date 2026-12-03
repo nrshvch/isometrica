@@ -23,6 +23,7 @@ import CameraMan from "./cameraman";
 import Carman from "./carman";
 import Roadworks from "./roadworks";
 import Clearworks from "./clearworks";
+import Herds from "./herds";
 import Fires from "./fires";
 import SpriteCache from "./spritecache";
 import Lighting from "./lighting";
@@ -115,9 +116,10 @@ function Vkaria(core, ui, play, host) {
   //the light the city is drawn in, by the hour (client/lighting)
   this.lighting = new Lighting(this, this.sprites.cache);
   this.lighting.install();
-  //the smoke, worked out a frame at a time and drawn after the buildings
+  //the smoke, worked out a frame at a time and drawn after the buildings -
+  //and the farms' animals with it (herds, below)
   this.smoke = Smoke;
-  this.lighting.particles = Smoke;
+  this.lighting.particles = [Smoke];
   //what was worked out painting the pictures the game paints for itself
   this.generated = null;
 
@@ -137,6 +139,9 @@ function Vkaria(core, ui, play, host) {
   this.clearworks = new Clearworks(this);
   //buildings on fire, burning down
   this.fires = new Fires.Fires(this);
+  //the farms' animals about their pens
+  this.herds = new Herds(this);
+  this.lighting.particles.push(this.herds);
   this.cameraControl = new CameraControl(this);
   this.cameraman = new CameraMan(this);
   this.player = new Player(this);
@@ -332,6 +337,7 @@ Vkaria.prototype.startServices = function () {
   this.roadworks.init();
   this.clearworks.init();
   this.fires.init();
+  this.herds.init();
   this.sound.init();
 
   if (this.play.start) this.play.start(this);

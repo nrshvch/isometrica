@@ -27,8 +27,8 @@ on every card.
   tiles 56 jobs $38,000; markets 2 tiles 20 jobs $12,000. Old town: lane 1x2
   $6,000 10 jobs ... centre 3x3 $31,000 52 jobs.
 - Roads wanted: everything must stand with the city
-  (`core/city/cityroads` linked); houses in town, shops, offices and the town
-  hall also want at least a cobbled street right alongside (asphalt will do;
+  (`core/city/cityroads` linked); houses in town, shops, offices, the town
+  hall and the firehouse also want at least a cobbled street right alongside (asphalt will do;
   `core/roadrules` serves) - "no road (cobble)" on the card. The village, the
   old town, the church, a square, a park, a water tower and a pump station
   want no road.
@@ -47,7 +47,9 @@ picked at random among its designs and options:
   beehives, a well, a woodpile and goat, or flowers; a farmstead on two (barn
   and cows, wheat, or sheep behind); a croft on three, or along the street on
   three facing a lane up its side; hamlets side by side (beside); a longhouse
-  (house and byre under one roof); a farm round its yard. No fences.
+  (house and byre under one roof); a farm round its yard. No fences. The
+  cows and sheep are not painted: a farm gives pens, and they walk them
+  (roads-vehicles-smoke.md, Animals).
 - town: fences or hedges; a bungalow with garage along the street (set back
   on bigger lots, a car on the drive, a back garden); a bungalow end on with
   a carport; a two-storey house end on, drive to a garage at the back (on
@@ -62,7 +64,13 @@ picked at random among its designs and options:
   vehicle generator's, different per building (`blocks` baysOverlay); what
   of a house stands in front of them is drawn again over them (cover), so a
   car behind a hedge stays behind it whichever way the house is turned - the
-  same for a site's front fence over its digger and lorry. A house goes up
+  same for a site's front fence over its digger and lorry. Only as many of
+  them are there as the building has people, of its beds and jobs - none
+  while nobody lives or works there or it is going up, one at least for
+  anybody - each bay's car coming in a turn of its own as they move in and
+  going as they move out (`client/compoundbuilding.js` park, parked;
+  `buildingview.js` carsOf, park, told every tick by `buildman.js` again).
+  On fire it keeps the cars it had as it caught. A house goes up
   as the common site, then its walls on their slab (site). Smoke rises from
   chimneys of houses lived in while a fire is going.
 
@@ -104,10 +112,19 @@ town's, clock and bells under a spire, nave with tall windows between
 buttresses, whitewashed or dark red brick, a churchyard); a town hall on 1x2
 or 2x1 (white with a portico and a dome, cream with a clock tower,
 clapboard with a bell cupola, or brick with the clock in its gable) behind a
-forecourt with its flag; a square on 1x1 (slabs or cobbles, benches, trees in
-tubs, lamps, an advertising column, food stand, ice cream cart, or nothing).
-They earn nothing; the church and the town hall employ people; the town hall
-wants a cobbled street and water. Squares side by side make a bigger one.
+forecourt with its flag; a firehouse on 2x2 (the engine house along the
+back row, its two bays onto an apron out to the street - one shut, one open
+with its fire engine out on the apron, the vehicle generator's boxes painted
+in; a lookout tower on the corner: modern, red siding with white trim, doors
+that roll up and a rectangular tower glazed at the top, or historic, red
+brick in white stone, wooden doors swung open and a square tower with an
+open lookout round its bell); a square on 1x1 (slabs or cobbles, benches,
+trees in tubs, lamps, an advertising column, food stand, ice cream cart, or
+nothing). They earn nothing; the church, the town hall and the firehouse
+employ people; the town hall and the firehouse want a cobbled street and
+water. Squares side by side make a bigger one. The firehouse's engine house
+is one box behind its open bay, all in front touching it, so it burns as one
+(isobox ruined); the engine stands on the front tiles and is left whole.
 
 ## The old town (`shared/gen/oldtown.js`, `data/oldtown.js`)
 

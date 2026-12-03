@@ -23,7 +23,9 @@ function kindOf(data) {
       ? "square"
       : data.townHall
         ? "townhall"
-        : "church";
+        : data.compound.footprint === "firehouse"
+          ? "firehouse"
+          : "church";
 
   return null;
 }

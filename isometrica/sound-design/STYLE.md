@@ -33,9 +33,19 @@ owner's verdicts taught.
 - A fire is its crackle: discrete broadband clicks, clustered (_heard_,
   V2). A continuous noise bed under it reads as wind or as running water
   (V2), however well matched to a real one.
+- Wind is plain (_heard_, V9): of Farnell's whistling wind, the game's
+  woosh with a hiss of snow or sand, and a wind fitted to a recorded one,
+  the plainest - the fitted one - for the north and the desert both. The
+  closest to the real thing by the measure was the one picked.
+- A voice made from numbers is heard as electric (_heard_, V10): Farnell's
+  creature, MiRo's clean voice and that voice rough all "sound too
+  electric, like a synth"; the rough one (jitter, shimmer, subharmonics,
+  breath) the closest. Clean, steady pitch and formants read as a synth.
 - An engine is its firings: a grain of gas each, rough, no oscillator
-  (_heard_, V9) - as the fire is its crackle. A horn may be bright: short,
-  and meant to cut through (_heard_, V10: 38-46% highs).
+  (_heard_, V11) - as the fire is its crackle. A horn may be bright: short,
+  and meant to cut through (_heard_, V12: 38-46% highs).
+- What moves bends going by, after it is made, and more than real
+  (_heard_, V13: twice, as games do - the drop unmistakable).
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
@@ -53,6 +63,9 @@ loop's join over a typical step (under 3 is clean).
 | events         | blast/0-1            | -18..-16.5   | 6-8   | 75/21/4                     | 0.35      |
 | events         | bells/0-1            | -28.6..-24.4 | 12-19 | 10/77/13                    | 0.2       |
 | loops, fire    | fire/0-3             | -23.9..-19   | 9-16  | 1/28/71 .. 58/19/23         | 0.27-0.42 |
+| beds, wind     | wind/0-1             | -28, -46.4   | 5-6   | 40/58/2                     | 1.0       |
+| events, gusts  | gust/0-15            | -32.9..-26   | 6-8   | 37/60/3                     | 1.0       |
+| events, calls  | moo/0-7, baa/0-7     | -17.5..-15   | 2-5   | moo 60/38/2, baa 41/55/4    | 0 (mono)  |
 | live, engines  | motor/0-2 (drives)   | -22.2..-20.2 | 9-12  | 52-57/37-39/6-9             | mono      |
 | events, horns  | carhorn/0-15         | -19.5..-15.4 | 2-5   | car 4/58/38, lorry 10/72/18 | mono      |
 | cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2   |

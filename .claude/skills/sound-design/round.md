@@ -31,9 +31,9 @@ export default {
     A: {
       about: "...",
       make: (rnd, rate) => ({
-        beds: [{ loop: [left, right], sway: [0.8, 0.6] }], // or [L, R], or {grains, len, fade}
+        beds: [{ loop: [left, right], sway: [0.8, 0.6], gain: 1 }], // or [L, R], or {grains, len, fade}; gain under the level: a near silence
         kinds: {
-          pops: { pool: [mono...], every: [0.3, 2.6], gain: [0.3, 0.75], pitch: 3, pan: 0.6, avoid: 4 },
+          pops: { pool: [mono or [L, R]...], every: [0.3, 2.6], gain: [0.3, 0.75], pitch: 3, pan: 0.6, avoid: 4 },
         },
       }),
     },

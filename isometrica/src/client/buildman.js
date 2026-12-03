@@ -860,10 +860,12 @@ function onBuildingBuilt(sender, building, self) {
   showConstructionCost(self, building);
   rewall(self, building);
   repile(self, tilesOf(building));
+  againSoon(self);
 }
 
 function onBuildingUpdated(sender, building, self) {
   updateBuilding(self, building);
+  againSoon(self);
 }
 
 function onBuildingRemoved(sender, building, self) {
@@ -878,6 +880,66 @@ function onBuildingRemoved(sender, building, self) {
   removeBuilding(self, building.tile);
   rewall(self, building);
   repile(self, tilesOf(building));
+  againSoon(self);
+}
+
+/**
+ * Once what is going on now is done - the world's events for it all fired,
+ * a building taken on by its city, a tick played (or a catch-up's many) -
+ * every building looked at again (again).
+ */
+function againSoon(self) {
+  if (self.due) return;
+
+  self.due = true;
+  setTimeout(function () {
+    self.due = false;
+    again(self);
+  }, 0);
+}
+
+/**
+ * Every building's power switched again if a city's network has come out
+ * otherwise (core/city/cityroads version) - on for one joined to it, off
+ * for one cut off (BuildingView#power): a view drawn as it changed may have
+ * asked before the network knew - and as many cars parked at each as it
+ * has people now (BuildingView#park).
+ */
+function again(self) {
+  var cities = self.root.core.cities.getCities(),
+    changed = false,
+    version,
+    views,
+    view,
+    i;
+
+  for (i = 0; i < cities.length; i++) {
+    version = cities[i].roads.version();
+
+    if (self.networks.get(cities[i]) !== version) {
+      self.networks.set(cities[i], version);
+      changed = true;
+    }
+  }
+
+  views = self.getBuildingViews();
+
+  for (i = 0; i < views.length; i++) {
+    view = views[i].view;
+
+    if (!view || view.power === undefined) continue;
+    if (changed) view.power();
+    view.park();
+  }
+}
+
+function onNewCity(sender, city, self) {
+  Events.on(city, Core.City.events.update, onCityUpdate, self);
+}
+
+//a city ticks: someone may have moved in or out
+function onCityUpdate(city, args, self) {
+  againSoon(self);
 }
 
 var events = {
@@ -913,6 +975,12 @@ function Buildman(main) {
   //what the last road was laid in and which ways it went, for the next to
   //start out the same (build) - till the page is left
   this.lastRoad = { material: "gravel", way: "two" };
+
+  //each city's network as its buildings' power was last switched by it,
+  //city -> CityRoads#version, and whether every building is to be looked
+  //at again (againSoon)
+  this.networks = new Map();
+  this.due = false;
 }
 
 Buildman.events = events;
@@ -1487,6 +1555,15 @@ Buildman.prototype.start = function () {
     onDemolish,
     this,
   );
+
+  //every tick, the cars parked at each building as many as it has people
+  //(again) - a city out of a save is there before the client
+  Events.on(core.cities, Core.CityService.events.cityNew, onNewCity, this);
+
+  var cities = core.cities.getCities();
+
+  for (var i = 0; i < cities.length; i++)
+    onNewCity(core.cities, cities[i], this);
 };
 
 /**

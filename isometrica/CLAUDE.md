@@ -44,6 +44,9 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `explosion.js`, `collapse.js`, `fires.js`, `rubble.js`, `ruin.js`,
   `burnt.js`, `felling.js`. Smoke: `smoke.js` (puffs worked out from their
   source and the time, drawn as particles), `wind.js`.
+- The farms' animals: `herds.js` (cows and sheep as records walking their
+  farms' pens near the camera, drawn after the buildings; skill
+  `generators`, roads-vehicles-smoke.md).
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
 - Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
   by region and tier, their game objects views; 80 KB), `coreroads.js` (the
@@ -70,10 +73,11 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Buildings: `houses.js`, `flats.js`, `offices.js`, `shops.js`, `civic.js`,
   `oldtown.js`, `parks.js`, `utilities.js`, `sites.js`, `brands.js`.
 - The rest: `roads.js`, `terrain.js`, `trees.js`, `stones.js`,
-  `vehicles.js`, `smoke.js`, `looks.js`.
+  `vehicles.js`, `animals.js`, `smoke.js`, `looks.js`.
 - `catalog.js` - every painted picture and how to paint it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
-  `bells.js`, `blast.js`, `fire.js`, `motors.js`, `horns.js`.
+  `bells.js`, `blast.js`, `fire.js`, `wind.js`, `calls.js` (the animals),
+  `motors.js`, `horns.js` (the cars').
 
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...) and the layers it is drawn in (`renderlayer.js`).
@@ -106,7 +110,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 - `npm run generate:*` - `tools/gen*.js`.
 - `npm run sound:audition -- <round>`, `sound:measure`, `sound:live`
   (Web Audio rendered in a browser), `sound:texture` (likeness to a
-  recording) - the sound-design program's tools (`sound-design/tools/`).
+  recording), `sound:bench` (the game's sound on the fire bench,
+  headless): the sound-design program's tools (`sound-design/tools/`).
 
 ## Skills (`.claude/skills/`)
 
@@ -125,7 +130,7 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   and zooming, lines and words over the city, ground chunks.
 - `generators` - how every picture is painted: the worker, manifests and
   sprite cache, buildings out of boxes, ground and climate, trees, stones,
-  roads, vehicles, smoke; `src/data` catalogue rows.
+  roads, vehicles, the farms' animals, smoke; `src/data` catalogue rows.
 - `sound` - sounds and music made from numbers (`shared/gen` sounds, music,
   dsp...), and what the game plays when (`client/audio`). New sounds and
   reworking how the game sounds go through the root `sound-design` program

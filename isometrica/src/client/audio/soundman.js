@@ -1,9 +1,10 @@
 /**
  * What the game sounds like: music, the place, the church, the hum of the
- * town, thunder, blasts, buildings on fire, the cars near the camera - each
- * its engine (live, ./motor.worklet) and horn - made in workers once the
- * screen is painted; what is at a place in the city heard as far off as the
- * camera is (./distance). Music and thunder kept quiet (QUIET).
+ * town, the wind of the north and the desert, thunder, blasts, buildings on
+ * fire, the cars near the camera - each its engine (live, ./motor.worklet)
+ * and horn - made in workers once the screen is painted; all but the music
+ * and the thunder heard as far off as the camera is (./distance), what moves
+ * bent as it comes and goes. Music and thunder kept quiet (QUIET).
  * See isometrica/.claude/skills/sound/in-game.md.
  */
 import engine from "engine";
@@ -14,15 +15,18 @@ import BuildingClassCode from "../../data/classcode";
 import BuildingState from "../../core/buildingstate";
 import TerrainType from "../../core/terraintype";
 import Terrain from "../../core/terrain";
+import Climate from "../../core/climate";
 import Maker from "./maker";
 import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
 import { FIRE_SOUND, fireBlend } from "../../shared/gen/fire.js";
+import { WIND } from "../../shared/gen/wind.js";
+import { CALLS } from "../../shared/gen/calls.js";
 import { MOTORS, Gearbox } from "../../shared/gen/motors.js";
 import { carhornWay } from "../../shared/gen/horns.js";
 import MOTOR_WORKLET from "./motor.worklet.js?worker&url";
 import MusicPlayer from "./music";
-import { far, Voice, BEND } from "./distance";
+import { far, gainAt, Voice, BEND } from "./distance";
 import { sleep, wake } from "./wake";
 
 //what is kept quiet for now (each Soundman's quiet: a bench may keep more)
@@ -36,6 +40,7 @@ var QUIET = {
   motors: false,
   blasts: false,
   fires: false,
+  animals: false,
 };
 
 //how loud each of them is, under everything
@@ -64,13 +69,33 @@ var JAM_AFTER = 3500,
 
 //the loops of the places: which sound, by what share of the screen it
 //plays (Soundman#survey) and when - the town has its own, the skyline -
-//and whether the rain drowns it out a bit (the birds)
+//and whether the rain drowns it out a bit (the birds). The woods are the
+//green's alone; the cold and the dry have only their wind (wilds)
 var PLACES = [
   { name: "woods/0", by: "wild", when: "day", wet: true },
   { name: "woods/1", by: "wild", when: "night", wet: true },
   { name: "offshore/0", by: "sea", when: "calm" },
   { name: "offshore/1", by: "sea", when: "rough" },
+  { name: WIND.north.bed, by: "cold", when: "always" },
+  { name: WIND.desert.bed, by: "dry", when: "always" },
 ];
+
+//the wind's gusts (shared/gen/wind WIND), scattered over the bed of a
+//place: by what share of the screen; and how little of it there is before
+//none come
+var WILDS = { north: "cold", desert: "dry" },
+  WILDS_FROM = 0.02;
+
+//the zones of the climate (core/climate ZONES) as the places have them:
+//the green, its woods and fields; the cold, snow and ice; the dry, sand
+//and the savannah's dust
+var GROUND = {
+  temperate: "green",
+  arctic: "cold",
+  polar: "cold",
+  desert: "dry",
+  savannah: "dry",
+};
 
 //how long a loop takes to come in once it is made, s - it is turned up to
 //what is wanted of it while it is still being made, and would start loud
@@ -83,6 +108,18 @@ var BELLS_EVERY = [40000, 90000],
   BELLS_FIRST = [4000, 12000],
   TOLL_ODDS = 0.3,
   BELLS_LOUD = 0.55;
+
+//the farms' animals calling (shared/gen/calls, sound-design round 09):
+//how long till the next moo or bleat, s, with one cow or sheep on screen -
+//with more, as much sooner as the root of how many (counted to
+//ANIMALS_MOST); the first a few seconds after they are first seen; two
+//calls at least so far apart, ms; how loud one is in the middle of the
+//screen, zoomed all the way in
+var ANIMALS_EVERY = { moo: [15, 40], baa: [10, 25] },
+  ANIMALS_MOST = 16,
+  ANIMALS_FIRST = [2, 6],
+  ANIMALS_GAP = 1200,
+  ANIMALS_LOUD = 0.5;
 
 //the designs of the old town with a church in them (shared/gen/oldtown)
 var CHURCHES = /^oldtown\/(church22|square23|town33)\//;
@@ -267,8 +304,13 @@ export default function Soundman(root) {
   this.lastBlast = -Infinity;
   //what plays at a place in the city, kept as far off as the camera is
   //(distance): one-shots {voice, level, side}; and the buildings on fire
-  //heard, by blaze: {voice, fade, source}
+  //heard, by blaze: {voice, fade, source}; and the beds - the places, the
+  //town's hum - all through one
   this.placed = new Set();
+  this.beds = null;
+  //the wilds' gusts: when the next of each place comes, and the last few
+  this.gusts = { north: null, desert: null };
+  this.gusted = { north: [], desert: [] };
   this.burning = new Map();
   //the cars' engines heard, by driver: {node, voice, box, motor, fade,
   //wanted, ...}; the worklet they run in - null not loaded yet, "loading",
@@ -287,6 +329,8 @@ export default function Soundman(root) {
     shore: 0,
     forest: 0,
     wild: 0,
+    cold: 0,
+    dry: 0,
     city: 0,
     busy: 0,
     cars: 0,
@@ -295,6 +339,10 @@ export default function Soundman(root) {
     church: 0,
     churchPan: 0,
   };
+  //the animals' calls: when the next of each comes, and the last few
+  this.calls = { moo: null, baa: null };
+  this.called = { moo: [], baa: [] };
+  this.lastCall = -Infinity;
   this.churches = new WeakMap();
   this.bellAt = null;
   this.dull = null;
@@ -414,6 +462,8 @@ Soundman.prototype.start = function () {
 
     this.maker = new Maker(ctx, this.painted.bind(this));
     this.music = new MusicPlayer(ctx, this.maker, this.buses.music);
+    this.beds = new Voice(ctx, this.buses.places);
+    this.beds.set(1, this.distance(), 0, true);
   }
 
   //the boom made ready, for the first building blown up not to wait for it
@@ -468,9 +518,13 @@ Soundman.prototype.frame = function () {
   if (wall - this.surveyed >= SURVEY_EVERY) {
     this.surveyed = wall;
     this.survey();
-    if (sounds && !this.quiet.places) this.places(weather);
+    if (sounds && !this.quiet.places) {
+      this.places(weather);
+      this.wilds(wall);
+    }
     if (sounds && !this.quiet.skyline) this.skyline();
     if (sounds && !this.quiet.bells) this.bells(wall);
+    if (sounds && !this.quiet.animals) this.animals(wall);
     //(nothing new made for what is turned off)
     if (this.wants.music) this.music.update(this.place(), this.time(), weather);
   }
@@ -480,12 +534,13 @@ Soundman.prototype.frame = function () {
   else this.blasting.length = 0;
   if (sounds && !this.quiet.fires) this.fires();
 
-  //what plays at a place, as far off as the camera is now; a car's horn
-  //where the car has got to, bent as it comes or goes
+  //what plays at a place, and the beds, as far off as the camera is now; a
+  //car's horn where the car has got to, bent as it comes or goes
   var d = this.distance(),
     toViewport = null,
     self = this;
 
+  this.beds.set(1, d, 0);
   this.placed.forEach(function (p) {
     if (p.from) {
       var at = p.from.alive
@@ -540,8 +595,9 @@ Soundman.prototype.view = function () {
 };
 
 /**
- * How much of what is on screen is sea, shore, woods and town: the share of
- * a grid of points over it each is.
+ * How much of what is on screen is sea, shore, woods and town - and of the
+ * land out of town, the green's, the cold's and the dry's (core/climate):
+ * the share of a grid of points over it each is.
  */
 Soundman.prototype.survey = function () {
   var core = this.root.core,
@@ -555,7 +611,11 @@ Soundman.prototype.survey = function () {
       sea: 0,
       shore: 0,
       forest: 0,
+      //the green's woods and fields; the cold's and the dry's land
+      woods: 0,
       fields: 0,
+      cold: 0,
+      dry: 0,
       city: 0,
       busy: 0,
       around: 0,
@@ -599,7 +659,16 @@ Soundman.prototype.survey = function () {
             cls === BuildingClassCode.municipal)
         )
           count.busy++;
-      } else if (b === null && env.hasTree(tile)) count.forest++;
+        continue;
+      }
+
+      var tree = b === null && env.hasTree(tile),
+        ground = GROUND[Climate.zoneAt(x, y).id] || "green";
+
+      //(any trees hush the town far off, the snow's too)
+      if (tree) count.forest++;
+      if (ground !== "green") count[ground]++;
+      else if (tree) count.woods++;
       else count.fields++;
     }
 
@@ -682,8 +751,10 @@ Soundman.prototype.survey = function () {
     sea: count.sea / n,
     shore: shore,
     forest: count.forest / n,
-    //the woods, and the fields round them
-    wild: Math.min(1, (count.forest + count.fields * FIELDS) / n),
+    //the green's woods, and the fields round them
+    wild: Math.min(1, (count.woods + count.fields * FIELDS) / n),
+    cold: count.cold / n,
+    dry: count.dry / n,
     city: count.city / n,
     busy: count.busy / n,
     cars: cars / (4 * r * r),
@@ -768,15 +839,13 @@ Soundman.prototype.place = function () {
 
 /**
  * The loops of the places turned up and down to what is on screen, the time
- * and the weather - each made the first time it is wanted.
+ * and the weather - each made the first time it is wanted; as far off as
+ * the camera is (beds).
  */
 Soundman.prototype.places = function (weather) {
   var land = this.land,
     day = this.daylight(),
     rough = smooth((weather.wind - 0.9) / 1.2),
-    v = this.view(),
-    //closer in, louder
-    near = 0.55 + 0.45 * clamp((v.zoom - 0.5) / 1.5),
     //rain and storm drown the birds out a bit
     wet = 1 - 0.6 * clamp(weather.rain),
     //the town on screen has the country quieter under its hum
@@ -786,13 +855,14 @@ Soundman.prototype.places = function (weather) {
       night: 1 - day,
       calm: 1 - rough,
       rough: rough,
+      always: 1,
     },
     self = this;
 
   PLACES.forEach(function (p) {
     //one into the next by power, so it does not dip in between
     var share = Math.sqrt(land[p.by]),
-      gain = share * Math.sqrt(clamp(when[p.when])) * near;
+      gain = share * Math.sqrt(clamp(when[p.when]));
 
     if (p.by === "wild") gain *= hush;
     if (p.wet) gain *= wet;
@@ -802,12 +872,63 @@ Soundman.prototype.places = function (weather) {
 };
 
 /**
+ * The wind's gusts over the open north and the desert (shared/gen/wind,
+ * sound-design round 08's C), scattered as the round played them: after a
+ * while (WIND every) the next, not one of the last few, as loud as there is
+ * of the place on screen, pitched and panned a little - through the beds'
+ * voice, as far off as the camera is. Each place's made ready once it is
+ * on screen; one not made yet comes the next time.
+ */
+Soundman.prototype.wilds = function (wall) {
+  for (var place in WILDS) {
+    var w = WIND[place],
+      share = this.land[WILDS[place]];
+
+    if (share < WILDS_FROM) {
+      this.gusts[place] = null;
+      continue;
+    }
+
+    //first seen: the gusts made ready, the first a little way off
+    if (this.gusts[place] === null) {
+      for (var k = 0; k < w.gusts.length; k++)
+        this.maker.get("sound", w.gusts[k]);
+      this.gusts[place] = wall + Math.random() * w.every[1] * 0.5 * 1000;
+      continue;
+    }
+
+    if (wall < this.gusts[place]) continue;
+
+    var last = this.gusted[place],
+      name;
+
+    do name = w.gusts[Math.floor(Math.random() * w.gusts.length)];
+    while (last.includes(name));
+
+    var buf = this.maker.ready("sound", name);
+
+    if (buf === null) continue;
+
+    last.push(name);
+    if (last.length > WIND.avoid) last.shift();
+    this.gusts[place] = wall + between(w.every) * 1000;
+    this.play(buf, {
+      gain: between(w.gain) * Math.sqrt(share),
+      pan: (2 * Math.random() - 1) * WIND.pan,
+      rate: Math.pow(2, ((2 * Math.random() - 1) * WIND.pitch) / 12),
+      into: this.beds.input,
+    });
+  }
+};
+
+/**
  * The hum of the town, from above: full over the busy middle of one - the
  * shops, offices and works on screen, and the cars going about it - and far
  * off, faint and dull, wherever there is any of the town on screen or round
- * about it; hushed in the woods; quieter zoomed in, where the streets are
- * heard instead. The day's, the rush hour's and the night's by the clock,
- * one into the next.
+ * about it; hushed in the woods. The day's, the rush hour's and the night's
+ * by the clock, one into the next. As far off as the camera is (beds): as
+ * dull, but quieter zoomed in, where the streets are heard instead, and
+ * fullest from the sky (HUM_IN; the beds' fall in gain made up for).
  */
 Soundman.prototype.skyline = function () {
   var land = this.land,
@@ -820,8 +941,11 @@ Soundman.prototype.skyline = function () {
     about = smooth(Math.max(land.city, land.around) / 0.12),
     //the woods hush what is far off, not the town itself on screen
     woods = smooth((land.forest - 0.25) / 0.35) * (1 - busy),
-    //from the sky all of it, zoomed in less
-    high = HUM_IN + (1 - HUM_IN) * Math.pow(this.distance(), 0.8),
+    //from the sky all of it, zoomed in less - the beds' voice dulls it,
+    //its gain made up for
+    high =
+      (HUM_IN + (1 - HUM_IN) * Math.pow(this.distance(), 0.8)) /
+      gainAt(this.distance()),
     gain = Math.max(FAR_OFF * about, busy) * (1 - woods) * high,
     day = this.daylight(),
     rush = day * this.rush(),
@@ -832,7 +956,7 @@ Soundman.prototype.skyline = function () {
     this.dull.type = "lowpass";
     this.dull.Q.value = 0.5;
     this.dull.frequency.value = FAR_DULL;
-    this.dull.connect(this.buses.places);
+    this.dull.connect(this.beds.input);
   }
 
   //far off, only the low of it comes through
@@ -891,6 +1015,86 @@ Soundman.prototype.bells = function (wall) {
   });
 };
 
+/**
+ * The farms' cows and sheep on screen (client/herds) calling now and then:
+ * a moo or a bleat (shared/gen/calls) from one of them - one looking up, if
+ * any is - the next as much sooner as there are more of them, never one of
+ * the last few again, a little higher or lower, from where it is across the
+ * screen, quieter off its middle, as far off as the camera is. Made ready
+ * once they are first seen.
+ */
+Soundman.prototype.animals = function (wall) {
+  var herds = this.root.herds;
+
+  if (!herds) return;
+
+  var toViewport = this.root.camera.camera.getWorldToViewport(),
+    seen = { moo: [], baa: [] },
+    self = this;
+
+  herds.inView(function (kind, x, y, up, call) {
+    if (seen[call] === undefined) return;
+
+    var p = self.where({ x: x, y: y }, toViewport);
+
+    if (p !== null) seen[call].push({ x: p.x, y: p.y, up: up });
+  });
+
+  for (var call in seen) {
+    var them = seen[call],
+      c = CALLS[call];
+
+    if (them.length === 0) {
+      this.calls[call] = null;
+      continue;
+    }
+
+    if (this.calls[call] === null) {
+      for (var k = 0; k < c.names.length; k++)
+        this.maker.get("sound", c.names[k]);
+      this.calls[call] = wall + between(ANIMALS_FIRST) * 1000;
+      continue;
+    }
+
+    if (wall < this.calls[call] || wall - this.lastCall < ANIMALS_GAP) continue;
+
+    var last = this.called[call],
+      name;
+
+    do name = c.names[Math.floor(Math.random() * c.names.length)];
+    while (last.includes(name));
+
+    var buf = this.maker.ready("sound", name);
+
+    //(not made yet: the next time it is looked)
+    if (buf === null) continue;
+
+    last.push(name);
+    if (last.length > CALLS.avoid) last.shift();
+    this.lastCall = wall;
+    this.calls[call] =
+      wall +
+      (between(ANIMALS_EVERY[call]) * 1000) /
+        Math.sqrt(Math.min(them.length, ANIMALS_MOST));
+
+    var up = them.filter(function (a) {
+        return a.up;
+      }),
+      from = up.length > 0 ? up : them,
+      p = from[Math.floor(Math.random() * from.length)];
+
+    this.play(buf, {
+      gain:
+        ANIMALS_LOUD *
+        between(c.gain) *
+        (1 - 0.45 * clamp(Math.sqrt(p.x * p.x + p.y * p.y))),
+      pan: p.x * 0.8,
+      rate: Math.pow(2, ((2 * Math.random() - 1) * CALLS.pitch) / 12),
+      far: true,
+    });
+  }
+};
+
 //a number between from and to
 function between(range) {
   return range[0] + Math.random() * (range[1] - range[0]);
@@ -916,7 +1120,7 @@ Soundman.prototype.loop = function (name, gain, into) {
 
     l = this.loops[name] = { gain: ctx.createGain(), source: null };
     l.gain.gain.value = 0;
-    l.gain.connect(into || this.buses.places);
+    l.gain.connect(into || this.beds.input);
 
     this.maker.get("sound", name).then(function (buf) {
       var s = self.context.createBufferSource(),
@@ -1614,9 +1818,10 @@ Soundman.prototype.motorsOff = function () {
 
 /* ------------------------------------------------------------------------ */
 
-//plays a buffer once: {when, gain, pan, rate, offset} - and with `far`, at
-//a place in the city: as far off as the camera is, all the while it plays;
-//with `close` too, one of the cars' sounds: faded out zooming out
+//plays a buffer once: {when, gain, pan, rate, offset, into} - and with
+//`far`, at a place in the city: as far off as the camera is, all the while
+//it plays; with `close` too, one of the cars' sounds: faded out zooming
+//out; with `from`, its car: bent and panned as it goes
 Soundman.prototype.play = function (buf, o) {
   var ctx = this.context,
     s = ctx.createBufferSource(),
@@ -1667,7 +1872,7 @@ Soundman.prototype.play = function (buf, o) {
     last = pan;
   }
 
-  last.connect(this.buses.events);
+  last.connect(o.into || this.buses.events);
   s.onended = function () {
     last.disconnect();
   };

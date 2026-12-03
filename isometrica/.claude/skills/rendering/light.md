@@ -77,17 +77,26 @@ to the ground (a crown shadows as a column). None at night.
 - When: every finished building puts a few lights on in the hour from half
   past eight, each at its own time, more a while later - never all: every
   storey and tile lit one of two ways, a run of glass pane by pane, about a
-  third of the windows first, two thirds with more. Homes and shops keep them
-  on till sunrise, offices a few; a building going up has none (windowsOn).
+  third of the windows first, two thirds with more. Homes, shops and the
+  firehouse keep them on till sunrise, offices a few; a building going up
+  has none (windowsOn).
   Street lights on about nine, off about half past five, a block of six by
   six tiles at a time within twenty minutes either side (cityOn); car lamps
   up to three quarters of an hour after, each in its own time (lampsOn).
   Gloomy enough (heavy sky, storm, fog) street lights come on by day, a block
   at a time, and cars put their lamps on.
+- Power off: a building burnt down, with a part of it come down (not only
+  its yard), cut off from the city, or fenced off to come down has nothing
+  lit - no window, no beacon (the renderer's `dark`: `buildingview.js`
+  power, `demolition.js`). Switched as it is drawn, and by `buildman.js`
+  (again) once a city's network comes out otherwise after a building is
+  put up, changed or gone.
 - Beacons: what stands tall has a red warning light on top blinking in its
   own time, day and night - an office tower on its roof mast, the water
   tower or anything tall that is no home, shop or office on its highest
   point; read off the heights picture (`cachedsprite.js` topOf,
   `lighting.js` beacons). Flats and offices with nothing on the roof have
-  none.
+  none; nor have the town's own and the old town's (a church's spire, a town
+  hall's clock tower: the renderer's `beacon` false, `buildingview.js`
+  beaconed).
 - Work lights: the buildings skill (`worklights.js`, lighting workLight).

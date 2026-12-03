@@ -26,7 +26,7 @@ export var PALETTES = {
 var PARK_CHANCE = { inner: 0.05, suburb: 0.06, edge: 0.05 };
 
 //builds if free, it fits, and its front has a road of what it needs
-function tryPlace(plan, code, x, y, w, d, s, extra) {
+export function tryPlace(plan, code, x, y, w, d, s, extra) {
   var ex = s === 0 || s === 2 ? d : w,
     ey = s === 0 || s === 2 ? w : d,
     want = info(code);
@@ -58,7 +58,7 @@ function fronted(plan, x, y, ex, ey, s, least) {
   return false;
 }
 
-function lotCorner(s, edge, along, d) {
+export function lotCorner(s, edge, along, d) {
   if (s === 1) return [along, edge];
   if (s === 3) return [along, edge - d + 1];
   if (s === 0) return [edge, along];

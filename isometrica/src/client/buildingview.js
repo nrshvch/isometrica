@@ -26,6 +26,11 @@ import { changed } from "./looks";
 
 var Terrain = Core.Terrain;
 
+//to a 64th of a tile: the same pens whichever way the camera is turned
+function round64(v) {
+  return Math.round(v * 64) / 64;
+}
+
 /**
  * How a building on tile, turned rotation, is drawn with the camera turned
  * the way it is (see client/view): from the tile of its footprint nearest
@@ -218,6 +223,12 @@ BuildingView.prototype.stageTimer = null;
 //the building once the world has let go of it, and has it neither up nor
 //going up any more (client/demolition)
 BuildingView.prototype.drawnAs = null;
+//how many cars the seed parked in its bays as it was drawn, how many of
+//them are there (client/compoundbuilding parked) - and how full it was as
+//it last stood, for the cars to stay as it burns (carsOf)
+BuildingView.prototype.dealt = 0;
+BuildingView.prototype.parked = 0;
+BuildingView.prototype.full = undefined;
 
 BuildingView.prototype.setBuilding = function (building) {
   this.building = building;
@@ -261,6 +272,105 @@ BuildingView.prototype.setTileOpacity = function (tile, k) {
   }
 };
 
+/**
+ * Switches its power on or off as the building is now (unpowered): off, not
+ * a window of it lit nor the warning light on its top (client/lighting
+ * dark) - and whether it may have a warning light at all (beaconed). As it
+ * is drawn, and whenever the city's network is worked out again, a building
+ * cut off from it or joined to it again (client/buildman).
+ */
+BuildingView.prototype.power = function () {
+  var b = this.building;
+
+  if (b === null || b.data === null || b.staticData === null) return;
+
+  var off = unpowered(b.data),
+    beacon = beaconed(b.staticData),
+    children = this.gameObject.transform.children,
+    renderer,
+    i;
+
+  for (i = 0; i < children.length; i++) {
+    renderer = children[i].gameObject.spriteRenderer;
+
+    if (renderer) {
+      renderer.dark = off;
+      renderer.beacon = beacon;
+    }
+  }
+};
+
+//whether the power is off in a building: burnt down, a part of it come
+//down (not only its yard), or cut off from the city (core/city/cityroads
+//cutOff). One going up keeps its machines' lights (client/worklights)
+function unpowered(model) {
+  var state = model.getState();
+
+  if (state === BuildingState.ruin) return true;
+  if (state !== BuildingState.ready && state !== BuildingState.burning)
+    return false;
+
+  if (model.down !== null && model.down !== undefined)
+    for (var i = 0; i < model.down.length; i++)
+      if (!model.isYard(model.down[i])) return true;
+
+  var city = model.getCity();
+
+  return city !== null && city.roads.cutOff(model) !== null;
+}
+
+/**
+ * Drawn again if as many cars are not parked at it as it has people now
+ * (carsOf) - someone moved in, or out: told every tick (client/buildman).
+ */
+BuildingView.prototype.park = function () {
+  var b = this.building;
+
+  if (this.dealt === 0 || b === null || b.data === null) return;
+
+  if (CompoundBuilding.parked(this.dealt, carsOf(this, b.data)) !== this.parked)
+    this.update();
+};
+
+/**
+ * How full a building is, for the cars parked at it (client/compoundbuilding
+ * parked): of its beds and jobs, how many have somebody in them, 0..1. On
+ * fire, as full as it was as it caught - everybody out at once is no
+ * reason for their cars to go - or as it is now, for one not seen before
+ * it caught; going up, nobody. Undefined, every car the seed parked there,
+ * for what nobody lives or works in, or in no city.
+ */
+function carsOf(view, model) {
+  var state = model.getState();
+
+  if (state === BuildingState.burning && view.full !== undefined)
+    return view.full;
+  if (state !== BuildingState.ready && state !== BuildingState.burning)
+    return 0;
+
+  var data = BuildingData[model.buildingCode],
+    room = (data.citizenCapacity || 0) + (data.jobs || 0),
+    city = model.getCity();
+
+  if (room === 0 || city === null) return undefined;
+
+  var full =
+    (city.population.getResidents(model) + city.jobs.getWorkers(model)) / room;
+
+  if (state === BuildingState.ready) view.full = full;
+
+  return full;
+}
+
+//whether a warning light may stand on its top (client/lighting beacons):
+//not on the town's own nor the old town's - a church's spire, a town hall's
+//clock tower are no masts
+function beaconed(staticData) {
+  var gen = staticData.compound ? staticData.compound.gen : null;
+
+  return gen !== "civic" && gen !== "oldtown";
+}
+
 //how a yard is run down (shared/gen/isobox setWorn): wrecked by a blast (1),
 //or burnt (2)
 var WORN_BLAST = 1;
@@ -299,6 +409,8 @@ BuildingView.prototype.update = function () {
         state: b.data.getState(),
         progress: b.data.getProgress(),
       };
+      //no bays drawn yet (addParts)
+      this.dealt = 0;
     }
 
     //as it is seen, the camera turned the way it is (see drawnAt)
@@ -306,6 +418,9 @@ BuildingView.prototype.update = function () {
 
     //its chimneys' tops, put in again below if it has any (client/smoke)
     var tops = null;
+
+    //its animals' pens, handed in again below if it has any (client/herds)
+    var pens = null;
 
     //clear old GOs - each one lets go of the view as it is destroyed, so
     //off a copy of the list - and its chimneys
@@ -318,7 +433,14 @@ BuildingView.prototype.update = function () {
     }
 
     //being demolished: nothing of its own - the demolition stands in for
-    //it, fenced off, as far down as it has come (client/demolition)
+    //it, fenced off, as far down as it has come (client/demolition) - and
+    //its animals gone
+    if (
+      b.data.demolishing ||
+      (b.data.clearing !== undefined && b.data.clearing())
+    ) {
+      if (vkaria.herds && collecting === null) vkaria.herds.release(this);
+    }
     if (b.data.demolishing) return;
 
     //its ground still being cleared before it goes up (core/construction
@@ -438,6 +560,32 @@ BuildingView.prototype.update = function () {
           tops = tops || [];
           tops.push([w[0], top[1] * tileZStep, w[1]]);
         });
+
+      //and its animals out in their pens, in the world - not while it
+      //burns, nor before it is built
+      if (look && collecting === null && !burning)
+        pens = CompoundBuilding.pens(
+          vkaria.sprites,
+          look,
+          staticData.compound,
+          at.rotation,
+        ).map(function (pen) {
+          return {
+            kind: pen.kind,
+            n: pen.n,
+            rects: pen.rects.map(function (r) {
+              var a = View.unvector(r[0], r[2]),
+                c = View.unvector(r[1], r[3]);
+
+              return [
+                Math.min(a[0], c[0]),
+                Math.max(a[0], c[0]),
+                Math.min(a[1], c[1]),
+                Math.max(a[1], c[1]),
+              ];
+            }),
+          };
+        });
     }
 
     if (collecting !== null) {
@@ -471,6 +619,9 @@ BuildingView.prototype.update = function () {
       at.y * tileSize,
     );
 
+    //its lights on, or its power off
+    this.power();
+
     //its chimneys' tops in the world, as they stand on it
     if (tops !== null) {
       tops.forEach(function (top) {
@@ -479,6 +630,24 @@ BuildingView.prototype.update = function () {
         top[2] += at.y * tileSize;
       });
       Smoke.chimneys(this, b.data, tops);
+    }
+
+    //its pens in the world, as it stands - none, and its animals are gone
+    if (vkaria.herds && collecting === null) {
+      if (pens !== null && pens.length > 0) {
+        pens.forEach(function (pen) {
+          pen.rects = pen.rects.map(function (r) {
+            return [
+              round64(r[0] + at.x),
+              round64(r[1] + at.x),
+              round64(r[2] + at.y),
+              round64(r[3] + at.y),
+            ];
+          });
+        });
+        //on its lawn, a unit over the ground it stands level on
+        vkaria.herds.penned(this, b.data, pens, at.z * tileZStep + 1);
+      } else vkaria.herds.release(this);
     }
 
     //a part of it to be open, not painted yet: drawn again soon
@@ -750,6 +919,9 @@ function drawSite(self, staticData, look, turns) {
       CompoundBuilding.smallSite(staticData),
     ),
     data.tile,
+    undefined,
+    data,
+    self,
   );
 
   if (stage < STAGES.length && collecting === null)
@@ -768,6 +940,7 @@ function drawSite(self, staticData, look, turns) {
  */
 BuildingView.prototype.dispose = function () {
   Smoke.release(this);
+  if (vkaria.herds) vkaria.herds.release(this);
   clearTimeout(this.stageTimer);
   this.stageTimer = null;
 };
@@ -929,7 +1102,22 @@ function addParts(
   //nothing to put it together out of
   if (look === null) return;
 
-  var pieces = CompoundBuilding.pieces(sprites, look, compound, turns, seed);
+  //as many cars parked at it as it has people (carsOf)
+  var cars = view && model ? carsOf(view, model) : undefined,
+    pieces = CompoundBuilding.pieces(
+      sprites,
+      look,
+      compound,
+      turns,
+      seed,
+      false,
+      cars,
+    );
+
+  if (view && collecting === null) {
+    view.dealt = pieces.dealt;
+    view.parked = CompoundBuilding.parked(pieces.dealt, cars);
+  }
 
   //knocked about: parts of it down, open where they are
   if (model && model.down !== null && model.down !== undefined)
@@ -956,14 +1144,16 @@ function lightsOf(staticData) {
   if (gen === "houses" || gen === "flats" || gen === "oldtown") return "home";
   //its lamps, with the street lights
   if (gen === "parks") return "park";
-  //the town's own: a square's lamps, a town hall's offices, a church as a
-  //house is
+  //the town's own: a square's lamps, a town hall's offices, a fire station
+  //manned all night as a shop is lit, a church as a house is
   if (gen === "civic")
     return staticData.compound.footprint === "square"
       ? "park"
       : /^townhall/.test(staticData.compound.footprint)
         ? "office"
-        : "home";
+        : staticData.compound.footprint === "firehouse"
+          ? "shop"
+          : "home";
 
   return undefined;
 }

@@ -10,12 +10,22 @@ import { layStreets, boulevard, roundabouts, pickSquare } from "./streets";
 import grade from "./grade";
 import { buildUp } from "./lots";
 import { layVillage, buildVillage, ALLOWED as VILLAGE_KINDS } from "./village";
+import { layHamlet, buildHamlet } from "./hamlet";
 import water from "./water";
 import balance from "./balance";
 import nameOf from "./names";
 import saveOf from "./save";
 
 export var SIZES = {
+  //a tiny town, Peepsville's size (hamlet.js)
+  tiny: {
+    rx: 7,
+    ry: 5,
+    margin: 3,
+    money: 50000,
+    village: true,
+    hamlet: true,
+  },
   //a small town (village.js)
   town: {
     rx: 20,
@@ -73,8 +83,13 @@ export default function generate(options) {
 
   plan.size = size;
 
-  //small town, or a city
-  if (size.village) {
+  //tiny town, small town, or a city
+  if (size.hamlet) {
+    plan.village = layHamlet(plan, streets, options.layout);
+    plan.graded = grade(plan);
+    built = buildHamlet(plan, random.fork(3), plan.village);
+    at = built.at;
+  } else if (size.village) {
     var how = layVillage(plan, streets, options.layout);
 
     plan.village = how;

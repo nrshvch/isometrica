@@ -49,7 +49,7 @@ What the player can do:
   - A building with little health left may catch fire or come down by
     itself.
 - Start a new city on empty land, on Peepsville or Peepstown, or on one
-  generated afresh - a small town, a city, or Peepsopolis
+  generated afresh - a tiny town, a small town, a city, or Peepsopolis
   ([generated cities](docs/cities.md#generated-cities)).
 - The city goes on while the game is closed, up to a game day of it, and
   welcomes the player back with what it made. The weather changes over the

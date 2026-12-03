@@ -23,7 +23,7 @@ shines at night.
   weatherSky, clouds (CLOUDS, unturned), setDayNight, STILL, onFrame, calm.
 - `weather.js` (Weather.at, WEATHER, LIGHTNING), `wind.js` (Wind.factor),
   `smoke.js` (puffs worked out, drawn as particles: Lighting particles,
-  GLView particles).
+  GLView particles); `herds.js` (the farms' animals, solid particles).
 - `canvascache.js` (pages = layers of one texture), `spritecache.js`,
   `cachedsprite.js` (Layers: heights; topOf, footOf, glQuad).
 - Camera: `view.js` (how the world looks from the camera's side), `turner.js`

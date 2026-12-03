@@ -5,6 +5,7 @@
  */
 import * as Terrain from "./terrain.js";
 import * as Vehicles from "./vehicles.js";
+import * as Animals from "./animals.js";
 import * as Stones from "./stones.js";
 import * as Smoke from "./smoke.js";
 import * as Flats from "./flats.js";
@@ -69,6 +70,7 @@ var TILESETS = [LAND, WATER, DEEP, EARTH, REGROWING]
 export var GENERATORS = [
   "terrain",
   "vehicles",
+  "animals",
   "stones",
   "smoke",
   "flats",
@@ -118,11 +120,11 @@ Object.keys(BLOCKS).forEach(function (gen) {
   FACED[gen] = true;
 });
 
-//and those that paint their own (shared/gen/looks) - the ground, the trees
-//and the vehicles - by the look they are handed
-var OWN_LOOKS = { terrain: true, trees: true, vehicles: true };
+//and those that paint their own (shared/gen/looks) - the ground, the trees,
+//the vehicles and the animals - by the look they are handed
+var OWN_LOOKS = { terrain: true, trees: true, vehicles: true, animals: true };
 
-FACED.terrain = FACED.vehicles = true;
+FACED.terrain = FACED.vehicles = FACED.animals = true;
 
 //the hand-drawn pictures each generator paints from, by what their names
 //start with - none: everything is painted from nothing
@@ -131,6 +133,7 @@ export var INPUTS = {
   stones: [],
   smoke: [],
   vehicles: [],
+  animals: [],
   flats: [],
   offices: [],
   sites: [],
@@ -156,7 +159,8 @@ export var INPUTS = {
  *          generator calls it, where that is not its name; data, what the game needs to know besides:
  *          for terrain, which tiles there are to draw a tile of each kind and
  *          slope with (see client/generated tileParts); for vehicles, every
- *          body type as shared/gen/vehicles describes it; for blocks -
+ *          body type as shared/gen/vehicles describes it, and for animals
+ *          every kind as shared/gen/animals does; for blocks -
  *          flats, offices - what parts there are to put a block together
  *          out of, and how high a storey is - and each of their sprites has
  *          pivotX/pivotY too, where the middle of its tile is in it; top,
@@ -198,6 +202,9 @@ var TOP = {
   },
   vehicles: function () {
     return Vehicles.topFrame();
+  },
+  animals: function () {
+    return Animals.topFrame();
   },
   stones: function () {
     return null;
@@ -352,6 +359,13 @@ function describeSide(gen, pixels, o) {
       add(name, vehicles.sizes[name], name);
     });
     data = vehicles.types;
+  } else if (gen === "animals") {
+    var animals = Animals.describe();
+
+    Object.keys(animals.sizes).forEach(function (name) {
+      add(name, animals.sizes[name], name);
+    });
+    data = animals.kinds;
   } else if (gen === "stones") {
     var stones = Stones.describe();
 
@@ -396,6 +410,7 @@ export function createPainter(loadPixels) {
           if (gen === "stones") return { paint: Stones.paint };
           if (gen === "smoke") return { paint: Smoke.paint };
           if (BLOCKS[gen] !== undefined) return { paint: BLOCKS[gen].paint };
+          if (gen === "animals") return { paint: Animals.paint };
           return { paint: Vehicles.paint };
         },
         function (e) {

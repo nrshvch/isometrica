@@ -326,14 +326,82 @@ function spriteOf(part, turns) {
  * @param [side] {boolean} as it is seen from the side even while the world is
  *        looked at from above (client/view top) - for the catalogue's
  *        pictures
+ * @param [cars] {number} how full it is, 0..1, for how many of the cars the
+ *        seed has parked are there (park) - all of them, left out
  * @returns {{x: number, z: number, pivotX: number, pivotY: number,
  *            sprite: CachedSprite, overlays: Object[]}[]} x, z the tile in
- *          the block; overlays, what is drawn over it (overlaysOf)
+ *          the block; overlays, what is drawn over it (overlaysOf); and
+ *          dealt, how many cars the seed has parked in its bays
  */
-function pieces(sprites, look, compound, turns, seed, side) {
-  var size = footprint(compound);
+function pieces(sprites, look, compound, turns, seed, side, cars) {
+  var size = footprint(compound),
+    list = tilePieces(sprites, look.tiles, size[0], size[1], turns, seed, side);
 
-  return tilePieces(sprites, look.tiles, size[0], size[1], turns, seed, side);
+  park(list, cars);
+
+  return list;
+}
+
+/**
+ * How many of the cars dealt to a building's bays are parked there, it as
+ * full as cars says (0..1, all of them for undefined): as many as that of
+ * them, one at least while anybody is there, none while nobody is.
+ */
+function parked(dealt, cars) {
+  if (cars === undefined) return dealt;
+
+  return cars > 0 ? Math.ceil(Math.min(1, cars) * dealt) : 0;
+}
+
+/**
+ * Takes the cars off the bays of the pieces of a building that are not
+ * there, it as full as cars says (parked): the ones that came first stay -
+ * each car's turn its bay's own (overlaysOf arrives), the same from every
+ * side - so a car comes as somebody moves in, and goes as they move out,
+ * the rest staying as they are. A drive's cover goes with the last car
+ * under it.
+ */
+function park(list, cars) {
+  var all = [];
+
+  list.forEach(function (piece) {
+    piece.overlays.forEach(function (o) {
+      if (o.arrives !== undefined) all.push(o);
+    });
+  });
+
+  list.dealt = all.length;
+
+  var keep = parked(all.length, cars);
+
+  if (keep >= all.length) return;
+
+  all.sort(function (a, b) {
+    return a.arrives - b.arrives;
+  });
+
+  var gone = new Set(all.slice(keep));
+
+  list.forEach(function (piece) {
+    if (
+      !piece.overlays.some(function (o) {
+        return gone.has(o);
+      })
+    )
+      return;
+
+    var left = piece.overlays.filter(function (o) {
+      return !gone.has(o);
+    });
+
+    piece.overlays = left.some(function (o) {
+      return o.arrives !== undefined;
+    })
+      ? left
+      : left.filter(function (o) {
+          return o.cover !== true;
+        });
+  });
 }
 
 /**
@@ -448,6 +516,8 @@ function tilePieces(sprites, tiles, sizeX, sizeY, turns, seed, side) {
 function overlaysOf(sprites, parts, up, turns, seed, laid) {
   var vehicles = sprites.generated.vehicles,
     random = seeded("bays" + seed),
+    //each bay's turn to have its car there as the building fills (park)
+    arrive = seeded("arrive" + seed),
     out = [],
     //the jib, with the crane under it - first, and its lights over it
     high = [];
@@ -484,6 +554,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
               bay: bay,
               car: car,
               look: car && car.looks[bay.headings[way]],
+              arrives: arrive(),
             };
           })
           .sort(function (a, b) {
@@ -505,6 +576,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
                 },
               ],
               move: null,
+              arrives: dealt.arrives,
             });
           });
         return;
@@ -534,6 +606,7 @@ function overlaysOf(sprites, parts, up, turns, seed, laid) {
               pivotY: f.pivotY + up[i],
             };
           }),
+          cover: true,
         });
         return;
       }
@@ -704,6 +777,69 @@ function chimneys(sprites, look, compound, turns) {
       //a pixel up is a step of the ground for every eight - the camera
       //looks down at thirty degrees (see client/config tileZStep)
       out.push([at[0] / 32 - 0.5, t[2] / 8, at[1] / 32 - 0.5]);
+    });
+  });
+
+  return out;
+}
+
+/**
+ * The pens of a farm put together out of parts - where its animals go about
+ * (shared/gen/houses describe pens, client/herds) - turned with it, as its
+ * chimneys are: each {kind, n, rects}, every rect [x0, x1, y0, y1] in tiles
+ * across and deep from the middle of its first tile.
+ *
+ * @returns {Object[]} none for a building with none
+ */
+function pens(sprites, look, compound, turns) {
+  var size = footprint(compound),
+    X = size[0] * 32,
+    Y = size[1] * 32,
+    seen = {},
+    out = [];
+
+  function turned(x, y) {
+    var at = [
+      [x, y],
+      [y, X - x],
+      [X - x, Y - y],
+      [Y - y, x],
+    ][turns];
+
+    return [at[0] / 32 - 0.5, at[1] / 32 - 0.5];
+  }
+
+  look.tiles.forEach(function (tile) {
+    var first = tile.parts[0],
+      meta = first && sprites.generated[first.split("/")[0]];
+
+    if (!meta || !meta.pens) return;
+
+    var p = first.split("/"),
+      id = p.slice(0, -2).join("/"),
+      dx = (tile.x - +p[p.length - 2]) * 32,
+      dy = (tile.y - +p[p.length - 1]) * 32,
+      key = id + "@" + dx + "," + dy;
+
+    if (!meta.pens[id] || seen[key]) return;
+    seen[key] = true;
+
+    meta.pens[id].forEach(function (pen) {
+      out.push({
+        kind: pen.kind,
+        n: pen.n,
+        rects: pen.rects.map(function (r) {
+          var a = turned(r[0] + dx, r[2] + dy),
+            b = turned(r[1] + dx, r[3] + dy);
+
+          return [
+            Math.min(a[0], b[0]),
+            Math.max(a[0], b[0]),
+            Math.min(a[1], b[1]),
+            Math.max(a[1], b[1]),
+          ];
+        }),
+      });
     });
   });
 
@@ -1012,6 +1148,7 @@ export default {
   walled: walled,
   townsAround: townsAround,
   chimneys: chimneys,
+  pens: pens,
   lookOf: lookOf,
   sampleLook: sampleLook,
   pickLook: pickLook,
@@ -1019,5 +1156,6 @@ export default {
   smallSite: smallSite,
   lotPieces: lotPieces,
   pieces: pieces,
+  parked: parked,
   preview: preview,
 };

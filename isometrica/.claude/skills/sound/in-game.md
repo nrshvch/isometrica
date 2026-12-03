@@ -18,13 +18,22 @@ over two seconds.
   one. A new place or time must hold six seconds before its piece fades in
   over the old.
 - The place: the screen looked over twice a second, a grid of points sorted
-  into sea, shore, woods, fields and town. Woods and fields (a little less)
-  `woods` - birds by day, crickets and the owl at night; the sea `offshore`,
-  a breeze or a gale by the weather; the shore nothing of its own. Each as
-  loud as there is of it, louder zoomed in, one into the next by power, so
-  panning out of town the hum gives way to the country or the sea, never to
-  silence. The town on screen hushes the woods; rain drowns the birds a
-  little.
+  into sea, shore, town, and the land out of town by its zone of the
+  climate (core/climate; GROUND): the green's woods and fields, the cold's
+  (arctic, north), the dry's (savannah, desert). The green's woods and
+  fields (a little less) `woods` - birds by day, crickets and the owl at
+  night; never over snow or sand. The sea `offshore`, a breeze or a gale by
+  the weather. The cold `wind/0`, the north's wind blowing all the while,
+  the dry `wind/1`, hardly a breath; over each its gusts (`gust/0-7`,
+  `gust/8-15`) scattered live as sound-design round 08 played them (V9;
+  soundman wilds, shared/gen/wind WIND): the next after 5-11 s in the
+  north, 9-22 s in the desert - silence between - not one of the last
+  three, louder or softer, a semitone either way, a little to one side,
+  made ready once the place is first on screen. The shore nothing of its
+  own. Each as loud as there is of it, one into the next by power, so
+  panning out of town the hum gives way to the country, the sea or the
+  wind, never to silence. The town on screen hushes the woods; rain drowns
+  the birds a little.
 - The church (`bells`): the old town's blocks on screen looked for one by one
   (the grid would miss a small one) - by day, while one with a church is on
   screen (a church, a square before one, an old town centre, by its look;
@@ -43,6 +52,15 @@ over two seconds.
   day's, the rush hour's and the night's by the hour the city is drawn at
   (`Lighting#shownHour`), one into the next; with the day and night not going
   by, ten in the morning's all the while, as are the places'.
+- The farms' animals (`client/herds`, soundman animals): the cows and sheep
+  on screen (Herds#inView) call now and then - a moo or a bleat
+  (`shared/gen/calls`), one not among the last three, a semitone either
+  way, louder or softer, from one of them (one looking up out of the grass,
+  if any is), panned to where it is, quieter off the middle. The next
+  after 15-40 s with one cow on screen, 10-25 s with one sheep, as much
+  sooner as the root of how many there are (up to 16); two calls at least
+  1.2 s apart; made ready once they are first seen, the first a few
+  seconds on.
 - Thunder: each flash to come is known ahead (`Weather.flashesAhead`, the
   same sums as `Weather.flash`), so its thunder starts a moment before.
 - The cars' engines (soundman motors): the eight nearest the middle of the
@@ -83,8 +101,10 @@ over two seconds.
 
 ## Distance
 
-Everything at a place in the city - fires, blasts, bells, horns, engines -
-is heard as far off as the camera is, all the while it plays (`audio/distance.js`,
+Everything at a place in the city - fires, blasts, bells, the cars' engines
+and horns, the animals - and the beds - the places, the wind's gusts, the
+town's hum - are heard as far off as the camera is,
+all the while they play (`audio/distance.js`,
 sound-design round 05's B, V7): `d` from the zoom, 0 all the way in (2)
 .. 1 from the sky (0.5), each zoom step about as far again; the gain down
 to -12 dB (d^0.8), a low-pass from 16 kHz down to 1.2 kHz on a log scale,
@@ -94,22 +114,28 @@ The crackle is mostly highs, so it loses more than its gain: about -11 dB
 at the game's usual zoom, -28 from the sky. The cars - engines and horns -
 fade out besides (`close(d)`: gone by d 0.85, -15 dB in all at d 0.5), so
 from the sky the town is its hum. What moves - the cars' engines and
-horns - bends, coming and going (Doppler, `BEND`, `Voice#away`; round 10):
-its voice through a delay as long as its sound takes to come to an ear 8 m
-over the street at the screen's middle, all of it bent together, so a car
-going by drops 1.4 semitones at 50 km/h, most of it in 1.6 s. Only the
-car's own going counts (soundman `bend`: its distance now and where it was,
-both from the ear now), never the camera's; the delay drifts back to the
-distance a few cents at most. The beds (places, the town's hum) are
-made as heard from above and keep their own `near` by zoom; thunder is the
-sky's.
+horns - bends, coming and going (Doppler, `BEND`, `Voice#away`;
+sound-design round 12's C, V13): its voice through a delay as long as its
+sound takes to come to an ear 8 m over the street at the screen's middle,
+twice as much as real (BEND.more), all of it bent together - a car going
+by at 50 km/h drops 2.8 semitones, most of it in 1.6 s. Only the car's own
+going counts (soundman `bend`: its distance now and where it was, both
+from the ear now), never the camera's; the delay drifts back to the
+distance a few cents at most. The beds go through one voice (Soundman
+`beds`, into the places' bus; the town's hum through its own `dull` first -
+how far off the town is across the map - then that): as made all the way
+in, -7 dB and 4.4 kHz at the usual zoom, -12 dB and 1.2 kHz from the sky -
+but the hum, the sky's, is as dull and not quieter: its gain made up for,
+and -9 dB all the way in (HUM_IN). The beds were made as heard from above
+(birds 35-220 m off), so even all the way in they are not close. Thunder
+is the sky's; the music none.
 
 ## For now
 
 The hum of the town, the places, the bells, the cars' engines and horns,
-blasts and fires are heard (QUIET, a Soundman's `quiet`: a bench keeps more
-quiet): the music and the thunder are kept quiet - the music with no button
-or key to turn it on - and police cars have no siren.
+blasts, fires and animals are heard (QUIET, a Soundman's `quiet`: a bench
+keeps more quiet): the music and the thunder are kept quiet - the music
+with no button or key to turn it on - and police cars have no siren.
 
 ## Waking, switching, quiet
 
