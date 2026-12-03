@@ -47,7 +47,9 @@ over two seconds.
   offices, works on screen, and the cars about it; faint, dull and far off
   over the outskirts and quiet streets of houses, or with the town just off
   screen (looked for two and a half screens round); hushed in the woods.
-  The day's, the rush hour's and the night's by the hour the city is drawn at
+  It is the city from the sky: all of it there, quieter zooming in (HUM_IN,
+  -9 dB all the way in), where the streets are to be heard instead. The
+  day's, the rush hour's and the night's by the hour the city is drawn at
   (`Lighting#shownHour`), one into the next; with the day and night not going
   by, ten in the morning's all the while, as are the places'.
 - The farms' animals (`client/herds`, soundman animals): the cows and sheep
@@ -61,10 +63,23 @@ over two seconds.
   seconds on.
 - Thunder: each flash to come is known ahead (`Weather.flashesAhead`, the
   same sums as `Weather.flash`), so its thunder starts a moment before.
+- The cars' engines (soundman motors): the eight nearest the middle of the
+  screen, whatever kind, each its own live voice - an AudioWorkletNode
+  (`audio/motor.worklet.js`, `motor` from `shared/gen/motors`; bundled by
+  Vite, `?worker&url`), loaded once the screen is painted: sedans,
+  hatchbacks, taxis and police cars the petrol, pickups and vans the small
+  diesel, trucks, lorries and buses the big one (MOTOR_OF). Every 250 ms the
+  eight are picked again; one coming in fades in over 0.3 s, one going out
+  fades and is stopped. Each frame its Gearbox is stepped by the car's speed
+  over its own cruising one (`speedOf`), rpm and load set on the node;
+  panned where it is, quieter off the middle and gone past the screen's
+  edge, bent as it comes and goes (Distance). Without AudioWorklet, none.
 - Horns: a car stood in a jam three and a half seconds may honk (and again
-  after nine); two cars going by each other now and then toot. A bus or a
-  lorry honks, a van meep-meeps, a taxi beep-beeps; each car a little higher
-  or lower, panned to where it is on screen, quieter further off.
+  after nine): leaning on it, or tap-tap-and-lean; two cars going by each
+  other now and then toot, a tap or beep-beep. Each kind its own (HORN_OF:
+  `carhorn` car, van, bus, lorry); each car a little higher or lower,
+  panned to where its car is as it drives, bent with it, quieter further
+  off.
 - A building blown up (`client/explosion`): its blast (`shared/gen/blast`),
   TNT or demolition charges, started `at` seconds early so it comes as the
   pieces fly however fast the game goes (soundman blasts), panned, quieter
@@ -86,10 +101,9 @@ over two seconds.
 
 ## Distance
 
-Everything at a place in the city - fires, blasts, bells, horns, the
-animals - and the
-beds - the places, the wind's gusts, the town's hum - are heard as far off
-as the camera is,
+Everything at a place in the city - fires, blasts, bells, the cars' engines
+and horns, the animals - and the beds - the places, the wind's gusts, the
+town's hum - are heard as far off as the camera is,
 all the while they play (`audio/distance.js`,
 sound-design round 05's B, V7): `d` from the zoom, 0 all the way in (2)
 .. 1 from the sky (0.5), each zoom step about as far again; the gain down
@@ -97,21 +111,31 @@ to -12 dB (d^0.8), a low-pass from 16 kHz down to 1.2 kHz on a log scale,
 nothing else - no reverb (the city is open). A `Voice` (low-pass, gain,
 panner) a sound, set each frame, only what has moved, followed in 0.08 s.
 The crackle is mostly highs, so it loses more than its gain: about -11 dB
-at the game's usual zoom, -28 from the sky. The beds go through one voice
-(Soundman `beds`, into the places' bus; the town's hum through its own
-`dull` first - how far off the town is across the map - then that): as
-made all the way in, -7 dB and 4.4 kHz at the usual zoom, -12 dB and
-1.2 kHz from the sky. They were made as heard from above (birds 35-220 m
-off), so even all the way in they are not close. Thunder is the sky's;
-the music none.
+at the game's usual zoom, -28 from the sky. The cars - engines and horns -
+fade out besides (`close(d)`: gone by d 0.85, -15 dB in all at d 0.5), so
+from the sky the town is its hum. What moves - the cars' engines and
+horns - bends, coming and going (Doppler, `BEND`, `Voice#away`;
+sound-design round 12's C, V13): its voice through a delay as long as its
+sound takes to come to an ear 8 m over the street at the screen's middle,
+twice as much as real (BEND.more), all of it bent together - a car going
+by at 50 km/h drops 2.8 semitones, most of it in 1.6 s. Only the car's own
+going counts (soundman `bend`: its distance now and where it was, both
+from the ear now), never the camera's; the delay drifts back to the
+distance a few cents at most. The beds go through one voice (Soundman
+`beds`, into the places' bus; the town's hum through its own `dull` first -
+how far off the town is across the map - then that): as made all the way
+in, -7 dB and 4.4 kHz at the usual zoom, -12 dB and 1.2 kHz from the sky -
+but the hum, the sky's, is as dull and not quieter: its gain made up for,
+and -9 dB all the way in (HUM_IN). The beds were made as heard from above
+(birds 35-220 m off), so even all the way in they are not close. Thunder
+is the sky's; the music none.
 
 ## For now
 
-The hum of the town, the places, the bells, blasts, fires and animals are
-heard
-(QUIET, a Soundman's `quiet`: a bench keeps more quiet): the music, the
-thunder and the horns are kept quiet - the music with no button or key to
-turn it on - and police cars make no sound.
+The hum of the town, the places, the bells, the cars' engines and horns,
+blasts, fires and animals are heard (QUIET, a Soundman's `quiet`: a bench
+keeps more quiet): the music and the thunder are kept quiet - the music
+with no button or key to turn it on - and police cars have no siren.
 
 ## Waking, switching, quiet
 

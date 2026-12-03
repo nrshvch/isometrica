@@ -137,3 +137,37 @@ Taste learned: a voice made from numbers is heard as a synth; roughness
 Next: finished - `shared/gen/calls.js` (`moo/0-7`, `baa/0-7`, the round's
 C sample for sample), soundman animals from `herds.inView`. A better voice
 later, if the owner asks (BACKLOG S5).
+
+## V11 - 2026-12-02 - round 10 the cars' own engines
+
+Picked: C | Not taken: A, B
+Owner said: "C engines".
+Taste learned: an engine heard as its events - each firing a grain of gas
+through the pipe's broad resonances, a diesel's starting with a click -
+over the textbook's tonal hum (A) and the ringing pipes (B): rough over
+smooth, as the fire's crackle (V6). Nothing ringing at a pitch, again.
+Next: finished - `shared/gen/motors.js` (motor, Gearbox, MOTORS), live in
+the game an AudioWorklet a car (`client/audio/motor.worklet.js`), the
+eight nearest the middle; `motor/0-2` a drive in the lab.
+
+## V12 - 2026-12-02 - round 11 the cars' horns
+
+Picked: A | Not taken: B
+Owner said: "A horns".
+Taste learned: the horn the hum had - clean, a little buzzy, cutting
+through (38-46% highs: a short warning may be bright) - over the
+diaphragm's rougher machine. Kept as heard, out of the highs' rule.
+Next: finished - `shared/gen/horns.js` (`carhorn/0-15`: four kinds, four
+presses), each kind its own in the game, a jam leant on, a toot going by.
+
+## V13 - 2026-12-03 - round 12 the bend, coming and going
+
+Picked: C | Not taken: A (real, from the camera), B (real, from the street)
+Owner said: the resulting sound "bent all together, like a general
+mechanism, a postprocess, rather than baked in generating"; then "go with
+C".
+Taste learned: a car going by is to be heard going by - twice real, as
+games do (2.8 semitones at 50 km/h, most of it in 1.6 s), over the
+physics from the camera (hardly felt) or from the street.
+Next: finished - `BEND.more` 2 (distance.js); the engines and horns bend
+through it, the camera's moving never.

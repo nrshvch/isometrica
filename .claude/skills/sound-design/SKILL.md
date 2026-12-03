@@ -118,7 +118,10 @@ Only what the owner picked, and as picked:
   code, `npm run sound:bench -w isometrica` (the fire bench headless, on
   the lab's dev server, the pictures built first: `npm run build -w
 isometrica`): the voices' gain and low-pass at each zoom, the places in
-  each zone of the climate, no page errors.
+  each zone of the climate, no page errors. What only the game plays (the
+  cars) is looked at in a game's build headless; a cloud container paints
+  too slowly for `Soundman#painted` ever to be true there: the check sets
+  it and the maker's `clear` to true (findings, Live).
 
 ## 5. The distance model
 
@@ -154,6 +157,9 @@ Every run ends here.
 
 - What cost the most tokens or turns? Script it.
 - Send the owner mp3 copies (`ffmpeg -b:a 256k`): a minute's wav is 10 MB.
+- Look at a render before sending it: `ffmpeg -lavfi showspectrumpic`
+  pictures (Read them), rms over time, a model's peaks against its notes -
+  gears changing, a knock's band, a zoom's handover, a pitch off by 2x.
 - Before building, measure the real thing (a recording's statistics) and
   what is wrong with the last round against it: V1 was "toony" because
   nothing was measured against reality.

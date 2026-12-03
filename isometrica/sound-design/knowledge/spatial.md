@@ -53,6 +53,21 @@ _inferred_, _heard_.
   by how busy the screen is (`soundman.js` skyline). The beds are "the city
   from above" on purpose, and keep their gain-only `near` by zoom; events
   come dry and go through the model. _inferred_
+- The town's hum is the sky's: loudest from the sky, -9 dB zoomed all the
+  way in, where the cars near the camera are heard instead - each its own
+  engine and horn, through the model and faded out zooming out (gone from
+  d 0.85). The owner's (2026-12-02), rounds 10 and 11. _heard_
+- The bend (Doppler) is the model's, after the sound is made - the owner's
+  (2026-12-03): "bent all together, a general mechanism, a postprocess".
+  A delay as long as the sound takes to come (r / 343 m/s) whose length
+  follows the thing: f' = f (1 - dr/dt / c), everything in it at once - a
+  variable delay line, as Web Audio's PannerNode once did it (its doppler
+  was dropped from the spec). A car at 14 m/s (50 km/h): 1.41 semitones
+  coming to going, whatever the ear's height; how fast it drops is the
+  ear's - from 30 m up (the camera) over 4.3 s, hardly felt; from 8 m (the
+  street) most of it in 1.6 s. Games scale it up (Wwise, FMOD: a doppler
+  factor). Only the thing's own going bends: the camera dragged at
+  180 m/s would bend every car half again. Round 12 (V13: twice real). _measured_
 
 ## Round 03 research (2026-12-01, the pages read this time)
 

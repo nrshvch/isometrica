@@ -3,6 +3,12 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
+- **S6 The cars' own sound** - the owner's request (2026-12-02): done -
+  each car near the camera its engine, live (V11: round 10's C), its horn
+  (V12: round 11's A), heard zoomed in, gone zooming out; the hum without
+  horns, the sky's; bent coming and going by the distance model (V13:
+  round 12's C, twice real). Left: heard in the game by the owner (how
+  loud against the hum, MOTOR_LOUD; the engines following the cars). Size S.
 - **S5 The farms' animals** (the owner, 2026-12-02) - done: the cows and
   sheep in sight moo and bleat (round 09's C, V10: `shared/gen/calls.js`,
   soundman animals). Left, if the owner asks: all three options were heard
@@ -17,11 +23,13 @@ the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 - **S1 Live distance for every sound** - done (V7: round 05's B,
   `client/audio/distance.js`), the beds too since 2026-12-02 (the owner:
   "make same for other sounds"): the places and the town's hum through one
-  voice. Left: the beds were made far (`dsp.heard`/`put`: birds 35-220 m
-  off, a ring in the trees) - remade dry and near, zoomed all the way in
-  the birds would be close; and from the sky, a wind layer under it all as
-  top-down games have (knowledge/spatial.md, Game of Thrones: Winter is
-  Coming). Rounds, heard in the game. Size M.
+  voice - the hum as dull, but quieter zoomed in, fullest from the sky
+  (S6). What moves bends (V13). Left: the beds were made far
+  (`dsp.heard`/`put`: birds 35-220 m off, a ring in the trees) - remade dry
+  and near, zoomed all the way in the birds would be close; and from the
+  sky, a wind layer under it all as top-down games have
+  (knowledge/spatial.md, Game of Thrones: Winter is Coming). Rounds, heard
+  in the game. Size M.
 - **S2 Burning buildings** - heard (V7), growing with the fire (V8: round
   07's C, four loops faded by how many windows' worth burns, up as it
   catches and down as it burns out). Still to come: things falling in

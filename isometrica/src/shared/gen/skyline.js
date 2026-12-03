@@ -1,6 +1,7 @@
 /**
  * The city heard from high above: the roar of the town, vehicles rising out
- * of it, real horns, all in the ring of the streets. Loops.
+ * of it, all in the ring of the streets - no horns: the cars near the camera
+ * sound their own (sound-design rounds 10, 11). Loops.
  * See isometrica/.claude/skills/sound/making.md (The real ones).
  */
 
@@ -13,7 +14,6 @@ import {
   wander,
   OnePole,
   Biquad,
-  soft,
   ears,
   lay,
   seamless,
@@ -30,8 +30,8 @@ var SOUND = 343;
 /**
  * How long a loop of each is, how loud the roar of the town under it, how
  * many cars, lorries and buses come up out of it, how many times a bus's
- * brakes hiss, how many horns go on their own and how many jams of them,
- * how hard the wind blows up here, and how long the streets ring on.
+ * brakes hiss, how hard the wind blows up here, and how long the streets
+ * ring on.
  */
 var SKYLINES = [
   //day
@@ -42,8 +42,6 @@ var SKYLINES = [
     lorries: 8,
     buses: 3,
     brakes: 3,
-    horns: 6,
-    jams: 1,
     wind: 0.25,
     ring: 2.2,
   },
@@ -55,8 +53,6 @@ var SKYLINES = [
     lorries: 10,
     buses: 5,
     brakes: 5,
-    horns: 9,
-    jams: 3,
     wind: 0.2,
     ring: 2.2,
   },
@@ -68,8 +64,6 @@ var SKYLINES = [
     lorries: 3,
     buses: 0,
     brakes: 0,
-    horns: 1,
-    jams: 0,
     wind: 0.45,
     ring: 2.6,
   },
@@ -90,9 +84,9 @@ var OCTAVES = [
 ];
 
 //how loud the nearest of each is next to the roar of a day: a vehicle at
-//its nearest, a horn, a bus's brakes - all as loud as this at 30 m, and
-//quieter the further off
-var LOUD = { vehicle: 0.35, horn: 1.3, brakes: 0.45 };
+//its nearest, a bus's brakes - both as loud as this at 30 m, and quieter
+//the further off
+var LOUD = { vehicle: 0.35, brakes: 0.45 };
 
 function clamp(x, a, b) {
   return x < a ? a : x > b ? b : x;
@@ -304,92 +298,6 @@ function brakes(rnd, rate) {
   return out;
 }
 
-/* ------------------------------------------------------------------------
- * Horns
- * --------------------------------------------------------------------- */
-
-/**
- * How a driver sounds the horn - [start, how long] in seconds: a tap, two,
- * leaning on it, tap-tap-and-lean, or lean-and-tap-tap.
- */
-function honking(rnd) {
-  var k = Math.floor(rnd() * 5),
-    a = between(rnd, 0.1, 0.16);
-
-  if (k === 0) return [[0, between(rnd, 0.12, 0.22)]];
-  if (k === 1)
-    return [
-      [0, a],
-      [a + between(rnd, 0.08, 0.14), between(rnd, 0.12, 0.18)],
-    ];
-  if (k === 2) return [[0, between(rnd, 0.6, 1.5)]];
-  if (k === 3)
-    return [
-      [0, a],
-      [0.24, a],
-      [0.48, between(rnd, 0.5, 0.9)],
-    ];
-
-  var lean = between(rnd, 0.4, 0.7);
-
-  return [
-    [0, lean],
-    [lean + 0.14, a],
-    [lean + 0.38, a],
-  ];
-}
-
-/**
- * A car's horn, mono: its diaphragm slapping at the note - sharp clicks,
- * rich in harmonics - through the trumpet's resonance, often two of them a
- * third or so apart. Each note takes a moment to get going, and none is
- * quite steady.
- */
-function horn(rnd, rate, notes) {
-  var two = rnd() < 0.7,
-    tones = two ? [between(rnd, 330, 480)] : [between(rnd, 360, 520)],
-    trumpet = new Biquad(rate, "bandpass", between(rnd, 1800, 2800), 1.8),
-    low = new Biquad(rate, "lowpass", 3000, 0.7),
-    waver = new OnePole(rate, 20),
-    grit = white(rnd),
-    last = notes[notes.length - 1],
-    n = Math.round((last[0] + last[1] + 0.08) * rate),
-    out = new Float32Array(n),
-    phases = [0, 0];
-
-  if (two) tones.push(tones[0] * between(rnd, 1.18, 1.27));
-
-  for (var i = 0; i < n; i++) {
-    var t = i / rate,
-      env = 0,
-      into = 1;
-
-    for (var j = 0; j < notes.length; j++) {
-      var s = t - notes[j][0],
-        long = notes[j][1];
-
-      if (s >= 0 && s < long + 0.05) {
-        env = Math.min(1, s / 0.01) * (s > long ? 1 - (s - long) / 0.05 : 1);
-        into = s;
-      }
-    }
-
-    var bend =
-        (1 - 0.07 * Math.exp(-into / 0.02)) * (1 + 0.6 * waver.run(grit())),
-      x = 0;
-
-    for (var k = 0; k < tones.length; k++) {
-      phases[k] += (tones[k] * bend) / rate;
-      if (phases[k] >= 1) phases[k] -= 1;
-      x += Math.exp(-phases[k] * 18) - 1 / 18;
-    }
-
-    out[i] = soft((trumpet.run(x) * 3 + low.run(x) * 0.6) * env, 1.4);
-  }
-
-  return out;
-}
-
 /**
  * Something heard from `far` metres off laid into the loop round `pan`,
  * duller the further, as loud as LOUD says at its loudest - and coming back
@@ -444,6 +352,7 @@ function skyline(rnd, variant, rate) {
     bed = roar(tag, rate, n, over, sk.seconds, base * sk.roar),
     air = wind(tag, rate, n, over, sk.seconds, base * sk.wind),
     traffic = [new Float32Array(n), new Float32Array(n)],
+    //(what stands out: a bus's brakes)
     loud = [new Float32Array(n), new Float32Array(n)],
     kinds = [],
     i,
@@ -463,40 +372,6 @@ function skyline(rnd, variant, rate) {
     lay(traffic, v.ch[1], at, 1, Math.SQRT2, true);
   });
 
-  //horns on their own
-  for (i = 0; i < sk.horns; i++)
-    echoing(
-      loud,
-      rnd,
-      rate,
-      horn(rnd, rate, honking(rnd)),
-      Math.floor(rnd() * n),
-      between(rnd, -0.85, 0.85),
-      between(rnd, 80, 320),
-      LOUD.horn,
-    );
-
-  //and jams: a few cars in the same street leaning on them, one after
-  //another
-  for (i = 0; i < sk.jams; i++) {
-    var at = Math.floor(rnd() * n),
-      where = between(rnd, -0.6, 0.6),
-      far = between(rnd, 100, 260),
-      count = 2 + Math.floor(rnd() * 3);
-
-    for (var h = 0; h < count; h++)
-      echoing(
-        loud,
-        rnd,
-        rate,
-        horn(rnd, rate, honking(rnd)),
-        at + Math.round(between(rnd, 0, 3.5) * rate),
-        clamp(where + between(rnd, -0.25, 0.25), -1, 1),
-        far * between(rnd, 0.85, 1.2),
-        LOUD.horn,
-      );
-  }
-
   //a bus's brakes now and then
   for (i = 0; i < sk.brakes; i++)
     echoing(
@@ -510,7 +385,7 @@ function skyline(rnd, variant, rate) {
       LOUD.brakes,
     );
 
-  //the streets ringing with all of it - the horns most, the roar of the
+  //the streets ringing with all of it - the brakes most, the roar of the
   //town least (it is all echo already)
   var send = [new Float32Array(n), new Float32Array(n)];
 

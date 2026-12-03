@@ -52,6 +52,9 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
 - **What comes round in a loop is what stands out in it.** Standout events
   are one-shots scattered live; a loop holds an even texture, its slow swells
   put on live (`tools/scatter.mjs`, the audition's `repeat`).
+- **A model's pitch is its own: measure it.** A horn's diaphragm opening
+  its own contacts buzzed 2.1 times its spring's frequency (round 11 B):
+  find a physical model's strongest peaks before it is presented.
 - **Level by what was heard.** `dsp.level` rounds peaks over 0.7 off: a
   sound with a high crest (the crackle, 15) is limited a little by it - as it
   was auditioned and picked, so the generator keeps it.
@@ -97,3 +100,22 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   was first scaled to 40 windows; the bench showed a church has 22 (a
   bungalow 23, big blocks over 120), so the church never reached its own
   sound. Measure the thing the sound follows, in the game, first.
+
+## Live
+
+- **A sound that follows a thing's state each frame is made live.** An
+  engine's pitch and grain follow the car's speed, any time: an
+  AudioWorklet a car (`motor.worklet.js`, bundled by Vite `?worker&url`),
+  its model the generator's own function, so the lab's drive (in node) and
+  the game's are the same sound (V11).
+- **Pick the voices heard by place, not by loudness.** Eight engines
+  picked loudest first were all lorries and buses; nearest the middle,
+  whatever kind, they are the street as it is.
+- **Bend after, never in the generator** (the owner, round 12): Doppler
+  is the voice's - a delay as long as the sound takes to come - so all of
+  a sound bends together, whatever made it. Count only the thing's own
+  going (its distance now and where it was, from the ear now): the camera
+  dragged would bend everything.
+- **Headless, nothing is made until the screen is painted** - never, in a
+  slow container: set `vkaria.sound.painted` and `vkaria.sound.maker.clear`
+  to return true for the check, and say so.

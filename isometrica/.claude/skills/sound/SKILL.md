@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, calls) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the town's hum, church bells, horns, thunder, blasts, buildings on fire, the farms' animals calling, distance from the camera by zoom, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, calls, motors, horns) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, the farms' animals calling, distance from the camera by zoom, what moves bent coming and going, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound
@@ -26,12 +26,14 @@ channel, for Web Audio's `createBuffer`.
   (woods, offshore), `bells.js` (the church), `blast.js` (a building blown
   up), `fire.js` (a fire, by how big), `wind.js` (the open north and the
   desert: beds and gusts), `calls.js` (the farms' cows and sheep: a moo,
-  a bleat) - the real ones, each its own models.
+  a bleat), `motors.js` (the cars' engines, and their gearbox), `horns.js`
+  (the cars' horns) - the real ones, each its own models.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
 - `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,
   #painted), `distance.js` (how far off by the zoom: a Voice of gain and
-  low-pass), `maker.js` + `audio.worker.js` (made in two workers, kept),
+  low-pass; what moves bent through a delay, BEND), `maker.js` + `audio.worker.js` (made in two workers, kept),
+  `motor.worklet.js` (a car's engine, live, an AudioWorklet),
   `music.js` (the piece for the place, time and weather), `wake.js` (the one
   AudioContext, woken in a tap).
 - Lab: `lab/sounds.html` (`Sounds.jsx`), `lab/music.html` (`Music.jsx`,
