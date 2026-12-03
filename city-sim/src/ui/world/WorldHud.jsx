@@ -12,7 +12,14 @@ import { describe } from "isometrica/client/worth";
 import Numeral from "numeral";
 import { displayName } from "../catalogue/buildings";
 import { BarButton, Container, Icon, cx } from "../kit";
-import { demolish, explode, fireUp, getClient, goReplace } from "../session";
+import {
+  demolish,
+  explode,
+  fireUp,
+  getClient,
+  goReplace,
+  upgrade,
+} from "../session";
 import { useGame } from "../store";
 import UpdateReady from "./UpdateReady";
 
@@ -152,6 +159,7 @@ function Health({ value }) {
 function Focus({ inspected, seen }) {
   var data = Data[Replacement.kindOf(inspected.code)],
     going = seen.progress !== null,
+    raising = seen.upgrade !== null,
     fire = seen.fire;
 
   return (
@@ -159,18 +167,20 @@ function Focus({ inspected, seen }) {
       <span
         className={cx(
           "tile",
-          fire ? "tile-red" : going ? "tile-gold" : "tile-home",
+          fire ? "tile-red" : going || raising ? "tile-gold" : "tile-home",
         )}
       >
         <Icon
           name={
             fire
               ? "fire"
-              : going
-                ? "build"
-                : seen.classCode === BuildingClassCode.house
-                  ? "home"
-                  : "city"
+              : raising
+                ? "upgrade"
+                : going
+                  ? "build"
+                  : seen.classCode === BuildingClassCode.house
+                    ? "home"
+                    : "city"
           }
           size={22}
         />
@@ -183,10 +193,21 @@ function Focus({ inspected, seen }) {
               ? "Burnt down"
               : going
                 ? "Going up"
-                : "Building"}
+                : raising
+                  ? "Upgrading to level " + (seen.level + 1)
+                  : seen.levels > 0
+                    ? "Level " + seen.level + " of " + seen.levels
+                    : "Building"}
         </span>
         <span className="truncate leading-snug font-extrabold">
-          {data ? displayName(data) : seen.name}
+          {data
+            ? //a block as high as it has been upgraded (core/levels)
+              displayName(
+                seen.levels > 0
+                  ? Object.assign({}, data, { name: seen.name })
+                  : data,
+              )
+            : seen.name}
         </span>
         {!going && <Health value={seen.health} />}
       </div>
@@ -214,6 +235,19 @@ function Focus({ inspected, seen }) {
             {seen.jobs > 0 && (
               <Figure label="Jobs">{seen.workers + "/" + seen.jobs}</Figure>
             )}
+            {raising ? (
+              <Figure icon="clock">
+                {Math.floor(seen.upgrade * 100) + "%"}
+              </Figure>
+            ) : (
+              seen.upgradeCost >= 0 && (
+                <Figure icon="upgrade">
+                  <span title="The next level">
+                    {shortMoney(seen.upgradeCost)}
+                  </span>
+                </Figure>
+              )
+            )}
             {seen.wants && (
               <Figure icon="alert" className="text-bad">
                 {seen.wants.charAt(0).toUpperCase() + seen.wants.slice(1)}
@@ -226,18 +260,36 @@ function Focus({ inspected, seen }) {
   );
 }
 
+//what the next level comes to, short for the card: $26k, $1.2m
+function shortMoney(amount) {
+  return "$" + Numeral(amount).format(amount < 1000 ? "0,0" : "0.[0]a");
+}
+
 /**
  * What can be done to the building looked at, in the bar in the place of
- * its tools: put something else up in its place, clear it away - the
+ * its tools: a block of flats or offices standing finished upgraded a level,
+ * for what the card says - faded while a storey more goes up on it, or at
+ * the top level; put something else up in its place, clear it away - the
  * bulldozers bringing it down where it stands - blow it up, or set it on
  * fire; on fire or burnt down already, all but that; being demolished,
  * only put something else up in its place or send the bulldozers again.
  */
 function focusButtons(inspected, seen) {
   var demolishing = seen !== null && seen.demolishing === true,
-    standing = !demolishing && (!seen || !seen.fire);
+    standing = !demolishing && (!seen || !seen.fire),
+    levelled =
+      standing && seen !== null && seen.levels > 0 && seen.progress === null;
 
   return [
+    levelled && {
+      icon: "upgrade",
+      label: "Upgrade",
+      //a storey more going up on it, or at the top level
+      disabled: seen.upgrade !== null || seen.upgradeCost < 0,
+      action: function () {
+        upgrade(inspected.tile);
+      },
+    },
     {
       icon: "replace",
       label: "Replace",

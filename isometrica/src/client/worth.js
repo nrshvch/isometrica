@@ -7,6 +7,7 @@
  */
 import ServiceCode from "../core/servicecode";
 import BuildingState from "../core/buildingstate";
+import Levels from "../core/levels";
 
 var text = {};
 text[ServiceCode.road] = "no road";
@@ -79,12 +80,18 @@ export function wantOf(city, model) {
  *          income: number, residents: number, capacity: number,
  *          workers: number, jobs: number, wants: string|null,
  *          fire: string|null, health: number, parts: number,
- *          standing: number, demolishing: boolean}} progress 0..1 while it
- *          is going up, null once it stands; income money a tick, rounded;
- *          capacity and jobs 0 for none; fire "burning" or "ruin", or null;
- *          health 0..100, rounded; parts the tiles of the building itself,
- *          standing those not come down; demolishing whether the bulldozers
- *          are bringing it down (core/building demolishing)
+ *          standing: number, demolishing: boolean, level: number,
+ *          levels: number, storeys: number, upgrade: number|null,
+ *          upgradeCost: number}} progress 0..1 while it is going up, null
+ *          once it stands; income money a tick, rounded; capacity and jobs
+ *          0 for none; fire "burning" or "ruin", or null; health 0..100,
+ *          rounded; parts the tiles of the building itself, standing those
+ *          not come down; demolishing whether the bulldozers are bringing
+ *          it down (core/building demolishing); level its level and levels
+ *          the top one, 0 for what has none, storeys how high it stands
+ *          then (core/levels); upgrade 0..1 while a storey more goes up on
+ *          it, null otherwise; upgradeCost what the next level costs, -1
+ *          for none
  */
 export function describe(city, building) {
   var data = building.data,
@@ -98,10 +105,18 @@ export function describe(city, building) {
           : null,
     going = state === BuildingState.underConstruction,
     up = !going && fire === null,
-    missing = up && city ? wantOf(city, building) : null;
+    missing = up && city ? wantOf(city, building) : null,
+    levelled = Levels.levelled(data) && typeof building.level === "number",
+    upgrade =
+      up && building.upgrading && building.upgrading()
+        ? building.upgradeProgress()
+        : null;
+
+  //as high as it stands, for a block upgraded (core/levels)
+  var name = levelled ? Levels.nameAt(data, building.level) : data.name;
 
   return {
-    name: data.name.charAt(0).toUpperCase() + data.name.slice(1),
+    name: name.charAt(0).toUpperCase() + name.slice(1),
     classCode: data.classCode,
     progress: going ? building.getProgress() : null,
     fire: fire,
@@ -121,9 +136,17 @@ export function describe(city, building) {
       up && city && data.citizenCapacity
         ? city.population.getResidents(building)
         : 0,
-    capacity: data.citizenCapacity || 0,
+    //at its level (core/levels)
+    capacity: building.bedsAtLevel
+      ? building.bedsAtLevel()
+      : data.citizenCapacity || 0,
     workers: up && city && data.jobs ? city.jobs.getWorkers(building) : 0,
-    jobs: data.jobs || 0,
+    jobs: building.jobsAtLevel ? building.jobsAtLevel() : data.jobs || 0,
     wants: missing === null ? null : wordsFor(building, missing),
+    level: levelled ? building.level : 0,
+    levels: levelled ? Levels.MAX : 0,
+    storeys: levelled ? Levels.storeysAt(building.level) : 0,
+    upgrade: upgrade,
+    upgradeCost: levelled ? Levels.costOf(data, building.level) : -1,
   };
 }

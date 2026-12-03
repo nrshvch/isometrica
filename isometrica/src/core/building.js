@@ -33,6 +33,7 @@ import Terrain from "./terrain";
 import Construction from "./construction";
 import Rotation from "./rotation";
 import Surface from "./surface";
+import Levels from "./levels";
 
 var events = {
   stateChange: 0,
@@ -107,8 +108,9 @@ Building.SMOULDERS = 24 * HOUR;
  */
 Building.prototype.ignite = function (at) {
   this.fire = at;
-  //going up no further (Buildings#due)
+  //going up no further (Buildings#due), nor a storey more
   this._dueAt = -1;
+  this._upgradeAt = null;
   this._state = BuildingState.burning;
   Events.fire(this, Construction.events.stateChange, this._state);
 };
@@ -322,6 +324,7 @@ function fallsLater(self) {
 Building.prototype.restoreFire = function (at) {
   this.fire = at;
   this._dueAt = -1;
+  this._upgradeAt = null;
   this._state =
     this.world.time.now - at >= Building.BURNS
       ? BuildingState.ruin
@@ -338,6 +341,14 @@ Building.prototype.surface = null;
 //stands as far down as it had come, fenced off still, till the bulldozers
 //are sent to the rest of it - which is paid for already
 Building.prototype.demolishing = false;
+//how far it has been upgraded (core/levels): a block of flats or offices
+//from the level it was put up at, a storey a level - kept in the save; 0
+//for anything with no levels
+Building.prototype.level = 0;
+//an upgrade to the next level going on (upgrade): when it started on the
+//world's clock, which may be before it began (a save opened again) - or
+//null for none
+Building.prototype._upgradeAt = null;
 Building.prototype.events = events;
 
 /**
@@ -356,6 +367,10 @@ Building.prototype.tilesLeft = function () {
 
 Building.prototype.init = function (world, code, tile, rot, done) {
   Construction.init(this, world, code, tile, rot, done);
+
+  //the level it goes up at - not a change to save (its own field, not the
+  //setter's: the build marks its region)
+  this._level = Levels.baseOf(this.data);
 
   this.surface = Surface.of(world.terrain, this);
 
@@ -377,6 +392,103 @@ Building.prototype.dispose = function () {
   Events.fire(this, "dispose");
 };
 
+/**
+ * Has a storey more go up on it - an upgrade to the next level (City#upgrade,
+ * core/levels), paid for: it goes on standing as it is, its people and jobs
+ * in it, for Levels.timeOf on the world's clock, and is a level up once that
+ * is over (finish, by Buildings#due) - and whoever draws it told.
+ *
+ * @param [progress] {number} 0..1, how far along it is already - one coming
+ *        back from a save picks up where it was left
+ */
+Building.prototype.upgrade = function (progress) {
+  var time = Levels.timeOf(this.data);
+
+  this._upgradeAt =
+    Construction.clockOf(this.world) -
+    Math.min(1, Math.max(0, progress || 0)) * time;
+  if (this.world.buildings && this.world.buildings.schedule)
+    this.world.buildings.schedule(this, this._upgradeAt + time);
+  Events.fire(this, Construction.events.stateChange, this._state);
+};
+
+/**
+ * Whether an upgrade is going on: one started, and it stands as it did then
+ * - not on fire nor being demolished since.
+ *
+ * @returns {boolean}
+ */
+Building.prototype.upgrading = function () {
+  return (
+    this._upgradeAt !== null &&
+    this._state === BuildingState.ready &&
+    !this.demolishing
+  );
+};
+
+/**
+ * How far along the upgrade going on is, 0..1 - or null for none.
+ *
+ * @returns {number|null}
+ */
+Building.prototype.upgradeProgress = function () {
+  if (!this.upgrading()) return null;
+
+  return Math.min(
+    1,
+    Math.max(
+      0,
+      (Construction.clockOf(this.world) - this._upgradeAt) /
+        Levels.timeOf(this.data),
+    ),
+  );
+};
+
+/**
+ * When what goes on is to be finished on the world's clock: an upgrade, or
+ * going up (Construction) - -1 for nothing.
+ *
+ * @returns {number}
+ */
+Building.prototype.dueAt = function () {
+  return this.upgrading()
+    ? this._upgradeAt + Levels.timeOf(this.data)
+    : this._dueAt;
+};
+
+/**
+ * Finished, there and then (Buildings#due): an upgrade, a level up from
+ * now; or going up (Construction).
+ */
+Building.prototype.finish = function () {
+  if (!this.upgrading()) {
+    Construction.prototype.finish.call(this);
+    return;
+  }
+
+  this._upgradeAt = null;
+  this.level = Math.min(Levels.MAX, this.level + 1);
+  Events.fire(this, Construction.events.stateChange, this._state);
+};
+
+/**
+ * How many it has beds for at its level, as it stands or not (Levels scaled).
+ *
+ * @returns {number}
+ */
+Building.prototype.bedsAtLevel = function () {
+  return Levels.scaled(this.data, this.level, this.data.citizenCapacity || 0);
+};
+
+/**
+ * How many it has jobs for at its level, as it stands or not.
+ *
+ * @returns {number}
+ */
+Building.prototype.jobsAtLevel = function () {
+  return Levels.scaled(this.data, this.level, this.data.jobs || 0);
+};
+
 Building.prototype.citizenCapacity = function () {
   var data = BuildingData[this.buildingCode];
 
@@ -388,7 +500,7 @@ Building.prototype.citizenCapacity = function () {
 
   if (city !== null && city.missing(this) !== null) return 0;
 
-  return data.citizenCapacity || 0;
+  return data.citizenCapacity ? this.bedsAtLevel() : 0;
 };
 
 /**
@@ -405,7 +517,7 @@ Building.prototype.jobs = function () {
 
   if (city !== null && city.missing(this) !== null) return 0;
 
-  return data.jobs;
+  return this.jobsAtLevel();
 };
 
 function onDispose(self, args, tickSubscriptionId) {
@@ -540,8 +652,13 @@ function produce(self) {
       data.requirement === GatherReq.none ||
       checkFullfilRequirements(self))
   ) {
-    //a business makes what it makes only as far as it has the people for it
-    Resources.mul(self.producing, data.producing, city.jobs.getStaffing(self));
+    //a business makes what it makes only as far as it has the people for
+    //it - and a storey's worth more for every storey it has been upgraded
+    Resources.mul(
+      self.producing,
+      data.producing,
+      city.jobs.getStaffing(self) * Levels.share(data, self.level),
+    );
     city.resources.add(self.producing);
   }
 }
@@ -579,6 +696,7 @@ var SAVED = [
   "yards",
   "demolishing",
   "surface",
+  "level",
 ];
 
 SAVED.forEach(function (name) {

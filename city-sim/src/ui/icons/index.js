@@ -49,4 +49,5 @@ export default {
   "sun": { w: 24, h: 24, stroke: 1.5, body: "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M19 12L21.5 12\"/><path d=\"M16.95 16.95L18.72 18.72\"/><path d=\"M12 19L12 21.5\"/><path d=\"M7.05 16.95L5.28 18.72\"/><path d=\"M5 12L2.5 12\"/><path d=\"M7.05 7.05L5.28 5.28\"/><path d=\"M12 5L12 2.5\"/><path d=\"M16.95 7.05L18.72 5.28\"/>" },
   "trend-down": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M3 7L9 13L13 9L21 17\"/><path d=\"M15 17L21 17L21 11\"/>" },
   "trend-up": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M3 17L9 11L13 15L21 7\"/><path d=\"M15 7L21 7L21 13\"/>" },
+  "upgrade": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M4 21L4 11L13 11L13 21Z\"/><path d=\"M4 16L13 16\"/><path d=\"M4 8.5L4 5L13 5L13 8.5\"/><path d=\"M18.5 21L18.5 4\"/><path d=\"M15 7.5L18.5 4L22 7.5\"/>" },
 };

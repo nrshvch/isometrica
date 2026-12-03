@@ -111,6 +111,14 @@ var run = {
     return cityOf(world, c).fireUp(c.tile);
   },
 
+  /**
+   * {type: "upgrade", tile} - a storey more on a block of flats or offices,
+   * to its next level (City#upgrade): {error, cost, level}.
+   */
+  upgrade: function (world, c) {
+    return cityOf(world, c).upgrade(c.tile);
+  },
+
   /** {type: "terraform", tiles, direction} - the ground raised or lowered. */
   terraform: function (world, c) {
     return cityOf(world, c).terraform(c.tiles, c.direction);

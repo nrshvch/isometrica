@@ -76,9 +76,10 @@ var DEPRECATED = {
 };
 
 //how many live in a block and what it costs by how many tiles it covers -
-//[heads, cost] - however high it is and whatever is round it: the blocks on
-//the same ground are the same flats laid out another way, and the more
-//ground, the more of them on every tile of it, for a little more a head
+//[heads, cost] - however high it goes up and whatever is round it: the
+//blocks on the same ground are the same flats laid out another way, and the
+//more ground, the more of them on every tile of it, for a little more a
+//head. Upgraded, a storey's worth more for every storey (core/levels)
 //
 //   tiles  heads    cost   heads  cost
 //                          /tile  /head

@@ -199,6 +199,17 @@ export function fireUp(tile) {
 }
 
 /**
+ * Upgrades the block of flats or offices on tile to its next level: a
+ * storey more goes up on it, paid for now, its people and jobs in it
+ * meanwhile (isometrica client/buildman upgrade, core/levels).
+ *
+ * @param tile {number}
+ */
+export function upgrade(tile) {
+  client.buildman.upgrade(tile);
+}
+
+/**
  * Builds what is picked, in the world: a building out of the catalogue, a
  * road.
  *

@@ -108,6 +108,41 @@ cleared already. Demolished or replaced while it waits, it is called off for
 nothing, its ground cleared all the same (`city.js` demolitionOf). After a
 reload it goes on from as far along as it was.
 
+## Upgrades
+
+- A block of flats or offices (`data/flats.js`, `data/offices.js`) has a
+  level (`core/levels.js`), a storey each: level 1 is two storeys high, the
+  top one (MAX, 10) eleven. It goes up at its kind's height - the
+  catalogue's are 3 to 6 storeys, levels 2 to 5 - and is upgraded a level at
+  a time: the `upgrade` command, `City#quoteUpgrade` / `upgrade`
+  (CANT_UPGRADE, TOP_LEVEL, NOT_ENOUGH_RES); city-sim's Upgrade button.
+- The first upgrade costs half its price, each after twice the one before
+  (FIRST, GROWS: counted from the level it went up at); each takes half its
+  constructionTime on the world's clock (TIME).
+- Meanwhile it stands as it was, its people and jobs in it, making what it
+  made (`Building#upgrade`, `upgrading`, `upgradeProgress`); `Buildings#due`
+  finishes it (`Building#dueAt` and `finish` cover going up and upgrading
+  both), a level up. Set on fire or demolished, the upgrade is off, its
+  money gone; none while one goes on, or while it is not standing finished.
+- A level up holds a storey's worth more of what its kind holds at its own
+  height - people, jobs, the money it makes (`Levels.scaled`, `share`;
+  `Building#bedsAtLevel`, `jobsAtLevel`, which `citizenCapacity`, `jobs`
+  and `produce` go by).
+- Saved: `level` on its row once above the one it went up at, and
+  `upgrade` (how far along) while one goes on - its region made again every
+  save meanwhile (saves.md). Rubble and a wreck keep the level of what they
+  were of (`look.of.level`).
+- Drawn: the look kept is the one it went up with; for each level more
+  `CompoundBuilding.atLevel` (`shared/gen/stacking` atStoreys) lays its top
+  storey again under its roof - wherever it is drawn: its view, its copy
+  looked at, its rubble. Being upgraded (`buildingview.js` drawUpgrade,
+  `stacking.js` upgradeTiles): fenced round, the crane on a yard of it a
+  couple of storeys over the new top, its other yards the site's lots; its
+  storeys with the new one's frame on top, the roof off, then from halfway
+  (UPGRADE_STAGE) finished under the roof. "L3 40%" over it (`serviceman`).
+- Nothing else has levels; a building replaced by a better one of its kind
+  as it is upgraded is still to come.
+
 ## Roads being laid
 
 - A road takes `constructionTime` (`data/buildings.js`), in two stages: the

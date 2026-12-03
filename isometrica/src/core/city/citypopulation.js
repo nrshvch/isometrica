@@ -178,7 +178,8 @@ CityPopulation.prototype.load = function (data) {
       )
         continue;
 
-      this._residents[building.id] = Math.min(n, building.data.citizenCapacity);
+      //as many as it has beds for, at the level it was upgraded to
+      this._residents[building.id] = Math.min(n, building.bedsAtLevel());
     }
 
     if (isFinite(data.joining)) this._joining = data.joining;

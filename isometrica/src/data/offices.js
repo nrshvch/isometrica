@@ -8,9 +8,10 @@ import BuildingClassCode from "./classcode";
 var MONEY_PER_JOB = 7;
 
 //how many work in a block and what it costs by how many tiles it covers -
-//[jobs, cost] - however high it is and whatever is round it: the blocks on
-//the same ground are the same offices laid out another way, and the more
-//ground, the more jobs on every tile of it, for a little more a job
+//[jobs, cost] - however high it goes up and whatever is round it: the
+//blocks on the same ground are the same offices laid out another way, and
+//the more ground, the more jobs on every tile of it, for a little more a
+//job. Upgraded, a storey's worth more for every storey (core/levels)
 //
 //   tiles  jobs    cost   money   payback
 //                         /tile

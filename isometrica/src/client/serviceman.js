@@ -15,6 +15,7 @@ import BuildingClassCode from "../data/classcode";
 import RenderLayer from "./renderlayer";
 import Config from "./config";
 import BuildingView from "./buildingview";
+import CompoundBuilding from "./compoundbuilding";
 import BuildingState from "../core/buildingstate";
 import Rotation from "../core/rotation";
 import View from "./view";
@@ -94,6 +95,20 @@ function progressText(building) {
   return Math.floor(building.getProgress() * 100) + "%";
 }
 
+/**
+ * How far along an upgrade going on is (core/building upgrade), in whole
+ * percent, the level it goes up to before it: "L3 40%".
+ */
+function upgradeText(building) {
+  return (
+    "L" +
+    (building.level + 1) +
+    " " +
+    Math.floor(building.upgradeProgress() * 100) +
+    "%"
+  );
+}
+
 function hide(self, tile) {
   var label = self._labels[tile];
 
@@ -136,6 +151,13 @@ function refresh(self) {
     //or not
     if (model.getState() === BuildingState.underConstruction) {
       show(self, model, progressText(model), PROGRESS_COLOR);
+
+      continue;
+    }
+
+    //and a storey more going up on it the same way
+    if (model.upgrading !== undefined && model.upgrading()) {
+      show(self, model, upgradeText(model), PROGRESS_COLOR);
 
       continue;
     }
@@ -430,8 +452,12 @@ function raise(self, building) {
 
   self._raised.push(outlineFootprint(self, building));
 
-  //a site under construction has nothing finished to draw yet
-  if (building.getState() === BuildingState.ready)
+  //a site under construction has nothing finished to draw yet - nor has a
+  //block a storey more is going up on (core/building upgrade)
+  if (
+    building.getState() === BuildingState.ready &&
+    !(building.upgrading !== undefined && building.upgrading())
+  )
     self._raised.push(copyBuilding(self, building));
 }
 
@@ -474,7 +500,8 @@ function copyBuilding(self, building) {
     at.rotation,
     1,
     RenderLayer.inspectedLayer,
-    building.look,
+    //as high as it has been upgraded to (core/levels)
+    CompoundBuilding.atLevel(building.look, building.data, building.level),
     building.tile,
     undefined,
     //as knocked about as it is, parts of it down

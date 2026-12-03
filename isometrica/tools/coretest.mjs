@@ -2,11 +2,12 @@
  * The core run headless, in node, with no browser: a generated town opened,
  * its clock moved on a frame at a time for some game hours, with commands
  * sent on the way (ground cleared, a building demolished, one put up, one
- * replaced) - twice, and the two saves the same to the byte; saved by
+ * replaced, a block upgraded) - twice, and the two saves the same to the byte; saved by
  * region on the way, what storage holds put together and compared with the
  * world, opened again from its regions, and a save of one row moved over
  * (core/persistence/regions), a site waiting for its ground opened again
- * still waiting, sites paced as a bench paces them with the heap of due
+ * still waiting, a block upgraded and opened again halfway still going,
+ * sites paced as a bench paces them with the heap of due
  * times kept small; then over the local server's protocol
  * (core/server, mirror, serve), in this thread and with the server on a
  * worker thread, the copy's save the server's. Exits 1 if the core reaches
@@ -36,6 +37,11 @@ var FRAME = 100,
   TICK = 300000;
 
 var failures = 0;
+
+//a block of flats on one tile (data/flats), put up where the town has no
+//block to upgrade (planOf), and core/levels - once the modules are loaded
+var BLOCK = null,
+  LEVELS = null;
 
 function check(ok, what) {
   console.log((ok ? "ok   " : "FAIL ") + what);
@@ -110,6 +116,15 @@ function planOf(world, Replacement, funded) {
         ).error === 0
       );
     }),
+    //a block of flats or offices standing finished, to be upgraded
+    block = buildings.find(function (b) {
+      return (
+        b !== house &&
+        b !== other &&
+        b.upgrading !== undefined &&
+        city.quoteUpgrade(b.tile).error === 0
+      );
+    }),
     middle = city.tile(),
     T = world.terrain.constructor,
     hx = T.extractX(middle),
@@ -117,8 +132,8 @@ function planOf(world, Replacement, funded) {
     //a patch of open ground a way off the middle of the town
     ground = [];
 
-  for (var r = 6; r < 40 && ground.length < 6; r++)
-    for (var dx = -r; dx <= r && ground.length < 6; dx++) {
+  for (var r = 6; r < 40 && ground.length < 10; r++)
+    for (var dx = -r; dx <= r && ground.length < 10; dx++) {
       var t = T.convertToIndex(hx + dx, hy - r);
 
       if (world.buildingService.get(t) === null) ground.push(t);
@@ -137,7 +152,36 @@ function planOf(world, Replacement, funded) {
     },
   ];
 
-  return { plan: plan, house: house, ground: ground };
+  //a block upgraded a level, again while it is (turned down), and once
+  //more after - one put up for it where the town has none, once it stands
+  var blockTile =
+    block !== undefined
+      ? block.tile
+      : ground.slice(4).find(function (t) {
+          //clear of the house put up on ground[3]
+          return (
+            Math.abs(T.extractX(t) - T.extractX(ground[3])) >
+              Math.max(house.data.sizeX, house.data.sizeY) ||
+            Math.abs(T.extractY(t) - T.extractY(ground[3])) >
+              Math.max(house.data.sizeX, house.data.sizeY)
+          );
+        });
+
+  if (block === undefined)
+    plan.push({ at: 60, type: "build", code: BLOCK, tile: blockTile });
+  plan.push(
+    { at: 250, type: "upgrade", tile: blockTile },
+    { at: 251, type: "upgrade", tile: blockTile },
+    { at: 320, type: "upgrade", tile: blockTile },
+  );
+
+  return {
+    plan: plan,
+    house: house,
+    ground: ground,
+    block: block,
+    blockTile: blockTile,
+  };
 }
 
 /**
@@ -169,7 +213,8 @@ function play(Logic, Replacement, save) {
     made = planOf(world, Replacement),
     plan = made.plan,
     house = made.house,
-    ground = made.ground;
+    ground = made.ground,
+    blockTile = made.blockTile;
 
   var started = world.time.now,
     demolished = house.tile,
@@ -231,6 +276,14 @@ function play(Logic, Replacement, save) {
   log.demolished = b === null || b.buildingCode !== house.buildingCode;
   log.going = world.buildings.underConstruction().length;
   log.built = world.buildingService.get(ground[3]) !== null;
+  //the block upgraded: two levels up, nothing going on on it any more
+  var block = world.buildingService.get(blockTile);
+
+  log.upgraded =
+    block !== null &&
+    block.upgrading !== undefined &&
+    block.level === LEVELS.baseOf(block.data) + 2 &&
+    !block.upgrading();
   log.sent = sent;
   log.save = JSON.stringify(world.persistence.snapshot());
   log.named = world.named;
@@ -362,6 +415,129 @@ function waitsOverReload(Logic, Replacement, save) {
     built: up !== null && up.getProgress() === 1 && !up.clearing(),
     seconds: (frames * FRAME) / 1000,
   };
+}
+
+/**
+ * A block upgraded (core/levels, City#upgrade): what it costs the first
+ * time and the next, turned down while it is going on, its people and jobs
+ * as they were meanwhile - saved halfway and opened again, it goes on from
+ * there, and is a level up at the end, holding a storey's worth more.
+ */
+function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
+  var real = Date.UTC(2026, 0, 1);
+
+  function open(data) {
+    var world = new Logic({
+      tick: TICK,
+      saves: "coretest",
+      storage: memory(),
+      catchUp: false,
+      initialCity: null,
+      now: function () {
+        return real + world.clock;
+      },
+    });
+
+    world.driveBy();
+    world.start();
+    if (data.savedAt === undefined)
+      world.persistence.open("coretest0001", data);
+    else {
+      world.persistence._store.write("coretest0001", data, data.city.name);
+      world.persistence.open("coretest0001");
+    }
+
+    return world;
+  }
+
+  var world = open(save),
+    made = planOf(world, Replacement),
+    block = made.block,
+    frames = 0;
+
+  //none in the town: one put up, and let stand
+  if (block === undefined) {
+    world.command({ type: "build", code: BLOCK, tile: made.blockTile });
+    while (
+      frames++ < 36000 &&
+      (world.buildingService.get(made.blockTile) === null ||
+        world.buildingService.get(made.blockTile).getProgress() < 1)
+    )
+      world.advance(FRAME);
+    block = world.buildingService.get(made.blockTile);
+    if (block !== null && block.getProgress() < 1) block = null;
+  }
+
+  var out = { found: block !== null && block !== undefined };
+
+  if (!out.found) return out;
+
+  var city = world.cities.getCities()[0],
+    tile = block.tile,
+    data = block.data,
+    level = block.level,
+    price = data.constructionCost.money,
+    time = Levels.timeOf(data),
+    beds = block.bedsAtLevel(),
+    jobs = block.jobsAtLevel(),
+    money = city.resources.getResources().money,
+    first = world.command({ type: "upgrade", tile: tile });
+
+  out.name = data.name;
+  out.level = level;
+  out.paid =
+    first.error === 0 &&
+    first.cost === price / 2 &&
+    city.resources.getResources().money === money - first.cost;
+  out.refused =
+    world.command({ type: "upgrade", tile: tile }).error ===
+    ErrorCode.CANT_UPGRADE;
+
+  //halfway, as it was meanwhile
+  for (var f = 0; f < time / 2 / FRAME; f++) world.advance(FRAME);
+  out.meanwhile =
+    block.upgrading() &&
+    block.level === level &&
+    block.bedsAtLevel() === beds &&
+    block.jobsAtLevel() === jobs;
+
+  world.persistence.save();
+  var data2 = world.persistence.snapshot();
+
+  world.pause();
+  world.persistence.halt();
+  real += world.clock;
+
+  var again = open(JSON.parse(JSON.stringify(data2))),
+    b = again.buildingService.get(tile);
+
+  out.still =
+    b !== null &&
+    b.upgrading() &&
+    Math.abs(b.upgradeProgress() - 0.5) < 0.01 &&
+    b.level === level;
+
+  frames = 0;
+
+  while (frames < 36000 && b.upgrading()) {
+    again.advance(FRAME);
+    frames++;
+  }
+
+  out.seconds = (frames * FRAME) / 1000;
+  out.up =
+    !b.upgrading() &&
+    b.level === level + 1 &&
+    b.bedsAtLevel() === Levels.scaled(data, level + 1, data.citizenCapacity) &&
+    b.jobsAtLevel() === Levels.scaled(data, level + 1, data.jobs);
+  out.beds = beds + " -> " + b.bedsAtLevel();
+  out.jobs = jobs + " -> " + b.jobsAtLevel();
+  out.next = again.cities.getCities()[0].quoteUpgrade(tile).cost === price;
+
+  again.pause();
+  again.persistence.halt();
+
+  return out;
 }
 
 /**
@@ -687,7 +863,17 @@ try {
     Logic = (await server.ssrLoadModule("/src/core/logic.js")).default,
     Replacement = (await server.ssrLoadModule("/src/core/replacement.js"))
       .default,
-    out = Gen.default({ size: size, seed: seed, near: [31979, 27187] });
+    out = Gen.default({ size: size, seed: seed, near: [31979, 27187] }),
+    Data = (await server.ssrLoadModule("/src/data/buildings.js")).default,
+    Levels = (await server.ssrLoadModule("/src/core/levels.js")).default,
+    ErrorCode = (await server.ssrLoadModule("/src/core/errorcode.js")).default;
+
+  LEVELS = Levels;
+  BLOCK = +Object.keys(Data).find(function (code) {
+    var d = Data[code];
+
+    return Levels.levelled(d) && d.sizeX * d.sizeY === 1 && !d.deprecated;
+  });
 
   //the core and everything it takes in: nothing of the client
   var client = Array.from(server.moduleGraph.idToModuleMap.keys()).filter(
@@ -829,6 +1015,52 @@ try {
       "), up " +
       site.seconds +
       " s on once its ground was cleared",
+  );
+
+  check(
+    a.upgraded,
+    "a block of flats or offices upgraded two levels on the way (" +
+      a.sent
+        .filter(function (s) {
+          return s.indexOf("upgrade") === 0;
+        })
+        .join(", ") +
+      ")",
+  );
+
+  var up = upgradesOverReload(
+    Logic,
+    Replacement,
+    Levels,
+    ErrorCode,
+    JSON.parse(JSON.stringify(out.save)),
+  );
+
+  check(
+    up.found &&
+      up.paid &&
+      up.refused &&
+      up.meanwhile &&
+      up.still &&
+      up.up &&
+      up.next,
+    "a " +
+      up.name +
+      " (level " +
+      up.level +
+      ") upgraded: half its price paid, turned down while going on, " +
+      "as it was meanwhile, saved halfway and opened again still going, " +
+      "a level up " +
+      up.seconds +
+      " s on (beds " +
+      up.beds +
+      ", jobs " +
+      up.jobs +
+      "), the next twice the price (" +
+      [up.found, up.paid, up.refused, up.meanwhile, up.still, up.up, up.next]
+        .map(Number)
+        .join("") +
+      ")",
   );
 
   var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));

@@ -61,12 +61,14 @@ regions, the list, then the header, which makes it the city's.
 - `Terrain` - `modify`, `clear`, `fell`, `bare`, `load`.
 - `Buildings` - `build`, a building removed, a state changed; and
   `Building`'s saved fields (`look`, `fire`, `health`, `down`, `yards`,
+  `level`,
   `demolishing`, `surface`) are setters that mark it, whoever sets
   them (`City#tileDown` pushes to `down`, so marks it itself).
 - `CityPopulation` - people moving in or out of a house.
 
 Made again every save without a mark (`CityRegions#live`): a region with a
-building going up (its `progress` goes with the clock) or bare ground (it
+building going up or being upgraded (its `progress`, `upgrade` go with the
+clock) or bare ground (it
 grows over), and the regions the bulldozers are in now or were in last
 time (they move every step; `Works#save` is small, and gone through
 whole). A region made again but come out the same is not written.
