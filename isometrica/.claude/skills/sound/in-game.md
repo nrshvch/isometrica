@@ -98,11 +98,19 @@ over two seconds.
   made ready), let go after 4 s silent; panned, quieter off the screen; a
   fire dropping out of the four fades out in a second, one coming in fades
   in.
+- Police sirens (`client/police`, traffic cars.md): a police car called out
+  to a fire or a blast has its siren going while it drives there
+  (CarAgent#siren), off as it pulls in. The loudest three within three
+  half-screens of the middle (soundman sirens, SIREN_OFF - a siren
+  carries), each the two-tone horns (`police/0`, V14) from somewhere into
+  the loop, each car's 3% higher or lower; as loud near as a church ablaze;
+  in in 0.15 s, out in 0.5. Each car's voice bends as it comes and goes,
+  as the engines' and horns' do (Distance, below: `BEND`, soundman `bend`).
 
 ## Distance
 
 Everything at a place in the city - fires, blasts, bells, the cars' engines
-and horns, the animals - and the beds - the places, the wind's gusts, the
+and horns, police sirens, the animals - and the beds - the places, the wind's gusts, the
 town's hum - are heard as far off as the camera is,
 all the while they play (`audio/distance.js`,
 sound-design round 05's B, V7): `d` from the zoom, 0 all the way in (2)
@@ -114,7 +122,7 @@ The crackle is mostly highs, so it loses more than its gain: about -11 dB
 at the game's usual zoom, -28 from the sky. The cars - engines and horns -
 fade out besides (`close(d)`: gone by d 0.85, -15 dB in all at d 0.5), so
 from the sky the town is its hum. What moves - the cars' engines and
-horns - bends, coming and going (Doppler, `BEND`, `Voice#away`;
+horns, police sirens - bends, coming and going (Doppler, `BEND`, `Voice#away`;
 sound-design round 12's C, V13): its voice through a delay as long as its
 sound takes to come to an ear 8 m over the street at the screen's middle,
 twice as much as real (BEND.more), all of it bent together - a car going
@@ -133,9 +141,9 @@ is the sky's; the music none.
 ## For now
 
 The hum of the town, the places, the bells, the cars' engines and horns,
-blasts, fires and animals are heard (QUIET, a Soundman's `quiet`: a bench
-keeps more quiet): the music and the thunder are kept quiet - the music
-with no button or key to turn it on - and police cars have no siren.
+blasts, fires, animals and police sirens are heard (QUIET, a Soundman's
+`quiet`: a bench keeps more quiet): the music and the thunder are kept
+quiet - the music with no button or key to turn it on.
 
 ## Waking, switching, quiet
 

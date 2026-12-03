@@ -172,9 +172,14 @@ async function main() {
     wav(near, path.join(out, name + "-near.wav"));
     wav(far, path.join(out, name + (loop ? "-zoom.wav" : "-far.wav")));
     if (scene) wav(parts(made.kinds), path.join(out, name + "-parts.wav"));
+    //a loop's seam as made: the render's filters start cold, the game's
+    //do not
+    var heard = measure(near, false);
+
+    if (loop && !scene) heard.seam = measure(dry, true).seam;
     rows.push({
       option: name,
-      ...measure(near, loop && !scene),
+      ...heard,
       ...extra,
       about: o.about,
     });

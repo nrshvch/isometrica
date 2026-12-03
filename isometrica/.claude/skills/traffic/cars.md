@@ -21,6 +21,26 @@ building to any other at any hour; a truck or lorry comes from anywhere into
 the city; a police car goes about the streets. After the rush, light cars
 more than the hour wants are done when they arrive.
 
+## Called out (`client/police.js`)
+
+A building set on fire - by the player or by itself - in the chunks drawn,
+or one blown up (client/buildman explode), calls the police: what happens
+within six tiles of a call already out is that call. The police car on its
+rounds nearest it, within 30 tiles, turns off at the first tile it still
+can (CarAgent#answer); none near, a new one is put on a road of the city's
+10-26 tiles off (callOut) - none of the city's roads by the building, no
+call. It goes there at 1.8 times its pace, its siren going (sound skill,
+in-game.md), and pulls in at the kerb of the road beside it (Carman
+sceneRoad: one the road goes straight through, if one does; the pull-in as
+a car done for the day's, pullInAtEnd) - or, where it cannot, stands in
+its lane for the traffic to go round, as a bus at its stop. There it
+stands by, lamp going (attend), till the fire is out (core/building
+REMAINS: 15 game hours) or three game hours after a blast (BLAST_STAY);
+then it is gone as a car done for the day is (standDown, leave). A car
+taken off on its way (stuck, respawned) is let go of and another sent;
+nothing of a call is saved - a fire still burning when the city opens
+calls them again. No traffic, no police: the benches take both out.
+
 ## Done for the day
 
 It does not vanish: it pulls in at the kerb at the end of its way - on a

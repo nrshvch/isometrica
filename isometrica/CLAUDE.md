@@ -50,7 +50,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
 - Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
   by region and tier, their game objects views; 80 KB), `coreroads.js` (the
-  core's roads, which they drive on), `pathfinding/`.
+  core's roads, which they drive on), `pathfinding/`, `police.js` (the
+  police called out to a fire or a blast).
 - Drawing: `glview.js` (WebGL), `lighting.js` (sun, shadows, night),
   `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
@@ -77,7 +78,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - `catalog.js` - every painted picture and how to paint it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
   `bells.js`, `blast.js`, `fire.js`, `wind.js`, `calls.js` (the animals),
-  `motors.js`, `horns.js` (the cars').
+  `motors.js`, `horns.js` (the cars'), `siren.js` (the police's).
 
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...) and the layers it is drawn in (`renderlayer.js`).

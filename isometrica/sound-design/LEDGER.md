@@ -171,3 +171,17 @@ games do (2.8 semitones at 50 km/h, most of it in 1.6 s), over the
 physics from the camera (hardly felt) or from the street.
 Next: finished - `BEND.more` 2 (distance.js); the engines and horns bend
 through it, the camera's moving never.
+
+## V14 - 2026-12-03 - round 13 a police car's siren
+
+Picked: B, the two-tone horns, bent as the car goes by | Not taken: A-wail
+and A-yelp (the electronic siren), C (the motor siren)
+Owner said: "go with siten B, and add that bending" (the Doppler offered);
+then the bend "like a postprocess generic mechanism suitable for every
+other sound, not baked into sound generator".
+Taste learned: the European two-tone horns over the American wail and the
+old motor siren - the plainest, least shrill of them (crest 1.5, 17% over
+2.5 kHz); the bend is the distance model's for everything that moves (V13).
+Next: finished - `shared/gen/siren.js` (`police/0`), soundman sirens in
+place of the cartoon `siren/0`, each car's voice bent as the engines'
+(distance.js BEND). No yelp: not asked for.

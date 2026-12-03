@@ -18,7 +18,8 @@ A little toony on purpose, like the pixels:
   a third apart, squarish, through the horn's ring, each bending up into tune,
   a slap back off the buildings.
 - `siren` - wail, yelp, two-tone nee-naw through a loudspeaker horn; loops,
-  its pitch tuned so a whole number of cycles goes into every turn.
+  its pitch tuned so a whole number of cycles goes into every turn. Cartoon:
+  the police's own is `police` (below).
 - `forest` - birdsong, and a breezier one: gusts, leaves rustling, chirps,
   trills, a two-note whistle, a warble, near and far.
 - `sea` - calm, and rough with gulls: a swell rising, the break, the wash
@@ -139,8 +140,20 @@ house`, `a church` ablaze. Small, the wood's crackle and nothing else: no
   breathier at the ends. `moo/0-7`, `baa/0-7`, mono, a quarter of them low
   (the mouth shut, quieter); `CALLS` how round 09 scattered them.
 
+- `police` (`siren.js`) - a police car's siren, the European two-tone
+  horns (sound-design round 13's B, V14): two trumpets a fourth apart,
+  440 / 587 Hz, 0.65 s each, blown in turn by a compressor. A reed's buzz
+  (a narrow pulse, made at four times the rate and brought down so nothing
+  folds back) through a trumpet - little under 350 Hz, a brassy ring at
+  1.1 and 2.4 kHz - pushed a little hard; each blast coming up in 25 ms and
+  catching 3.5% flat, a hair of flutter, the compressor's whir at 140 Hz
+  under it. Six turns, 7.8 s, a whole number of the tone's cycles: it goes
+  round with no seam. Dry, still and the same in both ears: the game pans
+  it and bends it as the car goes by (in-game.md, Distance). Levelled as
+  the hum; half a second to make. Research: sound-design/knowledge/siren.md.
+
 `forest`, `sea`, `city`, `gulls`, `skyline`, `woods`, `offshore`, `fire`,
-`wind` and `siren` loop; the rest play once (`motor` is a drive for the
+`wind`, `siren` and `police` loop; the rest play once (`motor` is a drive for the
 lab; the game makes it live).
 
 ## The music (`shared/gen/music.js`)
