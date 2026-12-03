@@ -78,7 +78,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - `catalog.js` - every painted picture and how to paint it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
   `bells.js`, `blast.js`, `fire.js`, `wind.js`, `calls.js` (the animals),
-  `motors.js`, `horns.js` (the cars').
+  `motors.js`, `horns.js` (the cars'), `siren.js` (the police's).
 
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...) and the layers it is drawn in (`renderlayer.js`).

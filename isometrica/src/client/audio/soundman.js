@@ -222,18 +222,19 @@ var MOTOR_OF = {
   TILE = 11;
 
 //police cars called out with their sirens going (client/police): the
-//loudest few on or near the screen, each its own voice - how loud; how many
-//half-screens off one is heard still (a siren carries); how fast it comes
-//in and goes, s (switched off as the car pulls in); and each car's turn a
-//little faster or slower. The siren: the old one in for now - sound-design
-//round 13 picks its own
-var SIREN = "siren/0",
+//two-tone horns (shared/gen/siren, round 13's B), the loudest few on or near
+//the screen, each its own voice, bent as it comes and goes as the engines
+//are (bend: distance.js BEND) - how loud, near (as a church ablaze); how
+//many half-screens off one is heard still (a siren carries); how fast it
+//comes in and goes, s (switched off as the car pulls in); each car's horns a
+//little higher or lower
+var SIREN = "police/0",
   SIRENS_HEARD = 3,
-  SIREN_LOUD = 0.35,
+  SIREN_LOUD = 1,
   SIREN_OFF = 3,
   SIREN_IN = 0.15,
   SIREN_OUT = 0.5,
-  SIREN_RATE = [0.95, 1.05];
+  SIREN_RATE = [0.97, 1.03];
 
 //where each is kept on or off in the browser - and where both were, before
 //they were turned on and off on their own
@@ -550,7 +551,7 @@ Soundman.prototype.frame = function () {
   if (sounds && !this.quiet.blasts) this.blasts(wall);
   else this.blasting.length = 0;
   if (sounds && !this.quiet.fires) this.fires();
-  if (sounds && !this.quiet.sirens) this.sirens();
+  if (sounds && !this.quiet.sirens) this.sirens(wall);
 
   //what plays at a place, and the beds, as far off as the camera is now; a
   //car's horn where the car has got to, bent as it comes or goes
@@ -1487,11 +1488,11 @@ Soundman.prototype.unburn = function (blaze) {
 /**
  * The police cars on a call with their sirens going (client/police,
  * CarAgent#siren), the loudest SIRENS_HEARD of those on or near the screen:
- * each its loop from somewhere into it, a little faster or slower, panned
- * to where the car is and as far off as the camera is; one switched off -
- * pulled in, or gone - fades out.
+ * each its loop from somewhere into it, a little higher or lower, panned
+ * to where the car is and as far off as the camera is, bent as it comes
+ * and goes (bend); one switched off - pulled in, or gone - fades out.
  */
-Soundman.prototype.sirens = function () {
+Soundman.prototype.sirens = function (wall) {
   var carman = this.root.carman,
     agents = carman ? carman.agents : [],
     heard = [],
@@ -1506,8 +1507,12 @@ Soundman.prototype.sirens = function () {
 
     if (car.call === null || car.asleep || !car.siren()) continue;
 
-    if (toViewport === null)
+    //the siren made as soon as a car is called out, not when it first
+    //comes near: a car on its rounds can be there in seconds
+    if (toViewport === null) {
+      this.maker.get("sound", SIREN, true);
       toViewport = this.root.camera.camera.getWorldToViewport();
+    }
     at[0] = car.driver.x * Config.tileSize;
     at[1] = 0;
     at[2] = car.driver.y * Config.tileSize;
@@ -1542,13 +1547,10 @@ Soundman.prototype.sirens = function () {
       var buf = self.maker.ready("sound", SIREN),
         now = ctx.currentTime;
 
-      if (buf === null) {
-        self.maker.get("sound", SIREN, true);
-        return;
-      }
+      if (buf === null) return;
 
       w = {
-        voice: new Voice(ctx, self.buses.events),
+        voice: new Voice(ctx, self.buses.events, true),
         fade: ctx.createGain(),
         source: ctx.createBufferSource(),
       };
@@ -1565,6 +1567,7 @@ Soundman.prototype.sirens = function () {
       self.wailing.set(h.car, w);
     }
 
+    self.bend(w.voice, h.car.driver, w, wall);
     w.voice.set(h.level, d, h.side);
   });
 };

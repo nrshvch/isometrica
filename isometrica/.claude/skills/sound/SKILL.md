@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, calls, motors, horns) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, the farms' animals calling, police sirens, distance from the camera by zoom, what moves bent coming and going, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, calls, motors, horns, siren) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, the farms' animals calling, police sirens, distance from the camera by zoom, what moves bent coming and going, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound

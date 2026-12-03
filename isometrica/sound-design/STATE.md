@@ -13,23 +13,22 @@ Under 60 lines: history goes to the run log, one line a run.
 - 2026-12-01 (V1-V8) - Realism above all, research first. Distance by
   volume and filters only (round 05's B, live: `client/audio/distance.js`).
   The fire is its crackle, grown with a roar by how much burns (`fire.js`).
-- 2026-12-02 - The beds go by the zoom as the fire does (one voice for the
-  places and the town's hum); birds only over the green, the open north
-  only wind, the desert some wind and silence. But the hum is the sky's:
-  as dull, not quieter, from the sky; -9 dB zoomed in (HUM_IN).
+- 2026-12-02 - The beds go by the zoom as the fire does (one voice);
+  birds only over the green, the north only wind, the desert some wind and
+  silence. The hum is the sky's: as dull from the sky; -9 dB zoomed in.
 - 2026-12-02 (V9, V10) - The wilds' wind is round 08's C, plain, gusts
   live; the animals call with round 09's C (heard as synths, the closest).
 - 2026-12-02 (V11, V12) - The cars sound their own, heard zoomed in,
   almost none out: an engine each, live (round 10's C, `motors.js`) and
   horns (round 11's A, `horns.js`). The hum has no horns.
-- 2026-12-03 (V13) - What moves bends after it is made, twice real: the
-  distance model's (distance.js BEND, round 12's C), not a generator's.
+- 2026-12-03 (V13, V14) - What moves bends after it is made, twice real:
+  the distance model's (distance.js BEND, round 12's C), not a generator's.
+  The police siren is round 13's B, the two-tone horns, bent so too.
 
 ## Next step
 
-The owner's verdict on round 13 (the police siren, S7; mp3s sent), then
-the pick finished in place of the stand-in `siren/0` (soundman SIREN).
-The owner hears in the game: the cars (S6, MOTOR_LOUD; the bend), the
+The owner hears in the game: the siren (V14, SIREN_LOUD), the cars (S6,
+MOTOR_LOUD; the bend), the
 animals (V10), the wind (V9), the fire (FIRE_LOUD). Then S2's rest; S1's
 beds near; S4's wind by weather.
 
@@ -55,5 +54,5 @@ GitHub outside this repo is out of scope. More: ask the owner.
   (engines), 11 (horns) - V11 C, V12 A: `motors.js` (a worklet a car),
   `horns.js`; round 12 (the bend, a delay a voice) - V13 C. Merged with
   rounds 08-09, renumbered after them.
-- 2026-12-02 - S7: police called out, a siren (stand-in `siren/0`). Round
-  13: research (siren.md), four options; the seam on the loop as made.
+- 2026-12-02/03 - S7: police called out with a siren; round 13 (siren.md,
+  four options), V14: B, `siren.js` (`police/0`), bent as the cars are.

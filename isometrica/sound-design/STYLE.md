@@ -46,6 +46,9 @@ owner's verdicts taught.
   and meant to cut through (_heard_, V12: 38-46% highs).
 - What moves bends going by, after it is made, and more than real
   (_heard_, V13: twice, as games do - the drop unmistakable).
+- A siren is the two-tone horns (_heard_, V14): of the electronic wail
+  and yelp, the horns and the motor siren, the plainest and least shrill.
+  A held tone: crest 1.5, mono; panned and bent live, as the cars.
 - (_heard_ on taste otherwise: nothing yet - BACKLOG S3.)
 
 ## In numbers
@@ -68,6 +71,7 @@ loop's join over a typical step (under 3 is clean).
 | events, calls  | moo/0-7, baa/0-7     | -17.5..-15   | 2-5   | moo 60/38/2, baa 41/55/4    | 0 (mono)  |
 | live, engines  | motor/0-2 (drives)   | -22.2..-20.2 | 9-12  | 52-57/37-39/6-9             | mono      |
 | events, horns  | carhorn/0-15         | -19.5..-15.4 | 2-5   | car 4/58/38, lorry 10/72/18 | mono      |
+| loops, siren   | police/0             | -18.4        | 1.5   | 9/74/17                     | mono      |
 | cartoon        | horn, siren, thunder | -12..-7      | 2-4   | -                           | 0.1-0.2   |
 
 A new loop is levelled to rms 0.12 (-18.4 dBFS, the town's hum) before the

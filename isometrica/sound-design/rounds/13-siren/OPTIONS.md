@@ -42,4 +42,5 @@ Out of style: width 0 - a siren is one place, panned live; the events are
 siren is a held tone, not a blow - as the cartoon set's 2-4.
 To settle with the pick: A's yelp through junctions (live); the pitch
 bending as a car goes by (Doppler, about a semitone at 50 km/h) - live too.
-Verdict:
+Verdict: V14 - B, bent as the car goes by by the distance model (V13's
+BEND, as the cars' engines and horns; LEDGER.md).
