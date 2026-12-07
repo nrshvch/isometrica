@@ -42,19 +42,19 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 05b-minified-sprites - `engine-perf` - 2026-12-07. Multiplayer plans an
-  engine core (its M1, no code).
+None. Multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-Step 05b (claimed): zoomed-out sprites and light averaged per texel (B14) on
-`screenPixels`; then G, default-on; then P3 rewritten as the deferred core.
+The owner tries 05b on the preview (R6: `?engine=screenPixels,mipSprites,
+texelLight`, zoom < 1); a G run; then zoomed out on by default, then P3.
 
 ## GPU questions queued
 
-- P2 (R5, 05b): z0667, z05, z0333, z025 ms - base, screenPixels, + 05b.
+- P2 (R5, R6): z0667, z05, z0333 frame and GPU ms - base, sP, +mip, +texel.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; caught up; steps 02-04 (R2-R4); G re-ranked.
 - 2026-12-07 - step 05 (R5): screenPixels behind a flag; the owner: look ok.
+- 2026-12-07 - step 05b (R6): mip levels, the dither's average; owner's preview.

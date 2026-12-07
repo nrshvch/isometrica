@@ -121,3 +121,26 @@ LEDGER entry.
   Minified pictures: colour the mean of the covered opaque texels; edge,
   normal and height a pick (rendering skill, camera.md "Zoomed out").
 - Off switch: the flag (default off); revert `d62c9f5`.
+
+### R6 - Zoomed out, a pixel its texels' average (`mipSprites`, `texelLight`) - in behind flags, off until the owner's preview and G - 2026-12-07
+
+- Priority / backlog: P2; B14; step 05b (`158ab46`)
+- Gain: none on the frame by design - the look before step 05 at
+  `screenPixels`' pixel cost. C (`npm run perf`, one process), zoom 0.5, Mpx
+  clear / quads / lit: sP 2.05 / 6.21 / 1.02 → +mip 2.05 / 6.69 / 1.02 (quads
+  padded half a pixel); texture fetches 34.1 → 16.4 Mtex (+texelLight 49.2,
+  an upper bound). Zoom ≥ 1: counts and hashes equal base. G-preview (quick,
+  Chrome, Iris Xe, disturbed, not a claim): z05 GPU 10.4 base, 3.1 sP, 4.6
+  +mip, 5.2 +texel - mip costs ~1.5 ms more than predicted.
+- Drawbacks: two levels per slot, +5/16 page memory, 0.16-0.43 ms CPU a slot
+  at upload; pages pack looser (gap 4) with the flag; quads +6-12 % pixels;
+  `mipSprites` must be on at load (levels made as pages are). No MSAA (the
+  owner, until B11): thin details may still shimmer in a pan - the owner
+  judges on the preview (`?engine=screenPixels,mipSprites,texelLight`).
+  V: `perf:check` clean; `world:compare` IDENTICAL with the flags off and on.
+- Why justified: the owner's per-texel rule at screen cost; levels the
+  deferred core reuses as they are. `shared/pixels` gains `halve` (tests,
+  bench).
+- Forecloses / enables: B11's zoomed-out edges (MSAA or a sorted edge pass)
+  start from these levels.
+- Off switch: the flags (default off); revert `158ab46`.
