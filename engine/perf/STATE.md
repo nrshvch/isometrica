@@ -13,11 +13,10 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
   The order of work is the program's call. Tested, not assumed (B11).
 - 2026-12-02 - Baked shadows in pictures go: "baked shadows should go away
-  and can be dropped, we only today rely on dynamic shadow or none" (trees'
-  and stones' `SHADOW_ALPHA`, `isometrica/src/shared/gen/`). A building's
-  transparency stays runtime only, never baked (`opacity` → shader alpha).
-- 2026-12-02 - "fade of buildings should also be dithered" - a building's
-  runtime fade becomes the on/off dither, not blended alpha.
+  and can be dropped" (trees' and stones' `SHADOW_ALPHA`, `shared/gen/`). A
+  building's transparency stays runtime only, its fade "dithered" too.
+- 2026-12-07 - A pinch changes the camera's zoom itself, not the page's
+  scale of the frame; let go, it settles on the nearest step (05c).
 - 2026-12-07 - `screenPixels`' look accepted ("its ok"), then refined:
   shading and dither per texel at every zoom, "for consistency and
   simplicity" - zoomed out a pixel shows its texels' average (05b, mip
@@ -42,12 +41,13 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-None. Multiplayer plans an engine core (its M1, no code).
+- 05c-pinch-zoom - `engine-perf` - 2026-12-07. Multiplayer plans an engine
+  core (its M1, no code).
 
 ## Next step
 
-The owner tries 05b on the preview (R6: `?engine=screenPixels,mipSprites,
-texelLight`, zoom < 1); a G run; then zoomed out on by default, then P3.
+Step 05c (claimed): a pinch zooms the camera (B16). The owner tries 05b on
+the preview (R6); a G run; zoomed out on by default; then P3.
 
 ## GPU questions queued
 
@@ -56,5 +56,4 @@ texelLight`, zoom < 1); a G run; then zoomed out on by default, then P3.
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; caught up; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07 - step 05 (R5): screenPixels behind a flag; the owner: look ok.
-- 2026-12-07 - step 05b (R6): mip levels, the dither's average; owner's preview.
+- 2026-12-07 - steps 05, 05b (R5, R6): zoomed out at screen cost, per texel.

@@ -228,3 +228,24 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: high / shadows follow the boxes, not the painted outline - a
   look change the owner judges by pictures.
 - Axis: V (pictures), C (shadow-map draws), G (lit ms).
+
+### B16 - A pinch zooms the camera, on fixed-size targets
+
+- Cost term: pixels - P0 and the targets' size following the zoom; the
+  owner (2026-12-07): a pinch changes the camera's zoom itself, not the
+  page's scale of a frame drawn at a step; let go, it settles on the nearest
+  step (`cameracontrol.js` onPinch, show, onPinchEnd).
+- Waste / need: today a pinch draws at the step under the fingers and the
+  page scales it; zooming the camera every move would resize the canvas and
+  every GPU target a frame (`Viewport#setSize`) - reallocations mid-gesture.
+- Levers: targets the size of the screen, allocated on resize only; zoomed in
+  the frame drawn into a viewport of the camera's pixels and enlarged
+  NEAREST onto the canvas (dynamic resolution - shading stays per texel),
+  zoomed out `screenPixels` with mip levels; any zoom, not only p/q; the
+  camera on whole frame pixels mid-gesture; settled, exactly today's steps.
+- Expected gain: no reallocation in a pinch; a pinch's frames at screen cost
+  (_inferred_). Zoom ≥ 1 at a step pixel-exact as before.
+- Cost / risk: medium / uneven pixels and slight shimmer between steps,
+  during the gesture only; the pointer and picking at any zoom.
+- Axis: C (reallocations and pixels in a pinch sweep), V (hashes at the
+  steps), G (frame ms mid-pinch); the owner's phone on the preview.
