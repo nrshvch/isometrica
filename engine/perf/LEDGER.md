@@ -144,3 +144,26 @@ LEDGER entry.
 - Forecloses / enables: B11's zoomed-out edges (MSAA or a sorted edge pass)
   start from these levels.
 - Off switch: the flags (default off); revert `158ab46`.
+
+### R7 - A pinch zooms the camera, on fixed-size targets (`pinchZoom`) - in behind a flag, off until the owner's phone and G - 2026-12-07
+
+- Priority / backlog: P2; B16; step 05c (`3559bb3`)
+- Gain: C (`npm run perf`, scene `pinch-10k`: a sweep 0.4-2.4 and the
+  settle, 60 frames) - target reallocations 416 base, 236 sP → 0 with
+  `pinchZoom`; the canvas and every target the page's size, made on a resize
+  only. G-preview (quick, Chrome, Iris Xe, not a claim): the sweep 26.3 base,
+  6.4 sP+mip+texel, 4.2 ms a frame with `pinchZoom`.
+- Drawbacks: zoomed in, one NEAREST copy of the page's pixels a frame (1.02
+  Mpx) and one more page-sized target; mid-pinch below 1 uneven pixels, a
+  slight shimmer, the dither may slip a pixel (owner: accepted mid-gesture).
+  At 1.5 and 2 the night lamps' widest glow is blurred from a page-sized
+  light map, so it may differ a little near the top and right edges - a
+  known break of "zoom ≥ 1 pixel-exact" with the flag on, not yet fixed (the
+  owner's call). The ≥ 1 proof is counted (countinggl's picture hash, the
+  final copy left out), not rendered.
+  V: `perf:check` clean; `world:compare` IDENTICAL with
+  `screenPixels,mipSprites,texelLight,pinchZoom` on.
+- Why justified: the owner's pinch; fixed targets and a final enlargement
+  are what the deferred core keeps.
+- Forecloses / enables: a free zoom later; P3's fixed targets.
+- Off switch: the flag (default off); revert `3559bb3`.

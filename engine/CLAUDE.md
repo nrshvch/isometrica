@@ -28,8 +28,9 @@ the games, and nothing game- or world-specific belongs here.
 ## Frames (`game.js`, `world.js`, `time.js`)
 
 The loop draws at most `fps` (30) a second. Three flags (`flags.js`, off by
-default; the bench's configs, a game's `?engine=a,b` in isometrica) make it
-do nothing while nothing changes (perf step 04):
+default; the bench's configs, in a game `?engine=a,b` or its debug panel -
+isometrica `client/engineflags.js`) make it do nothing while nothing changes
+(perf step 04):
 
 - `animFrames` - an animated sprite sets its sprite, and invalidates, only
   when its frame changes: one a 1000/30 ms of `time.time`, as before.

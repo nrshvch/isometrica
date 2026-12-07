@@ -41,19 +41,20 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 05c-pinch-zoom - `engine-perf` - 2026-12-07. Multiplayer plans an engine
-  core (its M1, no code).
+None. Multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-Step 05c (claimed): a pinch zooms the camera (B16). The owner tries 05b on
-the preview (R6); a G run; zoomed out on by default; then P3.
+The owner tries 05b, 05c on the preview (debug panel, Engine); the lamps'
+glow at 1.5/2 with `pinchZoom` (R7); a G run; on by default; then P3.
 
 ## GPU questions queued
 
-- P2 (R5, R6): z0667, z05, z0333 frame and GPU ms - base, sP, +mip, +texel.
+- P2 (R5-R7): z0667, z05, z0333 and pinch-10k frame and GPU ms - base, sP,
+  +mip, +texel, +pinchZoom.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; caught up; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07 - steps 05, 05b (R5, R6): zoomed out at screen cost, per texel.
+- 2026-12-07 - steps 05-05c (R5-R7): zoomed out at screen cost, per texel;
+  a pinch zooms the camera; the engine's switches in city-sim's debug panel.

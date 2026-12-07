@@ -64,7 +64,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 - Status: B3 in behind `screenPixels`, off (step 05, R5): every pass ∝ the
   screen zoomed out (C); look accepted, then refined (2026-12-07): per texel
   at every zoom, so zoomed out smooth again - B14 in behind `mipSprites`,
-  `texelLight` (step 05b, R6). Default-on after the owner's preview and G.
+  `texelLight` (step 05b, R6); B16 behind `pinchZoom` (step 05c, R7).
+  Default-on after the owner's preview and G.
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 
