@@ -249,3 +249,22 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   during the gesture only; the pointer and picking at any zoom.
 - Axis: C (reallocations and pixels in a pinch sweep), V (hashes at the
   steps), G (frame ms mid-pinch); the owner's phone on the preview.
+
+### B17 - The screen's physical pixels, never finer than a texel
+
+- Cost term: pixels - P0's floor is CSS × dpr (B3), but step 05 drew at CSS
+  pixels: on a dpr > 1 screen the browser enlarged the frame and smoothed it
+  - the owner saw it blurry zoomed out (2026-12-07). Zoom ≥ 1 is also
+  enlarged smoothly at zoom 1 on dpr > 1 (`imageRendering` pixelated only
+  over 1), softening pixel art.
+- Levers: the frame at the coarser of the texel grid and the device's
+  pixels (`devicePixelRatio`, re-read when it changes); the texel grid
+  enlarged onto the device's pixels by the renderer - NEAREST by a whole
+  number, "sharp bilinear" for a fraction (dpr 1.25, 3 at 0.5); mip level
+  by texels per device pixel; light and dither per texel, averaged only
+  where a texel is under a device pixel (`texelLight`).
+- Expected gain: none on time by intent (owner: a 2× phone was made for its
+  pixels); the look sharp at every zoom and dpr. Costs: dpr 2 zoomed out as
+  before step 05; desktops at dpr ≤ 1.25 keep most of step 05's saving.
+- Axis: V (the owner on the preview, a phone and a desktop), C (pixels per
+  pass by dpr), G.

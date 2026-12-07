@@ -9,18 +9,18 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   r.js goes: plain ES modules. The engine may take over glview's WebGL2 core.
 - 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
   in pixels as long as it looks as good.
-- 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
-  i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
-  The order of work is the program's call. Tested, not assumed (B11).
+- 2026-12-02 - "We should leverage webgl"; depth sorting is the program's
+  call, tested (B11).
 - 2026-12-02 - Baked shadows in pictures go: "baked shadows should go away
   and can be dropped" (trees' and stones' `SHADOW_ALPHA`, `shared/gen/`). A
   building's transparency stays runtime only, its fade "dithered" too.
 - 2026-12-07 - A pinch changes the camera's zoom itself, not the page's
   scale of the frame; let go, it settles on the nearest step (05c).
-- 2026-12-07 - `screenPixels`' look accepted ("its ok"), then refined:
-  shading and dither per texel at every zoom, "for consistency and
-  simplicity" - zoomed out a pixel shows its texels' average (05b, mip
-  levels; MSAA skipped until the z-buffer change, B11).
+- 2026-12-07 - At the device's pixels, never finer than a texel, lit per
+  texel; a 2x phone "accounted for increased perf requirement" (05d).
+- 2026-12-07 - Shading and dither per texel at every zoom, "for consistency
+  and simplicity"; zoomed out a pixel is its texels' average (05b; no MSAA
+  until the z-buffer change, B11).
 - 2026-12-07 - A standard deferred 3D pipeline, able to draw meshes later and
   not locked to the iso projection (iso is the camera and the pictures):
   sprites are depth impostors (albedo, world normal, per-texel depth), their
@@ -41,12 +41,12 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-None. Multiplayer plans an engine core (its M1, no code).
+- 05d-device-pixels - `engine-perf` - 2026-12-07. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner tries 05b, 05c on the preview (debug panel, Engine); the lamps'
-glow at 1.5/2 with `pinchZoom` (R7); a G run; on by default; then P3.
+Step 05d (claimed): physical pixels, capped at the texel grid (B17); then
+the owner's preview, a G run, on by default; then P3.
 
 ## GPU questions queued
 
@@ -55,6 +55,6 @@ glow at 1.5/2 with `pinchZoom` (R7); a G run; on by default; then P3.
 
 ## Run log
 
-- 2026-12-01/02 - setup, step 01; caught up; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07 - steps 05-05c (R5-R7): zoomed out at screen cost, per texel;
-  a pinch zooms the camera; the engine's switches in city-sim's debug panel.
+- 2026-12-01/02 - setup, step 01; steps 02-04 (R2-R4); G re-ranked.
+- 2026-12-07 - steps 05-05c (R5-R7): zoomed out per texel, a pinch zooms the
+  camera, engine switches in city-sim's debug panel; 05d claimed.
