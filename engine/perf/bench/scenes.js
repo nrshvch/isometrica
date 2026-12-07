@@ -97,9 +97,9 @@ function scene(id, fields) {
     n: 10000,
     screens: 4,
     zoom: 1,
-    //the page's size in CSS pixels, and its device pixel ratio (the engine
-    //does not read it yet: its backing store is CSS ÷ zoom, or with
-    //screenPixels zoomed out CSS)
+    //the page's size in CSS pixels, and its device pixel ratio (the bench
+    //sets window.devicePixelRatio to it; the engine reads it only with
+    //devicePixels - step 05d)
     viewport: [1280, 800],
     dpr: 1,
     //the display's refresh rate - how often rAF wakes
@@ -146,7 +146,34 @@ export var SCENES = [
   scene("big-100k", { n: 100000, screens: 10 }),
   //a pinch: the zoom swept through 0.4-2.4 and settled on 2 (step 05c)
   scene("pinch-10k", { motion: "pinch" }),
-];
+].concat(onDevices());
+
+//the device's pixels (step 05d, devicePixels): the owner's desktop's 1.25,
+//phones' 2 and 3, at the zooms 0.5, 0.667, 1 and 2 - zoom-10k-z<zoom>-dpr<d>
+function onDevices() {
+  var out = [];
+
+  [
+    ["125", 1.25],
+    ["2", 2],
+    ["3", 3],
+  ].forEach(function (d) {
+    [
+      ["05", 0.5],
+      ["0667", 0.667],
+      ["1", 1],
+      ["2", 2],
+    ].forEach(function (z) {
+      out.push(
+        scene("zoom-10k-z" + z[0] + "-dpr" + d[0], { zoom: z[1], dpr: d[1] }),
+      );
+    });
+  });
+  //and a pinch on a phone: no target made again in it (counted)
+  out.push(scene("pinch-10k-dpr2", { motion: "pinch", dpr: 2 }));
+
+  return out;
+}
 
 /**
  * A pinch's zoom at time ms: a cycle of 2 s - 1 out to 0.4 (0.5 s), in to

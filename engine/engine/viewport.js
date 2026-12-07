@@ -8,6 +8,7 @@ import Counters from "./counters.js";
 
 Flags.define("screenPixels", "B3: zoomed out, the backing store at the page's own pixels and the zoom in the projection (Viewport#setSize)");
 Flags.define("pinchZoom", "B16: with screenPixels, any zoom on a canvas the page's size, never re-made but by a resize - zoomed in, the frame drawn in its corner and enlarged (Viewport#setSize, anyZoom)");
+Flags.define("devicePixels", "B17: with screenPixels, the canvas at the device's pixels (devicePixelRatio), the frame never finer than a texel - enlarged by the renderer where a texel covers several (Viewport#setSize, enlarge)");
 
 /**
  * @param {Graphics} graphics
@@ -54,6 +55,12 @@ function Viewport(graphics, canvas) {
     window.addEventListener('resize', function(){
         viewport.setSize(viewport.canvas.offsetWidth, viewport.canvas.offsetHeight);
     });
+
+    //the device's pixels (devicePixels): its ratio watched, and the canvas'
+    //size in them as the browser lays it out, where it says
+    this.deviceBox = null;
+    if (Flags.on.devicePixels)
+        watchDevice(this);
 
     function mouse(event) {
         return function (e) {
@@ -235,6 +242,93 @@ function Viewport(graphics, canvas) {
 var WHEEL_PINCH_END = 200;
 
 /**
+ * The device's pixels a page pixel (window.devicePixelRatio; a bench sets
+ * it per scene), 1 where there is none.
+ */
+function deviceRatio() {
+    var r = typeof window !== "undefined" ? window.devicePixelRatio : 1;
+
+    return r > 0 ? r : 1;
+}
+
+/**
+ * With devicePixels: setSize again when the device's ratio changes (the
+ * window moved to another screen, the browser's own zoom), and when the
+ * canvas' size in device pixels (ResizeObserver's device-pixel-content-box,
+ * exact where the browser has it) is not what the backing store was made.
+ */
+function watchDevice(viewport) {
+    function again() {
+        if (viewport.displayWidth !== null)
+            viewport.setSize(viewport.displayWidth, viewport.displayHeight);
+    }
+
+    if (typeof window.matchMedia === "function") {
+        var watch = function () {
+            var mq = window.matchMedia("(resolution: " + deviceRatio() + "dppx)"),
+                done = false,
+                changed = function () {
+                    if (done)
+                        return;
+                    done = true;
+                    watch();
+                    again();
+                };
+
+            if (mq.addEventListener)
+                mq.addEventListener("change", changed, {once: true});
+            else if (mq.addListener)
+                mq.addListener(changed);
+        };
+
+        watch();
+    }
+
+    if (typeof ResizeObserver === "function") {
+        try {
+            new ResizeObserver(function (entries) {
+                var e = entries[entries.length - 1],
+                    box = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0];
+
+                if (!box)
+                    return;
+
+                viewport.deviceBox = [box.inlineSize, box.blockSize, e.contentRect.width, e.contentRect.height, deviceRatio()];
+                if (viewport.canvas.width !== box.inlineSize || viewport.canvas.height !== box.blockSize)
+                    again();
+            }).observe(viewport.canvas, {box: "device-pixel-content-box"});
+        } catch {
+            //no device-pixel-content-box: width × ratio, rounded
+        }
+    }
+}
+
+//the canvas' size in device pixels for its size on the page, width by
+//height, and the device's pixels a page pixel: as the browser said it lays
+//it out, if that is for this size and ratio (its pixels are what is shown,
+//devicePixelRatio or not - an emulated screen scaled to fit), else
+//devicePixelRatio and the size rounded
+function deviceSize(viewport, width, height, out) {
+    var b = viewport.deviceBox,
+        ratio = deviceRatio();
+
+    if (b !== null && b[4] === ratio && b[2] > 0 && Math.abs(b[2] - width) < 1 && Math.abs(b[3] - height) < 1) {
+        out[0] = b[0];
+        out[1] = b[1];
+        out[2] = b[0] / b[2];
+    } else {
+        out[0] = Math.round(width * ratio);
+        out[1] = Math.round(height * ratio);
+        out[2] = ratio;
+    }
+
+    return out;
+}
+
+//(setSize's: width, height, ratio)
+var device = [0, 0, 1];
+
+/**
  * Puts where on the canvas a mouse, touch or gesture event happened on
  * target, as gameViewportX and gameViewportY: in the viewport's own
  * pixels, which are only the page's while the camera is not zoomed.
@@ -366,6 +460,30 @@ p.snap = 1;
 p.anyZoom = false;
 
 /**
+ * The backing store the same size at every zoom - the page's pixels
+ * (anyZoom) or the device's (devicePixels) - and zoomed in the frame drawn
+ * in its corner, enlarged by the renderer (enlarge).
+ * @type {boolean}
+ */
+p.fixed = false;
+
+/**
+ * Device pixels a page pixel: devicePixelRatio with devicePixels, else 1.
+ * @type {number}
+ */
+p.ratio = 1;
+
+/**
+ * With devicePixels, a texel at least a device pixel (zoom × ratio ≥ 1):
+ * the device's pixels across one of the frame's, for the renderer to
+ * enlarge it by onto the canvas from its top left - NEAREST by a whole
+ * number, sharp bilinear by a fraction. 0: stretched over the canvas
+ * (anyZoom alone), or nothing to enlarge.
+ * @type {number}
+ */
+p.enlarge = 0;
+
+/**
  * Where the canvas is on the page with no transform on it, for touches
  * and the pointer to be located by while one is (a pinch scaling and
  * turning what is shown) - or null, to go by where it is.
@@ -410,8 +528,10 @@ p.start = function(){
  * scale, snap): what it sees, width and height, and everything given in its
  * pixels stay as they were. With pinchZoom too (anyZoom), any zoom, and
  * the backing store the page's at every zoom: zoomed in, the renderer draws
- * width by height into its corner and enlarges it. Skill rendering,
- * camera.md, Zoomed out and Fingers.
+ * width by height into its corner and enlarges it. With devicePixels, the
+ * same with the device's pixels for the page's and zoom × ratio for the
+ * zoom: never finer than a texel (enlarge). Skill rendering, camera.md,
+ * Zoomed out and Fingers.
  *
  * @param {number} width on the page, in page pixels
  * @param {number} height
@@ -420,20 +540,33 @@ p.setSize = function (width, height) {
     var zoom = this.camera !== null ? this.camera.camera.zoom : 1,
         //drawn in WebGL only: the 2D path draws in its own pixels
         gl = Flags.on.screenPixels && this.context === null,
-        scaled = gl && zoom < 1,
-        any = this.anyZoom = gl && Flags.on.pinchZoom;
+        onDevice = gl && Flags.on.devicePixels,
+        ratio = this.ratio = onDevice ? deviceSize(this, width, height, device)[2] : 1,
+        //the device's pixels a texel: whole or a fraction p / q if near one
+        k = onDevice ? near(zoom * ratio) : zoom,
+        scaled = gl && k < 1,
+        any = this.anyZoom = gl && Flags.on.pinchZoom,
+        fixed = this.fixed = any || onDevice;
 
     this.displayWidth = width;
     this.displayHeight = height;
     this.pixelSize = zoom;
     this.scale = 1;
     this.snap = 1;
+    this.enlarge = 0;
+
+    //what the backing store is at every zoom (fixed): the page's pixels or
+    //the device's (deviceSize, above)
+    if (!onDevice) {
+        device[0] = Math.round(width);
+        device[1] = Math.round(height);
+    }
 
     if (scaled) {
-        fraction(this, zoom, any);
-        this.pixelSize = this.scale;
-        this.backingWidth = Math.round(width);
-        this.backingHeight = Math.round(height);
+        fraction(this, k, fixed);
+        this.pixelSize = this.scale / ratio;
+        this.backingWidth = device[0];
+        this.backingHeight = device[1];
         //as much of the world as covers the page, to the last pixel
         width = this.width = Math.ceil(this.backingWidth / this.scale);
         height = this.height = Math.ceil(this.backingHeight / this.scale);
@@ -441,18 +574,21 @@ p.setSize = function (width, height) {
         width = this.width = Math.round(width / zoom);
         height = this.height = Math.round(height / zoom);
         //any zoom: zoomed in, the frame is drawn into a corner of the page's
-        //pixels and enlarged (the renderer's; skill rendering, camera.md)
-        this.backingWidth = any ? Math.round(this.displayWidth) : width;
-        this.backingHeight = any ? Math.round(this.displayHeight) : height;
+        //pixels and enlarged (the renderer's; skill rendering, camera.md) -
+        //with devicePixels the device's, by k
+        this.backingWidth = fixed ? device[0] : width;
+        this.backingHeight = fixed ? device[1] : height;
+        if (onDevice)
+            this.enlarge = k;
     }
 
     //stretched, pixels stay square instead of blurring into each other;
     //shrunk, it is left to the browser to smooth them together
-    this.canvas.style.imageRendering = zoom > 1 && !any ? "pixelated" : "";
+    this.canvas.style.imageRendering = zoom > 1 && !fixed ? "pixelated" : "";
 
-    //setting a canvas' size re-makes it, even to the size it is: any zoom
-    //only on a resize
-    if (!any || this.canvas.width !== this.backingWidth || this.canvas.height !== this.backingHeight) {
+    //setting a canvas' size re-makes it, even to the size it is: a fixed
+    //one only on a resize (or the device's ratio changing)
+    if (!fixed || this.canvas.width !== this.backingWidth || this.canvas.height !== this.backingHeight) {
         this.canvas.width = this.backingWidth;
         this.canvas.height = this.backingHeight;
         Counters.counts[Counters.CANVAS_SIZES]++;
@@ -485,6 +621,19 @@ p.setSize = function (width, height) {
 
     return this;
 };
+
+//x as p / q, q up to MAX_SNAP, if it is within a hair of one - zoom × the
+//device's ratio, 0.667 × 1.5 as 1 - else as it is
+function near(x) {
+    for (var q = 1; q <= MAX_SNAP; q++) {
+        var p = Math.round(x * q);
+
+        if (p > 0 && Math.abs(x - p / q) < 0.002)
+            return p / q;
+    }
+
+    return x;
+}
 
 //zoom as p / q, q up to MAX_SNAP, into viewport's scale and snap - or as
 //it is, snap 1, if it is no such fraction; with any zoom (a pinch on its

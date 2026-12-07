@@ -83,6 +83,12 @@ averaged over a pixel's texels) - a pixel its texels' average. With
 and the backing store the page's at every zoom, its size set only on a
 resize: zoomed in the renderer draws `width` by `height` in its corner and
 enlarges it; zoomed out at a zoom no fraction, `snap` is 1 / zoom.
+With `devicePixels` (step 05d; `fixed`, `ratio`, `enlarge`) the same on
+the device's pixels (`devicePixelRatio`, re-read when it changes; the
+canvas' device-pixel box where the browser gives it) with zoom × ratio for
+the zoom: under 1 the frame is the device's pixels, else the camera's,
+enlarged `enlarge` (zoom × ratio) device pixels a texel by the renderer.
+`pixelSize` stays page pixels per camera pixel, for the pointer.
 `Counters` counts `canvasSizes`. isometrica's side: its skill `rendering`,
 camera.md (Fingers, Zoomed out).
 

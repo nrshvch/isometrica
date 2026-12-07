@@ -143,6 +143,9 @@ function describe(gl) {
   };
 }
 
+//the browser's own ratio, before a scene sets its own (Bench activate)
+var DPR = window.devicePixelRatio;
+
 var SOFTWARE = /swiftshader|llvmpipe|softpipe|basic render|software/i;
 
 /* a scene in a config: its canvas, context, sink and game */
@@ -190,6 +193,9 @@ Bench.prototype.activate = function () {
   Config.cullMargin = 64;
   Config.gl = this.sink;
   Engine.Flags.only(this.flags);
+  //the scene's device: devicePixelRatio is replaceable on the page (read
+  //by the engine with devicePixels; the browser's own on a dpr-1 scene)
+  window.devicePixelRatio = this.scene.dpr !== 1 ? this.scene.dpr : DPR;
   this.canvas.style.zIndex = "0";
   this.canvas.style.visibility = "visible";
 };
@@ -270,11 +276,13 @@ function round(x, d) {
 //configs interleaved, ABAB then BABA - then GPU-timed one by one
 async function measureScene(scene, plan) {
   var configs =
-      scene.zoom < 1 && plan.zoomedOut
-        ? plan.configs.concat(plan.zoomedOut)
-        : scene.motion === "pinch" && plan.pinch
-          ? plan.configs.concat(plan.pinch)
-          : plan.configs,
+      scene.dpr !== 1 && plan.device
+        ? plan.configs.concat(plan.device)
+        : scene.zoom < 1 && plan.zoomedOut
+          ? plan.configs.concat(plan.zoomedOut)
+          : scene.motion === "pinch" && plan.pinch
+            ? plan.configs.concat(plan.pinch)
+            : plan.configs,
     benches = configs.map(function (flags) {
       return new Bench(scene, flags);
     }),
@@ -508,7 +516,7 @@ async function main() {
     userAgent: navigator.userAgent,
     context: context,
     screen: {
-      dpr: window.devicePixelRatio,
+      dpr: DPR,
       width: screen.width,
       height: screen.height,
       innerWidth: window.innerWidth,

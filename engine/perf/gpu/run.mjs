@@ -110,6 +110,12 @@ var PLAN = {
     ["screenPixels", "mipSprites", "texelLight"],
     ["screenPixels", "mipSprites", "texelLight", "pinchZoom"],
   ],
+  //and on the scenes of a device's ratio (dpr ≠ 1), the CSS pixels' frame
+  //against the device's (step 05d)
+  device: [
+    ["screenPixels", "mipSprites", "texelLight", "pinchZoom"],
+    ["screenPixels", "mipSprites", "texelLight", "pinchZoom", "devicePixels"],
+  ],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,
   targetMs: 50,

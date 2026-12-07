@@ -327,14 +327,15 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.backingWidth,
     viewport.backingHeight,
     unitOf(viewport),
-    viewport.anyZoom === true,
+    viewport.fixed === true,
+    viewport.enlarge || 0,
   );
   this.view.gpuPhase(0);
 };
 
 //the city's pixels across one of the frame's: zoomed out on the page's
-//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly -
-//a pinch's on its way (anyZoom), 1 / zoom
+//pixels (engine Viewport screenPixels) - or the device's (devicePixels) -
+//q / p of the zoom p / q, exactly; a pinch's on its way (anyZoom), 1 / zoom
 function unitOf(viewport) {
   var q = viewport.snap || 1,
     s = viewport.scale || 1;

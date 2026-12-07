@@ -34,7 +34,10 @@
  * `screen` taken for the canvas, and its enlargement onto the canvas (READ
  * and DRAW binds, the scissor, the blit) left out, as the page's own
  * stretching is without it. A blit from a `screen` onto the canvas must be
- * the whole frame onto the whole canvas, NEAREST, or it throws.
+ * the whole frame, NEAREST, covering the whole canvas, or it throws; the
+ * blit's pixels are those of the canvas it covers. Step 05d: whatever is
+ * called while bench.enlarging is true (glsink's sharp bilinear pass onto
+ * the canvas) is left out of the picture too.
  *
  * bench.mode "inert" keeps the cheap counts only - no hash, no copies of
  * the buffers, no pixels - for timing the engine against it (axis U).
@@ -173,6 +176,8 @@ export default function CountingGL(canvas, options) {
     //"count": everything; "inert": the cheap counts only (see the top)
     mode: "count",
     overdraw: false,
+    //the frame being enlarged onto the canvas: left out of the picture
+    enlarging: false,
     frame: frame,
 
     begin: function () {
@@ -242,6 +247,7 @@ export default function CountingGL(canvas, options) {
   //whether a call is left out of the picture's hash: the enlargement onto
   //the canvas (see the top)
   function plumbing(name, a) {
+    if (bench.enlarging) return true;
     if (name === "blitFramebuffer" || name === "scissor") return true;
     if (name === "enable" || name === "disable") return a === GL.SCISSOR_TEST;
     if (name === "bindFramebuffer") return a !== GL.FRAMEBUFFER;
@@ -723,21 +729,22 @@ export default function CountingGL(canvas, options) {
       var px = Math.abs(dx1 - dx0) * Math.abs(dy1 - dy0);
 
       //the frame enlarged onto the canvas: what the page's stretching does
-      if (
-        drawFb === null &&
-        readFb !== null &&
-        readFb.screen === true &&
-        (sx0 !== 0 ||
+      if (drawFb === null && readFb !== null && readFb.screen === true) {
+        if (
+          sx0 !== 0 ||
           sy0 !== 0 ||
-          dx0 !== 0 ||
-          dy0 !== 0 ||
-          dx1 !== canvas.width ||
-          dy1 !== canvas.height ||
-          filter !== GL.NEAREST)
-      )
-        throw new Error(
-          "countinggl: a screen's blit is the whole frame onto the whole canvas, NEAREST",
-        );
+          dx0 > 0 ||
+          dy0 > 0 ||
+          dx1 < canvas.width ||
+          dy1 < canvas.height ||
+          filter !== GL.NEAREST
+        )
+          throw new Error(
+            "countinggl: a screen's blit is the whole frame over the whole canvas, NEAREST",
+          );
+        //(what of it lands on the canvas)
+        px = canvas.width * canvas.height;
+      }
       frame.draws++;
       frame.blitPixels += px;
       frame.pixelsShaded += px;

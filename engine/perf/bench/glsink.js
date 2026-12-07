@@ -43,7 +43,11 @@
  * frame drawn into their corner - zoomed in, the camera's pixels, cleared
  * within a scissor - and, zoomed in, the lit pass and what is drawn over
  * it into `screen`, enlarged onto the canvas at end by one NEAREST blit, as
- * the page's own stretching does without the flag (glview present).
+ * the page's own stretching does without the flag (glview present). The
+ * device's pixels (devicePixels, step 05d, B17; Viewport fixed, enlarge):
+ * the same on the device's pixels; enlarged by enlarge from the top left,
+ * a NEAREST blit by a whole number that covers the canvas, else a full
+ * pass of SHARP_FS (its calls left out of countinggl's picture).
  *
  * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
  * options.timer, and while timing is on, one TIME_ELAPSED query
@@ -228,6 +232,24 @@ void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
+//the frame enlarged by a fraction (devicePixels; glview SHARP_FS): sharp
+//bilinear, one filtered sample a pixel
+var SHARP_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform vec2 made;
+uniform float k;
+uniform float n;
+out vec4 colour;
+void main() {
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (made.y - gl_FragCoord.y) / k);
+  vec2 f = fract(t) - 0.5;
+  float r = 0.5 - 0.5 / n;
+  vec2 s = floor(t) + 0.5 + (f - clamp(f, -r, r)) * n;
+  colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
+}`;
+
 var LIT_FS = `#version 300 es
 precision highp float;
 uniform sampler2D albedo;
@@ -322,6 +344,10 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.madeW = 0;
   this.madeH = 0;
   this.screen = null;
+  //the device's pixels a texel to enlarge by (0: stretched), and sharp
+  //bilinear's program, made the first time it is drawn with
+  this.enlarge = 0;
+  this.sharp = null;
   //backing store pixels across one of the engine's, and the programs for
   //below 1 (MINI_FS), made the first time
   this.scale = 1;
@@ -761,10 +787,35 @@ p.screenSized = function () {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 };
 
+//sharp bilinear's program (devicePixels), the screen's texture sampled
+//LINEAR - made at the first frame that needs it, after what begin makes
+p.sharpen = function () {
+  var gl = this.gl,
+    program = compile(gl, LIT_VS, SHARP_FS),
+    vao = gl.createVertexArray();
+
+  program.fetches = 1;
+  gl.bindVertexArray(vao);
+  attribute(gl, program, "corner", this.corners, 2, 8, 0, 0);
+  gl.bindVertexArray(null);
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  this.sharp = {
+    program: program,
+    vao: vao,
+    frame: gl.getUniformLocation(program, "frame"),
+    size: gl.getUniformLocation(program, "size"),
+    made: gl.getUniformLocation(program, "made"),
+    k: gl.getUniformLocation(program, "k"),
+    n: gl.getUniformLocation(program, "n"),
+  };
+};
+
 //the frame starts: the G-buffer and the screen cleared (glview begin)
 p.begin = function (viewport) {
   var gl = this.gl,
-    any = viewport.anyZoom === true;
+    any = viewport.fixed === true;
 
   var w = viewport.backingWidth || viewport.width,
     h = viewport.backingHeight || viewport.height;
@@ -793,6 +844,7 @@ p.begin = function (viewport) {
   //any zoom: the frame to enlarge made at the first begin, never in a pinch
   //(after what is made lazily above, which keeps its ids: countinggl)
   if (any && this.screenTex === null) this.screenSized();
+  this.enlarge = viewport.enlarge || 0;
   if (any)
     this.screen =
       this.width !== this.madeW || this.height !== this.madeH
@@ -990,28 +1042,65 @@ p.light = function () {
   );
 };
 
-//the frame is done; the browser shows the canvas as it is - zoomed in with
-//any zoom, once the frame is enlarged onto it (glview present)
-p.end = function () {
-  if (this.screen !== null) {
-    var gl = this.gl;
+//the frame enlarged onto the canvas (glview present): NEAREST over all of
+//it, or by enlarge from the top left - a blit by a whole number that
+//covers it, else sharp bilinear
+p.present = function () {
+  var gl = this.gl,
+    k = this.enlarge,
+    w = this.width,
+    h = this.height;
 
+  if (
+    k === 0 ||
+    (k === Math.round(k) && w * k >= this.madeW && h * k >= this.madeH)
+  ) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
       0,
       0,
-      this.width,
-      this.height,
+      w,
+      h,
       0,
-      0,
-      this.madeW,
+      k === 0 ? 0 : this.madeH - h * k,
+      k === 0 ? this.madeW : w * k,
       this.madeH,
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST,
     );
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    return;
   }
+
+  //(the counting context leaves it out of the picture's hash: the
+  //enlargement, as the page's stretching is without the flag)
+  if (gl.bench) gl.bench.enlarging = true;
+  if (this.sharp === null) this.sharpen();
+
+  var s = this.sharp;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, this.madeW, this.madeH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(s.program);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.uniform1i(s.frame, 0);
+  gl.uniform2f(s.size, w, h);
+  gl.uniform2f(s.made, this.madeW, this.madeH);
+  gl.uniform1f(s.k, k);
+  gl.uniform1f(s.n, Math.ceil(k));
+  gl.bindVertexArray(s.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.enable(gl.BLEND);
+  if (gl.bench) gl.bench.enlarging = false;
+};
+
+//the frame is done; the browser shows the canvas as it is - zoomed in with
+//any zoom, once the frame is enlarged onto it (glview present)
+p.end = function () {
+  if (this.screen !== null) this.present();
   if (!this.timed) return;
   this.time(-1);
   if (this.pending.length > 0)

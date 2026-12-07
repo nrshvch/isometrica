@@ -95,7 +95,11 @@ shaping too: what is being placed is drawn again from the new side.
     start a whole texel of the last level apart, with 4 texels of gap
     between (canvascache `levels`, `pitch`; cachedsprite Layers `kinds`).
   - Drawn (glview MIPS, minified): one trilinear sample at log2(unit) - a
-    1-texel fence at 0.5 a half-strength line; quads half a frame's pixel
+    1-texel fence at 0.5 a half-strength line; the way a pixel looks at
+    log2(unit) but never under the first level made (meanWay): the
+    picture's own black is up, a level's up is a direction, and mixed the
+    two tilt every flat pixel (0.667 lit roads oddly and cut the lamps'
+    pools, step 05d); quads half a frame's pixel
     bigger all round (`pad`). Colour and way blend by coverage into the
     frame's pictures, over nothing at first, so they hold premultiplied
     values the light divides back (`unmixed`); the depth's texel is the
@@ -136,6 +140,20 @@ shaping too: what is being placed is drawn again from the new side.
   map bigger than the frame, so the glow by the top and right edges may
   differ a little from a frame-sized map's. At the steps, else, the frame
   is today's.
+- The device's pixels (`devicePixels`, step 05d, with `screenPixels`): the
+  canvas and every target the device's pixels (`devicePixelRatio`; the
+  canvas' CSS size as it was), made on a resize or a change of the ratio
+  only; the frame never finer than a texel. Zoom × ratio under 1: the
+  zoomed-out path above on the device's pixels (`unit` = 1 / (zoom ×
+  ratio), the mips and texelLight by it). At 1 or over: the frame is the
+  camera's pixels in the targets' corner, lit per texel, and `present`
+  enlarges it by zoom × ratio exactly from the canvas' top left - a NEAREST
+  blit by a whole number that covers the canvas, else sharp bilinear
+  (SHARP_FS: flat inside a texel, blended into the next over less than a
+  device pixel). Nothing is left to the browser's smoothing. At ratio 1 the
+  frame is the one without the flag at every zoom; 1.5 is enlarged sharp
+  bilinear, not NEAREST. The lines over the city stay a frame's pixel: a
+  device pixel when zoomed out.
 
 ## Over the city
 

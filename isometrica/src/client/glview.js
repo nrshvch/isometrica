@@ -145,6 +145,12 @@ uniform float pageSize;
 vec4 mean(vec4 src, vec2 mid) {
   return textureLod(pages, vec3((src.yz + mid) / pageSize, src.x), lod);
 }
+//the ways a pixel looks: never from the first level - its black is up, a
+//level's is up as a direction (shared/pixels halve), and mixed the two are
+//neither (a zoom no 1 / 2^n, 0.667, tilted every flat pixel)
+vec4 meanWay(vec4 src, vec2 mid) {
+  return textureLod(pages, vec3((src.yz + mid) / pageSize, src.x), max(lod, 1.0));
+}
 vec4 nearest(vec4 src, vec2 mid) {
   float l = min(floor(lod), ${LEVELS}.0);
   return texelFetch(pages, ivec3(ivec2(floor((src.yz + mid) / exp2(l))), int(src.x)), int(l));
@@ -365,7 +371,7 @@ vec4 meanFacing(vec4 src, vec2 mid, float shape) {
   if (src.w < 0.5) return vec4(0.0);
   vec3 n = vec3(0.0, 0.0, 1.0);
   if (src.w > 1.5) {
-    vec4 t = mean(src, mid);
+    vec4 t = meanWay(src, mid);
     if (t.a > 0.0 && t.r + t.g + t.b > 0.002 * t.a) n = normalize(t.rgb / t.a * 2.0 - 1.0);
   }
   return vec4(n * 0.5 + 0.5, shape);
@@ -504,6 +510,28 @@ precision highp float;
 in vec2 corner;
 void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+//the frame, size of its texels in the corner of a texture made by made,
+//enlarged k of the canvas' pixels a texel from its top left by a fraction
+//(devicePixels; GLView present): sharp bilinear - as if NEAREST by the
+//whole number n over k, then one linear step down to k - so a texel is
+//flat inside and blends into the next over less than a device pixel
+var SHARP_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform vec2 made;
+uniform float k;
+uniform float n;
+out vec4 colour;
+void main() {
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (made.y - gl_FragCoord.y) / k);
+  vec2 f = fract(t) - 0.5;
+  float r = 0.5 - 0.5 / n;
+  vec2 s = floor(t) + 0.5 + (f - clamp(f, -r, r)) * n;
+  colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
 }
 `;
 
@@ -1374,6 +1402,11 @@ GLView.prototype.setup = function () {
   this.screenTex = texture2d(gl);
   this.screenFrame = gl.createFramebuffer();
   this.screen = null;
+  //the device's pixels across one of the frame's, to enlarge it by
+  //(devicePixels; engine Viewport enlarge) - 0: stretched over the canvas -
+  //and sharp bilinear's program for a fraction, made the first time
+  this.enlarge = 0;
+  this.sharp = null;
 
   //the squares of the pictures, each of the batches it is drawn in: the
   //colours, the ways things look and how high they stand; what shines
@@ -1743,6 +1776,7 @@ GLView.prototype.begin = function (
   backH,
   unit,
   any,
+  enlarge,
 ) {
   var gl = this.gl,
     //the canvas (engine Viewport backingWidth)
@@ -1758,8 +1792,10 @@ GLView.prototype.begin = function (
   }
   var backMargin = Math.ceil(margin / unit);
 
-  //any zoom (pinchZoom): the targets made the canvas' size and the
-  //margin's, only when they change - the frame in their corner
+  //any zoom (pinchZoom) or the device's pixels (devicePixels): the targets
+  //made the canvas' size and the margin's, only when they change - the
+  //frame in their corner, enlarged by enlarge (present)
+  this.enlarge = enlarge || 0;
   if (any) {
     if (
       this.madeW !== canvasW ||
@@ -1868,30 +1904,77 @@ function upscale(self, data) {
 
 /**
  * The frame is done: with any zoom zoomed in, the frame in the corner of
- * `screen` enlarged onto the whole canvas, NEAREST - what the page's own
- * stretching of a canvas the camera's size does without (client/lighting
- * end).
+ * `screen` enlarged onto the whole canvas (client/lighting end) - NEAREST
+ * over all of it, what the page's own stretching of a canvas the camera's
+ * size does without; with devicePixels by enlarge exactly, from the
+ * canvas' top left: NEAREST by a whole number where that covers it, else
+ * sharp bilinear (SHARP_FS).
  */
 GLView.prototype.present = function () {
   if (this.screen === null) return;
 
-  var gl = this.gl;
+  var gl = this.gl,
+    k = this.enlarge,
+    w = this.backW,
+    h = this.backH;
 
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
-  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-  gl.blitFramebuffer(
-    0,
-    0,
-    this.backW,
-    this.backH,
-    0,
-    0,
-    this.madeW,
-    this.madeH,
-    gl.COLOR_BUFFER_BIT,
-    gl.NEAREST,
+  if (
+    k === 0 ||
+    (k === Math.round(k) && w * k >= this.madeW && h * k >= this.madeH)
+  ) {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(
+      0,
+      0,
+      w,
+      h,
+      0,
+      k === 0 ? 0 : this.madeH - h * k,
+      k === 0 ? this.madeW : w * k,
+      this.madeH,
+      gl.COLOR_BUFFER_BIT,
+      gl.NEAREST,
+    );
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    return;
+  }
+
+  if (this.sharp === null) {
+    var sp = program(gl, FULL_VS, SHARP_FS);
+
+    this.sharp = { program: sp, vao: gl.createVertexArray() };
+    gl.bindVertexArray(this.sharp.vao);
+    attribute(gl, sp, "corner", this.corners, 2, 0, 0, 0);
+    gl.bindVertexArray(null);
+    //sampled LINEAR (nothing else samples it)
+    gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+
+  var p = this.sharp.program;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, this.madeW, this.madeH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(p);
+  bind(gl, p, "frame", this.screenTex, 0);
+  gl.uniform2f(uniform(gl, p, "size"), w, h);
+  gl.uniform2f(uniform(gl, p, "made"), this.madeW, this.madeH);
+  gl.uniform1f(uniform(gl, p, "k"), k);
+  gl.uniform1f(uniform(gl, p, "n"), Math.ceil(k));
+  gl.bindVertexArray(this.sharp.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  Stats.count(DRAWS, 1);
+  gl.bindVertexArray(null);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(
+    gl.SRC_ALPHA,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
   );
-  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 };
 
 //clears within w by h from the corner (any zoom: the frame's part of the

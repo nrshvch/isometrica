@@ -146,6 +146,8 @@ p.activate = function () {
   Config.cullMargin = 64;
   Config.gl = this.sink;
   Flags.only(this.flags);
+  //the scene's device (read by the engine with devicePixels)
+  globalThis.devicePixelRatio = this.scene.dpr;
 };
 
 /**
