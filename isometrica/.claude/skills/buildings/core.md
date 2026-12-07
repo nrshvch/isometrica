@@ -87,13 +87,14 @@ for.
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),
+  `putOut` (tile: in time or not, coming-down.md Fire),
   `upgrade` (tile: a block a level up, going-up.md),
   `terraform` (tiles, direction), `found` (tile, name), `look` (tile, look:
   a block's parts picked, a bus stop); `city` names the city, the first
   otherwise. Plain JSON, sent as such through the host (`client/host.js`,
   server.md), done in the page there and then, on a worker a frame later.
 - The client sends them with `host.command(c, done)`: `buildman` (build,
-  replace, demolish, explode, fireUp, upgrade, founding),
+  replace, demolish, explode, fireUp, putOut, upgrade, founding),
   `clearworks.clear(command,
 done)` (sends and lets out the dust of what had no view), `vkaria.look`
   (compoundbuilding, carman), city-sim's `terrainman` (clear, terraform),

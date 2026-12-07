@@ -111,6 +111,11 @@ var run = {
     return cityOf(world, c).fireUp(c.tile);
   },
 
+  /** {type: "putOut", tile} - its fire put out, if in time (City#putOut). */
+  putOut: function (world, c) {
+    return cityOf(world, c).putOut(c.tile);
+  },
+
   /**
    * {type: "upgrade", tile} - a storey more on a block of flats or offices,
    * to its next level (City#upgrade): {error, cost, level}.

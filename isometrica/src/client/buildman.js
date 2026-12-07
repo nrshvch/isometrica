@@ -675,6 +675,8 @@ errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing there";
 errorText[ErrorCode.CANT_BURN] = "won't burn";
 errorText[ErrorCode.CANT_UPGRADE] = "can't upgrade";
 errorText[ErrorCode.TOP_LEVEL] = "top level";
+errorText[ErrorCode.NOT_BURNING] = "not on fire";
+errorText[ErrorCode.TOO_LATE] = "too late";
 
 /**
  * Puts code down on each of anchors and tells the player why whatever did not
@@ -1403,8 +1405,8 @@ Buildman.prototype.explode = function (tile, done) {
       }
 
       if (blast !== null) blast.light();
-      //and the police called to it (client/police)
-      if (root.police) root.police.blast(building.tile, from);
+      //and the police and the fire engine called to it (client/police)
+      if (root.police) root.police.blast(building.tile, from, city);
       falls.forEach(function (f) {
         f.start();
       });
@@ -1489,6 +1491,39 @@ Buildman.prototype.fireUp = function (tile, done) {
   );
 
   return error;
+};
+
+/**
+ * Puts out the fire in the building on tile (core/city putOut) - a fire
+ * engine got there (client/police): only while it is sound enough still,
+ * else it burns down. Nothing said to the player either way.
+ *
+ * @param [done] {function(number)} told the world's answer, an ErrorCode -
+ *        at once in the page, a frame on from a worker (client/host)
+ */
+Buildman.prototype.putOut = function (tile, done) {
+  var building = this.root.core.buildingService.get(tile),
+    city = building !== null ? building.getCity() : null,
+    self = this;
+
+  if (!city) {
+    told(done, ErrorCode.NOT_BURNING);
+    return;
+  }
+
+  this.root.host.command(
+    { type: "putOut", city: city.id(), tile: tile },
+    function (result) {
+      var error = errorOf(result);
+
+      if (error === ErrorCode.NONE) {
+        //looked at still, as it is now - its people back in it
+        if (self.root.serviceman) self.root.serviceman.reinspect();
+        changed();
+      }
+      told(done, error);
+    },
+  );
 };
 
 /**

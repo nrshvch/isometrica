@@ -935,6 +935,10 @@ function Driver(traffic, length, width, owner) {
   this.passable = false;
   //pulled in at the kerb, out of everybody's way
   this.parked = false;
+  //standing across the road, shutting it - a police car at a call: in the
+  //way of all but what is let through (on a call too)
+  this.blocks = false;
+  this.letThrough = false;
   //whether it stops at the end of its way, rather than driving on into
   //whatever it is given next - and whether there it pulls in to the kerb,
   //or stands in its lane
@@ -1262,6 +1266,7 @@ Driver.prototype.scan = function (from, to) {
 
       if (d === this || seen.has(d) || d.parked || d === this.overtaking)
         continue;
+      if (d.blocks && this.letThrough) continue;
       seen.add(d);
 
       //what is behind it going the same way is never in its way, however

@@ -19,7 +19,7 @@ saved.
 
 - `core/city.js` - every change to a city: `clearTile` (demolish, clear
   ground), `tileDown`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
-  `terraform`, `quoteFounding`. Hub: read in ranges.
+  `putOut`, `terraform`, `quoteFounding`. Hub: read in ranges.
 - `core/city/` - `citybuildings.js` (buildBuilding, save rows),
   `cityroads.js` (area, network, cut off), `citypopulation.js`,
   `cityjobs.js`, `citywater.js`, `citystats.js`.
@@ -46,7 +46,7 @@ saved.
   bulldozers handed over (shares.md).
 - `client/buildman.js` - building views and their lifecycle on screen
   (`found`, `hold`, `demolitionOf`, `onDemolish`, `explode`, `fireUp`,
-  `replace`, `showConstructionCost`). Hub: read in ranges.
+  `putOut`, `replace`, `showConstructionCost`). Hub: read in ranges.
 - Going up: `client/buildingview.js` (addFoundations),
   `compoundbuilding.js` (parts, sites), `siterenderer.js`, `worklights.js`,
   `roadworks.js`, `roadman.js`, `roadview.js`.

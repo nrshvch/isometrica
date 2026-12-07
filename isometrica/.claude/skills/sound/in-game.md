@@ -98,9 +98,11 @@ over two seconds.
   made ready), let go after 4 s silent; panned, quieter off the screen; a
   fire dropping out of the four fades out in a second, one coming in fades
   in.
-- Police sirens (`client/police`, traffic cars.md): a police car called out
-  to a fire or a blast has its siren going while it drives there
-  (CarAgent#siren), off as it pulls in. The loudest three within three
+- Sirens (`client/police`, traffic cars.md): a police car or fire engine
+  called out to a fire or a blast has its siren going while it drives there
+  (CarAgent#siren), off as it pulls in - but a police car standing across
+  the road keeps it going while it stands. A fire engine has the police
+  car's for now. The loudest three within three
   half-screens of the middle (soundman sirens, SIREN_OFF - a siren
   carries), each the two-tone horns (`police/0`, V14) from somewhere into
   the loop, each car's 3% higher or lower; as loud near as a church ablaze;

@@ -210,6 +210,17 @@ function lampBoxes(blueLit) {
   ];
 }
 
+//a fire engine's two lamps over its windscreen, one lit and one dim
+function fireLamps(leftLit) {
+  var lit = lighter(LAMP_BLUE, 0.3),
+    dim = darker(LAMP_BLUE, 0.55);
+
+  return [
+    box(0.6, 2.2, 0.6, 2.4, 10.4, 11.4, leftLit ? lit : dim),
+    box(0.6, 2.2, 5.1, 6.9, 10.4, 11.4, leftLit ? dim : lit),
+  ];
+}
+
 //where smoke comes out of a type, as points in its own frame - l, w and z like
 //a box's: its tailpipe, low under the back bumper on the right, puffs as it
 //drives; its engine smokes when it breaks down - under the bonnet on most, low
@@ -384,13 +395,14 @@ var TYPES = {
   },
   //a fire engine: red, a white band down its sides, the lockers' shutters,
   //blue lamps on the cab and the ladder along its roof - a fire station's
-  //(shared/gen/civic firehouse), not out on the streets (street: false)
+  //(shared/gen/civic firehouse), out on the streets only when called out
+  //(onCall; client/police)
   firetruck: {
     length: 24,
     width: 7.5,
     speed: 0.8,
     weight: 0,
-    street: false,
+    onCall: true,
     engine: [0, 3.75, 3.4],
     tailpipe: [6.4, 7, 1.2],
     colors: ["red"],
@@ -428,6 +440,12 @@ var TYPES = {
         b.push(box(l, l + 0.6, 2.6, 4.9, 11.2, 11.8, BUMPER));
       return b;
     },
+    //called out: its two lamps flashing, one side then the other, over the
+    //ones painted on it - and blue all round at night
+    lamps: function () {
+      return [fireLamps(true), fireLamps(false)];
+    },
+    glows: [LAMP_BLUE, LAMP_BLUE],
   },
   //a tipper lorry, come to a building site with a load of gravel
   lorry: {
@@ -1166,8 +1184,10 @@ function walk(see) {
       colors: {},
     };
 
-    //a machine for building sites - never sent out into the traffic
+    //a machine for building sites - never sent out into the traffic; or
+    //out in it only when called out (a fire engine)
     if (t.street === false) types[type].street = false;
+    if (t.onCall === true) types[type].onCall = true;
 
     //most types come in every colour; a cab or a police car has its own
     (t.colors || Object.keys(COLORS)).forEach(function (color) {

@@ -24,22 +24,42 @@ more than the hour wants are done when they arrive.
 ## Called out (`client/police.js`)
 
 A building set on fire - by the player or by itself - in the chunks drawn,
-or one blown up (client/buildman explode), calls the police: what happens
-within six tiles of a call already out is that call. The police car on its
-rounds nearest it, within 30 tiles, turns off at the first tile it still
-can (CarAgent#answer); none near, a new one is put on a road of the city's
-10-26 tiles off (callOut) - none of the city's roads by the building, no
-call. It goes there at 1.8 times its pace, its siren going (sound skill,
-in-game.md), and pulls in at the kerb of the road beside it (Carman
-sceneRoad: one the road goes straight through, if one does; the pull-in as
-a car done for the day's, pullInAtEnd) - or, where it cannot, stands in
-its lane for the traffic to go round, as a bus at its stop. There it
-stands by, lamp going (attend), till the fire is out (core/building
-REMAINS: 15 game hours) or three game hours after a blast (BLAST_STAY);
-then it is gone as a car done for the day is (standDown, leave). A car
-taken off on its way (stuck, respawned) is let go of and another sent;
-nothing of a call is saved - a fire still burning when the city opens
-calls them again. No traffic, no police: the benches take both out.
+or one blown up (client/buildman explode), calls the police and the fire
+engine (UNITS): what happens within six tiles of a call already out is that
+call. Each has its own road by the building (posts; Carman sceneRoad: one
+the road goes straight through, if one does), not on top of one another.
+Both go at 1.8 times their pace, siren going (sound skill, in-game.md),
+round any road shut (below) where there is a way, else through it
+(callRoute, Driver letThrough); none of the city's roads by the building,
+no call.
+
+- The police car on its rounds nearest it, within 30 tiles, turns off at
+  the first tile it still can (CarAgent#answer); none near, a new one is
+  put on a road of the city's 10-26 tiles off (callOut). There it stands
+  in its lane across the road, siren on, lamps going (block): the road is
+  shut (Carman closed). A car - car, van, truck, lorry, bus - with a road
+  shut in its next few tiles turns off another way, or back, at its own
+  pace, not lost (shutAhead, reroute); none is sent along one (routeTo,
+  pickDestination, wander).
+- The fire engine comes only from a fire station of the city's - the
+  nearest finished one, however far (Carman stationStart) - from the road
+  outside it; that out where the traffic is not driven, it comes in where
+  its way does, after as long as the way there takes. It pulls in at the
+  first road of its way by the building, short of the police's - not
+  round the road shut nor through it - and at the kerb, as a car done for
+  the day does (pullInAtEnd). A city without one: no fire engine.
+- There the fire engine puts out each fire of the call (core/city putOut,
+  buildings skill coming-down.md: Fire) - in time if what burns is still at
+  half its health or more; too late, it burns on and the fire engine stands
+  by, lamps going, as the police do, till it is out (core/building REMAINS:
+  15 game hours). Put out, both stay a game hour (OUT_STAY); after a blast,
+  three (BLAST_STAY). Then the police car is gone as a car done for the day
+  is (standDown, leave) and the fire engine drives back to its station and
+  pulls in there (goBack).
+
+A car taken off on its way (stuck, respawned) is let go of and another sent;
+nothing of a call is saved - a fire still burning when the city opens calls
+them again. No traffic, no police: the benches take both out.
 
 ## Done for the day
 

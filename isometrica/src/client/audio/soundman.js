@@ -202,6 +202,7 @@ var MOTOR_OF = {
     truck: "big",
     lorry: "big",
     bus: "big",
+    firetruck: "big",
   },
   HORN_OF = {
     sedan: "car",
@@ -213,6 +214,7 @@ var MOTOR_OF = {
     truck: "lorry",
     lorry: "lorry",
     bus: "bus",
+    firetruck: "lorry",
   },
   MOTORS_HEARD = 8,
   MOTOR_LOUD = { petrol: 0.58, van: 0.75, big: 1.17 },
@@ -221,13 +223,13 @@ var MOTOR_OF = {
   MOTOR_FADE = 0.3,
   TILE = 11;
 
-//police cars called out with their sirens going (client/police): the
-//two-tone horns (shared/gen/siren, round 13's B), the loudest few on or near
-//the screen, each its own voice, bent as it comes and goes as the engines
-//are (bend: distance.js BEND) - how loud, near (as a church ablaze); how
-//many half-screens off one is heard still (a siren carries); how fast it
-//comes in and goes, s (switched off as the car pulls in); each car's horns a
-//little higher or lower
+//police cars and fire engines called out with their sirens going
+//(client/police): the two-tone horns (shared/gen/siren, round 13's B), the
+//same for both, the loudest few on or near the screen, each its own voice,
+//bent as it comes and goes as the engines are (bend: distance.js BEND) -
+//how loud, near (as a church ablaze); how many half-screens off one is
+//heard still (a siren carries); how fast it comes in and goes, s (switched
+//off as the car pulls in); each car's horns a little higher or lower
 var SIREN = "police/0",
   SIRENS_HEARD = 3,
   SIREN_LOUD = 1,
@@ -1486,11 +1488,12 @@ Soundman.prototype.unburn = function (blaze) {
  * --------------------------------------------------------------------- */
 
 /**
- * The police cars on a call with their sirens going (client/police,
- * CarAgent#siren), the loudest SIRENS_HEARD of those on or near the screen:
- * each its loop from somewhere into it, a little higher or lower, panned
- * to where the car is and as far off as the camera is, bent as it comes
- * and goes (bend); one switched off - pulled in, or gone - fades out.
+ * The police cars and fire engines on a call with their sirens going
+ * (client/police, CarAgent#siren), the loudest SIRENS_HEARD of those on or
+ * near the screen: each its loop from somewhere into it, a little higher or
+ * lower, panned to where the car is and as far off as the camera is, bent
+ * as it comes and goes (bend); one switched off - pulled in, or gone -
+ * fades out.
  */
 Soundman.prototype.sirens = function (wall) {
   var carman = this.root.carman,

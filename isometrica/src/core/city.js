@@ -22,6 +22,7 @@ import Surface from "./surface";
 import Rotation from "./rotation";
 import BuildingState from "./buildingstate";
 import Levels from "./levels";
+import Building from "./building";
 
 var Core = namespace("Isometrica.Core");
 
@@ -1123,6 +1124,33 @@ City.prototype.fireUp = function (tile) {
     return ErrorCode.CANT_BURN;
 
   building.ignite(this.world.time.now);
+
+  return ErrorCode.NONE;
+};
+
+/**
+ * Puts out the fire in what stands on tile - a fire engine got there
+ * (client/police): only while it is still at least Building.HAZARD sound
+ * (getHealth: it burns down as it burns); later it burns down whatever is
+ * done (TOO_LATE). It stands again as sound as the fire left it.
+ *
+ * @param tile {number} any tile of what stands there
+ * @returns {number} ErrorCode
+ */
+City.prototype.putOut = function (tile) {
+  var building = this.world.buildingService.get(tile),
+    now = this.world.time.now;
+
+  if (
+    building === null ||
+    building.getState() !== BuildingState.burning ||
+    building.demolishing
+  )
+    return ErrorCode.NOT_BURNING;
+
+  if (building.getHealth(now) < Building.HAZARD) return ErrorCode.TOO_LATE;
+
+  building.putOut(now);
 
   return ErrorCode.NONE;
 };

@@ -39,8 +39,9 @@
 ## Vehicles (`shared/gen/vehicles.js`)
 
 Cars, vans, trucks, lorries, buses, and the site machines (bulldozer,
-excavator, lorry) and the fire engine that never drive the streets (the
-firehouse paints its engine in, `blocks` vehicle). A handful of boxes (body,
+excavator, lorry) that never drive the streets; the fire engine drives only
+on a call (`onCall`; the traffic skill, cars.md: Called out), and the
+firehouse paints its own in (`blocks` vehicle). A handful of boxes (body,
 cabin, windows, wheels, lights) seen as the game sees the world, so every body
 type comes in every colour lit alike. Painted eight ways: along x or y,
 towards + or -, and the four diagonals (cutting a corner, pulling over) - a

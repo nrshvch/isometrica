@@ -2,7 +2,8 @@
  * The core run headless, in node, with no browser: a generated town opened,
  * its clock moved on a frame at a time for some game hours, with commands
  * sent on the way (ground cleared, a building demolished, one put up, one
- * replaced, a block upgraded) - twice, and the two saves the same to the byte; saved by
+ * replaced, a block upgraded) - twice, and the two saves the same to the byte; fires
+ * put out, in time and too late; saved by
  * region on the way, what storage holds put together and compared with the
  * world, opened again from its regions, and a save of one row moved over
  * (core/persistence/regions), a site waiting for its ground opened again
@@ -541,6 +542,112 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
 }
 
 /**
+ * Fires put out (City#putOut, a fire engine got there - client/police): one
+ * an hour after it was set, in time - standing again as sound as the fire
+ * left it, so saved and opened again; one four hours after, too late (under
+ * Building.HAZARD) - it burns on; and one where nothing burns.
+ */
+function putsOut(Logic, Building, ErrorCode, BuildingState, save) {
+  var real = Date.UTC(2026, 0, 1);
+
+  function open(data) {
+    var world = new Logic({
+      tick: TICK,
+      saves: "coretest",
+      storage: memory(),
+      catchUp: false,
+      initialCity: null,
+      now: function () {
+        return real + world.clock;
+      },
+    });
+
+    world.driveBy();
+    world.start();
+    if (data.savedAt === undefined)
+      world.persistence.open("coretest0001", data);
+    else {
+      world.persistence._store.write("coretest0001", data, data.city.name);
+      world.persistence.open("coretest0001");
+    }
+
+    return world;
+  }
+
+  //game hours, a frame at a time
+  function wait(world, hours) {
+    for (var f = 0; f < (hours * 3600000) / TICK / (FRAME / 1000); f++)
+      world.advance(FRAME);
+  }
+
+  var world = open(save),
+    standing = world.cities
+      .getCities()[0]
+      .buildingService.getBuildings()
+      .filter(function (b) {
+        return (
+          b.getState() === BuildingState.ready &&
+          !b.demolishing &&
+          b.health === 100 &&
+          b.data.jobs > 0
+        );
+      }),
+    out = { found: standing.length >= 2 };
+
+  if (!out.found) return out;
+
+  var early = standing[0].tile,
+    late = standing[1].tile;
+
+  out.none =
+    world.command({ type: "putOut", tile: early }) === ErrorCode.NOT_BURNING;
+
+  world.command({ type: "fire", tile: early });
+  world.command({ type: "fire", tile: late });
+  wait(world, 1);
+
+  var b = world.buildingService.get(early);
+
+  out.early =
+    world.command({ type: "putOut", tile: early }) === ErrorCode.NONE &&
+    b.getState() === BuildingState.ready &&
+    b.fire === null &&
+    b.health >= Building.HAZARD &&
+    b.health < 100;
+  out.health = b.health;
+
+  wait(world, 3);
+
+  var l = world.buildingService.get(late);
+
+  out.late =
+    world.command({ type: "putOut", tile: late }) === ErrorCode.TOO_LATE &&
+    l.getState() === BuildingState.burning;
+
+  world.persistence.save();
+
+  var data = world.persistence.snapshot();
+
+  world.pause();
+  world.persistence.halt();
+  real += world.clock;
+
+  var again = open(JSON.parse(JSON.stringify(data))),
+    a = again.buildingService.get(early);
+
+  out.kept =
+    a !== null &&
+    a.getState() === BuildingState.ready &&
+    a.fire === null &&
+    a.health === out.health;
+
+  again.pause();
+  again.persistence.halt();
+
+  return out;
+}
+
+/**
  * Sites paced as a lab bench paces them (lab/bench/world sites): their
  * progress set every frame, faster and slower than the clock - the
  * buildings' heap of due times stays as big as what goes up, not growing
@@ -866,7 +973,10 @@ try {
     out = Gen.default({ size: size, seed: seed, near: [31979, 27187] }),
     Data = (await server.ssrLoadModule("/src/data/buildings.js")).default,
     Levels = (await server.ssrLoadModule("/src/core/levels.js")).default,
-    ErrorCode = (await server.ssrLoadModule("/src/core/errorcode.js")).default;
+    ErrorCode = (await server.ssrLoadModule("/src/core/errorcode.js")).default,
+    Building = (await server.ssrLoadModule("/src/core/building.js")).default,
+    BuildingState = (await server.ssrLoadModule("/src/core/buildingstate.js"))
+      .default;
 
   LEVELS = Levels;
   BLOCK = +Object.keys(Data).find(function (code) {
@@ -1058,6 +1168,26 @@ try {
       up.jobs +
       "), the next twice the price (" +
       [up.found, up.paid, up.refused, up.meanwhile, up.still, up.up, up.next]
+        .map(Number)
+        .join("") +
+      ")",
+  );
+
+  var fires = putsOut(
+    Logic,
+    Building,
+    ErrorCode,
+    BuildingState,
+    JSON.parse(JSON.stringify(out.save)),
+  );
+
+  check(
+    fires.found && fires.none && fires.early && fires.late && fires.kept,
+    "fires put out: nothing burning turned down, one an hour on put out (" +
+      "health " +
+      fires.health +
+      "), so saved and opened again, one four hours on too late (" +
+      [fires.found, fires.none, fires.early, fires.late, fires.kept]
         .map(Number)
         .join("") +
       ")",

@@ -99,6 +99,11 @@ Building.BURNS = 7 * HOUR;
 Building.REMAINS = 15 * HOUR;
 Building.SMOULDERS = 24 * HOUR;
 
+//how sound a building on fire has to be still for its fire to be put out
+//(putOut) - under it, it is a wreck that may come down or catch fire by
+//itself anyway (hazards)
+Building.HAZARD = HAZARD;
+
 /**
  * Sets it on fire at the game's time at: nobody lives or works in it from
  * then on, it makes nothing and costs nothing (BuildingState burning) -
@@ -112,6 +117,19 @@ Building.prototype.ignite = function (at) {
   this._dueAt = -1;
   this._upgradeAt = null;
   this._state = BuildingState.burning;
+  Events.fire(this, Construction.events.stateChange, this._state);
+};
+
+/**
+ * Its fire put out at the game's time now (City#putOut): standing again as
+ * sound as the fire left it (getHealth), people and work back in it.
+ *
+ * @param now {number} the game's time, ms
+ */
+Building.prototype.putOut = function (now) {
+  this.health = Math.floor(this.getHealth(now));
+  this.fire = null;
+  this._state = BuildingState.ready;
   Events.fire(this, Construction.events.stateChange, this._state);
 };
 

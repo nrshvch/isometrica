@@ -57,7 +57,7 @@ to the ground (a crown shadows as a column). None at night.
 - What shines: lit panes, shop and office signs and billboards in their
   colours, street lamps, headlights white, tail lights red (a parked car
   none). Every street light, headlight, tail light and police flash (blue,
-  then red) is a lamp, and so is what shines of a building: as it is painted
+  then red; a fire engine's blue) is a lamp, and so is what shines of a building: as it is painted
   its lit pixels are gathered into cells eight across, each a light where it
   is, as high, in its colour, as bright as how much of the cell is lit -
   rising quickly - per way the building is lit and per stage
@@ -68,7 +68,7 @@ to the ground (a crown shadows as a column). None at night.
   squarely it faces it: headlights in a cone ahead, a street light in a cone
   down - a pool about as wide as the lamp is high, a little spilling to the
   sides below it, none up - so a wall is lit from its foot, never in a band.
-- Police lamps and cab signs glow in their colours at every hour (glview
+- Police and fire engine lamps and cab signs glow in their colours at every hour (glview
   GLOW). Indicators blink amber at the corners on the side a car turns to
   (`traffic.js` Driver signal, lighting blinkers) - the traffic skill says
   when; hazard lights for a broken-down car or the courier waiting; brake

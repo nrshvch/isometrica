@@ -27,8 +27,10 @@ middle of tile (x, y) is (x, y).
   CarAgent#purpose), detours (detour, Driver jammedAt), keeping their way
   (findWay), parking to leave (parkToLeave, leave), buses, breakdowns,
   `Carman.groundHeight`. 80 KB: read in ranges.
-- `client/police.js` - the police called out to a fire or a blast: the
-  calls, the cars sent (Carman dispatch, CarAgent answer; cars.md).
+- `client/police.js` - the police and the fire engine called out to a
+  fire or a blast: the calls, the cars sent (Carman dispatch, stationStart,
+  CarAgent answer), the road shut (CarAgent block), the fire put out
+  (cars.md: Called out).
 - `client/coreroads.js` - the roads the traffic drives on: the core's,
   every one, loaded or not.
 - `client/pathfinding/` - routes over the road graph.
