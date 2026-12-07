@@ -64,7 +64,9 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
   chunks are drawn: the camera's rings, shared/interest), `frames.js`
-  (frames asked of the engine's loop; skill `rendering`, camera.md).
+  (frames asked of the engine's loop; skill `rendering`, camera.md),
+  `engineflags.js` (the engine's switches a game starts with: `?engine=`,
+  else as a debug panel kept them).
 - Where the world runs: `host.js` (in the page by default, on a worker,
   `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
   server: `?server=on`), the client's commands through it; `vkaria.js`
