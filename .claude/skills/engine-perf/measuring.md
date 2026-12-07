@@ -19,6 +19,9 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
   _field-reported_.
 - C predicts G: write what the counts say a change saves before the G run, and
   compare. A prediction that misses by far is a finding in itself.
+- Pictures for the owner's look (a pixel change, V by eye): both sides of a
+  pair at the same game time, weather and state, or the light differs and
+  the comparison says nothing (step 05's first set didn't).
 
 ## Machines
 

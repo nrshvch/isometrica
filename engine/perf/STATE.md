@@ -37,24 +37,24 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 | still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
 | movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
 | 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
-| zoom z05, z025 | Mpx shaded; ms | 29.0, 42.1; 10.9, 31 | ~7.6; ~2.5 (P2) |
+| zoom z05, z025 | Mpx shaded; ms | 29.0, 42.1; 10.9, 31 | 7.2, 2.6 flag on (R5); ~2.5 (P2) |
 | big-100k | main ms | 8.9 | ~V-bound (backlog B4) |
 
 ## In flight
 
-- 05-screen-pixels - `engine-perf` - 2026-12-02. Multiplayer plans an
-  engine core (its M1, no code).
+None. Multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-Step 05 (claimed). P1's next (B13) waits behind it: traffic asks every frame.
+The owner's look at step 05's pictures (R5) decides `screenPixels`; then
+B13 (P1: the town's sources ask less, default-on) or P3 (the GL core).
 
 ## GPU questions queued
 
-None. P1's answered by the 2026-12-02 runs (R4): still ~0 CPU s/s.
+- P2 (R5): z0667, z05, z0333, z025 sustained and GPU ms, base vs screenPixels.
 
 ## Run log
 
 - 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
-- 2026-12-02 - caught up; steps 02-04 (R2-R4); the owner's G run re-ranked
-  P2 pixels ∝ screen, P3 the WebGL core; P1's flags in, off until G.
+- 2026-12-02 - caught up; steps 02-04 (R2-R4); G re-ranked P2, P3; P1 flags in.
+- 2026-12-07 - step 05 (R5): screenPixels behind a flag; pictures to the owner.

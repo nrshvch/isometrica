@@ -93,3 +93,29 @@ LEDGER entry.
   wake more). Frame cost unchanged. Default-on goes with B13: in the game,
   play-tested, Firefox's timers looked at.
 - Off switch: the flags (default off); revert `524099b`.
+
+### R5 - Zoomed out, the screen's pixels (`screenPixels`) - adopted behind a flag, off until the owner's look and G - 2026-12-07
+
+- Priority / backlog: P2; B3; step 05 (`d62c9f5`)
+- Gain: C (`npm run perf`, one process), Mpx shaded per drawn frame (clear /
+  quads / lit), base → flag: z0667 4.60 / 14.60 / 2.30 → 2.05 / 6.50 / 1.02;
+  z05 8.19 / 24.86 / 4.10 → 2.05 / 6.21 / 1.02; z0333 18.47 / 25.70 / 9.23 →
+  2.05 / 2.86 / 1.02; z025 32.77 / 25.70 / 16.38 → 2.05 / 1.61 / 1.02 - every
+  pass ∝ the screen. z1 and above: counts and hashes equal to base.
+  G-preview (`perf:gpu --quick`, Chrome, disturbed, not a claim): z05 GPU
+  10.5 → 3.2 ms, z0667 5.75 → 3.1 ms.
+- Drawbacks: zoomed out the picture is crisp pixel art, not the browser's
+  blur; the dither (lamp pools, shadows' edges, cloud edges, the sea) shows
+  as a coarser screen-pixel pattern, strongest at night; the grid's lines a
+  full screen pixel; the camera lands up to half a snap step (≤1 screen
+  pixel) from where asked. Justified only if the owner says it looks as good
+  (the side-by-side pictures, SwiftShader, `isometrica-step05` in the temp
+  dir - their pairs at different game times, so light differs a little).
+  V: `perf:check` clean; `world:compare` IDENTICAL, and with the flag on
+  (`fingerprint.mjs --engine=screenPixels`) IDENTICAL.
+- Why justified: P0's 1/z² gone for every pass; the game's 0.5 and 0.667
+  shade 4× and 2.25× fewer pixels, the turn's ~0.33 9×.
+- Forecloses / enables: enables impostors far out and B10 at screen cost.
+  Minified pictures: colour the mean of the covered opaque texels; edge,
+  normal and height a pick (rendering skill, camera.md "Zoomed out").
+- Off switch: the flag (default off); revert `d62c9f5`.

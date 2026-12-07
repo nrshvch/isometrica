@@ -59,7 +59,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   measured on the bench; isometrica's glview adapts its projection in the
   same step (CONSTRAINTS: the games keep working). Later the core (P3) owns
   the projection.
-- Status: not started.
+- Status: B3 in behind `screenPixels`, off (step 05, R5): every pass ∝ the
+  screen zoomed out (C). Waits for the owner's look and a G run; the night
+  dither at screen pixels is the open question.
 
 ## P3 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
 
