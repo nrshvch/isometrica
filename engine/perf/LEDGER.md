@@ -167,3 +167,31 @@ LEDGER entry.
   are what the deferred core keeps.
 - Forecloses / enables: a free zoom later; P3's fixed targets.
 - Off switch: the flag (default off); revert `3559bb3`.
+
+### R8 - The device's pixels, never finer than a texel (`devicePixels`) - in behind a flag, off until the owner's preview and G - 2026-12-08
+
+- Priority / backlog: P2; B17; step 05d (`9fd0bce`, rebased on main)
+- Gain: the browser never resamples the frame. The canvas at device pixels
+  (ResizeObserver's device size, else `devicePixelRatio`), re-read on a
+  change; zoom × dpr < 1 drawn at device pixels (mip, texelLight there),
+  ≥ 1 drawn per texel and enlarged by `present` - NEAREST by a whole
+  number, sharp bilinear for a fraction. C (`npm run perf`, scenes
+  `zoom-10k-z*-dpr*`, `pinch-10k-dpr2`): at dpr 1 the same pictures and
+  counts; at dpr > 1 and zoom ≥ 1 the texel frame equal; pinch
+  reallocations 0. G-preview (quick, Chrome, Iris Xe, not a claim): dpr 2
+  zoom 0.667 GPU 8.3 → 6.4 ms, zoom 0.5 5.2 → 11.2 (4× the pixels).
+- Fixed with it: at 0.667 with `mipSprites` the lit pass mixed level 0's
+  "black is up" with level 1's stored normals - flat ground ~70° off, lamp
+  pools cut and roads oddly lit (the owner's report); the normal is never
+  sampled below level 1 (glview `meanWay`).
+- Drawbacks: pixels shaded ∝ device pixels (dpr 3 zoom 0.5: 4× step 05's);
+  one present pass where enlarged; hair lines a device pixel wide zoomed
+  out; the smooth turn's overlay canvas still CSS-sized. The 1.5/2 lamp
+  glow near the frame's edges with `pinchZoom` (R7) stands, now also at
+  zoom 1 on dpr > 1. Pointer checked numerically, not by hand.
+  V: `perf:check` clean after the rebase; `world:compare` IDENTICAL with
+  all five flags on.
+- Why justified: the owner's decision (2026-12-07); a 2x screen's cost was
+  "accounted for".
+- Forecloses / enables: P3's targets at device size.
+- Off switch: the flag (default off); revert `9fd0bce`.

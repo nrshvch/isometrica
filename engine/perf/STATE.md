@@ -41,20 +41,20 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 05d-device-pixels - `engine-perf` - 2026-12-07. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-Step 05d (claimed): physical pixels, capped at the texel grid (B17); then
-the owner's preview, a G run, on by default; then P3.
+The owner's preview of R5-R8 (all five flags), a G run, the flags on by
+default; then P3.
 
 ## GPU questions queued
 
-- P2 (R5-R7): z0667, z05, z0333 and pinch-10k frame and GPU ms - base, sP,
-  +mip, +texel, +pinchZoom.
+- P2 (R5-R8): z0667, z05, z0333 and pinch-10k frame and GPU ms - base, sP,
+  +mip, +texel, +pinchZoom; dpr 1.25 and 2 at 0.5-2, ± devicePixels.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07 - steps 05-05c (R5-R7): zoomed out per texel, a pinch zooms the
-  camera, engine switches in city-sim's debug panel; 05d claimed.
+- 2026-12-07/08 - steps 05-05d (R5-R8): per texel zoomed out, pinch zoom,
+  the debug panel's switches, device pixels; the 0.667 lamp bug fixed.
