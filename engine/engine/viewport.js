@@ -3,6 +3,9 @@
 // http://phrogz.net/tmp/canvas_image_zoom.html
 import Events from "../events/main.js";
 import config from "./config.js";
+import Flags from "./flags.js";
+
+Flags.define("screenPixels", "B3: zoomed out, the backing store at the page's own pixels and the zoom in the projection (Viewport#setSize)");
 
 /**
  * @param {Graphics} graphics
@@ -328,6 +331,30 @@ p.displayHeight = null;
 p.pixelSize = 1;
 
 /**
+ * What the picture is drawn into, in pixels of its backing store: its own
+ * size, or with screenPixels and zoomed out the page's (setSize).
+ */
+p.backingWidth = 0;
+p.backingHeight = 0;
+
+/**
+ * Pixels of the backing store across one of its own: 1, or zoomed out with
+ * screenPixels the zoom as a fraction p / snap - 0.667 as 2 / 3 - for the
+ * renderer to put in its projection.
+ * @type {number}
+ */
+p.scale = 1;
+
+/**
+ * Its own pixels the camera moves by on the backing store's whole ones
+ * (CameraComponent#getWorldToScreen): 1, or zoomed out with screenPixels
+ * the q of scale, so the picture scrolls a whole pixel at a time and what is
+ * picked out of a picture for a pixel stays put.
+ * @type {number}
+ */
+p.snap = 1;
+
+/**
  * Where the canvas is on the page with no transform on it, for touches
  * and the pointer to be located by while one is (a pinch scaling and
  * turning what is shown) - or null, to go by where it is.
@@ -367,25 +394,46 @@ p.start = function(){
  * way round: zoomed in, fewer pixels are drawn and each takes more of the
  * page; zoomed out, more of them are, each taking less.
  *
+ * With screenPixels, zoomed out the backing store is the page's own pixels
+ * and the renderer draws its pixels scale of one across (backingWidth,
+ * scale, snap): what it sees, width and height, and everything given in its
+ * pixels stay as they were. Skill rendering, camera.md, Zoomed out.
+ *
  * @param {number} width on the page, in page pixels
  * @param {number} height
  */
 p.setSize = function (width, height) {
-    var zoom = this.camera !== null ? this.camera.camera.zoom : 1;
+    var zoom = this.camera !== null ? this.camera.camera.zoom : 1,
+        //drawn in WebGL only: the 2D path draws in its own pixels
+        scaled = Flags.on.screenPixels && zoom < 1 && this.context === null;
 
     this.displayWidth = width;
     this.displayHeight = height;
     this.pixelSize = zoom;
+    this.scale = 1;
+    this.snap = 1;
 
-    width = this.width = Math.round(width / zoom);
-    height = this.height = Math.round(height / zoom);
+    if (scaled) {
+        fraction(this, zoom);
+        this.pixelSize = this.scale;
+        this.backingWidth = Math.round(width);
+        this.backingHeight = Math.round(height);
+        //as much of the world as covers the page, to the last pixel
+        width = this.width = Math.ceil(this.backingWidth / this.scale);
+        height = this.height = Math.ceil(this.backingHeight / this.scale);
+    } else {
+        width = this.width = Math.round(width / zoom);
+        height = this.height = Math.round(height / zoom);
+        this.backingWidth = width;
+        this.backingHeight = height;
+    }
 
     //stretched, pixels stay square instead of blurring into each other;
     //shrunk, it is left to the browser to smooth them together
     this.canvas.style.imageRendering = zoom > 1 ? "pixelated" : "";
 
-    this.canvas.width = width;
-    this.canvas.height = height;
+    this.canvas.width = this.backingWidth;
+    this.canvas.height = this.backingHeight;
 
     //update viewport matrix: a pixel of the world to a pixel of the
     //screen, exactly - not a hair less across an odd number of them,
@@ -414,6 +462,25 @@ p.setSize = function (width, height) {
 
     return this;
 };
+
+//zoom as p / q, q up to MAX_SNAP, into viewport's scale and snap - or as
+//it is, snap 1, if it is no such fraction
+var MAX_SNAP = 9;
+
+function fraction(viewport, zoom) {
+    for (var q = 1; q <= MAX_SNAP; q++) {
+        var p = Math.round(zoom * q);
+
+        if (p > 0 && Math.abs(zoom - p / q) < 0.002) {
+            viewport.scale = p / q;
+            viewport.snap = q;
+            return;
+        }
+    }
+
+    viewport.scale = zoom;
+    viewport.snap = 1;
+}
 
 p.setCamera = function(camera){
     //this.setSize(this.canvas.offsetWidth, this.canvas.offsetHeight);//kostql

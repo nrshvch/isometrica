@@ -97,6 +97,9 @@ var PLAN = {
   //the configs, interleaved per scene: the engine's flags off, and on
   //(engine/engine/flags.js; step 04's three)
   configs: [[], IDLE_FLAGS],
+  //and on the zoomed-out scenes, the backing store at the page's pixels
+  //(step 05)
+  zoomedOut: [["screenPixels"]],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,
   targetMs: 50,

@@ -66,6 +66,16 @@ Asking (a source is a name, counted by it):
   differential draws every frame against idleSkip and wants the same
   picture every refresh.
 
+## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
+
+The backing store is the camera's pixels: page ÷ zoom. With the flag
+`screenPixels` (off by default; perf step 05), below zoom 1 in WebGL it is
+the page's own (`backingWidth`, `backingHeight`), and the renderer draws
+the camera's pixels `scale` (the zoom as p / q) of one across;
+`width`, `height`, sprites' places and the pointer stay in the camera's
+pixels. The camera then moves `snap` (q) of them at a time
+(`getWorldToScreen`). isometrica's side: its skill `rendering`, camera.md.
+
 ## Docs
 
 `docs/world.md` - the design (not built yet) for a world far bigger than the

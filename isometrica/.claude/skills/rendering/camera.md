@@ -55,6 +55,38 @@ shaping too: what is being placed is drawn again from the new side.
   nothing. Safari outside a home-screen app may take a very-edge swipe as
   back or forward.
 
+## Zoomed out (engine flag `screenPixels`, off by default)
+
+- The frame is the camera's own pixels (`Viewport#setSize`): zoomed out
+  to 0.5 it is four times the page's, shrunk and smoothed by the browser.
+  With `screenPixels` (`?engine=screenPixels`), below 1 the backing store is
+  the page's own pixels and the zoom goes into the projection: the zoom as
+  a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the turn's 0.5 / 1.5),
+  `unit` = q / p of the city's pixels across one of the frame's. What the
+  engine sees and hands out (`viewport.width`, sprites' places, the pointer)
+  stays in the city's pixels; GLView's `width`, `height`, `margin` are the
+  city's taken in, `backW`, `backH` its own (glview begin, resize).
+- The camera moves q of the city's pixels at a time, a whole number of the
+  frame's (`CameraComponent#getWorldToScreen`, `Viewport#snap`): every
+  picture keeps where it falls among the frame's pixels as the city
+  scrolls, so what is picked out of it does not shimmer.
+- Pictures shrunk (glview COVERED): a pixel's colour is the mean of the
+  texels of its picture under it that are there; whether it is there, which
+  way it looks and how high it stands are the one texel under its middle -
+  a pick, never a mean (light.md). Lines a pixel wide stay a frame's pixel
+  (gl.LINES); words are smoothed (LINEAR min filter).
+- What goes by the pixel: positions, shadows, lamps, clouds, fog and depth
+  go by the city's pixels (`gl_FragCoord * unit`); the dither, the rain, the
+  see-through pattern and the bolt's width by the frame's, laid from the
+  world's origin on the frame (`origin / unit`, whole by the snap) - a 4×4
+  pattern of the city's pixels picked every unit would take a few of its
+  steps only. The lamps' blur reads mips `log2(unit)` finer (lodShift). The
+  map of the ground for shadows is of the frame's pixels too.
+- The smooth turn reads the heights back at the frame's pixels and spreads
+  them over the city's (glview upscale), its picture of the colours as the
+  frame is.
+- At zoom 1 and in, nothing of it: the same frame to the pixel.
+
 ## Over the city
 
 - `glcanvas.js`: the part of a canvas 2D context the drawers use, drawn in

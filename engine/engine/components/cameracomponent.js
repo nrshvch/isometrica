@@ -152,7 +152,17 @@ CameraComponent.prototype.unsetGameObject = function () {
 }
 
 CameraComponent.prototype.getWorldToScreen = function () {
-    return glMatrix.mat4.mul(this.worldToScreenMatrix, this.viewport.viewportMatrix, this.worldToViewportMatrix);
+    var M = glMatrix.mat4.mul(this.worldToScreenMatrix, this.viewport.viewportMatrix, this.worldToViewportMatrix),
+        q = this.viewport.snap;
+
+    //zoomed out on the page's pixels (Viewport#snap): moved q of its own
+    //pixels at a time, a whole number of the page's
+    if (q > 1) {
+        M[12] = q * Math.round(M[12] / q);
+        M[13] = q * Math.round(M[13] / q);
+    }
+
+    return M;
 }
 
 CameraComponent.prototype.getWorldToViewport = function () {

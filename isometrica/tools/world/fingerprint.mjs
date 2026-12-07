@@ -5,12 +5,14 @@
  * each once it has stopped changing. Two builds' fingerprints compared
  * (compare.mjs) say whether a change drew the ground any differently.
  *
- *   node tools/world/fingerprint.mjs <url> <out.json>
+ *   node tools/world/fingerprint.mjs <url> <out.json> [--engine=a,b]
+ *
+ * --engine: the engine's flags on (?engine=), for a fingerprint with them.
  *
  * See isometrica/docs/world.md, Measuring.
  */
 import fs from "node:fs";
-import { args, launch, openWorld } from "./page.mjs";
+import { args, flag, launch, openWorld } from "./page.mjs";
 
 var [url, out] = args();
 
@@ -57,7 +59,14 @@ window.__pickTile = function (x, y) {
 };`;
 
 var browser = await launch(),
-  page = await openWorld(browser, url),
+  engineFlags = flag("engine", ""),
+  page = await openWorld(
+    browser,
+    url,
+    0,
+    null,
+    engineFlags ? "&engine=" + engineFlags : "",
+  ),
   result = {};
 
 await page.evaluate(RECORDER);

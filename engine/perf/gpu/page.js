@@ -269,7 +269,11 @@ function round(x, d) {
 //one scene: its configs calibrated, warmed, then timed in rounds - the
 //configs interleaved, ABAB then BABA - then GPU-timed one by one
 async function measureScene(scene, plan) {
-  var benches = plan.configs.map(function (flags) {
+  var configs =
+      scene.zoom < 1 && plan.zoomedOut
+        ? plan.configs.concat(plan.zoomedOut)
+        : plan.configs,
+    benches = configs.map(function (flags) {
       return new Bench(scene, flags);
     }),
     out = benches.map(function (b) {

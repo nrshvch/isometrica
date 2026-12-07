@@ -284,6 +284,10 @@ var COLUMNS = [
   ["switch", (r) => fmt(per(switches(r.gl), r.frames))],
   ["KB up", (r) => fmt(per(r.gl.bytesUploaded, r.frames) / 1024)],
   ["Mpx shaded", (r) => fmt(per(r.gl.pixelsShaded, r.frames) / 1e6, 2)],
+  //by pass: cleared, the sprites' quads, full-screen passes (the lit one)
+  ["Mpx clear", (r) => fmt(per(r.gl.clearedPixels, r.frames) / 1e6, 2)],
+  ["Mpx quads", (r) => fmt(per(r.gl.quadPixels, r.frames) / 1e6, 2)],
+  ["Mpx full", (r) => fmt(per(r.gl.fullPixels, r.frames) / 1e6, 2)],
   ["Mpx backing", (r) => fmt(r.backing / 1e6, 2)],
   [
     "cover",

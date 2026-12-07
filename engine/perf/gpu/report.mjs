@@ -174,6 +174,48 @@ var ANSWERS = [
     );
   },
 
+  //zoomed out, the page's pixels (screenPixels, step 05): frame and GPU ms
+  //of the zoom scenes, base and with it
+  function screenPixels(ok) {
+    var lines = [];
+
+    ok.forEach(function (b) {
+      var all = rows(b.record);
+
+      all.forEach(function (r) {
+        if (r.config !== "screenPixels") return;
+        var base = all.find(function (x) {
+          return x.scene === r.scene && x.config === "base";
+        });
+
+        function ms(x) {
+          return x
+            ? fmt(x.sustainedMs) +
+                (x.gpu && x.gpu.totalMs !== null
+                  ? " (" + fmt(x.gpu.totalMs) + ")"
+                  : "") +
+                (x.floored ? " floored" : "")
+            : "-";
+        }
+
+        lines.push([
+          b.record.browser,
+          r.scene,
+          ms(base),
+          ms(r),
+          base && base.sustainedMs ? "×" + fmt(r.sustainedMs / base.sustainedMs) : "-",
+        ]);
+      });
+    });
+    if (lines.length === 0)
+      return "**Zoomed out on the page's pixels**: no zoom scene ran with screenPixels.";
+
+    return (
+      "**Zoomed out on the page's pixels** (screenPixels) - sustained ms a frame (GPU ms by timer query in brackets), base and with the flag:\n\n" +
+      table(["browser", "scene", "base", "screenPixels", "flag / base"], lines)
+    );
+  },
+
   //does the counted overdraw show as sprite-pass GPU ms?
   function overdraw(ok, c) {
     var timed = ok.filter(function (b) {

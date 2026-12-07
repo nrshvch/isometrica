@@ -323,9 +323,23 @@ Lighting.prototype.begin = function (viewport, M) {
     this.night,
     !this.plain && this.sky.step !== null && this.passes.shadows,
     SHADOW_MARGIN,
+    viewport.backingWidth,
+    viewport.backingHeight,
+    unitOf(viewport),
   );
   this.view.gpuPhase(0);
 };
+
+//the city's pixels across one of the frame's: zoomed out on the page's
+//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly
+function unitOf(viewport) {
+  var q = viewport.snap || 1,
+    s = viewport.scale || 1;
+
+  if (s === 1) return 1;
+
+  return q > 1 ? q / Math.round(s * q) : 1 / s;
+}
 
 //what of the light goes on changing by the clock, each asking for the next
 //frame (client/frames): the sun by the hour while the day goes by; the

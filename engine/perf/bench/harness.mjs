@@ -242,5 +242,5 @@ p.draw = function (frames, after) {
 
 /** The backing store's pixels: what every full-screen pass covers. */
 p.backing = function () {
-  return this.viewport.width * this.viewport.height;
+  return this.viewport.backingWidth * this.viewport.backingHeight;
 };

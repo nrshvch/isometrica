@@ -20,6 +20,13 @@
  * sorts by - and 0), src0 (u, v, w, h on its page), src1 (page, 0, 0, 0),
  * src2 (0s): 96 bytes, as glview's.
  *
+ * Zoomed out with screenPixels (engine viewport scale < 1): the G-buffer
+ * and the screen at the backing store's size, rects in its pixels (the
+ * engine's times scale), and the sprites through MINI_FS - colour averaged
+ * over the texels a pixel covers, normal and height picked (isometrica's
+ * glview, skill rendering camera.md). Compiled at the first such frame, so
+ * the base config's calls stay as they were.
+ *
  * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
  * options.timer, and while timing is on, one TIME_ELAPSED query
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
@@ -80,6 +87,65 @@ void main() {
   vec4 c = texelFetch(pages, ivec3(vUv), 0);
   if (c.a < 0.5) discard;
   colour = vec4(c.rgb, c.a * vAlpha);
+}`;
+
+//zoomed out (screenPixels): the texels a pixel covers, unit of them
+//across, their colours averaged where they are there - there if most of
+//them are - and the normal and height of the one at its middle picked
+var MINI_VS = `#version 300 es
+in vec2 corner;
+in vec4 rect;
+in vec4 misc;
+in vec4 src0;
+in vec4 src1;
+uniform vec2 size;
+out vec2 vUv;
+flat out vec4 vSrc;
+flat out float vPage;
+flat out float vAlpha;
+void main() {
+  vec2 px = rect.xy + corner * rect.zw;
+  gl_Position = vec4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0.5, 1.0);
+  vUv = corner * src0.zw;
+  vSrc = src0;
+  vPage = src1.x;
+  vAlpha = misc.x;
+}`;
+
+var MINI_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+uniform sampler2DArray pages;
+uniform float unit;
+in vec2 vUv;
+flat in vec4 vSrc;
+flat in float vPage;
+flat in float vAlpha;
+#ifdef LIT
+layout(location = 0) out vec4 out0;
+layout(location = 1) out vec4 out1;
+layout(location = 2) out vec4 out2;
+#else
+out vec4 out0;
+#endif
+void main() {
+  ivec2 lo = max(ivec2(ceil(vUv - 0.5 * unit - 0.5)), ivec2(0));
+  ivec2 hi = min(ivec2(ceil(vUv + 0.5 * unit - 0.5)), ivec2(vSrc.zw));
+  vec3 sum = vec3(0.0);
+  float there = 0.0, all = 0.0;
+  for (int y = lo.y; y < hi.y; y++)
+    for (int x = lo.x; x < hi.x; x++) {
+      vec4 c = texelFetch(pages, ivec3(ivec2(vSrc.xy) + ivec2(x, y), int(vPage)), 0);
+      all += 1.0;
+      if (c.a >= 0.5) { sum += c.rgb; there += 1.0; }
+    }
+  if (there * 2.0 < max(all, 1.0)) discard;
+  out0 = vec4(sum / there, vAlpha);
+#ifdef LIT
+  vec4 c = texelFetch(pages, ivec3(ivec2(vSrc.xy) + ivec2(vUv), int(vPage)), 0);
+  out1 = vec4(0.5, 0.5, 1.0, 1.0);
+  out2 = vec4(c.a, 0.0, 0.0, 1.0);
+#endif
 }`;
 
 var LIT_VS = `#version 300 es
@@ -164,6 +230,10 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.canvas = canvas;
   this.width = 0;
   this.height = 0;
+  //backing store pixels across one of the engine's, and the programs for
+  //below 1 (MINI_FS), made the first time
+  this.scale = 1;
+  this.mini = null;
   this.count = 0;
   this.lit = false;
   this.sprites = new Float32Array(1024 * FLOATS);
@@ -374,6 +444,30 @@ p.instanced = function (program) {
   return vao;
 };
 
+//the programs for zoomed out (MINI_FS)
+p.minify = function () {
+  var gl = this.gl,
+    lit = compile(
+      gl,
+      MINI_VS,
+      MINI_FS.replace("#ifdef LIT", "#define LIT\n#ifdef LIT"),
+    ),
+    plain = compile(gl, MINI_VS, MINI_FS);
+
+  this.mini = {
+    lit: lit,
+    plain: plain,
+    litVao: this.instanced(lit),
+    plainVao: this.instanced(plain),
+    litPages: gl.getUniformLocation(lit, "pages"),
+    litSize: gl.getUniformLocation(lit, "size"),
+    litUnit: gl.getUniformLocation(lit, "unit"),
+    plainPages: gl.getUniformLocation(plain, "pages"),
+    plainSize: gl.getUniformLocation(plain, "size"),
+    plainUnit: gl.getUniformLocation(plain, "unit"),
+  };
+};
+
 p.resize = function (w, h) {
   var gl = this.gl,
     i;
@@ -419,8 +513,12 @@ p.resize = function (w, h) {
 p.begin = function (viewport) {
   var gl = this.gl;
 
-  if (this.width !== viewport.width || this.height !== viewport.height)
-    this.resize(viewport.width, viewport.height);
+  var w = viewport.backingWidth || viewport.width,
+    h = viewport.backingHeight || viewport.height;
+
+  if (this.width !== w || this.height !== h) this.resize(w, h);
+  this.scale = viewport.scale || 1;
+  if (this.scale !== 1 && this.mini === null) this.minify();
 
   this.D = viewport.camera.camera.depthAxes;
   this.timed = this.timing && this.timer !== null;
@@ -462,10 +560,10 @@ p.collect = function (renderer, sprite, x0, y0, height) {
     m = renderer.gameObject.transform.getLocalToWorld(),
     D = this.D;
 
-  d[o] = x0;
-  d[o + 1] = y0;
-  d[o + 2] = sprite.width;
-  d[o + 3] = sprite.height;
+  d[o] = x0 * this.scale;
+  d[o + 1] = y0 * this.scale;
+  d[o + 2] = sprite.width * this.scale;
+  d[o + 3] = sprite.height * this.scale;
   d[o + 4] = renderer.opacity;
   d[o + 5] = height || 0;
   d[o + 6] = D[0] * m[12] + D[1] * m[13] + D[2] * m[14];
@@ -502,7 +600,19 @@ p.flush = function () {
   gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
 
-  if (this.lit)
+  if (this.scale !== 1) {
+    var m = this.mini,
+      lit = this.lit;
+
+    this.batch(
+      lit ? this.first : null,
+      lit ? m.lit : m.plain,
+      lit ? m.litVao : m.plainVao,
+      lit ? m.litPages : m.plainPages,
+      lit ? m.litSize : m.plainSize,
+      n,
+    );
+  } else if (this.lit)
     this.batch(
       this.first,
       this.spriteProgram,
@@ -532,6 +642,11 @@ p.batch = function (frame, program, vao, pages, size, n) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(pages, 0);
   gl.uniform2f(size, this.width, this.height);
+  if (this.scale !== 1)
+    gl.uniform1f(
+      program === this.mini.lit ? this.mini.litUnit : this.mini.plainUnit,
+      1 / this.scale,
+    );
   gl.bindVertexArray(vao);
   if (frame !== null) {
     gl.enable(gl.DEPTH_TEST);

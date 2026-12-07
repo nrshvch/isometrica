@@ -98,7 +98,8 @@ function scene(id, fields) {
     screens: 4,
     zoom: 1,
     //the page's size in CSS pixels, and its device pixel ratio (the engine
-    //does not read it yet: its backing store is CSS ÷ zoom)
+    //does not read it yet: its backing store is CSS ÷ zoom, or with
+    //screenPixels zoomed out CSS)
     viewport: [1280, 800],
     dpr: 1,
     //the display's refresh rate - how often rAF wakes
@@ -133,6 +134,10 @@ export var SCENES = [
   scene("zoom-10k-z1", { zoom: 1 }),
   scene("zoom-10k-z05", { zoom: 0.5 }),
   scene("zoom-10k-z025", { zoom: 0.25 }),
+  //the rest of the zoom sweep (step 05): the game's 0.667, and the smooth
+  //turn's 0.333 (0.5 zoomed out by 1.5, isometrica turner OVER)
+  scene("zoom-10k-z0667", { zoom: 0.667 }),
+  scene("zoom-10k-z0333", { zoom: 0.333 }),
   //~10k of them on the screen
   scene("big-100k", { n: 100000, screens: 10 }),
 ];
