@@ -26,6 +26,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -62,7 +63,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 455107740,
     "quadPixels": 393667740,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 577987740
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -134,8 +136,8 @@
     "9e8d210b3a5cd1c1",
     "9e8d210b3a5cd1c1"
    ],
-   "alloc": 2966.133333333333,
-   "u": 564.9124999999913
+   "alloc": 3004.5333333333333,
+   "u": 601.5249999999952
   },
   "still-10k-h120": {
    "params": {
@@ -162,6 +164,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -198,7 +201,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 455107740,
     "quadPixels": 393667740,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 577987740
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -270,8 +274,8 @@
     "9e8d210b3a5cd1c1",
     "9e8d210b3a5cd1c1"
    ],
-   "alloc": 1621.8666666666666,
-   "u": 567.3875000000237
+   "alloc": 1624.5333333333333,
+   "u": 621.7874999999822
   },
   "pan-10k": {
    "params": {
@@ -298,6 +302,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 60,
@@ -334,7 +339,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 440075488,
     "quadPixels": 378635488,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 562955488
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -407,7 +413,7 @@
     "6f3005e10752b6ac"
    ],
    "alloc": 4729.066666666667,
-   "u": 599.975000000029
+   "u": 603.4375000000125
   },
   "movers-10k-1k": {
    "params": {
@@ -434,6 +440,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 60000,
@@ -470,7 +477,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 454881893,
     "quadPixels": 393441893,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 577761893
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -543,7 +551,7 @@
     "8aa043eec4641730"
    ],
    "alloc": 548.5333333333333,
-   "u": 848.9625000000274
+   "u": 861.4999999999213
   },
   "anim-10k-1k": {
    "params": {
@@ -570,6 +578,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 60000,
@@ -606,7 +615,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 442343760,
     "quadPixels": 380903760,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 565223760
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -679,7 +689,7 @@
     "13dcfb60ec84fe6f"
    ],
    "alloc": 339.2,
-   "u": 744.2250000000286
+   "u": 757.4749999999995
   },
   "churn-10k-100": {
    "params": {
@@ -706,6 +716,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600120,
     "slotsRefreshed": 6000,
@@ -742,7 +753,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 446608083,
     "quadPixels": 385168083,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 569488083
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -815,7 +827,7 @@
     "e040e3f133869c3e"
    ],
    "alloc": 7527.466666666666,
-   "u": 807.2125000000483
+   "u": 786.6375000000403
   },
   "blink-10k": {
    "params": {
@@ -842,6 +854,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600120,
     "slotsRefreshed": 4,
@@ -878,7 +891,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 455245980,
     "quadPixels": 393805980,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 578125980
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -951,7 +965,7 @@
     "e7582bba686bad4b"
    ],
    "alloc": 631.4666666666667,
-   "u": 592.1000000000731
+   "u": 675.1499999996895
   },
   "zoom-10k-z1": {
    "params": {
@@ -978,6 +992,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -1014,7 +1029,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 455107740,
     "quadPixels": 393667740,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 577987740
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1087,7 +1103,7 @@
     "9e8d210b3a5cd1c1"
    ],
    "alloc": 507.73333333333335,
-   "u": 620.7375000001321
+   "u": 601.3124999998354
   },
   "zoom-10k-z05": {
    "params": {
@@ -1114,6 +1130,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 4096000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -1150,7 +1167,8 @@
     "clearedPixels": 491520000,
     "pixelsShaded": 1737518760,
     "quadPixels": 1491758760,
-    "fullPixels": 245760000
+    "fullPixels": 245760000,
+    "fetches": 2229038760
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1223,7 +1241,7 @@
     "0aaf7b96ceed5fe6"
    ],
    "alloc": 475.73333333333335,
-   "u": 1998.974999999973
+   "u": 1989.3499999998312
   },
   "zoom-10k-z025": {
    "params": {
@@ -1250,6 +1268,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 16384000,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -1286,7 +1305,8 @@
     "clearedPixels": 1966080000,
     "pixelsShaded": 2525291520,
     "quadPixels": 1542251520,
-    "fullPixels": 983040000
+    "fullPixels": 983040000,
+    "fetches": 4491371520
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1359,7 +1379,7 @@
     "199f8e8505d5b6cf"
    ],
    "alloc": 475.73333333333335,
-   "u": 1594.225000000165
+   "u": 1806.1250000002929
   },
   "zoom-10k-z0667": {
    "params": {
@@ -1386,6 +1406,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 2300881,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -1422,7 +1443,8 @@
     "clearedPixels": 276105720,
     "pixelsShaded": 1013887800,
     "quadPixels": 875834940,
-    "fullPixels": 138052860
+    "fullPixels": 138052860,
+    "fetches": 1289993520
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1495,7 +1517,7 @@
     "0ce1f2e66fe3c278"
    ],
    "alloc": 443.73333333333335,
-   "u": 2529.874999999265
+   "u": 1225.0750000000608
   },
   "zoom-10k-z0333": {
    "params": {
@@ -1522,6 +1544,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 9233288,
+   "levels": 0,
    "engine": {
     "cullVisits": 600060,
     "slotsRefreshed": 0,
@@ -1558,7 +1581,8 @@
     "clearedPixels": 1107994560,
     "pixelsShaded": 2096248800,
     "quadPixels": 1542251520,
-    "fullPixels": 553997280
+    "fullPixels": 553997280,
+    "fetches": 3204243360
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1631,7 +1655,7 @@
     "b592000de01d0ab5"
    ],
    "alloc": 443.73333333333335,
-   "u": 3764.4000000000233
+   "u": 1750.487499999963
   },
   "big-100k": {
    "params": {
@@ -1658,6 +1682,7 @@
    "timers": 0,
    "frames": 60,
    "backing": 1024000,
+   "levels": 0,
    "engine": {
     "cullVisits": 6000060,
     "slotsRefreshed": 0,
@@ -1694,7 +1719,8 @@
     "clearedPixels": 122880000,
     "pixelsShaded": 1744789140,
     "quadPixels": 1683349140,
-    "fullPixels": 61440000
+    "fullPixels": 61440000,
+    "fetches": 1867669140
    },
    "overdraw": {
     "overdrawPasses": 5,
@@ -1767,7 +1793,7 @@
     "20941061d16ceb46"
    ],
    "alloc": 443.73333333333335,
-   "u": 8253.637499999968
+   "u": 8328.237499999886
   }
  }
 }

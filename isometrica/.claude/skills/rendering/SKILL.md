@@ -48,7 +48,9 @@ shines at night.
   colour, dithered by world position (stays put as the city scrolls). Nothing
   fades: a light is on or off.
 - Which way a pixel looks and how high it stands are never blended like
-  colours; overlays leave them as they are unless mostly there.
+  colours; overlays leave them as they are unless mostly there. (Zoomed
+  out with `mipSprites`, a way is averaged over a pixel's texels as a way;
+  how high still a pick - camera.md, Zoomed out.)
 - Nothing in the world moves when the camera turns: only which picture each
   thing shows (`view.js`). Clouds, fog banks and puddles go by the world, not
   the screen.

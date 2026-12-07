@@ -40,7 +40,7 @@ shared/<lib>/
   toss(seed, region, record, step) - a chance that does not depend on order.
 - `pixels` - pictures as RGBA pixels ({width, height, data}), put together
   the way a 2D canvas would, without one: over, silhouette, lighten,
-  fromImage.
+  fromImage; and halve - a mip level (MEAN premultiplied, NORMALS, NEAREST).
 - `typed` - the containers: Store (records as typed columns, handles that
   tell a removed record from its slot's next one), List, Heap, BitSet,
   NumMap (numbers to numbers, no objects), RadixSort, Ring (two threads),

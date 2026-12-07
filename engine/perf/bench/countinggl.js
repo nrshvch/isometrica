@@ -13,7 +13,10 @@
  * buffer and texture calls; clears and the pixels cleared; pixels shaded:
  * an instanced draw's quads, read from its instance attribute `rect` (x, y,
  * w, h in pixels from the viewport's top left), clipped to the viewport and
- * counted by pixel centre; any other draw a full-viewport pass. With
+ * counted by pixel centre; any other draw a full-viewport pass; texture
+ * fetches - pixels shaded times what the program says a fragment fetches
+ * (program.fetches, set by whoever made it: glsink; a filtered sample one,
+ * 0 unsaid). With
  * bench.overdraw on, every instanced draw with `rect` is also a coverage
  * pass: a count per pixel (rect coverage, not alpha - the upper bound),
  * pixels covered and covered more than once, the most layers, and the
@@ -74,6 +77,8 @@ var GL = {
   TEXTURE_WRAP_T: 0x2803,
   NEAREST: 0x2600,
   LINEAR: 0x2601,
+  LINEAR_MIPMAP_LINEAR: 0x2703,
+  TEXTURE_MAX_LEVEL: 0x813d,
   CLAMP_TO_EDGE: 0x812f,
   FRAMEBUFFER: 0x8d40,
   READ_FRAMEBUFFER: 0x8ca8,
@@ -112,6 +117,7 @@ var FIELDS = [
   "pixelsShaded",
   "quadPixels",
   "fullPixels",
+  "fetches",
   "overdrawPasses",
   "overdrawFragments",
   "covered",
@@ -630,6 +636,7 @@ export default function CountingGL(canvas, options) {
         //a full-screen pass, as every non-instanced draw here is taken for
         frame.pixelsShaded += vp[2] * vp[3];
         frame.fullPixels += vp[2] * vp[3];
+        frame.fetches += vp[2] * vp[3] * fetchesOf();
       }
     },
     3,
@@ -645,6 +652,7 @@ export default function CountingGL(canvas, options) {
     if (rect === null) {
       frame.pixelsShaded += vp[2] * vp[3] * instances;
       frame.fullPixels += vp[2] * vp[3] * instances;
+      frame.fetches += vp[2] * vp[3] * instances * fetchesOf();
       return;
     }
 
@@ -652,8 +660,14 @@ export default function CountingGL(canvas, options) {
 
     frame.pixelsShaded += shaded;
     frame.quadPixels += shaded;
+    frame.fetches += shaded * fetchesOf();
     if (bench.overdraw) overdraw(rect, instanceAttrib(depthName), instances);
   });
+
+  //texture fetches a fragment of the program in use, as it says
+  function fetchesOf() {
+    return program !== null && program.fetches ? program.fetches : 0;
+  }
 
   //where instance i's quad starts and ends on screen, by pixel centres,
   //clipped to the viewport: span[0..3] = x0, y0, x1, y1

@@ -74,7 +74,11 @@ the page's own (`backingWidth`, `backingHeight`), and the renderer draws
 the camera's pixels `scale` (the zoom as p / q) of one across;
 `width`, `height`, sprites' places and the pointer stay in the camera's
 pixels. The camera then moves `snap` (q) of them at a time
-(`getWorldToScreen`). isometrica's side: its skill `rendering`, camera.md.
+(`getWorldToScreen`). Two more, the renderer's (off by default, step
+05b; defined in `flags.js`): `mipSprites` (sprites from mip levels of the
+pages, by coverage) and `texelLight` (the lit pass's dither and shadow edges
+averaged over a pixel's texels) - a pixel its texels' average. isometrica's
+side: its skill `rendering`, camera.md.
 
 ## Docs
 

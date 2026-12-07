@@ -48,8 +48,12 @@ var PAINT = Stats.section("sprites: paint"),
 //painting
 var SHARE = 0.25;
 
-//nothing between two slots would let the edge of one bleed into the next
-var GAP = 1;
+//nothing between two slots would let the edge of one bleed into the next;
+//with mip levels (engine flag mipSprites, client/glview) LEVEL_GAP, every
+//slot and every picture in one (pitch) starting a whole texel of the last
+//level in - two levels, 4 - for a level's texel to be of one picture only
+var GAP = 1,
+  LEVEL_GAP = 4;
 //shelves are as high as this many pixels at a time, so that pictures of about
 //the same height share them
 var STEP = 8;
@@ -70,6 +74,11 @@ function CanvasCache(clock, options) {
   this.pageSize = options.pageSize || 1024;
   this.maxPages = options.maxPages || 4;
   this.budget = options.budget || 4;
+  //the pages' mip levels besides the first (glview) - and so the gap
+  //between pictures, and what they start at a whole number of
+  this.levels = engine.Flags.on.mipSprites ? 2 : 0;
+  this.gap = this.levels > 0 ? LEVEL_GAP : GAP;
+  this.align = this.levels > 0 ? LEVEL_GAP : 1;
   //the frame painted in last, when it started, how long the one before it
   //took and how long painting took in it so far
   this.budgetFrame = -1;
@@ -81,7 +90,8 @@ function CanvasCache(clock, options) {
   this.behindFrame = -1;
 
   //the pages there are, by number; and where a picture painted goes,
-  //upload(page, x, y, w, h, pixels) - its slot on its page (client/glview)
+  //upload(page, x, y, w, h, pixels, entry) - its slot on its page (client/
+  //glview; the entry's kinds and pitch say how its mip levels are made)
   this.pages = [];
   this.upload = null;
   //which pixels of each page have anything there at all, a bit a pixel, row
@@ -278,7 +288,7 @@ function place(self, entry, slot, frame) {
   entry.paint(pixels, w, 0, 0);
   //and whatever is worked out from the pixels painted, put in among them
   if (entry.finish !== undefined) entry.finish(pixels, w, h);
-  if (self.upload !== null) self.upload(page, x, y, w, h, pixels);
+  if (self.upload !== null) self.upload(page, x, y, w, h, pixels, entry);
   mark(self, page, x, y, w, h, pixels);
   self.painted++;
   self.spent += performance.now() - started;
@@ -295,6 +305,17 @@ function place(self, entry, slot, frame) {
   entry.offsetX = x;
   entry.offsetY = y;
 }
+
+/**
+ * How far apart pictures w wide go side by side in one entry (cachedsprite
+ * Layers): w, or with mip levels the next whole texel of the last level
+ * past w and the gap.
+ */
+CanvasCache.prototype.pitch = function (w) {
+  return this.align === 1
+    ? w
+    : Math.ceil(w / this.align) * this.align + this.gap;
+};
 
 /**
  * How see-through the pixel at x, y of page is, 0 or 255: whether anything
@@ -423,8 +444,8 @@ function evictable(self, i, stale, steal) {
  * drawn without theirs counted as such too.
  */
 function allocate(self, w, h, frame, steal, staleBefore) {
-  var needW = w + GAP,
-    needH = Math.ceil((h + GAP) / STEP) * STEP,
+  var needW = Math.ceil((w + self.gap) / self.align) * self.align,
+    needH = Math.ceil((h + self.gap) / STEP) * STEP,
     size = self.pageSize,
     //a shelf taller than this wastes too much of itself on the picture
     maxH = needH + (needH >> 2) + STEP,

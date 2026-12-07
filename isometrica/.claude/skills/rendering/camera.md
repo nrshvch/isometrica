@@ -75,6 +75,35 @@ shaping too: what is being placed is drawn again from the new side.
   way it looks and how high it stands are the one texel under its middle -
   a pick, never a mean (light.md). Lines a pixel wide stay a frame's pixel
   (gl.LINES); words are smoothed (LINEAR min filter).
+- Per texel at every zoom (the owner's rule; engine flags `mipSprites`,
+  `texelLight`, off by default, with `screenPixels`): a pixel shows the
+  average of the texels it covers, as the browser's shrinking did, at the
+  frame's cost. No MSAA.
+  - `mipSprites`: the pages have two mip levels (glview LEVELS), made of a
+    slot's own pixels as it is uploaded (glview uploadLevels, shared/pixels
+    halve): colours and what shines by their mean, premultiplied - alpha
+    how much is there; ways a pixel looks as directions, averaged and made
+    a direction again; its depth (the heights picture, the sprite's per-texel depth to come) the nearest of the four to the
+    eye (red + 2/3 a row down), never a mean. Pictures in a slot and slots
+    start a whole texel of the last level apart, with 4 texels of gap
+    between (canvascache `levels`, `pitch`; cachedsprite Layers `kinds`).
+  - Drawn (glview MIPS, minified): one trilinear sample at log2(unit) - a
+    1-texel fence at 0.5 a half-strength line; quads half a frame's pixel
+    bigger all round (`pad`). Colour and way blend by coverage into the
+    frame's pictures, over nothing at first, so they hold premultiplied
+    values the light divides back (`unmixed`); the depth's texel is the
+    level's under the pixel's middle, there or not by coverage over a half;
+    the depth buffer is written by any covered pixel (an edge pixel's test
+    for what is drawn later is off by at most that pixel). A see-through
+    fade blends at its alpha, its dither's mean.
+  - `texelLight` (the lit pass): the dither at its expected value over the
+    pixel's texels - the thirds of the lamps' light, puddles, cloud edges
+    and the fog's twelfths as their means (LIT_FS dstep, spread) - and
+    shadows from four taps across the pixel, each dithered as its own
+    texel, marched together: a fetch of the ground's map a step, a second
+    only where taps part across its texels (texelled).
+  - Picking is untouched: a click asks the CPU's masks of the first level
+    (canvascache alphaAt).
 - What goes by the pixel: positions, shadows, lamps, clouds, fog and depth
   go by the city's pixels (`gl_FragCoord * unit`); the dither, the rain, the
   see-through pattern and the bolt's width by the frame's, laid from the

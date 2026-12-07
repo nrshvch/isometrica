@@ -167,6 +167,8 @@ function counts(run) {
     timers: run.timerWakeups - timers,
     frames: run.frames - frames,
     backing: run.backing(),
+    //the pages' mip levels made (mipSprites), bytes - once, not a frame
+    levels: run.sink.levelBytes,
     engine: engine,
     gl: totals,
     overdraw: overdraw,
@@ -289,6 +291,10 @@ var COLUMNS = [
   ["Mpx quads", (r) => fmt(per(r.gl.quadPixels, r.frames) / 1e6, 2)],
   ["Mpx full", (r) => fmt(per(r.gl.fullPixels, r.frames) / 1e6, 2)],
   ["Mpx backing", (r) => fmt(r.backing / 1e6, 2)],
+  //texture fetches, as glsink's programs say (a filtered sample one)
+  ["Mtex", (r) => fmt(per(r.gl.fetches, r.frames) / 1e6, 2)],
+  //the mip levels' bytes, uploaded once (mipSprites)
+  ["level KB", (r) => fmt(r.levels / 1024)],
   [
     "cover",
     (r) =>
@@ -363,7 +369,7 @@ function table(rows) {
 function differences(a, b) {
   var out = [];
 
-  ["wakeups", "timers", "frames", "backing"].forEach(function (k) {
+  ["wakeups", "timers", "frames", "backing", "levels"].forEach(function (k) {
     if (a[k] !== b[k]) out.push(k + " " + a[k] + " → " + b[k]);
   });
   ["engine", "gl", "overdraw"].forEach(function (group) {

@@ -174,45 +174,53 @@ var ANSWERS = [
     );
   },
 
-  //zoomed out, the page's pixels (screenPixels, step 05): frame and GPU ms
-  //of the zoom scenes, base and with it
+  //zoomed out, the page's pixels (screenPixels, step 05) and their texels'
+  //average (mipSprites, texelLight, step 05b): frame and GPU ms of the zoom
+  //scenes, base and each config the plan ran zoomed out
   function screenPixels(ok) {
-    var lines = [];
+    var lines = [],
+      configs = [];
 
     ok.forEach(function (b) {
-      var all = rows(b.record);
+      rows(b.record).forEach(function (r) {
+        if (r.config.indexOf("screenPixels") === 0 && configs.indexOf(r.config) < 0)
+          configs.push(r.config);
+      });
+    });
+
+    function ms(x) {
+      return x
+        ? fmt(x.sustainedMs) +
+            (x.gpu && x.gpu.totalMs !== null ? " (" + fmt(x.gpu.totalMs) + ")" : "") +
+            (x.floored ? " floored" : "")
+        : "-";
+    }
+
+    ok.forEach(function (b) {
+      var all = rows(b.record),
+        scenes = [];
 
       all.forEach(function (r) {
-        if (r.config !== "screenPixels") return;
-        var base = all.find(function (x) {
-          return x.scene === r.scene && x.config === "base";
-        });
-
-        function ms(x) {
-          return x
-            ? fmt(x.sustainedMs) +
-                (x.gpu && x.gpu.totalMs !== null
-                  ? " (" + fmt(x.gpu.totalMs) + ")"
-                  : "") +
-                (x.floored ? " floored" : "")
-            : "-";
+        if (configs.indexOf(r.config) >= 0 && scenes.indexOf(r.scene) < 0) scenes.push(r.scene);
+      });
+      scenes.forEach(function (id) {
+        function of(config) {
+          return all.find(function (x) {
+            return x.scene === id && x.config === config;
+          });
         }
 
-        lines.push([
-          b.record.browser,
-          r.scene,
-          ms(base),
-          ms(r),
-          base && base.sustainedMs ? "×" + fmt(r.sustainedMs / base.sustainedMs) : "-",
-        ]);
+        lines.push([b.record.browser, id, ms(of("base"))].concat(configs.map(function (c) {
+          return ms(of(c));
+        })));
       });
     });
     if (lines.length === 0)
       return "**Zoomed out on the page's pixels**: no zoom scene ran with screenPixels.";
 
     return (
-      "**Zoomed out on the page's pixels** (screenPixels) - sustained ms a frame (GPU ms by timer query in brackets), base and with the flag:\n\n" +
-      table(["browser", "scene", "base", "screenPixels", "flag / base"], lines)
+      "**Zoomed out on the page's pixels** (screenPixels; + mipSprites, texelLight: a pixel its texels' average) - sustained ms a frame (GPU ms by timer query in brackets):\n\n" +
+      table(["browser", "scene", "base"].concat(configs), lines)
     );
   },
 

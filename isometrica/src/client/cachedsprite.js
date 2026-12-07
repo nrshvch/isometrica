@@ -447,6 +447,20 @@ var NIGHT = 7,
   TALL = 5,
   WHOLE = 6;
 
+//how each of them is made smaller for its mip levels (shared/pixels halve):
+//colours and what shines by their mean, the ways it looks as directions,
+//how high it stands by the nearest of it - never a mean
+var DEFERRED_KINDS = [Pixels.MEAN, Pixels.NORMALS, Pixels.NEAREST],
+  NIGHT_KINDS = [
+    Pixels.MEAN,
+    Pixels.MEAN,
+    Pixels.MEAN,
+    Pixels.MEAN,
+    Pixels.MEAN,
+    Pixels.NEAREST,
+    Pixels.MEAN,
+  ];
+
 //painted from straight above (SpriteCache#getTop)
 CachedSprite.prototype.fromAbove = false;
 
@@ -491,7 +505,7 @@ CachedSprite.prototype.night = undefined;
  */
 CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   var layers = lit ? layersOf(this, "deferred") : null,
-    W = this.width,
+    W = layers !== null ? layers.pitch : 0,
     //what it is drawn from in black, where its pictures for the night are not
     //in: the colours it is drawn from
     shape = this,
@@ -534,7 +548,7 @@ CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
     var on = Lighting.shines(renderer),
       way = (renderer.variant === 1 ? 2 : 0) + on - 1;
 
-    put(d, o + 12, layers, (on === 0 ? DARK : way) * W, FROM);
+    put(d, o + 12, layers, (on === 0 ? DARK : way) * layers.pitch, FROM);
   } else put(d, o + 12, shape, at, DARK_);
 
   return true;
@@ -638,7 +652,11 @@ function Layers(sprite, look) {
   this.sprite = sprite;
   this.look = look;
   this.n = look === "night" ? NIGHT : DEFERRED;
-  this.width = sprite.width * this.n;
+  //how far apart its pictures are (canvascache pitch: with mip levels, a
+  //gap between them), and how each one's levels are made (glview upload)
+  this.pitch = sprite.sprites.cache.pitch(sprite.width);
+  this.kinds = look === "night" ? NIGHT_KINDS : DEFERRED_KINDS;
+  this.width = this.pitch * this.n;
   this.height = sprite.height;
   //which of its n pictures have anything but black in them
   this.sides = 0;
@@ -678,7 +696,7 @@ Layers.prototype.ready = function () {
 Layers.prototype.paint = function (pixels, w, x, y) {
   var sprites = this.sprite.sprites,
     parts = this.sprite.parts,
-    W = this.sprite.width,
+    P = this.pitch,
     n = this.n,
     night = this.look === "night",
     //where the ground is in it: the foot of the lowest part - every part
@@ -718,7 +736,7 @@ Layers.prototype.paint = function (pixels, w, x, y) {
           c.y,
           c.w,
           c.h,
-          x + k * W + part.x,
+          x + k * P + part.x,
           y + part.y,
         );
 
@@ -727,7 +745,7 @@ Layers.prototype.paint = function (pixels, w, x, y) {
       var up = part.up !== undefined ? part.up : ground - partFoot(part);
 
       if (night) {
-        lift(pixels, w, own.image, part, x + TALL * W + part.x, y + part.y, up);
+        lift(pixels, w, own.image, part, x + TALL * P + part.x, y + part.y, up);
         //a piece of one has none of its lights
         if (own.lights && part.clip === null)
           this.addLights(own.lights, part, up, swap);
@@ -737,7 +755,7 @@ Layers.prototype.paint = function (pixels, w, x, y) {
           w,
           own.image,
           part,
-          x + HIGH * W + part.x,
+          x + HIGH * P + part.x,
           y + part.y,
           up,
           true,
@@ -751,7 +769,7 @@ Layers.prototype.paint = function (pixels, w, x, y) {
     //a part with no pictures of its own: as it is with the colours, and
     //black - looking up, on the ground, nothing shining - otherwise
     for (k = 0; k < n; k++) {
-      var dx = x + k * W + part.x,
+      var dx = x + k * P + part.x,
         dy = y + part.y;
 
       if (!night && k === ALBEDO) {
@@ -793,13 +811,13 @@ Layers.prototype.paint = function (pixels, w, x, y) {
     Burnt.whole(
       pixels,
       w,
-      x + ALBEDO * W,
+      x + ALBEDO * P,
       y,
-      W,
+      this.sprite.width,
       this.height,
       wholly,
       function (i, j) {
-        var o = ((y + j) * w + x + HIGH * W + i) * 4;
+        var o = ((y + j) * w + x + HIGH * P + i) * 4;
 
         return pixels[o + 3] === 0 ? null : pixels[o];
       },
@@ -878,7 +896,7 @@ Layers.prototype.finish = function (pixels, w) {
 
   var W = this.sprite.width,
     H = this.sprite.height,
-    x0 = HIGH * W,
+    x0 = HIGH * this.pitch,
     over = new Uint8Array(W * H),
     i,
     j,

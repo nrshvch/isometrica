@@ -50,3 +50,24 @@ test("Pixels", async function ({ bench }) {
     ),
   );
 });
+
+//a picture's two mip levels, as glview makes them as it is uploaded: a
+//slot of 192 by 128, half and a quarter of it
+var slot = picture(192, 128, 255).data,
+  level1 = new Uint8ClampedArray(96 * 64 * 4),
+  level2 = new Uint8ClampedArray(48 * 32 * 4);
+
+function levels(how) {
+  return function () {
+    Pixels.halve(slot, 192, 0, 0, 192, 128, level1, 96, 0, 0, how, true, 2 / 3);
+    Pixels.halve(level1, 96, 0, 0, 96, 64, level2, 48, 0, 0, how, false, 2 / 3);
+  };
+}
+
+test("Pixels.halve", async function ({ bench }) {
+  await bench.compare(
+    bench("halve, 192x128 to two levels, MEAN", levels(Pixels.MEAN)),
+    bench("halve, 192x128 to two levels, NORMALS", levels(Pixels.NORMALS)),
+    bench("halve, 192x128 to two levels, NEAREST", levels(Pixels.NEAREST)),
+  );
+});

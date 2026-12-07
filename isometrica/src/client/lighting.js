@@ -156,7 +156,8 @@ var SHADOW_STEP = 2,
  */
 function Lighting(root, cache) {
   this.root = root;
-  this.view = new GLView(cache.pageSize, cache.maxPages);
+  //(with mip levels as the cache makes room for them: engine flag mipSprites)
+  this.view = new GLView(cache.pageSize, cache.maxPages, cache.levels);
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
