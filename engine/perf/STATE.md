@@ -4,17 +4,11 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 
 ## Decisions (the owner's)
 
-- 2026-11-30 - Steps run as subagents of the orchestrating session, handing
-  off through `steps/NN-slug/BRIEF.md` and `REPORT.md`.
-- 2026-11-30 - The GPU script commits its run folder and pushes it to the
-  current branch itself (`--no-push` to skip).
-- 2026-11-30 - The engine may take over a generic WebGL2 core (today
-  isometrica's `client/glview.js`), its lighting plugged in as passes.
+- 2026-11-30 - Steps run as subagents (`steps/NN-slug/BRIEF.md`, `REPORT.md`).
+  The GPU script commits and pushes its run folder (`--no-push` to skip).
+  r.js goes: plain ES modules. The engine may take over glview's WebGL2 core.
 - 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
   in pixels as long as it looks as good.
-- 2026-11-30 - r.js goes: the engine's packages become plain ES modules.
-- 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` was on main
-  (merged 2026-12-02); only knowledge and the skill went to main before it.
 - 2026-12-02 - Direction, the owner's words: "we should leverage webgl and
   i'm not really sure if we need depth sorting anymore - maybe i'm wrong."
   The order of work is the program's call. Tested, not assumed (B11).
@@ -24,8 +18,13 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   transparency stays runtime only, never baked (`opacity` → shader alpha).
 - 2026-12-02 - "fade of buildings should also be dithered" - a building's
   runtime fade becomes the on/off dither, not blended alpha.
-- 2026-12-07 - `screenPixels`' look accepted: "smoothing is gone, but its not
-  necessarily bad. the cloud dithering is still crisp. its ok."
+- 2026-12-07 - `screenPixels`' look accepted ("its ok"), then refined:
+  shading and dither per texel at every zoom, "for consistency and
+  simplicity" - zoomed out a pixel shows its texels' average (05b).
+- 2026-12-07 - A standard deferred 3D pipeline, able to draw meshes later and
+  not locked to the iso projection (iso is the camera and the pictures):
+  sprites are depth impostors (albedo, world normal, per-texel depth), their
+  game objects get 3D bounds - culling, the sun's shadow map from proxies.
 
 ## Baseline and targets
 
@@ -42,16 +41,17 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-None. Multiplayer plans an engine core (its M1, no code).
+- 05b-minified-sprites - `engine-perf` - 2026-12-07. Multiplayer plans an
+  engine core (its M1, no code).
 
 ## Next step
 
-`screenPixels` on by default once G times it (R5, look accepted); then B13
-(P1: the town's sources ask less, default-on) or P3 (the GL core).
+Step 05b (claimed): zoomed-out sprites and light averaged per texel (B14) on
+`screenPixels`; then G, default-on; then P3 rewritten as the deferred core.
 
 ## GPU questions queued
 
-- P2 (R5): z0667, z05, z0333, z025 sustained and GPU ms, base vs screenPixels.
+- P2 (R5, 05b): z0667, z05, z0333, z025 ms - base, screenPixels, + 05b.
 
 ## Run log
 

@@ -156,3 +156,28 @@ order stays, reversed for opaque.
 - Real GPU (step 03): G-buffer ms by timer query - today, `LEQUAL`, pre-pass
   `EQUAL`, front-to-back; `EXT_conservative_depth` per browser; a diff render
   (painter's vs z-buffer, ids per pixel) counting pixels that change and where.
+
+## The owner's direction (2026-12-07): a standard deferred core
+
+Discussed with the owner; STATE Decisions. What differs from a regular
+deferred 3D renderer today, and its standard replacement:
+
+- G-buffer: colour, normal in iso/screen space, height over the ground →
+  albedo, world normal, depth. A sprite is a depth impostor (its quad's depth
+  + the texel's offset from today's height map, via `gl_FragDepth`); a mesh
+  writes the same targets, and lighting can't tell them apart.
+- Position: screen + height (iso only) → depth + the inverse view-projection
+  matrix (any camera).
+- Sun shadows: heights stamped on a screen map and marched 32 steps → a
+  shadow map from the sun drawn from proxy boxes (sprites are painted for the
+  camera only), one map for an orthographic camera, plus short contact
+  shadows in the depth buffer. Lookups snapped to texel centres.
+- Lamps (light volumes), thirds and dither (a style pass) - already standard.
+- Shading per texel at every zoom: zoomed in the frame is drawn at texel size
+  and stretched (today); zoomed out a pixel is shaded once with its texels'
+  averaged inputs and shows the dither's average. The iso parts left: the
+  camera, the four painted views, snapping the camera to whole texels.
+- Costs (_inferred_): world normal and position ~0; impostor depth = today
+  (`gl_FragDepth` already turns off early-Z); the shadow map ~0.2-0.5 ms at
+  10k boxes on Iris Xe, replacing the stamp and march; MSAA for zoomed-out
+  edges the real cost (B14).

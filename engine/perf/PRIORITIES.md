@@ -44,8 +44,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 
 - Levers, in order: fixed backing store with zoom in the projection (B3),
-  mipmapped or generated LOD pictures for minification, then the lit pass
-  cost (B10).
+  zoomed-out sprites and light averaged per texel - mipmaps, MSAA with
+  alpha-to-coverage, the dither's average (B14), then the lit pass cost (B10).
 - Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
   The "no lag zoomed out" goal.
 - Drawbacks: zoomed-out look changes in pixels - the owner agreed if it looks
@@ -60,15 +60,22 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   same step (CONSTRAINTS: the games keep working). Later the core (P3) owns
   the projection.
 - Status: B3 in behind `screenPixels`, off (step 05, R5): every pass ∝ the
-  screen zoomed out (C). The owner accepted the look (2026-12-07, the
-  smoothing gone, the dither crisp); on by default once a G run times it.
+  screen zoomed out (C); look accepted, then refined (2026-12-07): per texel
+  at every zoom, so zoomed out smooth again - B14 in step 05b. Default-on
+  after 05b and a G run.
 
-## P3 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
+## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 
-- Levers, in order: the engine's WebGL2 core with isometrica's passes plugged
-  in, picture identical (B12); sprite data kept on the GPU, uploads ∝ change
-  (B5); the z-buffer decides what is seen, opaque front to back for early-Z,
-  translucent after (B11).
+The owner's direction (2026-12-07, STATE): a standard deferred 3D pipeline
+that can draw meshes later, nothing locked to the iso projection.
+
+- Levers, in order: the engine's WebGL2 core - G-buffer of albedo, world
+  normal, depth; position from the inverse view-projection; light volumes; a
+  style pass (thirds, dither per texel) - isometrica's passes moved in,
+  picture identical (B12); sprites as depth impostors with 3D bounds, the
+  sun's shadow map from proxies, short contact shadows (B15); sprite data
+  kept on the GPU, uploads ∝ change (B5); the z-buffer decides what is seen,
+  opaque front to back, translucent after (B11); culling by bounds (B4).
 - Expected gain: bytes uploaded 96·V → 96·M a frame; G-buffer pixels shaded
   ÷ the overdraw factor step 02 measures. The sort stays (<1 % of a frame)
   but flips for opaque - the owner's question answered with "partly".

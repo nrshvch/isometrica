@@ -187,3 +187,39 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   a carless street. _inferred_ - `world:frames` measures it.
 - Cost / risk: low each / a source too slow looks steppy (V side by side).
 - Axis: C (`world:frames` per source), V, G (process CPU s/s in the game).
+
+### B14 - Zoomed-out sprites and light averaged per texel
+
+- Cost term: pixels - P2's look at minification, after B3 (`screenPixels`):
+  a silhouette is a pick, so thin details (fences, poles) break up or vanish;
+  the dither is a screen-pixel pattern. The owner (2026-12-07): per texel at
+  every zoom - zoomed out a pixel shows its texels' average.
+- Levers: mip levels of the texture pages (2 are enough: zooms ≥ 0.333),
+  gutters between pictures so levels don't bleed; colour averaged, normals
+  averaged and renormalised, height a nearest or max; MSAA (4×) with
+  alpha-to-coverage on the G-buffer below zoom 1, resolved before the lit
+  pass (WebGL2 has no per-sample reads: blit; an integer target resolves to
+  one sample); the lit pass takes the per-texel dither's expected value over
+  the pixel's texels, shadow edges by a few taps over them.
+- Expected gain: none on time (+1-2 ms zoomed out for MSAA on Iris Xe,
+  _inferred_); the look before step 05 at ~1/2-1/3 of its cost.
+- Cost / risk: medium / MSAA bandwidth on integrated GPUs; zoom ≥ 1 must stay
+  identical (MSAA and mips off there).
+- Axis: V (pictures at one game time: before step 05, screenPixels, B14), C
+  (bytes resolved), G (z05, z0667 GPU ms).
+
+### B15 - Sprites as depth impostors with bounds; the sun's shadow map
+
+- Cost term: P1's march (pixels × 32 steps, a margin off screen) and O1 (the
+  cull visits every loaded object); the owner's direction (2026-12-07).
+- Levers: a sprite writes albedo, world normal and depth (its quad's depth +
+  the texel's offset, from today's heights); its game object carries 3D
+  bounds in typed arrays (a box or a few - isobox gives buildings theirs; a
+  tree a cone on a cylinder; a car a box): culling (B4), the sun's shadow map
+  drawn from the boxes (one map: the camera is orthographic), short contact
+  shadows marched in the depth buffer for detail; picking may stay a read.
+- Expected gain: shadows ∝ objects, not pixels × steps; the same at every
+  zoom; off-screen casters free. _inferred_.
+- Cost / risk: high / shadows follow the boxes, not the painted outline - a
+  look change the owner judges by pictures.
+- Axis: V (pictures), C (shadow-map draws), G (lit ms).
