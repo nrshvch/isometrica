@@ -69,6 +69,9 @@ shared/<lib>/
   over the regions), Cover (an observer's shares from its rings), Feed (a
   base and the frames since), Follower (frames played a little behind),
   Owners (an agent handed over, owned by exactly one).
+- `route` - Router: ways over a graph known only through callbacks - the
+  cheapest from one node to another (A*), and, no way known, the next node
+  to try toward a goal, for whatever finds its way as it goes.
 
 How `typed`, `spatial`, `schedule`, `interest`, `draw`, `integral`, `replica`, `records` and `shares` work, and the rules they keep:
 skill `world` (`.claude/skills/world/`).

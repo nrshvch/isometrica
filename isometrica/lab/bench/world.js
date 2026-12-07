@@ -245,13 +245,13 @@ function only(self) {
 }
 
 //no traffic on the roads: whatever puts the cars on (client/carman) - and
-//calls the police out (client/police) - taken out of the world before it
-//puts any on
+//draws the world's police and fire engines (client/responders) - taken out
+//of the world before it puts any on
 function stopTraffic(client) {
   var world = client.game.logic.world;
 
   world.gameObjects.forEach(function (go) {
-    if (go !== null && (go.name === "carman" || go.name === "police"))
+    if (go !== null && (go.name === "carman" || go.name === "responders"))
       world.removeGameObject(go);
   });
 }

@@ -1,3 +1,5 @@
+import Terrain from "./terrain";
+
 /**
  * The rules the roads are driven by, and nothing else - no pictures, no
  * world - so the traffic (client/traffic) can be run on its own, in the
@@ -117,4 +119,85 @@ export function serves(material, least) {
   if (typeof least !== "string") return true;
 
   return MATERIALS.indexOf(material) >= MATERIALS.indexOf(least);
+}
+
+/*
+ * Where a car can drive from one road tile to the next - for the traffic
+ * (client/traffic) and the core's own cars (core/responders) alike. A
+ * roadman is anything with getRoad(tile): {data, typeCode, surface()}, or
+ * null (core/roadgraph, client/roadman).
+ */
+
+//the four ways out of a tile: [dx, dy, tile offset]
+export var DIRECTIONS = [
+  [1, 0, 1],
+  [-1, 0, -1],
+  [0, 1, Terrain.dy],
+  [0, -1, -Terrain.dy],
+];
+
+//which side of a tile, -x, -y, +x, +y, each way out of it goes through
+export var SIDE_OF = { "-1,0": 0, "0,-1": 1, "1,0": 2, "0,1": 3 };
+
+/**
+ * Which ways a road on this tile can be driven: along x, along y or both. A
+ * ramp only runs up and down its slope.
+ */
+export function roadAxes(roadman, tile) {
+  var road = roadman.getRoad(tile),
+    shape = road !== null ? road.typeCode % PAVED : 90000;
+
+  if (shape === 1 || shape === 3)
+    return 2; //along y
+  else if (shape === 2 || shape === 4) return 1; //along x
+
+  return 3;
+}
+
+export function canDrive(roadman, from, dir) {
+  var to = from + dir[2],
+    axis = dir[0] !== 0 ? 1 : 2,
+    a = roadman.getRoad(from),
+    b = roadman.getRoad(to);
+
+  return (
+    a !== null &&
+    b !== null &&
+    (roadAxes(roadman, from) & axis) !== 0 &&
+    (roadAxes(roadman, to) & axis) !== 0 &&
+    //only where the two roads meet level - never over a step, nor off the
+    //side of a ramp (client/road)
+    meets(a.surface(), SIDE_OF[dir[0] + "," + dir[1]], b.surface()) &&
+    //and never against the way a one-way road goes
+    goes(a, SIDE_OF[dir[0] + "," + dir[1]]) &&
+    goes(b, SIDE_OF[dir[0] + "," + dir[1]])
+  );
+}
+
+export function neighbours(roadman, tile, out) {
+  for (var i = 0; i < DIRECTIONS.length; i++)
+    if (canDrive(roadman, tile, DIRECTIONS[i]))
+      out.push(tile + DIRECTIONS[i][2]);
+
+  return out;
+}
+
+/**
+ * How many roads a tile is joined up with, whichever way they are driven: 1
+ * the end of a road, 2 a road going on, 3 or 4 a junction.
+ */
+export function joins(roadman, tile) {
+  var n = 0;
+
+  for (var i = 0; i < DIRECTIONS.length; i++) {
+    var d = DIRECTIONS[i];
+
+    if (
+      canDrive(roadman, tile, d) ||
+      canDrive(roadman, tile + d[2], [-d[0], -d[1], -d[2]])
+    )
+      n++;
+  }
+
+  return n;
 }

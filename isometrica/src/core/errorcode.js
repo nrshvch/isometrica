@@ -31,10 +31,10 @@ var ErrorCode = {
   CANT_UPGRADE: 17,
   //upgraded, a block at the top level already (core/levels MAX)
   TOP_LEVEL: 18,
-  //a fire put out where nothing is burning (core/city putOut)
+  //a fire fought where nothing is burning (core/fire fight)
   NOT_BURNING: 19,
-  //a fire put out once it has burnt too much of the building: it burns
-  //down (core/city putOut, Building HAZARD)
+  //a fire fought once it has burnt too much of the building: it burns
+  //down (core/fire SAVE_FROM)
   TOO_LATE: 20,
 };
 

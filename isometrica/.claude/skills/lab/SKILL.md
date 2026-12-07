@@ -63,8 +63,9 @@ them all from `/`:
   game's own client and world out in the open sea, only the bench's patch
   drawn - flat grass, nothing of the world's own on it (no trees or stones off
   the patch) - and a city of nobody, rich enough never to be short, to own
-  what is put up - no traffic on its roads, no police nor fire engine called out
-  (stopTraffic). What is put up goes up whole there and then, unpaid,
+  what is put up - no traffic on its roads, nothing of the world's police
+  and fire engines drawn (stopTraffic: the world still calls them out, and
+  with no fire station in a bench's city no engine comes). What is put up goes up whole there and then, unpaid,
   nothing floated (put), on tiles counted from the middle of the patch.
   As warm as the world's green wherever it is (`core/climate` setHeat),
   unless a bench lays out the climate its own way.

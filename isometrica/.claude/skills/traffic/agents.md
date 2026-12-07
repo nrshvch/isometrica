@@ -22,6 +22,12 @@ and `Driver` themselves, and must give the same output to the byte.
   cells a chunk across, so a region's cars are one cell (`carsIn`).
 - `Carman.agents` - every car, awake or asleep, for saving and for sound;
   `Carman.cars` - the views there are, for lighting and the preloader.
+- The world's own cars, the fire engines and police out (core/responders),
+  are records of the core, not of these: near the camera each is drawn as a
+  CarAgent of these with `responder` set, driving after its record
+  (client/responders; cars.md, Called out), never saved with the traffic.
+  By the owner's decision every car is to be the world's in time, the same
+  for every player (docs/decisions.md); till then these are each page's.
 
 ## Regions and tiers
 

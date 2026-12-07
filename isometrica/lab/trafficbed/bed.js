@@ -6,6 +6,7 @@
 import Traffic from "../../src/client/traffic.js";
 import Terrain from "../../src/core/terrain.js";
 import * as RoadRules from "../../src/core/roadrules.js";
+import Closures from "../../src/core/closures.js";
 
 //the kinds of vehicle, as the game has them (shared/gen/vehicles): how long
 //and wide, tiles, and how fast, of SPEED tiles a second
@@ -24,7 +25,21 @@ var SPEED = 1.4,
   LANE_EVERY = Traffic.Driver.LANE_EVERY,
   //how long a car standing in the traffic is locked, if it is in a ring of
   //them each waiting on the next, ms
-  LOCKED_AFTER = 8000;
+  LOCKED_AFTER = 8000,
+  //a road shut: how often a car looks at the next few tiles of its way,
+  //ms, how far ahead it sees one and how long it remembers it (client/
+  //carman findWay); and how long one already on a tile as it is shut has to
+  //get off it, ms
+  LOOK_EVERY = 1000,
+  SHUT_SEEN = Traffic.Driver.SHUT_SEEN,
+  SHUT_KEPT = Traffic.Driver.SHUT_KEPT,
+  SHUT_GRACE = 1000,
+  //how many tiles about the roads one goes that has given up for a road
+  //shut (client/carman WANDER_TILES)
+  WANDER_TILES = 6;
+
+//the tiles of a way ahead, as a car looks at them (Bed#sees)
+var ahead = [];
 
 //a number 0..1 for each call, the same ones for the same seed
 function seeded(seed) {
@@ -203,13 +218,21 @@ export function Bed(world, seed) {
   this.log = [];
   this.counts = {
     arrived: 0,
-    uturns: { junction: 0, deadEnd: 0, road: 0 },
+    uturns: { junction: 0, deadEnd: 0, road: 0, shut: 0 },
     badTurns: [],
     noRoute: [],
     overlaps: [],
     locks: [],
     unplaced: 0,
+    //a road shut: how many times one was seen ahead, cars driven onto
+    //one, and given up on getting where they were going for one
+    sawShut: 0,
+    intoShut: [],
+    gaveUp: 0,
   };
+  //roads shut (core/closures), and since when, by tile
+  this.closures = new Closures();
+  this.shutAt = new Map();
   this.overlapping = new Map();
   //the kerb spots parked in, or to be, by tile
   this.spots = new Map();
@@ -221,13 +244,38 @@ Bed.prototype.note = function (text) {
   if (this.log.length > 400) this.log.shift();
 };
 
-//the way from start to end, coming into start going `from` (Traffic.route)
-Bed.prototype.route = function (start, from, end) {
+//the way from start to end, coming into start going `from` - not into the
+//roads in `shut`, the ones a car knows are shut (Traffic.route)
+Bed.prototype.route = function (start, from, end, shut) {
   var roadman = this.world.roadman;
 
-  return Traffic.route(start, from || null, end, function (tile, out) {
-    return Traffic.neighbours(roadman, tile, out);
-  });
+  return Traffic.route(
+    start,
+    from || null,
+    end,
+    function (tile, out) {
+      return Traffic.neighbours(roadman, tile, out);
+    },
+    shut,
+  );
+};
+
+/**
+ * Shuts a road, [x, y] or a tile - every side of it, or those in sides
+ * (core/closures) - or opens it again (open).
+ */
+Bed.prototype.shut = function (at, sides) {
+  var tile = tileOf(this.world, at);
+
+  this.closures.shut(tile, sides === undefined ? 15 : sides, "bed");
+  this.shutAt.set(tile, this.now);
+};
+
+Bed.prototype.open = function (at) {
+  var tile = tileOf(this.world, at);
+
+  this.closures.open(tile, "bed");
+  this.shutAt.delete(tile);
 };
 
 //a road tile at random, other than `not`
@@ -284,6 +332,11 @@ Bed.prototype.add = function (spec) {
       sinceLane: 0,
       done: false,
       passed: 0,
+      //the roads it has seen shut, and when (sees); the shut one it was on
+      //as it was shut (step)
+      seen: null,
+      sinceLook: 0,
+      caught: -1,
     };
 
   car.bus = !!spec.bus;
@@ -390,10 +443,15 @@ Bed.prototype.nearEnd = function (car) {
   if (this.endless(car))
     for (var k = 0; route.length < 2 && k < 8; k++) {
       car.goals[car.goal + 1] = this.anyTile(last.tile);
-      route = this.route(last.tile, last.din, car.goals[car.goal + 1]);
+      route = this.route(
+        last.tile,
+        last.din,
+        car.goals[car.goal + 1],
+        car.seen,
+      );
     }
   else if (car.goal + 1 < car.goals.length)
-    route = this.route(last.tile, last.din, car.goals[car.goal + 1]);
+    route = this.route(last.tile, last.din, car.goals[car.goal + 1], car.seen);
   else return;
 
   //nowhere: it stops at the end of this, and is taken off the roads there
@@ -466,7 +524,7 @@ Bed.prototype.onward = function (car) {
   for (var k = 0; route.length < 2 && k < 8; k++) {
     car.goals = [this.anyTile(last.tile)];
     car.goal = 0;
-    route = this.route(last.tile, last.din, car.goals[0]);
+    route = this.route(last.tile, last.din, car.goals[0], car.seen);
   }
 
   if (route.length < 2) {
@@ -537,7 +595,7 @@ Bed.prototype.goOn = function (car) {
   for (var k = 0; next.length < 2 && k < 8; k++) {
     car.goals = [this.anyTile(here)];
     car.goal = 0;
-    next = this.route(here, heading, car.goals[0]);
+    next = this.route(here, heading, car.goals[0], car.seen);
   }
 
   if (next.length < 2) {
@@ -556,6 +614,123 @@ Bed.prototype.goOn = function (car) {
   d.pullOut(next, parks);
   d.stopAtEnd = true;
   d.pullIn = parks;
+};
+
+/**
+ * Whether a car sees a road shut in the next few tiles of its way, coming
+ * into it across a side shut - only as it comes up to it, as the game's do
+ * (client/carman shutAhead); it remembers it a while.
+ */
+Bed.prototype.sees = function (car) {
+  var seen = car.seen,
+    now = this.now;
+
+  if (seen !== null)
+    seen.forEach(function (at, tile) {
+      if (now - at > SHUT_KEPT) seen.delete(tile);
+    });
+
+  if (this.closures.size() === 0) return false;
+
+  var tiles = car.driver.tilesAhead(SHUT_SEEN, ahead),
+    k = this.closures.ahead(tiles, 0, SHUT_SEEN);
+
+  if (k === -1) return false;
+
+  if (seen === null) car.seen = new Map();
+  car.seen.set(tiles[k], now);
+  this.counts.sawShut++;
+
+  return true;
+};
+
+/**
+ * Another way from where it is, round the roads it has seen shut - turning
+ * round in front of one if that is the way (Traffic.route) - to where it
+ * was going; or, there being none, it gives up and is gone at the end of a
+ * few tiles about the roads, turning back in front of it if there is
+ * nowhere else (Traffic.wander) - as the game's do (client/carman reroute,
+ * wander).
+ */
+Bed.prototype.detour = function (car) {
+  var d = car.driver,
+    here = d.here(),
+    heading = [Math.round(d.hx), Math.round(d.hy)],
+    roadman = this.world.roadman,
+    route = this.route(here, heading, car.goals[car.goal], car.seen);
+
+  //going anywhere: somewhere else
+  for (var k = 0; route.length < 2 && this.endless(car) && k < 8; k++) {
+    car.goals[car.goal] = this.anyTile(here);
+    route = this.route(here, heading, car.goals[car.goal], car.seen);
+  }
+
+  if (route.length < 2 || route[0] !== here) {
+    if (!car.lost) {
+      car.lost = true;
+      this.counts.gaveUp++;
+      this.note("#" + car.id + " gave up, a road shut");
+    }
+    route = Traffic.wander(
+      here,
+      heading,
+      WANDER_TILES,
+      function (tile, out) {
+        return Traffic.neighbours(roadman, tile, out);
+      },
+      car.seen,
+      this.random,
+    );
+    car.goals.splice(car.goal + 1);
+    car.goals[car.goal] = route[route.length - 1];
+  }
+
+  //nowhere at all: it stands where it is, and is gone
+  if (route.length < 2) {
+    d.redirect([]);
+    d.target = d.wps.length;
+    this.remove(car);
+    return;
+  }
+
+  d.redirect(
+    Traffic.routeWaypoints(
+      route,
+      heading,
+      !car.lost && this.parksAt(car, car.goal),
+      car.lanes,
+      d.lane(),
+    ),
+  );
+  this.ends(car, car.goal);
+  if (car.lost) d.stopAtEnd = true;
+};
+
+//whether tile is next to a road shut - or one the car remembers it saw
+//shut, and went another way for
+Bed.prototype.inFront = function (car, tile) {
+  var closures = this.closures,
+    out = Traffic.neighbours(this.world.roadman, tile, []);
+
+  return out.some(function (t) {
+    return closures.sides(t) !== 0 || (car.seen !== null && car.seen.has(t));
+  });
+};
+
+//a car on a road shut - not one on it as it was shut, getting off it: one
+//driven onto it
+Bed.prototype.intoShut = function (car) {
+  var here = car.driver.here();
+
+  if (this.closures.sides(here) === 0 || car.caught === here) return;
+
+  car.caught = here;
+  if (this.now - this.shutAt.get(here) < SHUT_GRACE) return;
+
+  var xy = this.world.xy(here);
+
+  this.counts.intoShut.push({ car: car.id, x: xy[0], y: xy[1], at: this.now });
+  this.note("#" + car.id + " drove onto the road shut at " + xy);
 };
 
 /**
@@ -581,6 +756,13 @@ Bed.prototype.step = function (dt) {
       continue;
     }
 
+    //a road shut just ahead, seen as it comes up to it: another way
+    car.sinceLook += dt;
+    if (car.sinceLook >= LOOK_EVERY && !car.bus) {
+      car.sinceLook = 0;
+      if (!d.parked && this.sees(car)) this.detour(car);
+    }
+
     car.sinceLane += dt;
     if (car.lanes && car.sinceLane > LANE_EVERY) {
       car.sinceLane = 0;
@@ -593,6 +775,7 @@ Bed.prototype.step = function (dt) {
     d.update(dt);
 
     if (d.wps === wps) this.turns(car, was, d.target);
+    if (this.closures.size() > 0) this.intoShut(car);
 
     var held =
       d.v < 0.05 &&
@@ -637,7 +820,14 @@ Bed.prototype.turns = function (car, from, to) {
       continue;
 
     var joins = this.world.joins(p.tile),
-      where = joins >= 3 ? "junction" : joins <= 1 ? "deadEnd" : "road";
+      where =
+        joins >= 3
+          ? "junction"
+          : joins <= 1
+            ? "deadEnd"
+            : this.inFront(car, p.tile)
+              ? "shut"
+              : "road";
 
     this.counts.uturns[where]++;
 
@@ -829,6 +1019,9 @@ Bed.prototype.report = function () {
     overlaps: c.overlaps,
     noRoute: c.noRoute,
     unplaced: c.unplaced,
+    sawShut: c.sawShut,
+    intoShut: c.intoShut,
+    gaveUp: c.gaveUp,
   };
 };
 

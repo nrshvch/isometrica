@@ -113,18 +113,20 @@ buttresses, whitewashed or dark red brick, a churchyard); a town hall on 1x2
 or 2x1 (white with a portico and a dome, cream with a clock tower,
 clapboard with a bell cupola, or brick with the clock in its gable) behind a
 forecourt with its flag; a firehouse on 2x2 (the engine house along the
-back row, its two bays onto an apron out to the street - one shut, one open
-with its fire engine out on the apron, the vehicle generator's boxes painted
-in; a lookout tower on the corner: modern, red siding with white trim, doors
-that roll up and a rectangular tower glazed at the top, or historic, red
-brick in white stone, wooden doors swung open and a square tower with an
-open lookout round its bell); a square on 1x1 (slabs or cobbles, benches,
-trees in tubs, lamps, an advertising column, food stand, ice cream cart, or
-nothing). They earn nothing; the church, the town hall and the firehouse
-employ people; the town hall and the firehouse want a cobbled street and
-water. Squares side by side make a bigger one. The firehouse's engine house
-is one box behind its open bay, all in front touching it, so it burns as one
-(isobox ruined); the engine stands on the front tiles and is left whole.
+back row, its two bays onto an apron out to the street, one shut and one
+open; its engines not painted: the world's, drawn standing on the apron
+while they are at home, each in its bay (`data/civic` `station.bays`,
+pixels as painted, each wholly on a tile; client/responders); a lookout
+tower on the corner: modern, red siding with white trim, doors that roll up
+and a rectangular tower glazed at the top, or historic, red brick in white
+stone, wooden doors swung open and a square tower with an open lookout
+round its bell); a square on 1x1 (slabs or cobbles, benches, trees in tubs,
+lamps, an advertising column, food stand, ice cream cart, or nothing). They
+earn nothing; the church, the town hall and the firehouse employ people;
+the town hall and the firehouse want a cobbled street and water. Squares
+side by side make a bigger one. The firehouse's engine house is one box
+behind its open bay, all in front touching it, so it burns as one (isobox
+ruined).
 
 ## The old town (`shared/gen/oldtown.js`, `data/oldtown.js`)
 

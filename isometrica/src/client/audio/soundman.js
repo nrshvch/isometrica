@@ -224,7 +224,7 @@ var MOTOR_OF = {
   TILE = 11;
 
 //police cars and fire engines called out with their sirens going
-//(client/police): the two-tone horns (shared/gen/siren, round 13's B), the
+//(client/responders): the two-tone horns (shared/gen/siren, round 13's B), the
 //same for both, the loudest few on or near the screen, each its own voice,
 //bent as it comes and goes as the engines are (bend: distance.js BEND) -
 //how loud, near (as a church ablaze); how many half-screens off one is
@@ -1488,8 +1488,8 @@ Soundman.prototype.unburn = function (blaze) {
  * --------------------------------------------------------------------- */
 
 /**
- * The police cars and fire engines on a call with their sirens going
- * (client/police, CarAgent#siren), the loudest SIRENS_HEARD of those on or
+ * The world's police cars and fire engines with their sirens going
+ * (client/responders, CarAgent#siren), the loudest SIRENS_HEARD of those on or
  * near the screen: each its loop from somewhere into it, a little higher or
  * lower, panned to where the car is and as far off as the camera is, bent
  * as it comes and goes (bend); one switched off - pulled in, or gone -
@@ -1508,7 +1508,7 @@ Soundman.prototype.sirens = function (wall) {
   for (i = 0; i < agents.length; i++) {
     var car = agents[i];
 
-    if (car.call === null || car.asleep || !car.siren()) continue;
+    if (car.responder === -1 || car.asleep || !car.siren()) continue;
 
     //the siren made as soon as a car is called out, not when it first
     //comes near: a car on its rounds can be there in seconds

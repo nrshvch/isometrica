@@ -396,7 +396,7 @@ var TYPES = {
   //a fire engine: red, a white band down its sides, the lockers' shutters,
   //blue lamps on the cab and the ladder along its roof - a fire station's
   //(shared/gen/civic firehouse), out on the streets only when called out
-  //(onCall; client/police)
+  //(onCall; client/responders)
   firetruck: {
     length: 24,
     width: 7.5,

@@ -3,7 +3,8 @@
  * its clock moved on a frame at a time for some game hours, with commands
  * sent on the way (ground cleared, a building demolished, one put up, one
  * replaced, a block upgraded) - twice, and the two saves the same to the byte; fires
- * put out, in time and too late; saved by
+ * answered by the fire engines and police as the world's agents, in time and
+ * too late; saved by
  * region on the way, what storage holds put together and compared with the
  * world, opened again from its regions, and a save of one row moved over
  * (core/persistence/regions), a site waiting for its ground opened again
@@ -542,12 +543,16 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
 }
 
 /**
- * Fires put out (City#putOut, a fire engine got there - client/police): one
- * an hour after it was set, in time - standing again as sound as the fire
- * left it, so saved and opened again; one four hours after, too late (under
- * Building.HAZARD) - it burns on; and one where nothing burns.
+ * Fires answered by the world's own agents (core/responders), nobody
+ * looking: a fire station put up in the town; a fire within its reach put
+ * out in time by its engine (core/fire fight), the police standing across
+ * the road meanwhile (core/closures), then both gone and the engine back
+ * in; one already a wreck too late - it burns on, the engine standing by -
+ * saved mid-call and opened again, the same cars out; one beyond its reach
+ * sent no engine; and the same fire fought by a kind that keeps off the
+ * roads (a fire helicopter, dispatch) - the fire's hook, whoever fights it.
  */
-function putsOut(Logic, Building, ErrorCode, BuildingState, save) {
+function responds(Logic, M, save) {
   var real = Date.UTC(2026, 0, 1);
 
   function open(data) {
@@ -574,72 +579,199 @@ function putsOut(Logic, Building, ErrorCode, BuildingState, save) {
     return world;
   }
 
-  //game hours, a frame at a time
-  function wait(world, hours) {
-    for (var f = 0; f < (hours * 3600000) / TICK / (FRAME / 1000); f++)
+  //real seconds, a frame at a time - or till until() says
+  function run(world, seconds, until) {
+    for (var f = 0; f < (seconds * 1000) / FRAME; f++) {
       world.advance(FRAME);
+      if (until && until()) return true;
+    }
+
+    return false;
+  }
+
+  function X(t) {
+    return t & 0xffff;
+  }
+
+  function Y(t) {
+    return t >>> 16;
+  }
+
+  function far(a, b) {
+    return Math.hypot(X(a) - X(b), Y(a) - Y(b));
   }
 
   var world = open(save),
-    standing = world.cities
-      .getCities()[0]
-      .buildingService.getBuildings()
-      .filter(function (b) {
-        return (
-          b.getState() === BuildingState.ready &&
-          !b.demolishing &&
-          b.health === 100 &&
-          b.data.jobs > 0
-        );
-      }),
-    out = { found: standing.length >= 2 };
+    city = world.cities.getCities()[0],
+    R = world.responders,
+    roads = city.roads.networkTiles(),
+    out = {},
+    station = null;
 
+  //a fire station put up whole by the city's roads, in the middle of them
+  var mx = 0,
+    my = 0;
+
+  roads.forEach(function (t) {
+    mx += X(t) / roads.length;
+    my += Y(t) / roads.length;
+  });
+  roads
+    .slice()
+    .sort(function (a, b) {
+      return (
+        Math.hypot(X(a) - mx, Y(a) - my) - Math.hypot(X(b) - mx, Y(b) - my) ||
+        a - b
+      );
+    })
+    .some(function (r) {
+      for (var dx = -3; dx <= 1 && station === null; dx++)
+        for (var dy = -3; dy <= 1 && station === null; dy++)
+          for (var rot = 0; rot < 4 && station === null; rot++) {
+            var t = ((Y(r) + dy) << 16) ^ (X(r) + dx);
+
+            if (world.buildingService.test(9322, t, rot) === 0)
+              station = city.buildings.restore(9322, t, rot, true);
+          }
+
+      return station !== null;
+    });
+
+  out.station = station !== null && R.apronOf(station, city) !== null;
+  if (!out.station) return out;
+
+  var reach = station.data.station.reach,
+    standing = city.buildingService.getBuildings().filter(function (b) {
+      return (
+        b.getState() === M.BuildingState.ready &&
+        !b.demolishing &&
+        b.health === 100 &&
+        b.data.jobs > 0 &&
+        b !== station
+      );
+    }),
+    near = standing
+      .filter(function (b) {
+        var d = far(b.tile, station.tile);
+
+        return d >= 6 && d <= reach - 6;
+      })
+      .sort(function (a, b) {
+        return far(a.tile, station.tile) - far(b.tile, station.tile);
+      }),
+    //beyond its reach, made short for it (a town is small)
+    short = 8,
+    beyond = standing.filter(function (b) {
+      return far(b.tile, station.tile) > short + 2 && near.indexOf(b) > 1;
+    });
+
+  out.found = near.length >= 2 && beyond.length >= 1;
   if (!out.found) return out;
 
-  var early = standing[0].tile,
-    late = standing[1].tile;
+  //in time
+  var b = near[0],
+    shut = 0;
 
-  out.none =
-    world.command({ type: "putOut", tile: early }) === ErrorCode.NOT_BURNING;
-
-  world.command({ type: "fire", tile: early });
-  world.command({ type: "fire", tile: late });
-  wait(world, 1);
-
-  var b = world.buildingService.get(early);
-
-  out.early =
-    world.command({ type: "putOut", tile: early }) === ErrorCode.NONE &&
-    b.getState() === BuildingState.ready &&
+  world.command({ type: "fire", tile: b.tile });
+  run(world, 90, function () {
+    shut = Math.max(shut, world.closures.size());
+    return b.getState() === M.BuildingState.ready;
+  });
+  out.inTime =
+    b.getState() === M.BuildingState.ready &&
     b.fire === null &&
-    b.health >= Building.HAZARD &&
+    b.health >= M.Fire.SAVE_FROM &&
     b.health < 100;
-  out.health = b.health;
+  out.health = Math.round(b.health);
 
-  wait(world, 3);
+  //the police there meanwhile, across the road; a game hour on, both gone,
+  //the engine back in
+  run(world, 120, function () {
+    shut = Math.max(shut, world.closures.size());
+    return R.count() === 0;
+  });
+  out.shut = shut > 0;
+  out.back =
+    R.count() === 0 &&
+    world.closures.size() === 0 &&
+    R.outOf(station.tile) === 0;
 
-  var l = world.buildingService.get(late);
+  //too late: a wreck already
+  var w = near[1];
 
+  w.health = M.Fire.SAVE_FROM - 10;
+  world.command({ type: "fire", tile: w.tile });
+  run(world, 90, function () {
+    var call = R.calls.get(w.tile);
+
+    return call !== undefined && call.fought;
+  });
   out.late =
-    world.command({ type: "putOut", tile: late }) === ErrorCode.TOO_LATE &&
-    l.getState() === BuildingState.burning;
+    w.getState() === M.BuildingState.burning &&
+    R.outOf(station.tile) === 1 &&
+    R.calls.get(w.tile).out === -1;
 
+  //saved mid-call, opened again: the same cars out
   world.persistence.save();
 
-  var data = world.persistence.snapshot();
+  var data = world.persistence.snapshot(),
+    names = data.responders.cars
+      .map(function (c) {
+        return c[0];
+      })
+      .join(",");
 
   world.pause();
   world.persistence.halt();
   real += world.clock;
 
   var again = open(JSON.parse(JSON.stringify(data))),
-    a = again.buildingService.get(early);
+    R2 = again.responders,
+    names2 = R2.save()
+      .cars.map(function (c) {
+        return c[0];
+      })
+      .join(",");
 
-  out.kept =
-    a !== null &&
-    a.getState() === BuildingState.ready &&
-    a.fire === null &&
-    a.health === out.health;
+  out.kept = names.length > 0 && names === names2 && R2.calls.has(w.tile);
+
+  //burnt down, everybody gone in the end
+  run(again, 400, function () {
+    return R2.count() === 0 && R2.calls.size === 0;
+  });
+  out.over = R2.count() === 0 && again.closures.size() === 0;
+
+  //beyond its reach: no engine, the police all the same
+  var f = beyond[0],
+    c2 = again.cities.getCities()[0],
+    st2 = again.buildingService.get(station.tile);
+
+  st2.data.station.reach = short;
+  again.command({ type: "fire", tile: f.tile });
+  run(again, 8);
+  st2.data.station.reach = reach;
+  out.beyond =
+    R2.outOf(st2.tile) === 0 && R2.count() >= 1 && R2.calls.has(f.tile);
+
+  //a kind that keeps off the roads, fighting the same fire the same way
+  M.Kinds.push({
+    name: "helicopter",
+    speed: 4,
+    roads: false,
+    fights: true,
+    shuts: false,
+  });
+
+  var heli = R2.dispatch("helicopter", st2.tile, f.tile),
+    fb = again.buildingService.get(f.tile);
+
+  run(again, 60, function () {
+    return fb.getState() === M.BuildingState.ready;
+  });
+  out.heli =
+    heli !== -1 && fb.getState() === M.BuildingState.ready && fb.fire === null;
+  M.Kinds.pop();
+  out.city = c2 !== null;
 
   again.pause();
   again.persistence.halt();
@@ -976,7 +1108,9 @@ try {
     ErrorCode = (await server.ssrLoadModule("/src/core/errorcode.js")).default,
     Building = (await server.ssrLoadModule("/src/core/building.js")).default,
     BuildingState = (await server.ssrLoadModule("/src/core/buildingstate.js"))
-      .default;
+      .default,
+    Fire = (await server.ssrLoadModule("/src/core/fire.js")).default,
+    Kinds = (await server.ssrLoadModule("/src/data/responders.js")).default;
 
   LEVELS = Levels;
   BLOCK = +Object.keys(Data).find(function (code) {
@@ -1173,23 +1307,39 @@ try {
       ")",
   );
 
-  var fires = putsOut(
+  var fires = responds(
     Logic,
-    Building,
-    ErrorCode,
-    BuildingState,
+    {
+      Building: Building,
+      BuildingState: BuildingState,
+      ErrorCode: ErrorCode,
+      Fire: Fire,
+      Kinds: Kinds,
+    },
     JSON.parse(JSON.stringify(out.save)),
   );
+  var firesOk = [
+    fires.station,
+    fires.found,
+    fires.inTime,
+    fires.shut,
+    fires.back,
+    fires.late,
+    fires.kept,
+    fires.over,
+    fires.beyond,
+    fires.heli,
+  ];
 
   check(
-    fires.found && fires.none && fires.early && fires.late && fires.kept,
-    "fires put out: nothing burning turned down, one an hour on put out (" +
-      "health " +
+    firesOk.every(Boolean),
+    "fires answered by the world's own agents: put out in time by the " +
+      "station's engine (health " +
       fires.health +
-      "), so saved and opened again, one four hours on too late (" +
-      [fires.found, fires.none, fires.early, fires.late, fires.kept]
-        .map(Number)
-        .join("") +
+      "), the road shut meanwhile, all back in after; a wreck too late, " +
+      "saved mid-call and opened again, all gone once it burnt out; none " +
+      "beyond its reach; one put out by a helicopter (" +
+      firesOk.map(Number).join("") +
       ")",
   );
 

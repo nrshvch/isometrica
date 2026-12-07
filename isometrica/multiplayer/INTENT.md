@@ -133,3 +133,12 @@ Throughout:
 - 2026-12-01 - What a player builds away from their city is nobody's the
   moment it stands outside the borders, and earns nothing for the city or
   the player. (R10's game rule)
+- 2026-12-07 - The world decides what happens, not a page: "it should be
+  core who decides, so that all player see the same picture if they watch
+  the city. this sync across clients is actually a requirement, since every
+  car is an agent and some of them may be other player cars driven by
+  players, so this should be in sync across." Where at least one player
+  watches part of the map with traffic, the core switches from the
+  off-screen congestion model to the true traffic model. Made while the
+  fire engines and police were built as the world's agents; the general
+  decisions taken with it are `docs/decisions.md`.

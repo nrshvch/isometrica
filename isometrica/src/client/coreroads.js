@@ -5,39 +5,9 @@
  * tiles sorted by region. Skill traffic, agents.md.
  */
 import Core from "../core/main";
-import BuildingState from "../core/buildingstate";
+import RoadGraph from "../core/roadgraph";
 
-var Surface = Core.Surface,
-  Terrain = Core.Terrain,
-  roadCode = Core.BuildingClassCode.road;
-
-//a road of the core's as the traffic reads one: its model, its surface, and
-//its shape - a ramp 1..4 (Surface.shapeOf), anything else flat (90000, as
-//client/road profile has a flat piece)
-function CoreRoad(roads, model) {
-  this.roads = roads;
-  this.data = model;
-}
-
-CoreRoad.prototype.surface = function () {
-  var model = this.data;
-
-  return Array.isArray(model.surface)
-    ? model.surface
-    : Surface.natural(this.roads.core.terrain, model.tile);
-};
-
-Object.defineProperty(CoreRoad.prototype, "typeCode", {
-  get: function () {
-    var shape = Surface.shapeOf(this.surface());
-
-    return shape > 0 ? shape : 90000;
-  },
-});
-
-CoreRoad.prototype.isStop = function () {
-  return !!(this.data.look && this.data.look.stop);
-};
+var Terrain = Core.Terrain;
 
 /**
  * @param core {Logic} the world's core: its buildings, terrain and cities
@@ -45,59 +15,15 @@ CoreRoad.prototype.isStop = function () {
  *        is in (client/tilesman regionOf)
  */
 function CoreRoads(core, regionOf) {
-  this.core = core;
+  RoadGraph.call(this, core);
   this.regionOf = regionOf;
-  //tile -> CoreRoad, made again when the model on the tile is another
-  this._roads = new Map();
   //the cities' network tiles by region, and what they were sorted for
   this._byRegion = new Map();
   this._sortedFor = "";
 }
 
-//the road model on tile, or null
-function modelOf(self, tile) {
-  var model = self.core.buildingService.get(tile);
-
-  return model !== null &&
-    model.data &&
-    model.data.classCode === roadCode &&
-    typeof model.tile === "number"
-    ? model
-    : null;
-}
-
-function wrap(self, tile, model) {
-  var road = self._roads.get(tile);
-
-  if (road === undefined || road.data !== model) {
-    road = new CoreRoad(self, model);
-    self._roads.set(tile, road);
-  }
-
-  return road;
-}
-
-/**
- * The finished road on tile, which the traffic can drive - or null.
- */
-CoreRoads.prototype.getRoad = function (tile) {
-  var model = modelOf(this, tile);
-
-  if (model === null) return null;
-  if (model.getState && model.getState() === BuildingState.underConstruction)
-    return null;
-
-  return wrap(this, tile, model);
-};
-
-/**
- * The road on tile, finished or still being laid, or null.
- */
-CoreRoads.prototype.anyRoad = function (tile) {
-  var model = modelOf(this, tile);
-
-  return model === null ? null : wrap(this, tile, model);
-};
+CoreRoads.prototype = Object.create(RoadGraph.prototype);
+CoreRoads.prototype.constructor = CoreRoads;
 
 /**
  * The cities' road network tiles (core/city/cityroads networkTiles) in the

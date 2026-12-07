@@ -20,6 +20,12 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `woods.js`, `ambient.js`. Also `rotation.js`, `roadrules.js`.
 - `works.js` - the bulldozers as records: clearing, sweeping, demolishing a
   tile at a time; stepped by any stretch at once, saved with the city.
+- Called out to a fire or a blast (skill `traffic`, cars.md): `responders.js`
+  (the fire engines and police as the world's agents, records like the
+  bulldozers), `fire.js` (a fire to fight, whoever fights it),
+  `closures.js` (roads shut), `congestion.js` (how busy the roads are where
+  nobody drives them), `roadgraph.js` (the roads as cars read them);
+  `data/responders.js` the kinds.
 - `logic.js` (the world's clock - `advance`, ticks, catching up - seeded
   chance, names that last), `commands.js` (what the player does, as plain
   objects: `Logic#command`), `vtime.js` (the game's time of day),
@@ -49,9 +55,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `generators`, roads-vehicles-smoke.md).
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
 - Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
-  by region and tier, their game objects views; 80 KB), `coreroads.js` (the
-  core's roads, which they drive on), `pathfinding/`, `police.js` (the
-  police and the fire engine called out to a fire or a blast).
+  by region and tier, their game objects views; 110 KB), `coreroads.js` (the
+  core's roads, which they drive on), `pathfinding/`, `responders.js` (the
+  world's fire engines and police drawn: views on the roads after their
+  records, the engines at home on a fire station's apron).
 - Drawing: `glview.js` (WebGL), `lighting.js` (sun, shadows, night),
   `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
@@ -107,7 +114,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   the byte, bulldozers handed over an edge).
 - `npm run world:fingerprint|compare|bench|streams|chunks|traffic|smoke|works|worker|saves` - what
   the world costs and hands the GPU, against a game's build served
-  (`tools/world/`, `docs/world.md` Measuring).
+  (`tools/world/`, `docs/world.md` Measuring); `world:fire` - a fire
+  answered in the game's own client, near or `--away`.
 - `npm run generate:*` - `tools/gen*.js`.
 - `npm run sound:audition -- <round>`, `sound:measure`, `sound:live`
   (Web Audio rendered in a browser), `sound:texture` (likeness to a
@@ -143,6 +151,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 
 `README.md` - the overview and the index of the skills.
 `docs/performance.md` - where a frame and a tick go, the debug panel.
+`docs/decisions.md` - the owner's general decisions on how the world's
+agents, the traffic and features like them are built.
 `docs/world.md` - the design for a world far bigger than the screen: what
 isometrica puts into the engine's (`engine/docs/world.md`); its steps are
 built, and it keeps what is still to come.

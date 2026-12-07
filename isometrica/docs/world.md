@@ -299,6 +299,16 @@ then `npx vite preview` in `city-sim`) - and know nothing of the game.
   mid-demolition with its cars, `--migrate=<file>` opens that save (made
   by another build) five seconds on: the same city, buildings and names,
   the demolition going on and done, the cars, and over a reload again.
+- `npm run world:fire -- <url>` - on a city generated from a fixed seed: a
+  building some way from a fire station (one put up by a road, if the city
+  has none) set on fire the game's own way, and the world's fire engine and
+  police car followed every second, records and views - sent, there, the
+  fire put out in time, the road shut and the police car across it, sirens
+  going, no car of the traffic driven onto the road shut, all back in
+  after and the station's two engines on its apron before and after (exits
+  1 if not). `--away` keeps the camera six chunks off meanwhile: the world
+  answers all the same, nothing of it drawn. `--shots=<dir>` takes the
+  scene and the station.
 - `npm run test:shares` - in node, no browser: a generated town cut into
   shares, two clients subscribed by their rings, commands from both, a
   frame lost and a share opened again, ground cleared over an edge: every

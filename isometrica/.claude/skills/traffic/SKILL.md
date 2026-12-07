@@ -25,12 +25,17 @@ middle of tile (x, y) is (x, y).
   system, their game objects only views (CarAgent, stepRegion, track;
   agents.md); how many (GRAVEL_SHARE), why they are out (PURPOSES,
   CarAgent#purpose), detours (detour, Driver jammedAt), keeping their way
-  (findWay), parking to leave (parkToLeave, leave), buses, breakdowns,
-  `Carman.groundHeight`. 80 KB: read in ranges.
-- `client/police.js` - the police and the fire engine called out to a
-  fire or a blast: the calls, the cars sent (Carman dispatch, stationStart,
-  CarAgent answer), the road shut (CarAgent block), the fire put out
-  (cars.md: Called out).
+  (findWay; a road shut seen up close, shutAhead), parking to leave
+  (parkToLeave, leave), buses, breakdowns, `Carman.groundHeight`; the
+  world's own cars drawn (Carman#responder, CarAgent headFor, finish,
+  makeWay). 110 KB: read in ranges.
+- Called out (cars.md): `core/responders.js` - the fire engines and police
+  as the world's agents, records on its clock; `core/fire.js` - a fire to
+  fight; `core/closures.js` - roads shut, state; `core/congestion.js` - how
+  busy the roads are where nobody drives them; `core/roadgraph.js` - the
+  roads as cars read them, for the core and `client/coreroads.js`;
+  `data/responders.js` - the kinds; `client/responders.js` - them drawn:
+  views on the traffic's roads, the engines at home on the station's apron.
 - `client/coreroads.js` - the roads the traffic drives on: the core's,
   every one, loaded or not.
 - `client/pathfinding/` - routes over the road graph.
@@ -51,9 +56,12 @@ middle of tile (x, y) is (x, y).
 - Nothing drives through anything else, and nobody stops in the middle of a
   junction: into one only with room on the far side for it and everything
   already let in that comes out the same way.
-- A route turns back only at a junction or the end of a road - never across
-  the lane coming the other way mid-street - and arrives facing a way it can
-  drive on from.
+- A route turns back only at a junction or the end of a road - or in front
+  of a road the driver knows is shut, as good as the end of it - never
+  across the lane coming the other way mid-street, and arrives facing a way
+  it can drive on from.
+- A driver knows a road is shut only once it comes up to it (a few tiles
+  ahead), and then remembers it a while; nobody drives onto one.
 - Lanes change along a road only, never in a junction, and only once there
   is room.
 - No city, no traffic: cars only ever go somewhere in the city.
@@ -77,16 +85,20 @@ middle of tile (x, y) is (x, y).
 - Scenario maps: `#` a road both ways, `S` one with a bus stop, `< ^ > v`
   one-way going -x, -y, +x, +y; the first line is the lowest y; tiles start
   at (1000, 1000). Each scenario says what has to hold by its end.
-- What the bed counts as wrong: turning round where the road goes on,
-  standing too long (queue, junction, lane change), a ring of cars each
-  waiting on the next (locked), two on top of each other, a car with no way.
+- What the bed counts as wrong: turning round where the road goes on (but
+  in front of a road shut), standing too long (queue, junction, lane
+  change), a ring of cars each waiting on the next (locked), two on top of
+  each other, a car with no way, one driven onto a road shut.
+  `bed.shut(at, sides)` and `bed.open(at)` shut a road (core/closures); its
+  cars see it as the game's do (Bed#sees, detour).
 
 ## More
 
 - [driving.md](driving.md) - junctions, routes, one-way lanes, roundabouts,
   buses and overtaking, indicators.
 - [cars.md](cars.md) - how many, why, where they go and leave, getting lost,
-  breaking down, speeds and costs.
+  a road shut, breaking down, speeds and costs; called out to a fire or a
+  blast.
 - [agents.md](agents.md) - the cars as records by region: tiers (full,
   coarse, asleep), waking, views, the core's roads, kept by region;
   `world:traffic`.

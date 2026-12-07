@@ -25,7 +25,7 @@ import Roadworks from "./roadworks";
 import Clearworks from "./clearworks";
 import Herds from "./herds";
 import Fires from "./fires";
-import Police from "./police";
+import Responders from "./responders";
 import SpriteCache from "./spritecache";
 import Lighting from "./lighting";
 import Soundman from "./audio/soundman";
@@ -143,8 +143,8 @@ function Vkaria(core, ui, play, host) {
   //the farms' animals about their pens
   this.herds = new Herds(this);
   this.lighting.particles.push(this.herds);
-  //the police, called out to a fire or a blast
-  this.police = new Police(this);
+  //the world's police cars and fire engines, drawn (core/responders)
+  this.responders = new Responders(this);
   this.cameraControl = new CameraControl(this);
   this.cameraman = new CameraMan(this);
   this.player = new Player(this);
@@ -341,7 +341,7 @@ Vkaria.prototype.startServices = function () {
   this.clearworks.init();
   this.fires.init();
   this.herds.init();
-  this.police.init();
+  this.responders.init();
   this.sound.init();
 
   if (this.play.start) this.play.start(this);

@@ -336,6 +336,7 @@ function headerOf(data) {
     seed: data.seed,
     named: data.named,
     works: data.works !== null && data.works !== undefined,
+    responders: data.responders || null,
     city: {
       id: city.id,
       name: city.name,
@@ -524,6 +525,7 @@ export function assemble(header, parts) {
           }),
         }
       : null,
+    responders: header.responders || null,
     view: header.view,
   };
 }

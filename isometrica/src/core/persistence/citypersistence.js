@@ -342,6 +342,9 @@ CityPersistence.prototype.header = function () {
     named: this.world.named,
     city: city.saveHead(),
     works: this.world.works ? true : null,
+    //the fire engines and police out, and what they were called to
+    //(core/responders) - few, kept whole
+    responders: this.world.responders ? this.world.responders.save() : null,
   };
 
   if (this._view !== null) data.view = this._view;
@@ -374,6 +377,9 @@ CityPersistence.prototype.snapshot = function () {
     city: city.save(),
     //the bulldozers out, and the ground waiting for them (core/works)
     works: this.world.works ? this.world.works.save() : null,
+    //the fire engines and police out, and what they were called to
+    //(core/responders)
+    responders: this.world.responders ? this.world.responders.save() : null,
   };
 
   if (this._view !== null) data.view = this._view;
@@ -575,6 +581,13 @@ function restore(self, data, now) {
   if (self.world.works)
     self.world.works.load(
       data.works || null,
+      isFinite(data.savedAt) ? now - data.savedAt : 0,
+    );
+
+  //the fire engines and police back out, as far on as they would have got
+  if (self.world.responders)
+    self.world.responders.load(
+      data.responders || null,
       isFinite(data.savedAt) ? now - data.savedAt : 0,
     );
 

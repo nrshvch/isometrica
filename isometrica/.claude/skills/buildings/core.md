@@ -8,7 +8,9 @@ and put together again the world to the byte, opened again from its
 regions the same, a save of one row moved over (saves.md), a site waiting
 for its ground still waiting when opened again, a block upgraded twice on
 the way and one opened again halfway still upgrading, sites paced as a bench
-paces them with the heap of due times kept small - and fails if
+paces them with the heap of due times kept small, fires answered by the
+world's own fire engines and police (put out in time; a kind that keeps off
+the roads sent too) the same both times - and fails if
 anything of `client/`, or `window`, `document`, `localStorage`, is reached
 for.
 
@@ -31,7 +33,11 @@ for.
   a tile being cleared (`core/terrain.js` startClearing, CLEARING_MOST);
   research (`core/city/laboratory.js`); the bulldozers (`Works#tick`, moved
   on by `advance` - `works.clock` is their count of it, kept apart only so a
-  save opened again can bring them on alone).
+  save opened again can bring them on alone); the fire engines and police
+  out (`Responders#tick`, its own `clock` the same way; caught up with
+  `Responders#catchUp`, opened from a save by `Responders#load`; the
+  traffic skill, cars.md: Called out) and the roads they shut
+  (`Logic#closures`, saved with them).
 - A tick of the world (`events.tick`: VTime, the cities, saving) every
   `Config.tickDelay` of the clock - none while paused (`Logic#pause`: the
   page out of sight, a bench), though the clock still goes on if moved.
@@ -87,14 +93,13 @@ for.
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),
-  `putOut` (tile: in time or not, coming-down.md Fire),
   `upgrade` (tile: a block a level up, going-up.md),
   `terraform` (tiles, direction), `found` (tile, name), `look` (tile, look:
   a block's parts picked, a bus stop); `city` names the city, the first
   otherwise. Plain JSON, sent as such through the host (`client/host.js`,
   server.md), done in the page there and then, on a worker a frame later.
 - The client sends them with `host.command(c, done)`: `buildman` (build,
-  replace, demolish, explode, fireUp, putOut, upgrade, founding),
+  replace, demolish, explode, fireUp, upgrade, founding),
   `clearworks.clear(command,
 done)` (sends and lets out the dust of what had no view), `vkaria.look`
   (compoundbuilding, carman), city-sim's `terrainman` (clear, terraform),
