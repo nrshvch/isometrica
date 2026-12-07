@@ -60,8 +60,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   same step (CONSTRAINTS: the games keep working). Later the core (P3) owns
   the projection.
 - Status: B3 in behind `screenPixels`, off (step 05, R5): every pass ∝ the
-  screen zoomed out (C). Waits for the owner's look and a G run; the night
-  dither at screen pixels is the open question.
+  screen zoomed out (C). The owner accepted the look (2026-12-07, the
+  smoothing gone, the dither crisp); on by default once a G run times it.
 
 ## P3 - The engine draws with WebGL: retained, depth-buffered (O2, P2, O3)
 

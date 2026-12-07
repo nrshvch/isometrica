@@ -9,8 +9,7 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-11-30 - The GPU script commits its run folder and pushes it to the
   current branch itself (`--no-push` to skip).
 - 2026-11-30 - The engine may take over a generic WebGL2 core (today
-  isometrica's `client/glview.js`), isometrica's lighting plugging in as
-  passes.
+  isometrica's `client/glview.js`), its lighting plugged in as passes.
 - 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
   in pixels as long as it looks as good.
 - 2026-11-30 - r.js goes: the engine's packages become plain ES modules.
@@ -21,11 +20,12 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   The order of work is the program's call. Tested, not assumed (B11).
 - 2026-12-02 - Baked shadows in pictures go: "baked shadows should go away
   and can be dropped, we only today rely on dynamic shadow or none" (trees'
-  `SHADOW_ALPHA` 0.12, stones' 0.3 in `isometrica/src/shared/gen/`). A
-  building's transparency stays runtime only, never baked (it is today:
-  `opacity` → the shader's alpha).
+  and stones' `SHADOW_ALPHA`, `isometrica/src/shared/gen/`). A building's
+  transparency stays runtime only, never baked (`opacity` → shader alpha).
 - 2026-12-02 - "fade of buildings should also be dithered" - a building's
   runtime fade becomes the on/off dither, not blended alpha.
+- 2026-12-07 - `screenPixels`' look accepted: "smoothing is gone, but its not
+  necessarily bad. the cloud dithering is still crisp. its ok."
 
 ## Baseline and targets
 
@@ -46,8 +46,8 @@ None. Multiplayer plans an engine core (its M1, no code).
 
 ## Next step
 
-The owner's look at step 05's pictures (R5) decides `screenPixels`; then
-B13 (P1: the town's sources ask less, default-on) or P3 (the GL core).
+`screenPixels` on by default once G times it (R5, look accepted); then B13
+(P1: the town's sources ask less, default-on) or P3 (the GL core).
 
 ## GPU questions queued
 
@@ -57,4 +57,4 @@ B13 (P1: the town's sources ask less, default-on) or P3 (the GL core).
 
 - 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
 - 2026-12-02 - caught up; steps 02-04 (R2-R4); G re-ranked P2, P3; P1 flags in.
-- 2026-12-07 - step 05 (R5): screenPixels behind a flag; pictures to the owner.
+- 2026-12-07 - step 05 (R5): screenPixels behind a flag; the owner: look ok.

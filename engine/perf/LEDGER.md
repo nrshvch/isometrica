@@ -94,7 +94,7 @@ LEDGER entry.
   play-tested, Firefox's timers looked at.
 - Off switch: the flags (default off); revert `524099b`.
 
-### R5 - Zoomed out, the screen's pixels (`screenPixels`) - adopted behind a flag, off until the owner's look and G - 2026-12-07
+### R5 - Zoomed out, the screen's pixels (`screenPixels`) - adopted behind a flag, look accepted, off until G - 2026-12-07
 
 - Priority / backlog: P2; B3; step 05 (`d62c9f5`)
 - Gain: C (`npm run perf`, one process), Mpx shaded per drawn frame (clear /
@@ -111,6 +111,8 @@ LEDGER entry.
   pixel) from where asked. Justified only if the owner says it looks as good
   (the side-by-side pictures, SwiftShader, `isometrica-step05` in the temp
   dir - their pairs at different game times, so light differs a little).
+  The owner, 2026-12-07: "smoothing is gone, but its not necessarily bad.
+  the cloud dithering is still crisp. its ok." - the look passes; G next.
   V: `perf:check` clean; `world:compare` IDENTICAL, and with the flag on
   (`fingerprint.mjs --engine=screenPixels`) IDENTICAL.
 - Why justified: P0's 1/z² gone for every pass; the game's 0.5 and 0.667
