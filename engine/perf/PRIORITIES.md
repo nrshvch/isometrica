@@ -44,8 +44,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 
 - Levers, in order: fixed backing store with zoom in the projection (B3),
-  zoomed-out sprites and light averaged per texel - mipmaps, MSAA with
-  alpha-to-coverage, the dither's average (B14), then the lit pass cost (B10).
+  zoomed-out sprites and light averaged per texel - mip levels with
+  coverage in alpha, depth picked, the dither's average (B14; no MSAA until
+  B11), then the lit pass cost (B10).
 - Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
   The "no lag zoomed out" goal.
 - Drawbacks: zoomed-out look changes in pixels - the owner agreed if it looks

@@ -11,52 +11,58 @@ screen-pixel pattern. The owner's decision (STATE, 2026-12-07): shading and
 dither **per texel at every zoom** - zoomed out a screen pixel shows the
 average of the texels it covers, so sprites, thin detail and light look as
 they did before step 05, at screen cost. On top of `screenPixels`, behind new
-flags, make it so, the standard way a 3D renderer minifies textures.
+flags, make it so with pre-filtered pictures (mip levels) - **no MSAA** (the
+owner: skipped until the z-buffer change, B11).
 
 ## Scope
 
 - isometrica (`isometrica/src/client/`): `glview.js` (the texture pages'
-  levels, the G-buffer targets and their resolve, `COVERED`), `canvascache.js`
-  (the gap between slots, `GAP` 1 today: two levels need ~4), `lighting.js`
-  (the dither and the shadow edges zoomed out), `cachedsprite.js` if the
-  targets' formats change. Read `isometrica/.claude/skills/rendering/`
-  (SKILL.md, camera.md "Zoomed out", light.md) before changing them.
+  levels, the G-buffer pass's outputs, `COVERED`), `canvascache.js` (the gap
+  between slots - `GAP` 1 today; two levels need ~4), `lighting.js` (the
+  dither and the shadow edges zoomed out), `cachedsprite.js` if a picture's
+  layers change. Read `isometrica/.claude/skills/rendering/` (SKILL.md,
+  camera.md "Zoomed out", light.md) before changing them.
 - Engine: `flags.js` (the new flags), `counters.js` (new counts).
 - Bench (`engine/perf/bench/`): `glsink.js` and `countinggl.js` count what the
-  new path costs (levels uploaded, samples, bytes resolved); the zoom sweep
-  runs the new configs.
-- Docs: the rendering skill (camera.md "Zoomed out" rewritten for the per-texel
-  rule), `engine/CLAUDE.md` if flags or commands change.
-- Not: the deferred core (P3: world normals, depth impostors, the shadow map
-  from proxies - B12, B15), depth (B11), the frame flags (step 04).
+  new path costs (level bytes uploaded, texture fetches a pixel if it grows);
+  the zoom sweep runs the new configs.
+- Docs: the rendering skill (camera.md "Zoomed out" rewritten for the
+  per-texel rule), `engine/CLAUDE.md` if flags or commands change.
+- Not: MSAA; the deferred core (P3: world normals, depth impostors written as
+  `gl_FragDepth` from the inverse view-projection, the shadow map from
+  proxies - B12, B15); the z-buffer (B11); the frame flags (step 04).
 
 ## Constraints
 
 - The skill's §1 and §6 hold (`.claude/skills/engine-perf/SKILL.md`,
-  `CONSTRAINTS.md`). The owner's decisions in STATE hold, most of all:
-  zoom ≥ 1 pixel-exact; per texel at every zoom; the pipeline heads for a
-  standard deferred core (P3) - build what this step needs so it moves into
-  that core unchanged (texture levels, multisampled targets, a resolve), and
-  nothing iso-specific that the core would have to undo.
-- Two flags, each its own lever, default off, both meaningful only with
-  `screenPixels` on: `mipSprites` (sprites: texture levels for colour, normals
-  averaged and renormalised, height a nearest or max - never averaged across a
-  silhouette; MSAA with alpha-to-coverage on the G-buffer below zoom 1,
-  resolved before the lit pass) and `texelLight` (the lit pass zoomed out
-  shows the per-texel dither's expected value over the pixel's texels - the
-  thirds, the lamp pools' fray, the cloud and fog edges - and shadow edges
-  averaged by a few taps over the texels; no extra passes).
-- The standard pieces, your design within them:
-  - Mip levels: two are enough (game zooms ≥ 0.5; ~0.333 mid-turn). Make them
-    when a picture is uploaded, for its slot only - not a whole-array
-    `generateMipmap` every upload. Colour by the mean of the covered opaque
-    texels with alpha as coverage (premultiplied); normals averaged and
-    renormalised; heights as the owner's rule says (never blended like colour).
-  - MSAA: WebGL2 can't read samples in a shader - resolve by
-    `blitFramebuffer`. Colour averages; an integer target resolves to one
-    sample (a way for height or ids). Depth resolves NEAREST. Ask
-    `MAX_SAMPLES`; 4 by default, try 8 if allowed, report both.
-  - Only below zoom 1: at ≥ 1 single-sampled, level 0, `NEAREST` - identical.
+  `CONSTRAINTS.md`). The owner's decisions in STATE hold, most of all: zoom
+  ≥ 1 pixel-exact; per texel at every zoom; the pipeline heads for a standard
+  deferred core (P3) - build what this step needs so it moves into that core
+  unchanged, and nothing iso-specific it would have to undo.
+- **Depth, not height**: a sprite's third picture is today a height map (how
+  high a texel stands over its ground) and glview turns it into the depth
+  buffer's value; in the decided pipeline it is the sprite's **per-texel
+  depth**. New code, names and docs here speak of depth (the same data; the
+  conversion stays where it is until P3).
+- Two flags, each its own lever, default off, meaningful only with
+  `screenPixels` on:
+  - `mipSprites` - sprites zoomed out: two mip levels of the texture pages
+    (zooms ≥ 0.5 in the game, ~0.333 mid-turn), made per picture as it is
+    uploaded (its slot only, never a whole-array `generateMipmap` per upload),
+    gutters so levels don't bleed. Colour: the mean of the covered texels,
+    premultiplied, alpha = coverage. Normals: averaged and renormalised.
+    Depth: never averaged - a level's texel takes the nearest of its texels
+    to the camera. In the G-buffer pass (drawn in sorted order, alpha-blended
+    today) colour and normal blend by coverage - a 1-texel fence at 0.5 is a
+    half-strength line, as the browser's average made it; the depth output
+    gets its own alpha, 0 or 1 by coverage ≥ ½, so it is a pick in the same
+    draw; the hardware depth buffer is written by any covered fragment (an
+    edge pixel's depth test for what is drawn later is off by at most that
+    pixel - say so if it shows).
+  - `texelLight` - the lit pass zoomed out shows the per-texel dither's
+    expected value over the pixel's texels (the thirds, the lamp pools' fray,
+    cloud and fog edges) and shadow edges averaged over a few taps across
+    them; no extra passes.
 - Picking (a click read off the frame) still lands on what is under it.
 - A step that runs something which commits or pushes (the GPU script) tests
   it only with output to the OS temp dir (`--quick`).
@@ -67,14 +73,15 @@ flags, make it so, the standard way a 3D renderer minifies textures.
 
 ## Look-ahead
 
-- Expected (C): the same pixels shaded as `screenPixels`; new: texture level
-  bytes (+1/3 of the pages), MSAA samples ×4 on the G-buffer zoomed out,
-  bytes resolved a frame. G (_inferred_): z05 ~3.2 ms with `screenPixels` →
-  ~4-5 ms with `mipSprites` (MSAA bandwidth on Iris Xe), still ~2-3× under
-  the 10.9 ms before step 05; `texelLight` ~free.
-- Enables: the deferred core's minification as is; impostors far out.
-- Kill criterion: MSAA costs more than ~2 ms at z05 on the quick G run - try
-  2× before giving up, and report the trade for the owner.
+- Expected (C): the same pixels shaded as `screenPixels`; new: level bytes
+  (+1/3 of the pages) and their uploads. G (_inferred_): z05 ~3.2 ms with
+  `screenPixels` → about the same with both flags (a trilinear fetch and the
+  dither's average), vs 10.9 ms before step 05.
+- Enables: the deferred core's minification as is. MSAA with
+  alpha-to-coverage, or a sorted pass for edge pixels, is B11's question when
+  opaque sprites go front to back - these levels serve it either way.
+- Kill criterion: if thin details still vanish or shimmer in the pan without
+  MSAA, report what fails and what MSAA would cost - the owner decides.
 
 ## Acceptance
 
@@ -83,12 +90,12 @@ flags, make it so, the standard way a 3D renderer minifies textures.
   zoom ≥ 1 counts and hashes equal the base. The base config equals
   `baseline.json` (add only new counters or scenes).
 - V: `npm run perf:check` clean, `world:compare` IDENTICAL with the flags off
-  and on (`fingerprint.mjs --engine=`). Pictures for the owner, **every pair
-  at the same game time, weather and state** (measuring.md): three columns -
-  before step 05 (flags off), `screenPixels`, `screenPixels` + both new flags -
-  at 0.667, 0.5 and 0.333, by day and at night, with a ×3 crop over thin
-  detail (fences, poles) and a lamp-lit street, plus a short pan at 0.5. PNGs
-  in the OS temp dir, their paths in the report.
+  and on (`fingerprint.mjs --engine=`). Pictures for the owner, **every row at
+  the same game time, weather and state** (measuring.md): three columns -
+  before step 05 (flags off), `screenPixels`, `screenPixels` + both new flags
+  - at 0.667, 0.5 and 0.333, by day and at night, with a ×3 crop over thin
+  detail (fences, poles) and a lamp-lit street, plus a short pan at 0.5.
+  PNGs in the OS temp dir, their paths in the report.
 - G-preview: `npm run perf:gpu -- --quick --browsers=chrome
   --scenes=zoom-10k-z05,zoom-10k-z0667` with the three configs (make
   `perf:gpu` run them); not a claim.
@@ -104,7 +111,7 @@ flags, make it so, the standard way a 3D renderer minifies textures.
 
 `REPORT.md` beside this brief, in the template's shape
 (`.claude/skills/engine-perf/brief.md`): at most 400 words and one table
-(zoom × config: Mpx per pass, MB resolved, samples, quick GPU ms, hashes at
-≥ 1 equal?), the design in a few lines, and the picture paths. Shell heredoc
-if the Write tool refuses. Commit on `engine-perf` as
+(zoom × config: Mpx per pass, level MB, quick GPU ms, hashes at ≥ 1 equal?),
+the design in a few lines, and the picture paths. Shell heredoc if the Write
+tool refuses. Commit on `engine-perf` as
 `git commit -m "<subject>" -m "<body ≤5 lines>"`; don't push.

@@ -179,5 +179,7 @@ deferred 3D renderer today, and its standard replacement:
   camera, the four painted views, snapping the camera to whole texels.
 - Costs (_inferred_): world normal and position ~0; impostor depth = today
   (`gl_FragDepth` already turns off early-Z); the shadow map ~0.2-0.5 ms at
-  10k boxes on Iris Xe, replacing the stamp and march; MSAA for zoomed-out
-  edges the real cost (B14).
+  10k boxes on Iris Xe, replacing the stamp and march.
+- Zoomed out (B14): mip levels with coverage in alpha, blended in today's
+  sorted G-buffer pass; depth a pick, never averaged. MSAA only with B11's
+  front-to-back opaque pass (owner, 2026-12-07).

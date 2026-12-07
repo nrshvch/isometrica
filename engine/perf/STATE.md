@@ -20,7 +20,8 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   runtime fade becomes the on/off dither, not blended alpha.
 - 2026-12-07 - `screenPixels`' look accepted ("its ok"), then refined:
   shading and dither per texel at every zoom, "for consistency and
-  simplicity" - zoomed out a pixel shows its texels' average (05b).
+  simplicity" - zoomed out a pixel shows its texels' average (05b, mip
+  levels; MSAA skipped until the z-buffer change, B11).
 - 2026-12-07 - A standard deferred 3D pipeline, able to draw meshes later and
   not locked to the iso projection (iso is the camera and the pictures):
   sprites are depth impostors (albedo, world normal, per-texel depth), their
@@ -55,6 +56,5 @@ Step 05b (claimed): zoomed-out sprites and light averaged per texel (B14) on
 
 ## Run log
 
-- 2026-12-01 - setup, first run: P1-P3, step 01; paused for the world branch.
-- 2026-12-02 - caught up; steps 02-04 (R2-R4); G re-ranked P2, P3; P1 flags in.
+- 2026-12-01/02 - setup, step 01; caught up; steps 02-04 (R2-R4); G re-ranked.
 - 2026-12-07 - step 05 (R5): screenPixels behind a flag; the owner: look ok.

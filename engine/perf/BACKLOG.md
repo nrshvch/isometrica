@@ -154,6 +154,10 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   until decided: drawn after the opaque, back to front, depth tested, not
   written.
 - Enables: retiring the per-tile building pieces that work around the sort.
+- Edges zoomed out once opaque goes front to back: partial coverage can't be
+  blended there - MSAA with alpha-to-coverage, or edge pixels in a sorted
+  pass; the owner put MSAA off until here (2026-12-07); B14's levels serve
+  either.
 - Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
 
 ### B12 - The engine's WebGL2 core
@@ -195,18 +199,19 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   the dither is a screen-pixel pattern. The owner (2026-12-07): per texel at
   every zoom - zoomed out a pixel shows its texels' average.
 - Levers: mip levels of the texture pages (2 are enough: zooms ≥ 0.333),
-  gutters between pictures so levels don't bleed; colour averaged, normals
-  averaged and renormalised, height a nearest or max; MSAA (4×) with
-  alpha-to-coverage on the G-buffer below zoom 1, resolved before the lit
-  pass (WebGL2 has no per-sample reads: blit; an integer target resolves to
-  one sample); the lit pass takes the per-texel dither's expected value over
-  the pixel's texels, shadow edges by a few taps over them.
-- Expected gain: none on time (+1-2 ms zoomed out for MSAA on Iris Xe,
-  _inferred_); the look before step 05 at ~1/2-1/3 of its cost.
-- Cost / risk: medium / MSAA bandwidth on integrated GPUs; zoom ≥ 1 must stay
-  identical (MSAA and mips off there).
+  gutters between pictures so levels don't bleed; colour averaged with alpha
+  as coverage, normals averaged and renormalised, per-texel depth the nearest
+  to the camera - never averaged; in the sorted, alpha-blended G-buffer pass
+  colour and normal blend by coverage, depth's output a pick (alpha 0 or 1);
+  the lit pass takes the per-texel dither's expected value over the pixel's
+  texels, shadow edges by a few taps over them. No MSAA (owner, 2026-12-07)
+  until B11.
+- Expected gain: none on time (~the cost of `screenPixels`, _inferred_); the
+  look before step 05 at ~1/3 of its cost.
+- Cost / risk: low-medium / thin details may still shimmer in motion without
+  MSAA; zoom ≥ 1 must stay identical (levels off there).
 - Axis: V (pictures at one game time: before step 05, screenPixels, B14), C
-  (bytes resolved), G (z05, z0667 GPU ms).
+  (level bytes), G (z05, z0667 GPU ms).
 
 ### B15 - Sprites as depth impostors with bounds; the sun's shadow map
 
