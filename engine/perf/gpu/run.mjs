@@ -104,6 +104,12 @@ var PLAN = {
     ["screenPixels", "mipSprites"],
     ["screenPixels", "mipSprites", "texelLight"],
   ],
+  //and on the pinch sweep, the zoomed-out flags without and with any zoom
+  //(step 05c)
+  pinch: [
+    ["screenPixels", "mipSprites", "texelLight"],
+    ["screenPixels", "mipSprites", "texelLight", "pinchZoom"],
+  ],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,
   targetMs: 50,

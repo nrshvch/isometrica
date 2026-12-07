@@ -26,6 +26,16 @@
  * drawn after it covers the same pixel. And hash: every call, its
  * arguments and the bytes it uploads, in order (shared/hash).
  *
+ * Also (step 05c): reallocs - storage made again (texImage2D/3D,
+ * renderbufferStorage, and the canvas' width or height set: its drawing
+ * buffer); clears within the scissor while SCISSOR_TEST is on; blits and
+ * the pixels they write (blitPixels, in pixelsShaded too); and picture -
+ * the hash of the picture as it reaches the page: a framebuffer marked
+ * `screen` taken for the canvas, and its enlargement onto the canvas (READ
+ * and DRAW binds, the scissor, the blit) left out, as the page's own
+ * stretching is without it. A blit from a `screen` onto the canvas must be
+ * the whole frame onto the whole canvas, NEAREST, or it throws.
+ *
  * bench.mode "inert" keeps the cheap counts only - no hash, no copies of
  * the buffers, no pixels - for timing the engine against it (axis U).
  */
@@ -124,6 +134,8 @@ var FIELDS = [
   "coveredMore",
   "maxLayers",
   "zRejectable",
+  "reallocs",
+  "blitPixels",
 ];
 
 export { GL, FIELDS };
@@ -135,6 +147,7 @@ export default function CountingGL(canvas, options) {
     depthName = options.depth || null,
     depthAt = options.depthAt || 0,
     hash = Hash(),
+    picture = Hash(),
     nextId = 1,
     frame = {},
     impl = {},
@@ -150,6 +163,8 @@ export default function CountingGL(canvas, options) {
     //bound textures: unit * 2 + (0 for TEXTURE_2D, 1 for TEXTURE_2D_ARRAY)
     textures = [],
     vp = [0, 0, 0, 0],
+    scissorOn = false,
+    box = [0, 0, 0, 0],
     //overdraw: a count and the nearest depth to come, per pixel
     cover = new Uint16Array(0),
     nearest = new Float32Array(0);
@@ -163,17 +178,37 @@ export default function CountingGL(canvas, options) {
     begin: function () {
       for (var i = 0; i < FIELDS.length; i++) frame[FIELDS[i]] = 0;
       frame.hash = "";
+      frame.picture = "";
       hash.reset();
+      picture.reset();
     },
 
     end: function () {
-      if (bench.mode === "count") frame.hash = hash.digest();
+      if (bench.mode === "count") {
+        frame.hash = hash.digest();
+        frame.picture = picture.digest();
+      }
 
       return frame;
     },
   };
 
   bench.begin();
+
+  //the canvas' size set: its drawing buffer made again, even the same size
+  ["width", "height"].forEach(function (k) {
+    var v = canvas[k];
+
+    Object.defineProperty(canvas, k, {
+      get: function () {
+        return v;
+      },
+      set: function (x) {
+        v = x;
+        frame.reallocs++;
+      },
+    });
+  });
 
   function made(kind, fields) {
     var o = { id: nextId++, kind: kind };
@@ -183,21 +218,35 @@ export default function CountingGL(canvas, options) {
     return o;
   }
 
-  function hashArg(x) {
-    if (x === undefined) hash.u32(1);
-    else if (x === null) hash.u32(2);
-    else if (typeof x === "boolean") hash.u32(x ? 4 : 3);
-    else if (typeof x === "number") hash.u32(5).f64(x);
-    else if (typeof x === "string") hash.u32(6).str(x);
-    else if (x.id !== undefined && x.kind !== undefined) hash.u32(7).u32(x.id);
-    else if (x.length !== undefined) {
+  function hashArg(x, into) {
+    into = into || hash;
+    if (x === undefined) into.u32(1);
+    else if (x === null) into.u32(2);
+    else if (typeof x === "boolean") into.u32(x ? 4 : 3);
+    else if (typeof x === "number") into.u32(5).f64(x);
+    else if (typeof x === "string") into.u32(6).str(x);
+    else if (x.id !== undefined && x.kind !== undefined) {
+      //(the picture: a framebuffer standing for the canvas is the canvas)
+      if (into === picture && x.screen === true) into.u32(2);
+      else into.u32(7).u32(x.id);
+    } else if (x.length !== undefined) {
       //small arrays (uniforms) by their values; uploads hash their bytes
       //themselves, by the range uploaded
       if (x.length <= 16) {
-        hash.u32(8).u32(x.length);
-        for (var i = 0; i < x.length; i++) hash.f64(x[i]);
-      } else hash.u32(9).u32(x.length);
+        into.u32(8).u32(x.length);
+        for (var i = 0; i < x.length; i++) into.f64(x[i]);
+      } else into.u32(9).u32(x.length);
     } else throw new Error("countinggl: can't hash " + x);
+  }
+
+  //whether a call is left out of the picture's hash: the enlargement onto
+  //the canvas (see the top)
+  function plumbing(name, a) {
+    if (name === "blitFramebuffer" || name === "scissor") return true;
+    if (name === "enable" || name === "disable") return a === GL.SCISSOR_TEST;
+    if (name === "bindFramebuffer") return a !== GL.FRAMEBUFFER;
+
+    return false;
   }
 
   //a call: counted, hashed with its arguments (the first n, fn.length
@@ -220,6 +269,20 @@ export default function CountingGL(canvas, options) {
         if (n > 8) hashArg(i);
         if (n > 9) hashArg(j);
         if (n > 10) hashArg(k);
+        if (!plumbing(name, a)) {
+          picture.str(name);
+          if (n > 0) hashArg(a, picture);
+          if (n > 1) hashArg(b, picture);
+          if (n > 2) hashArg(c, picture);
+          if (n > 3) hashArg(d, picture);
+          if (n > 4) hashArg(e, picture);
+          if (n > 5) hashArg(f, picture);
+          if (n > 6) hashArg(g, picture);
+          if (n > 7) hashArg(h, picture);
+          if (n > 8) hashArg(i, picture);
+          if (n > 9) hashArg(j, picture);
+          if (n > 10) hashArg(k, picture);
+        }
       }
 
       return fn(a, b, c, d, e, f, g, h, i, j, k);
@@ -240,7 +303,10 @@ export default function CountingGL(canvas, options) {
 
     frame.bytesUploaded += bytes;
     frame[field] += bytes;
-    if (bench.mode === "count") hash.bytes(view, from, from + bytes);
+    if (bench.mode === "count") {
+      hash.bytes(view, from, from + bytes);
+      picture.bytes(view, from, from + bytes);
+    }
 
     return bytes;
   }
@@ -503,6 +569,7 @@ export default function CountingGL(canvas, options) {
         t.height = h;
         t.depth = 1;
       }
+      frame.reallocs++;
       pixelsOf(px);
     },
   );
@@ -516,6 +583,7 @@ export default function CountingGL(canvas, options) {
         t.height = h;
         t.depth = d;
       }
+      frame.reallocs++;
       pixelsOf(px);
     },
   );
@@ -534,6 +602,7 @@ export default function CountingGL(canvas, options) {
   def("renderbufferStorage", function (target, fmt, w, h) {
     renderbuffer.width = w;
     renderbuffer.height = h;
+    frame.reallocs++;
   });
 
   /* framebuffers */
@@ -570,16 +639,34 @@ export default function CountingGL(canvas, options) {
     vp[2] = w;
     vp[3] = h;
   });
+  def("scissor", function (x, y, w, h) {
+    box[0] = x;
+    box[1] = y;
+    box[2] = w;
+    box[3] = h;
+  });
+  //(hashed by four arguments, as they always were)
+  def(
+    "enable",
+    function (cap) {
+      if (cap === GL.SCISSOR_TEST) scissorOn = true;
+    },
+    4,
+  );
+  def(
+    "disable",
+    function (cap) {
+      if (cap === GL.SCISSOR_TEST) scissorOn = false;
+    },
+    4,
+  );
   [
-    "scissor",
     "clearColor",
     "clearDepth",
     "clearStencil",
     "colorMask",
     "depthMask",
     "depthFunc",
-    "enable",
-    "disable",
     "blendFunc",
     "blendFuncSeparate",
     "blendEquation",
@@ -624,8 +711,38 @@ export default function CountingGL(canvas, options) {
       mask &
       (GL.COLOR_BUFFER_BIT | GL.DEPTH_BUFFER_BIT | GL.STENCIL_BUFFER_BIT)
     )
-      frame.clearedPixels += targetWidth() * targetHeight();
+      frame.clearedPixels += scissorOn
+        ? Math.max(0, Math.min(targetWidth(), box[0] + box[2]) - box[0]) *
+          Math.max(0, Math.min(targetHeight(), box[1] + box[3]) - box[1])
+        : targetWidth() * targetHeight();
   });
+
+  def(
+    "blitFramebuffer",
+    function (sx0, sy0, sx1, sy1, dx0, dy0, dx1, dy1, mask, filter) {
+      var px = Math.abs(dx1 - dx0) * Math.abs(dy1 - dy0);
+
+      //the frame enlarged onto the canvas: what the page's stretching does
+      if (
+        drawFb === null &&
+        readFb !== null &&
+        readFb.screen === true &&
+        (sx0 !== 0 ||
+          sy0 !== 0 ||
+          dx0 !== 0 ||
+          dy0 !== 0 ||
+          dx1 !== canvas.width ||
+          dy1 !== canvas.height ||
+          filter !== GL.NEAREST)
+      )
+        throw new Error(
+          "countinggl: a screen's blit is the whole frame onto the whole canvas, NEAREST",
+        );
+      frame.draws++;
+      frame.blitPixels += px;
+      frame.pixelsShaded += px;
+    },
+  );
 
   def(
     "drawArrays",

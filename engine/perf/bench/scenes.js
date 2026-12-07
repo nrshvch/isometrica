@@ -108,7 +108,8 @@ function scene(id, fields) {
     //of the movers move), "anim" (that many objects animate, 4 frames),
     //"churn" (that many objects taken out and others put in, a frame),
     //"blink" (one object's picture swapped every that many ms of time,
-    //asking for a frame for each - the idle loop's differential test)
+    //asking for a frame for each - the idle loop's differential test),
+    //"pinch" (the camera's zoom swept and settled, PINCH)
     motion: "still",
     pan: 0,
     movers: 0,
@@ -138,9 +139,29 @@ export var SCENES = [
   //turn's 0.333 (0.5 zoomed out by 1.5, isometrica turner OVER)
   scene("zoom-10k-z0667", { zoom: 0.667 }),
   scene("zoom-10k-z0333", { zoom: 0.333 }),
+  //and in: the pinch's steps 1.5 and 2 (step 05c)
+  scene("zoom-10k-z15", { zoom: 1.5 }),
+  scene("zoom-10k-z2", { zoom: 2 }),
   //~10k of them on the screen
   scene("big-100k", { n: 100000, screens: 10 }),
+  //a pinch: the zoom swept through 0.4-2.4 and settled on 2 (step 05c)
+  scene("pinch-10k", { motion: "pinch" }),
 ];
+
+/**
+ * A pinch's zoom at time ms: a cycle of 2 s - 1 out to 0.4 (0.5 s), in to
+ * 2.4 (1 s), let go: settles on 2 eased out (0.2 s), still (0.3 s). The
+ * bench counts 1-3 s: the whole of one cycle.
+ */
+export function pinchAt(ms) {
+  var u = (ms / 1000) % 2;
+
+  if (u < 0.5) return Math.pow(0.4, u / 0.5);
+  if (u < 1.5) return 0.4 * Math.pow(6, u - 0.5);
+  if (u < 1.7) return 2.4 * Math.pow(2 / 2.4, 1 - Math.pow(1 - (u - 1.5) / 0.2, 3));
+
+  return 2;
+}
 
 /**
  * Puts the scene into game (an Engine.Game whose Config the caller set):
@@ -250,6 +271,7 @@ export function build(Engine, game, s, pictures) {
     sprite(sprites.label, LABELS, random.int(0, W), random.int(0, H));
 
   if (s.pan > 0) camera.addComponent(new Pan(Engine, camera, W, H, s.pan));
+  if (s.motion === "pinch") camera.addComponent(new Pinch(Engine));
 
   if (s.churn > 0) {
     var driver = new Engine.GameObject("churn");
@@ -280,6 +302,7 @@ function components(Engine) {
     [Pan, panTick],
     [Churn, churnTick],
     [Blink, blinkTick],
+    [Pinch, pinchTick],
   ].forEach(function (pair) {
     var Type = pair[0];
 
@@ -341,6 +364,24 @@ function panTick(time) {
           : s - 4 * this.reach;
 
   this.gameObject.transform.setPosition(this.mid + off, this.y, 50);
+}
+
+//the camera zoomed by a pinch, about the middle (pinchZoom)
+function Pinch(Engine) {
+  Engine.Component.call(this);
+}
+
+function pinchTick(time) {
+  var camera = this.gameObject.camera,
+    zoom = pinchAt(time.time),
+    u = (time.time / 1000) % 2;
+
+  if (zoom !== camera.zoom) camera.setZoom(zoom);
+  //fingers moving ask for every frame; still, for the next cycle's start
+  this.gameObject.world.logic.requestFrame(
+    "pinch",
+    u < 1.7 ? 0 : (2 - u) * 1000,
+  );
 }
 
 //that many objects out of the world a frame, the longest in first, and as

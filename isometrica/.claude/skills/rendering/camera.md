@@ -47,6 +47,13 @@ shaping too: what is being placed is drawn again from the new side.
   the nearest of ZOOMS 0.5, 0.667, 1, 1.5, 2 (1x to 5x in the top bar). The
   engine finds fingers where the canvas stands meanwhile
   (`Viewport#restRect`).
+- With any zoom (engine flags `pinchZoom` with `screenPixels`,
+  `Viewport#anyZoom`, off by default): nothing is scaled on the page - the
+  camera takes the fingers' zoom itself every move, about the spot between
+  them, still pulled onto 0.5, 1, 2 within SNAP; let go, it eases out to the
+  nearest of ZOOMS in SETTLE_MS, a real zoom each frame (cameracontrol
+  ease). The canvas and every target stay the page's size, made only on a
+  resize (Zoomed out, below): no GPU target is made again in a pinch.
 - Edge drag (onDragStart): a drag starting within 32 page pixels of the left
   or right edge turns the world - the ground nearest the eye goes with the
   finger, a quarter turn for half the screen's width, back again as it goes
@@ -115,6 +122,20 @@ shaping too: what is being placed is drawn again from the new side.
   them over the city's (glview upscale), its picture of the colours as the
   frame is.
 - At zoom 1 and in, nothing of it: the same frame to the pixel.
+- Any zoom (`pinchZoom`, step 05c): the canvas, the G-buffer, the lamps'
+  light, the ground's map (its whole margin) and the stencil are made the
+  page's size once (glview make; `madeW`), the frame drawn in their corner
+  (glview frame, `backW`) and cleared within a scissor. Zoomed out, the
+  path above at any zoom - not a fraction p / q, the camera moves 1 / zoom
+  of the city's pixels (whole frame pixels; uneven pixels and a slight
+  shimmer mid-pinch); zoomed in, the frame is the camera's pixels and the
+  lit pass and what is drawn over it go into `screen`, enlarged NEAREST
+  onto the canvas at the frame's end (glview present, Lighting end) - what
+  the page's stretching did. The lamps' light is read through `fit` (the
+  frame's share of the map); at 1.5 and 2 its widest blur levels are of a
+  map bigger than the frame, so the glow by the top and right edges may
+  differ a little from a frame-sized map's. At the steps, else, the frame
+  is today's.
 
 ## Over the city
 

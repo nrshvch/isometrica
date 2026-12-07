@@ -327,12 +327,14 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.backingWidth,
     viewport.backingHeight,
     unitOf(viewport),
+    viewport.anyZoom === true,
   );
   this.view.gpuPhase(0);
 };
 
 //the city's pixels across one of the frame's: zoomed out on the page's
-//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly
+//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly -
+//a pinch's on its way (anyZoom), 1 / zoom
 function unitOf(viewport) {
   var q = viewport.snap || 1,
     s = viewport.scale || 1;
@@ -701,8 +703,10 @@ Lighting.prototype.light = function () {
 };
 
 //the frame is on the screen already: the canvas it is drawn on is the one
-//shown (engine Viewport) - and whoever waits on it told (onFrame)
+//shown (engine Viewport), zoomed in with any zoom once enlarged onto it
+//(GLView present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
+  this.view.present();
   this.view.gpuPhase(-1);
 
   //the smooth turn takes every frame (client/turner)

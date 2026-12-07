@@ -4,9 +4,10 @@ import Turner from "./turner";
 import View from "./view";
 
 //The zooms the camera is drawn at while fingers pinch - what is shown is
-//scaled the rest of the way on the page. Let go, it settles on whichever of
-//these is nearest (nearestZoom): the only zooms it is ever left at, shown as
-//steps 1x to 5x in the top bar (zoomStep).
+//scaled the rest of the way on the page; with any zoom (engine Viewport
+//anyZoom, flag pinchZoom) the camera takes the fingers' zoom itself. Let go,
+//it settles on whichever of these is nearest (nearestZoom): the only zooms
+//it is ever left at, shown as steps 1x to 5x in the top bar (zoomStep).
 var ZOOMS = [0.5, 0.667, 1, 1.5, 2];
 
 //The zooms every pixel of the pixel art is the same size at, a whole number
@@ -104,8 +105,11 @@ function onPinchStart(sender, e, me) {
 
   //whatever was still easing back from the last pinch is done with
   settle(me);
+  me._ease = null;
   //and the fingers are found where the canvas stands, however it is shown
-  if (viewport) viewport.restRect = viewport.canvas.getBoundingClientRect();
+  //(with any zoom, it is not scaled on the page)
+  if (viewport && !viewport.anyZoom)
+    viewport.restRect = viewport.canvas.getBoundingClientRect();
 
   me._pinch = {
     zoom: zoom,
@@ -128,10 +132,15 @@ function onPinchStart(sender, e, me) {
  * screen does, onDragStart.)
  *
  * Let go, it eases back to the zoom the camera is at (onPinchEnd).
+ *
+ * With any zoom (engine Viewport anyZoom) nothing is scaled on the page: the
+ * camera takes the zoom the fingers would have, about the spot between
+ * them, every move (skill rendering, camera.md, Fingers).
  */
 function onPinch(sender, e, me) {
   var pinch = me._pinch,
-    cam = me._cam;
+    cam = me._cam,
+    viewport = cam.gameObject.camera.viewport;
 
   if (pinch === null) return;
 
@@ -149,6 +158,16 @@ function onPinch(sender, e, me) {
 
   //held where it is while the world turns (client/turner)
   if (me.turner.active) return;
+
+  if (viewport && viewport.anyZoom) {
+    var at = cam.zoom();
+
+    cam.pan((x - pinch.x) / at, (y - pinch.y) / at);
+    pinch.x = x;
+    pinch.y = y;
+    cam.zoom(want, e.gameViewportX, e.gameViewportY);
+    return;
+  }
 
   //as far as the fingers moved on what is shown, scaled as it is
   cam.pan(
@@ -233,6 +252,13 @@ function onPinchEnd(sender, e, me) {
 
   if (!viewport) return;
 
+  //any zoom: the camera eases on to the nearest of ZOOMS itself
+  if (viewport.anyZoom) {
+    if (!me.turner.active && pinch !== null && pinch.want !== undefined)
+      ease(me, nearestZoom(pinch.want), pinch.x, pinch.y);
+    return;
+  }
+
   var style = viewport.canvas.style;
 
   //the world turning meanwhile: nothing to ease back
@@ -264,6 +290,37 @@ function onPinchEnd(sender, e, me) {
   me._settling = setTimeout(function () {
     settle(me);
   }, SETTLE_MS + 30);
+}
+
+/**
+ * With any zoom, let go: the camera's zoom eased out from where the pinch
+ * left it to zoom, in SETTLE_MS, about x, y on the canvas in page pixels -
+ * a real zoom every frame on the way, no page scaling. Called off by
+ * another pinch or zoom (me._ease).
+ */
+function ease(me, zoom, x, y) {
+  var cam = me._cam,
+    from = cam.zoom(),
+    token = {},
+    start = null;
+
+  me._ease = token;
+
+  function step(now) {
+    if (me._ease !== token) return;
+    if (start === null) start = now;
+
+    var t = Math.min(1, (now - start) / SETTLE_MS),
+      //as a share, fast first and slowing down on the way in
+      z = t < 1 ? from * Math.pow(zoom / from, 1 - Math.pow(1 - t, 3)) : zoom,
+      at = cam.zoom();
+
+    cam.zoom(z, x / at, y / at);
+    if (t < 1) requestAnimationFrame(step);
+    else me._ease = null;
+  }
+
+  requestAnimationFrame(step);
 }
 
 //done easing back: shown as it is, the fingers found where it is
@@ -300,6 +357,8 @@ var DEFAULT_ZOOM = 1;
  * the default first.
  */
 function onDoubleTap(sender, e, me) {
+  me._ease = null;
+
   var cam = me._cam,
     to =
       cam.zoom() === DEFAULT_ZOOM
@@ -328,6 +387,8 @@ function CameraControl(root) {
   this._backdrop = null;
   //and what was raised over it for the while
   this._raised = [];
+  //with any zoom, the camera easing to a zoom once a pinch let go (ease)
+  this._ease = null;
   //what shows the world turning, between one side of it and the next
   this.turner = new Turner(root);
 }
@@ -425,6 +486,7 @@ CameraControl.prototype.zoomStep = function (dir) {
   var cam = this._cam;
 
   if (!cam) return;
+  this._ease = null;
 
   var i = ZOOMS.indexOf(nearestZoom(cam.zoom())) + dir;
 

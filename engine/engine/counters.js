@@ -28,7 +28,9 @@ var names = [
     //the frame changes
     "animSetSprite",
     //frames asked for (Game#requestFrame, a change of the world included)
-    "frameRequests"
+    "frameRequests",
+    //the canvas' size set - its drawing buffer made again (Viewport#setSize)
+    "canvasSizes"
 ];
 
 var counts = new Float64Array(names.length),
@@ -47,6 +49,7 @@ var counts = new Float64Array(names.length),
         UPDATE_EVENTS: 9,
         ANIM_SET_SPRITE: 10,
         FRAME_REQUESTS: 11,
+        CANVAS_SIZES: 12,
 
         reset: function () {
             counts.fill(0);

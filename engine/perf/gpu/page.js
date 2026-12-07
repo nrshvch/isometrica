@@ -272,7 +272,9 @@ async function measureScene(scene, plan) {
   var configs =
       scene.zoom < 1 && plan.zoomedOut
         ? plan.configs.concat(plan.zoomedOut)
-        : plan.configs,
+        : scene.motion === "pinch" && plan.pinch
+          ? plan.configs.concat(plan.pinch)
+          : plan.configs,
     benches = configs.map(function (flags) {
       return new Bench(scene, flags);
     }),

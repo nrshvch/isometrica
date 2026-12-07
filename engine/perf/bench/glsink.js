@@ -38,6 +38,13 @@
  * map a step, at the most): one 32-step march over the heights.
  * Programs say what a fragment fetches (program.fetches, countinggl).
  *
+ * Any zoom (pinchZoom, step 05c, B16; engine Viewport anyZoom): the targets
+ * and the canvas the page's size, made again only when that changes; the
+ * frame drawn into their corner - zoomed in, the camera's pixels, cleared
+ * within a scissor - and, zoomed in, the lit pass and what is drawn over
+ * it into `screen`, enlarged onto the canvas at end by one NEAREST blit, as
+ * the page's own stretching does without the flag (glview present).
+ *
  * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
  * options.timer, and while timing is on, one TIME_ELAPSED query
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
@@ -309,6 +316,12 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.canvas = canvas;
   this.width = 0;
   this.height = 0;
+  //what the targets are made for: the frame's size, or with any zoom the
+  //canvas' (pinchZoom); the framebuffer drawn as the canvas - null, or
+  //zoomed in with any zoom `screen`, enlarged at end
+  this.madeW = 0;
+  this.madeH = 0;
+  this.screen = null;
   //backing store pixels across one of the engine's, and the programs for
   //below 1 (MINI_FS), made the first time
   this.scale = 1;
@@ -403,6 +416,10 @@ export default function GLSink(gl, canvas, atlas, options) {
   for (i = 0; i < TARGETS; i++) this.targets.push(texture2D(gl));
   this.depth = gl.createRenderbuffer();
   this.first = gl.createFramebuffer();
+  //any zoom, zoomed in: the frame as it is to be enlarged (made with the
+  //rest)
+  this.screenTex = null;
+  this.screenFb = null;
 
   this.locs = {
     spritePages: gl.getUniformLocation(this.spriteProgram, "pages"),
@@ -664,12 +681,17 @@ p.minify = function () {
   };
 };
 
-p.resize = function (w, h) {
+p.resize = function (w, h, any) {
   var gl = this.gl,
     i;
 
-  this.canvas.width = this.width = w;
-  this.canvas.height = this.height = h;
+  //(with any zoom the engine's viewport sizes the canvas, once)
+  if (!any) {
+    this.canvas.width = w;
+    this.canvas.height = h;
+  }
+  this.width = this.madeW = w;
+  this.height = this.madeH = h;
 
   for (i = 0; i < TARGETS; i++) {
     gl.bindTexture(gl.TEXTURE_2D, this.targets[i]);
@@ -703,16 +725,64 @@ p.resize = function (w, h) {
     this.depth,
   );
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (this.screenTex !== null) this.screenSized();
+};
+
+//the frame to be enlarged, the size of the rest (any zoom)
+p.screenSized = function () {
+  var gl = this.gl;
+
+  if (this.screenTex === null) {
+    this.screenTex = texture2D(gl);
+    this.screenFb = gl.createFramebuffer();
+    //it stands for the canvas: countinggl's picture hash takes it as that
+    this.screenFb.screen = true;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    this.madeW,
+    this.madeH,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    null,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screenFb);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    this.screenTex,
+    0,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 };
 
 //the frame starts: the G-buffer and the screen cleared (glview begin)
 p.begin = function (viewport) {
-  var gl = this.gl;
+  var gl = this.gl,
+    any = viewport.anyZoom === true;
 
   var w = viewport.backingWidth || viewport.width,
     h = viewport.backingHeight || viewport.height;
 
-  if (this.width !== w || this.height !== h) this.resize(w, h);
+  //any zoom: made the canvas' size, the frame in its corner - zoomed in,
+  //the camera's pixels, enlarged at end
+  if (any) {
+    if (this.madeW !== w || this.madeH !== h) this.resize(w, h, true);
+    if ((viewport.scale || 1) === 1) {
+      w = viewport.width;
+      h = viewport.height;
+    }
+    this.width = w;
+    this.height = h;
+  } else if (this.width !== w || this.height !== h || this.madeW !== w) {
+    this.resize(w, h, false);
+    this.screen = null;
+  }
   this.scale = viewport.scale || 1;
   if (this.scale !== 1 && this.mini === null) this.minify();
   if (Flags.on.mipSprites && !this.leveled) this.levels();
@@ -720,6 +790,14 @@ p.begin = function (viewport) {
   if (this.mips && this.mip === null) this.mipify();
   if (this.scale !== 1 && Flags.on.texelLight && this.texel === null)
     this.texelLit();
+  //any zoom: the frame to enlarge made at the first begin, never in a pinch
+  //(after what is made lazily above, which keeps its ids: countinggl)
+  if (any && this.screenTex === null) this.screenSized();
+  if (any)
+    this.screen =
+      this.width !== this.madeW || this.height !== this.madeH
+        ? this.screenFb
+        : null;
   //what a fragment of the minified fetches: about unit² texels, and the
   //normal and height picked
   if (this.mini !== null) {
@@ -732,14 +810,20 @@ p.begin = function (viewport) {
   this.time(CLEAR);
 
   gl.viewport(0, 0, this.width, this.height);
+  //(a frame in the corner: cleared there only)
+  if (this.screen !== null) {
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, this.width, this.height);
+  }
   gl.clearColor(0, 0, 0, 0);
   gl.clearDepth(1);
   gl.depthMask(true);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.first);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
+  if (this.screen !== null) gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -815,7 +899,7 @@ p.flush = function () {
       lit = this.lit;
 
     this.batch(
-      lit ? this.first : null,
+      lit ? this.first : this.screen,
       lit ? m.lit : m.plain,
       lit ? m.litVao : m.plainVao,
       lit ? m.litPages : m.plainPages,
@@ -833,7 +917,7 @@ p.flush = function () {
     );
   else
     this.batch(
-      null,
+      this.screen,
       this.plainProgram,
       this.plainVao,
       this.locs.plainPages,
@@ -846,7 +930,7 @@ p.batch = function (frame, program, vao, pages, size, n) {
   var gl = this.gl;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame !== null) gl.drawBuffers(this.outputs);
+  if (frame === this.first) gl.drawBuffers(this.outputs);
   gl.useProgram(program);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
@@ -864,7 +948,7 @@ p.batch = function (frame, program, vao, pages, size, n) {
       1 / this.scale,
     );
   gl.bindVertexArray(vao);
-  if (frame !== null) {
+  if (frame === this.first) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.ALWAYS);
     gl.depthMask(true);
@@ -883,7 +967,7 @@ p.light = function () {
 
   this.time(LIT);
   gl.disable(gl.BLEND);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.useProgram(texel !== null ? texel.program : this.litProgram);
   for (i = 0; i < TARGETS; i++) {
     gl.activeTexture(gl.TEXTURE0 + i);
@@ -906,8 +990,28 @@ p.light = function () {
   );
 };
 
-//the frame is done; the browser shows the canvas as it is
+//the frame is done; the browser shows the canvas as it is - zoomed in with
+//any zoom, once the frame is enlarged onto it (glview present)
 p.end = function () {
+  if (this.screen !== null) {
+    var gl = this.gl;
+
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(
+      0,
+      0,
+      this.width,
+      this.height,
+      0,
+      0,
+      this.madeW,
+      this.madeH,
+      gl.COLOR_BUFFER_BIT,
+      gl.NEAREST,
+    );
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  }
   if (!this.timed) return;
   this.time(-1);
   if (this.pending.length > 0)

@@ -4,8 +4,10 @@
 import Events from "../events/main.js";
 import config from "./config.js";
 import Flags from "./flags.js";
+import Counters from "./counters.js";
 
 Flags.define("screenPixels", "B3: zoomed out, the backing store at the page's own pixels and the zoom in the projection (Viewport#setSize)");
+Flags.define("pinchZoom", "B16: with screenPixels, any zoom on a canvas the page's size, never re-made but by a resize - zoomed in, the frame drawn in its corner and enlarged (Viewport#setSize, anyZoom)");
 
 /**
  * @param {Graphics} graphics
@@ -349,10 +351,19 @@ p.scale = 1;
  * Its own pixels the camera moves by on the backing store's whole ones
  * (CameraComponent#getWorldToScreen): 1, or zoomed out with screenPixels
  * the q of scale, so the picture scrolls a whole pixel at a time and what is
- * picked out of a picture for a pixel stays put.
+ * picked out of a picture for a pixel stays put - with anyZoom, at a zoom no
+ * such fraction, 1 / scale (a whole pixel of the frame, not a steady pick).
  * @type {number}
  */
 p.snap = 1;
+
+/**
+ * With pinchZoom (and screenPixels, in WebGL): any zoom is drawn as it is,
+ * the backing store always the page's pixels (setSize) - for a pinch to
+ * zoom the camera itself, not the page's scale of the frame.
+ * @type {boolean}
+ */
+p.anyZoom = false;
 
 /**
  * Where the canvas is on the page with no transform on it, for touches
@@ -397,7 +408,10 @@ p.start = function(){
  * With screenPixels, zoomed out the backing store is the page's own pixels
  * and the renderer draws its pixels scale of one across (backingWidth,
  * scale, snap): what it sees, width and height, and everything given in its
- * pixels stay as they were. Skill rendering, camera.md, Zoomed out.
+ * pixels stay as they were. With pinchZoom too (anyZoom), any zoom, and
+ * the backing store the page's at every zoom: zoomed in, the renderer draws
+ * width by height into its corner and enlarges it. Skill rendering,
+ * camera.md, Zoomed out and Fingers.
  *
  * @param {number} width on the page, in page pixels
  * @param {number} height
@@ -405,7 +419,9 @@ p.start = function(){
 p.setSize = function (width, height) {
     var zoom = this.camera !== null ? this.camera.camera.zoom : 1,
         //drawn in WebGL only: the 2D path draws in its own pixels
-        scaled = Flags.on.screenPixels && zoom < 1 && this.context === null;
+        gl = Flags.on.screenPixels && this.context === null,
+        scaled = gl && zoom < 1,
+        any = this.anyZoom = gl && Flags.on.pinchZoom;
 
     this.displayWidth = width;
     this.displayHeight = height;
@@ -414,7 +430,7 @@ p.setSize = function (width, height) {
     this.snap = 1;
 
     if (scaled) {
-        fraction(this, zoom);
+        fraction(this, zoom, any);
         this.pixelSize = this.scale;
         this.backingWidth = Math.round(width);
         this.backingHeight = Math.round(height);
@@ -424,16 +440,23 @@ p.setSize = function (width, height) {
     } else {
         width = this.width = Math.round(width / zoom);
         height = this.height = Math.round(height / zoom);
-        this.backingWidth = width;
-        this.backingHeight = height;
+        //any zoom: zoomed in, the frame is drawn into a corner of the page's
+        //pixels and enlarged (the renderer's; skill rendering, camera.md)
+        this.backingWidth = any ? Math.round(this.displayWidth) : width;
+        this.backingHeight = any ? Math.round(this.displayHeight) : height;
     }
 
     //stretched, pixels stay square instead of blurring into each other;
     //shrunk, it is left to the browser to smooth them together
-    this.canvas.style.imageRendering = zoom > 1 ? "pixelated" : "";
+    this.canvas.style.imageRendering = zoom > 1 && !any ? "pixelated" : "";
 
-    this.canvas.width = this.backingWidth;
-    this.canvas.height = this.backingHeight;
+    //setting a canvas' size re-makes it, even to the size it is: any zoom
+    //only on a resize
+    if (!any || this.canvas.width !== this.backingWidth || this.canvas.height !== this.backingHeight) {
+        this.canvas.width = this.backingWidth;
+        this.canvas.height = this.backingHeight;
+        Counters.counts[Counters.CANVAS_SIZES]++;
+    }
 
     //update viewport matrix: a pixel of the world to a pixel of the
     //screen, exactly - not a hair less across an odd number of them,
@@ -464,10 +487,11 @@ p.setSize = function (width, height) {
 };
 
 //zoom as p / q, q up to MAX_SNAP, into viewport's scale and snap - or as
-//it is, snap 1, if it is no such fraction
+//it is, snap 1, if it is no such fraction; with any zoom (a pinch on its
+//way), as 1 / (1 / zoom): the camera on whole pixels of the frame
 var MAX_SNAP = 9;
 
-function fraction(viewport, zoom) {
+function fraction(viewport, zoom, any) {
     for (var q = 1; q <= MAX_SNAP; q++) {
         var p = Math.round(zoom * q);
 
@@ -479,7 +503,7 @@ function fraction(viewport, zoom) {
     }
 
     viewport.scale = zoom;
-    viewport.snap = 1;
+    viewport.snap = any ? 1 / zoom : 1;
 }
 
 p.setCamera = function(camera){

@@ -20,7 +20,9 @@
  *
  * Per scene: WARM s of simulated time, then COUNT s counted - wakeups,
  * frames and ticks per second; per drawn frame the engine's counters, the
- * context's counts, a hash; overdraw on the first frame counted. Then,
+ * context's counts, a hash and the picture's (countinggl: as it reaches the
+ * page); overdraw on the first frame counted. A config is diffed against
+ * the base, and against the config one flag less if there is one. Then,
  * against the context made inert: bytes allocated per frame (heapUsed
  * after a gc(), over ALLOC_FRAMES, the semi-space made big enough for no
  * scavenge in between - one seen voids the window; the least of
@@ -132,6 +134,7 @@ function counts(run) {
     engine = zeros(Counters.names),
     totals = zeros(TOTALS),
     hashes = [],
+    pictures = [],
     overdraw = null,
     wakeups,
     frames;
@@ -152,6 +155,7 @@ function counts(run) {
       engine[Counters.names[i]] += Counters.counts[i];
     for (i = 0; i < TOTALS.length; i++) totals[TOTALS[i]] += frame[TOTALS[i]];
     hashes.push(frame.hash);
+    pictures.push(frame.picture);
     if (gl.bench.overdraw) {
       overdraw = {};
       OVERDRAW.forEach(function (f) {
@@ -173,6 +177,7 @@ function counts(run) {
     gl: totals,
     overdraw: overdraw,
     hashes: hashes,
+    pictures: pictures,
   };
 }
 
@@ -290,7 +295,11 @@ var COLUMNS = [
   ["Mpx clear", (r) => fmt(per(r.gl.clearedPixels, r.frames) / 1e6, 2)],
   ["Mpx quads", (r) => fmt(per(r.gl.quadPixels, r.frames) / 1e6, 2)],
   ["Mpx full", (r) => fmt(per(r.gl.fullPixels, r.frames) / 1e6, 2)],
+  //the frame enlarged onto the canvas (pinchZoom, zoomed in)
+  ["Mpx blit", (r) => fmt(per(r.gl.blitPixels, r.frames) / 1e6, 2)],
   ["Mpx backing", (r) => fmt(r.backing / 1e6, 2)],
+  //storage made again: textures, renderbuffers, the canvas' size
+  ["realloc", (r) => fmt(per(r.gl.reallocs, r.frames), 2)],
   //texture fetches, as glsink's programs say (a filtered sample one)
   ["Mtex", (r) => fmt(per(r.gl.fetches, r.frames) / 1e6, 2)],
   //the mip levels' bytes, uploaded once (mipSprites)
@@ -383,13 +392,24 @@ function differences(a, b) {
 
   var n = Math.max(a.hashes.length, b.hashes.length);
 
-  for (var i = 0; i < n; i++)
-    if (a.hashes[i] !== b.hashes[i]) {
-      out.push("hashes differ from frame " + i + " of " + n);
-      break;
+  var at = firstDiffering(a.hashes, b.hashes, n);
+
+  if (at >= 0) {
+    out.push("hashes differ from frame " + at + " of " + n);
+    //and the picture as it reaches the page (countinggl picture)?
+    if (a.pictures && b.pictures) {
+      at = firstDiffering(a.pictures, b.pictures, n);
+      out.push(at >= 0 ? "pictures differ from frame " + at : "pictures equal");
     }
+  }
 
   return out;
+}
+
+function firstDiffering(a, b, n) {
+  for (var i = 0; i < n; i++) if (a[i] !== b[i]) return i;
+
+  return -1;
 }
 
 function ratio(base, now) {
@@ -560,6 +580,33 @@ if (update) {
         (diff.length ? diff.join("; ") : "counts and hashes equal") +
         (check ? "" : "; " + ratio(base.u, r.u)),
     );
+
+    //and against the config one flag less, if run
+    var flags = r.config === "base" ? [] : r.config.split(","),
+      less = results.find(function (x) {
+        var xs = x.config === "base" ? [] : x.config.split(",");
+
+        return (
+          x.scene === r.scene &&
+          xs.length === flags.length - 1 &&
+          xs.length > 0 &&
+          xs.every(function (f) {
+            return flags.indexOf(f) >= 0;
+          })
+        );
+      });
+
+    if (less)
+      console.log(
+        "  " +
+          r.scene +
+          " [" +
+          r.config +
+          " vs " +
+          less.config +
+          "]: " +
+          (differences(less, r).join("; ") || "counts and hashes equal"),
+      );
   });
 }
 

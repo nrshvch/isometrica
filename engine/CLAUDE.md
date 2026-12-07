@@ -77,8 +77,13 @@ pixels. The camera then moves `snap` (q) of them at a time
 (`getWorldToScreen`). Two more, the renderer's (off by default, step
 05b; defined in `flags.js`): `mipSprites` (sprites from mip levels of the
 pages, by coverage) and `texelLight` (the lit pass's dither and shadow edges
-averaged over a pixel's texels) - a pixel its texels' average. isometrica's
-side: its skill `rendering`, camera.md.
+averaged over a pixel's texels) - a pixel its texels' average. With
+`pinchZoom` too (step 05c; `anyZoom`), any zoom - a pinch's on its way -
+and the backing store the page's at every zoom, its size set only on a
+resize: zoomed in the renderer draws `width` by `height` in its corner and
+enlarges it; zoomed out at a zoom no fraction, `snap` is 1 / zoom.
+`Counters` counts `canvasSizes`. isometrica's side: its skill `rendering`,
+camera.md (Fingers, Zoomed out).
 
 ## Docs
 

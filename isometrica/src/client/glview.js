@@ -702,6 +702,9 @@ uniform vec2 size;
 //as many mip levels as that is (log2)
 uniform float unit;
 uniform float lodShift;
+//how much of the light map the frame takes: 1, or with any zoom zoomed in
+//less (GLView madeW)
+uniform vec2 fit;
 //zoomed out with texelLight: the dither at its expected value over the
 //pixel's texels, the shadow from taps across them (texelled)
 uniform bool spread;
@@ -1003,7 +1006,7 @@ void main() {
   vec2 pixel = vec2(gl_FragCoord.x, size.y / unit - gl_FragCoord.y) - origin / unit;
   ivec2 g4 = ivec2(floor(pixel)) & 3;
   float b = (BAYER[g4.y * 4 + g4.x] + 0.5) / 16.0;
-  vec2 uv = gl_FragCoord.xy * unit / size;
+  vec2 uv = gl_FragCoord.xy * unit / size * fit;
   float h = texelFetch(heights, px, 0).r * 255.0;
   //the ground under the pixel, from the world's origin, down the screen -
   //where it would be seen from the side, from above too, for what is laid
@@ -1085,9 +1088,9 @@ void main() {
   //a wet road shines with the lamps over it, a puddle most - their light
   //drawn out up it, as a wet street's is
   if (paved && wet > 0.0) {
-    vec3 r = textureLod(light, uv + vec2(0.0, 4.0 / size.y), max(1.0 - lodShift, 0.0)).rgb +
-      textureLod(light, uv + vec2(0.0, 10.0 / size.y), max(2.0 - lodShift, 0.0)).rgb +
-      textureLod(light, uv + vec2(0.0, 18.0 / size.y), max(3.0 - lodShift, 0.0)).rgb;
+    vec3 r = textureLod(light, uv + vec2(0.0, 4.0 / size.y * fit.y), max(1.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv + vec2(0.0, 10.0 / size.y * fit.y), max(2.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv + vec2(0.0, 18.0 / size.y * fit.y), max(3.0 - lodShift, 0.0)).rgb;
     c += r * wet * (0.35 + 0.9 * puddle);
     //and a puddle has the grey of the sky in it - by night, all but black
     c = mix(c, fogColor * 1.1 + r * 0.3, puddle * wet * 0.5);
@@ -1363,6 +1366,14 @@ GLView.prototype.setup = function () {
   this.unit = 1;
   this.backW = this.backH = 0;
   this.backMargin = 0;
+  //what the targets are made for: the frame, or with any zoom (engine
+  //Viewport anyZoom) the canvas, once - the frame in their corner, and
+  //zoomed in drawn into `screen` and enlarged onto the canvas (present;
+  //skill rendering, camera.md, Fingers)
+  this.madeW = this.madeH = this.madeMargin = 0;
+  this.screenTex = texture2d(gl);
+  this.screenFrame = gl.createFramebuffer();
+  this.screen = null;
 
   //the squares of the pictures, each of the batches it is drawn in: the
   //colours, the ways things look and how high they stand; what shines
@@ -1731,8 +1742,12 @@ GLView.prototype.begin = function (
   backW,
   backH,
   unit,
+  any,
 ) {
-  var gl = this.gl;
+  var gl = this.gl,
+    //the canvas (engine Viewport backingWidth)
+    canvasW = backW === undefined ? w : backW,
+    canvasH = backH === undefined ? h : backH;
 
   //zoomed out on the page's pixels (engine Viewport screenPixels): drawn
   //backW by backH, unit of the city's pixels across each - else w by h
@@ -1743,24 +1758,41 @@ GLView.prototype.begin = function (
   }
   var backMargin = Math.ceil(margin / unit);
 
-  if (
+  //any zoom (pinchZoom): the targets made the canvas' size and the
+  //margin's, only when they change - the frame in their corner
+  if (any) {
+    if (
+      this.madeW !== canvasW ||
+      this.madeH !== canvasH ||
+      this.madeMargin !== margin
+    )
+      this.make(canvasW, canvasH, margin, true);
+    this.frame(backW, backH, backMargin, unit);
+    this.screen =
+      backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
+  } else if (
     this.backW !== backW ||
     this.backH !== backH ||
     this.unit !== unit ||
-    this.backMargin !== backMargin
-  )
+    this.backMargin !== backMargin ||
+    this.madeW !== backW
+  ) {
     this.resize(backW, backH, backMargin, unit);
+    this.screen = null;
+  }
 
   this.night = night;
   this.shadows = shadows;
   if (shadows) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.groundFrame);
     gl.viewport(0, 0, backW + 2 * backMargin, backH + 2 * backMargin);
+    if (any) clip(gl, backW + 2 * backMargin, backH + 2 * backMargin);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
   this.overlay.begin();
   gl.viewport(0, 0, backW, backH);
+  if (any) clip(gl, backW, backH);
   gl.clearColor(0, 0, 0, 0);
   gl.clearDepth(1);
   gl.depthMask(true);
@@ -1768,9 +1800,10 @@ GLView.prototype.begin = function (
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.second);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
+  if (any) gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -1833,21 +1866,71 @@ function upscale(self, data) {
   return { data: out, w: w, h: h };
 }
 
-//w by h of the frame's pixels, margin of them round the ground's map, unit
-//of the city's pixels across each (begin)
-GLView.prototype.resize = function (w, h, margin, unit) {
-  var gl = this.gl,
-    t = this.targets;
+/**
+ * The frame is done: with any zoom zoomed in, the frame in the corner of
+ * `screen` enlarged onto the whole canvas, NEAREST - what the page's own
+ * stretching of a canvas the camera's size does without (client/lighting
+ * end).
+ */
+GLView.prototype.present = function () {
+  if (this.screen === null) return;
 
-  this.canvas.width = this.backW = w;
-  this.canvas.height = this.backH = h;
+  var gl = this.gl;
+
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.blitFramebuffer(
+    0,
+    0,
+    this.backW,
+    this.backH,
+    0,
+    0,
+    this.madeW,
+    this.madeH,
+    gl.COLOR_BUFFER_BIT,
+    gl.NEAREST,
+  );
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+};
+
+//clears within w by h from the corner (any zoom: the frame's part of the
+//targets), until SCISSOR_TEST is turned off again
+function clip(gl, w, h) {
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, 0, w, h);
+}
+
+//w by h of the frame's pixels, margin of them round the ground's map, unit
+//of the city's pixels across each (begin): the targets made that size
+GLView.prototype.resize = function (w, h, margin, unit) {
+  this.canvas.width = w;
+  this.canvas.height = h;
+  this.frame(w, h, margin, unit);
+  this.make(w, h, margin, false);
+};
+
+//the frame's size within the targets (resize)
+GLView.prototype.frame = function (w, h, margin, unit) {
+  this.backW = w;
+  this.backH = h;
   this.backMargin = margin;
   this.unit = unit;
   //what the shaders go by: as much of the city as that takes in
   this.width = w * unit;
   this.height = h * unit;
   this.margin = margin * unit;
+};
 
+//the targets made w by h, the ground's map margin more all round - with
+//any zoom, the screen's too
+GLView.prototype.make = function (w, h, margin, any) {
+  var gl = this.gl,
+    t = this.targets;
+
+  this.madeW = w;
+  this.madeH = h;
+  this.madeMargin = margin;
   gl.bindTexture(gl.TEXTURE_2D, this.groundTex);
   gl.texImage2D(
     gl.TEXTURE_2D,
@@ -1902,6 +1985,31 @@ GLView.prototype.resize = function (w, h, margin, unit) {
   attach(gl, this.lightFrame, [this.lightTex]);
   //made again, it is clear, not black
   this.lightBlack = false;
+
+  if (!any) return;
+
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    w,
+    h,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    null,
+  );
+  attach(gl, this.screenFrame, [this.screenTex]);
+  //for the lines and shapes drawn over the city as they are (glcanvas)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screenFrame);
+  gl.framebufferRenderbuffer(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_STENCIL_ATTACHMENT,
+    gl.RENDERBUFFER,
+    this.stencil,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 };
 
 //where the world's origin is on the screen, this frame (client/lighting
@@ -1995,7 +2103,7 @@ GLView.prototype.flush = function (lit, flat, sight) {
           1,
         );
     } else if (!this.bare)
-      this.batch(null, this.plainProgram, this.vaos[0][1], true, n, 1);
+      this.batch(this.screen, this.plainProgram, this.vaos[0][1], true, n, 1);
 
     //and by day, what they stand over - nothing on flat ground
     if (lit && !flat && this.shadows) this.stamp(n);
@@ -2009,7 +2117,7 @@ GLView.prototype.flush = function (lit, flat, sight) {
   //(and of a city drawn bare, only the grid over its ground)
   if (!this.overlayShown) this.overlay.discard();
   else if (this.overlay.any() && (!this.bare || lit))
-    this.overlay.draw(lit ? this.first : null, lit, this.bare);
+    this.overlay.draw(lit ? this.first : this.screen, lit, this.bare);
   //every layer starts drawing as a canvas of its own would
   this.overlay.reset();
 };
@@ -2117,7 +2225,7 @@ GLView.prototype.drawParticles = function (lit, flat, from, n) {
       this.batch(this.second, this.spriteProgram, this.vaos[1][0], false, n, 1);
     this.billboard = false;
   } else if (!this.bare)
-    this.batch(null, this.plainProgram, this.vaos[0][1], true, n, 1);
+    this.batch(this.screen, this.plainProgram, this.vaos[0][1], true, n, 1);
 
   if (lit && !flat && this.shadows) this.stamp(n);
 };
@@ -2129,7 +2237,7 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
   var gl = this.gl;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame !== null) drawBuffers(gl, outputs);
+  if (frame !== this.screen) drawBuffers(gl, outputs);
   gl.useProgram(p);
   project(gl, p, this.projection);
   gl.activeTexture(gl.TEXTURE0);
@@ -2154,7 +2262,7 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
 
   //particles: only where they are nearer than what is there, and how near
   //they are kept where they are drawn into the lit city
-  if (this.billboard && frame !== null) {
+  if (this.billboard && frame !== this.screen) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(frame === this.first);
@@ -2231,7 +2339,7 @@ GLView.prototype.light = function (count, sky, origin) {
 
   var p = this.litProgram;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.useProgram(p);
   project(gl, p, this.projection);
   bind(gl, p, "albedo", t[ALBEDO], 0);
@@ -2246,6 +2354,11 @@ GLView.prototype.light = function (count, sky, origin) {
   gl.uniform2f(uniform(gl, p, "size"), w, h);
   gl.uniform1f(uniform(gl, p, "unit"), this.unit);
   gl.uniform1f(uniform(gl, p, "lodShift"), Math.log2(this.unit));
+  gl.uniform2f(
+    uniform(gl, p, "fit"),
+    this.backW / this.madeW,
+    this.backH / this.madeH,
+  );
   gl.uniform1i(uniform(gl, p, "averaged"), mips ? 1 : 0);
   gl.uniform1i(uniform(gl, p, "spread"), spread ? 1 : 0);
   gl.uniform2f(uniform(gl, p, "origin"), origin[0], origin[1]);
