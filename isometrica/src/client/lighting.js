@@ -1308,8 +1308,10 @@ function sun(h) {
     color = mix([1, 0.62, 0.38], [1, 0.97, 0.9], el * 2),
     //out in the dark, darker than it was: the city's own lights make up for
     //it in the city (client/glview LIT_FS glowSky)
-    amb = mix([0.085, 0.1, 0.19], [0.36, 0.39, 0.46], el * 2.5 + 0.55),
-    strength = 0.75 * Math.max(0, Math.min(1, el * 4));
+    //by day, the sky's light enough of it for a shadow not to go black -
+    //and the sun's a little less, for what it lights not to go white
+    amb = mix([0.085, 0.1, 0.19], [0.44, 0.47, 0.54], el * 2.5 + 0.55),
+    strength = 0.67 * Math.max(0, Math.min(1, el * 4));
 
   return {
     ambient: amb,

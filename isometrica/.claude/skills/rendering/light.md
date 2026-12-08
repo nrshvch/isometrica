@@ -34,11 +34,13 @@
 
 By the hour of the game's clock: up at five behind the walls facing one way,
 down at half past nine behind the other - a long day, a short night - lower
-and redder towards either end, the shade from sky blue to night's dark blue.
-Only when asked for (`lighting.js` setDayNight: N, ☾ in the top bar,
-`?daynight=on`, kept in the browser); else always ten in the morning
-(STILL), the clock and everything on it going on. `?light=0`: drawn as
-painted, by the one sun of old.
+and redder towards either end, the shade from sky blue to night's dark blue
+
+- light enough by day for a shadow not to go black (`lighting.js` sun).
+  Only when asked for (`lighting.js` setDayNight: N, ☾ in the top bar,
+  `?daynight=on`, kept in the browser); else always ten in the morning
+  (STILL), the clock and everything on it going on. `?light=0`: drawn as
+  painted, by the one sun of old.
 
 ## Shadows
 
@@ -51,9 +53,9 @@ something stands higher (LIT_FS shadowed). Long morning and evening, short at
 noon, across the road and up the next wall, moving with cars, staying put as
 the camera turns, fraying dithered far off. What stands clear of the ground -
 a crown, a jib - shadows from its foot up (`cachedsprite.js` footOf). A
-tree's leaves let the sun through in spots (the renderer's `leafy`, set for
-`data/trees` leafy pictures: stamped half solid, glview DAPPLE), anything
-solid there still keeping it off. None at night.
+tree's leaves let some of the sun through, dithered as a cloud's rim is
+(the renderer's `leafy`, set for `data/trees` leafy pictures: stamped half
+solid, glview LEAVES), anything solid there still keeping it off. None at night.
 
 The rule: nothing is drawn half see-through over the city. A shadow is all
 or nothing - the sun's light gone, the sky's (ambient) left - and anything

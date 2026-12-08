@@ -422,7 +422,7 @@ uniform vec2 size;
 flat in vec4 vRect;
 flat in vec4 vSrc;
 flat in float vAlpha;
-//a tree's crown: the sun through the gaps in its leaves (LIT_FS dappled)
+//a tree's crown: the sun through the gaps in its leaves (LIT_FS LEAVES)
 flat in float vLeafy;
 
 out vec4 out0;
@@ -655,11 +655,10 @@ const float CLOUD_SIZE = 1.2;
 //through the further out - dithered, in the noise it is made of
 const float CLOUD_RIM = 0.16;
 
-//the sun through the gaps in a tree's leaves: in spots a few pixels
-//across, about as many as DAPPLE leaves - where the pixel is from the
-//world's origin, so they stay put as the city scrolls
-const vec2 DAPPLE_SIZE = vec2(3.0, 2.0);
-const float DAPPLE = 0.66;
+//how much of the sun a tree's leaves let through: dithered, as a cloud's
+//rim is - that many of the pixels in its shadow in the sun, in the pattern
+//laid from the world's origin
+const float LEAVES = 0.25;
 
 //how many steps towards the sun a pixel looks for what stands in its way,
 //and how much higher than the way to the sun that has to be
@@ -830,7 +829,7 @@ void main() {
   }
 
   if (shadows && sun > 0.0)
-    sun *= 1.0 - shadowed(px, n, b, noise(from / DAPPLE_SIZE) > DAPPLE);
+    sun *= 1.0 - shadowed(px, n, b, b < LEAVES);
 
   //the shadows of the clouds going over, so much of the sky as is cloud,
   //in two layers: big ones, ragged at the edges, growing and closing up as
@@ -1549,7 +1548,7 @@ GLView.prototype.origin = [0, 0];
  *        in the shade, where it is up in the air - not as the ground behind
  *        it
  * @param [leafy] {boolean} a tree's crown: the sun through the gaps in its
- *        leaves, its shadow dappled (stamp)
+ *        leaves, its shadow dithered (stamp)
  * @returns {Float32Array} where to fill them in
  */
 GLView.prototype.add = function (x, y, w, h, alpha, elev, dither, over, leafy) {
