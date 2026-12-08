@@ -86,9 +86,11 @@ shaping too: what is being placed is drawn again from the new side.
   bigger and squashed - as zoomed in it is drawn smaller and stretched. Its
   `unit` u is 1, every texel of every sprite a pixel (the frame the
   page ÷ zoom at dpr 1, the camera's own pixels), down to
-  `Viewport#minZoom` (1/3, the smooth turn's 0.5 / 1.5); the targets are
+  `Viewport#minZoom` (0.5, the game's resting lowest; the owner's: under
+  it is an edge case); the targets are
   made for that once on a resize (`room`, at most 8192 a side). Only where
-  the room can't take it - under minZoom, a huge screen - u doubles (2, 4...;
+  the room can't take it - under minZoom (a pinch to 0.4, the turn's 1/3
+  at dpr 1; a phone at dpr 3 still u 1 at 1/3), a huge screen - u doubles (2, 4...;
   `Viewport` octaveOf), `scale` 1 / u, `snap` u. The frame
   (`frameWidth` = the device's ÷ k) is resampled onto the canvas from its
   top left by k = zoom × u × ratio (`enlarge`): over 1 enlarged as zoomed
@@ -98,7 +100,7 @@ shaping too: what is being placed is drawn again from the new side.
   and k). No halving the owner didn't ask for: on a phone every zoom the
   game has shows every texel the screen can. The frame's content never
   moves with the zoom, so a pinch moves only the resample - antialiased,
-  no shimmer. Costs: at 1/3 the frame is 9× the page's pixels at dpr 1, and
+  no shimmer. Costs: at 0.5 the frame is 4× the page's pixels at dpr 1, and
   the targets are that big at every zoom (the light map's clear and mips
   cover all of it - not yet scissored). From u 2 (the fallback) every
   sprite is drawn from its own full-size slot, supersampled in the sprite

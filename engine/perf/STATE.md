@@ -47,7 +47,9 @@ never pruned); history in the run log.
 - 2026-12-08 - "if for zoomins we render smaller resolutino and stretch it,
   then for zoomout we render higher resolution and squash into viewport,
   thats it. no halving was intended and i aknowledge perf drop, but its
-  worth it"; "bilinear is not needed anymore" (R14 reverted; R15).
+  worth it"; "bilinear is not needed anymore" (R14 reverted; R15). Then
+  "maybe we shouldnt need to supersample below 0.5x zoom - its an edge case
+  anyways": every texel down to 0.5 (`minZoom`), halves under it.
 
 ## Baseline and targets
 

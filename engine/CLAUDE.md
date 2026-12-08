@@ -91,7 +91,7 @@ camera's pixels, and the camera moves `snap` (q) of them at a time
 a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `octaveFrames`
 (steps 07, 08), with `screenPixels`: zoomed out the frame is drawn bigger
 and squashed - u (a power of two) of the camera's pixels a pixel, 1, every
-texel, down to `minZoom` (1/3), more only where the room can't take it
+texel, down to `minZoom` (0.5), more only where the room can't take it
 (`scale` 1 / u, `snap` u; from u 2 the renderer's sprites a mean of the
 texels they cover); `frameWidth` the device's ÷ `enlarge` = zoom × u ×
 ratio (under 1 the renderer shrinks it by an area filter, over 1 enlarges)

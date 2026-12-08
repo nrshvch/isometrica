@@ -346,3 +346,7 @@ LEDGER entry.
 - Forecloses / enables: next cheap - scissor the light map's clear and
   mip only the frame's share (07's next), so zoom 1 stops paying for 1/3.
 - Off switch: revert the commit; `minZoom` 0.5 gives 07's octaves back.
+- 2026-12-08, the owner: `minZoom` 0.5 ("maybe we shouldnt need to
+  supersample below 0.5x zoom - its an edge case anyways"): targets 4× the
+  page's pixels at dpr 1 (1080p: 3840×2160), not 9×; under 0.5 (a pinch,
+  the turn at dpr 1) u 2 with MEAN. A phone at dpr 3 stays u 1 at 1/3.

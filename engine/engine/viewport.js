@@ -506,12 +506,12 @@ p.roomWidth = 0;
 p.roomHeight = 0;
 
 /**
- * With octaveFrames, the least zoom drawn at every texel (a frame u 1): a
- * game's lowest (isometrica's: 0.5 turning, by 1.5); under it, or where the
- * room can't take it, the frame halves (u 2, 4...).
+ * With octaveFrames, the least zoom drawn at every texel (a frame u 1):
+ * 0.5, the game's resting lowest - under it (a pinch, the turn), or where
+ * the room can't take it, the frame halves (u 2, 4...); the owner's.
  * @type {number}
  */
-p.minZoom = 1 / 3;
+p.minZoom = 0.5;
 
 /**
  * Where the canvas is on the page with no transform on it, for touches
