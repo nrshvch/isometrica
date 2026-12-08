@@ -1429,7 +1429,7 @@ function sun(h) {
     color = mix([1, 0.62, 0.38], [1, 0.97, 0.9], el * 2),
     //out in the dark, darker than it was: the city's own lights make up for
     //it in the city (client/glview LIT_FS glowSky)
-    amb = mix([0.085, 0.1, 0.19], [0.36, 0.39, 0.46], el * 2.5 + 0.55),
+    amb = mix([0.085, 0.1, 0.19], [0.432, 0.468, 0.552], el * 2.5 + 0.55),
     strength = 0.75 * Math.max(0, Math.min(1, el * 4));
 
   return {
@@ -1510,8 +1510,8 @@ function weatherSky(self, sky, w, viewport) {
   var wall = performance.now(),
     gap = lastWall < 0 ? 0 : (wall - lastWall) / 1000,
     dt = Math.min(CLOUD_GAP, gap),
-    //how light the day is, 0 at night
-    day = smooth((lum(sky.ambient) - 0.12) / 0.24),
+    //how light the day is, 0 at night (by the sky's light, sun())
+    day = smooth((lum(sky.ambient) - 0.125) / 0.305),
     //how much of the sky is cloud - all of it well before it is as cloudy
     //as it gets - and how much of the sun the fog takes
     cover = Math.min(1, Math.max(0, (w.cloud - 0.02) / 0.78)),
