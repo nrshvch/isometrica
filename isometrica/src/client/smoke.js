@@ -11,6 +11,7 @@ import engine from "engine";
 import Config from "./config";
 import RenderLayer from "./renderlayer";
 import Wind from "./wind";
+import View from "./view";
 import { DrawList, Pictures, Visible } from "shared/draw";
 import { Integral } from "shared/integral";
 import { toss } from "shared/random";
@@ -132,7 +133,9 @@ var kinds = {
     frames: new Uint32Array(16),
   },
   kindIds = new WeakMap(),
-  //every picture of every kind, by number: its name, the sprite it is
+  //every picture of every kind, by number: its kind, its name, the sprite
+  //it is
+  pictureKind = [],
   pictureNames = [],
   pictures = Pictures(64),
   sprites = [];
@@ -165,6 +168,7 @@ function kindOf(def) {
   kinds.first[id] = pictureNames.length;
   kinds.frames[id] = def.looks.length;
   def.looks.forEach(function (name) {
+    pictureKind.push(id);
     pictureNames.push(name);
     pictures.add(0, 0, 0, 0);
     sprites.push(null);
@@ -672,6 +676,7 @@ Smoke.draw = function (lighting) {
     now = world.logic.time.now;
 
   Stats.begin(SECTION);
+  speedsAt(now);
   collect(now, vkaria.tilesman.seen);
   prepare(lighting);
 
@@ -691,11 +696,14 @@ Smoke.draw = function (lighting) {
     pics = list.picture,
     alphas = list.alpha,
     ys = list.y,
-    drawn = 0;
+    drawn = 0,
+    fastest = 0;
 
   for (var i = 0; i < seen.count; i++) {
     var r = rows[i],
       p = pics[r];
+
+    fastest = Math.max(fastest, speeds[pictureKind[p]]);
 
     if (ready[p] !== 1) continue;
     lighting.particle(
@@ -712,7 +720,8 @@ Smoke.draw = function (lighting) {
     drawn++;
   }
 
-  if (seen.count > 0) Frames.ask("smoke");
+  //at the rate the fastest of them seen goes a pixel a frame (client/frames)
+  Frames.moves("smoke", seen.count > 0 ? fastest : 0);
   Stats.count(ON_SCREEN, seen.count);
   Stats.count(DRAWN, drawn);
   Stats.end(SECTION);
@@ -720,6 +729,26 @@ Smoke.draw = function (lighting) {
 
 //drawn among the buildings, after them
 Smoke.layer = RenderLayer.buildingsLayer;
+
+//the most each kind of puff goes on the screen, pixels a second, with the
+//wind as it blows now: rising as it comes out, drifting with the wind - up
+//high, aloft at the least - as far as place has it at most, a unit of the
+//ground a pixel and a half across it from the side, two from above
+var speeds = new Float64Array(16),
+  blown = [0, 0];
+
+function speedsAt(now) {
+  var w = Wind(now, blown),
+    m = Math.hypot(w[0], w[1]),
+    across = View.top() ? 2 : 1.5;
+
+  if (speeds.length < kinds.count) speeds = new Float64Array(kinds.count * 2);
+  for (var k = 0; k < kinds.count; k++)
+    speeds[k] =
+      kinds.rise[k] +
+      across *
+        (kinds.aloft[k] > 0 ? 1.9 * Math.max(kinds.aloft[k], m * 3) : 1.3 * m);
+}
 
 /**
  * The chimneys' puffs there are at t round where the camera looks, eight

@@ -2558,6 +2558,74 @@ function saveSoon(man) {
   else setTimeout(save, 0);
 }
 
+//the longest it catches up at once, ms (Driver update takes no more), and
+//so the longest it waits for a look with nothing to see; how soon it looks
+//again with a car seen standing, for it to move off; how far off the
+//screen a car is still seen, pixels; and how slowly one is standing, tiles
+//a second
+var CATCH_UP = 1000,
+  WATCH = 250,
+  MARGIN = 96,
+  STANDING = 0.01;
+
+/**
+ * The frames the traffic asks for (client/frames), its moves on the views
+ * asking for none (Frames pace): at the rate the fastest car on the screen
+ * goes a pixel a frame; with none moving, a look WATCH on while one stands
+ * on the screen, else when the nearest could have driven onto it - CATCH_UP
+ * at the most. Nothing awake, nothing asked. Skill rendering, camera.md
+ * (Frames).
+ */
+function ask(man) {
+  var drivers = man.traffic.drivers,
+    lighting = man.root.lighting,
+    M = lighting ? lighting.M : null;
+
+  Frames.pace("traffic");
+  if (M === null || M === undefined) {
+    Frames.every("traffic", drivers.length > 0 ? Infinity : 0);
+    return;
+  }
+
+  var T = Config.tileSize,
+    w = lighting.width,
+    h = lighting.height,
+    //the screen's pixels a tile along x and along y goes
+    ax = Math.hypot(M[0], M[1]) * T,
+    ay = Math.hypot(M[8], M[9]) * T,
+    fastest = 0,
+    standing = false,
+    soonest = Infinity;
+
+  for (var i = 0; i < drivers.length; i++) {
+    var d = drivers[i],
+      x = (M[0] * d.x + M[8] * d.y) * T + M[12],
+      y = (M[1] * d.x + M[9] * d.y) * T + M[13],
+      off = Math.max(-MARGIN - x, x - w - MARGIN, -MARGIN - y, y - h - MARGIN);
+
+    if (off <= 0) {
+      if (d.v > STANDING)
+        fastest = Math.max(
+          fastest,
+          d.v *
+            T *
+            Math.hypot(M[0] * d.hx + M[8] * d.hy, M[1] * d.hx + M[9] * d.hy),
+        );
+      else standing = true;
+    } else {
+      var v = Math.max(d.v, d.v0) * Math.max(ax, ay);
+
+      if (v > 0) soonest = Math.min(soonest, (off / v) * 1000);
+    }
+  }
+
+  Frames.moves("traffic", fastest);
+  if (fastest > 0) return;
+  if (standing) Frames.ask("traffic", WATCH);
+  else if (drivers.length > 0)
+    Frames.ask("traffic", Math.max(WATCH, Math.min(CATCH_UP, soonest)));
+}
+
 /**
  * The traffic system, once a frame: where everything awake is, the full
  * regions' cars stepped, the coarse ones due within their budget, the views
@@ -2570,7 +2638,10 @@ CarManScript.prototype.tick = function (time) {
 
   this.elapsed += time.gone;
   this.saved += time.gone;
-  man.clock += time.dt;
+  //all the time gone since it was last ticked, its frames asked seldom
+  //(ask): a car out of sight moves on by its records, with no frame of its
+  //own - a bench's clock by its own (Vkaria frameClock)
+  man.clock += man.root.frameClock ? time.dt : Math.min(time.gone, CATCH_UP);
   man.stamp = (man.stamp + 1) >>> 0 || 1;
   man.stepped = man.coarseSteps = 0;
 
@@ -2581,8 +2652,6 @@ CarManScript.prototype.tick = function (time) {
 
   //where everything is, for everything to look at as it drives
   man.traffic.frame(man.clock);
-  //awake, it drives on by the clock: the next frame (client/frames)
-  if (man.traffic.drivers.length > 0) Frames.ask("traffic");
 
   Stats.begin(FULL_TIME);
   man.scheduler.full(time.dt);
@@ -2594,6 +2663,7 @@ CarManScript.prototype.tick = function (time) {
   Stats.begin(VIEW_TIME);
   for (var i = 0; i < man.cars.length; i++) man.cars[i].car.place();
   Stats.end(VIEW_TIME);
+  ask(man);
 
   if (this.elapsed >= RECONCILE_INTERVAL) {
     this.elapsed = 0;

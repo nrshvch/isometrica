@@ -3,7 +3,8 @@ import SpriteRenderer from "./spriterenderer.js";
 import Counters from "../counters.js";
 import Flags from "../flags.js";
 
-Flags.define("animFrames", "B8: an animated sprite sets its sprite (and invalidates) only when its frame changes, a frame per FRAME_MS of time");
+//on by default with the loop's levers (perf step 06)
+Flags.define("animFrames", "B8: an animated sprite sets its sprite (and invalidates) only when its frame changes, a frame per FRAME_MS of time", true);
 
 //how long each frame shows with animFrames: as the old loop showed them,
 //one a tick at 30 a second

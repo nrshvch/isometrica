@@ -27,10 +27,11 @@ the games, and nothing game- or world-specific belongs here.
 
 ## Frames (`game.js`, `world.js`, `time.js`)
 
-The loop draws at most `fps` (30) a second. Three flags (`flags.js`, off by
-default; the bench's configs, in a game `?engine=a,b` or its debug panel -
-isometrica `client/engineflags.js`) make it do nothing while nothing changes
-(perf step 04):
+The loop draws at most `fps` (30) a second. Three flags (`flags.js`, on by
+default since perf step 06 - the bench starts from all off; in a game
+`?engine=a,b` names exactly those on, or its debug panel - isometrica
+`client/engineflags.js`) make it do nothing while nothing changes (perf
+step 04):
 
 - `animFrames` - an animated sprite sets its sprite, and invalidates, only
   when its frame changes: one a 1000/30 ms of `time.time`, as before.
@@ -56,11 +57,15 @@ Asking (a source is a name, counted by it):
 - `game.requestFrames(source, fps)` - standing, `fps` a second
   (`Infinity`: every frame there is), until asked with 0. A rate is for
   what moves slowly (a drift, a clock hand) - fewer frames, less power.
+- `game.pace(source)` - source paces its own frames: its changes to the
+  world (its ticker's, by its name) are counted but ask for none; it asks
+  at the rate what it moves needs (isometrica's traffic).
 - `game.changed(source)` - the world changed by source; `game.asked()` -
   frames asked and changes made by source, rAF wakeups, timers, frames
   drawn (`world:frames` in isometrica reads it).
 - Time: `time.time` goes on by all the time there was; `dt` counts from
-  when a frame was asked for after the world stood still, so nothing jumps;
+  when a frame was asked for after the world stood still (never while a
+  rate stands: then from the last frame), so nothing jumps;
   `time.gone` is all of it since the last tick - for "look every N ms".
   `pause` stops the loop and its timer, `resume` starts the clock afresh.
 - The bench puts its own timers in (`Game.timers`); `npm run perf`'s

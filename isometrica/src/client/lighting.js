@@ -356,21 +356,68 @@ function unitOf(viewport) {
   return q > 1 ? q / Math.round(s * q) : 1 / s;
 }
 
-//what of the light goes on changing by the clock, each asking for the next
-//frame (client/frames): the sun by the hour while the day goes by; the
-//clouds' shadows drifting and changing while the sun is out; the fog's
-//banks drifting; the rain falling
+//what of the light goes on changing by the clock, each at the rate that
+//moves it a pixel a frame (client/frames moves): the sun by the hour while
+//the day goes by (daylight); the clouds' shadows drifting and changing
+//while the sun is out; the fog's banks drifting - and a look now and then
+//(FOG_LOOK) for the wind to pick up; the rain falling, every frame; a
+//flash of lightning
 function moving(self) {
-  if (self.dayNight) Frames.ask("daylight");
-  if (self.plain) return;
+  var w = self.plain ? null : self.sky.weather || null,
+    pace = self.dayNight ? daylight(hourNow) : null;
 
-  var w = self.sky.weather;
+  Frames.moves("daylight", pace ? pace[0] : 0, pace ? pace[1] : 0);
+  Frames.moves(
+    "clouds",
+    w && w.cloud > 0 && self.sky.step !== null ? w.going : 0,
+  );
+  Frames.moves(
+    "fog",
+    w && w.fog > 0 ? w.drift * 0.3 : 0,
+    w && w.fog > 0 ? FOG_LOOK : 0,
+  );
+  Frames.every("rain", w && w.rain > 0 ? Infinity : 0);
+  if (w && w.flash > 0) Frames.ask("lightning");
+}
 
-  if (!w) return;
-  if (w.cloud > 0 && self.sky.step !== null) Frames.ask("clouds");
-  if (w.fog > 0) Frames.ask("fog");
-  if (w.rain > 0) Frames.ask("rain");
-  if (w.flash > 0) Frames.ask("lightning");
+//the least the fog looks again, frames a second; the least the day does
+//while it goes by - for whatever goes on or off by the hour, a street light,
+//a window - and how high what casts the longest shadow the daylight
+//watches stands, pixels
+var FOG_LOOK = 0.5,
+  DAY_LOOK = 1,
+  LONG = 60;
+
+/**
+ * How fast the daylight changes at hour h, a second of the real thing on
+ * (the game's clock, Lighting#clock): [the pixels a second the end of a
+ * long shadow goes (LONG high, 32 steps at most - client/glview LIT_FS
+ * shadowed), the levels (of 255) a second the light's colours go by - DAY_LOOK
+ * at the least].
+ */
+function daylight(h) {
+  var a = sun(h),
+    b = sun(h + VTime.millisecondsPerTick / Config.tickDelay / 3600),
+    levels = 0,
+    px = 0;
+
+  for (var k = 0; k < 3; k++)
+    levels = Math.max(
+      levels,
+      Math.abs(a.ambient[k] - b.ambient[k]),
+      Math.abs(a.sun[k] - b.sun[k]),
+    );
+  if (a.step !== null && b.step !== null) {
+    var na = Math.min(32, LONG / Math.max(a.step[2], 1e-6)),
+      nb = Math.min(32, LONG / Math.max(b.step[2], 1e-6));
+
+    px = Math.hypot(
+      a.step[0] * na - b.step[0] * nb,
+      a.step[1] * na - b.step[1] * nb,
+    );
+  }
+
+  return [px, Math.max(DAY_LOOK, levels * 255)];
 }
 
 //the layer drawn next: lit, flat ground
@@ -1420,11 +1467,19 @@ var CLOUD_SLANT = 2.2;
 //go with how it blows over a while, not with every gust down in the streets
 var CLOUD_STEADY = 20;
 
+//the longest a frame's drift is, s - a frame after the page stood still a
+//while moves them no further - longer than the clouds' frames are apart
+//(moving, at a pixel a frame); and how fast their edges go as they change
+//shape (client/glview CLOUD_CHANGE), pixels a second
+var CLOUD_GAP = 2,
+  CLOUD_MORPH = 1;
+
 //how far the clouds' shadows have drifted with the wind, on the screen, and
 //how fast they are going
 var cloudAt = [0, 0],
   cloudGoing = [0, 0],
   lastWall = -1,
+  lastClouds = [],
   blowing = [0, 0];
 
 /**
@@ -1449,7 +1504,8 @@ function weatherSky(self, sky, w, viewport) {
     sunStep = stepTo([toSun[0], toSun[1], sky.dir[2]]);
 
   var wall = performance.now(),
-    dt = lastWall < 0 ? 0 : Math.min(0.1, (wall - lastWall) / 1000),
+    gap = lastWall < 0 ? 0 : (wall - lastWall) / 1000,
+    dt = Math.min(CLOUD_GAP, gap),
     //how light the day is, 0 at night
     day = smooth((lum(sky.ambient) - 0.12) / 0.24),
     //how much of the sky is cloud - all of it well before it is as cloudy
@@ -1522,6 +1578,23 @@ function weatherSky(self, sky, w, viewport) {
     clouds.push(x, y);
   });
 
+  //how fast the shadows go, pixels a second: as far as they went since the
+  //last frame - with the wind, round with the sun - or as the wind has them,
+  //and changing shape on top (CLOUD_MORPH); for the frames they ask for
+  var drift = Math.hypot(cloudGoing[0], cloudGoing[1]),
+    went = 0;
+
+  if (gap > 0 && lastClouds.length === clouds.length)
+    for (k = 0; k < clouds.length; k += 2)
+      went = Math.max(
+        went,
+        Math.hypot(
+          clouds[k] - lastClouds[k],
+          clouds[k + 1] - lastClouds[k + 1],
+        ) / gap,
+      );
+  lastClouds = clouds;
+
   var flash = Weather.flash(wall, w.storm),
     fog = [0.05, 0.055, 0.07].map(function (c, i) {
       return (c + ([0.7, 0.72, 0.75][i] - c) * day) * (1 - 0.35 * w.storm);
@@ -1546,6 +1619,8 @@ function weatherSky(self, sky, w, viewport) {
         ? Weather.bolt(flash.bolt, viewport.width, viewport.height, GLView.BOLT)
         : null,
     time: wall / 1000,
+    going: Math.max(went, drift) + CLOUD_MORPH,
+    drift: drift,
   };
 }
 

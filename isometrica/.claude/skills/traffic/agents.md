@@ -36,7 +36,10 @@ and `Driver` themselves, and must give the same output to the byte.
   for the traffic (entered three chunks beyond the view, left beyond four;
   rendering, chunks.md). `Tilesman#listen` tells carman of every level
   change (`levelChanged`), and once of every level there is already.
-- VIEW and NEAR: FULL - every frame, `Driver` steps of 50 ms, smoke, lamps.
+- VIEW and NEAR: FULL - every frame drawn, by all the time gone since (1 s
+  at most), `Driver` steps of 50 ms, smoke, lamps. The traffic asks the
+  frames itself (`ask`; rendering, camera.md, Frames): at the rate the
+  fastest car on the screen goes a pixel a frame, none while none moves.
   COARSE: every 250 ms (`COARSE_EVERY`), steps of 100 ms (`COARSE_STEP`,
   `Driver#update`'s `most`), no smoke, within 1 ms a frame (`COARSE_BUDGET`,
   the scheduler's budget). Below: DORMANT - not stepped at all.

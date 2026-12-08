@@ -173,18 +173,35 @@ shaping too: what is being placed is drawn again from the new side.
 - Frame rate: at most 30 a second (`engine/engine/game.js`); the clock and
   the drawing hold still while the page is out of sight (`vkaria.js`). A game
   may draw fewer (city-sim's pace).
-- Frames asked for (the engine's `idleSkip`, off by default; engine
-  `CLAUDE.md`, Frames): with it on, a frame is drawn only when the world
-  changed or something asked. A change to the engine's world (a move, a
-  sprite set, added, removed, the camera) asks by itself; what changes the
-  picture by the clock asks through `client/frames.js` (`Frames.ask`,
-  `askAt`, `every`), again each frame it is drawn or ticked: lighting
-  (daylight while the day goes by, clouds, fog, rain, lightning, beacons and
-  blinkers at their next turn, lightbars), smoke, the sea (its next wave),
-  traffic while cars are awake, bulldozers, roadworks, fires, collapses,
-  blasts, felling, demolition, floating words, the smooth turn, pictures
-  painted (`generator.js`, `spritecache.js`, pages behind), and the
-  core's clock at its next tick or building due (`vkaria.js` CoreClock).
+- Frames asked for (the engine's `idleSkip`, on by default with
+  `animFrames`, `wakeDue`; engine `CLAUDE.md`, Frames; perf steps 04, 06): a
+  frame is drawn only when the world changed or something asked. A change
+  to the engine's world (a move, a sprite set, added, removed, the camera)
+  asks by itself; what changes the picture by the clock asks through
+  `client/frames.js` (`Frames.ask`, `askAt`, `every`, `moves`), again each
+  frame it is drawn or ticked.
+- The rule: what moves asks at the rate that moves it about a pixel of the
+  frame a frame (`Frames.moves`: the city's pixels a second × the
+  viewport's `scale` zoomed out, or steps a second whatever the zoom),
+  `fps / k` up to the cap; nothing seen moving, nothing asked; what blinks
+  asks at its switch. By rate: daylight while the day goes by (a long
+  shadow's end, the light's colour levels, once a second at least), clouds
+  (as far as their shadows went since the last frame, wind and sun, + 1
+  px/s changing shape; `weatherSky` drifts them 2 s a frame at most), fog
+  (0.3 of the clouds' drift, a look every 2 s), smoke (the fastest kind of
+  puff seen: rise and wind), traffic (below). Every frame: rain, lightning,
+  lightbars (a sweeping beam), bulldozers, roadworks, fires, collapses,
+  blasts, felling, demolition, floating words, the smooth turn. At their
+  switch: beacons, blinkers, the sea's next wave, pictures painted
+  (`generator.js`, `spritecache.js`, pages behind), the core's clock at its
+  next tick or building due (`vkaria.js` CoreClock).
+- Traffic (`carman.js` ask) paces itself (`Frames.pace`, engine
+  `Game#pace`): its moves on the views ask nothing; it asks at the rate the
+  fastest car on the screen goes a pixel a frame (at 1.4 tiles/s ~70 px/s:
+  the cap down to zoom ~0.4); with none moving, a look in 250 ms while a car
+  stands on the screen, else when the nearest awake could have driven onto
+  it (1 s at most). Its clock goes by `time.gone` (1 s at most), so a car
+  out of sight moves on by its records with no frame of its own.
   Not asking: plain field writes (a text, opacity, layer, enabled), which
   need input or an ask. A "look every N ms" accumulator adds `time.gone`
   (all the time since its last tick), not `dt`. `?engine=a,b` turns

@@ -8,10 +8,11 @@ import Counters from "./counters.js";
 
 var Engine = namespace("Isometrica.Engine");
 
-//the loop's levers (engine/perf step 04; engine/CLAUDE.md, Frames): both
-//off, it wakes every refresh and draws every frame the cap lets through
-Flags.define("wakeDue", "B2: a timer to the next frame due, then one rAF; dt from the rAF timestamp");
-Flags.define("idleSkip", "B1: no tick and render while nothing changed nor asked for a frame");
+//the loop's levers (engine/perf steps 04, 06; engine/CLAUDE.md, Frames), on
+//by default; both off, it wakes every refresh and draws every frame the cap
+//lets through
+Flags.define("wakeDue", "B2: a timer to the next frame due, then one rAF; dt from the rAF timestamp", true);
+Flags.define("idleSkip", "B1: no tick and render while nothing changed nor asked for a frame", true);
 
 //what a frame takes: all of it, the world going on, and it drawn
 var FRAME = Stats.section("frame"),
@@ -62,7 +63,7 @@ function Game() {
     //who asks for frames (requestFrame, requestFrames), by number: a name; a
     //standing rate and when it next wants a frame by it; when a one-off
     //request of it wants one; how many frames it asked for, and how many
-    //times it changed the world (changed)
+    //times it changed the world (changed); whether it paces its own (pace)
     this.sourceIds = new Map();
     this.sourceNames = [];
     this.sourceRate = new Float64Array(8);
@@ -70,6 +71,7 @@ function Game() {
     this.sourcePending = new Float64Array(8).fill(Infinity);
     this.sourceAsked = new Float64Array(8);
     this.sourceChanged = new Float64Array(8);
+    this.sourcePaced = new Float64Array(8);
     //the earliest a one-off request wants its frame, the soonest a standing
     //one does
     this.dueAt = Infinity;
@@ -210,6 +212,7 @@ function sourceId(self, name) {
         self.sourcePending = grow(self.sourcePending, Infinity);
         self.sourceAsked = grow(self.sourceAsked, 0);
         self.sourceChanged = grow(self.sourceChanged, 0);
+        self.sourcePaced = grow(self.sourcePaced, 0);
     }
 
     return id;
@@ -277,8 +280,9 @@ function due(self, now) {
         return;
     }
 
-    //asleep till a one-off asked for this frame: dt counts from then
-    var still = standing || !Flags.on.idleSkip ? -1 : Math.max(self.lastFrame, self.dueAt),
+    //asleep till a one-off asked for this frame: dt counts from then - not
+    //while a rate stands, the world going on all the while
+    var still = self.standingAt < Infinity || !Flags.on.idleSkip ? -1 : Math.max(self.lastFrame, self.dueAt),
         time = self.time;
 
     account(self, now);
@@ -572,9 +576,25 @@ p.requestFrames = function (source, fps) {
  * @param {string} [source]
  */
 p.changed = function (source) {
-    source = source || "world";
-    this.sourceChanged[sourceId(this, source)]++;
-    this.requestFrame(source);
+    var id = sourceId(this, source || "world");
+
+    this.sourceChanged[id]++;
+    if (this.sourcePaced[id] === 0)
+        this.requestFrame(source);
+};
+
+/**
+ * source paces its own frames: what it changes of the world (World#
+ * invalidate in its ticker, Game#changed in its name) is counted, and asks
+ * for no frame - it asks for those it wants (requestFrame, requestFrames),
+ * at the rate what it moves needs. A frame drawn for anything else draws
+ * its changes as well.
+ *
+ * @param {string} source
+ * @param {boolean} [on] false to have its changes ask again
+ */
+p.pace = function (source, on) {
+    this.sourcePaced[sourceId(this, source)] = on === false ? 0 : 1;
 };
 
 /**
