@@ -4,7 +4,8 @@ Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
 - **S7 A police car's siren** (the owner, 2026-12-02) - police called out
-  to a fire or a blast rush there with the siren going (client/police).
+  to a fire or a blast rush there with the siren going (client/responders;
+  a fire engine has the same siren, by the owner's choice, 2026-12-07).
   Done: round 13, V14 - the two-tone horns (`shared/gen/siren.js`,
   `police/0`), bent as each car goes by by the distance model (V13). Not
   done: a yelp at junctions (not asked); no recording measured (hosts

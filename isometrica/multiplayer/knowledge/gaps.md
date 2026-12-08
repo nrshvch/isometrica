@@ -119,7 +119,11 @@ multiplayer, transport-agnostic; isometrica builds its world on it.
 - **The whole share ticks**, not the regions awake (world.md, Still to come).
   Fine for a few cities a share; it grows with what a share holds.
 - **Cars are each page's own** (traffic, agents.md): two players see
-  different traffic. Acceptable or not is a product question, not a blocker.
+  different traffic. The owner decided (INTENT, 2026-12-07) that it is not
+  acceptable in the end: every car is to be the world's agent, the true
+  traffic model where somebody watches, congestion where nobody does. The
+  fire engines and police already are (core/responders,
+  `docs/decisions.md`); the rest is still each page's.
 
 ## Players and profiles
 

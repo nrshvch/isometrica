@@ -67,7 +67,9 @@ try {
           rep.uturns.deadEnd +
           "/" +
           rep.uturns.road +
-          " (junction/dead end/mid-road), stood at most " +
+          "/" +
+          rep.uturns.shut +
+          " (junction/dead end/mid-road/at a road shut), stood at most " +
           rep.mostStood +
           " s" +
           "  [" +
@@ -90,6 +92,11 @@ try {
           console.log(
             "       on top of each other:",
             JSON.stringify(rep.overlaps.slice(0, 4)),
+          );
+        if (rep.intoShut.length)
+          console.log(
+            "       onto a road shut:",
+            JSON.stringify(rep.intoShut.slice(0, 4)),
           );
         if (rep.noRoute.length)
           console.log(

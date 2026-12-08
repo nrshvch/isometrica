@@ -9,8 +9,16 @@ import CITY from "./city.json";
 
 //what holds for every scenario unless it says otherwise: nobody turns round
 //where the road just goes on, nobody stands in the traffic for more than
-//STOOD seconds, nothing locks, nothing drives into anything
-var EXPECT = { badTurns: 0, mostStood: 25, locks: 0, overlaps: 0, noRoute: 0 };
+//STOOD seconds, nothing locks, nothing drives into anything - nor onto a
+//road shut
+var EXPECT = {
+  badTurns: 0,
+  mostStood: 25,
+  locks: 0,
+  overlaps: 0,
+  noRoute: 0,
+  intoShut: 0,
+};
 
 //a car meeting another round a tight corner, or turning at a junction past
 //one queued in the other lane, can still clip its corner: a few of those
@@ -282,6 +290,70 @@ export var SCENARIOS = [
     expect: { mostStood: 40, overlaps: CLIPS },
   },
   {
+    name: "road shut",
+    about:
+      "A long block, its top street shut in the middle (core/closures) - by a police car at a fire, say. Nobody knows it is till they come up to it: they see it a few tiles off and go round the block, turning round in front of it - and the cars about at random the same. Nobody drives into it.",
+    map: [
+      "####################",
+      "#                  #",
+      "#                  #",
+      "####################",
+    ],
+    seconds: 150,
+    setup: function (bed) {
+      bed.shut(at(10, 0));
+      for (var i = 0; i < 4; i++) {
+        bed.add({
+          type: i % 2 ? "van" : "car",
+          at: at(2 + i, 0),
+          to: [at(16, 0)],
+          then: "gone",
+        });
+        bed.add({
+          type: i % 2 ? "car" : "truck",
+          at: at(17 - i, 0),
+          to: [at(3, 0)],
+          then: "gone",
+        });
+      }
+      //and ten about at random
+      wanderers(bed, 18, ["car", "small", "van"]);
+    },
+    check: function (bed) {
+      var r = bed.report();
+
+      return r.uturns.shut > 0 ? null : "nobody turned round in front of it";
+    },
+    expect: { arrived: 8 },
+  },
+  {
+    name: "shut, no way round",
+    about:
+      "A street shut in the middle, no other way past it: whoever was going past it turns round in front of it, gives up, and is gone - nobody drives into it, nobody stands at it.",
+    map: ["##############"],
+    seconds: 90,
+    setup: function (bed) {
+      bed.shut(at(7, 0));
+      for (var i = 0; i < 3; i++) {
+        bed.add({ type: "car", at: at(i, 0), to: [at(12, 0)], then: "gone" });
+        bed.add({
+          type: i ? "car" : "van",
+          at: at(13 - i, 0),
+          to: [at(1, 0)],
+          then: "gone",
+        });
+      }
+    },
+    check: function (bed) {
+      var r = bed.report();
+
+      return r.gaveUp === 6 && bed.cars.length === 0
+        ? null
+        : r.gaveUp + " of 6 gave up, " + bed.cars.length + " still about";
+    },
+    expect: {},
+  },
+  {
     name: "city",
     about:
       "The streets of the city the games start on, its one-way roads and its roundabout - sixty cars, trucks and vans about it at random and buses round their stops.",
@@ -355,6 +427,8 @@ export function check(scenario, seed) {
     failed.push(report.overlaps.length + " drove into each other");
   if (report.noRoute.length > expect.noRoute)
     failed.push(report.noRoute.length + " with no way to go");
+  if (report.intoShut.length > expect.intoShut)
+    failed.push(report.intoShut.length + " drove onto a road shut");
   if (scenario.check) {
     var wrong = scenario.check(bed);
 

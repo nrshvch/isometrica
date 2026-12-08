@@ -32,6 +32,11 @@ saved.
   (going-up.md, Upgrades).
 - `core/works.js` - the bulldozers as records: clearing, sweeping a site,
   bringing a demolition down a tile at a time; stepped, saved, caught up.
+- `core/fire.js` - a building's fire to fight (`Fire.of`, `fight`: in time
+  or too late; coming-down.md Fire). `core/responders.js` - the fire
+  engines and police called out to it, records as the bulldozers are, with
+  `core/closures.js` (roads shut) and `core/congestion.js` (how busy the
+  roads are): the traffic skill, cars.md (Called out).
 - `core/surface.js`, `core/rotation.js`, `core/terrain.js` (`beingCleared`,
   `REGROWS`, `bareFor`), `core/persistence/` (saves, by region:
   saves.md).

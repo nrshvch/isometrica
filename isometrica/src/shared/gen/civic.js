@@ -19,7 +19,6 @@ import {
   made,
   madeOf,
   finishOf,
-  vehicle,
   random,
   namesOf,
   tree,
@@ -631,9 +630,11 @@ function openingAt(u, w, lo, hi) {
  * a frame - shut, a face on the wall, rolled up out of sight or swung out on
  * the apron, open, cut through it - each a unit at a time under its arch;
  * the one open its floor, its back and side walls, what is seen in it
- * darker (isobox indoor), and its engine out before it. The
- * house is whole behind the bays, and all in front touches it, so it burns
- * and falls in as one (isobox ruined).
+ * darker (isobox indoor). Its engines are not painted: the world's, they
+ * stand out on the apron before the bays while they are at home
+ * (data/civic station bays, client/responders). The house is whole behind
+ * the bays, and all in front touches it, so it burns and falls in as one
+ * (isobox ruined).
  */
 function engineHouse(b, r, z1, P, lo, hi, modern) {
   var finish = finishOf(P.wall, MATTE),
@@ -665,13 +666,11 @@ function engineHouse(b, r, z1, P, lo, hi, modern) {
   });
 
   //the open bay: its floor, its back wall and the one side of it seen,
-  //each lined inside - and its engine out on the apron before it, whole on
-  //the front tiles, so it stands whatever becomes of the house
+  //each lined inside
   b.push(box(open[0], open[1], r.y0, y1, 1, 1.2, CONCRETE));
   b.push(box(open[0], open[1], y1 - 1, y1, 1.2, hi, INSIDE));
   b.push(box(open[1] - 0.3, open[1], r.y0 + 0.6, y1 - 1, 1.2, hi, INSIDE));
   b.push(iso.indoor(open[0], open[1], r.y0 + 0.6, y1 - 1, 1, hi));
-  vehicle(b, "firetruck", "red", (open[0] + open[1]) / 2, r.y0 - 14, 1.2, "y-");
 
   var shut = BAYS[1],
     mid = (shut[0] + shut[1]) / 2;
@@ -748,8 +747,8 @@ function hydrant(b, x, y) {
 /**
  * A fire station on two tiles by two, its front to the street at -y: its
  * engine house along the back row, its two bays onto the apron in front of
- * them out to the street - one shut, the other open, its engine out on the
- * apron - and on the corner its tower, where the hoses hang to dry and the
+ * them out to the street - one shut, the other open; its engines stand on
+ * the apron, drawn by the world (client/responders) - and on the corner its tower, where the hoses hang to dry and the
  * lookout is kept, at the top.
  */
 function firehouse(o, rnd, stage) {

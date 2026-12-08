@@ -1,0 +1,97 @@
+/**
+ * The world's roads as cars read them: every finished road, loaded or not,
+ * in the shape the road rules ask for (core/roadrules canDrive: getRoad,
+ * with data, typeCode and surface) - for the core's own cars
+ * (core/responders) and the traffic (client/coreroads).
+ */
+import Surface from "./surface";
+import BuildingState from "./buildingstate";
+import BuildingClassCode from "../data/classcode";
+
+var roadCode = BuildingClassCode.road;
+
+//a road as the rules read one: its model, its surface, and its shape - a
+//ramp 1..4 (Surface.shapeOf), anything else flat (90000, as client/road
+//profile has a flat piece)
+function GraphRoad(roads, model) {
+  this.roads = roads;
+  this.data = model;
+}
+
+GraphRoad.prototype.surface = function () {
+  var model = this.data;
+
+  return Array.isArray(model.surface)
+    ? model.surface
+    : Surface.natural(this.roads.core.terrain, model.tile);
+};
+
+Object.defineProperty(GraphRoad.prototype, "typeCode", {
+  get: function () {
+    var shape = Surface.shapeOf(this.surface());
+
+    return shape > 0 ? shape : 90000;
+  },
+});
+
+GraphRoad.prototype.isStop = function () {
+  return !!(this.data.look && this.data.look.stop);
+};
+
+/**
+ * @param core {Logic} the world: its buildings and terrain
+ */
+function RoadGraph(core) {
+  this.core = core;
+  //tile -> GraphRoad, made again when the model on the tile is another
+  this._roads = new Map();
+}
+
+//the road model on tile, or null
+function modelOf(self, tile) {
+  var model = self.core.buildingService.get(tile);
+
+  return model !== null &&
+    model.data &&
+    model.data.classCode === roadCode &&
+    typeof model.tile === "number"
+    ? model
+    : null;
+}
+
+function wrap(self, tile, model) {
+  var road = self._roads.get(tile);
+
+  if (road === undefined || road.data !== model) {
+    road = new GraphRoad(self, model);
+    self._roads.set(tile, road);
+  }
+
+  return road;
+}
+
+/**
+ * The finished road on tile, which a car can drive - or null.
+ */
+RoadGraph.prototype.getRoad = function (tile) {
+  var model = modelOf(this, tile);
+
+  if (model === null) return null;
+  if (model.getState && model.getState() === BuildingState.underConstruction)
+    return null;
+
+  return wrap(this, tile, model);
+};
+
+/**
+ * The road on tile, finished or still being laid, or null.
+ */
+RoadGraph.prototype.anyRoad = function (tile) {
+  var model = modelOf(this, tile);
+
+  return model === null ? null : wrap(this, tile, model);
+};
+
+RoadGraph.GraphRoad = GraphRoad;
+
+export default RoadGraph;

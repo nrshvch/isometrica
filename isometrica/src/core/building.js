@@ -116,6 +116,20 @@ Building.prototype.ignite = function (at) {
 };
 
 /**
+ * Its fire put out at the game's time now (core/fire fight): standing
+ * again as sound as the fire left it (getHealth), people and work back in
+ * it.
+ *
+ * @param now {number} the game's time, ms
+ */
+Building.prototype.putOut = function (now) {
+  this.health = Math.floor(this.getHealth(now));
+  this.fire = null;
+  this._state = BuildingState.ready;
+  Events.fire(this, Construction.events.stateChange, this._state);
+};
+
+/**
  * Has it come down, if it has burnt long enough by now - the game's time,
  * ms: a ruin from then on (BuildingState ruin). Told every tick, and by
  * whoever shows it burning, by its own clock.

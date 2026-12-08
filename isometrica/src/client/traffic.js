@@ -71,79 +71,12 @@ var LANE = 0.15,
   //back out into its lane
   PULL_OVER = 0.4;
 
-//the four ways out of a tile: [dx, dy, tile offset]
-var DIRECTIONS = [
-  [1, 0, 1],
-  [-1, 0, -1],
-  [0, 1, Terrain.dy],
-  [0, -1, -Terrain.dy],
-];
-
-//which side of a tile, -x, -y, +x, +y, each way out of it goes through
-var SIDE_OF = { "-1,0": 0, "0,-1": 1, "1,0": 2, "0,1": 3 };
-
-/**
- * Which ways a road on this tile can be driven: along x, along y or both. A
- * ramp only runs up and down its slope.
- */
-function roadAxes(roadman, tile) {
-  var road = roadman.getRoad(tile),
-    shape = road !== null ? road.typeCode % RoadRules.PAVED : 90000;
-
-  if (shape === 1 || shape === 3)
-    return 2; //along y
-  else if (shape === 2 || shape === 4) return 1; //along x
-
-  return 3;
-}
-
-function canDrive(roadman, from, dir) {
-  var to = from + dir[2],
-    axis = dir[0] !== 0 ? 1 : 2,
-    a = roadman.getRoad(from),
-    b = roadman.getRoad(to);
-
-  return (
-    a !== null &&
-    b !== null &&
-    (roadAxes(roadman, from) & axis) !== 0 &&
-    (roadAxes(roadman, to) & axis) !== 0 &&
-    //only where the two roads meet level - never over a step, nor off the
-    //side of a ramp (client/road)
-    RoadRules.meets(a.surface(), SIDE_OF[dir[0] + "," + dir[1]], b.surface()) &&
-    //and never against the way a one-way road goes
-    RoadRules.goes(a, SIDE_OF[dir[0] + "," + dir[1]]) &&
-    RoadRules.goes(b, SIDE_OF[dir[0] + "," + dir[1]])
-  );
-}
-
-function neighbours(roadman, tile, out) {
-  for (var i = 0; i < DIRECTIONS.length; i++)
-    if (canDrive(roadman, tile, DIRECTIONS[i]))
-      out.push(tile + DIRECTIONS[i][2]);
-
-  return out;
-}
-
-/**
- * How many roads a tile is joined up with, whichever way they are driven: 1
- * the end of a road, 2 a road going on, 3 or 4 a junction.
- */
-function joins(roadman, tile) {
-  var n = 0;
-
-  for (var i = 0; i < DIRECTIONS.length; i++) {
-    var d = DIRECTIONS[i];
-
-    if (
-      canDrive(roadman, tile, d) ||
-      canDrive(roadman, tile + d[2], [-d[0], -d[1], -d[2]])
-    )
-      n++;
-  }
-
-  return n;
-}
+//the four ways out of a tile, and the rules of where a car can drive from
+//one to the next (core/roadrules)
+var DIRECTIONS = RoadRules.DIRECTIONS,
+  canDrive = RoadRules.canDrive,
+  neighbours = RoadRules.neighbours,
+  joins = RoadRules.joins;
 
 function direction(from, to) {
   return [
@@ -479,7 +412,8 @@ var TURN_ROUND = 8,
  * behind it waits too - in a small town that is how the streets lock up.
  * It only turns round at a junction - three or four roads joined - where it
  * takes its turn like anything else going through, or at the end of a road,
- * where there is nobody coming. Not where a road both ways ends in a
+ * where there is nobody coming - in front of a road it knows is shut too,
+ * as good as the end of it (shut). Not where a road both ways ends in a
  * one-way one coming into it: there is no going on there, but it is no dead
  * end - what comes off the one-way road would wait for it. So the way it
  * finds can go on past where it is going to turn round at the next junction
@@ -495,9 +429,13 @@ var TURN_ROUND = 8,
  * @param end {number}
  * @param next {function(number, number[]): number[]} fills out with the
  *        road tiles that can be driven to straight from a tile
+ * @param [shut] {{has: function(number): boolean, size: number}} tiles it
+ *        does not go into, `end` neither: roads the driver knows are shut
+ *        (core/closures) - a tile in front of one is a dead end to it, to
+ *        turn round in
  * @returns {number[]}
  */
-function route(start, from, end, next) {
+function route(start, from, end, next, shut) {
   if (start === end) return [start];
 
   //the search goes by tile and the way it came into it: key tile * 5 + way
@@ -509,7 +447,22 @@ function route(start, from, end, next) {
     turns = new Map(),
     heap = [],
     out = [],
-    looked = 0;
+    looked = 0,
+    avoid = shut && shut.size > 0 ? shut : null;
+
+  //the tiles it can go into from tile, but those shut
+  function onTo(tile, into) {
+    next(tile, into);
+    if (avoid === null) return into;
+
+    var n = 0;
+
+    for (var i = 0; i < into.length; i++)
+      if (!avoid.has(into[i])) into[n++] = into[i];
+    into.length = n;
+
+    return into;
+  }
 
   function keyOf(tile, d) {
     return tile * 5 + (d === null ? 4 : dirIndex(d));
@@ -525,6 +478,13 @@ function route(start, from, end, next) {
       else {
         out.length = 0;
         known = next(tile, out).length !== 2;
+      }
+      //in front of a road shut
+      if (!known && avoid !== null) {
+        out.length = 0;
+        next(tile, out);
+        for (var i = 0; i < out.length && !known; i++)
+          known = avoid.has(out[i]);
       }
       turns.set(tile, known);
     }
@@ -550,7 +510,7 @@ function route(start, from, end, next) {
       seen.add(key);
 
       steps.length = 0;
-      next(tile, steps);
+      onTo(tile, steps);
 
       var on = null;
 
@@ -655,7 +615,7 @@ function route(start, from, end, next) {
     }
 
     ways.length = 0;
-    next(tile, ways);
+    onTo(tile, ways);
 
     for (var i = 0; i < ways.length; i++) {
       var to = ways[i],
@@ -677,6 +637,53 @@ function route(start, from, end, next) {
   }
 
   return stuck || [];
+}
+
+/**
+ * A few tiles about the roads from start, going din, picked at random -
+ * never back the way it came where it can go on, nor into a road in shut;
+ * turning back only where there is nowhere else, in front of a road shut
+ * or at the end of one. For one lost, or turned off its way by a road shut
+ * with no way round it (client/carman wander).
+ *
+ * @param n {number} how many tiles
+ * @param next {function(number, number[]): number[]} as route's
+ * @param [shut] {{has: function(number): boolean, size: number}}
+ * @param random {function(): number} 0..1
+ * @returns {number[]} start first; just start where it can go nowhere
+ */
+function wander(start, din, n, next, shut, random) {
+  var way = [start],
+    out = [],
+    on = [],
+    avoid = shut && shut.size > 0 ? shut : null;
+
+  for (var k = 0; k < n; k++) {
+    var at = way[way.length - 1],
+      i;
+
+    out.length = on.length = 0;
+    next(at, out);
+    for (i = out.length - 1; avoid !== null && i >= 0; i--)
+      if (avoid.has(out[i])) out.splice(i, 1);
+    for (i = 0; i < out.length; i++) {
+      var step = direction(at, out[i]);
+
+      if (din === null || step[0] !== -din[0] || step[1] !== -din[1])
+        on.push(out[i]);
+    }
+
+    var pick = on.length > 0 ? on : out;
+
+    if (pick.length === 0) break;
+
+    var to = pick[(random() * pick.length) | 0];
+
+    din = direction(at, to);
+    way.push(to);
+  }
+
+  return way;
 }
 
 /**
@@ -2466,6 +2473,27 @@ var SWITCH_ALONG = 0.45;
 
 Driver.LANE_EVERY = LANE_EVERY;
 
+//a road shut (core/closures): how many tiles ahead a driver sees one - as
+//it comes up to it, not before - and how long it remembers one it has
+//seen, ms, to keep out of its way (skill traffic, cars.md)
+Driver.SHUT_SEEN = 3;
+Driver.SHUT_KEPT = 60000;
+
+/**
+ * The tiles of its way from the one it is on, each once, n more at most -
+ * what it sees ahead of it (core/closures ahead).
+ */
+Driver.prototype.tilesAhead = function (n, out) {
+  var wps = this.wps;
+
+  out.length = 0;
+  out.push(this.here());
+  for (var i = this.target; i < wps.length && out.length <= n; i++)
+    if (wps[i].tile !== out[out.length - 1]) out.push(wps[i].tile);
+
+  return out;
+};
+
 /**
  * Whether it can pull over to the kerb just ahead of where it is: going
  * straight along a street, with the road going on straight for a little way
@@ -3188,6 +3216,7 @@ Traffic.prototype.roomAt = function (x, y, length) {
 
 Traffic.Driver = Driver;
 Traffic.route = route;
+Traffic.wander = wander;
 Traffic.routeWaypoints = routeWaypoints;
 Traffic.neighbours = neighbours;
 Traffic.joins = joins;

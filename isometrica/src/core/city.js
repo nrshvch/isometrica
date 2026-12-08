@@ -929,6 +929,9 @@ City.prototype.explode = function (tile, yard) {
     hit.push(self.hit(r.building, r.parts, yard, corner));
   });
 
+  //the police and a fire engine called out to it (core/responders)
+  if (this.world.responders) this.world.responders.blast(corner, from, this);
+
   trees.forEach(function (t) {
     var b = self.world.buildingService.get(t.tile);
 

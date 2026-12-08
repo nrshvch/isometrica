@@ -72,7 +72,8 @@ in rubble or a ruin that stands till it is cleared away.
   fire and no black smoke after the fireball: the rubble does not burn -
   black smoke only off a building near it the damage sets on fire later
   (hazards; Fire below). Turned round, it is down at once. The police come
-  and stand by a while (the traffic skill, cars.md: Called out).
+  and shut the road, the city's fire engine with them, and stand by a while
+  (the traffic skill, cars.md: Called out).
 - Rubble heaps (`client/rubble.js`) are one pile per building: each runs on
   into the same building's heaps beside it, over corners where four meet
   (`shared/gen/stones.js` pile), lying on the slope as it is. A heap the
@@ -96,8 +97,19 @@ in rubble or a ruin that stands till it is cleared away.
   thicker as more burns, drifting with the wind. Its fire heard as big as
   there is of it burning - a crackle catching, a roar at its height, back
   down as it burns out (Blaze#burns; the sound skill, in-game.md). The
-  police come, siren going, and stand by at the kerb till it is out (the
+  police come, siren going, and shut the road across it; a fire engine
+  comes from a fire station of the city's that reaches it, if it has one -
+  the world's agents, whether anybody looks or not (core/responders; the
   traffic skill, cars.md: Called out).
+- A fire to fight (`core/fire.js`): `Fire.of(building, now)` - the fire of
+  a building alight, burning or what is left of it burning on, or null - a
+  view of what the building keeps of it, and the one way to put it out,
+  `fight(now)`, whoever fights it: a fire engine's crew, or any kind of
+  data/responders that fights fires. Only in time - what burns still at
+  half its health or more (`Fire.SAVE_FROM`); later, too late (ErrorCode
+  TOO_LATE), it burns on. Put out, it is finished again at the health it
+  had left (`building.js` putOut), the fire gone. Nothing else puts a fire
+  out: no command does.
 - Lights stay on where the wires hold and go out as it burns out; then it
   stands gutted or as a roofless shell, or falls floor onto floor in dust
   and smoke (fall), the ruin burning on and smouldering.

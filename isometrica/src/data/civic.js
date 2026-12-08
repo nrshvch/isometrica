@@ -64,6 +64,20 @@ var CIVIC = [
     jobs: 10,
     time: 140000,
     requires: { road: "cobble", water: true },
+    //its fire engines and how far off a fire it sends one to, tiles
+    //(core/responders); where each stands at home on its apron, in pixels
+    //of its picture as painted (shared/gen/civic firehouse), facing its
+    //front: before its bays, clear of the house, each wholly on a tile -
+    //drawn with that tile's piece of it (client/responders seat); an
+    //engine is 24 by 7.5 (shared/gen/vehicles)
+    station: {
+      engines: 2,
+      reach: 32,
+      bays: [
+        [13.5, 14],
+        [36.5, 14],
+      ],
+    },
   },
 ];
 
@@ -106,6 +120,8 @@ function buildings() {
     //where the city is: its part of the roads, and its middle (core/city/
     //cityroads)
     if (civic.townHall) data.townHall = true;
+    //a fire station: what it sends out to a fire (core/responders)
+    if (civic.station) data.station = civic.station;
 
     out[data.buildingCode] = data;
   });

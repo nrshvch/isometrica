@@ -13,6 +13,9 @@ import CityPersistence from "./persistence/citypersistence";
 import CityStore from "./persistence/citystore";
 import CitySync from "./persistence/citysync";
 import Works from "./works";
+import Closures from "./closures";
+import Congestion from "./congestion";
+import Responders from "./responders";
 import Commands from "./commands";
 import namespace from "namespace";
 
@@ -70,6 +73,12 @@ function Logic(options) {
   this.cities = new CityService(this);
   //the bulldozers out, clearing and bringing down (core/works)
   this.works = new Works(this);
+  //roads shut for a while (core/closures), how busy they are where the
+  //traffic is not driven (core/congestion), and the fire engines and
+  //police out to a fire or a blast (core/responders)
+  this.closures = new Closures();
+  this.congestion = new Congestion(this);
+  this.responders = new Responders(this);
 
   //the player's city goes to localStorage through here, and up to the
   //server - nothing starts until whoever knows the url asks it to open a city
@@ -203,11 +212,15 @@ Logic.prototype.advance = function (ms) {
   }
 };
 
-//the clock on by ms, and what is due by then done; the bulldozers moved on
-//too, unless they are brought up to date some other way (Works#load)
+//the clock on by ms, and what is due by then done; the bulldozers and the
+//fire engines and police moved on too, unless they are brought up to date
+//some other way (Works#load, Responders#catchUp)
 function move(self, ms, works) {
   self.clock += ms;
-  if (works) self.works.tick(ms);
+  if (works) {
+    self.works.tick(ms);
+    self.responders.tick(ms);
+  }
   self.buildings.due(self.clock);
 }
 
@@ -303,6 +316,7 @@ Logic.prototype.away = function (away) {
 
   move(this, Math.max(0, away - played * Config.tickDelay), false);
   this.works.catchUp(away);
+  this.responders.catchUp(away);
   this.terrain.restartClearing();
 };
 
