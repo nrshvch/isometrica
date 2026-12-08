@@ -37,6 +37,10 @@ never pruned); history in the run log.
   its from 1x and below ... for zoom 2x we still use the original sprites";
   "its okay if dithering smoothouts a bit". "p2 is done". Supersedes "crisp,
   no supersampling" (B19, 07). The squashed band at ≤0.25: "Keep as built".
+- 2026-12-08 - After testing on a smartphone: "ditch 0.5x sprite generation.
+  it messes with cache, doesnt help much, and instead we should just use
+  supersampling of original sprite for every zoomout level"; device pixels:
+  "leave device pixels alone". Supersedes the half variants (B18, 05f; 08).
 
 ## Baseline and targets
 
@@ -50,7 +54,7 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 08-original-mean - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Next step
 
