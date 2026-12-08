@@ -50,6 +50,8 @@ never pruned); history in the run log.
   worth it"; "bilinear is not needed anymore" (R14 reverted; R15). Then
   "maybe we shouldnt need to supersample below 0.5x zoom - its an edge case
   anyways": every texel down to 0.5 (`minZoom`), halves under it.
+- 2026-12-08 - The play-test of 06 and 08: "i played, all looks good.
+  proceed".
 
 ## Baseline and targets
 
@@ -63,11 +65,18 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 09-gl-core - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+
+## Parallel work
+
+- `claude/pensive-hawking-7qjowo`, `claude/trusting-sagan-yuxhnh`: shadow
+  and sky looks in `glview.js`, `lighting.js` - small; whichever lands
+  second of them and 09 rebases onto the other.
 
 ## Next step
 
-The owner's phone test of 08 (R13), play-test of 06 (R11); `npm run perf -- --update` (08 left the baseline stale). Then P3, a G run first.
+09 (B12, P3's first lever): the engine's WebGL2 core, isometrica's passes on
+it, picture and counts identical. The owner's G run (R11-R13) asked.
 
 ## GPU questions queued
 
