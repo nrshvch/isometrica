@@ -5,8 +5,6 @@
  * See isometrica/.claude/skills/generators/boxes.md (isobox).
  */
 
-import * as Scale from "./scale.js";
-
 var TILE = 32,
   TILE_W = 64,
   TILE_H = 32;
@@ -2589,33 +2587,12 @@ function render(boxes) {
 
   if (sections() > 1) return sideBySide(boxes, minX, minY, w, h, sections());
 
-  //a ray a pixel of the grid it is painted on (shared/gen/scale): at half
-  //scale a ray every two of the full picture's
-  var W = Scale.sizeX(w),
-    H = Scale.sizeY(h);
-
-  for (j = 0; j < H; j++) {
-    for (i = 0; i < W; i++)
-      pixels.push(cast(boxes, minX + Scale.atX(i), minY + Scale.atY(j)));
+  for (j = 0; j < h; j++) {
+    for (i = 0; i < w; i++)
+      pixels.push(cast(boxes, minX + i + 0.5, minY + j + 0.5));
   }
 
-  return framed({ w: W, h: H, pixels: pixels }, minX, minY);
-}
-
-/**
- * A picture painted from the full one's top left minX, minY on the screen:
- * that (x0, y0), and its pivot in its own pixels - where the world's origin
- * lands in it, at the scale it is painted at (shared/gen/scale).
- */
-function framed(picture, minX, minY) {
-  var s = Scale.getScale();
-
-  picture.x0 = minX;
-  picture.y0 = minY;
-  picture.pivotX = s === 1 ? -minX : (Scale.phaseX() - minX) * s;
-  picture.pivotY = s === 1 ? -minY : (Scale.phaseY() - minY) * s;
-
-  return picture;
+  return { w: w, h: h, pixels: pixels, pivotX: -minX, pivotY: -minY };
 }
 
 /**
@@ -2630,15 +2607,11 @@ function sideBySide(boxes, minX, minY, w, h, n) {
     k,
     c;
 
-  //on the grid it is painted on, as render
-  w = Scale.sizeX(w);
-  h = Scale.sizeY(h);
-
   for (k = 0; k < n; k++) rows.push([]);
 
   for (j = 0; j < h; j++) {
     for (i = 0; i < w; i++) {
-      c = cast(boxes, minX + Scale.atX(i), minY + Scale.atY(j));
+      c = cast(boxes, minX + i + 0.5, minY + j + 0.5);
       for (k = 0; k < n; k++) rows[k].push(c === null ? null : c[k]);
     }
     for (k = 0; k < n; k++) {
@@ -2647,7 +2620,7 @@ function sideBySide(boxes, minX, minY, w, h, n) {
     }
   }
 
-  return framed({ w: w * n, h: h, pixels: pixels }, minX, minY);
+  return { w: w * n, h: h, pixels: pixels, pivotX: -minX, pivotY: -minY };
 }
 
 /**
@@ -2727,8 +2700,8 @@ function paintTiles(boxes, sizeX, sizeY) {
         w: picture.w,
         h: picture.h,
         pixels: picture.pixels,
-        pivotX: picture.pivotX + middle[0] * Scale.getScale(),
-        pivotY: picture.pivotY + middle[1] * Scale.getScale(),
+        pivotX: picture.pivotX + middle[0],
+        pivotY: picture.pivotY + middle[1],
       });
     }
   }
@@ -2839,7 +2812,3 @@ export {
   toImage,
   blit,
 };
-
-//the grid pictures are painted on (shared/gen/scale): what moves a point of
-//the screen into a picture's pixels goes by it
-export var getScale = Scale.getScale;

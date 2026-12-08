@@ -33,9 +33,10 @@
  * engine's pixels, the targets made the viewport's room (up to 2× the
  * device at dpr 1), and under 1 shrunk by SHRINK_FS (9 fetches). A scene
  * with `pages` (scenes.js) draws through a model of isometrica's sprite
- * pages (pages.js): nothing drawn till painted within a budget, and with
- * halfSprites, zoomed out, from half-size variants painted at half scale.
- * Programs say what a fragment fetches (program.fetches, countinggl).
+ * pages (pages.js): nothing drawn till painted within a budget. By octaves
+ * at u 2 and up (step 08) a sprite's colour is the mean of the texels a
+ * pixel covers (MEAN_FS, up to 4 by 4). Programs say what a fragment
+ * fetches (program.fetches, countinggl).
  *
  * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
  * options.timer, and while timing is on, one TIME_ELAPSED query
@@ -46,7 +47,7 @@
  * called: the counting context's calls stay as they were.
  */
 import Flags from "../../engine/flags.js";
-import Pages, { NONE, HALF } from "./pages.js";
+import Pages, { NONE } from "./pages.js";
 
 var FLOATS = 24,
   //G-buffer targets: albedo, normal, height
@@ -100,6 +101,84 @@ void main() {
   vec4 c = texelFetch(pages, ivec3(vUv), 0);
   if (c.a < 0.5) discard;
   colour = vec4(c.rgb, c.a * vAlpha);
+}`;
+
+//zoomed out by octaves at u 2 and up (glview MEAN): the colour the mean of
+//the opaque texels of the u by u block a pixel covers (4 by 4 at most,
+//spread over it), within the picture's own rect; the rest the texel at its
+//middle. Made the first time it is drawn with (meanMade)
+var MEAN_VS = `#version 300 es
+in vec2 corner;
+in vec4 rect;
+in vec4 misc;
+in vec4 src0;
+in vec4 src1;
+uniform vec2 size;
+out vec3 vUv;
+out float vAlpha;
+flat out vec4 vBox;
+void main() {
+  vec2 px = rect.xy + corner * rect.zw;
+  gl_Position = vec4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0.5, 1.0);
+  vUv = vec3(src0.xy + corner * src0.zw, src1.x);
+  vAlpha = misc.x;
+  vBox = vec4(src0.xy, src0.xy + src0.zw);
+}`;
+
+var MEAN = `
+uniform int unit;
+uniform int means;
+in vec3 vUv;
+in float vAlpha;
+flat in vec4 vBox;
+vec3 mean(vec3 picked) {
+  int step = unit / means;
+  ivec2 from = ivec2(vUv.xy) - ivec2(unit >> 1) + ivec2(step >> 1);
+  ivec2 lo = ivec2(vBox.xy), hi = ivec2(vBox.zw);
+  vec3 sum = vec3(0.0);
+  float n = 0.0;
+  for (int j = 0; j < 4; j++) {
+    if (j >= means) break;
+    for (int i = 0; i < 4; i++) {
+      if (i >= means) break;
+      ivec2 t = from + ivec2(i, j) * step;
+      if (t.x < lo.x || t.y < lo.y || t.x >= hi.x || t.y >= hi.y) continue;
+      vec4 c = texelFetch(pages, ivec3(t, int(vUv.z)), 0);
+      if (c.a > 0.5) {
+        sum += c.rgb;
+        n += 1.0;
+      }
+    }
+  }
+  return n > 0.0 ? sum / n : picked;
+}`;
+
+var MEAN_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+uniform sampler2DArray pages;
+${MEAN}
+layout(location = 0) out vec4 out0;
+layout(location = 1) out vec4 out1;
+layout(location = 2) out vec4 out2;
+void main() {
+  vec4 c = texelFetch(pages, ivec3(vUv), 0);
+  if (c.a < 0.5) discard;
+  out0 = vec4(mean(c.rgb), c.a * vAlpha);
+  out1 = vec4(0.5, 0.5, 1.0, 1.0);
+  out2 = vec4(c.a, 0.0, 0.0, 1.0);
+}`;
+
+var MEAN_PLAIN_FS = `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+uniform sampler2DArray pages;
+${MEAN}
+out vec4 colour;
+void main() {
+  vec4 c = texelFetch(pages, ivec3(vUv), 0);
+  if (c.a < 0.5) discard;
+  colour = vec4(mean(c.rgb), c.a * vAlpha);
 }`;
 
 var LIT_VS = `#version 300 es
@@ -223,8 +302,7 @@ function texture2D(gl) {
  * @param atlas {page, pages, entries: [{u, v, width, height, page, rgba}]}:
  *        the pictures, painted into a TEXTURE_2D_ARRAY once, here
  * @param options {timer: true} to time the GPU (see the top); pages: the
- *        scene's pictures, drawn through the model of the pages (pages.js),
- *        halfFrom the city's pixels a frame pixel variants are drawn from
+ *        scene's pictures, drawn through the model of the pages (pages.js)
  */
 export default function GLSink(gl, canvas, atlas, options) {
   var self = this;
@@ -252,6 +330,11 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.scale = 1;
   //zoomed out at the page's pixels, sprites NEAREST (Viewport frameWidth)
   this.crisp = false;
+  //by octaves at u 2 and up, the texels a side a sprite's colour is the
+  //mean of (MEAN_FS), and its programs, made the first time they are drawn
+  //with (meanMade) - 1: none
+  this.means = 1;
+  this.mean = null;
   this.count = 0;
   this.lit = false;
   this.sprites = new Float32Array(1024 * FLOATS);
@@ -334,7 +417,6 @@ export default function GLSink(gl, canvas, atlas, options) {
     options && options.pages
       ? new Pages(gl, this.pages, atlas, options.pages)
       : null;
-  this.halfFrom = (options && options.halfFrom) || 2;
 
   //the G-buffer, sized at the first begin
   this.targets = [];
@@ -581,6 +663,29 @@ p.sharpen = function () {
   };
 };
 
+//the mean's programs (MEAN_FS), lit and not, made the first time they are
+//drawn with; a fragment fetches up to means² texels besides its own pick,
+//counted as means² (the pick is one of them at u 2 and 4)
+p.meanMade = function () {
+  var gl = this.gl,
+    self = this;
+
+  function made(fs) {
+    var program = compile(gl, MEAN_VS, fs);
+
+    return {
+      program: program,
+      vao: self.instanced(program),
+      pages: gl.getUniformLocation(program, "pages"),
+      size: gl.getUniformLocation(program, "size"),
+      unit: gl.getUniformLocation(program, "unit"),
+      means: gl.getUniformLocation(program, "means"),
+    };
+  }
+
+  this.mean = { sprite: made(MEAN_FS), plain: made(MEAN_PLAIN_FS) };
+};
+
 //the shrink's program (enlarge under 1), made the first time it is drawn with
 p.shrinkMade = function () {
   var gl = this.gl,
@@ -634,14 +739,16 @@ p.begin = function (viewport) {
     this.screen = null;
   }
   this.scale = viewport.scale || 1;
-  //zoomed out to a texel half a frame pixel or less, the variants
-  if (this.model !== null)
-    this.model.begin(
-      Flags.on.halfSprites && this.crisp && 1 / this.scale >= this.halfFrom,
-    );
+  //by octaves at u 2 and up, the colours a mean (MEAN_FS)
+  this.means =
+    Flags.on.octaveFrames && this.crisp && 1 / this.scale >= 2
+      ? Math.min(Math.round(1 / this.scale), 4)
+      : 1;
+  if (this.model !== null) this.model.begin();
   //fixed: the frame to enlarge made at the first begin, never in a pinch
   //(after what is made lazily above, which keeps its ids: countinggl)
   if (any && this.screenTex === null) this.screenSized();
+  if (this.means > 1 && this.mean === null) this.meanMade();
   this.enlarge = viewport.enlarge || 0;
   if (any)
     this.screen =
@@ -700,9 +807,8 @@ p.collect = function (renderer, sprite, x0, y0, height) {
     from = sprite,
     drawn = this.model !== null ? this.model.use(sprite) : 0;
 
-  //through the pages: not painted yet, or its variant
+  //through the pages: not painted yet
   if (drawn === NONE) return;
-  if (drawn === HALF) from = this.model.halfOf(sprite);
 
   d[o] = x0 * this.scale;
   d[o + 1] = y0 * this.scale;
@@ -744,7 +850,11 @@ p.flush = function () {
   gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
 
-  if (this.lit)
+  if (this.means > 1) {
+    var m = this.lit ? this.mean.sprite : this.mean.plain;
+
+    this.batch(this.lit ? this.first : this.screen, m.program, m.vao, m.pages, m.size, n, m);
+  } else if (this.lit)
     this.batch(
       this.first,
       this.spriteProgram,
@@ -764,7 +874,7 @@ p.flush = function () {
     );
 };
 
-p.batch = function (frame, program, vao, pages, size, n) {
+p.batch = function (frame, program, vao, pages, size, n, mean) {
   var gl = this.gl;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
@@ -774,6 +884,12 @@ p.batch = function (frame, program, vao, pages, size, n) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(pages, 0);
   gl.uniform2f(size, this.width, this.height);
+  //by octaves at u 2 and up (MEAN_FS): u, and the texels a side
+  if (mean) {
+    program.fetches = this.means * this.means;
+    gl.uniform1i(mean.unit, Math.round(1 / this.scale));
+    gl.uniform1i(mean.means, this.means);
+  }
   gl.bindVertexArray(vao);
   if (frame === this.first) {
     gl.enable(gl.DEPTH_TEST);

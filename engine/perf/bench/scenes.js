@@ -14,8 +14,7 @@
  * A scene with `pages` (step 05e): the objects drawn from that many
  * pictures of their own, as a city's are, and everything through glsink's
  * model of isometrica's sprite pages (pages.js) - painted when first drawn,
- * within a budget; `halfFrom`, the city's pixels a frame pixel from which
- * the variants are drawn (halfSprites; 2, zoom 0.5, unless given).
+ * within a budget.
  */
 import Random from "shared/random";
 
@@ -63,23 +62,18 @@ var OBJECT_MIX = [
  * entries, sprite: {name: sprite}} - a sprite {width, height, u, v, page}.
  */
 /**
- * Picture n of PICTURES, w by h, painted at a scale into rgba - its model a
- * flat colour of its own, opaque but for a see-through corner 2 by 2: at
- * 0.5 the same model on a grid half as big, a pixel's middle where two of
- * the full one's meet (isometrica shared/gen/scale; pages.js).
+ * Picture n of PICTURES, w by h, painted into rgba: a flat colour of its
+ * own, opaque but for a see-through corner 2 by 2.
  */
-export function paint(n, w, h, scale, rgba) {
-  var W = Math.ceil(w * scale),
-    H = Math.ceil(h * scale);
-
-  for (var j = 0; j < H; j++)
-    for (var i = 0; i < W; i++) {
-      var o = (j * W + i) * 4;
+function paint(n, w, h, rgba) {
+  for (var j = 0; j < h; j++)
+    for (var i = 0; i < w; i++) {
+      var o = (j * w + i) * 4;
 
       rgba[o] = (n * 53) & 255;
       rgba[o + 1] = (n * 97) & 255;
       rgba[o + 2] = (n * 31) & 255;
-      rgba[o + 3] = (i + 0.5) / scale < 2 && (j + 0.5) / scale < 2 ? 0 : 255;
+      rgba[o + 3] = i < 2 && j < 2 ? 0 : 255;
     }
 
   return rgba;
@@ -103,7 +97,7 @@ export function atlas() {
       y += row;
       row = 0;
     }
-    paint(n, w, h, 1, rgba);
+    paint(n, w, h, rgba);
     sprite[pic[0]] = { width: w, height: h, u: x, v: y, page: 0 };
     entries.push({ u: x, v: y, width: w, height: h, page: 0, rgba: rgba });
     x += w;
@@ -172,14 +166,12 @@ export var SCENES = [
 ].concat(onDevices(), onPages());
 
 //the sprite pages (step 05e): 1000 pictures of the objects', at zoom 1,
-//0.5 and 0.667 - its variants from 0.667 too, to weigh them there - and a
-//sweep 1 → 0.5 → 1 (SWEEP)
+//0.5 and 0.667, and a sweep 1 → 0.5 → 1 (SWEEP)
 function onPages() {
   return [
     scene("pages-10k-z1", { pages: 1000 }),
     scene("pages-10k-z05", { pages: 1000, zoom: 0.5 }),
     scene("pages-10k-z0667", { pages: 1000, zoom: 0.667 }),
-    scene("pages-10k-z0667-half", { pages: 1000, zoom: 0.667, halfFrom: 1.5 }),
     scene("pages-10k-sweep", { pages: 1000, motion: "sweep" }),
   ];
 }

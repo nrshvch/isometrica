@@ -39,10 +39,6 @@ function CachedSprite(sprites, key, parts, width, height) {
   this.sourceImage = null;
   this.offsetX = 0;
   this.offsetY = 0;
-  //zoomed out, its half-size variant (canvascache variant), and whether
-  //its slot was let go of for it
-  this.half = null;
-  this.letGone = false;
 }
 
 /**
@@ -83,10 +79,7 @@ CachedSprite.prototype.keep = function () {
  * want): asked every frame it is to be drawn, so what is drawn now is
  * painted first.
  */
-CachedSprite.prototype.ready = function (half) {
-  //its variant's: the parts' pictures painted at half scale
-  if (half) return wantAll(this.sprites, this.parts, null, true);
-
+CachedSprite.prototype.ready = function () {
   var ready = wantAll(this.sprites, this.parts, null);
 
   //burnt down, by how high every pixel of it stood (client/burnt): its
@@ -119,94 +112,19 @@ function heightsOf(sprites, part, c) {
 }
 
 //whether the sheets of all the parts, in a look (or as they are, null), are
-//in - every one of them wanted this frame; half, those painted at half scale
-//for its variant (halfPlace)
-function wantAll(sprites, parts, look, half) {
+//in - every one of them wanted this frame
+function wantAll(sprites, parts, look) {
   var ready = true;
 
   for (var i = 0; i < parts.length; i++) {
     var sheet = parts[i].sheet;
 
     if (look !== null) sheet = sprites.lookSheet(sheet, look) || sheet;
-    if (half) sheet = halfSheet(sprites, parts[i], sheet);
     if (!sprites.want(sheet)) ready = false;
   }
 
   return ready;
 }
-
-/* --- Half-size variants ----------------------------------------------- */
-
-//Zoomed out (canvascache Half) a sprite is drawn from a variant half as big,
-//put together as the full one is out of its parts' pictures painted at half
-//scale - the same model projected onto a picture half as big (shared/gen/
-//scale), never the full one made smaller. A variant's pixel i is the full
-//one's 2i and 2i + 1 (client/glview FETCH): a part put at an odd place has
-//its picture painted on a grid a full pixel further left (or up), phase 1,
-//for its pixels to land on the variant's. Skill generators, Painting at a
-//scale; rendering, camera.md, Zoomed out.
-
-//the sheet of part's, sheet (its own, or in a look), painted at half scale
-//on the grid its place in the whole asks for
-function halfSheet(sprites, part, sheet) {
-  return sprites.halfSheet(
-    sheet,
-    (part.x - clipOf(part).x) & 1,
-    (part.y - clipOf(part).y) & 1,
-  );
-}
-
-/**
- * Where part goes in a variant, out: of its picture painted at half scale
- * (halfSheet), its clip's pixels - sx, sy, sw, sh, every one of them that
- * covers any of the clip - and dx, dy in the variant.
- */
-function halfPlace(part, out) {
-  var c = clipOf(part),
-    px = (part.x - c.x) & 1,
-    py = (part.y - c.y) & 1;
-
-  out.sx = (c.x + px) >> 1;
-  out.sy = (c.y + py) >> 1;
-  out.sw = ((c.x + c.w + px + 1) >> 1) - out.sx;
-  out.sh = ((c.y + c.h + py + 1) >> 1) - out.sy;
-  out.dx = part.x >> 1;
-  out.dy = part.y >> 1;
-
-  return out;
-}
-
-//(where halfPlace and fullPlace put it)
-var PLACE = { sx: 0, sy: 0, sw: 0, sh: 0, dx: 0, dy: 0 };
-
-/**
- * Whether a sprite can have a variant: every part painted here, at a whole
- * pixel, nothing burnt (client/burnt works on the full one's pixels) - else
- * it is drawn from its full picture at every zoom.
- */
-function halfable(sprite) {
-  if (sprite._halfable !== undefined) return sprite._halfable;
-
-  var ok = sprite.parts.length > 0 && !sprite.burnt && sprite.wholly === null;
-
-  for (var i = 0; ok && i < sprite.parts.length; i++) {
-    var part = sprite.parts[i],
-      c = clipOf(part);
-
-    ok =
-      part.sheet.generated !== null &&
-      (part.x | 0) === part.x &&
-      (part.y | 0) === part.y &&
-      (c.x | 0) === c.x &&
-      (c.y | 0) === c.y &&
-      (c.w | 0) === c.w &&
-      (c.h | 0) === c.h;
-  }
-
-  return (sprite._halfable = ok);
-}
-
-CachedSprite.prototype._halfable = undefined;
 
 /**
  * What of it is put on a page to be drawn (glQuad): drawn lit, its pictures
@@ -239,9 +157,7 @@ CachedSprite.prototype.sheets = function () {
  * Puts the parts together at x, y of pixels w wide - a slot of the canvas
  * cache.
  */
-CachedSprite.prototype.paint = function (pixels, w, x, y, half) {
-  if (half) return paintHalf(this, pixels, w, x, y);
-
+CachedSprite.prototype.paint = function (pixels, w, x, y) {
   for (var i = 0; i < this.parts.length; i++) {
     var part = this.parts[i],
       f = part.frame,
@@ -320,29 +236,6 @@ CachedSprite.prototype.paint = function (pixels, w, x, y, half) {
       layersOf(this, "deferred") === null ? null : heightsIn(this),
     );
 };
-
-//its variant, put together at x, y of pixels w wide out of its parts'
-//pictures painted at half scale (halfPlace)
-function paintHalf(self, pixels, w, x, y) {
-  for (var i = 0; i < self.parts.length; i++) {
-    var part = self.parts[i],
-      sheet = halfSheet(self.sprites, part, part.sheet);
-
-    self.sprites.generator.use(sheet);
-    halfPlace(part, PLACE);
-    Pixels.over(
-      pixels,
-      w,
-      sheet.image,
-      PLACE.sx,
-      PLACE.sy,
-      PLACE.sw,
-      PLACE.sh,
-      x + PLACE.dx,
-      y + PLACE.dy,
-    );
-  }
-}
 
 /**
  * How many of its pixels stand at least min over the ground (heightsIn) -
@@ -554,9 +447,6 @@ var NIGHT = 7,
   TALL = 5,
   WHOLE = 6;
 
-//a half-size variant is drawn from its page + this (client/glview HALF)
-var HALF = GLView.HALF;
-
 //painted from straight above (SpriteCache#getTop)
 CachedSprite.prototype.fromAbove = false;
 
@@ -601,38 +491,36 @@ CachedSprite.prototype.night = undefined;
  */
 CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   var layers = lit ? layersOf(this, "deferred") : null,
-    cache = this.sprites.cache,
+    W = this.width,
     //what it is drawn from in black, where its pictures for the night are not
     //in: the colours it is drawn from
-    shape,
-    from;
+    shape = this,
+    at = 0;
 
   //drawn lit, from its pictures to be lit only - nothing until they are in,
   //rather than its picture as it is painted in the meantime, painted only
   //to be put away again
   if (layers !== null) {
-    from = drawn(layers, cache);
-    if (from === null) return false;
+    if (!layers.acquire()) return false;
 
-    shape = from;
-    put(d, o, from, ALBEDO, FROM);
+    shape = layers;
+    at = ALBEDO * W;
+    put(d, o, layers, ALBEDO * W, FROM);
     if (flat && (layers.sides & (1 << NORMAL)) === 0) skip(d, o + 4);
-    else put(d, o + 4, from, NORMAL, FROM);
+    else put(d, o + 4, layers, NORMAL * W, FROM);
     //how high it stands - and over the ground, for the shadows - which on
     //flat ground is nothing
     if (flat) skip(d, o + 8);
-    else put(d, o + 8, from, HIGH, FROM);
+    else put(d, o + 8, layers, HIGH * W, FROM);
   } else {
-    from = drawn(this, cache);
-    if (from === null) return false;
-    shape = from;
-    put(d, o, from, 0, FROM);
+    if (!this.acquire()) return false;
+    put(d, o, this, 0, FROM);
     if (flat || !lit) {
       skip(d, o + 4);
       skip(d, o + 8);
     } else {
-      put(d, o + 4, from, 0, DARK_);
-      put(d, o + 8, from, 0, DARK_);
+      put(d, o + 4, this, 0, DARK_);
+      put(d, o + 8, this, 0, DARK_);
     }
   }
 
@@ -642,88 +530,36 @@ CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   }
 
   layers = layersOf(this, "night");
-  from = layers !== null ? drawn(layers, cache) : null;
-  if (from !== null) {
+  if (layers !== null && layers.acquire()) {
     var on = Lighting.shines(renderer),
       way = (renderer.variant === 1 ? 2 : 0) + on - 1;
 
-    put(d, o + 12, from, on === 0 ? DARK : way, FROM);
-  } else put(d, o + 12, shape, ALBEDO, DARK_);
+    put(d, o + 12, layers, (on === 0 ? DARK : way) * W, FROM);
+  } else put(d, o + 12, shape, at, DARK_);
 
   return true;
 };
 
 /**
- * What of entry (CachedSprite or Layers) is drawn this frame. Zoomed out
- * (canvascache half): its half-size variant - put together once its parts'
- * pictures painted at half scale are in and there is time and room, the
- * full one drawn meanwhile if it is on a page - and the full one let go of
- * once it is not drawn this frame. Else (or for one with no variant:
- * halfable) the full one - or while that waits to be painted again, the
- * variant, stretched. Null: nothing to draw yet.
- */
-function drawn(entry, cache) {
-  var frame = cache.clock.frame,
-    half;
-
-  if (
-    cache.half &&
-    halfable(entry.sprite !== undefined ? entry.sprite : entry)
-  ) {
-    half = cache.variant(entry);
-    if (half.slot >= 0) cache.slotUsed[half.slot] = frame;
-    else if (!entry.ready(half) || !cache.acquire(half))
-      return entry.slot >= 0 && entry.acquire() ? entry : null;
-
-    if (entry.slot >= 0 && cache.slotUsed[entry.slot] < frame)
-      cache.letGo(entry);
-
-    return half;
-  }
-
-  if (entry.acquire()) return entry;
-
-  half = entry.half;
-  if (half !== null && half.slot >= 0) {
-    cache.slotUsed[half.slot] = frame;
-    return half;
-  }
-
-  return null;
-}
-
-//what of entry was drawn last (drawn), without painting anything
-function shown(entry, cache) {
-  var half = entry.half;
-
-  if (half !== null && half.slot >= 0 && (cache.half || entry.slot < 0))
-    return half;
-
-  return entry.slot >= 0 ? entry : null;
-}
-
-/**
  * Whether its pixel x, y is there to be seen, as the frame draws it (glQuad):
  * from its colours to be lit, drawn lit - lit, its layer one of the lit ones
  * - if it has them, or from itself - for what is under the pointer to be
- * told (client/components camerascript): zoomed out of its half-size
- * variant's, as drawn. Never put on a page for the asking: not on one, it is
- * not being drawn, and nothing of it is there.
+ * told (client/components camerascript). Never put on a page for the asking:
+ * not on one, it is not being drawn, and nothing of it is there.
  */
 CachedSprite.prototype.hitAt = function (x, y, lit) {
   var layers = lit ? layersOf(this, "deferred") : null,
-    cache = this.sprites.cache,
-    from = shown(layers !== null ? layers : this, cache),
-    k = from !== null && from.of !== undefined ? 1 : 0;
+    entry = layers !== null ? layers : this,
+    at = layers !== null ? ALBEDO * this.width : 0;
 
   if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-  if (from === null) return false;
+  if (entry.slot < 0) return false;
 
   return (
-    cache.alphaAt(
-      from.sourceImage,
-      from.offsetX + (x >> k),
-      from.offsetY + (y >> k),
+    this.sprites.cache.alphaAt(
+      entry.sourceImage,
+      entry.offsetX + at + x,
+      entry.offsetY + y,
     ) > 0
   );
 };
@@ -745,17 +581,13 @@ CachedSprite.prototype.top = null;
 CachedSprite.prototype.nightLights = function () {
   var layers = this.night;
 
-  return layers &&
-    (layers.slot >= 0 || (layers.half !== null && layers.half.slot >= 0))
-    ? layers.lights
-    : null;
+  return layers && layers.slot >= 0 ? layers.lights : null;
 };
 
-//drawn from what is on a page: its picture k (of a Layers, or its variant,
-//a Half: pitch apart) - a variant from its page + HALF
-function put(d, o, from, k, how) {
-  d[o] = from.of !== undefined ? from.sourceImage + HALF : from.sourceImage;
-  d[o + 1] = k === 0 ? from.offsetX : from.offsetX + k * from.pitch;
+//drawn from what is on a page, x across from where it is there
+function put(d, o, from, x, how) {
+  d[o] = from.sourceImage;
+  d[o + 1] = from.offsetX + x;
   d[o + 2] = from.offsetY;
   d[o + 3] = how;
 }
@@ -806,9 +638,7 @@ function Layers(sprite, look) {
   this.sprite = sprite;
   this.look = look;
   this.n = look === "night" ? NIGHT : DEFERRED;
-  //how far apart its pictures are
-  this.pitch = sprite.width;
-  this.width = this.pitch * this.n;
+  this.width = sprite.width * this.n;
   this.height = sprite.height;
   //which of its n pictures have anything but black in them
   this.sides = 0;
@@ -817,8 +647,6 @@ function Layers(sprite, look) {
   this.sourceImage = null;
   this.offsetX = 0;
   this.offsetY = 0;
-  this.half = null;
-  this.letGone = false;
 }
 
 Layers.prototype.acquire = function () {
@@ -843,24 +671,16 @@ Layers.prototype.sheets = function () {
   });
 };
 
-Layers.prototype.ready = function (half) {
-  return wantAll(this.sprite.sprites, this.sprite.parts, this.look, half);
+Layers.prototype.ready = function () {
+  return wantAll(this.sprite.sprites, this.sprite.parts, this.look);
 };
 
-/**
- * Puts its n pictures together at x, y of pixels w wide - or for its variant
- * (half, a canvascache Half: half.pitch apart) out of its parts' pictures
- * painted at half scale (halfPlace).
- */
-Layers.prototype.paint = function (pixels, w, x, y, half) {
+Layers.prototype.paint = function (pixels, w, x, y) {
   var sprites = this.sprite.sprites,
     parts = this.sprite.parts,
-    P = half ? half.pitch : this.pitch,
+    W = this.sprite.width,
     n = this.n,
     night = this.look === "night",
-    //what shines of it at night, worked out of the variant's parts only
-    //while it has none of the full one's
-    lights = night && !(half && this.slot >= 0 && this.lights),
     //where the ground is in it: the foot of the lowest part - every part
     //laid higher than that stands as much higher (see lift)
     ground = -Infinity,
@@ -868,7 +688,7 @@ Layers.prototype.paint = function (pixels, w, x, y, half) {
     k;
 
   this.sides = 0;
-  if (lights) this.lights = null;
+  if (night) this.lights = null;
 
   //(a part that does not say where its foot is stands on the ground)
   for (i = 0; i < parts.length; i++)
@@ -878,19 +698,11 @@ Layers.prototype.paint = function (pixels, w, x, y, half) {
     var part = parts[i],
       f = part.frame,
       c = clipOf(part),
-      own = sprites.lookSheet(part.sheet, this.look),
-      //what of its pictures is put where: as it is, or at half scale
-      from = half ? halfPlace(part, PLACE) : fullPlace(part, c, PLACE),
-      sheet = own !== null ? own : part.sheet;
-
-    if (half) sheet = halfSheet(sprites, part, sheet);
+      own = sprites.lookSheet(part.sheet, this.look);
 
     if (own !== null) {
-      //how far apart its own n pictures are on its sheet
-      var fw = half ? sheet.image.width / n : f.w;
-
-      sprites.generator.use(sheet);
-      this.sides |= sheet.sides;
+      sprites.generator.use(own);
+      this.sides |= own.sides;
 
       //for the night, a part lit the other way round from the rest now and
       //then - so that a storey that comes up again and again is not lit
@@ -901,13 +713,13 @@ Layers.prototype.paint = function (pixels, w, x, y, half) {
         Pixels.over(
           pixels,
           w,
-          sheet.image,
-          (k < DARK ? k ^ swap : k) * fw + from.sx,
-          from.sy,
-          from.sw,
-          from.sh,
-          x + k * P + from.dx,
-          y + from.dy,
+          own.image,
+          (k < DARK ? k ^ swap : k) * f.w + c.x,
+          c.y,
+          c.w,
+          c.h,
+          x + k * W + part.x,
+          y + part.y,
         );
 
       //laid up on others as the parts say from above, where it is laid
@@ -915,38 +727,55 @@ Layers.prototype.paint = function (pixels, w, x, y, half) {
       var up = part.up !== undefined ? part.up : ground - partFoot(part);
 
       if (night) {
-        lift(pixels, w, sheet.image, fw, from, x + TALL * P, y, up);
-        //a piece of one has none of its lights (at half scale, in the full
-        //picture's pixels: generatorcore lightsOf)
-        if (lights && sheet.lights && part.clip === null)
-          this.addLights(sheet.lights, part, up, swap);
-      } else lift(pixels, w, sheet.image, fw, from, x + HIGH * P, y, up, true);
+        lift(pixels, w, own.image, part, x + TALL * W + part.x, y + part.y, up);
+        //a piece of one has none of its lights
+        if (own.lights && part.clip === null)
+          this.addLights(own.lights, part, up, swap);
+      } else
+        lift(
+          pixels,
+          w,
+          own.image,
+          part,
+          x + HIGH * W + part.x,
+          y + part.y,
+          up,
+          true,
+        );
 
       continue;
     }
 
-    if (sheet.generated !== null) sprites.generator.use(sheet);
+    if (part.sheet.generated !== null) sprites.generator.use(part.sheet);
 
     //a part with no pictures of its own: as it is with the colours, and
     //black - looking up, on the ground, nothing shining - otherwise
     for (k = 0; k < n; k++) {
-      var dx = x + k * P + from.dx,
-        dy = y + from.dy,
-        sx = (half ? 0 : f.x) + from.sx,
-        sy = (half ? 0 : f.y) + from.sy;
+      var dx = x + k * W + part.x,
+        dy = y + part.y;
 
       if (!night && k === ALBEDO) {
-        Pixels.over(pixels, w, sheet.image, sx, sy, from.sw, from.sh, dx, dy);
+        Pixels.over(
+          pixels,
+          w,
+          part.sheet.image,
+          f.x + c.x,
+          f.y + c.y,
+          c.w,
+          c.h,
+          dx,
+          dy,
+        );
         this.sides |= 1 << ALBEDO;
       } else
         Pixels.silhouette(
           pixels,
           w,
-          sheet.image,
-          sx,
-          sy,
-          from.sw,
-          from.sh,
+          part.sheet.image,
+          f.x + c.x,
+          f.y + c.y,
+          c.w,
+          c.h,
           dx,
           dy,
           0,
@@ -957,20 +786,20 @@ Layers.prototype.paint = function (pixels, w, x, y, half) {
   }
 
   //charred, all of it at once - its colours, by how high every pixel of it
-  //stands (client/burnt whole; never for a variant: halfable)
+  //stands (client/burnt whole)
   var wholly = this.sprite.wholly;
 
-  if (!half && !night && wholly !== null)
+  if (!night && wholly !== null)
     Burnt.whole(
       pixels,
       w,
-      x + ALBEDO * P,
+      x + ALBEDO * W,
       y,
-      this.sprite.width,
+      W,
       this.height,
       wholly,
       function (i, j) {
-        var o = ((y + j) * w + x + HIGH * P + i) * 4;
+        var o = ((y + j) * w + x + HIGH * W + i) * 4;
 
         return pixels[o + 3] === 0 ? null : pixels[o];
       },
@@ -1005,39 +834,28 @@ Layers.prototype.addLights = function (packed, part, up, swap) {
   }
 };
 
-//where a part's clip goes in the whole, as halfPlace has it for a variant
-function fullPlace(part, c, out) {
-  out.sx = c.x;
-  out.sy = c.y;
-  out.sw = c.w;
-  out.sh = c.h;
-  out.dx = part.x;
-  out.dy = part.y;
-
-  return out;
-}
-
 /**
- * Lifts how high a part stands by up, where it was just drawn (from: what of
- * its picture where, fullPlace or halfPlace) in the picture of how high
- * things stand at x, y: the part as painted stands on its own foot, which is
- * up higher than the ground the whole stands on - added on, a unit a unit,
- * wherever the part is (its picture in white, by up / 255: the night's own,
- * fw apart, or its colours in white, deferred).
+ * Lifts how high a part stands by up, where it was just drawn at x, y in
+ * the picture of how high things stand: the part as painted stands on its
+ * own foot, which is up higher than the ground the whole stands on - added
+ * on, a pixel a unit, wherever the part is (its picture in white, by
+ * up / 255: the night's own, or its colours in white, deferred).
  */
-function lift(pixels, w, image, fw, from, x, y, up, deferred) {
+function lift(pixels, w, image, part, x, y, up, deferred) {
   if (!(up > 0)) return;
+
+  var c = clipOf(part);
 
   Pixels.lighten(
     pixels,
     w,
     image,
-    (deferred ? 0 : WHOLE * fw) + from.sx,
-    from.sy,
-    from.sw,
-    from.sh,
-    x + from.dx,
-    y + from.dy,
+    (deferred ? 0 : WHOLE * part.frame.w) + c.x,
+    c.y,
+    c.w,
+    c.h,
+    x,
+    y,
     Math.min(1, up / 255),
   );
 }
@@ -1055,14 +873,12 @@ function lift(pixels, w, image, fw, from, x, y, up, deferred) {
  * there as can be, the colours' own saying how much of it there is (client/
  * glview).
  */
-Layers.prototype.finish = function (pixels, w, h, half) {
+Layers.prototype.finish = function (pixels, w) {
   if (this.look !== "deferred") return;
 
-  //a variant's (half): its rows half as many a unit - a pixel's ray goes
-  //through the full one's row 2j + 1 (client/glview FETCH)
-  var W = half ? (this.sprite.width + 1) >> 1 : this.sprite.width,
-    H = half ? (this.sprite.height + 1) >> 1 : this.sprite.height,
-    x0 = HIGH * (half ? half.pitch : this.pitch),
+  var W = this.sprite.width,
+    H = this.sprite.height,
+    x0 = HIGH * W,
     over = new Uint8Array(W * H),
     i,
     j,
@@ -1075,14 +891,10 @@ Layers.prototype.finish = function (pixels, w, h, half) {
       if (pixels[o + 3] === 0) continue;
 
       //seen from above, it stands over the ground right under it
-      var high = pixels[o],
-        at = this.sprite.fromAbove
-          ? j
-          : half
-            ? j + ((high + 1) >> 1)
-            : j + high;
+      var h = pixels[o],
+        at = this.sprite.fromAbove ? j : j + h;
 
-      if (at < H && high > over[at * W + i]) over[at * W + i] = high;
+      if (at < H && h > over[at * W + i]) over[at * W + i] = h;
     }
 
   //a slope going up away from the eye steps over a row of the ground now
@@ -1094,14 +906,10 @@ Layers.prototype.finish = function (pixels, w, h, half) {
         over[k] = Math.min(over[k - W], over[k + W]);
     }
 
-  //(of the full picture: of a variant's, where it has none yet)
-  if (!half) this.sprite.top = topOf(pixels, w, x0, W, H, 1);
-  else if (!this.sprite.top) this.sprite.top = topOf(pixels, w, x0, W, H, 2);
+  this.sprite.top = topOf(pixels, w, x0, W, H);
 
   //seen from above, nothing shows what is under what
-  var foot = this.sprite.fromAbove
-    ? null
-    : footOf(pixels, w, x0, W, H, over, !!half);
+  var foot = this.sprite.fromAbove ? null : footOf(pixels, w, x0, W, H, over);
 
   for (j = 0; j < H; j++)
     for (i = 0; i < W; i++) {
@@ -1136,7 +944,7 @@ var LOW = 2;
  *
  * @returns {Uint8Array} W * H
  */
-function footOf(pixels, w, x0, W, H, over, half) {
+function footOf(pixels, w, x0, W, H, over) {
   var foot = new Uint8Array(W * H),
     i,
     g,
@@ -1144,15 +952,9 @@ function footOf(pixels, w, x0, W, H, over, half) {
     b,
     top;
 
-  //the row the point z high over the ground at row g is on - of a variant
-  //(half), the row of the full one's 2g + 1 - z
-  function row(g, z) {
-    return half ? (2 * g + 1 - z) >> 1 : g - z;
-  }
-
   //whether the point z high over the ground at g, i is there
   function there(i, g, z) {
-    var o = (row(g, z) * w + x0 + i) * 4;
+    var o = ((g - z) * w + x0 + i) * 4;
 
     return pixels[o + 3] > 0 && pixels[o] + 1 >= z;
   }
@@ -1161,7 +963,7 @@ function footOf(pixels, w, x0, W, H, over, half) {
     for (i = 0; i < W; i++) {
       top = over[g * W + i];
 
-      if (top <= LOW || row(g, top) < 0) continue;
+      if (top <= LOW || top > g) continue;
 
       for (z = 0; z < top && there(i, g, z); z++);
 
@@ -1187,7 +989,7 @@ function footOf(pixels, w, x0, W, H, over, half) {
  */
 var SPIKE_APART = 3;
 
-function topOf(pixels, w, x0, W, H, k) {
+function topOf(pixels, w, x0, W, H) {
   var best = 0,
     rest = 0,
     at = null,
@@ -1217,8 +1019,7 @@ function topOf(pixels, w, x0, W, H, k) {
         rest = pixels[o];
     }
 
-  //where it is in the full picture's pixels (k: 2 for a variant's)
-  return { h: best, x: at[0] * k, y: at[1] * k, spike: best - rest };
+  return { h: best, x: at[0], y: at[1], spike: best - rest };
 }
 
 export default CachedSprite;

@@ -4,8 +4,6 @@
  * See isometrica/.claude/skills/generators/roads-vehicles-smoke.md (Smoke).
  */
 
-import * as Scale from "./scale.js";
-
 //how many sizes a puff grows through, and how big across each is
 export var FRAMES = 6;
 
@@ -162,10 +160,7 @@ export function paint(name) {
 
   var d = (kind.sizes || SIZES)[f],
     up = f / (FRAMES - 1),
-    //on the grid it is painted on (shared/gen/scale), w by h
-    w = Scale.sizeX(d),
-    h = Scale.sizeY(d),
-    out = { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) },
+    out = { width: d, height: d, data: new Uint8ClampedArray(d * d * 4) },
     r = d / 2,
     lit = colourOf(kind.lit, up),
     mid = colourOf(kind.mid, up),
@@ -181,10 +176,10 @@ export function paint(name) {
       [r * 1.02, r * 0.72, r * 0.62],
     ];
 
-  for (var y = 0; y < h; y++)
-    for (var x = 0; x < w; x++) {
-      var px = Scale.atX(x),
-        py = Scale.atY(y),
+  for (var y = 0; y < d; y++)
+    for (var x = 0; x < d; x++) {
+      var px = x + 0.5,
+        py = y + 0.5,
         dist = Infinity;
 
       lumps.forEach(function (l) {
@@ -202,7 +197,7 @@ export function paint(name) {
       //lit from above and the left, in shade under itself
       var towards = (-dx * 0.6 - dy * 0.8) / r,
         c = towards > 0.25 ? lit : towards > -0.3 ? mid : shade,
-        o = (y * w + x) * 4;
+        o = (y * d + x) * 4;
 
       out.data[o] = c[0];
       out.data[o + 1] = c[1];
@@ -224,10 +219,7 @@ function billows(kind, f) {
   var d = kind.sizes[f],
     up = f / (FRAMES - 1),
     r = d / 2,
-    //on the grid it is painted on (shared/gen/scale), w by h
-    w = Scale.sizeX(d),
-    h = Scale.sizeY(d),
-    out = { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) },
+    out = { width: d, height: d, data: new Uint8ClampedArray(d * d * 4) },
     tones = [
       colourOf(kind.shade, up),
       colourOf(kind.mid, up),
@@ -262,10 +254,10 @@ function billows(kind, f) {
     return b[1] - a[1];
   });
 
-  for (var y = 0; y < h; y++)
-    for (var x = 0; x < w; x++) {
-      var px = Scale.atX(x),
-        py = Scale.atY(y),
+  for (var y = 0; y < d; y++)
+    for (var x = 0; x < d; x++) {
+      var px = x + 0.5,
+        py = y + 0.5,
         on = -1;
 
       for (i = lumps.length - 1; i >= 0; i--)
@@ -295,7 +287,7 @@ function billows(kind, f) {
         //dithered between one tone and the next
         t = lit + (((x + y) & 1) === 0 ? 0.12 : -0.12),
         c = tones[t > 0.35 ? 2 : t > -0.4 ? 1 : 0],
-        o = (y * w + x) * 4;
+        o = (y * d + x) * 4;
 
       out.data[o] = c[0];
       out.data[o + 1] = c[1];

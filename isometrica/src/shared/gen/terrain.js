@@ -4,7 +4,6 @@
  * See isometrica/.claude/skills/generators/ground.md (Terrain).
  */
 import * as Looks from "./looks.js";
-import * as Scale from "./scale.js";
 import SimplexNoise from "simplex-noise";
 
 var WIDTH = 64;
@@ -21,19 +20,8 @@ var view = "iso";
  */
 function setView(v) {
   view = v === "top" ? "top" : "iso";
-  WIDTH = FULL_W;
+  WIDTH = 64;
   HEIGHT = view === "top" ? TOP_SIZE : ISO_HEIGHT;
-}
-
-//the full picture's width, whatever the grid it is painted on
-var FULL_W = 64;
-
-//WIDTH by HEIGHT the pixels of the grid a tile is painted on (shared/gen/
-//scale) - at half scale a pixel every two of the full picture's - till
-//setView again
-function scaled() {
-  WIDTH = Scale.sizeX(WIDTH);
-  HEIGHT = Scale.sizeY(HEIGHT);
 }
 //how far up a corner is drawn for every step of height
 var HEIGHT_STEP = 8;
@@ -1151,9 +1139,9 @@ function surface(slope) {
     y;
 
   function faceAt(x, y) {
-    var q = [Scale.atX(x), Scale.atY(y)],
-      north = q[1] < p.w[1] + ((p.e[1] - p.w[1]) * q[0]) / FULL_W,
-      west = q[0] < FULL_W / 2,
+    var q = [x + 0.5, y + 0.5],
+      north = q[1] < p.w[1] + ((p.e[1] - p.w[1]) * q[0]) / WIDTH,
+      west = q[0] < WIDTH / 2,
       tri =
         f === "we"
           ? north
@@ -1221,18 +1209,15 @@ function surfaceTop(slope) {
   var z = heights(slope),
     f = fold(z) || "ns",
     S = TOP_SIZE,
-    //on the grid it is painted on (scaled)
-    W = WIDTH,
-    H = HEIGHT,
-    index = new Int32Array(W * H).fill(-1),
+    index = new Int32Array(S * S).fill(-1),
     pixels = [],
     x,
     y;
 
-  for (y = 0; y < H; y++) {
-    for (x = 0; x < W; x++) {
-      var u = Scale.atX(x) / S,
-        v = 1 - Scale.atY(y) / S,
+  for (y = 0; y < S; y++) {
+    for (x = 0; x < S; x++) {
+      var u = (x + 0.5) / S,
+        v = 1 - (y + 0.5) / S,
         north = u + v > 1,
         west = u < v,
         tri =
@@ -1250,16 +1235,16 @@ function surfaceTop(slope) {
           CORNERS[tri[2]],
         );
 
-      index[y * W + x] = pixels.length;
+      index[y * S + x] = pixels.length;
       pixels.push({
-        i: y * W + x,
+        i: y * S + x,
         x: x,
         y: y,
         u: u,
         v: v,
         h: l[0] * z[tri[0]] + l[1] * z[tri[1]] + l[2] * z[tri[2]],
         quad: (north ? "n" : "s") + (west ? "w" : "e"),
-        rim: x === 0 || y === 0 || x === W - 1 || y === H - 1,
+        rim: x === 0 || y === 0 || x === S - 1 || y === S - 1,
       });
     }
   }
@@ -1489,7 +1474,6 @@ Sampler.prototype.random = function (salt) {
  */
 function paintBase(set, slope, variant, surf, light, seed, t, look) {
   var sampler = new Sampler(seed + "/" + set.id, variant, slope, t),
-    density = Scale.getScale() * Scale.getScale(),
     albedo = new Float32Array(WIDTH * HEIGHT * 3),
     out = new Out(look, slope, light),
     image = out.image;
@@ -1504,11 +1488,9 @@ function paintBase(set, slope, variant, surf, light, seed, t, look) {
 
   (set.decorations || []).forEach(function (decoration, d) {
     surf.pixels.forEach(function (p) {
-      //as many to the ground's area at any scale (shared/gen/scale): a
-      //quarter as many to a pixel at half
       if (
         Math.min(p.u, 1 - p.u, p.v, 1 - p.v) < DECORATION_MARGIN ||
-        hash(sampler.salt, p.x, p.y, 100 + d) >= decoration.density * density
+        hash(sampler.salt, p.x, p.y, 100 + d) >= decoration.density
       )
         return;
 
@@ -1867,7 +1849,7 @@ export function createPainter(sources, o) {
     bases = {};
 
   function surfaceOf(slope) {
-    var key = view + "/" + Scale.key() + "/" + slope;
+    var key = view + "/" + slope;
 
     return (
       surfaces[key] ||
@@ -1889,20 +1871,7 @@ export function createPainter(sources, o) {
    * has it (see Out), lit unless it says otherwise.
    */
   function base(id, slope, v, f, look) {
-    var key =
-      view +
-      "/" +
-      Scale.key() +
-      "/" +
-      id +
-      "/" +
-      slope +
-      "/" +
-      v +
-      "/" +
-      f +
-      "/" +
-      look;
+    var key = view + "/" + id + "/" + slope + "/" + v + "/" + f + "/" + look;
 
     if (bases[key] === undefined)
       bases[key] = paintBase(
@@ -1967,7 +1936,6 @@ export function createPainter(sources, o) {
      */
     paint: function (rel, look, v) {
       setView(v);
-      scaled();
       try {
         return paintTile(rel, look);
       } finally {

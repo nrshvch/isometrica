@@ -70,12 +70,8 @@ function Generator(inputs, workers) {
   //first, and how many bytes of it
   this.memory = new Map();
   this.bytes = 0;
-  //how many pictures have come back - of them, how many painted at half
-  //scale (shared/gen/scale) - and the worker's ms painting them, by
-  //generator and scale: "trees" and "trees/half", {n, ms}
+  //how many pictures have come back
   this.painted = 0;
-  this.halfPainted = 0;
-  this.times = {};
   //painted ahead (ahead): how many are being painted, and the sheets come
   //back, kept till wanted, used longest ago first, and how many pixels
   this.comingCount = 0;
@@ -262,16 +258,6 @@ function trim(self) {
   }
 }
 
-//how long the worker took over a picture, by its generator and scale
-function timed(self, g, ms) {
-  var key = g.scale < 1 ? g.gen + "/half" : g.gen,
-    t = self.times[key] || (self.times[key] = { n: 0, ms: 0 });
-
-  t.n++;
-  t.ms += ms || 0;
-  if (g.scale < 1) self.halfPainted++;
-}
-
 /* --- The workers ------------------------------------------------------- */
 
 //as many asked for handed to the workers as they have room for, the one
@@ -347,11 +333,6 @@ function send(self, worker, sheet, ahead) {
     key: g.key,
     look: g.look,
     view: g.view,
-    //painted at half scale, its grid a pixel further left or up (client/
-    //spritecache halfSheet)
-    scale: g.scale,
-    phaseX: g.phaseX,
-    phaseY: g.phaseY,
   });
 }
 
@@ -395,7 +376,6 @@ function receive(self, worker, message) {
     data: message.data,
   };
   sheet.sides = message.sides || 0;
-  timed(self, job.sheet.generated, message.ms);
   //and at night, the lights of what shines of it (generatorcore lightsOf)
   sheet.lights = message.lights || null;
 

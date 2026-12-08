@@ -175,8 +175,8 @@ var ANSWERS = [
   },
 
   //zoomed, the frame enlarged onto the device's pixels (screenPixels, steps
-  //05, 05f) and half sprites (halfSprites, steps 05e, 05f): frame
-  //and GPU ms of the zoom and pages scenes, base and each config the plan ran
+  //05, 05f) and by octaves (octaveFrames, steps 07, 08): frame and GPU ms
+  //of the zoom and pages scenes, base and each config the plan ran
   function screenPixels(ok) {
     var lines = [],
       configs = [];
@@ -219,7 +219,7 @@ var ANSWERS = [
       return "**Zoomed out on the page's pixels**: no zoom scene ran with screenPixels.";
 
     return (
-      "**Zoomed out on the page's pixels** (screenPixels: a texel's frame zoomed in, the page's CSS pixels zoomed out, enlarged onto the device's; + pinchZoom: any zoom; + halfSprites: half-size sprites painted at half scale zoomed out) - sustained ms a frame (GPU ms by timer query in brackets):\n\n" +
+      "**Zoomed out on the page's pixels** (screenPixels: a texel's frame zoomed in, the page's CSS pixels zoomed out, enlarged onto the device's; + pinchZoom: any zoom; + octaveFrames: by octaves, from u 2 a sprite's colour the mean of the texels a pixel covers) - sustained ms a frame (GPU ms by timer query in brackets):\n\n" +
       table(["browser", "scene", "base"].concat(configs), lines)
     );
   },

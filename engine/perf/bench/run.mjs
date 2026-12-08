@@ -172,8 +172,7 @@ function counts(run) {
     frames: run.frames - frames,
     backing: run.backing(),
     //a scene with pages: the model's (pages.js) - slots and their area at
-    //the end, and since the scene started bytes uploaded, variants made,
-    //full ones let go of and painted again, pictures painted at half scale
+    //the end, and bytes uploaded since the scene started
     pages: run.sink.model !== null ? Object.assign({}, run.sink.model.counts) : null,
     engine: engine,
     gl: totals,
@@ -305,15 +304,10 @@ var COLUMNS = [
   //texture fetches, as glsink's programs say (a filtered sample one)
   ["Mtex", (r) => fmt(per(r.gl.fetches, r.frames) / 1e6, 2)],
   //a scene with pages (pages.js): slots and area (Kpx) at the end; KB
-  //uploaded to them, variants made, pictures painted at half scale for
-  //them, full ones let go of and painted again since it started
+  //uploaded to them since it started
   ["slots", (r) => fmt(r.pages ? r.pages.slots : null)],
   ["area Kpx", (r) => fmt(r.pages ? r.pages.area / 1000 : null)],
   ["page KB", (r) => fmt(r.pages ? r.pages.bytes / 1024 : null)],
-  ["variants", (r) => fmt(r.pages ? r.pages.made : null)],
-  ["half paints", (r) => fmt(r.pages ? r.pages.halfPaints : null)],
-  ["let go", (r) => fmt(r.pages ? r.pages.letGone : null)],
-  ["again", (r) => fmt(r.pages ? r.pages.repainted : null)],
   [
     "cover",
     (r) =>

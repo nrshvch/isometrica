@@ -122,7 +122,6 @@ export function Run(scene, flags, pictures) {
   this.activate();
   this.sink = new GLSink(this.gl, canvas, pictures, {
     pages: pageKeys(scene),
-    halfFrom: scene.halfFrom,
   });
   this.activate();
   this.game = new Engine.Game();

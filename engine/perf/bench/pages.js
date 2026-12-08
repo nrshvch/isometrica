@@ -11,19 +11,10 @@
  * does one that painted, so the last frame drawn is one without uploads,
  * hashed as drawing always would (run.mjs differential).
  *
- * Zoomed out with halfSprites (half): a picture is drawn from its half-size
- * variant - its model painted at half scale (scenes.js paint; isometrica's
- * generators in their worker, counted: halfPaints), put on its page within
- * the budget at its own quarter of the pixels, uploaded at a quarter of the
- * bytes - the full one drawn meanwhile if it is on a page, and let go of
- * once the variant is drawn in its place; zoomed in, the full one painted
- * again (counted), the variant drawn stretched until it is.
- *
- * Uploads are real (texSubImage3D, counted by countinggl): a full picture
- * into its place on glsink's atlas, a variant into its picture's half
- * there (painted once) - every copy of a picture alike.
+ * Uploads are real (texSubImage3D, counted by countinggl): a picture into
+ * its place on glsink's atlas - every copy of a picture alike. Zoomed out
+ * it is drawn from the same slot (glsink MEAN).
  */
-import { paint } from "./scenes.js";
 
 //pixels painted at full size a frame at most
 var BUDGET = 131072,
@@ -32,8 +23,7 @@ var BUDGET = 131072,
 
 //what use() says to draw
 export var NONE = -1,
-  FULL = 0,
-  HALF = 1;
+  FULL = 0;
 
 function slotArea(w, h) {
   return (w + GAP) * Math.ceil((h + GAP) / STEP) * STEP;
@@ -42,67 +32,36 @@ function slotArea(w, h) {
 /**
  * @param gl the sink's context
  * @param pages its TEXTURE_2D_ARRAY of the atlas
- * @param atlas scenes.js atlas() - its pictures get their half's place
+ * @param atlas scenes.js atlas()
  * @param n how many pictures (sprite.key 0..n-1)
  */
 export default function Pages(gl, pages, atlas, n) {
-  var top = 0,
-    x = 0;
-
   this.gl = gl;
   this.pages = pages;
   this.entries = atlas.entries;
-  //each of the atlas' pictures painted at half scale, in a row under them all
-  atlas.entries.forEach(function (e) {
-    top = Math.max(top, e.v + e.height);
-  });
-  this.halves = atlas.entries.map(function (e, n) {
-    var w = (e.width + 1) >> 1,
-      h = (e.height + 1) >> 1,
-      rgba = paint(n, e.width, e.height, 0.5, new Uint8Array(w * h * 4)),
-      at = { u: x, v: top, width: w, height: h, rgba: rgba };
-
-    x += w + GAP;
-
-    return at;
-  });
   this.byPlace = new Map();
   atlas.entries.forEach(function (e, i) {
     this.byPlace.set(e.u + "," + e.v, i);
   }, this);
 
-  //a picture's slots: there (1) or not, the frame each was last drawn, and
-  //whether the full one was let go of for its variant
+  //a picture's slot: there (1) or not
   this.full = new Uint8Array(n);
-  this.half = new Uint8Array(n);
-  this.fullUsed = new Int32Array(n).fill(-1);
-  this.letGone = new Uint8Array(n);
-  //this frame: its number, whether variants are drawn, the budget left,
-  //whether anything waited for it and whether it painted
-  this.frame = 0;
-  this.halfMode = false;
+  //this frame: the budget left, whether anything waited for it and whether
+  //it painted
   this.left = BUDGET;
   this.behind = false;
   this.painted = false;
-  //counts: slots and their area now; since the scene started, bytes
-  //uploaded, variants made, full ones let go of and painted again, and
-  //pictures painted at half scale for the variants
+  //counts: slots and their area now; bytes uploaded since the scene started
   this.counts = {
     slots: 0,
     area: 0,
     bytes: 0,
-    made: 0,
-    letGone: 0,
-    repainted: 0,
-    halfPaints: 0,
   };
 }
 
 var p = Pages.prototype;
 
-p.begin = function (half) {
-  this.frame++;
-  this.halfMode = half;
+p.begin = function () {
   this.left = BUDGET;
   this.behind = false;
   this.painted = false;
@@ -117,54 +76,10 @@ p.pictureOf = function (sprite) {
 };
 
 /**
- * What of sprite to draw this frame: FULL, HALF (its variant, from
- * halfOf), or NONE - painting within the budget what it takes.
+ * What of sprite to draw this frame: FULL, or NONE - painting within the
+ * budget what it takes.
  */
 p.use = function (sprite) {
-  var k = sprite.key,
-    w = sprite.width,
-    h = sprite.height,
-    c = this.counts;
-
-  if (this.halfMode) {
-    if (this.half[k] === 0) {
-      //its picture painted at half scale (in the worker), put on its page:
-      //its own pixels against the budget - the full one meanwhile, if it
-      //is on its page, else nothing
-      var hw = (w + 1) >> 1,
-        hh = (h + 1) >> 1;
-
-      if (this.left < hw * hh) {
-        this.behind = true;
-        return this.full[k] === 1 ? this.useFull(sprite) : NONE;
-      }
-      this.left -= hw * hh;
-      this.half[k] = 1;
-      c.slots++;
-      c.area += slotArea(hw, hh);
-      c.made++;
-      c.halfPaints++;
-      this.upload(this.halves[this.pictureOf(sprite)]);
-    }
-    //the full one let go of, not drawn this frame
-    if (this.full[k] === 1 && this.fullUsed[k] < this.frame) {
-      this.full[k] = 0;
-      this.letGone[k] = 1;
-      c.slots--;
-      c.area -= slotArea(w, h);
-      c.letGone++;
-    }
-
-    return HALF;
-  }
-
-  var drawn = this.useFull(sprite);
-
-  //waiting to be painted again: the variant meanwhile, stretched
-  return drawn === NONE && this.half[k] === 1 ? HALF : drawn;
-};
-
-p.useFull = function (sprite) {
   var k = sprite.key,
     w = sprite.width,
     h = sprite.height,
@@ -179,10 +94,6 @@ p.useFull = function (sprite) {
     this.full[k] = 1;
     c.slots++;
     c.area += slotArea(w, h);
-    if (this.letGone[k] === 1) {
-      this.letGone[k] = 0;
-      c.repainted++;
-    }
     this.upload({
       u: sprite.u,
       v: sprite.v,
@@ -191,7 +102,6 @@ p.useFull = function (sprite) {
       rgba: this.atlasRgba(sprite),
     });
   }
-  this.fullUsed[k] = this.frame;
 
   return FULL;
 };
@@ -199,11 +109,6 @@ p.useFull = function (sprite) {
 //the full picture's pixels (the atlas entry's)
 p.atlasRgba = function (sprite) {
   return this.entries[this.pictureOf(sprite)].rgba;
-};
-
-//where sprite's variant is on the atlas
-p.halfOf = function (sprite) {
-  return this.halves[this.pictureOf(sprite)];
 };
 
 p.upload = function (at) {

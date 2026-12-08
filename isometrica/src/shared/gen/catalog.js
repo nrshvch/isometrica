@@ -22,7 +22,6 @@ import * as Trees from "./trees.js";
 import * as Foundations from "./foundations.js";
 import { tileName, shoreName, diffuseName } from "./names.js";
 import * as iso from "./isobox.js";
-import * as Scale from "./scale.js";
 import Climate from "../../core/climate.js";
 
 //the kinds of ground the terrain is drawn with: the land, the water its
@@ -433,52 +432,41 @@ export function createPainter(loadPixels) {
      *        openName) - and for one of the FACED, how it is to be painted, if
      *        not lit: as isobox setMode has it, "deferred" or "night"; and
      *        "top" for it seen from straight above (describe top), as the
-     *        game sees it otherwise; and scale, 0.5 for the same model
-     *        projected onto a picture half as big, its grid phaseX, phaseY
-     *        of the full one's pixels further left and up (shared/gen/scale)
+     *        game sees it otherwise
      * @returns {Promise<{width, height, data}>}
      */
     paint: function (spec) {
       return painter(spec.gen).then(function (p) {
-        Scale.setScale(spec.scale, spec.phaseX, spec.phaseY);
+        var look = spec.look && FACED[spec.gen] === true ? spec.look : null;
+
+        if (OWN_LOOKS[spec.gen] || spec.gen === "terrain")
+          return p.paint(spec.key, look || undefined, spec.view);
+
+        //a part of a building open on a side of its tile, its rooms
+        //showing - "@o" and which sides after its key (isobox setOpen) -
+        //or run down, "@w" and how (isobox setWorn)
+        var variant = /@([owsbck])(\d+)$/.exec(spec.key),
+          key = variant ? spec.key.slice(0, variant.index) : spec.key;
+
+        iso.setView(spec.view);
+        if (look !== null) iso.setMode(look);
+        if (variant && variant[1] === "o") iso.setOpen(+variant[2]);
+        if (variant && variant[1] === "w") iso.setWorn(+variant[2]);
+        //or a ruin of itself: "@k" gutted, its roof on, "@s" burnt out,
+        //"@b" burnt and fallen in, "@c" fallen in - and how many storeys
+        //came down onto it
+        if (variant && "sbck".indexOf(variant[1]) >= 0)
+          iso.setRuin(variant[1], +variant[2]);
         try {
-          return paintAs(p, spec);
+          return p.paint(key);
         } finally {
-          Scale.setScale(1);
+          iso.setMode("lit");
+          iso.setView("iso");
+          iso.setOpen(0);
+          iso.setWorn(0);
+          iso.setRuin(null);
         }
       });
     },
   };
-
-  function paintAs(p, spec) {
-    var look = spec.look && FACED[spec.gen] === true ? spec.look : null;
-
-    if (OWN_LOOKS[spec.gen] || spec.gen === "terrain")
-      return p.paint(spec.key, look || undefined, spec.view);
-
-    //a part of a building open on a side of its tile, its rooms
-    //showing - "@o" and which sides after its key (isobox setOpen) -
-    //or run down, "@w" and how (isobox setWorn)
-    var variant = /@([owsbck])(\d+)$/.exec(spec.key),
-      key = variant ? spec.key.slice(0, variant.index) : spec.key;
-
-    iso.setView(spec.view);
-    if (look !== null) iso.setMode(look);
-    if (variant && variant[1] === "o") iso.setOpen(+variant[2]);
-    if (variant && variant[1] === "w") iso.setWorn(+variant[2]);
-    //or a ruin of itself: "@k" gutted, its roof on, "@s" burnt out,
-    //"@b" burnt and fallen in, "@c" fallen in - and how many storeys
-    //came down onto it
-    if (variant && "sbck".indexOf(variant[1]) >= 0)
-      iso.setRuin(variant[1], +variant[2]);
-    try {
-      return p.paint(key);
-    } finally {
-      iso.setMode("lit");
-      iso.setView("iso");
-      iso.setOpen(0);
-      iso.setWorn(0);
-      iso.setRuin(null);
-    }
-  }
 }

@@ -2018,8 +2018,8 @@ export function paint(name) {
   var picture = iso.render(clipped),
     middle = iso.project(TILE / 2, TILE / 2, 0);
 
-  picture.pivotX += middle[0] * iso.getScale();
-  picture.pivotY += middle[1] * iso.getScale();
+  picture.pivotX += middle[0];
+  picture.pivotY += middle[1];
 
   return iso.toImage(picture);
 }

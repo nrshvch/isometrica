@@ -36,11 +36,6 @@ var Flags = {
     }
 };
 
-//the renderer's (isometrica's glview, the bench's glsink), with screenPixels
-//(viewport.js): zoomed out, half-size variants of the sprites (perf steps
-//05e, 05f); on by default with them (P2 closed, 2026-12-08)
-Flags.define("halfSprites", "B18: with screenPixels, a texel half a frame pixel or less (zoom 0.5 and out): sprites from half-size variants the generators paint at half scale, a quarter of the page area each, four to a slot - the full slot let go of; zoomed in again the variant stretched until the full one is painted again", true);
-
 namespace("Isometrica.Engine").Flags = Flags;
 
 export default Flags;

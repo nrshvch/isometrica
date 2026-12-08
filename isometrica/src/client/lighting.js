@@ -158,8 +158,6 @@ var SHADOW_STEP = 2,
 function Lighting(root, cache) {
   this.root = root;
   this.view = new GLView(cache.pageSize, cache.maxPages);
-  //whose sprites are drawn from half-size variants zoomed out (halfSprites)
-  this.cache = cache;
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
@@ -336,14 +334,12 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.roomWidth || 0,
     viewport.roomHeight || 0,
   );
-  //a texel half a frame's pixel or less (zoom 0.5 and out; by octaves u 2
-  //and up, engine flag octaveFrames): the sprites
-  //from their half-size variants, painted at half scale (engine flag
-  //halfSprites, with screenPixels; client/canvascache half)
-  this.cache.half =
-    Flags.on.halfSprites &&
-    this.view.crisp &&
-    this.view.unit >= this.cache.halfFrom;
+  //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
+  //colours the mean of the texels a pixel covers (glview MEAN)
+  this.view.means =
+    Flags.on.octaveFrames && this.view.crisp && this.view.unit >= 2
+      ? Math.min(this.view.unit, 4)
+      : 1;
   this.view.gpuPhase(0);
 };
 

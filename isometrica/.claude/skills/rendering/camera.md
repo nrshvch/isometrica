@@ -91,11 +91,23 @@ shaping too: what is being placed is drawn again from the new side.
   zoomed in, k under 1 shrunk by an area filter (glview SHRINK_FS: each
   device pixel the mean of the texels its footprint covers, by how much, 3
   by 3 at most; a fixed function of the frame and k). Between 0.5 and 1
-  the frame is the camera's own pixels, full sprites a texel each,
-  supersampled (0.667: 2.25× the page's pixels); half sprites are LOD,
-  only at u 2 and up, where they are supersampled too (a half texel a
-  frame pixel at u 2, squashed 2:1 exactly at u 4). Within an octave every
-  pick out of a picture stays put, so a pinch moves only the resample -
+  the frame is the camera's own pixels, the sprites a texel each,
+  supersampled (0.667: 2.25× the page's pixels). From u 2 every sprite is
+  drawn from its own full-size slot, supersampled in the sprite pass
+  (glview MEAN, `GLView#means`, set by Lighting begin; step 08, the
+  owner's 2026-12-08): a pixel's colour is the mean of the opaque texels
+  of the u by u block it covers, only within the sprite's own rect (never
+  a neighbour's on the page; see-through texels don't darken it); whether
+  it is there, which way it looks, how high it stands and what shines at
+  night stay the texel under its middle, picked - so outlines, depth,
+  shadows and clicks are as squashed NEAREST, and a light is on or off. At
+  u 4 the 4 by 4 block (16 fetches on a sixteenth of the pixels: a fetch a
+  city pixel, as at zoom 1); from u 8 (bench only) 4 by 4 spread over the
+  block. The same rule in the lit sprite pass and the plain one (`?light=
+0`); xray and the shadows' stamp pick. No per-zoom pictures, nothing
+  painted again across 0.5: the cache keeps one full slot a sprite at
+  every zoom. Within an octave every pick out of a picture stays put, so
+  a pinch moves only the resample -
   antialiased, no shimmer. The targets are made for the most a frame
   takes, up to 2× the page's pixels per axis at dpr 1 (`room`; the
   device's at dpr 2 and up), on a resize only. `pixelSize` stays the zoom
@@ -112,7 +124,8 @@ shaping too: what is being placed is drawn again from the new side.
   (glview begin, `crisp`).
 - Pictures are squashed NEAREST from the full-size sprites: a pixel is the
   one texel under its middle - colour, whether it is there, which way it
-  looks, how high it stands - no means, no mips (glview UNIT). Lines a
+  looks, how high it stands - no means, no mips (glview UNIT; by octaves
+  from u 2 the colour a mean, above). Lines a
   pixel wide stay a frame's pixel (gl.LINES); words are smoothed (LINEAR
   min filter).
 - The camera moves q of the city's pixels at a time, a whole number of the
@@ -126,23 +139,6 @@ shaping too: what is being placed is drawn again from the new side.
   pattern of the city's pixels picked every unit would take a few of its
   steps only. The lamps' blur reads mips `log2(unit)` finer (lodShift). The
   map of the ground for shadows is of the frame's pixels too.
-- Half sprites (`halfSprites`, with `screenPixels`; steps 05e, 05f): a
-  texel half a frame's pixel or less (zoom 0.5 and out; canvascache
-  `halfFrom`, Lighting begin), a sprite is drawn from its half-size variant
-  (canvascache Half, an entry of its own, a quarter of the slot, four to a
-  slot), put together out of its parts' pictures the generators painted at
-  half scale in the worker - the same model projected onto a picture half
-  as big, every layer (generators skill, Painting at a scale) - never the
-  full picture made smaller. Meanwhile the full one is drawn if it is on
-  its page, else nothing. A sprite with a part not painted here, at a
-  fraction of a pixel, or burnt (client/burnt works on the full pixels) has
-  none (cachedsprite halfable). The full slot is let go of (letGo) once the
-  variant is drawn in its place. Zoomed in again the variant is drawn
-  stretched NEAREST (its source x the page + HALF; the shaders' FETCH
-  halves the texel) until the full one is painted again (`repainted`).
-  Picking asks the mask of what was drawn (cachedsprite shown; a variant's
-  at x >> 1, y >> 1). At 0.667 the full ones without octaves (halfFrom 2;
-  1.5 would take variants there); by octaves too (u 1).
 - The smooth turn reads the heights back at the frame's pixels and spreads
   them over the city's (glview upscale), its picture of the colours as the
   frame is.

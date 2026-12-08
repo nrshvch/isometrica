@@ -166,10 +166,10 @@ Generated from the JSON by the script; numbers are copied, never typed.
   from 1 until 4 callbacks average ≥50 ms (cap 1024; under 20 ms
   `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base,
   and animFrames+wakeDue+idleSkip: `IDLE_FLAGS` in `run.mjs`; the zoom
-  (≠ 1) and pages scenes also screenPixels, ± halfSprites, ± octaveFrames:
-  PLAN.zoomed; the pinch sweep screenPixels without and with pinchZoom,
-  with halfSprites too, ± octaveFrames: PLAN.pinch; the dpr scenes
-  screenPixels + pinchZoom, ± halfSprites, ± octaveFrames: PLAN.device);
+  (≠ 1) and pages scenes also screenPixels, ± octaveFrames: PLAN.zoomed;
+  the pinch sweep screenPixels without and with pinchZoom, ± octaveFrames:
+  PLAN.pinch; the dpr scenes screenPixels + pinchZoom, ± octaveFrames:
+  PLAN.device);
   sustained = the rounds' median of wall ÷ frames; main ms =
   the callbacks' JS; then a window of its own with `glsink`'s timer queries
   (clears, sprite passes, lit pass). `HIDDEN≈0` marks sustained within 5% of

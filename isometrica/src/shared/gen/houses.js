@@ -4,7 +4,6 @@
  * See isometrica/.claude/skills/generators/buildings.md (Houses).
  */
 import * as iso from "./isobox.js";
-import * as Scale from "./scale.js";
 import {
   box,
   darker,
@@ -4004,27 +4003,19 @@ function cover(key, turns) {
     n = iso.sections(),
     w = tile.w / n;
 
-  //what is in front looked up at full size where each of the tile's pixels'
-  //rays goes, whatever the scale the tile is painted at (shared/gen/scale)
-  var s = Scale.getScale(),
-    px = Scale.phaseX(),
-    py = Scale.phaseY();
-
   iso.setMode("lit");
-  Scale.setScale(1);
 
   var both = iso.render(scene.concat(cars)),
     alone = iso.render(cars),
     pixels = [],
     middle = iso.project(TILE / 2, TILE / 2, 0);
 
-  Scale.setScale(s, px, py);
   iso.setMode(mode);
 
   for (var j = 0; j < tile.h; j++)
     for (var i = 0; i < tile.w; i++) {
-      var sx = Math.floor(tile.x0 + Scale.atX(i % w)),
-        sy = Math.floor(tile.y0 + Scale.atY(j)),
+      var sx = (i % w) - tile.pivotX,
+        sy = j - tile.pivotY,
         front = pixelAt(both, sx, sy);
 
       pixels.push(
@@ -4038,8 +4029,8 @@ function cover(key, turns) {
     w: tile.w,
     h: tile.h,
     pixels: pixels,
-    pivotX: tile.pivotX + middle[0] * s,
-    pivotY: tile.pivotY + middle[1] * s,
+    pivotX: tile.pivotX + middle[0],
+    pivotY: tile.pivotY + middle[1],
   });
 }
 
@@ -4137,8 +4128,8 @@ export function paint(name) {
     picture = iso.render(clip(boxes)),
     middle = iso.project(TILE / 2, TILE / 2, 0);
 
-  picture.pivotX += middle[0] * iso.getScale();
-  picture.pivotY += middle[1] * iso.getScale();
+  picture.pivotX += middle[0];
+  picture.pivotY += middle[1];
 
   return iso.toImage(picture);
 }

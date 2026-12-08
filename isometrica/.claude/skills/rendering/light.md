@@ -34,7 +34,8 @@
   (`gl_FragCoord * unit`). Zoom 1 and in that is a texel's, enlarged after;
   zoomed out with `screenPixels` a page's CSS pixel, one texel picked - by
   octaves (`octaveFrames`, the default) a pixel of the frame u of the
-  city's across (1 above 0.5), shrunk onto the screen after, so the dither
+  city's across (1 above 0.5; from 2 its colour the mean of the texels it
+  covers), shrunk onto the screen after, so the dither
   is a little smoothed between octaves (camera.md, Zoomed out).
 
 ## The sun

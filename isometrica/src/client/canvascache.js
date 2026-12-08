@@ -34,26 +34,15 @@
 //A page is cut into shelves, rows of one height across the page, and a shelf
 //into slots along it. Everything about them is kept in typed arrays, indexed
 //by shelf and by slot, so that nothing is allocated on the way to a frame.
-//
-//Zoomed out (half, engine flag halfSprites): an entry is drawn from its
-//half-size variant (variant: a Half, an entry of its own, a quarter of the
-//area) - put together out of pictures the generators painted at half scale
-//- and the full one let go of (letGo) once it is not drawn; painted again
-//when it is wanted zoomed in. Skill generators, Painting at a scale;
-//rendering, camera.md, Zoomed out.
 import engine from "engine";
 
 var Stats = engine.Stats;
 
 //for a debug panel (engine Stats): how long painting and handing over took,
-//how many were painted, and how many put away for others to take their place;
-//zoomed out, the variants made, the full ones let go of and painted again
+//how many were painted, and how many put away for others to take their place
 var PAINT = Stats.section("sprites: paint"),
   PAINTED = Stats.counter("sprites painted"),
-  EVICTED = Stats.counter("sprites evicted"),
-  HALVED = Stats.counter("sprites made at half"),
-  LET_GO = Stats.counter("sprites let go of"),
-  REPAINTED = Stats.counter("sprites painted again");
+  EVICTED = Stats.counter("sprites evicted");
 
 //of a frame that took long anyway, as much as this share of it may go on
 //painting
@@ -81,11 +70,6 @@ function CanvasCache(clock, options) {
   this.pageSize = options.pageSize || 1024;
   this.maxPages = options.maxPages || 4;
   this.budget = options.budget || 4;
-  //whether this frame draws the entries' half-size variants (client/
-  //lighting begin), and from how many of the city's pixels a frame pixel
-  //on (the zoom 0.5)
-  this.half = false;
-  this.halfFrom = 2;
   //the frame painted in last, when it started, how long the one before it
   //took and how long painting took in it so far
   this.budgetFrame = -1;
@@ -153,10 +137,6 @@ function CanvasCache(clock, options) {
   this.painted = 0;
   this.evicted = 0;
   this.searches = 0;
-  //variants made, full ones let go of for them, and painted again after
-  this.halved = 0;
-  this.letGone = 0;
-  this.repainted = 0;
 }
 
 /**
@@ -301,11 +281,6 @@ function place(self, entry, slot, frame) {
   if (self.upload !== null) self.upload(page, x, y, w, h, pixels);
   mark(self, page, x, y, w, h, pixels);
   self.painted++;
-  if (entry.letGone === true) {
-    entry.letGone = false;
-    self.repainted++;
-    Stats.count(REPAINTED, 1);
-  }
   self.spent += performance.now() - started;
   Stats.add(PAINT, performance.now() - started);
   Stats.count(PAINTED, 1);
@@ -320,63 +295,6 @@ function place(self, entry, slot, frame) {
   entry.offsetX = x;
   entry.offsetY = y;
 }
-
-/**
- * An entry's half-size variant (a Half), made the first time it is asked
- * for: an entry of its own, put on a page as any is (acquire).
- */
-CanvasCache.prototype.variant = function (entry) {
-  if (entry.half === undefined || entry.half === null)
-    entry.half = new Half(this, entry);
-
-  return entry.half;
-};
-
-/**
- * Gives an entry's slot up for its variant, drawn in its place (zoomed
- * out): counted, and painted again (counted) when it is wanted once more.
- */
-CanvasCache.prototype.letGo = function (entry) {
-  if (entry.slot < 0) return;
-
-  free(this, entry.slot);
-  entry.letGone = true;
-  this.letGone++;
-  Stats.count(LET_GO, 1);
-};
-
-/**
- * A picture half as big as entry - its n pictures (a Layers' n, pitch
- * apart, or itself) side by side, pitch apart: put together by entry as it
- * is (paint, finish, with this for half) out of its parts' pictures painted
- * at half scale (client/cachedsprite halfPlace, shared/gen/scale) - never
- * made out of the full one's pixels. Drawn from where it is on its page
- * with a texel every two of the full picture's (client/glview HALF).
- */
-function Half(cache, of) {
-  this.cache = cache;
-  this.of = of;
-  this.n = of.n !== undefined ? of.n : 1;
-  this.fullPitch = of.n !== undefined ? of.pitch : of.width;
-  this.pitch = (this.fullPitch + 1) >> 1;
-  this.width = this.pitch * this.n;
-  this.height = (of.height + 1) >> 1;
-  this.direct = false;
-  this.slot = -1;
-  this.sourceImage = null;
-  this.offsetX = 0;
-  this.offsetY = 0;
-}
-
-Half.prototype.paint = function (pixels, w, x, y) {
-  this.of.paint(pixels, w, x, y, this);
-  this.cache.halved++;
-  Stats.count(HALVED, 1);
-};
-
-Half.prototype.finish = function (pixels, w, h) {
-  if (this.of.finish !== undefined) this.of.finish(pixels, w, h, this);
-};
 
 /**
  * How see-through the pixel at x, y of page is, 0 or 255: whether anything
@@ -426,9 +344,6 @@ function mark(self, page, x, y, w, h, pixels) {
  */
 CanvasCache.prototype.keep = function (entry) {
   if (entry.slot >= 0) this.slotUsed[entry.slot] = this.clock.frame;
-  //and its variant, drawn in its place zoomed out
-  if (entry.half && entry.half.slot >= 0)
-    this.slotUsed[entry.half.slot] = this.clock.frame;
 };
 
 /**
@@ -459,14 +374,10 @@ CanvasCache.prototype.stats = function () {
     maxPages: this.maxPages,
     pageSize: this.pageSize,
     entries: taken,
-    area: area,
     used: area / (this.pageSize * this.pageSize * this.maxPages),
     painted: this.painted,
     evicted: this.evicted,
     searches: this.searches,
-    halved: this.halved,
-    letGone: this.letGone,
-    repainted: this.repainted,
   };
 };
 

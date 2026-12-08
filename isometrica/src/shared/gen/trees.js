@@ -4,7 +4,6 @@
  * See isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
 import * as Looks from "./looks.js";
-import * as Scale from "./scale.js";
 
 var W = 80,
   H = 72,
@@ -1445,8 +1444,8 @@ function paintTree(tree, look) {
       //the point on the ground that is drawn at this pixel (isobox project:
       //x - y across, -(x + y) / 2 - z down - or from above, x across and y
       //up, two pixels a unit)
-      var sx = Scale.atX(px) - PIVOT_X,
-        sy = Scale.atY(py) - PIVOT_Y,
+      var sx = px + 0.5 - PIVOT_X,
+        sy = py + 0.5 - PIVOT_Y,
         ray = view === "top" ? DOWN : VIEW,
         g =
           view === "top"
@@ -1660,10 +1659,6 @@ export function paint(name, look, v) {
   }
 
   setView(v, m[4] !== undefined && v !== "top" ? FALL_FRAME : null);
-  //on the grid it is painted on (shared/gen/scale): at half scale a ray
-  //every two of the full picture's pixels, W by H of them
-  W = Scale.sizeX(W);
-  H = Scale.sizeY(H);
   try {
     return paintTree(tree, look);
   } finally {

@@ -4,13 +4,10 @@
  * See isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
 
-import * as Scale from "./scale.js";
-
 //the picture: a tile's worth, and where the middle of the tile is on it - so
 //that a point x, y along the tile (0..32) and z up stands at OX + x - y,
 //OY - (x + y) / 2 - z
 var W = 64,
-  FULL_W = W,
   H = 47,
   OX = 32,
   OY = 40,
@@ -801,10 +798,7 @@ export function paint(name) {
     turns = +(m[3] || 0),
     stones = pile ? pileOf(plan, pile[2], pile[3]) : stonesOf(plan),
     frame = pile ? pileFrame(pile[3], turns) : FLAT,
-    //on the grid it is painted on (shared/gen/scale): at half scale a ray
-    //every two of the full picture's pixels
-    W = Scale.sizeX(FULL_W),
-    H = Scale.sizeY(frame.height),
+    H = frame.height,
     out = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) },
     hit = new Array(W * H),
     i,
@@ -837,13 +831,7 @@ export function paint(name) {
   });
 
   for (py = 0; py < H; py++)
-    for (px = 0; px < W; px++)
-      hit[py * W + px] = cast(
-        stones,
-        Scale.atX(px) - 0.5,
-        Scale.atY(py) - 0.5,
-        frame,
-      );
+    for (px = 0; px < W; px++) hit[py * W + px] = cast(stones, px, py, frame);
 
   for (py = 0; py < H; py++)
     for (px = 0; px < W; px++) {

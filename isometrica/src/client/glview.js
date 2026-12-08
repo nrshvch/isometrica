@@ -101,15 +101,41 @@ uniform float unit;
 `;
 
 //a picture's texel at, from the top left of where src says it is on the
-//pages: a half-size variant (its page + HALF, client/canvascache half) has
-//a texel every two of the picture's, drawn stretched NEAREST. Wants
-//sampler2DArray pages before it
-var HALF = 0.5;
-
+//pages. Wants sampler2DArray pages before it
 var FETCH = `
 vec4 fetch(vec4 src, ivec2 at) {
-  if (fract(src.x) > 0.25) at >>= 1;
   return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
+}
+`;
+
+//zoomed out by octaves (engine flag octaveFrames, unit 2 and up; Lighting
+//begin): a pixel's colour the mean of the opaque texels of the unit by unit
+//block it covers, within the picture's own rect (4 by 4 at most, spread
+//over the block); what is there, which way it looks and how high it stands
+//stay the texel at its middle, picked. Wants FETCH, UNIT, vRect (skill
+//rendering, camera.md, Zoomed out)
+var MEAN = `
+uniform int means;
+vec3 mean(vec4 src, ivec2 at, vec3 picked) {
+  if (means < 2) return picked;
+  int u = int(unit), step = u / means;
+  ivec2 from = at - ivec2(u >> 1) + ivec2(step >> 1), rect = ivec2(vRect.zw);
+  vec3 sum = vec3(0.0);
+  float n = 0.0;
+  for (int j = 0; j < 4; j++) {
+    if (j >= means) break;
+    for (int i = 0; i < 4; i++) {
+      if (i >= means) break;
+      ivec2 t = from + ivec2(i, j) * step;
+      if (t.x < 0 || t.y < 0 || t.x >= rect.x || t.y >= rect.y) continue;
+      vec4 c = fetch(src, t);
+      if (c.a > 0.5) {
+        sum += c.rgb;
+        n += 1.0;
+      }
+    }
+  }
+  return n > 0.0 ? sum / n : picked;
 }
 `;
 
@@ -255,7 +281,7 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-${FETCH}${UNIT}
+${FETCH}${UNIT}${MEAN}
 //which pixel of the square this is, from its top left
 ivec2 local() {
   return ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
@@ -329,7 +355,7 @@ void main() {
       : gl_FragCoord.z;
 
   if (colours) {
-    out0 = vec4(c.rgb, shape);
+    out0 = vec4(mean(vSrc0, at, c.rgb), shape);
     out1 = whole(drawn(vSrc1, at, shape));
     out2 = whole(
       vSrc2.w > 0.5 && vSrc2.w < 1.5 && vOver > 0.0
@@ -1040,13 +1066,13 @@ flat in vec4 vSrc1;
 flat in vec4 vSrc2;
 
 out vec4 color;
-${FETCH}${UNIT}
+${FETCH}${UNIT}${MEAN}
 void main() {
   ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
   vec4 c = fetch(vSrc0, at);
 
   if (c.a * vAlpha <= 0.0) discard;
-  color = vec4(c.rgb, c.a * vAlpha);
+  color = vec4(mean(vSrc0, at, c.rgb), c.a * vAlpha);
 }
 `;
 
@@ -1213,6 +1239,8 @@ GLView.prototype.setup = function () {
   //times unit - its pixels, w by h, and the margin round the ground's map
   this.width = this.height = 0;
   this.unit = 1;
+  //the texels a side a pixel's colour is the mean of (MEAN; Lighting begin)
+  this.means = 1;
   this.backW = this.backH = 0;
   this.backMargin = 0;
   //what the targets are made for: the frame, or on the device's pixels
@@ -2133,6 +2161,8 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
   if (loc !== null) gl.uniform2f(loc, this.origin[0], this.origin[1]);
   loc = uniform(gl, p, "billboard");
   if (loc !== null) gl.uniform1i(loc, this.billboard ? 1 : 0);
+  loc = uniform(gl, p, "means");
+  if (loc !== null) gl.uniform1i(loc, this.means);
   gl.bindVertexArray(vao);
 
   //particles: only where they are nearer than what is there, and how near
@@ -2472,7 +2502,6 @@ function bind(gl, p, name, tex, unit) {
 }
 
 GLView.FLOATS = FLOATS;
-GLView.HALF = HALF;
 GLView.SKIP = SKIP;
 GLView.DARK = DARK;
 GLView.FROM = FROM;

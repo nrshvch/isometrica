@@ -28,11 +28,7 @@ Painting takes milliseconds, so nothing painted is kept between visits.
   copied onto a few big canvas pages the first time it is drawn; what has
   gone undrawn longest makes room. Several pictures in one (a shore tile) are
   put together there once (`getComposite([...])`); what changes every frame
-  (a police lamp) is drawn over as a sprite of its own. Zoomed out with
-  `halfSprites` (engine flag), a sprite is drawn from a half-size variant
-  put together from its parts painted at half scale (below), a quarter of
-  its slot, and the full slot let go of until zoomed in again (rendering
-  camera.md, Zoomed out).
+  (a police lamp) is drawn over as a sprite of its own.
   `client/generated.js` says what a tile is drawn with: its tileset (the
   climate zone's ground, "earth", "earth_regrowing", "water_shallow",
   "water_deep", "ice"), its slope and variant, what spills over its edges,
@@ -49,27 +45,6 @@ Painting takes milliseconds, so nothing painted is kept between visits.
   and how high it stands ("deferred"), and what shines at night ("night")
   (`shared/gen/looks.js` DEFERRED, NIGHT; `isobox` setMode). The renderer
   lights it (rendering skill).
-
-## Painting at a scale
-
-A half-size variant is the same model painted onto a picture half as big -
-never the full picture made smaller. A request with `scale` 0.5 (client/
-spritecache halfSheet, a sheet of its own: `<name>%h<px><py>`; generator
-`halfPainted`, `times` - the worker's ms by generator and scale) sets
-`shared/gen/scale.js` for the painting: the picture `sizeX(w)` by
-`sizeY(h)` - ceil of half - its pixel i's ray, or sample, at the full
-picture's `atX(i)`, (i + 0.5) / 0.5 less the phase: where two full pixels
-meet. Phase 1 puts the grid a full pixel further left (or up), for a part
-at an odd place in what it is put together into: its pixels then land on
-the whole's (cachedsprite halfPlace). Every painter goes by it, every layer
-(colours, normals, heights, night): isobox render (a ray every two pixels,
-the same boxes in units), vehicles' and trees' rays, terrain's surface (u, v
-at the grid's middles; decorations a quarter as dense to a pixel), stones,
-smoke. What is drawn for a size stays a pixel: a car's darkened edge, a
-tree's patches, a ramp's dashes. Heights stay in units; the worker's night
-lights come back in the full picture's pixels (generatorcore lightsOf). At
-scale 1 nothing changes, to the byte. A painter caching per picture keys by
-`Scale.key()`.
 
 ## Where
 

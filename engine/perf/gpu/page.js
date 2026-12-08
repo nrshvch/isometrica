@@ -173,7 +173,6 @@ function Bench(scene, flags) {
   this.sink = new GLSink(this.gl, canvas, pictures, {
     timer: true,
     pages: pageKeys(scene),
-    halfFrom: scene.halfFrom,
   });
   this.activate();
   this.game = new Engine.Game();
