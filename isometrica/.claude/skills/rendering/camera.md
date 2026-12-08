@@ -75,10 +75,8 @@ shaping too: what is being placed is drawn again from the new side.
   `roomWidth`, `roomHeight`, the canvas' then `canvasW`); the frame is drawn in
   their corner (glview frame, `backW`), cleared within a scissor, and
   enlarged onto the canvas by `present` at the frame's end (Lighting end;
-  `Viewport#enlarge`), from the top left. Zoom 1 and out (`Viewport#smooth`)
-  plain bilinear (SHARP_FS with n 1), smooth as the browser stretched the
-  canvas before step 05 - the owner's, after a phone test (2026-12-08);
-  zoomed in NEAREST by a whole number, else sharp bilinear (SHARP_FS).
+  `Viewport#enlarge`): from the top left, NEAREST by a whole number, else
+  sharp bilinear (SHARP_FS) - never the browser's smoothing.
 - Zoom 1 and in: a texel a pixel. The frame is the camera's pixels and is
   enlarged by zoom × ratio; light, shadows, clouds, lamps, fog and the
   dither go by the sprites' own pixels. At dpr 1 and a whole zoom, the

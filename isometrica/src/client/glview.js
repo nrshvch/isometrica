@@ -1256,8 +1256,6 @@ GLView.prototype.setup = function () {
   //shrunk - and sharp bilinear's program for a fraction, the shrink's,
   //made the first time; the canvas' size (the targets may be bigger)
   this.enlarge = 0;
-  //zoom 1 and out: enlarged plain bilinear (engine Viewport smooth; present)
-  this.smooth = false;
   this.sharp = null;
   this.shrink = null;
   this.canvasW = this.canvasH = 0;
@@ -1690,11 +1688,9 @@ function upscale(self, data) {
  * The frame is done: on the device's pixels (engine Viewport fixed), the
  * frame in the corner of `screen` enlarged onto the canvas (client/lighting
  * end) by enlarge exactly - zoom × ratio zoom 1 and in, the ratio zoomed
- * out, zoom × unit × ratio by octaves - from the canvas' top left: zoom 1
- * and out (smooth) plain bilinear, as the browser stretched it before;
- * zoomed in NEAREST by a whole number where that covers it, else sharp
- * bilinear (SHARP_FS); under 1 shrunk (SHRINK_FS). Enlarge 0: NEAREST over
- * all of it.
+ * out, zoom × unit × ratio by octaves - from the canvas' top left: NEAREST
+ * by a whole number where that covers it, else sharp bilinear (SHARP_FS),
+ * under 1 shrunk (SHRINK_FS). Enlarge 0: NEAREST over all of it.
  */
 GLView.prototype.present = function () {
   if (this.screen === null) return;
@@ -1711,13 +1707,7 @@ GLView.prototype.present = function () {
     return;
   }
 
-  if (
-    k === 0 ||
-    (k === Math.round(k) &&
-      (k === 1 || !this.smooth) &&
-      w * k >= cw &&
-      h * k >= ch)
-  ) {
+  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
@@ -1760,8 +1750,7 @@ GLView.prototype.present = function () {
   gl.uniform2f(uniform(gl, p, "made"), this.madeW, this.madeH);
   gl.uniform1f(uniform(gl, p, "top"), ch);
   gl.uniform1f(uniform(gl, p, "k"), k);
-  //n 1: plain bilinear
-  gl.uniform1f(uniform(gl, p, "n"), this.smooth ? 1 : Math.ceil(k));
+  gl.uniform1f(uniform(gl, p, "n"), Math.ceil(k));
   gl.bindVertexArray(this.sharp.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   Stats.count(DRAWS, 1);

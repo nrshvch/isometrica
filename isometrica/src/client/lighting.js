@@ -334,7 +334,6 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.roomWidth || 0,
     viewport.roomHeight || 0,
   );
-  this.view.smooth = viewport.smooth === true;
   //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
   //colours the mean of the texels a pixel covers (glview MEAN)
   this.view.means =

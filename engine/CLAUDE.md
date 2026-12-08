@@ -80,9 +80,8 @@ steps 05, 05f, 07, 08; in WebGL) it is the device's pixels (`devicePixelRatio`,
 re-read when it changes; the canvas'
 device-pixel box where the browser gives it) at every zoom, made on a resize
 only (`fixed`, `ratio`), and the renderer draws a frame into its corner and
-enlarges it by `enlarge` from the top left - zoom 1 and out (`smooth`)
-plain bilinear, zoomed in NEAREST by a whole number, sharp bilinear by a
-fraction. Zoom 1 and in, the frame is the camera's
+enlarges it by `enlarge` from the top left - NEAREST by a whole number,
+sharp bilinear by a fraction. Zoom 1 and in, the frame is the camera's
 pixels, a texel each, and `enlarge` zoom × ratio. Zoomed out it is the
 page's CSS pixels (`frameWidth`, `frameHeight`), the camera's pixels
 `scale` (the zoom as p / q) of one across, sprites NEAREST, and `enlarge`

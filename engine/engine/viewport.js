@@ -496,14 +496,6 @@ p.frameHeight = 0;
 p.enlarge = 0;
 
 /**
- * Zoom 1 and out: the renderer enlarges by plain bilinear, smooth, as the
- * browser stretched the canvas before screenPixels; zoomed in, crisp as above
- * (the owner's, 2026-12-08).
- * @type {boolean}
- */
-p.smooth = false;
-
-/**
  * When fixed, the size the renderer makes its targets, once on a resize:
  * the backing store's, or with octaveFrames the most a frame zoomed out
  * takes (2 × the page's pixels at dpr 1) - never made again in a pinch.
@@ -590,7 +582,6 @@ p.setSize = function (width, height) {
     this.scale = 1;
     this.snap = 1;
     this.enlarge = 0;
-    this.smooth = zoom <= 1;
     this.frameWidth = 0;
     this.frameHeight = 0;
 
