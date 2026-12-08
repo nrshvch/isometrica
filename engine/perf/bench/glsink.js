@@ -320,6 +320,8 @@ export default function GLSink(gl, canvas, atlas, options) {
   //the device's pixels a texel to enlarge by (0: stretched), and sharp
   //bilinear's program, made the first time it is drawn with
   this.enlarge = 0;
+  //zoom 1 and out: enlarged plain bilinear (Viewport smooth; present)
+  this.smooth = false;
   this.sharp = null;
   //the shrink's program (octaveFrames, enlarge under 1); the canvas' size
   //(the targets may be bigger: the viewport's room)
@@ -750,6 +752,7 @@ p.begin = function (viewport) {
   if (any && this.screenTex === null) this.screenSized();
   if (this.means > 1 && this.mean === null) this.meanMade();
   this.enlarge = viewport.enlarge || 0;
+  this.smooth = viewport.smooth === true;
   if (any)
     this.screen =
       this.width !== this.canvasW || this.height !== this.canvasH
@@ -942,7 +945,13 @@ p.present = function () {
     return;
   }
 
-  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
+  if (
+    k === 0 ||
+    (k === Math.round(k) &&
+      (k === 1 || !this.smooth) &&
+      w * k >= cw &&
+      h * k >= ch)
+  ) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
@@ -979,7 +988,7 @@ p.present = function () {
   gl.uniform2f(s.made, this.madeW, this.madeH);
   gl.uniform1f(s.top, ch);
   gl.uniform1f(s.k, k);
-  gl.uniform1f(s.n, Math.ceil(k));
+  gl.uniform1f(s.n, this.smooth ? 1 : Math.ceil(k));
   gl.bindVertexArray(s.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.BLEND);
