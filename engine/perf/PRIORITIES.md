@@ -71,7 +71,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   owner's preview; B18 in (05e-05f, R9-R10): `screenPixels` per texel in,
   crisp out, `halfSprites` painted at 0.5. Closed 2026-12-08: on by
   default after the owner's preview; G at P3's start. B10 goes to P3 (its
-  passes are the core's).
+  passes are the core's). Halves removed 2026-12-08 (step 08, R13): the
+  originals supersampled at every octave.
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 

@@ -54,17 +54,17 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- 08-original-mean - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner's play-test of 06 (R11) and look at 07 (R12). Then P3, a G run first.
+The owner's phone test of 08 (R13), play-test of 06 (R11); `npm run perf -- --update` (08 left the baseline stale). Then P3, a G run first.
 
 ## GPU questions queued
 
 - R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
-- R12: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on; zoom 1 dpr 1.
+- R12, R13: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on (MEAN at u ≥ 2, no halves); zoom 1 dpr 1.
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07.
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone; C not run, the owner's).

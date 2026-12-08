@@ -270,7 +270,7 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Axis: V (the owner on the preview, a phone and a desktop), C (pixels per
   pass by dpr), G.
 
-### B18 - Per texel in, crisp out; half sprites painted at 0.5
+### B18 - Per texel in, crisp out; half sprites painted at 0.5 (halves removed, R13, step 08)
 
 - Cost term: pixels and page memory - the owner's preview of B14/B17 and
   their play (2026-12-08, STATE): mips no better than squashing, pages

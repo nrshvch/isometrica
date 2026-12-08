@@ -298,3 +298,20 @@ LEDGER entry.
   only (next, cheap).
 - Off switch: `octaveFrames` off (`?engine=` without it, or the debug
   panel); revert `7a6018b`.
+
+### R13 - Half sprites gone; zoomed out, the original supersampled (`halfSprites` removed, MEAN in `octaveFrames`) - adopted, the owner's phone test pending - 2026-12-08
+
+- Priority / backlog: P2 (the owner's look); B18 superseded, B19; step 08 (`79401aa`)
+- Gain: the owner's ask after a phone test - one full slot a sprite at every
+  zoom: no worker repaint and no let-go/re-acquire on crossing 0.5 (the
+  game 2 → 0.25 → 2: evictions 1048 → 0). V: z0.5 as 05f's halves, colours
+  a touch softer; zoom > 0.5 and base IDENTICAL (world:compare).
+- Drawbacks: page memory at ≤0.5 back to full slots (pages-10k-z05 ~3.6 →
+  ~14.4 MB, R10's modelled); the sprite pass at u ≥ 2 up to 16 fetches a
+  pixel (u 8+: 4×4 spread over the block). C/U not run - the owner tests on
+  the device ("obviously perf will be down").
+- Why justified: the owner's decision (STATE, 2026-12-08): halves "mess with
+  cache, dont help much"; the network is costly, memory is not.
+- Forecloses / enables: one sprite path at every zoom; LOD paintings only if
+  G asks for them. `baseline.json` stale until `npm run perf -- --update`.
+- Off switch: revert `79401aa` (halves back); `octaveFrames` off drops MEAN.
