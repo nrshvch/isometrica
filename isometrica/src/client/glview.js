@@ -1,8 +1,8 @@
 import engine from "engine";
-import GLCanvas from "./glcanvas";
 
 var Stats = engine.Stats,
   GLCore = engine.GLCore,
+  GLCanvas = GLCore.Canvas,
   //the core's shaders and snippets (engine gl/shaders.js)
   SPRITE_VS = GLCore.shaders.SPRITE_VS,
   UNIT = GLCore.shaders.UNIT,
@@ -40,8 +40,8 @@ var DRAWS = Stats.counter("draw calls"),
  * screen at once, the frame's (the G-buffer), each covering what was drawn
  * there before as a picture drawn over another does. What a layer draws as
  * lines, shapes and words instead - the lines round a city, the price over a
- * building - is drawn over the layer's pictures in WebGL too (client/
- * glcanvas, overlay). The frame is drawn on the canvas shown on the page.
+ * building - is drawn over the layer's pictures in WebGL too (engine
+ * GLCanvas, overlay; its lit tail OVERLAY_LIT). The frame is drawn on the canvas shown on the page.
  *
  * Once the lit layers are in, they are lit (light): every lamp - a street
  * light, a headlight, a lit window or sign, a police car's flash - a square over
@@ -892,6 +892,41 @@ void main() {
 }
 `;
 
+//the lines, shapes and words drawn into the pictures of the lit city as a
+//canvas laid over it was (engine GLCanvas, its lit tail): their colours,
+//looking up and on the ground where they mostly are (WHOLE), as deep as
+//where they stand (DEPTH_OF), glowing (GLOW) - three pictures at once
+var OVERLAY_LIT = `
+layout(location = 0) out vec4 out0;
+layout(location = 1) out vec4 out1;
+layout(location = 2) out vec4 out2;
+//glowing as bright as its colours, whatever the light (client/glview GLOW)
+uniform float glow;
+//how high in the world it stands, a pixel a unit, to be hidden behind
+//whatever stands nearer the eye - or below -999 for over everything
+uniform float standsAt;
+uniform vec2 size;
+//zoomed out, the city's pixels across one of the frame's (client/glview
+//UNIT)
+uniform float unit;
+vec4 whole(vec4 c) {
+  return vec4(c.rgb, step(0.5, c.a));
+}
+float depthOf(float y, float z) {
+  return clamp(0.5 - (2.0 * y + 3.0 * z) / 16384.0, 0.0, 1.0);
+}
+void main() {
+  vec4 c = colour();
+  if (c.a <= 0.0) discard;
+  gl_FragDepth = standsAt > -999.0
+    ? depthOf(size.y - gl_FragCoord.y * unit, standsAt)
+    : gl_FragCoord.z;
+  out0 = c;
+  out1 = whole(vec4(0.0, 0.0, 0.0, c.a));
+  out2 = whole(vec4(0.0, 0.0, glow, c.a));
+}
+`;
+
 /**
  * @param pageSize {number} how big a page of the canvas cache is
  * @param maxPages {number} and how many there can be
@@ -904,7 +939,7 @@ function GLView(pageSize, maxPages) {
       alpha: false,
       antialias: false,
       depth: false,
-      //for what is drawn over the city as lines and shapes (client/glcanvas)
+      //for what is drawn over the city as lines and shapes (engine GLCanvas)
       stencil: true,
       premultipliedAlpha: false,
       preserveDrawingBuffer: false,
@@ -924,7 +959,7 @@ function GLView(pageSize, maxPages) {
   this.lightBlack = false;
 
   //what is drawn over the city as lines, shapes and words
-  this.overlay = new GLCanvas(this);
+  this.overlay = new GLCanvas(this.core, OVERLAY_LIT, 3);
 
   //what the GPU takes is timed with, where the browser has it (gpuPhase)
   this.timer = this.core.timer();
@@ -1070,6 +1105,8 @@ GLView.prototype.setup = function () {
   gl.bindVertexArray(this.fullVao);
   core.attribute(this.litProgram, "corner", this.corners, 2, 0, 0, 0);
   gl.bindVertexArray(null);
+
+  this.setPasses();
 };
 
 /* --- Pages ------------------------------------------------------------- */
@@ -1220,7 +1257,7 @@ GLView.prototype.make = function (w, h, margin, any) {
   //made again, it is clear, not black
   this.lightBlack = false;
 
-  //for the lines and shapes drawn over the city as they are (glcanvas)
+  //for the lines and shapes drawn over the city as they are (GLCanvas)
   if (any) this.frame.sizeScreen(w, h, this.stencil);
 };
 
@@ -1279,9 +1316,10 @@ GLView.prototype.particles = function () {
 
 /**
  * Draws the squares added since, and over them what was drawn as lines,
- * shapes and words (client/glcanvas) - into the pictures of the screen of
+ * shapes and words (engine GLCanvas) - into the pictures of the screen of
  * the lit city (lit), or over it as they are; and by day, what the lit ones
- * not on flat ground stand over into the map of the ground (stamp).
+ * not on flat ground stand over into the map of the ground (stamp): the
+ * layer kind's passes (setPasses), each as its when says.
  */
 GLView.prototype.flush = function (lit, flat, sight) {
   var all = this.sprites.count,
@@ -1293,36 +1331,23 @@ GLView.prototype.flush = function (lit, flat, sight) {
   if (n > 0) {
     Stats.count(SQUARES, n);
     this.sprites.upload(0, n);
-
-    if (lit) {
-      this.batch(this.first, this.spriteProgram, this.vaos[0][0], true, n, 3);
-      if (this.night)
-        this.batch(
-          this.second,
-          this.spriteProgram,
-          this.vaos[1][0],
-          false,
-          n,
-          1,
-        );
-    } else if (!this.bare)
-      this.batch(
-        this.frame.screen,
-        this.plainProgram,
-        this.vaos[0][1],
-        true,
-        n,
-        1,
-      );
-
-    //and by day, what they stand over - nothing on flat ground
-    if (lit && !flat && this.shadows) this.stamp(n);
+    this.run(lit ? this.litPasses : this.plainPasses, flat, n);
   }
 
-  if (all > n) this.drawParticles(lit, flat, n, all - n);
+  //the particles, after the rest of the layer, in one batch each
+  if (all > n) {
+    Stats.count(SQUARES, all - n);
+    this.sprites.upload(n, all - n);
+    this.run(lit ? this.litParticles : this.plainPasses, flat, all - n);
+  }
 
-  //what is kept in sight, where anything stands in front of it
-  if (lit && sight && sight.count > 0) this.xray(sight);
+  //what is kept in sight, where anything stands in front of it: drawn again,
+  //every other pixel of it in sight.tint, glowing
+  if (lit && sight && sight.count > 0) {
+    this.xrays.upload(0, sight.count, sight.floats);
+    this.tint = sight.tint;
+    this.core.draw(this.xrayPass, sight.count);
+  }
 
   //(and of a city drawn bare, only the grid over its ground)
   if (!this.overlayShown) this.overlay.discard();
@@ -1332,140 +1357,160 @@ GLView.prototype.flush = function (lit, flat, sight) {
   this.overlay.reset();
 };
 
-/**
- * What is kept in sight - its squares, sight.floats, sight.count of them -
- * drawn again over the lit city where something nearer the eye hides it:
- * every other pixel of it in sight.tint, glowing.
- */
-GLView.prototype.xray = function (sight) {
-  var gl = this.gl,
-    core = this.core,
-    f = this.frame,
-    p = this.xrayProgram,
-    t = sight.tint;
+//passes, n squares each, those whose when holds (engine GLCore draw)
+GLView.prototype.run = function (passes, flat, n) {
+  for (var i = 0; i < passes.length; i++) {
+    var when = passes[i].data.when;
 
-  this.xrays.upload(0, sight.count, sight.floats);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, this.first);
-  core.drawBuffers(3);
-  gl.useProgram(p);
-  project(core, p, this.projection);
-  this.pages.use(core, p);
-  gl.uniform2f(core.uniform(p, "size"), f.width, f.height);
-  gl.uniform1f(core.uniform(p, "unit"), f.unit);
-  gl.uniform3f(core.uniform(p, "tint"), t[0], t[1], t[2]);
-  gl.enable(gl.DEPTH_TEST);
-  gl.depthFunc(gl.GREATER);
-  gl.depthMask(false);
-  gl.bindVertexArray(this.xrayVao);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, sight.count);
-  Stats.count(DRAWS, 1);
-  gl.bindVertexArray(null);
-  gl.disable(gl.DEPTH_TEST);
+    if (when === null || when(this, flat)) this.core.draw(passes[i], n);
+  }
 };
 
+//the colour of what is kept in sight, this layer (flush, xray's uniforms)
+GLView.prototype.tint = null;
+
 /**
- * What the n squares just drawn stand over, as high as they stand over it,
- * into the map of the ground: the most of everything over every bit of it.
+ * The passes a layer's squares are drawn in, by the kind of layer (engine
+ * GLCore pass): lit - into the lit city's three pictures, each pixel as near
+ * as it stands (ALWAYS: in their order); at night what shines into its own,
+ * no test; by day what they stand over into the map of the ground, the most
+ * of it (MAX), nothing on flat ground. The layer's particles the same, each
+ * as near as its middle (the shader's billboard), only where nearer than
+ * what is there (LEQUAL), how near kept in the lit city. Unlit, as they are
+ * painted onto the screen (the engine's PLAIN_FS), but for a city drawn
+ * bare. And what is kept in sight, drawn again where something nearer hides
+ * it (GREATER).
  */
-GLView.prototype.stamp = function (n) {
+GLView.prototype.setPasses = function () {
   var gl = this.gl,
-    core = this.core,
-    f = this.frame,
-    p = this.stampProgram,
+    pass = GLCore.pass,
+    first = { framebuffer: this.first, margin: false },
+    second = { framebuffer: this.second, margin: false },
+    ground = { framebuffer: this.groundFrame, margin: true },
+    screen = this.frame.target,
+    sprite = this.spriteProgram,
+    view = this;
+
+  function sprites(target, vao, outputs, depth, colours, billboard, when) {
+    return pass({
+      target: target,
+      program: target === screen ? view.plainProgram : sprite,
+      vao: vao,
+      outputs: outputs,
+      depth: depth,
+      uniforms: spriteUniforms,
+      owner: view,
+      data: { colours: colours, billboard: billboard, when: when },
+    });
+  }
+
+  var stamp = pass({
+      target: ground,
+      program: this.stampProgram,
+      vao: this.stampVao,
+      blend: { equation: gl.MAX, src: gl.ONE, dst: gl.ONE },
+      depth: false,
+      unbind: true,
+      uniforms: stampUniforms,
+      owner: this,
+      data: { when: stamped },
+    }),
+    all = { func: gl.ALWAYS, write: true },
+    nearer = { func: gl.LEQUAL, write: true },
+    behind = { func: gl.LEQUAL, write: false };
+
+  this.litPasses = [
+    sprites(first, this.vaos[0][0], 3, all, true, false, null),
+    sprites(second, this.vaos[1][0], 1, null, false, false, atNight),
+    stamp,
+  ];
+  this.litParticles = [
+    sprites(first, this.vaos[0][0], 3, nearer, true, true, null),
+    sprites(second, this.vaos[1][0], 1, behind, false, true, atNight),
+    stamp,
+  ];
+  this.plainPasses = [
+    sprites(screen, this.vaos[0][1], 0, null, true, false, unbare),
+  ];
+  this.xrayPass = pass({
+    target: first,
+    program: this.xrayProgram,
+    vao: this.xrayVao,
+    outputs: 3,
+    depth: { func: gl.GREATER, write: false },
+    unbind: true,
+    uniforms: xrayUniforms,
+    owner: this,
+    data: { when: null },
+  });
+};
+
+//when a pass is drawn: at night; by day, off flat ground, the shadows on;
+//not of a city drawn bare
+function atNight(view) {
+  return view.night;
+}
+
+function stamped(view, flat) {
+  return !flat && view.shadows;
+}
+
+function unbare(view) {
+  return !view.bare;
+}
+
+//the uniforms of a batch of squares (SPRITE_FS, PLAIN_FS): the pages, the
+//frame, and - those the program has - which of the pictures, the dither's
+//origin, particles or not, the means
+function spriteUniforms(view, pass) {
+  var gl = view.gl,
+    core = view.core,
+    f = view.frame,
+    p = pass.program,
+    loc;
+
+  project(core, p, view.projection);
+  view.pages.use(core, p);
+  gl.uniform2f(core.uniform(p, "size"), f.width, f.height);
+  gl.uniform1f(core.uniform(p, "unit"), f.unit);
+  loc = core.uniform(p, "colours");
+  if (loc !== null) gl.uniform1i(loc, pass.data.colours ? 1 : 0);
+  loc = core.uniform(p, "origin");
+  if (loc !== null) gl.uniform2f(loc, view.origin[0], view.origin[1]);
+  loc = core.uniform(p, "billboard");
+  if (loc !== null) gl.uniform1i(loc, pass.data.billboard ? 1 : 0);
+  loc = core.uniform(p, "means");
+  if (loc !== null) gl.uniform1i(loc, view.means);
+}
+
+//the map of the ground's: the frame with the margin round it
+function stampUniforms(view, pass) {
+  var gl = view.gl,
+    core = view.core,
+    f = view.frame,
+    p = pass.program,
     m = f.margin;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, this.groundFrame);
-  gl.viewport(0, 0, f.backW + 2 * f.backMargin, f.backH + 2 * f.backMargin);
-  gl.useProgram(p);
-  project(core, p, this.projection);
-  this.pages.use(core, p);
+  project(core, p, view.projection);
+  view.pages.use(core, p);
   gl.uniform2f(core.uniform(p, "size"), f.width + 2 * m, f.height + 2 * m);
   gl.uniform1f(core.uniform(p, "unit"), f.unit);
   gl.uniform1f(core.uniform(p, "margin"), m);
-  gl.blendEquation(gl.MAX);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  gl.bindVertexArray(this.stampVao);
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
-  Stats.count(DRAWS, 1);
-  gl.bindVertexArray(null);
-  gl.blendEquation(gl.FUNC_ADD);
-  core.alphaBlend();
-  gl.viewport(0, 0, f.backW, f.backH);
-};
+}
 
-/**
- * The layer's particles, n squares from from (particles): one batch into
- * each picture of the screen, nearer than what is there already or not drawn
- * at all; and by day, as the rest, what they stand over.
- */
-GLView.prototype.drawParticles = function (lit, flat, from, n) {
-  Stats.count(SQUARES, n);
-  this.sprites.upload(from, n);
+function xrayUniforms(view, pass) {
+  var gl = view.gl,
+    core = view.core,
+    f = view.frame,
+    p = pass.program,
+    t = view.tint;
 
-  if (lit) {
-    this.billboard = true;
-    this.batch(this.first, this.spriteProgram, this.vaos[0][0], true, n, 3);
-    if (this.night)
-      this.batch(this.second, this.spriteProgram, this.vaos[1][0], false, n, 1);
-    this.billboard = false;
-  } else if (!this.bare)
-    this.batch(
-      this.frame.screen,
-      this.plainProgram,
-      this.vaos[0][1],
-      true,
-      n,
-      1,
-    );
-
-  if (lit && !flat && this.shadows) this.stamp(n);
-};
-
-//whether the batch drawn is of particles (drawParticles)
-GLView.prototype.billboard = false;
-
-GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
-  var gl = this.gl,
-    core = this.core,
-    f = this.frame;
-
-  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame !== f.screen) core.drawBuffers(outputs);
-  gl.useProgram(p);
-  project(core, p, this.projection);
-  this.pages.use(core, p);
+  project(core, p, view.projection);
+  view.pages.use(core, p);
   gl.uniform2f(core.uniform(p, "size"), f.width, f.height);
   gl.uniform1f(core.uniform(p, "unit"), f.unit);
-  var loc = core.uniform(p, "colours");
-
-  if (loc !== null) gl.uniform1i(loc, colours ? 1 : 0);
-  loc = core.uniform(p, "origin");
-  if (loc !== null) gl.uniform2f(loc, this.origin[0], this.origin[1]);
-  loc = core.uniform(p, "billboard");
-  if (loc !== null) gl.uniform1i(loc, this.billboard ? 1 : 0);
-  loc = core.uniform(p, "means");
-  if (loc !== null) gl.uniform1i(loc, this.means);
-  gl.bindVertexArray(vao);
-
-  //particles: only where they are nearer than what is there, and how near
-  //they are kept where they are drawn into the lit city
-  if (this.billboard && frame !== f.screen) {
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.depthMask(frame === this.first);
-  }
-  //into the lit city, how near every pixel drawn is too: the nearest of
-  //what is seen, the pictures drawn over each other in their order
-  else if (frame === this.first) {
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.ALWAYS);
-    gl.depthMask(true);
-  }
-
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
-  Stats.count(DRAWS, 1);
-  gl.disable(gl.DEPTH_TEST);
-};
+  gl.uniform3f(core.uniform(p, "tint"), t[0], t[1], t[2]);
+}
 
 /**
  * Lights the city drawn so far into the frame: by the sun, and at night by

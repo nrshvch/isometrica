@@ -162,7 +162,7 @@ function Lighting(root, cache) {
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
   //what the layers draw lines, shapes and words with, in place of a canvas's
-  //(engine Canvas2dRenderer renderGL, client/glcanvas)
+  //(engine Canvas2dRenderer renderGL, engine GLCanvas)
   this.context = this.view.overlay;
   //what is painted goes straight into its slot on its page, on the GPU
   cache.upload = this.view.upload.bind(this.view);
@@ -709,7 +709,7 @@ function beacons(self, ctx, tops) {
 /**
  * How high the ground under what is drawn for gameObject is on the screen,
  * a pixel a unit - for what is drawn over it to be hidden behind what
- * stands nearer (client/glcanvas standsAt).
+ * stands nearer (engine GLCanvas standsAt).
  */
 Lighting.prototype.elevation = function (gameObject) {
   return this.M === null ? 0 : elevation(this.M, { gameObject: gameObject });

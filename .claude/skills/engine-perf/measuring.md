@@ -100,7 +100,8 @@ floor, not against zero; near it, move on.
 - `EXT_disjoint_timer_query_webgl2`: Chrome desktop yes; Firefox no (bug
   1328882); Safari no _(inferred)_. Results arrive frames later; check
   `GPU_DISJOINT_EXT` and drop disturbed ones. isometrica's `glview.js` already
-  uses it (`isometrica/src/client/glview.js:986-1055`).
+  uses it through the engine's `GPUTimer` (`engine/engine/gl/timer.js`;
+  glview `gpuPhase`).
 - WebGPU `timestamp-query`: quantised to 100 µs in Chrome unless the
   developer-features flag is on.
 - Where there is no timer, G is sustained frame time and process CPU only.

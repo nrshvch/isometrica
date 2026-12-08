@@ -1,6 +1,6 @@
 ---
 name: rendering
-description: How isometrica's world is drawn - the WebGL renderer and its one lighting pass (sun, shadows, night lamps, windows, beacons, dithering), weather (clouds, fog, rain, wet), wind, smoke worked out from its source and the time and drawn as particles, the sea, the camera (turning a quarter at a time, the smooth turn, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing client/glview, lighting, weather, wind, smoke, turner, view, cameracontrol, glcanvas or canvascache.
+description: How isometrica's world is drawn - the WebGL renderer and its one lighting pass (sun, shadows, night lamps, windows, beacons, dithering), weather (clouds, fog, rain, wet), wind, smoke worked out from its source and the time and drawn as particles, the sea, the camera (turning a quarter at a time, the smooth turn, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing client/glview, lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay (engine gl/glcanvas) or canvascache.
 ---
 
 # Rendering
@@ -33,7 +33,8 @@ shines at night.
   (the smooth turn, COMMIT), `cameracontrol.js` (pinch, ZOOMS, snapZoom,
   edge drag), `components/camerascript.js`, `vkaria.js` (turnView, pause
   out of sight).
-- Over the city: `glcanvas.js` (canvas-2D calls in WebGL),
+- Over the city: the engine's `GLCanvas` (canvas-2D calls in WebGL;
+  glview's `OVERLAY_LIT`),
   `components/terraingridrenderer.js` (the grid), `tileoutline.js`,
   `components/tileareaborderrenderer.js`, `serviceman.js` (words).
 - Ground: `terrain.js` (shapeTile, showGrid), `groundchunk.js`,

@@ -154,8 +154,10 @@ shaping too: what is being placed is drawn again from the new side.
 
 ## Over the city
 
-- `glcanvas.js`: the part of a canvas 2D context the drawers use, drawn in
-  WebGL into the layer (`glview` flush), in order, over the layer's
+- The engine's `GLCanvas` (`engine/engine/gl/glcanvas.js`; glview's
+  `OVERLAY_LIT` its tail into the lit city): the part of a canvas 2D
+  context the drawers use, drawn in WebGL into the layer (`glview` flush),
+  in order, over the layer's
   pictures: shapes filled as a canvas fills them (winding counted in the
   stencil; a convex one straight away), lines as strips along each edge,
   dashed as a canvas dashes, every pixel once, never broken on a slope;

@@ -31,6 +31,9 @@ function GLFrame(core) {
   this.screenTex = null;
   this.screenFrame = null;
   this.screen = null;
+  //the screen as a pass's target (GLCore draw): drawn into as it is, no
+  //margin - the core's plain pass, a plug-in's over the frame
+  this.target = { framebuffer: null, margin: false };
   //the device's pixels across one of the frame's, to enlarge it by
   //(engine Viewport enlarge) - 0: stretched over the canvas, under 1
   //shrunk - and sharp bilinear's program for a fraction, the shrink's,
@@ -115,6 +118,7 @@ p.fit = function (viewport, margin) {
     this.sized(backW, backH, Math.min(backMargin, madeMargin), unit);
     this.screen =
       backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
+    this.target.framebuffer = this.screen;
   } else if (
     this.backW !== backW ||
     this.backH !== backH ||
@@ -127,7 +131,7 @@ p.fit = function (viewport, margin) {
     this.sized(backW, backH, backMargin, unit);
     this.made(backW, backH, backMargin);
     make = true;
-    this.screen = null;
+    this.screen = this.target.framebuffer = null;
   }
 
   return make;

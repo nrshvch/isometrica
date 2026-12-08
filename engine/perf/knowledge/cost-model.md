@@ -1,10 +1,11 @@
 # Cost model of a frame and of a second
 
-<!-- as-of: adea5d2 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
+<!-- as-of: STEP09 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
 
 SKILL §7, derived 2026-12-01, caught up 2026-12-02 at `d0df700` (the world
 branch on main; audits refreshed), at `adea5d2` (steps 04-08: frames on
-change, the zoomed-out frame; refs re-pointed; "step 01" in a row is the
+change, the zoomed-out frame; refs re-pointed), after step 09 (the GL core:
+glview's refs re-pointed; "step 01" in a row is the
 today it was derived at). Every term _inferred_ until the apparatus counts it (C) and a
 GPU run times it (G). N loaded objects, V visible, M moved or changed, T
 tickers, A animated, F frames of an animation, P screen pixels at dpr 1, z
@@ -23,7 +24,7 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
 | term | today | floor | gap |
 | ---- | ----- | ----- | --- |
 | O1 cull + slot refresh | O(N) linear (`canvas2drenderer.js:251-327`) | O(cells on screen + V); O(M) with a still camera | N/V: 5-20× zoomed in, less zoomed out |
-| O2 hand-over to GL | O(V): `collect` → 24 floats → `bufferData` whole per layer (`glview.js:2010`), 96 B a sprite | O(M) bytes with retained instance buffers, camera as a uniform | V/M: ~all static → 10-100× |
+| O2 hand-over to GL | O(V): `collect` → 24 floats → `bufferData` whole per layer (`glview.js:1333`, `gl/stream.js:42-53`), 96 B a sprite | O(M) bytes with retained instance buffers, camera as a uniform | V/M: ~all static → 10-100× |
 | O3 sort | O(V + 512·layers) radix every frame (`canvas2drenderer.js:362-420`), ~8.5 ns a sprite (_measured_, Node: 0.16 ms at 20k) | O(M) re-inserts with a stable order | <1 % of a frame - not worth a lever |
 | O4 tick | O(T × components) (`gameobject.js`); cars by tier and smoke without tickers since the world branch | O(T due) | smaller; traffic's tile→driver index still ∝ awake cars |
 | O5 compact | O(N) after any removal (`world.js:232-268`) | O(removed) | N under churn |
@@ -36,9 +37,9 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
 | term | today | floor | gap |
 | ---- | ----- | ----- | --- |
 | P0 backing store | step 01: P / z² (CSS ÷ zoom); now the device's pixels at every zoom (`screenPixels`), zoomed out the frame u texels a pixel by octaves (`octaveFrames`, `viewport.js:600-660`), targets the policy's room, made on a resize only | P × dpr² (the screen's own pixels) | the frame ≤ the room (`Config.resolution`, ~2× the device's at 0.5) |
-| P1 lit pass | backing × 32-step march (LIT_FS shadowed, `glview.js:775-800`) | screen pixels once; lower rate or resolution where it looks the same | ×(1/z²) plus the march |
+| P1 lit pass | backing × 32-step march (LIT_FS shadowed, `glview.js:613-641`) | screen pixels once; lower rate or resolution where it looks the same | ×(1/z²) plus the march |
 | P2 G-buffer | sprite area × overdraw × 3 targets, no early-Z (`gl_FragDepth`, `discard`), + a particle batch | each opaque pixel once per target (B11) | overdraw factor (step 02 counts it) |
-| P3 clears | 4-5 frame-sized a frame, within a scissor where the targets are bigger (`glview.js:1606-1626`) | one per target that needs it | small, ∝ backing |
+| P3 clears | 4-5 frame-sized a frame, within a scissor where the targets are bigger (begin `glview.js:1148-1168`) | one per target that needs it | small, ∝ backing |
 | P4 uploads of pictures | `texSubImage3D` ≤4 ms a frame, spikes on pan/zoom | new pictures only | already ∝ change |
 
 ## What it says

@@ -131,7 +131,7 @@ TerrainGridRenderer.prototype.render = function (
   ctx.strokeStyle = COLOR;
   ctx.lineWidth = WIDTH;
   //drawn even in a frame of the city drawn bare, as the ground is
-  //(client/glcanvas ground)
+  //(engine GLCanvas ground)
   ctx.ground = true;
   ctx.stroke();
   ctx.restore();

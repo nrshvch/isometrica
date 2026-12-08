@@ -72,8 +72,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   server: `?server=on`), the client's commands through it; `vkaria.js`
   CoreClock gives it the real time a frame.
 - Camera and input: `view.js`, `turner.js` (turning),
-  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
-  `glcanvas.js` (lines and words over the city).
+  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`;
+  lines and words over the city: the engine's `GLCanvas`.
 - Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`,
   `motor.worklet.js`).
 

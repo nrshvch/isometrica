@@ -11,6 +11,7 @@ import GLFrame from "./frame.js";
 import InstanceStream from "./stream.js";
 import TexturePages from "./pages.js";
 import GPUTimer from "./timer.js";
+import GLCanvas from "./glcanvas.js";
 import * as shaders from "./shaders.js";
 
 var Engine = namespace("Isometrica.Engine");
@@ -259,11 +260,30 @@ p.timer = function () {
 /* --- Passes ------------------------------------------------------------ */
 
 /**
+ * A pass, every field there (one shape for them all): fields' own, the rest
+ * as draw says - data the plug-in's own, for its uniforms (and its when).
+ */
+GLCore.pass = function (fields) {
+  return {
+    target: fields.target,
+    program: fields.program,
+    vao: fields.vao,
+    outputs: fields.outputs || 0,
+    blend: fields.blend || null,
+    depth: fields.depth === undefined ? null : fields.depth,
+    unbind: fields.unbind === true,
+    uniforms: fields.uniforms,
+    owner: fields.owner === undefined ? null : fields.owner,
+    data: fields.data === undefined ? null : fields.data,
+  };
+};
+
+/**
  * One pass run: n instances of the quad (0: one full pass, drawArrays)
  * drawn by pass, a record -
  *
  *   {target: {framebuffer, margin}, program, vao, outputs, blend, depth,
- *    unbind, uniforms, owner}
+ *    unbind, uniforms, owner, data} (GLCore.pass)
  *
  * target.framebuffer (null: the canvas) is bound and, where target.margin,
  * the viewport made the frame's with its margin round (GLFrame) and back
@@ -330,6 +350,7 @@ GLCore.Frame = GLFrame;
 GLCore.Stream = InstanceStream;
 GLCore.Pages = TexturePages;
 GLCore.Timer = GPUTimer;
+GLCore.Canvas = GLCanvas;
 GLCore.shaders = shaders;
 
 Engine.GLCore = GLCore;

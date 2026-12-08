@@ -27,7 +27,6 @@ var WATCHED = [
   "shared/typed/",
   "isometrica/src/client/glview.js",
   "isometrica/src/client/lighting.js",
-  "isometrica/src/client/glcanvas.js",
   "isometrica/src/client/groundchunk.js",
   "isometrica/src/client/tilesman.js",
   "isometrica/src/client/renderlayer.js",

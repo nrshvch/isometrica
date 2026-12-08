@@ -26,7 +26,8 @@ the games, and nothing game- or world-specific belongs here.
   - `lib/` - AABB, bounding box, asset manager.
   - `gl/` - the WebGL2 core (`GLCore`, WebGL below); the renderer on it -
     the G-buffer, the lit pass, the lighting - is isometrica's
-    (`client/glview.js`, `client/lighting.js`).
+    (`client/glview.js`: its shaders, targets and pass tables;
+    `client/lighting.js`).
 
 ## Frames (`game.js`, `world.js`, `time.js`)
 
@@ -126,15 +127,21 @@ here is built on, generic (no layout, no shader of a game's):
 - `frame` (`GLFrame`) - the frame's size from the viewport (`fit`, Zoomed
   out above), the screen it is drawn into and `present` onto the canvas
   (NEAREST blit, SHARP_FS, SHRINK_FS). `timer()` - TIME_ELAPSED queries.
-- `draw(pass, n)` - a pass is a record `{target, program, vao, outputs,
-  blend, depth: {func, write}, unbind, uniforms, owner}`, run as exactly
-  the calls it names, in a fixed order: nothing cached away, so the
-  bench's counts and hashes stand for the hand-written draws it replaced.
+- `draw(pass, n)` - a pass is a record (`GLCore.pass`: `{target, program,
+  vao, outputs, blend, depth: {func, write}, unbind, uniforms, owner,
+  data}`), run as exactly the calls it names, in a fixed order: nothing
+  cached away, so the bench's counts and hashes stand for the hand-written
+  draws it replaced. A plug-in keeps its passes as tables and runs them.
+- `GLCore.Canvas` (`GLCanvas(core, litTail, outputs)`) - a canvas's 2D
+  calls in WebGL (what `Canvas2dRenderer` draws through `Config.gl`): over
+  the frame as it is, or into the plug-in's targets by the fragment tail
+  it hands in (isometrica's `OVERLAY_LIT`).
 - `shaders.js` - `SPRITE_VS` (a quad an instance: `rect`, `misc`,
   `src0..2`), `PLAIN_FS`, `FETCH`, `UNIT`, `MEAN`, `FULL_VS`.
 
 The bench's `perf/bench/glsink.js` draws its sprites through the same
-helpers and stream. The design, and what is still isometrica's: perf
+helpers, stream and passes (its own frame and lit pass: its hashes lock
+their order). The design, and what is still isometrica's: perf
 `knowledge/depth-and-gl-core.md` §5.
 
 ## Docs

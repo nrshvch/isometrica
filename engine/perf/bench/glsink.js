@@ -300,8 +300,7 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.mean = null;
   this.lit = false;
   this.D = null;
-  this.outputs = [];
-  for (var i = 0; i < TARGETS; i++) this.outputs.push(gl.COLOR_ATTACHMENT0 + i);
+  var i;
 
   //what lines, shapes and words would be drawn with; nothing here draws
   //any, and anything that tries is a scene the bench does not count yet
@@ -394,6 +393,29 @@ export default function GLSink(gl, canvas, atlas, options) {
     }),
     litSize: core.uniform(this.litProgram, "size"),
   };
+
+  //the sprites' passes (engine GLCore draw; glview's batch): lit into the
+  //G-buffer's three targets, each pixel as near as it stands (ALWAYS, in
+  //their order); the rest onto the screen as they are - by octaves, the
+  //mean's (meanMade)
+  this.firstTarget = { framebuffer: this.first, margin: false };
+  this.screenTarget = { framebuffer: null, margin: false };
+  this.spritePass = this.pass(
+    this.firstTarget,
+    this.spriteProgram,
+    this.spriteVao,
+    this.locs.spritePages,
+    this.locs.spriteSize,
+    null,
+  );
+  this.plainPass = this.pass(
+    this.screenTarget,
+    this.plainProgram,
+    this.plainVao,
+    this.locs.plainPages,
+    this.locs.plainSize,
+    null,
+  );
 
   //GPU time: the core's timer (null: none) - its queries tagged by frame,
   //phase and whether the frame's last (tag) - whether frames are timed,
@@ -616,6 +638,22 @@ p.meanMade = function () {
   }
 
   this.mean = { sprite: made(MEAN_FS), plain: made(MEAN_PLAIN_FS) };
+  this.mean.spritePass = this.pass(
+    this.firstTarget,
+    this.mean.sprite.program,
+    this.mean.sprite.vao,
+    this.mean.sprite.pages,
+    this.mean.sprite.size,
+    this.mean.sprite,
+  );
+  this.mean.plainPass = this.pass(
+    this.screenTarget,
+    this.mean.plain.program,
+    this.mean.plain.vao,
+    this.mean.plain.pages,
+    this.mean.plain.size,
+    this.mean.plain,
+  );
 };
 
 //the shrink's program (enlarge under 1), made the first time it is drawn with
@@ -670,7 +708,7 @@ p.begin = function (viewport) {
     this.height = h;
   } else if (this.width !== w || this.height !== h || this.madeW !== w) {
     this.resize(w, h, false);
-    this.screen = null;
+    this.screen = this.screenTarget.framebuffer = null;
   }
   this.scale = viewport.scale || 1;
   //by octaves at u 2 and up, the colours a mean (MEAN_FS)
@@ -685,7 +723,7 @@ p.begin = function (viewport) {
   if (this.means > 1 && this.mean === null) this.meanMade();
   this.enlarge = viewport.enlarge || 0;
   if (any)
-    this.screen =
+    this.screen = this.screenTarget.framebuffer =
       this.width !== this.canvasW || this.height !== this.canvasH
         ? this.screenFb
         : null;
@@ -775,55 +813,45 @@ p.flush = function () {
   this.time(SPRITES);
   this.sprites.upload(0, n);
 
-  if (this.means > 1) {
-    var m = this.lit ? this.mean.sprite : this.mean.plain;
-
-    this.batch(this.lit ? this.first : this.screen, m.program, m.vao, m.pages, m.size, n, m);
-  } else if (this.lit)
-    this.batch(
-      this.first,
-      this.spriteProgram,
-      this.spriteVao,
-      this.locs.spritePages,
-      this.locs.spriteSize,
-      n,
-    );
-  else
-    this.batch(
-      this.screen,
-      this.plainProgram,
-      this.plainVao,
-      this.locs.plainPages,
-      this.locs.plainSize,
-      n,
-    );
+  if (this.means > 1)
+    this.core.draw(this.lit ? this.mean.spritePass : this.mean.plainPass, n);
+  else this.core.draw(this.lit ? this.spritePass : this.plainPass, n);
 };
 
-p.batch = function (frame, program, vao, pages, size, n, mean) {
-  var gl = this.gl;
+//a sprites' pass into target (engine GLCore pass): into the G-buffer three
+//outputs and every pixel as near as it stands, onto the screen neither;
+//its uniforms the pages and size at their locations - and mean's
+p.pass = function (target, program, vao, pages, size, mean) {
+  var gl = this.gl,
+    lit = target === this.firstTarget;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame === this.first) gl.drawBuffers(this.outputs);
-  gl.useProgram(program);
+  return GLCore.pass({
+    target: target,
+    program: program,
+    vao: vao,
+    outputs: lit ? TARGETS : 0,
+    depth: lit ? { func: gl.ALWAYS, write: true } : null,
+    uniforms: spriteUniforms,
+    owner: this,
+    data: { pages: pages, size: size, mean: mean },
+  });
+};
+
+function spriteUniforms(sink, pass) {
+  var gl = sink.gl,
+    d = pass.data;
+
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
-  gl.uniform1i(pages, 0);
-  gl.uniform2f(size, this.width, this.height);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, sink.pages);
+  gl.uniform1i(d.pages, 0);
+  gl.uniform2f(d.size, sink.width, sink.height);
   //by octaves at u 2 and up (MEAN_FS): u, and the texels a side
-  if (mean) {
-    program.fetches = this.means * this.means;
-    gl.uniform1i(mean.unit, Math.round(1 / this.scale));
-    gl.uniform1i(mean.means, this.means);
+  if (d.mean !== null) {
+    pass.program.fetches = sink.means * sink.means;
+    gl.uniform1i(d.mean.unit, Math.round(1 / sink.scale));
+    gl.uniform1i(d.mean.means, sink.means);
   }
-  gl.bindVertexArray(vao);
-  if (frame === this.first) {
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.ALWAYS);
-    gl.depthMask(true);
-  }
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
-  gl.disable(gl.DEPTH_TEST);
-};
+}
 
 //the lit layers lit onto the screen, one full-screen pass (glview light)
 p.light = function () {

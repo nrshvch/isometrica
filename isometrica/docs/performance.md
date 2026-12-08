@@ -131,7 +131,7 @@ What it says:
 
 ### Drawing
 
-- **Done.** `GLCanvas` (`isometrica/src/client/glcanvas.js`), what every
+- **Done.** `GLCanvas` (`engine/engine/gl/glcanvas.js`), what every
   line, shape and word over the city goes through - the grid, borders,
   hilites, price tags - made an object per `moveTo`, a slice per stroke,
   arrays through closures for every dash and strip, a new colour array per
