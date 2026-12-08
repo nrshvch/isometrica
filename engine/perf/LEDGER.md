@@ -376,3 +376,23 @@ LEDGER entry.
   calls); enables B5 (the stream the core owns), B11 (the pass's depth
   state), B15 (a proxy or mesh pass into the same G-buffer).
 - Off switch: revert `e965670` and `3fa90fd`.
+
+### R17 - The whole renderer the engine's (`engine/render/`), isometrica hands in data - adopted - 2026-12-09
+
+- Priority / backlog: P3 / B20; step 10 (`34587f6`, `1d2b092`, `a1d6660`,
+  `4052920`); the owner's call (STATE, 2026-12-08)
+- Gain: none by design - C: every count and hash of all 33 scenes × base,
+  flags, all equal; six scripted renderer runs (clear, storm, fog, fixed,
+  plain, turn) the same GL calls and shader text; V: `world:compare`
+  IDENTICAL, defaults and all off. `isometrica/src`: no GL, no GLSL.
+- Drawbacks: glsink and `gpu/page.js` keep stand-in shaders (their hashes
+  are locked), so a renderer change is checked on the scripted harness, not
+  by the bench's hashes; `OVERLAY_LIT` and the turn's mesh assume the side
+  camera (the engine's, in `render/cameras.js`); the weather constants are
+  the engine's `LOOK` baked into shader text, isometrica's values handed in.
+- Why justified: the owner's line - isometrica is the tiles, sprites and the
+  isometric world; B5, B11, B15 now touch engine files only.
+- Forecloses / enables: locks in what isometrica hands in (records, numbers,
+  a camera by name); enables B5, B11, B15 as engine steps. The branches that
+  changed `glview.js` re-apply onto `render/`.
+- Off switch: revert `4052920`..`34587f6`.

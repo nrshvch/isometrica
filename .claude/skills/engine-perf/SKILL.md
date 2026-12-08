@@ -61,9 +61,10 @@ said, in their words, dated.
 - **The picture** - every change checked against frame hashes of the benches,
   and for the games against isometrica's world fingerprint compare. A changed
   picture is a regression unless the owner agreed.
-- **The boundary** - some GPU code lives in isometrica. When a gain needs code
-  to cross into the engine, check STATE.md Decisions; ask the owner if it
-  isn't covered.
+- **The boundary** - all rendering is the engine's (`engine/gl`,
+  `engine/render`; STATE Decisions, 2026-12-08): isometrica hands in data
+  (pictures, a camera, lights, weather, tuning numbers), never GL or GLSL.
+  A gain needing world knowledge asks isometrica for more data.
 - **Parallel work** in the repo (culling, for one) - `status.mjs` lists the
   unmerged branches touching the program's files; STATE.md, Parallel work,
   says what each means for the priorities. A lever that another branch is

@@ -69,19 +69,19 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- 10-renderer - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Parallel work
 
 - `claude/pensive-hawking-7qjowo`, `claude/trusting-sagan-yuxhnh`: shadow
-  and sky looks in `glview.js`, `lighting.js` - small; 09 landed first, so
-  they rebase (`trusting-sagan`'s `add()` onto `InstanceStream.next`).
+  and sky looks in `glview.js`, `lighting.js` - small; 09 and 10 landed
+  first and `glview.js` is gone: they re-apply onto `engine/render/`.
 
 ## Next step
 
-10 (B20): the whole renderer into the engine - G-buffer, shaders, passes,
-lighting model, the turn's GL - isometrica handing in data; all identical.
-Then B5; B11 once G has G-buffer ms. The owner's G run (R11-R13, R16) asked.
+The G run (R11-R13, R16, R17; the owner: "once done you are free to run
+perf:gpu"). Then 11: B5, the sprite stream kept on the GPU, uploads ∝
+change (C here); B11 once G has G-buffer ms.
 
 ## GPU questions queued
 
@@ -92,4 +92,4 @@ Then B5; B11 once G has G-buffer ms. The owner's G run (R11-R13, R16) asked.
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`, all equal).
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`), the owner's line, 10 (B20: `engine/render/`; all equal).

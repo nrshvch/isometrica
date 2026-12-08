@@ -323,7 +323,7 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Axis: C (pixels per pass by zoom, bytes), V (hashes at 0.5, 0.25 and ≥ 1
   equal), G (frame and GPU ms through a pinch), the owner's look.
 
-### B20 - The whole renderer the engine's; isometrica hands in what to draw
+### B20 - The whole renderer the engine's; isometrica hands in what to draw (done, R17, step 10)
 
 - Cost term: enabler, as B12 - the owner (STATE, 2026-12-08): isometrica is
   the tiles, sprites and the isometric world, "not the buffers".
