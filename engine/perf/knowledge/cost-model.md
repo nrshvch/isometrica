@@ -1,6 +1,6 @@
 # Cost model of a frame and of a second
 
-<!-- as-of: STEP09 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
+<!-- as-of: e965670 | covers: engine/engine isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
 
 SKILL §7, derived 2026-12-01, caught up 2026-12-02 at `d0df700` (the world
 branch on main; audits refreshed), at `adea5d2` (steps 04-08: frames on

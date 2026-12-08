@@ -1,6 +1,6 @@
 # Depth instead of sorting, and the engine's WebGL2 core
 
-<!-- as-of: STEP09 | covers: engine/engine/canvas2drenderer.js engine/engine/gl isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
+<!-- as-of: e965670 | covers: engine/engine/canvas2drenderer.js engine/engine/gl isometrica/src/client/glview.js isometrica/src/client/lighting.js -->
 
 For the owner's "not really sure if we need depth sorting anymore". `glview`,
 `cachedsprite`... are `isometrica/src/client/`; `c2d` the engine's renderer;
