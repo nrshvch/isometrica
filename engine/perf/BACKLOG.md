@@ -161,7 +161,7 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   either.
 - Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
 
-### B12 - The engine's WebGL2 core
+### B12 - The engine's WebGL2 core (done, R16, step 09)
 
 - Cost term: enabler for O2 (B5), P2 (B11), P0 (B3); decided by the owner
   (STATE, 2026-11-30) and the direction of 2026-12-02.

@@ -229,6 +229,8 @@ Before picking anything:
    `engine/perf/steps/NN-slug/BRIEF.md` from `brief.md`: goal,
    scope, constraints, look-ahead note, acceptance numbers, commands, report
    format.
+   A move gated on identity asks for no change of calls: a state cache or a
+   reorder is a step of its own, measured (09's brief asked for both).
 4. **Dispatch** - one general-purpose subagent per step, in the foreground.
    Read-only research may fan out in parallel. A subagent cut off (a usage
    limit) is resumed with SendMessage, its edits in the tree - never anew.

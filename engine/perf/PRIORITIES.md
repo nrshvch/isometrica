@@ -101,6 +101,7 @@ that can draw meshes later, nothing locked to the iso projection.
   run on G-buffer ms.
 - Look-ahead: after B11, impostors for far zoom and the lit pass at lower
   rate become pass-level changes. Locks in the pass API.
-- Status: not started. G: sprite passes ~1.3 of ~2.2 GPU ms at 10k (Iris
+- Status: B12 done (step 09, R16: `engine/gl/`, every count, hash and
+  the fingerprint equal); next B5, then B11 after a G run. G: sprite passes ~1.3 of ~2.2 GPU ms at 10k (Iris
   Xe), growing with the counted overdraw - B11's gain is real but the frame
   is CPU/GPU even at 10k, so B5 (CPU) and B11 (GPU) pay together.

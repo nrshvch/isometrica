@@ -65,24 +65,26 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- 09-gl-core - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Parallel work
 
 - `claude/pensive-hawking-7qjowo`, `claude/trusting-sagan-yuxhnh`: shadow
-  and sky looks in `glview.js`, `lighting.js` - small; whichever lands
-  second of them and 09 rebases onto the other.
+  and sky looks in `glview.js`, `lighting.js` - small; 09 landed first, so
+  they rebase (`trusting-sagan`'s `add()` onto `InstanceStream.next`).
 
 ## Next step
 
-09 (B12, P3's first lever): the engine's WebGL2 core, isometrica's passes on
-it, picture and counts identical. The owner's G run (R11-R13) asked.
+The owner's G run (R11-R13, 09's GL calls) asked. 10: B5, the sprite stream
+kept on the GPU, uploads ∝ change (C here); then B11 once G has G-buffer ms.
 
 ## GPU questions queued
 
 - R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
+- R16: `GPUTimer.poll`, `TexturePages.grow` (blit, copyTexSubImage3D), the
+  SHARP/SHRINK present - unchanged calls, confirm they still run.
 - R12, R13: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on (MEAN at u ≥ 2, no halves); zoom 1 dpr 1.
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone; C not run, the owner's).
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`, all equal).

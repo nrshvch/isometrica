@@ -315,6 +315,8 @@ LEDGER entry.
 - Forecloses / enables: one sprite path at every zoom; LOD paintings only if
   G asks for them. `baseline.json` stale until `npm run perf -- --update`.
 - Off switch: revert `fff278d` (halves back); `octaveFrames` off drops MEAN.
+- 2026-12-08, the owner: "i played, all looks good. proceed"; baseline
+  updated (`adea5d2`).
 
 ### R14 - Zoom 1 and out enlarged plain bilinear (`Viewport#smooth`) - adopted, then reverted (R15) - 2026-12-08
 
@@ -356,3 +358,21 @@ LEDGER entry.
   `Config.resolution` (isometrica's vkaria and the bench: 0.5). The engine
   keeps the mechanism (frame, targets, resample), the game the policy. C:
   zoom-10k-z05 base equals the baseline; octaves on, z05 u 1, z0333 u 2.
+
+### R16 - The engine's WebGL2 core (`engine/gl/`), isometrica's passes as tables on it - adopted - 2026-12-08
+
+- Priority / backlog: P3 / B12; step 09 (`3fa90fd`, `e965670`)
+- Gain: none by design - C: every count and hash of all 33 scenes × base,
+  flags, all equal to `baseline.json`; B/frame same (±7 B); glview's 5857
+  scripted GL calls the same multiset; V: `world:compare` IDENTICAL, defaults
+  and all off. U 0.58-0.91× with equal calls: the machine, not claimed.
+- Drawbacks: `GLCore.draw` caches no state (a cache would change `switch`);
+  xray binds its VAO before its depth state (same calls); glsink keeps its
+  own present and lit pass; `trusting-sagan`'s `add()` hunk needs a hand
+  rebase onto `InstanceStream.next`.
+- Why justified: the owner's decision (2026-11-30, 2026-12-07); B5, B11, B15
+  become engine work measured on engine benches.
+- Forecloses / enables: locks in the pass API (a record, run as exactly its
+  calls); enables B5 (the stream the core owns), B11 (the pass's depth
+  state), B15 (a proxy or mesh pass into the same G-buffer).
+- Off switch: revert `e965670` and `3fa90fd`.
