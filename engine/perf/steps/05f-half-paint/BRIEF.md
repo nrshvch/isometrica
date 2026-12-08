@@ -1,4 +1,4 @@
-# 05f - Half sprites painted from the model at half scale; `devicePixels` gone
+# 05f - Per texel zoomed in, crisp zoomed out; half sprites painted at 0.5; `devicePixels` gone
 
 Priority: P2 - pixels in proportion to the screen (P0, P1) | Backlog: B18
 
@@ -14,6 +14,20 @@ tile 32 × 16 pixels instead of 64 × 32), so thin details are drawn for that
 size rather than smudged. Also: drop `mipSprites` and `texelLight` entirely
 (no warning for old links), and drop `devicePixels` and its support - "it
 lags heavily anyways".
+
+**Changed mid-build (STATE, third 2026-12-08 entry; the subagent told):**
+zoom ≥ 1 back to per sprite pixel - light, shadows, clouds, dither on the
+texel grid, the frame enlarged once by zoom × dpr onto the device-pixel
+canvas (05d's `enlarge` path, kept as the default when `devicePixels`
+goes; NEAREST whole, sharp bilinear a fraction); `pixelLight`'s per-page-
+pixel shading zoomed in goes. Zoom < 1 crisp at CSS pixels: sprites
+squashed NEAREST from the full-size sprites (no COVERED mean), light and
+dither per screen pixel, enlarged by dpr. The half paintings at ≤ 0.5 stay
+this step's main work. `pixelLight` folded into `screenPixels` /
+`pinchZoom` and removed if it has no job left - no dead flags. Acceptance:
+zoom ≥ 1 dpr 1 hashes equal base; dpr > 1 the texel frame equal, only the
+enlargement differs. Where this paragraph and the rest disagree, this
+holds.
 
 ## Scope
 
@@ -92,7 +106,7 @@ lags heavily anyways".
   plus half paints requested; no `devicePixels` config left.
 - V: zoom 1 dpr 1 hashes equal base with the flags; `npm run perf:check`
   clean; `world:compare` IDENTICAL with the flags off and on
-  (`fingerprint.mjs --engine=screenPixels,pixelLight,halfSprites,pinchZoom`).
+  (`fingerprint.mjs --engine=` the final flags).
 - Game (city-sim build, SwiftShader headless is fine): zoom 2 → 1 → 0.667 →
   0.5 → 0.333 → 2 and a pinch path - no GL errors, no holes; variants
   painted at half scale (counted), picks; the worker's ms a picture, full vs

@@ -269,31 +269,29 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Axis: V (the owner on the preview, a phone and a desktop), C (pixels per
   pass by dpr), G.
 
-### B18 - Per-pixel shading, page pixels, full-size sprites and half variants
+### B18 - Per texel in, crisp out; half sprites painted at 0.5
 
-- Cost term: pixels and page memory - the owner's preview of B14/B17
-  (2026-12-08, STATE): mips look no better than squashing; `mipSprites`
-  fills the pages ~1.5× faster (+5/16 levels, gap 4); `texelLight`'s four
-  shadow reads a pixel cost by day; zoomed in, light per texel is blocky.
-- Levers: the standard 3D-engine set - the lit pass per drawn pixel at every
-  zoom (positions, shadows, clouds, dither by the frame's pixel; G-buffer
-  sampled NEAREST, normals and heights blocky per sprite pixel); the frame at
-  CSS pixels, enlarged onto the device's by the engine (NEAREST whole, sharp
-  bilinear a fraction), `devicePixels` to compare; sprites NEAREST from their
-  full-size slot, nothing made per zoom sub-step; at ≤0.5 a half-size
-  variant (2×2 box, `shared/pixels` halve) made on the fly from the full
-  painting, four to an original slot, the original released there and
-  repainted on zoom-in (the half stretched meanwhile) - simplified texture
-  streaming. `mipSprites`, `texelLight` removed.
-- Expected gain: zoom ≤0.5 page slots ~1/4 of the originals' area, bytes
-  uploaded ~1/4; lit pass one shadow read a pixel (texelLight's 4 gone); zoom
-  > 1 lit pixels ∝ the page, not the texels (×z², the look's price).
-- Cost / risk: medium-high / the page cache (quarter slots, release,
-  eviction, the swap on zoom-in); a sprite whose painting is gone must be
-  painted again (the worker).
-- Drawbacks: zoom 1.5 sprites uneven (NEAREST); zoomed in light no longer
-  per texel (the owner's choice); a moment of a stretched half on zoom-in.
-- Forecloses / enables: B11's AA (MSAA, a post pass) on a crisp frame; P3's
-  G-buffer at the frame's pixels, its impostors' streaming.
-- Axis: C (slots, page area, bytes up at 0.5 vs 1; lit fetches), V (zoom 1
-  dpr 1 hashes equal base), G (frame and GPU ms at 0.5-2), the owner's look.
+- Cost term: pixels and page memory - the owner's preview of B14/B17 and
+  their play (2026-12-08, STATE): mips no better than squashing, pages
+  1.5× fuller, `texelLight` costly by day; per-pixel light zoomed in (05e)
+  felt "censored" against coarse sprites; device pixels lag.
+- Levers: zoom ≥ 1 the frame on the texel grid - light, shadows, dither per
+  sprite pixel - enlarged once by zoom × dpr onto a device-pixel canvas
+  (NEAREST whole, sharp bilinear a fraction); zoom < 1 at CSS pixels,
+  sprites squashed NEAREST from the full-size slot (no mean), light and
+  dither per screen pixel, enlarged by dpr; nothing per zoom sub-step. At
+  ≤0.5 half-size sprites painted by the generators at 0.5 scale (the same
+  model), four to an original slot, the original released there and
+  painted again on zoom-in (the half stretched meanwhile) - simplified
+  texture streaming. `mipSprites`, `texelLight`, `devicePixels` removed.
+- Expected gain: zoom ≤0.5 page area and bytes up ~1/4 (05e's model: 4153
+  → 1158 Kpx, 14.4 → 3.6 MB); half paints ~1/4 of the worker's rays; one
+  shadow march a pixel; zoomed out pixels ∝ CSS, not device.
+- Cost / risk: high / every generator painting at a scale; the page cache
+  (quarter slots, release, eviction, the swap on zoom-in).
+- Drawbacks: zoom 1.5 enlarged sharp-bilinear; a moment of a stretched half
+  on zoom-in; hand-drawn-only pictures get no half.
+- Forecloses / enables: B11's AA on a crisp frame; LOD paintings (0.25)
+  and P3's impostor LODs.
+- Axis: C (slots, area, bytes up, half paints), V (zoom ≥ 1 dpr 1 hashes
+  equal base), G (frame and GPU ms at 0.5-2), the owner's look.
