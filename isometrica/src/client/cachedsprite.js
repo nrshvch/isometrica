@@ -1,6 +1,6 @@
 import Burnt from "./burnt";
 import Lighting from "./lighting";
-import GLView from "./glview";
+import engine from "engine";
 import Pixels from "shared/pixels";
 
 //A picture as the renderers draw it: one or more parts, each a sprite on some
@@ -425,9 +425,9 @@ function partFoot(part) {
 
 //how a picture is drawn into one of the pictures of the screen (client/
 //glview): not at all, in black where it is, or from a picture of its own
-var SKIP = GLView.SKIP,
-  DARK_ = GLView.DARK,
-  FROM = GLView.FROM;
+var SKIP = engine.DeferredRenderer.SKIP,
+  DARK_ = engine.DeferredRenderer.DARK,
+  FROM = engine.DeferredRenderer.FROM;
 
 //its pictures to be lit as it is drawn, side by side (shared/gen/looks
 //DEFERRED): its colours, which way every pixel looks, and how high every

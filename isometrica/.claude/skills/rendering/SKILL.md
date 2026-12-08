@@ -14,12 +14,12 @@ shines at night.
 
 `isometrica/src/client/` unless a path says otherwise:
 
-- `glview.js` - the renderer, a plug-in on the engine's WebGL core
-  (`engine/engine/gl/`: context, pages, streams, the frame and its
-  present, passes - engine `CLAUDE.md`, WebGL): the G-buffer and its
-  batches, depth (depthOf), the lit pass (LIT_FS), shadows (stamp,
-  shadowed), GLOW, dither, xray, lamps, readHeights, bare. Hub: read in
-  ranges.
+- The renderer is the engine's: `engine/engine/render/deferred.js`
+  (`DeferredRenderer` on the WebGL core `gl/` - engine `CLAUDE.md`,
+  WebGL): the G-buffer and its batches, depth (depthOf), the lit pass
+  (litFS), shadows (stamp, shadowed), GLOW, dither, xray, lamps,
+  readHeights, bare; its shaders `render/shaders.js`, cameras
+  `render/cameras.js`.
 - `lighting.js` - what the light is at any time: sun by the hour, night,
   windows (windowLights, windowsOn), street lights (cityOn), car lamps
   (lampsOn, blinkers, brakeLights), beacons, work lights (workLight),

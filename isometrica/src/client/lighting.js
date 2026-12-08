@@ -8,13 +8,13 @@ import Config from "../core/config";
 import VTime from "../core/vtime";
 import RenderLayer from "./renderlayer";
 import View from "./view";
-import GLView from "./glview";
 import Weather from "./weather";
 import Wind from "./wind";
 import Frames from "./frames";
 
 var Stats = engine.Stats,
-  Flags = engine.Flags;
+  Flags = engine.Flags,
+  DeferredRenderer = engine.DeferredRenderer;
 
 //for a debug panel (engine Stats): what getting the world ready to be seen
 //from its other sides takes, in what time a frame leaves (client/preloader)
@@ -151,13 +151,31 @@ var TALL = 60;
 var SHADOW_STEP = 2,
   SHADOW_MARGIN = 64;
 
+//the weather's look in the engine's lit pass (engine render/shaders LOOK,
+//the rest its defaults): the fog - clear round the eye out to fogClear of
+//the way to the screen's edges, thick by fogThick, fogNear of it there; its
+//layer fogLow to fogLow + fogHigh high, a pixel a unit, thickening by
+//fogDense - and the clouds: how long they take to change, s, where the sky
+//clears, how big
+var LOOK = {
+  fogClear: 0.3,
+  fogThick: 1.25,
+  fogNear: 0.3,
+  fogLow: 12,
+  fogHigh: 60,
+  fogDense: 0.045,
+  cloudChange: [90, 40, 18],
+  cloudEdge: 0.83,
+  cloudSize: 1.2,
+};
+
 /**
  * @param root {Vkaria}
  * @param cache {CanvasCache} whose pages the pictures are drawn from
  */
 function Lighting(root, cache) {
   this.root = root;
-  this.view = new GLView(cache.pageSize, cache.maxPages);
+  this.view = new DeferredRenderer(cache.pageSize, cache.maxPages, LOOK);
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
@@ -183,7 +201,7 @@ function Lighting(root, cache) {
   //drawn as in the layer being drawn, with the colour it shows through in
   this.sight = null;
   this.inSight = {
-    floats: new Float32Array(GLView.FLOATS * 4),
+    floats: new Float32Array(DeferredRenderer.FLOATS * 4),
     count: 0,
     tint: [1, 1, 1],
   };
@@ -298,7 +316,8 @@ Lighting.prototype.clock = function () {
 Lighting.prototype.begin = function (viewport, M) {
   //from the side, or from straight above (client/view top)
   this.top = View.top();
-  this.view.projection = GLView.PROJECTIONS[this.top ? "top" : "side"];
+  this.view.projection =
+    DeferredRenderer.PROJECTIONS[this.top ? "top" : "side"];
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
   this.weather = Weather.at(this.clock());
@@ -567,7 +586,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
 //a square of what is kept in sight, its floats from d at from, among the
 //rest of it
 function keepInSight(sight, d, from) {
-  var n = GLView.FLOATS;
+  var n = DeferredRenderer.FLOATS;
 
   if ((sight.count + 1) * n > sight.floats.length) {
     var more = new Float32Array(sight.floats.length * 2);
@@ -839,7 +858,7 @@ function streetLights(view, M, w, h) {
       0,
       -1,
       TALL,
-      GLView.WRAP,
+      DeferredRenderer.WRAP,
       1,
       LAMP_DOWN,
       LAMP_SPILL,
@@ -883,7 +902,7 @@ function windowLights(view, renderer, sprite, x0, y0) {
         0,
         -1,
         TALL,
-        GLView.WRAP,
+        DeferredRenderer.WRAP,
         1,
         0,
         0,
@@ -1058,7 +1077,7 @@ function carLights(view, M, w, h, cars) {
           aim[1],
           HEAD_CONE,
           20,
-          GLView.WRAP,
+          DeferredRenderer.WRAP,
           1,
           0,
           0,
@@ -1084,7 +1103,7 @@ function carLights(view, M, w, h, cars) {
         behind[1],
         TAIL_CONE,
         20,
-        GLView.WRAP,
+        DeferredRenderer.WRAP,
         1,
         0,
         0,
@@ -1598,7 +1617,12 @@ function weatherSky(self, sky, w, viewport) {
     flash: flash === null || self.calm ? 0 : flash.bright,
     bolt:
       flash !== null && flash.bolt >= 0 && !self.calm
-        ? Weather.bolt(flash.bolt, viewport.width, viewport.height, GLView.BOLT)
+        ? Weather.bolt(
+            flash.bolt,
+            viewport.width,
+            viewport.height,
+            DeferredRenderer.BOLT,
+          )
         : null,
     time: wall / 1000,
     going: Math.max(went, drift) + CLOUD_MORPH,

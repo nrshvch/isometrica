@@ -59,7 +59,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   core's roads, which they drive on), `pathfinding/`, `responders.js` (the
   world's fire engines and police drawn: views on the roads after their
   records, the engines at home on a fire station's apron).
-- Drawing: `glview.js` (WebGL), `lighting.js` (sun, shadows, night),
+- Drawing (the engine's renderer, `engine/engine/render/`, does the GL):
+  `lighting.js` (sun, shadows, night),
   `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which

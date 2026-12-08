@@ -24,10 +24,10 @@ the games, and nothing game- or world-specific belongs here.
   - `resolution.js` - how big the frame is drawn zoomed out, a policy a
     game hands in as `Config.resolution` (Zoomed out, below).
   - `lib/` - AABB, bounding box, asset manager.
-  - `gl/` - the WebGL2 core (`GLCore`, WebGL below); the renderer on it -
-    the G-buffer, the lit pass, the lighting - is isometrica's
-    (`client/glview.js`: its shaders, targets and pass tables;
-    `client/lighting.js`).
+  - `gl/` - the WebGL2 core (`GLCore`, WebGL below); `render/` - the
+    deferred renderer on it (`DeferredRenderer`: the G-buffer, its shaders,
+    targets and pass tables, the lit pass), handed what to draw by a
+    game's `Config.gl` plug-in (isometrica's `client/lighting.js`).
 
 ## Frames (`game.js`, `world.js`, `time.js`)
 
