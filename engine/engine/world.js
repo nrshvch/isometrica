@@ -5,6 +5,10 @@
 */
 import EventManager from "../events/main.js";
 import Stats from "./stats.js";
+import Counters from "./counters.js";
+import Flags from "./flags.js";
+
+var counts = Counters.counts;
 
 /**
  * @param {Logic} logic
@@ -123,6 +127,35 @@ p.stale = null;
 p.staleCount = 0;
 
 /**
+ * Whether nothing has changed since the loop last said so (the new loop,
+ * Game: at the start of every frame, and before each ticker with
+ * idleSkip). The first change after tells the game (Game#changed), by what
+ * changed it: the ticker ticking, the camera, the frame being drawn, or
+ * else the world. Never set by the old loop: it never hears.
+ * @type {boolean}
+ */
+p.quiet = false;
+
+//the first change since the world was quiet, told the game
+function changed(world, gameObject) {
+    var logic = world.logic,
+        source;
+
+    world.quiet = false;
+    if (logic === null || typeof logic.changed !== "function")
+        return;
+
+    if (world._tickCursor >= 0)
+        source = tickerName(world.tickers[world._tickCursor]);
+    else if (gameObject !== null && gameObject.camera !== undefined)
+        source = "camera";
+    else
+        source = logic.inFrame ? "render" : "world";
+
+    logic.changed(source);
+}
+
+/**
  * Array with gameObjects
  * @param {GameObject} gameObject
  */
@@ -171,6 +204,8 @@ p.removeGameObject = function (gameObject) {
     if (gameObject.world !== this)
         return;
 
+    if (this.quiet)
+        changed(this, null);
     take(this, gameObject);
     gameObject.transform.destroy();
 };
@@ -198,6 +233,7 @@ function compact(world) {
     var gameObjects = world.gameObjects,
         slots = world.slots,
         len = gameObjects.length,
+        moved = 0,
         gameObject, i, n, from, to, k;
 
     if (world._holes === 0)
@@ -212,6 +248,7 @@ function compact(world) {
                 to = n * SLOT_SIZE;
                 for (k = 0; k < SLOT_SIZE; k++)
                     slots[to + k] = slots[from + k];
+                moved++;
             }
 
             gameObject._worldIndex = n;
@@ -219,6 +256,8 @@ function compact(world) {
         }
     }
 
+    counts[Counters.COMPACTS]++;
+    counts[Counters.SLOTS_MOVED] += moved;
     gameObjects.length = n;
     world._holes = 0;
 }
@@ -248,11 +287,15 @@ function reserveSlots(world, count) {
  * @param {GameObject} gameObject
  */
 p.invalidate = function (gameObject) {
+    if (this.quiet)
+        changed(this, gameObject);
+
     if (gameObject._staleIn === this)
         return;
 
     gameObject._staleIn = this;
     this.stale[this.staleCount++] = gameObject;
+    counts[Counters.INVALIDATIONS]++;
 };
 
 /**
@@ -264,6 +307,7 @@ p.invalidate = function (gameObject) {
 p.refreshSlots = function (refresh) {
     var stale = this.stale,
         count = this.staleCount,
+        refreshed = 0,
         gameObject, i;
 
     compact(this);
@@ -278,10 +322,13 @@ p.refreshSlots = function (refresh) {
 
         gameObject._staleIn = null;
 
-        if (gameObject.world === this)
+        if (gameObject.world === this) {
             refresh(this.slots, gameObject._worldIndex * SLOT_SIZE, gameObject);
+            refreshed++;
+        }
     }
 
+    counts[Counters.SLOTS_REFRESHED] += refreshed;
     this.staleCount = 0;
 };
 
@@ -377,10 +424,16 @@ p.unregisterTicker = function (gameObject) {
 };
 
 p.tick = function (time) {
-    var tickers = this.tickers;
+    var tickers = this.tickers,
+        ticked = 0;
 
     if (Stats.timingTickers()) {
         tickTimed(this, time);
+        return;
+    }
+
+    if (Flags.on.idleSkip) {
+        tickWatched(this, time);
         return;
     }
 
@@ -389,12 +442,37 @@ p.tick = function (time) {
     // within its own tick(), which shrinks this list in place; the cursor
     // is a field so that unregisterTicker() can move it back when it does.
     try {
-        for (this._tickCursor = 0; this._tickCursor < this.tickersCount; this._tickCursor++)
+        for (this._tickCursor = 0; this._tickCursor < this.tickersCount; this._tickCursor++) {
             tickers[this._tickCursor].tick(time);
+            ticked++;
+        }
     } finally {
         this._tickCursor = -1;
+        counts[Counters.TICKERS] += ticked;
     }
 };
+
+/**
+ * The same as p.tick, each ticker watched (idleSkip): one that changed the
+ * world asks for the next frame in its own name (Game#changed) - a ticker
+ * that changes nothing keeps nothing awake.
+ */
+function tickWatched(world, time) {
+    var tickers = world.tickers,
+        ticked = 0;
+
+    try {
+        for (world._tickCursor = 0; world._tickCursor < world.tickersCount; world._tickCursor++) {
+            world.quiet = true;
+            tickers[world._tickCursor].tick(time);
+            ticked++;
+        }
+    } finally {
+        world._tickCursor = -1;
+        world.quiet = true;
+        counts[Counters.TICKERS] += ticked;
+    }
+}
 
 /**
  * The same as p.tick, every ticker timed and the time put down to its
@@ -403,6 +481,7 @@ p.tick = function (time) {
  */
 function tickTimed(world, time) {
     var tickers = world.tickers,
+        ticked = 0,
         gameObject, t;
 
     try {
@@ -411,9 +490,11 @@ function tickTimed(world, time) {
             t = performance.now();
             gameObject.tick(time);
             Stats.ticked(tickerName(gameObject), performance.now() - t);
+            ticked++;
         }
     } finally {
         world._tickCursor = -1;
+        counts[Counters.TICKERS] += ticked;
     }
 }
 

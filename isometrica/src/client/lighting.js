@@ -11,8 +11,10 @@ import View from "./view";
 import GLView from "./glview";
 import Weather from "./weather";
 import Wind from "./wind";
+import Frames from "./frames";
 
-var Stats = engine.Stats;
+var Stats = engine.Stats,
+  Flags = engine.Flags;
 
 //for a debug panel (engine Stats): what getting the world ready to be seen
 //from its other sides takes, in what time a frame leaves (client/preloader)
@@ -156,6 +158,8 @@ var SHADOW_STEP = 2,
 function Lighting(root, cache) {
   this.root = root;
   this.view = new GLView(cache.pageSize, cache.maxPages);
+  //whose sprites are drawn from half-size variants zoomed out (halfSprites)
+  this.cache = cache;
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
@@ -304,6 +308,7 @@ Lighting.prototype.begin = function (viewport, M) {
   this.sky = sun(hourNow);
   if (!this.plain) weatherSky(this, this.sky, this.weather, viewport);
   this.night = !this.plain && within(hourNow, SHINE_FROM, SHINE_TO);
+  moving(this);
   this.M = M;
   this.width = viewport.width;
   this.height = viewport.height;
@@ -321,9 +326,103 @@ Lighting.prototype.begin = function (viewport, M) {
     this.night,
     !this.plain && this.sky.step !== null && this.passes.shadows,
     SHADOW_MARGIN,
+    viewport.backingWidth,
+    viewport.backingHeight,
+    unitOf(viewport),
+    viewport.fixed === true,
+    viewport.enlarge || 0,
+    viewport.frameWidth || 0,
+    viewport.frameHeight || 0,
+    viewport.roomWidth || 0,
+    viewport.roomHeight || 0,
   );
+  //a texel half a frame's pixel or less (zoom 0.5 and out; by octaves u 2
+  //and up, engine flag octaveFrames): the sprites
+  //from their half-size variants, painted at half scale (engine flag
+  //halfSprites, with screenPixels; client/canvascache half)
+  this.cache.half =
+    Flags.on.halfSprites &&
+    this.view.crisp &&
+    this.view.unit >= this.cache.halfFrom;
   this.view.gpuPhase(0);
 };
+
+//the city's pixels across one of the frame's: zoomed out on the page's
+//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly; a
+//pinch's on its way (anyZoom), 1 / zoom; by octaves (octaveFrames, scale
+//1 / u, snap u) u - 1 above 0.5
+function unitOf(viewport) {
+  var q = viewport.snap || 1,
+    s = viewport.scale || 1;
+
+  if (s === 1) return 1;
+
+  return q > 1 ? q / Math.round(s * q) : 1 / s;
+}
+
+//what of the light goes on changing by the clock, each at the rate that
+//moves it a pixel a frame (client/frames moves): the sun by the hour while
+//the day goes by (daylight); the clouds' shadows drifting and changing
+//while the sun is out; the fog's banks drifting - and a look now and then
+//(FOG_LOOK) for the wind to pick up; the rain falling, every frame; a
+//flash of lightning
+function moving(self) {
+  var w = self.plain ? null : self.sky.weather || null,
+    pace = self.dayNight ? daylight(hourNow) : null;
+
+  Frames.moves("daylight", pace ? pace[0] : 0, pace ? pace[1] : 0);
+  Frames.moves(
+    "clouds",
+    w && w.cloud > 0 && self.sky.step !== null ? w.going : 0,
+  );
+  Frames.moves(
+    "fog",
+    w && w.fog > 0 ? w.drift * 0.3 : 0,
+    w && w.fog > 0 ? FOG_LOOK : 0,
+  );
+  Frames.every("rain", w && w.rain > 0 ? Infinity : 0);
+  if (w && w.flash > 0) Frames.ask("lightning");
+}
+
+//the least the fog looks again, frames a second; the least the day does
+//while it goes by - for whatever goes on or off by the hour, a street light,
+//a window - and how high what casts the longest shadow the daylight
+//watches stands, pixels
+var FOG_LOOK = 0.5,
+  DAY_LOOK = 1,
+  LONG = 60;
+
+/**
+ * How fast the daylight changes at hour h, a second of the real thing on
+ * (the game's clock, Lighting#clock): [the pixels a second the end of a
+ * long shadow goes (LONG high, 32 steps at most - client/glview LIT_FS
+ * shadowed), the levels (of 255) a second the light's colours go by - DAY_LOOK
+ * at the least].
+ */
+function daylight(h) {
+  var a = sun(h),
+    b = sun(h + VTime.millisecondsPerTick / Config.tickDelay / 3600),
+    levels = 0,
+    px = 0;
+
+  for (var k = 0; k < 3; k++)
+    levels = Math.max(
+      levels,
+      Math.abs(a.ambient[k] - b.ambient[k]),
+      Math.abs(a.sun[k] - b.sun[k]),
+    );
+  if (a.step !== null && b.step !== null) {
+    var na = Math.min(32, LONG / Math.max(a.step[2], 1e-6)),
+      nb = Math.min(32, LONG / Math.max(b.step[2], 1e-6));
+
+    px = Math.hypot(
+      a.step[0] * na - b.step[0] * nb,
+      a.step[1] * na - b.step[1] * nb,
+    );
+  }
+
+  return [px, Math.max(DAY_LOOK, levels * 255)];
+}
 
 //the layer drawn next: lit, flat ground
 Lighting.prototype.layer = function (lit, flat) {
@@ -593,8 +692,16 @@ function beacons(self, ctx, tops) {
   ctx.fillStyle = BEACON;
 
   tops.forEach(function (t) {
+    var into = (now + t.phase) % (BEACON_ON + BEACON_OFF);
+
+    //on or off next, a frame then (client/frames)
+    Frames.ask(
+      "beacons",
+      (into < BEACON_ON ? BEACON_ON : BEACON_ON + BEACON_OFF) - into,
+    );
+
     //each in its own time
-    if ((now + t.phase) % (BEACON_ON + BEACON_OFF) >= BEACON_ON) return;
+    if (into >= BEACON_ON) return;
 
     var p = t.high;
 
@@ -659,11 +766,21 @@ Lighting.prototype.light = function () {
 };
 
 //the frame is on the screen already: the canvas it is drawn on is the one
-//shown (engine Viewport) - and whoever waits on it told (onFrame)
+//shown (engine Viewport), on the device's pixels once enlarged onto it
+//(GLView present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
+  this.view.present();
   this.view.gpuPhase(-1);
 
-  if (this.onFrame !== null) this.onFrame();
+  //the smooth turn takes every frame (client/turner)
+  if (this.onFrame !== null) {
+    Frames.ask("turn");
+    this.onFrame();
+  }
+
+  //pictures that had to wait to be painted onto a page: the next frame
+  if (this.root.sprites && this.root.sprites.cache.behind())
+    Frames.ask("painting");
 
   //and in what time is left, the world got ready to be seen from the other
   //sides (client/preloader)
@@ -882,6 +999,9 @@ function carLights(view, M, w, h, cars) {
     var glows = car.type ? car.type.glows : null;
 
     if (glows) {
+      //sweeping round all the while
+      Frames.ask("lightbars");
+
       var turn =
         ((Date.now() + (renderer.lamps || 0) * FLASH_TURN) / FLASH_TURN) *
         Math.PI *
@@ -1072,10 +1192,12 @@ Lighting.blinkers = function (go, x, y, up) {
 
   if (aim === undefined || !sprite) return null;
 
-  //each car blinking in its own time
-  var phase = (renderer.lamps || 0) * 997;
+  //each car blinking in its own time, a frame asked for its next turn
+  var phase = (renderer.lamps || 0) * 997,
+    t = Date.now() + phase;
 
-  if (Math.floor((Date.now() + phase) / BLINK_MS) % 2 === 1) return null;
+  Frames.ask("blinkers", BLINK_MS - (t % BLINK_MS));
+  if (Math.floor(t / BLINK_MS) % 2 === 1) return null;
 
   //as far ahead as its headlights, and out to its side - on the right
   //of the way it goes as it is seen, the side as it turns; both sides for
@@ -1349,11 +1471,19 @@ var CLOUD_SLANT = 2.2;
 //go with how it blows over a while, not with every gust down in the streets
 var CLOUD_STEADY = 20;
 
+//the longest a frame's drift is, s - a frame after the page stood still a
+//while moves them no further - longer than the clouds' frames are apart
+//(moving, at a pixel a frame); and how fast their edges go as they change
+//shape (client/glview CLOUD_CHANGE), pixels a second
+var CLOUD_GAP = 2,
+  CLOUD_MORPH = 1;
+
 //how far the clouds' shadows have drifted with the wind, on the screen, and
 //how fast they are going
 var cloudAt = [0, 0],
   cloudGoing = [0, 0],
   lastWall = -1,
+  lastClouds = [],
   blowing = [0, 0];
 
 /**
@@ -1378,7 +1508,8 @@ function weatherSky(self, sky, w, viewport) {
     sunStep = stepTo([toSun[0], toSun[1], sky.dir[2]]);
 
   var wall = performance.now(),
-    dt = lastWall < 0 ? 0 : Math.min(0.1, (wall - lastWall) / 1000),
+    gap = lastWall < 0 ? 0 : (wall - lastWall) / 1000,
+    dt = Math.min(CLOUD_GAP, gap),
     //how light the day is, 0 at night
     day = smooth((lum(sky.ambient) - 0.12) / 0.24),
     //how much of the sky is cloud - all of it well before it is as cloudy
@@ -1451,6 +1582,23 @@ function weatherSky(self, sky, w, viewport) {
     clouds.push(x, y);
   });
 
+  //how fast the shadows go, pixels a second: as far as they went since the
+  //last frame - with the wind, round with the sun - or as the wind has them,
+  //and changing shape on top (CLOUD_MORPH); for the frames they ask for
+  var drift = Math.hypot(cloudGoing[0], cloudGoing[1]),
+    went = 0;
+
+  if (gap > 0 && lastClouds.length === clouds.length)
+    for (k = 0; k < clouds.length; k += 2)
+      went = Math.max(
+        went,
+        Math.hypot(
+          clouds[k] - lastClouds[k],
+          clouds[k + 1] - lastClouds[k + 1],
+        ) / gap,
+      );
+  lastClouds = clouds;
+
   var flash = Weather.flash(wall, w.storm),
     fog = [0.05, 0.055, 0.07].map(function (c, i) {
       return (c + ([0.7, 0.72, 0.75][i] - c) * day) * (1 - 0.35 * w.storm);
@@ -1475,6 +1623,8 @@ function weatherSky(self, sky, w, viewport) {
         ? Weather.bolt(flash.bolt, viewport.width, viewport.height, GLView.BOLT)
         : null,
     time: wall / 1000,
+    going: Math.max(went, drift) + CLOUD_MORPH,
+    drift: drift,
   };
 }
 

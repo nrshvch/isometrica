@@ -1,5 +1,8 @@
 import Transform from "./components/transformcomponent.js";
 import namespace from "namespace";
+import Counters from "./counters.js";
+
+var counts = Counters.counts;
 
 namespace("Isometrica.Engine").GameObject = GameObject;
 
@@ -210,14 +213,19 @@ p.tick = function (time) {
     var components = this.components,
         component,
         len = this.componentsCount,
+        ticked = 0,
         i;
 
     for (i = 0; i < len; i++) {
         component = components[i];
-        if (component.tick !== null)
+        if (component.tick !== null) {
             component.tick(time);
+            ticked++;
+        }
         //(component.tick || dummy)(time); //this sometimes is faster because its one property request less
     }
+
+    counts[Counters.TICKS] += ticked;
 
     if (this.removeQueueWaiting) {
         len = this.removeQueue.length;

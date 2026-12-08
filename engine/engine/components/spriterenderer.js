@@ -2,8 +2,10 @@ import namespace from "namespace";
 import Component from "./renderer.js";
 import Transform from "./transformcomponent.js";
 import * as glMatrix from "gl-matrix";
+import Counters from "../counters.js";
 
-var Vec3 = glMatrix.vec3;
+var Vec3 = glMatrix.vec3,
+    counts = Counters.counts;
 
 namespace("Isometrica.Engine").SpriteRenderer = Sprite;
 
@@ -174,6 +176,7 @@ function picture(layer, self, sprite, x0, y0, height) {
     //drawn by whatever collects what is drawn instead (see
     //Canvas2dRenderer, Config.gl)
     if (Sprite.collect !== null) {
+        counts[Counters.COLLECTS]++;
         Sprite.collect.collect(self, sprite, x0, y0, height);
         return;
     }

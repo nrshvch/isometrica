@@ -36,6 +36,8 @@ shines at night.
 - Ground: `terrain.js` (shapeTile, showGrid), `groundchunk.js`,
   `chunkman.js`, `tilesman.js` (which chunks are drawn: rings that hold;
   Tilesman#hold), `animatedsprite.js` (the sea).
+- `frames.js` - frames asked of the engine's loop by what changes the
+  picture by itself (camera.md, Ground and frames).
 - Engine side: `engine/engine/canvas2drenderer.js` (renderGL, cull),
   `viewport.js` (Viewport#restRect), `components/cameracomponent.js`
   (depthAxes), `game.js` (30 fps at most).
@@ -46,7 +48,9 @@ shines at night.
   colour, dithered by world position (stays put as the city scrolls). Nothing
   fades: a light is on or off.
 - Which way a pixel looks and how high it stands are never blended like
-  colours; overlays leave them as they are unless mostly there.
+  colours; overlays leave them as they are unless mostly there. (Zoomed
+  out, the texel under a pixel's middle; a half-size sprite's painted at
+  half scale, a ray a pixel - camera.md, Zoomed out.)
 - Nothing in the world moves when the camera turns: only which picture each
   thing shows (`view.js`). Clouds, fog banks and puddles go by the world, not
   the screen.

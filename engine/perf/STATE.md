@@ -1,60 +1,66 @@
 # Engine performance program - state
 
-Read first by `/engine-perf` (`.claude/skills/engine-perf/SKILL.md`). Under
-60 lines: history goes to the run log, one line a run.
+Read first by `/engine-perf`. Under 60 lines besides Decisions (the owner's,
+never pruned); history in the run log.
 
 ## Decisions (the owner's)
 
-- 2026-11-30 - Steps run as subagents of the orchestrating session, handing
-  off through `steps/NN-slug/BRIEF.md` and `REPORT.md`.
-- 2026-11-30 - The GPU script commits its run folder and pushes it to the
-  current branch itself (`--no-push` to skip).
-- 2026-11-30 - The engine may take over a generic WebGL2 core (today
-  isometrica's `client/glview.js`), isometrica's lighting plugging in as
-  passes.
-- 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
-  in pixels as long as it looks as good.
-- 2026-11-30 - r.js goes: the engine's packages become plain ES modules.
-- 2026-12-01 - No run until `claude/lucid-noether-3mfucw-2` is merged into
-  main: merging the program's changes and that branch's together would be a
-  nightmare. Only the knowledge and the skill go to main before it.
+- 2026-11-30 - Steps run as subagents (`steps/NN-slug/`). The GPU script
+  commits and pushes its run. ES modules; the engine may take glview's core.
+- 2026-11-30 - Zoom ≥1 pixel-exact; zoomed out may differ if as good.
+- 2026-12-02 - "Leverage webgl"; depth sort the program's call (B11); baked
+  shadows go; a building's fade runtime only, "dithered".
+- 2026-12-07 - A pinch zooms the camera itself; let go, it settles (05c).
+- 2026-12-07 - Per texel, device pixels (05b, 05d): superseded. A standard
+  deferred 3D pipeline, meshes later, not locked to the iso projection:
+  sprites depth impostors, 3D bounds, the sun's shadow map from proxies.
+- 2026-12-08 - After the preview (mips no better than squashing; pages fill
+  1.5× faster; `texelLight` costly by day): crisp, no supersampling, texel
+  averaging or mipmaps (MSAA or post AA later, B11); frames at CSS pixels,
+  the engine enlarging onto the device's (NEAREST whole, sharp bilinear a
+  fraction). Sprites from the full-size slot, nothing per zoom sub-step; at
+  ≤0.5 half variants on the fly, four to a slot, originals released (B18).
+- 2026-12-08 - Half variants "project same model onto smaller size
+  sprite", never downscaled. Drop `mipSprites`, `texelLight` entirely ("dont
+  worry about old links") and `devicePixels` ("it lags heavily").
+- 2026-12-08 - Playing more: zoomed in "consistent granularity" - light,
+  shadows, dither per sprite pixel (coarse sprites with pixel-space shadows
+  feel "censored"); zoomed out "crispines, not the smoothness": sprites
+  "squash smaller without any blur, just use the initial sprites", dither
+  "per screen pixel"; the exception, 0.5x sprites from isoboxes at ≤0.5,
+  "in a way that keeps memory happy".
+- 2026-12-08 - 05f: "its ok", pinch and zoom work; "just keep dpr=1". P2
+  on; then B13, P3 (G first). Big-city page eviction: "another story".
+- 2026-12-08 - Zoomed out "edgy", "pixel shimer" mid-pinch: "we need the
+  supersampled variants. it just looks and feels better"; "0.5x sprites are
+  basically a LOD sprites ... only on steps where supersampling is possible,
+  its from 1x and below ... for zoom 2x we still use the original sprites";
+  "its okay if dithering smoothouts a bit". "p2 is done". Supersedes "crisp,
+  no supersampling" (B19, 07). The squashed band at ≤0.25: "Keep as built".
 
 ## Baseline and targets
 
-None yet - the apparatus step measures the baseline, then targets per scene
-are set here.
+C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
+
+| scene | term | now | target (priority) |
+| --- | --- | --- | --- |
+| still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
+| movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
+| 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
 
 ## In flight
 
-None. Step 01 (the ES modules, LEDGER R1 there) is done on the branch
-`engine-perf`, not merged: it predates the world branch.
-
-## Parallel work
-
-- `claude/lucid-noether-3mfucw-2` (the world branch, unmerged): builds
-  `shared/draw` culling, `shared/spatial`, `shared/schedule` tiers, traffic
-  and smoke as records, the simulation on a worker - see
-  `knowledge/audit-isometrica.md`, end. P3's spatial cull (B4) and tick
-  rates (B6) integrate those libraries once merged, never a second version.
-  Its `glview.js` changes overlap P2: rebase P2's steps on it.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-**Paused** (Decisions, 2026-12-01) until the world branch is on main. Then:
-catch up - re-audit both audits and the cost model from the merged code,
-re-rank P3 around its `shared/` libraries; carry step 01 onto the new main
-(rebase `engine-perf`, or redo the conversion: the world branch changes
-`engine/namespace/main.js` and adds `pretest:*` engine builds); then step 02
-(`steps/02-bench/BRIEF.md`).
+The owner's play-test of 06 (R11) and look at 07 (R12). Then P3, a G run first.
 
 ## GPU questions queued
 
-None.
+- R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
+- R12: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on; zoom 1 dpr 1.
 
 ## Run log
 
-- 2026-12-01 - setup: the skill, this state, seed knowledge (book, web,
-  audits at `e47e0d1`).
-- 2026-12-01 - first run: cost model, BACKLOG, P1-P3; step 01 on
-  `engine-perf`; the skill got the program branch, claims, `status.mjs`,
-  `CONSTRAINTS.md`, knowledge as a prior. Paused for the world branch.
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07.

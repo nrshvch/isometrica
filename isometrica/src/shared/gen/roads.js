@@ -1235,8 +1235,11 @@ function stamps(picture, up) {
     //where the world's origin is in the picture (free puts the pivot on the
     //middle of the tile)
     middle = iso.project(TILE / 2, TILE / 2, 0),
-    ox = picture.pivotX - middle[0],
-    oy = picture.pivotY - middle[1],
+    //in the picture's pixels, at the scale it is painted at (shared/gen/
+    //scale): half as many a unit at half scale
+    s = iso.getScale(),
+    ox = picture.pivotX - middle[0] * s,
+    oy = picture.pivotY - middle[1] * s,
     color = iso.lit(STRIPE, -p.gx, -p.gy, 1),
     //painted for the light to be worked out as it is drawn (isobox
     //setMode), the stripe goes onto each face's picture as much as it
@@ -1258,7 +1261,7 @@ function stamps(picture, up) {
       y = alongY ? a : 15.5,
       q = iso.project(x, y, p.h + p.gx * x + p.gy * y);
 
-    return [Math.floor(q[0] + ox), Math.floor(q[1] + oy)];
+    return [Math.floor(q[0] * s + ox), Math.floor(q[1] * s + oy)];
   }
 
   function put(i, j) {
@@ -1281,12 +1284,12 @@ function stamps(picture, up) {
       len = Math.max(Math.abs(dx), Math.abs(dy));
 
     //up a gentle slope the road runs nearly level across the screen: three
-    //pixels in a row, where its middle is
+    //pixels in a row, where its middle is - two at half scale
     if (Math.abs(dx) >= 3 * Math.abs(dy)) {
       var mi = Math.round((p0[0] + p1[0]) / 2),
         mj = Math.round((p0[1] + p1[1]) / 2);
 
-      put(mi - 1, mj);
+      if (s === 1) put(mi - 1, mj);
       put(mi, mj);
       put(mi + 1, mj);
       continue;

@@ -31,6 +31,8 @@ import Lighting from "./lighting";
 import Soundman from "./audio/soundman";
 import View from "./view";
 import Host from "./host";
+import Frames from "./frames";
+import EngineFlags from "./engineflags";
 
 //how long the world's ticks take (core/logic timed), for a debug panel
 //(engine Stats): a tick of the clock, or the ticks made up for at once when
@@ -102,8 +104,12 @@ function Vkaria(core, ui, play, host) {
   engine.Config.noLayerDepthSortingMask = 3;
   engine.Config.noLayerClearMask = 0;
 
-  //init engine
+  //init engine; its switches as the address asks (?engine=a,b - the world
+  //tools measure them so), else as kept by a game's debug panel
+  EngineFlags.apply();
   this.game = new engine.Game();
+  //whatever changes the picture by itself asks this game for frames
+  Frames.game = this.game;
 
   //every picture there is, by name - see prepare. What is on screen is kept
   //on a few big canvases, and what has gone unseen longest is put away from
@@ -281,7 +287,23 @@ CoreClock.prototype.tick = function (time) {
 
   this.last = now;
   this.root.host.frame(ms);
+  coreDue(this.root);
 };
+
+//the world in the page goes on only in frames: the next one asked for when
+//it next does anything of its own - its tick, or a building due to finish
+//(core/logic advance) - a world on a worker or a server sends its own
+function coreDue(root) {
+  var core = root.core;
+
+  if (!root.host.inThread || !core || core.follows || !core.buildings) return;
+
+  var due = core.untilTick,
+    heap = core.buildings.dueAt;
+
+  if (heap && heap.size > 0) due = Math.min(due, heap.peekKey() - core.clock);
+  Frames.ask("coreclock", Math.max(0, due));
+}
 
 /**
  * Whether the world goes by the game's time (time.dt: a bench's speed)

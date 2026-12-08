@@ -371,14 +371,17 @@ World.prototype.ground = function (dx, dy, w, h, o) {
 
 //the client's clock going speed times as fast as the real one - and the
 //world's with it (client/vkaria CoreClock), the building sites and the
-//bulldozers on it
+//bulldozers on it - by the old loop's tick or the new one's tickAt (engine
+//flags wakeDue, idleSkip), every frame drawn (Game requestFrames)
 function pace(self) {
-  var time = self.client.game.time;
+  var game = self.client.game,
+    time = game.time;
 
   time.tick = function () {
     var real = Date.now();
 
     this.dt = Math.min(real - this._lastReal, 200) * self.speed;
+    this.gone = this.dt;
     this._lastReal = real;
     this.time += this.dt;
     this.now += this.dt;
@@ -386,6 +389,13 @@ function pace(self) {
 
     sites(self, this.dt);
   };
+  time.tickAt = function (ms) {
+    this._lastReal =
+      Date.now() - Math.max(0, ms - (this.at < 0 ? ms : this.at));
+    this.at = ms;
+    this.tick();
+  };
+  game.requestFrames("bench", Infinity);
 }
 
 /**

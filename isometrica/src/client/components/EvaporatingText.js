@@ -1,4 +1,5 @@
 import engine from "engine";
+import Frames from "../frames";
 
 /**
  * A short lived text that floats up from its spawn point and disappears,
@@ -34,6 +35,7 @@ EvaporatingTextScript.prototype.start = function () {
 };
 
 EvaporatingTextScript.prototype.tick = function (time) {
+  Frames.ask("words");
   //time dependent, so the text floats at the same pace on any framerate
   this.gameObject.transform.translate(
     0,

@@ -1,0 +1,767 @@
+{
+ "browser": "firefox",
+ "exe": "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+ "version": "161.0",
+ "outcome": "ok",
+ "disturbed": false,
+ "attempts": [
+  {
+   "started": "2026-12-01T19:51:15.150Z",
+   "ended": "2026-12-01T19:53:31.957Z",
+   "minutes": 2.28,
+   "args": [
+    "-profile",
+    "C:\\Users\\Denis\\AppData\\Local\\Temp\\isometrica-perf-gpu-profile-firefox-Jt08y6",
+    "-no-remote",
+    "-new-instance",
+    "-wait-for-browser",
+    "-width",
+    "1320",
+    "-height",
+    "900",
+    "http://127.0.0.1:56285/?tag=firefox"
+   ],
+   "renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+   "error": null,
+   "stack": null
+  }
+ ],
+ "result": {
+  "tag": "firefox",
+  "started": "2026-12-01T19:51:18.565Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0",
+  "context": {
+   "vendor": "Mozilla",
+   "renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+   "unmaskedVendor": "Google Inc. (Intel)",
+   "unmaskedRenderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+   "version": "WebGL 2.0",
+   "timerQuery": false,
+   "maxTextureSize": 16384
+  },
+  "screen": {
+   "dpr": 1.25,
+   "width": 1536,
+   "height": 960,
+   "innerWidth": 1320,
+   "innerHeight": 815
+  },
+  "focusedAtStart": false,
+  "plan": {
+   "scenes": [
+    "still-10k",
+    "still-10k-h120",
+    "pan-10k",
+    "movers-10k-1k",
+    "anim-10k-1k",
+    "churn-10k-100",
+    "zoom-10k-z1",
+    "zoom-10k-z05",
+    "zoom-10k-z025",
+    "big-100k"
+   ],
+   "configs": [
+    []
+   ],
+   "calibrateCallbacks": 4,
+   "targetMs": 50,
+   "flooredMs": 20,
+   "maxN": 1024,
+   "warmCallbacks": 25,
+   "warmMs": 1500,
+   "windowMs": 2000,
+   "reps": 3,
+   "gpuWindowMs": 1500,
+   "drainCallbacks": 60,
+   "stallMs": 3000,
+   "refreshCallbacks": 120,
+   "idle": {
+    "scene": "still-10k",
+    "settleMs": 3000,
+    "seconds": 20
+   }
+  },
+  "refresh": {
+   "medianIntervalMs": 16.66,
+   "hz": 60
+  },
+  "scenes": [
+   {
+    "id": "still-10k",
+    "params": {
+     "id": "still-10k",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 1933.18,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 1.6328,
+        "mainMs": 1.6208,
+        "intervalMs": 52.248,
+        "maxIntervalMs": 66.66
+       },
+       {
+        "wallMs": 1949.86,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 1.6468,
+        "mainMs": 1.6301,
+        "intervalMs": 52.699,
+        "maxIntervalMs": 66.66
+       },
+       {
+        "wallMs": 2016.52,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 1.7031,
+        "mainMs": 1.685,
+        "intervalMs": 54.501,
+        "maxIntervalMs": 66.66
+       }
+      ],
+      "n": 32,
+      "calibratedMs": 54.165,
+      "floored": false,
+      "warmupCallbacks": 28,
+      "callbacks": 37,
+      "sustainedMs": 1.6468,
+      "mainMs": 1.6301,
+      "hiddenMs": 0.0167,
+      "spread": 0.043,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "still-10k-h120",
+    "params": {
+     "id": "still-10k-h120",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 120,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2883.14,
+        "frames": 1408,
+        "callbacks": 22,
+        "sustainedMs": 2.0477,
+        "mainMs": 2.0227,
+        "intervalMs": 131.052,
+        "maxIntervalMs": 216.66
+       },
+       {
+        "wallMs": 2383.16,
+        "frames": 1408,
+        "callbacks": 22,
+        "sustainedMs": 1.6926,
+        "mainMs": 1.6832,
+        "intervalMs": 108.325,
+        "maxIntervalMs": 116.66
+       },
+       {
+        "wallMs": 2366.5,
+        "frames": 1408,
+        "callbacks": 22,
+        "sustainedMs": 1.6808,
+        "mainMs": 1.669,
+        "intervalMs": 107.568,
+        "maxIntervalMs": 116.66
+       }
+      ],
+      "n": 64,
+      "calibratedMs": 91.66,
+      "floored": false,
+      "warmupCallbacks": 25,
+      "callbacks": 22,
+      "sustainedMs": 1.6926,
+      "mainMs": 1.6832,
+      "hiddenMs": 0.0094,
+      "spread": 0.217,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "pan-10k",
+    "params": {
+     "id": "pan-10k",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "pan",
+     "pan": 240,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2183.18,
+        "frames": 1344,
+        "callbacks": 21,
+        "sustainedMs": 1.6244,
+        "mainMs": 1.6257,
+        "intervalMs": 103.961,
+        "maxIntervalMs": 116.66
+       },
+       {
+        "wallMs": 2466.5,
+        "frames": 1344,
+        "callbacks": 21,
+        "sustainedMs": 1.8352,
+        "mainMs": 1.8289,
+        "intervalMs": 117.452,
+        "maxIntervalMs": 150
+       },
+       {
+        "wallMs": 2516.5,
+        "frames": 1344,
+        "callbacks": 21,
+        "sustainedMs": 1.8724,
+        "mainMs": 1.8676,
+        "intervalMs": 119.833,
+        "maxIntervalMs": 150
+       }
+      ],
+      "n": 64,
+      "calibratedMs": 95.825,
+      "floored": false,
+      "warmupCallbacks": 25,
+      "callbacks": 21,
+      "sustainedMs": 1.8352,
+      "mainMs": 1.8289,
+      "hiddenMs": 0.0063,
+      "spread": 0.135,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "movers-10k-1k",
+    "params": {
+     "id": "movers-10k-1k",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "movers",
+     "pan": 0,
+     "movers": 1000,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2999.8,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 2.5336,
+        "mainMs": 2.5076,
+        "intervalMs": 81.076,
+        "maxIntervalMs": 100
+       },
+       {
+        "wallMs": 2883.14,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 2.4351,
+        "mainMs": 2.4164,
+        "intervalMs": 77.923,
+        "maxIntervalMs": 100
+       },
+       {
+        "wallMs": 2766.48,
+        "frames": 1184,
+        "callbacks": 37,
+        "sustainedMs": 2.3366,
+        "mainMs": 2.3032,
+        "intervalMs": 74.77,
+        "maxIntervalMs": 100
+       }
+      ],
+      "n": 32,
+      "calibratedMs": 54.165,
+      "floored": false,
+      "warmupCallbacks": 28,
+      "callbacks": 37,
+      "sustainedMs": 2.4351,
+      "mainMs": 2.4164,
+      "hiddenMs": 0.0187,
+      "spread": 0.081,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "anim-10k-1k",
+    "params": {
+     "id": "anim-10k-1k",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "anim",
+     "pan": 0,
+     "movers": 0,
+     "anim": 1000,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2249.84,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 2.0088,
+        "mainMs": 2.0018,
+        "intervalMs": 64.281,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2183.18,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 1.9493,
+        "mainMs": 1.9402,
+        "intervalMs": 62.377,
+        "maxIntervalMs": 83.32
+       },
+       {
+        "wallMs": 2299.84,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 2.0534,
+        "mainMs": 2.0446,
+        "intervalMs": 65.71,
+        "maxIntervalMs": 100
+       }
+      ],
+      "n": 32,
+      "calibratedMs": 58.33,
+      "floored": false,
+      "warmupCallbacks": 26,
+      "callbacks": 35,
+      "sustainedMs": 2.0088,
+      "mainMs": 2.0018,
+      "hiddenMs": 0.007,
+      "spread": 0.052,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "churn-10k-100",
+    "params": {
+     "id": "churn-10k-100",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "churn",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 100,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2266.5,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 2.0237,
+        "mainMs": 2.0045,
+        "intervalMs": 64.757,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2349.84,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 2.0981,
+        "mainMs": 2.0777,
+        "intervalMs": 67.138,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2299.84,
+        "frames": 1120,
+        "callbacks": 35,
+        "sustainedMs": 2.0534,
+        "mainMs": 2.042,
+        "intervalMs": 65.71,
+        "maxIntervalMs": 83.34
+       }
+      ],
+      "n": 32,
+      "calibratedMs": 58.33,
+      "floored": false,
+      "warmupCallbacks": 26,
+      "callbacks": 35,
+      "sustainedMs": 2.0534,
+      "mainMs": 2.042,
+      "hiddenMs": 0.0114,
+      "spread": 0.036,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "zoom-10k-z1",
+    "params": {
+     "id": "zoom-10k-z1",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2283.16,
+        "frames": 1280,
+        "callbacks": 20,
+        "sustainedMs": 1.7837,
+        "mainMs": 1.7813,
+        "intervalMs": 114.158,
+        "maxIntervalMs": 133.34
+       },
+       {
+        "wallMs": 2283.18,
+        "frames": 1280,
+        "callbacks": 20,
+        "sustainedMs": 1.7837,
+        "mainMs": 1.7797,
+        "intervalMs": 114.159,
+        "maxIntervalMs": 133.32
+       },
+       {
+        "wallMs": 2333.18,
+        "frames": 1280,
+        "callbacks": 20,
+        "sustainedMs": 1.8228,
+        "mainMs": 1.818,
+        "intervalMs": 116.659,
+        "maxIntervalMs": 133.32
+       }
+      ],
+      "n": 64,
+      "calibratedMs": 104.155,
+      "floored": false,
+      "warmupCallbacks": 25,
+      "callbacks": 20,
+      "sustainedMs": 1.7837,
+      "mainMs": 1.7813,
+      "hiddenMs": 0.0024,
+      "spread": 0.022,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "zoom-10k-z05",
+    "params": {
+     "id": "zoom-10k-z05",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 0.5,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2183.18,
+        "frames": 368,
+        "callbacks": 23,
+        "sustainedMs": 5.9326,
+        "mainMs": 5.894,
+        "intervalMs": 94.921,
+        "maxIntervalMs": 116.66
+       },
+       {
+        "wallMs": 2133.18,
+        "frames": 368,
+        "callbacks": 23,
+        "sustainedMs": 5.7967,
+        "mainMs": 5.7935,
+        "intervalMs": 92.747,
+        "maxIntervalMs": 100
+       },
+       {
+        "wallMs": 2149.84,
+        "frames": 368,
+        "callbacks": 23,
+        "sustainedMs": 5.842,
+        "mainMs": 5.8478,
+        "intervalMs": 93.471,
+        "maxIntervalMs": 100
+       }
+      ],
+      "n": 16,
+      "calibratedMs": 87.495,
+      "floored": false,
+      "warmupCallbacks": 25,
+      "callbacks": 23,
+      "sustainedMs": 5.842,
+      "mainMs": 5.8478,
+      "hiddenMs": -0.0058,
+      "spread": 0.023,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "zoom-10k-z025",
+    "params": {
+     "id": "zoom-10k-z025",
+     "n": 10000,
+     "screens": 4,
+     "zoom": 0.25,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2933.14,
+        "frames": 320,
+        "callbacks": 40,
+        "sustainedMs": 9.1661,
+        "mainMs": 7.2406,
+        "intervalMs": 73.328,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2916.46,
+        "frames": 320,
+        "callbacks": 40,
+        "sustainedMs": 9.1139,
+        "mainMs": 6.8406,
+        "intervalMs": 72.911,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2883.14,
+        "frames": 320,
+        "callbacks": 40,
+        "sustainedMs": 9.0098,
+        "mainMs": 6.2219,
+        "intervalMs": 72.078,
+        "maxIntervalMs": 83.34
+       }
+      ],
+      "n": 8,
+      "calibratedMs": 50,
+      "floored": false,
+      "warmupCallbacks": 30,
+      "callbacks": 40,
+      "sustainedMs": 9.1139,
+      "mainMs": 6.8406,
+      "hiddenMs": 2.2733,
+      "spread": 0.017,
+      "gpu": null
+     }
+    ]
+   },
+   {
+    "id": "big-100k",
+    "params": {
+     "id": "big-100k",
+     "n": 100000,
+     "screens": 10,
+     "zoom": 1,
+     "viewport": [
+      1280,
+      800
+     ],
+     "dpr": 1,
+     "hz": 60,
+     "motion": "still",
+     "pan": 0,
+     "movers": 0,
+     "anim": 0,
+     "churn": 0,
+     "seed": 1
+    },
+    "configs": [
+     {
+      "config": "base",
+      "reps": [
+       {
+        "wallMs": 2066.52,
+        "frames": 200,
+        "callbacks": 25,
+        "sustainedMs": 10.3326,
+        "mainMs": 10.27,
+        "intervalMs": 82.661,
+        "maxIntervalMs": 83.34
+       },
+       {
+        "wallMs": 2083.2,
+        "frames": 200,
+        "callbacks": 25,
+        "sustainedMs": 10.416,
+        "mainMs": 10.28,
+        "intervalMs": 83.328,
+        "maxIntervalMs": 100
+       },
+       {
+        "wallMs": 2066.52,
+        "frames": 200,
+        "callbacks": 25,
+        "sustainedMs": 10.3326,
+        "mainMs": 10.28,
+        "intervalMs": 82.661,
+        "maxIntervalMs": 99.98
+       }
+      ],
+      "n": 8,
+      "calibratedMs": 83.33,
+      "floored": false,
+      "warmupCallbacks": 25,
+      "callbacks": 25,
+      "sustainedMs": 10.3326,
+      "mainMs": 10.28,
+      "hiddenMs": 0.0526,
+      "spread": 0.008,
+      "gpu": null
+     }
+    ]
+   }
+  ],
+  "idle": {
+   "scene": "still-10k",
+   "config": "base",
+   "seconds": 20,
+   "rafPerSecond": 60,
+   "framesPerSecond": 30,
+   "mainMsPerSecond": 68.55,
+   "cpuStart": 1796154787075.5,
+   "cpu": {
+    "seconds": 20.691,
+    "perSecond": {
+     "browser": 0.0461,
+     "gpu": 0.0952,
+     "renderer": 0.0921,
+     "other": 0
+    },
+    "total": 0.2333,
+    "processes": 11,
+    "gone": 0
+   }
+  },
+  "disturbed": {
+   "blur": 0,
+   "hidden": 0
+  },
+  "ended": "2026-12-01T19:53:28.063Z"
+ }
+}

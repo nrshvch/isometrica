@@ -43,15 +43,20 @@ var SEED = `(function () {
 
 /**
  * A headless Chromium drawing in WebGL on the CPU (SwiftShader): slow, but
- * the same on every machine.
+ * the same on every machine - or, gpu, on the machine's own GPU (ANGLE's
+ * default), for a tool that counts frames and needs them drawn as fast as a
+ * game's (frames.mjs; never for its timings).
  */
-export function launch(extraArgs) {
+export function launch(extraArgs, gpu) {
   return playwright().chromium.launch({
-    args: [
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-    ].concat(extraArgs || []),
+    args: (gpu
+      ? ["--use-gl=angle", "--enable-gpu", "--ignore-gpu-blocklist"]
+      : [
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+        ]
+    ).concat(extraArgs || []),
   });
 }
 

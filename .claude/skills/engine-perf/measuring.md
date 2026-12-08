@@ -19,16 +19,19 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
   _field-reported_.
 - C predicts G: write what the counts say a change saves before the G run, and
   compare. A prediction that misses by far is a finding in itself.
+- Pictures for the owner's look (a pixel change, V by eye): both sides of a
+  pair at the same game time, weather and state, or the light differs and
+  the comparison says nothing (step 05's first set didn't).
 
 ## Machines
 
 - Sessions may run on the owner's own machine (Windows 11, Node 26 on
   2026-12-01), not only in a container: it has a real GPU, but G still comes
   only from `npm run perf:gpu`, run by the owner.
-- V's world fingerprint (`isometrica/tools/world/`) needs Playwright, which
-  is no dependency of the repo (`page.mjs` looks for a global one). Without
-  it `perf:check` reports `world:compare` SKIPPED - an open V, written into
-  the step's LEDGER entry, never passed over.
+- V's world fingerprint (`isometrica/tools/world/`) needs Playwright and its
+  Chromium, global by design (`page.mjs`: `npm i -g playwright`, `npx
+playwright install chromium`). Missing, it is installed - asking the owner
+  first (CONSTRAINTS.md) - never skipped.
 
 ## Traps (the book's, with its numbers)
 
@@ -50,6 +53,13 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
   or covered window gets no rAF - a watchdog fails the run instead of waiting.
 - **Software GPUs rank backwards.** SwiftShader put pattern sprites 3-5×
   ahead; a real GPU put them 5.9× behind. Never a G number from one.
+  Nor frame counts in the game: SwiftShader draws ~2 frames/s, so every
+  source looks saturated - `world:frames --gpu` (headless on the real GPU,
+  counts only; step 06).
+- **U across processes** varied 1.5-1.85× on the owner's Windows machine
+  with identical code (2026-12-02): `npm run perf`'s U diff against the
+  baseline is a hint, never a claim. A U claim is an A/B of flags
+  interleaved in one process.
 - **Noise.** Chromium's spread is ±2-10 ms on the book's scenes: no ranking
   inside ~10%. Interleave A/B (ABAB...) so drift lands on both.
 - **Disturbed runs** (the owner used the machine, a window lost focus) are
@@ -69,12 +79,15 @@ floor, not against zero; near it, move on.
 - **Chrome / Edge**: headed (headless falls back to SwiftShader unless forced),
   temp `--user-data-dir`, `--no-first-run`, `--ignore-gpu-blocklist`,
   `--disable-background-timer-throttling`, `--disable-renderer-backgrounding`,
-  `--window-size`, `--app=<url>`. Check `WEBGL_debug_renderer_info`'s
+  `--disable-backgrounding-occluded-windows`, on Windows
+  `--disable-features=CalculateNativeWinOcclusion` (a covered window gets no
+  frames), `--window-size`, `--app=<url>`. Check `WEBGL_debug_renderer_info`'s
   unmasked renderer is not SwiftShader / llvmpipe before timing.
   `--use-angle=metal|d3d11|vulkan` only if the default backend is wrong.
   `--disable-gpu-vsync` / `--disable-frame-rate-limit` are unreliable in recent
   Chrome _(field-reported)_ - overload vsync instead.
-- **Firefox**: a temp profile with a `user.js`; WebGL is on the GPU unless
+- **Firefox**: a temp profile with a `user.js`, `-no-remote -new-instance
+-wait-for-browser` (its launcher process otherwise exits at once); WebGL is on the GPU unless
   blocklisted - check the renderer string; `webgl.force-enabled` only if it
   is _(inferred)_.
 - **Safari** (macOS): `open -a Safari <url>`, close only that tab with
@@ -144,3 +157,33 @@ and Linux.
 7. **Caveats.**
 
 Generated from the JSON by the script; numbers are copied, never typed.
+
+### As built (steps 03-04, `engine/perf/gpu/`)
+
+- The page builds the bench's scenes with the engine and `glsink` on a real
+  context (vite-bundled into the temp dir) and drives the frames itself - the
+  engine's tick, its clock moved 1/60 s a frame - N a rAF callback, N doubled
+  from 1 until 4 callbacks average ≥50 ms (cap 1024; under 20 ms
+  `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base,
+  and animFrames+wakeDue+idleSkip: `IDLE_FLAGS` in `run.mjs`; the zoom
+  (≠ 1) and pages scenes also screenPixels, ± halfSprites, ± octaveFrames:
+  PLAN.zoomed; the pinch sweep screenPixels without and with pinchZoom,
+  with halfSprites too, ± octaveFrames: PLAN.pinch; the dpr scenes
+  screenPixels + pinchZoom, ± halfSprites, ± octaveFrames: PLAN.device);
+  sustained = the rounds' median of wall ÷ frames; main ms =
+  the callbacks' JS; then a window of its own with `glsink`'s timer queries
+  (clears, sprite passes, lit pass). `HIDDEN≈0` marks sustained within 5% of
+  main: the frame is the JS's, and the GPU's cost is only in the queries.
+- Then the engine's own loop (30 fps cap, real rAF and timers) for 20 s
+  each on still-10k and movers-10k-1k, base and with `IDLE_FLAGS`: rAF,
+  timers and frames a second counted in the page, the browser's process tree
+  (found by its temp profile's path) sampled for CPU at both ends, by kind
+  (browser, gpu, renderer, other). Power is not sampled yet.
+- Renderer string checked by the page and the server; one lease a browser;
+  the server's watchdog fails a page quiet for 20 s; a launch that fails is
+  a failed attempt. Dev: `--quick` (2 scenes, short phases, temp dir, never
+  committed), `--browsers=`, `--scenes=`, `--out=`, `--browser-arg=`
+  (`--use-angle=swiftshader --enable-unsafe-swiftshader` proves the renderer
+  check), `--phone` (waits for a phone at the LAN URL).
+- A newly queued GPU question gets its answer in `report.mjs` (ANSWERS);
+  `node engine/perf/gpu/report.mjs <run dir>` rewrites a report.

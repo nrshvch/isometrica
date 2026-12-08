@@ -4,6 +4,7 @@
  * See isometrica/.claude/skills/generators/roads-vehicles-smoke.md (Vehicles).
  */
 import * as Looks from "./looks.js";
+import * as Scale from "./scale.js";
 import { BRANDS, NAMES as BRAND_NAMES, panel as emblem } from "./brands.js";
 
 var COLORS = {
@@ -1011,12 +1012,15 @@ function measure(boxes) {
   };
 }
 
+//a ray a pixel of the grid it is painted on (shared/gen/scale): at half
+//scale a ray every two of the full picture's, its edge darkened a pixel of
+//that wide
 function render(boxes, lit) {
   var at = measure(boxes),
     minX = at.x,
     minY = at.y,
-    w = at.w,
-    h = at.h,
+    w = Scale.sizeX(at.w),
+    h = Scale.sizeY(at.h),
     pixels = [],
     color,
     i,
@@ -1024,7 +1028,7 @@ function render(boxes, lit) {
 
   for (j = 0; j < h; j++) {
     for (i = 0; i < w; i++) {
-      color = cast(boxes, minX + i + 0.5, minY + j + 0.5);
+      color = cast(boxes, minX + Scale.atX(i), minY + Scale.atY(j));
       pixels.push(color);
     }
   }
@@ -1042,8 +1046,8 @@ function render(boxes, lit) {
  */
 function renderDeferred(boxes) {
   var at = measure(boxes),
-    w = at.w,
-    h = at.h,
+    w = Scale.sizeX(at.w),
+    h = Scale.sizeY(at.h),
     colors = [],
     faces = [],
     zs = [],
@@ -1052,7 +1056,7 @@ function renderDeferred(boxes) {
 
   for (j = 0; j < h; j++)
     for (i = 0; i < w; i++) {
-      var c = cast(boxes, at.x + i + 0.5, at.y + j + 0.5);
+      var c = cast(boxes, at.x + Scale.atX(i), at.y + Scale.atY(j));
 
       colors.push(c === null ? null : shade(hitColor, 2));
       faces.push(hitNormal);
@@ -1303,13 +1307,14 @@ function paintSeen(name, look) {
  */
 function renderNight(boxes) {
   var at = measure(boxes),
-    w = at.w,
-    h = at.h,
+    w = Scale.sizeX(at.w),
+    h = Scale.sizeY(at.h),
     out = Looks.blank(w, h, Looks.NIGHT);
 
   for (var j = 0; j < h; j++)
     for (var i = 0; i < w; i++) {
-      if (cast(boxes, at.x + i + 0.5, at.y + j + 0.5) === null) continue;
+      if (cast(boxes, at.x + Scale.atX(i), at.y + Scale.atY(j)) === null)
+        continue;
 
       //its lamps are the same with the first lights on and with more, either
       //way; it throws no light of its own on the ground there

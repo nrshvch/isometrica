@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import engine from "engine";
+import EngineFlags from "isometrica/client/engineflags";
 import { cx } from "../kit";
 import { setDebug } from "../store";
 import { getClient } from "../session";
@@ -211,13 +212,14 @@ function Line({ name, values, tones, text, dim, part }) {
   );
 }
 
-function Switch({ label, on, onClick }) {
+function Switch({ label, on, onClick, title }) {
   return (
     <button
       type="button"
       role="menuitemcheckbox"
       aria-checked={on}
       onClick={onClick}
+      title={title}
       className="row py-1.5 text-xs"
     >
       <span className="whitespace-nowrap">{label}</span>
@@ -232,6 +234,8 @@ export default function DebugPanel() {
     [cache, setCache] = useState(null),
     //the tickers timed one by one, which costs a little itself
     [tickers, setTickers] = useState(true),
+    //the engine's switches for the next start (isometrica client/engineflags)
+    [kept, setKept] = useState(EngineFlags.kept),
     //what is drawn, and how often (Lighting passes, Game uncapped, Pace)
     [passes, setPasses] = useState({
       shadows: true,
@@ -552,9 +556,80 @@ export default function DebugPanel() {
               setTickers(!tickers);
             }}
           />
+          <Engine kept={kept} setKept={setKept} />
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * The engine's switches (engine/engine/flags.js - what engine/perf is
+ * trying), kept in the browser for the next start: some only take hold as
+ * the world is first set up, so a restart applies them. The address's
+ * ?engine= wins while it is there; the restart drops it.
+ */
+function Engine({ kept, setKept }) {
+  var names = Object.keys(engine.Flags.about),
+    running = names.filter(function (name) {
+      return engine.Flags.on[name];
+    }),
+    asked = EngineFlags.asked(),
+    changed =
+      asked !== null ||
+      running.length !== kept.length ||
+      running.some(function (name) {
+        return kept.indexOf(name) < 0;
+      });
+
+  function flip(name) {
+    var next =
+      kept.indexOf(name) < 0
+        ? kept.concat([name])
+        : kept.filter(function (k) {
+            return k !== name;
+          });
+
+    EngineFlags.keep(next);
+    setKept(next);
+  }
+
+  function restart() {
+    var url = new URL(location.href);
+
+    url.searchParams.delete("engine");
+    if (url.href === location.href) location.reload();
+    else location.replace(url.href);
+  }
+
+  return (
+    <>
+      <Head>Engine (on the next start)</Head>
+      {names.map(function (name) {
+        return (
+          <Switch
+            key={name}
+            label={name}
+            title={engine.Flags.about[name]}
+            on={kept.indexOf(name) >= 0}
+            onClick={function () {
+              flip(name);
+            }}
+          />
+        );
+      })}
+      {changed && (
+        <button
+          type="button"
+          onClick={restart}
+          className="row py-1.5 text-xs font-semibold"
+        >
+          {asked !== null
+            ? "Restart without ?engine= in the address"
+            : "Restart to apply"}
+        </button>
+      )}
+    </>
   );
 }
 

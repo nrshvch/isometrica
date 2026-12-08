@@ -980,8 +980,9 @@ export function free(boxes) {
   var picture = iso.render(boxes),
     middle = iso.project(TILE / 2, TILE / 2, 0);
 
-  picture.pivotX += middle[0];
-  picture.pivotY += middle[1];
+  //in its pixels, at the scale it is painted at (shared/gen/scale)
+  picture.pivotX += middle[0] * iso.getScale();
+  picture.pivotY += middle[1] * iso.getScale();
 
   return picture;
 }

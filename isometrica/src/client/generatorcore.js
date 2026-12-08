@@ -38,26 +38,30 @@ GeneratorCore.prototype.init = function (message) {
 };
 
 /**
- * Answers with {type: "picture", name, width, height, data, sides, lights} -
- * its pixels, RGBA, handed over, and for a picture of pictures side by side
- * which of them have anything in them but black (see sides) - or {type:
- * "failed", name, error}.
+ * Answers with {type: "picture", name, width, height, data, sides, lights,
+ * ms} - its pixels, RGBA, handed over, for a picture of pictures side by side
+ * which of them have anything in them but black (see sides), and how long
+ * painting it took - or {type: "failed", name, error}.
  *
- * @param message {{name: string, gen: string, key: string, look: string}}
- *        the sprite, how its generator knows it, and how it is painted if not
- *        lit (shared/gen/catalog createPainter)
+ * @param message {{name: string, gen: string, key: string, look: string,
+ *        scale: number, phaseX: number, phaseY: number}} the sprite, how its
+ *        generator knows it, how it is painted if not lit, and at what
+ *        scale (shared/gen/catalog createPainter, shared/gen/scale)
  */
 GeneratorCore.prototype.paint = function (message) {
   var self = this,
     name = message.name,
     sides = 0,
-    lights = null;
+    lights = null,
+    started = performance.now();
 
   this.painter
     .paint(message)
     .then(function (painted) {
+      var ms = performance.now() - started;
+
       if (message.look) sides = sidesOf(painted, SECTIONS[message.look] || 1);
-      if (message.look === "night") lights = lightsOf(painted);
+      if (message.look === "night") lights = lightsOf(painted, message);
 
       //a copy of its own, handed over: the generator may keep what it painted
       var data = new Uint8ClampedArray(painted.data);
@@ -71,6 +75,7 @@ GeneratorCore.prototype.paint = function (message) {
           data: data,
           sides: sides,
           lights: lights,
+          ms: ms,
         },
         [data.buffer],
       );
@@ -107,13 +112,23 @@ var CELL = 8;
  * high they stand, the light they give and how much of it they give with
  * the first lights on and with more, one way and another, 0..1 - packed,
  * eight numbers a light: x, y, z, colour (0xrrggbb), and the four.
+ *
+ * Painted at a scale (spec.scale, spec.phaseX, phaseY: shared/gen/scale),
+ * the same lights as the full picture's, near enough: x and y its pixels', a
+ * pixel there scale * scale of the full one's.
  */
-function lightsOf(painted) {
+function lightsOf(painted, spec) {
   var w = painted.width / NIGHT,
     h = painted.height,
     data = painted.data,
-    cols = Math.ceil(w / CELL),
-    rows = Math.ceil(h / CELL),
+    s = spec.scale || 1,
+    px = spec.phaseX || 0,
+    py = spec.phaseY || 0,
+    //of the full picture's pixels
+    cellW = CELL * s,
+    weight = 1 / (s * s),
+    cols = Math.ceil(w / cellW),
+    rows = Math.ceil(h / cellW),
     //per cell: x, y, z summed, r, g, b summed, how many, and per way
     sums = new Float64Array(cols * rows * 11),
     out = [],
@@ -123,7 +138,7 @@ function lightsOf(painted) {
 
   for (y = 0; y < h; y++)
     for (x = 0; x < w; x++) {
-      var cell = (Math.floor(y / CELL) * cols + Math.floor(x / CELL)) * 11,
+      var cell = (Math.floor(y / cellW) * cols + Math.floor(x / cellW)) * 11,
         any = false;
 
       for (k = 0; k < WAYS; k++) {
@@ -135,8 +150,10 @@ function lightsOf(painted) {
         if (!any) {
           var t = (y * painted.width + HIGH * w + x) * 4;
 
-          sums[cell] += x;
-          sums[cell + 1] += y;
+          //where it is in the full picture: its middle, less the half
+          //pixel there a full pixel's index is from its own middle
+          sums[cell] += s === 1 ? x : (x + 0.5) / s - px - 0.5;
+          sums[cell + 1] += s === 1 ? y : (y + 0.5) / s - py - 0.5;
           sums[cell + 2] += data[t];
           sums[cell + 3] += data[o];
           sums[cell + 4] += data[o + 1];
@@ -144,7 +161,8 @@ function lightsOf(painted) {
           sums[cell + 6]++;
           any = true;
         }
-        sums[cell + 7 + k] += Math.max(data[o], data[o + 1], data[o + 2]) / 255;
+        sums[cell + 7 + k] +=
+          (Math.max(data[o], data[o + 1], data[o + 2]) / 255) * weight;
       }
     }
 

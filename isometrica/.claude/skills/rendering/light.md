@@ -29,6 +29,13 @@
   picture is put together, how high it stands over the ground under every
   pixel (a pixel h high stands over the ground h pixels further down -
   Layers finish).
+- A pixel of the frame each: every pixel is lit, shadowed (one march),
+  clouded, fogged and dithered on its own, by where in the city it shows
+  (`gl_FragCoord * unit`). Zoom 1 and in that is a texel's, enlarged after;
+  zoomed out with `screenPixels` a page's CSS pixel, one texel picked - by
+  octaves (`octaveFrames`, the default) a pixel of the frame u of the
+  city's across (1 above 0.5), shrunk onto the screen after, so the dither
+  is a little smoothed between octaves (camera.md, Zoomed out).
 
 ## The sun
 

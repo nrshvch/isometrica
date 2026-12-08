@@ -151,7 +151,7 @@ Rules:
   save; G confirms.
 - Record negative results.
 
-The GPU script (built by the first iterations, improved by later ones): one
+The GPU script (`engine/perf/gpu/`, step 03; improved by later ones): one
 command, no arguments. It builds what it needs, serves the benches, finds the
 installed Chrome, Edge, Firefox and Safari, launches each headed with real-GPU
 settings, runs every scene and every flag config interleaved, records the
@@ -230,7 +230,8 @@ Before picking anything:
    scope, constraints, look-ahead note, acceptance numbers, commands, report
    format.
 4. **Dispatch** - one general-purpose subagent per step, in the foreground.
-   Read-only research may fan out in parallel.
+   Read-only research may fan out in parallel. A subagent cut off (a usage
+   limit) is resumed with SendMessage, its edits in the tree - never anew.
 5. **Verify** - the check script; read only the step's REPORT.md.
 6. **Gate** - adopt (flag on; a LEDGER entry: gain with axis and run,
    drawbacks, why justified, what it forecloses, the off switch) or revert
@@ -265,14 +266,16 @@ Every run ends here.
 - What did the run learn? Into `knowledge/`, marked measured or inferred;
   every note it re-checked gets its as-of moved to this commit.
 - Do the priorities still rank the same? Update PRIORITIES.md.
-- Prune what is stale: this skill stays under ~300 lines, STATE.md under 60.
+- Prune what is stale: this skill stays under ~300 lines, STATE.md under 60
+  besides Decisions (the owner's words are never pruned or moved).
 
 ## 11. Token discipline
 
 - One script per question, not a chain of tool calls: `npm run perf` prints
-  one C/U table; `npm run perf:check` runs lint, format, tests, the builds,
-  `test:traffic`, `test:cities` and the fingerprint compare, and prints one
-  summary.
+  one C/U table and its diff against `engine/perf/baseline.json`
+  (`--scene=`, `--flags=`, `--update`); `npm run perf:check` runs lint,
+  format, tests, the builds, `test:traffic`, `test:cities`, the bench's
+  counts and hashes and the fingerprint compare, and prints one summary.
 - Long output through `tail -n 40`; find with Grep, read big files in ranges.
 - Subagent reports: at most 400 words and one table, no pasted logs.
 - Findings into `knowledge/`, never derived twice.
@@ -285,5 +288,11 @@ Every run ends here.
   parallel work, the next step, queued GPU questions, the run log.
 - `engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
   `steps/`.
-- `engine/perf/bench/`, `engine/perf/gpu/` - built by the first iterations.
+- `engine/perf/bench/` (step 02): `countinggl.js` (the counting WebGL2
+  context), `glsink.js` (the bench's `Config.gl`, glview's shape),
+  `scenes.js`, `harness.mjs` (fake clock, rAF, DOM), `run.mjs`;
+  `engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
+- `engine/perf/gpu/` (step 03): `run.mjs` (`npm run perf:gpu`), `page.js`
+  (the scenes through `glsink` on real WebGL2), `server.mjs` (lease,
+  watchdog, CPU samples), `browsers.mjs`, `machine.mjs`, `report.mjs`.
 - `engine/perf/runs/` - written by the owner's GPU script.

@@ -105,19 +105,30 @@ function Stage(core, client) {
   window.bench = { stage: this };
 }
 
-//the clock going speed times as fast as the real one
+//the clock going speed times as fast as the real one - by the old loop's
+//tick or the new one's tickAt (engine flags wakeDue, idleSkip), every frame
+//drawn (Game requestFrames)
 function pace(self) {
-  var time = self.client.game.time;
+  var game = self.client.game,
+    time = game.time;
 
   time.tick = function () {
     var real = Date.now();
 
     this.dt = Math.min(real - this._lastReal, 200) * self.speed;
+    this.gone = this.dt;
     this._lastReal = real;
     this.time += this.dt;
     this.now += this.dt;
     this.frame++;
   };
+  time.tickAt = function (ms) {
+    this._lastReal =
+      Date.now() - Math.max(0, ms - (this.at < 0 ? ms : this.at));
+    this.at = ms;
+    this.tick();
+  };
+  game.requestFrames("bench", Infinity);
 }
 
 /**

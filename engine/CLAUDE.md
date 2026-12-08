@@ -18,9 +18,90 @@ the games, and nothing game- or world-specific belongs here.
     animated-sprite renderers).
   - `viewport.js`, `canvas2drenderer.js`, `graphics.js`, `spritemanager.js`,
     `time.js`, `coroutine.js`, `stats.js`.
+  - `counters.js` - counts of the work done (cull visits, sorts, collects,
+    ticks...), only added to, for the bench; `flags.js` - the switches
+    every optimisation goes in behind (`Flags.on.<name>`), set by the bench.
   - `lib/` - AABB, bounding box, asset manager.
 - The WebGL renderer and the lighting are isometrica's (`client/glview.js`,
   `client/lighting.js`), not here.
+
+## Frames (`game.js`, `world.js`, `time.js`)
+
+The loop draws at most `fps` (30) a second. Three flags (`flags.js`, on by
+default since perf step 06 - the bench starts from all off; in a game
+`?engine=a,b` names exactly those on, or its debug panel - isometrica
+`client/engineflags.js`) make it do nothing while nothing changes (perf
+step 04):
+
+- `animFrames` - an animated sprite sets its sprite, and invalidates, only
+  when its frame changes: one a 1000/30 ms of `time.time`, as before.
+- `wakeDue` - between frames a timer, not a rAF a refresh: it goes off half
+  a refresh before the refresh the frame is due at (the refresh learnt from
+  rAFs one after another), in hops of 30 ms at most (Chrome on Windows runs
+  longer timers by the 15.6 ms system tick). A rAF stamped before its timer
+  ran out (Chrome, its compositor awake) counts as the next refresh. dt is
+  the rAF stamps', never assumed.
+- `idleSkip` - no tick and no render unless the world changed or a frame
+  was asked for. A change asks by itself: `World#invalidate`, an object
+  added or removed, the camera, the viewport resized, input on the window,
+  `run`, `resume`. Plain field writes that don't invalidate (a text,
+  opacity, layer, enabled) don't; they ask.
+
+Asking (a source is a name, counted by it):
+
+- `game.requestFrame(source, ms)` - one frame, the next or `ms` on (from
+  the frame's time inside a frame, else `performance.now()`);
+  `requestFrameAt(source, at)` at a time of the page's clock. One pending a
+  source, the soonest: a source asks again each frame it is ticked or drawn
+  in while it goes on.
+- `game.requestFrames(source, fps)` - standing, `fps` a second
+  (`Infinity`: every frame there is), until asked with 0. A rate is for
+  what moves slowly (a drift, a clock hand) - fewer frames, less power.
+- `game.pace(source)` - source paces its own frames: its changes to the
+  world (its ticker's, by its name) are counted but ask for none; it asks
+  at the rate what it moves needs (isometrica's traffic).
+- `game.changed(source)` - the world changed by source; `game.asked()` -
+  frames asked and changes made by source, rAF wakeups, timers, frames
+  drawn (`world:frames` in isometrica reads it).
+- Time: `time.time` goes on by all the time there was; `dt` counts from
+  when a frame was asked for after the world stood still (never while a
+  rate stands: then from the last frame), so nothing jumps;
+  `time.gone` is all of it since the last tick - for "look every N ms".
+  `pause` stops the loop and its timer, `resume` starts the clock afresh.
+- The bench puts its own timers in (`Game.timers`); `npm run perf`'s
+  differential draws every frame against idleSkip and wants the same
+  picture every refresh.
+
+## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
+
+The backing store is the camera's pixels: page ÷ zoom. With the flag
+`screenPixels` (on by default, with `pinchZoom`, `halfSprites` and
+`octaveFrames`; perf steps 05, 05f, 07; in WebGL) it is the device's pixels (`devicePixelRatio`,
+re-read when it changes; the canvas'
+device-pixel box where the browser gives it) at every zoom, made on a resize
+only (`fixed`, `ratio`), and the renderer draws a frame into its corner and
+enlarges it by `enlarge` from the top left - NEAREST by a whole number,
+sharp bilinear by a fraction. Zoom 1 and in, the frame is the camera's
+pixels, a texel each, and `enlarge` zoom × ratio. Zoomed out it is the
+page's CSS pixels (`frameWidth`, `frameHeight`), the camera's pixels
+`scale` (the zoom as p / q) of one across, sprites NEAREST, and `enlarge`
+the ratio; `width`, `height`, sprites' places and the pointer stay in the
+camera's pixels, and the camera moves `snap` (q) of them at a time
+(`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any zoom -
+a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `halfSprites`
+(steps 05e, 05f, the renderer's; defined in `flags.js`), with
+`screenPixels`: at zoom 0.5 and out, sprites from half-size variants the
+generators paint at half scale. `octaveFrames` (step 07), with
+`screenPixels`: zoomed out the frame is instead a power of two u of the
+camera's pixels a pixel (`scale` 1 / u, `snap` u; 1 above 0.5, 2 from
+0.25 to 0.5, 4 from 0.125 to 0.25 - half sprites from u 2), `frameWidth`
+the device's ÷ `enlarge` = zoom × u × ratio (0.5 to 1 × the ratio; under
+1 the renderer shrinks it by an area filter) - within an octave only that resample moves with the zoom, and
+the renderer makes its targets `roomWidth` × `roomHeight`, the most a
+frame takes (2 × the page's pixels at dpr 1), on a resize only.
+`pixelSize` stays page pixels per camera pixel (the zoom), for the
+pointer. `Counters` counts `canvasSizes`. isometrica's side:
+its skill `rendering`, camera.md (Fingers, Zoomed out).
 
 ## Docs
 
@@ -46,5 +127,15 @@ in `isometrica/multiplayer/`; its design for this layer, once written,
 
 ## Commands
 
-- `npm run perf:check` (root) - lint, format, tests, the builds and the
-  world's fingerprint after an engine change (`perf/check.mjs`).
+- `npm run perf` (root) - the bench (`perf/bench/`): the scenes in Node on
+  a fake clock and timers, through a bench `Config.gl` against a counting
+  WebGL2 context; counts, hashes, allocations and U against
+  `perf/baseline.json`; `--flags=` for a config; the frame flags'
+  differential (Frames).
+- `npm run perf:check` (root) - lint, format, tests, the builds, the bench's
+  counts and hashes, and the world's fingerprint after an engine change
+  (`perf/check.mjs`).
+- `npm run perf:gpu` (root) - the owner's G run (`perf/gpu/`): the same
+  scenes and `glsink` in every installed browser on the real GPU, base and
+  the frame flags on, and the engine's own loop on still and moving scenes,
+  into `perf/runs/`, committed and pushed.

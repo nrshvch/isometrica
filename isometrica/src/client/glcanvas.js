@@ -71,6 +71,9 @@ uniform float glow;
 //whatever stands nearer the eye - or below -999 for over everything
 uniform float standsAt;
 uniform vec2 size;
+//zoomed out, the city's pixels across one of the frame's (client/glview
+//UNIT)
+uniform float unit;
 vec4 whole(vec4 c) {
   return vec4(c.rgb, step(0.5, c.a));
 }
@@ -81,7 +84,7 @@ void main() {
   vec4 c = colour();
   if (c.a <= 0.0) discard;
   gl_FragDepth = standsAt > -999.0
-    ? depthOf(size.y - gl_FragCoord.y, standsAt)
+    ? depthOf(size.y - gl_FragCoord.y * unit, standsAt)
     : gl_FragCoord.z;
   out0 = c;
   out1 = whole(vec4(0.0, 0.0, 0.0, c.a));
@@ -161,6 +164,7 @@ function GLCanvas(view) {
       size: gl.getUniformLocation(p, "size"),
       glow: gl.getUniformLocation(p, "glow"),
       standsAt: gl.getUniformLocation(p, "standsAt"),
+      unit: gl.getUniformLocation(p, "unit"),
     };
   });
   this.wordsUniforms = this.words.map(function (p) {
@@ -168,6 +172,7 @@ function GLCanvas(view) {
       size: gl.getUniformLocation(p, "size"),
       alpha: gl.getUniformLocation(p, "alpha"),
       picture: gl.getUniformLocation(p, "picture"),
+      unit: gl.getUniformLocation(p, "unit"),
     };
   });
   //the lit city's three pictures, drawn into at once
@@ -676,7 +681,9 @@ p.write = function (text, style, stroked) {
     tex = gl.createTexture();
 
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  //shrunk only zoomed out on the page's pixels (engine Viewport
+  //screenPixels): smoothed there, as the browser shrinks the frame else
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -930,6 +937,7 @@ p.draw = function (frame, lit, bare) {
       gl.useProgram(this.words[k]);
       gl.bindVertexArray(this.wordsVaos[k]);
       gl.uniform2f(wu.size, view.width, view.height);
+      if (lit) gl.uniform1f(wu.unit, view.unit);
       gl.uniform1f(wu.alpha, op.alpha);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, op.tex);
@@ -948,6 +956,7 @@ p.draw = function (frame, lit, bare) {
     gl.bindVertexArray(this.shapeVaos[k]);
     gl.uniform2f(su.size, view.width, view.height);
     if (lit) {
+      gl.uniform1f(su.unit, view.unit);
       gl.uniform1f(su.glow, op.glow ? 1 : 0);
       //hidden behind whatever stands nearer, if it says how high it stands
       gl.uniform1f(

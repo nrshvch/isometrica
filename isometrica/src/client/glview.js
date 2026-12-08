@@ -92,6 +92,27 @@ vec4 whole(vec4 c) {
 }
 `;
 
+//zoomed out on the page's pixels (engine Viewport screenPixels): unit of
+//the city's pixels across one of the frame's, 1 otherwise. A pixel takes the
+//one texel under its middle, NEAREST - no means (skill rendering, camera.md,
+//Zoomed out)
+var UNIT = `
+uniform float unit;
+`;
+
+//a picture's texel at, from the top left of where src says it is on the
+//pages: a half-size variant (its page + HALF, client/canvascache half) has
+//a texel every two of the picture's, drawn stretched NEAREST. Wants
+//sampler2DArray pages before it
+var HALF = 0.5;
+
+var FETCH = `
+vec4 fetch(vec4 src, ivec2 at) {
+  if (fract(src.x) > 0.25) at >>= 1;
+  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
+}
+`;
+
 //how near the eye a pixel is, as the depth buffer has it: the camera looks
 //down the same way at everything, so a pixel y down the screen (from its
 //top) and z high in the world (a pixel a unit) is as near as 2y + 3z -
@@ -234,14 +255,10 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-
+${FETCH}${UNIT}
 //which pixel of the square this is, from its top left
 ivec2 local() {
-  return ivec2(int(gl_FragCoord.x), int(size.y - gl_FragCoord.y)) - ivec2(vRect.xy);
-}
-
-vec4 fetch(vec4 src, ivec2 at) {
-  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
+  return ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
 }
 
 //one of its pictures, at, as it is drawn: not at all, in black where the
@@ -293,8 +310,10 @@ void main() {
   //see-through the way pixel art is: there or not, a pixel at a time, by
   //where it is in a pattern laid from the world's origin - as many of them
   //there as it is solid
+  //(zoomed out, a pattern of the frame's pixels: of the city's, every
+  //pixel would take the same few of it)
   if (vDither > 0.5) {
-    ivec2 g4 = ivec2(floor(vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - origin)) & 3;
+    ivec2 g4 = ivec2(floor(vec2(gl_FragCoord.x, size.y / unit - gl_FragCoord.y) - origin / unit)) & 3;
 
     shape = shape > (BAYER[g4.y * 4 + g4.x] + 0.5) / 16.0 ? 1.0 : 0.0;
   }
@@ -318,7 +337,7 @@ void main() {
         : tall(vSrc2, at, shape));
     //how near it is, for what is drawn over the city to be hidden behind it
     //(the pictures are still drawn in the order the engine sorts them)
-    if (!billboard) gl_FragDepth = depthOf(size.y - gl_FragCoord.y, height(at));
+    if (!billboard) gl_FragDepth = depthOf(size.y - gl_FragCoord.y * unit, height(at));
   } else {
     out0 = drawn(vSrc1, at, shape);
     out1 = drawn(vSrc2, at, shape);
@@ -336,6 +355,7 @@ precision highp sampler2DArray;
 
 uniform sampler2DArray pages;
 uniform vec2 size;
+uniform float unit;
 uniform vec3 tint;
 
 flat in vec4 vRect;
@@ -348,22 +368,20 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-${DEPTH_OF}
-vec4 fetch(vec4 src, ivec2 at) {
-  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
-}
-
+${DEPTH_OF}${FETCH}
 void main() {
-  ivec2 at = ivec2(int(gl_FragCoord.x), int(size.y - gl_FragCoord.y)) - ivec2(vRect.xy);
+  ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
+  //every other pixel of the frame
+  ivec2 on = ivec2(floor(vec2(gl_FragCoord.x, size.y / unit - gl_FragCoord.y) - vRect.xy / unit));
 
   //every other pixel of it, the pattern going with it as it moves
-  if (fetch(vSrc0, at).a < 0.5 || ((at.x + at.y) & 1) == 1) discard;
+  if (fetch(vSrc0, at).a < 0.5 || ((on.x + on.y) & 1) == 1) discard;
 
   float h = vElev + (vSrc2.w > 1.5 && vSrc2.w < 2.5 ? fetch(vSrc2, at).r * 255.0 : 0.0);
 
   //a little nearer than it is, so that only what stands well in front of
   //it hides it - not the road under it, nor its own lamp
-  gl_FragDepth = depthOf(size.y - gl_FragCoord.y, h + 4.0);
+  gl_FragDepth = depthOf(size.y - gl_FragCoord.y * unit, h + 4.0);
   out0 = vec4(tint, 1.0);
   out1 = vec4(0.0, 0.0, 0.0, 1.0);
   out2 = vec4(0.0, 0.0, 1.0, 1.0);
@@ -375,6 +393,62 @@ precision highp float;
 in vec2 corner;
 void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+`;
+
+//the frame, size of its texels in the corner of a texture made by made,
+//enlarged k of the canvas' pixels a texel from its top left (top: the
+//canvas' height) by a fraction (engine Viewport enlarge a fraction; GLView
+//present): sharp bilinear - as
+//if NEAREST by the whole number n over k, then one linear step down to k - so a texel is
+//flat inside and blends into the next over less than a device pixel
+var SHARP_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform vec2 made;
+uniform float top;
+uniform float k;
+uniform float n;
+out vec4 colour;
+void main() {
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (top - gl_FragCoord.y) / k);
+  vec2 f = fract(t) - 0.5;
+  float r = 0.5 - 0.5 / n;
+  vec2 s = floor(t) + 0.5 + (f - clamp(f, -r, r)) * n;
+  colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
+}
+`;
+
+//the frame shrunk onto the canvas, k (0.5 to 1) of its pixels a texel from
+//the top left (engine Viewport octaveFrames; GLView present): each pixel the
+//mean of the texels under it, weighed by how much of each it covers - a box
+//filter, at most 3 by 3 of them, the same for the same frame and k
+//(skill rendering, camera.md, Zoomed out)
+var SHRINK_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform float top;
+uniform float k;
+out vec4 colour;
+void main() {
+  vec2 i = vec2(floor(gl_FragCoord.x), top - 1.0 - floor(gl_FragCoord.y));
+  vec2 a = i / k;
+  vec2 b = (i + 1.0) / k;
+  vec2 f = floor(a);
+  vec4 sum = vec4(0.0);
+  for (int y = 0; y < 3; y++) {
+    float ty = f.y + float(y);
+    float wy = max(min(b.y, ty + 1.0) - max(a.y, ty), 0.0);
+    int row = int(size.y - 1.0 - min(ty, size.y - 1.0));
+    for (int x = 0; x < 3; x++) {
+      float tx = f.x + float(x);
+      float wx = max(min(b.x, tx + 1.0) - max(a.x, tx), 0.0);
+      sum += texelFetch(frame, ivec2(int(min(tx, size.x - 1.0)), row), 0) * (wx * wy);
+    }
+  }
+  colour = sum * (k * k);
 }
 `;
 
@@ -415,20 +489,21 @@ precision highp sampler2DArray;
 
 uniform sampler2DArray pages;
 uniform vec2 size;
+uniform float unit;
 
 flat in vec4 vRect;
 flat in vec4 vSrc;
 flat in float vAlpha;
 
 out vec4 out0;
-
+${FETCH}
 void main() {
   //drawn from a picture of how high it stands, or not at all - and not
   //while it is drawn see-through, faded out of the way: no shadow then
   if (vSrc.w < 1.5 || vSrc.w > 2.5 || vAlpha < 0.99) discard;
 
-  ivec2 at = ivec2(int(gl_FragCoord.x), int(size.y - gl_FragCoord.y)) - ivec2(vRect.xy);
-  vec4 t = texelFetch(pages, ivec3(ivec2(vSrc.yz) + at, int(vSrc.x)), 0);
+  ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
+  vec4 t = fetch(vSrc, at);
   float over = t.g, foot = t.b;
 
   if (over <= 0.0) discard;
@@ -488,6 +563,7 @@ precision highp float;
 uniform sampler2D normals;
 uniform sampler2D heights;
 uniform vec2 size;
+uniform float unit;
 //the screen back onto the ground, and how far up it a unit up goes
 uniform mat2 unground;
 uniform vec2 rise;
@@ -507,7 +583,7 @@ void main() {
   //from the lamp to the pixel in the world, as it is seen: across the
   //screen x - y, up it -(x + y) / 2 - z, a pixel a unit - or from above
   //as it is from there (PROJECTIONS)
-  vec2 d = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - rise * h - vLamp.xy;
+  vec2 d = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - rise * h - vLamp.xy;
   vec3 p = vec3(unground * d, h - vLamp.z);
   float far = length(p);
   float reach = vLamp.w;
@@ -560,6 +636,13 @@ uniform sampler2D normals;
 uniform sampler2D shine;
 uniform sampler2D light;
 uniform vec2 size;
+//the city's pixels across one of the frame's (UNIT), and as many mip
+//levels of the lamps' light as that is (log2)
+uniform float unit;
+uniform float lodShift;
+//how much of the light map the frame takes: 1, or in the targets' corner
+//less (GLView madeW)
+uniform vec2 fit;
 //where the world's origin is on the screen, for the dither to stay put
 uniform vec2 origin;
 //the light of the sky, of the sun and which way it is
@@ -665,7 +748,7 @@ const float SHADOW_OUT = 2.5;
 //stepping
 float shadowed(ivec2 px, vec3 n, float b) {
   float h = texelFetch(heights, px, 0).r * 255.0;
-  vec2 under = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - rise * h + margin;
+  vec2 under = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - rise * h + margin;
   //from a little way out from a wall or the side of anything, the way it
   //looks - not from the ground at its foot, which it stands over itself
   vec2 side = onScreen * n.xy;
@@ -681,7 +764,9 @@ float shadowed(ivec2 px, vec3 n, float b) {
 
     if (q.x < 0.0 || q.y < 0.0 || q.x >= cols || q.y >= rows) return 0.0;
 
-    vec4 g = texelFetch(ground, ivec2(int(q.x), int(rows - 1.0 - floor(q.y))), 0);
+    //the map is of the frame's pixels
+    vec2 m = q / unit;
+    vec4 g = texelFetch(ground, ivec2(int(m.x), int(rows / unit - 1.0 - floor(m.y))), 0);
     float ray = h + sunStep.z * t + SHADOW_BIAS;
 
     if (g.r * 255.0 > ray) return 1.0;
@@ -689,6 +774,11 @@ float shadowed(ivec2 px, vec3 n, float b) {
   }
 
   return 0.0;
+}
+
+//step(edge + (b - 0.5) * w, x), the edge dithered by b over w of it
+float dstep(float edge, float w, float b, float x) {
+  return step(edge + (b - 0.5) * w, x);
 }
 
 //a number 0..1 for a point - a whole one, every caller's is - always the
@@ -776,7 +866,7 @@ float clouded(vec2 at, float size, float sparser, float b, float seed) {
     noise3(vec3(p / vec2(150.0, 75.0), t / CLOUD_CHANGE.y)) * 0.22 +
     noise3(vec3(p / vec2(40.0, 20.0), t / CLOUD_CHANGE.z)) * 0.08;
 
-  return step(CLOUD_EDGE - cloud * 0.95 + sparser + (b - 0.5) * 0.06, c);
+  return dstep(CLOUD_EDGE - cloud * 0.95 + sparser, 0.06, b, c);
 }
 
 void main() {
@@ -784,10 +874,13 @@ void main() {
   vec3 a = texelFetch(albedo, px, 0).rgb;
   vec3 n = normalOf(texelFetch(normals, px, 0));
   float sun = max(dot(n, sunDir), 0.0);
-  vec2 from = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - origin;
-  ivec2 g4 = ivec2(floor(from)) & 3;
+  vec2 from = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - origin;
+  //the frame's pixels from the world's origin: the city's, but zoomed out
+  //(unit), for the dither and the rain to be of pixels there are
+  vec2 pixel = vec2(gl_FragCoord.x, size.y / unit - gl_FragCoord.y) - origin / unit;
+  ivec2 g4 = ivec2(floor(pixel)) & 3;
   float b = (BAYER[g4.y * 4 + g4.x] + 0.5) / 16.0;
-  vec2 uv = gl_FragCoord.xy / size;
+  vec2 uv = gl_FragCoord.xy * unit / size * fit;
   float h = texelFetch(heights, px, 0).r * 255.0;
   //the ground under the pixel, from the world's origin, down the screen -
   //where it would be seen from the side, from above too, for what is laid
@@ -806,12 +899,13 @@ void main() {
   //on a road, where the rain lies in puddles, darker again
   if (wet > 0.0) {
     if (paved)
-      puddle = step(0.78 - 0.22 * wet + (b - 0.5) * 0.04,
+      puddle = dstep(0.78 - 0.22 * wet, 0.04, b,
         noise(ground / vec2(26.0, 13.0)) * 0.7 + noise(ground / vec2(9.0, 4.5)) * 0.3);
     a *= 1.0 - wet * (paved ? 0.3 + 0.2 * puddle : level ? 0.18 : 0.1);
   }
 
-  if (shadows && sun > 0.0) sun *= 1.0 - shadowed(px, n, b);
+  if (shadows && sun > 0.0)
+    sun *= 1.0 - shadowed(px, n, b);
 
   //the shadows of the clouds going over, so much of the sky as is cloud,
   //in two layers: big ones, ragged at the edges, growing and closing up as
@@ -854,8 +948,10 @@ void main() {
   vec3 near = vec3(0.0), wide = vec3(0.0);
 
   if (haze > 0.0 || glowSky > 0.0 || wet > 0.0) {
-    near = (textureLod(light, uv, 3.0).rgb + textureLod(light, uv, 4.5).rgb) * 1.6;
-    wide = (textureLod(light, uv, 6.0).rgb + textureLod(light, uv, 8.0).rgb) * 1.6;
+    near = (textureLod(light, uv, max(3.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv, max(4.5 - lodShift, 0.0)).rgb) * 1.6;
+    wide = (textureLod(light, uv, max(6.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv, max(8.0 - lodShift, 0.0)).rgb) * 1.6;
   }
 
   //at night, the city's lights light the sky over it, and the sky what is
@@ -865,9 +961,9 @@ void main() {
   //a wet road shines with the lamps over it, a puddle most - their light
   //drawn out up it, as a wet street's is
   if (paved && wet > 0.0) {
-    vec3 r = textureLod(light, uv + vec2(0.0, 4.0 / size.y), 1.0).rgb +
-      textureLod(light, uv + vec2(0.0, 10.0 / size.y), 2.0).rgb +
-      textureLod(light, uv + vec2(0.0, 18.0 / size.y), 3.0).rgb;
+    vec3 r = textureLod(light, uv + vec2(0.0, 4.0 / size.y * fit.y), max(1.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv + vec2(0.0, 10.0 / size.y * fit.y), max(2.0 - lodShift, 0.0)).rgb +
+      textureLod(light, uv + vec2(0.0, 18.0 / size.y * fit.y), max(3.0 - lodShift, 0.0)).rgb;
     c += r * wet * (0.35 + 0.9 * puddle);
     //and a puddle has the grey of the sky in it - by night, all but black
     c = mix(c, fogColor * 1.1 + r * 0.3, puddle * wet * 0.5);
@@ -890,7 +986,7 @@ void main() {
     float bank = noise(at / vec2(200.0, 100.0)) * 0.65 + noise(at / vec2(64.0, 32.0)) * 0.35;
     float top = fog * (FOG_LOW + FOG_HIGH * bank);
     float deep = max(top - h, 0.0);
-    vec2 off = (gl_FragCoord.xy - size * 0.5) / (0.5 * size);
+    vec2 off = (gl_FragCoord.xy * unit - size * 0.5) / (0.5 * size);
     float f = (1.0 - exp(-deep * FOG_DENSE * (0.5 + bank))) *
       mix(FOG_NEAR, 1.0, smoothstep(FOG_CLEAR, FOG_THICK, length(off)));
     //a thin veil over all of it, high up too
@@ -910,13 +1006,13 @@ void main() {
   //and a further one - grey by day, lit by the lamps at night; and where
   //it hits the road, a drop splashing up
   if (rain > 0.0) {
-    float s = drop(from, vec2(9.0, 26.0), 4.0, 210.0, 0.0) +
-      0.6 * drop(from + vec2(4.0, 11.0), vec2(6.0, 17.0), 3.0, 150.0, 31.0);
+    float s = drop(pixel, vec2(9.0, 26.0), 4.0, 210.0, 0.0) +
+      0.6 * drop(pixel + vec2(4.0, 11.0), vec2(6.0, 17.0), 3.0, 150.0, 31.0);
     //by night, seen only where a lamp lights it
     vec3 rc = fogColor * 1.15 + near * 1.8 + 0.05;
     c = mix(c, rc, clamp(s, 0.0, 1.0) * 0.45);
 
-    if (paved && hash(floor(from) + floor(time * 9.0) * 17.0) > 1.0 - 0.006 * rain)
+    if (paved && hash(floor(pixel) + floor(time * 9.0) * 17.0) > 1.0 - 0.006 * rain)
       c = mix(c, rc, 0.6);
   }
 
@@ -924,8 +1020,9 @@ void main() {
   if (flash > 0.0) {
     c += flash * (a * vec3(0.45, 0.5, 0.65) + vec3(0.06, 0.07, 0.1));
     if (bolted) {
-      float d = fromBolt(vec2(gl_FragCoord.x, size.y - gl_FragCoord.y));
-      c = mix(c, vec3(0.92, 0.94, 1.0), d < 1.0 ? 1.0 : d < 3.0 ? 0.35 * flash : 0.0);
+      //(a pixel of the frame wide at the least)
+      float d = fromBolt(vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit));
+      c = mix(c, vec3(0.92, 0.94, 1.0), d < unit ? 1.0 : d < 3.0 * unit ? 0.35 * flash : 0.0);
     }
   }
 
@@ -948,10 +1045,10 @@ flat in vec4 vSrc1;
 flat in vec4 vSrc2;
 
 out vec4 color;
-
+${FETCH}${UNIT}
 void main() {
-  ivec2 at = ivec2(int(gl_FragCoord.x), int(size.y - gl_FragCoord.y)) - ivec2(vRect.xy);
-  vec4 c = texelFetch(pages, ivec3(ivec2(vSrc0.yz) + at, int(vSrc0.x)), 0);
+  ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
+  vec4 c = fetch(vSrc0, at);
 
   if (c.a * vAlpha <= 0.0) discard;
   color = vec4(c.rgb, c.a * vAlpha);
@@ -1117,7 +1214,28 @@ GLView.prototype.setup = function () {
   this.lightFrame = gl.createFramebuffer();
   //a stencil for the lines and shapes drawn into the lit city
   this.stencil = gl.createRenderbuffer();
+  //how much of the city the frame takes in, its pixels: the frame's own
+  //times unit - its pixels, w by h, and the margin round the ground's map
   this.width = this.height = 0;
+  this.unit = 1;
+  this.backW = this.backH = 0;
+  this.backMargin = 0;
+  //what the targets are made for: the frame, or on the device's pixels
+  //(engine Viewport fixed) the canvas, once - the frame in their corner,
+  //drawn into `screen` and enlarged onto the canvas (present; skill
+  //rendering, camera.md, Zoomed out)
+  this.madeW = this.madeH = this.madeMargin = 0;
+  this.screenTex = texture2d(gl);
+  this.screenFrame = gl.createFramebuffer();
+  this.screen = null;
+  //the device's pixels across one of the frame's, to enlarge it by
+  //(engine Viewport enlarge) - 0: stretched over the canvas, under 1
+  //shrunk - and sharp bilinear's program for a fraction, the shrink's,
+  //made the first time; the canvas' size (the targets may be bigger)
+  this.enlarge = 0;
+  this.sharp = null;
+  this.shrink = null;
+  this.canvasW = this.canvasH = 0;
 
   //the squares of the pictures, each of the batches it is drawn in: the
   //colours, the ways things look and how high they stand; what shines
@@ -1380,28 +1498,95 @@ GLView.prototype.upload = function (page, x, y, w, h, pixels) {
 /**
  * Starts a frame w by h - at night with what shines drawn too; by day, with
  * the shadows the sun casts (shadows), from whatever is drawn as far as
- * margin off the screen.
+ * margin off the screen. Zoomed out with screenPixels (engine Viewport
+ * frameWidth), the frame frameW by frameH of the page's pixels, unit of the
+ * city's across each; zoom 1 and in, w by h, a texel each. The targets made
+ * roomW by roomH (engine Viewport room), else the canvas'.
  */
 //the way the world is looked at, for the shaders: from the side, or from
 //straight above (PROJECTIONS) - client/lighting sets it every frame
 GLView.prototype.projection = PROJECTIONS.side;
 
-GLView.prototype.begin = function (w, h, night, shadows, margin) {
-  var gl = this.gl;
+GLView.prototype.begin = function (
+  w,
+  h,
+  night,
+  shadows,
+  margin,
+  backW,
+  backH,
+  unit,
+  any,
+  enlarge,
+  frameW,
+  frameH,
+  roomW,
+  roomH,
+) {
+  var gl = this.gl,
+    //the canvas (engine Viewport backingWidth)
+    canvasW = backW === undefined ? w : backW,
+    canvasH = backH === undefined ? h : backH,
+    madeW = roomW > 0 ? roomW : canvasW,
+    madeH = roomH > 0 ? roomH : canvasH,
+    crisp = frameW > 0;
 
-  if (this.width !== w || this.height !== h || this.margin !== margin)
-    this.resize(w, h, margin);
+  //zoomed out on the page's pixels (engine Viewport screenPixels): drawn
+  //frameW by frameH, unit of the city's pixels across each - else w by h
+  if (crisp) {
+    backW = frameW;
+    backH = frameH;
+    unit = unit || 1;
+  } else if (unit === undefined || unit === 1) {
+    unit = 1;
+    backW = w;
+    backH = h;
+  }
+  //the ground's map made for a city's pixel a frame's (zoom 1 and in), the
+  //most it takes - never made again in a pinch
+  var backMargin = Math.ceil(margin / unit),
+    madeMargin = margin;
+
+  //on the device's pixels (engine Viewport fixed: screenPixels): the
+  //targets made the canvas' size and the margin's, only when they change -
+  //the frame in their corner, enlarged by enlarge (present)
+  this.enlarge = enlarge || 0;
+  this.crisp = crisp;
+  this.canvasW = canvasW;
+  this.canvasH = canvasH;
+  if (any) {
+    if (
+      this.madeW !== madeW ||
+      this.madeH !== madeH ||
+      this.madeMargin !== madeMargin
+    )
+      this.make(madeW, madeH, madeMargin, true);
+    this.frame(backW, backH, Math.min(backMargin, madeMargin), unit);
+    this.screen =
+      backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
+  } else if (
+    this.backW !== backW ||
+    this.backH !== backH ||
+    this.unit !== unit ||
+    this.backMargin !== backMargin ||
+    this.madeW !== backW
+  ) {
+    this.resize(backW, backH, backMargin, unit);
+    this.screen = null;
+  }
 
   this.night = night;
   this.shadows = shadows;
   if (shadows) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.groundFrame);
-    gl.viewport(0, 0, w + 2 * margin, h + 2 * margin);
+    gl.viewport(0, 0, backW + 2 * backMargin, backH + 2 * backMargin);
+    if (any) clip(gl, backW + 2 * backMargin, backH + 2 * backMargin);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
   this.overlay.begin();
-  gl.viewport(0, 0, w, h);
+  gl.viewport(0, 0, backW, backH);
+  if (any) clip(gl, backW, backH);
   gl.clearColor(0, 0, 0, 0);
   gl.clearDepth(1);
   gl.depthMask(true);
@@ -1409,9 +1594,10 @@ GLView.prototype.begin = function (w, h, night, shadows, margin) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.second);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
+  if (any) gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -1435,8 +1621,8 @@ GLView.prototype.bare = false;
 
 GLView.prototype.readHeights = function () {
   var gl = this.gl,
-    w = this.width,
-    h = this.height,
+    w = this.backW,
+    h = this.backH,
     data = new Uint8Array(w * h * 4);
 
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.first);
@@ -1446,17 +1632,191 @@ GLView.prototype.readHeights = function () {
   gl.readBuffer(gl.COLOR_ATTACHMENT0);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
 
-  return { data: data, w: w, h: h };
+  return this.unit === 1 ? { data: data, w: w, h: h } : upscale(this, data);
 };
 
-GLView.prototype.resize = function (w, h, margin) {
+//zoomed out, the heights read at the frame's
+//pixels as the city's: each of those the frame's pixel it falls in, rows
+//from the bottom up still
+function upscale(self, data) {
+  var u = self.unit,
+    bw = self.backW,
+    bh = self.backH,
+    w = Math.ceil(self.width),
+    h = Math.ceil(self.height),
+    out = new Uint8Array(w * h * 4),
+    from = new Uint32Array(data.buffer),
+    to = new Uint32Array(out.buffer),
+    x,
+    y,
+    row;
+
+  for (y = 0; y < h; y++) {
+    //from the top, then back to rows from the bottom
+    row = (bh - 1 - Math.min(bh - 1, Math.floor((h - 1 - y) / u))) * bw;
+    for (x = 0; x < w; x++)
+      to[y * w + x] = from[row + Math.min(bw - 1, Math.floor(x / u))];
+  }
+
+  return { data: out, w: w, h: h };
+}
+
+/**
+ * The frame is done: on the device's pixels (engine Viewport fixed), the
+ * frame in the corner of `screen` enlarged onto the canvas (client/lighting
+ * end) by enlarge exactly - zoom × ratio zoom 1 and in, the ratio zoomed
+ * out, zoom × unit × ratio by octaves - from the canvas' top left: NEAREST
+ * by a whole number where that covers it, else sharp bilinear (SHARP_FS),
+ * under 1 shrunk (SHRINK_FS). Enlarge 0: NEAREST over all of it.
+ */
+GLView.prototype.present = function () {
+  if (this.screen === null) return;
+
+  var gl = this.gl,
+    k = this.enlarge,
+    w = this.backW,
+    h = this.backH,
+    cw = this.canvasW,
+    ch = this.canvasH;
+
+  if (k > 0 && k < 1) {
+    shrink(this, gl, k, w, h);
+    return;
+  }
+
+  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+    gl.blitFramebuffer(
+      0,
+      0,
+      w,
+      h,
+      0,
+      k === 0 ? 0 : ch - h * k,
+      k === 0 ? cw : w * k,
+      ch,
+      gl.COLOR_BUFFER_BIT,
+      gl.NEAREST,
+    );
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    return;
+  }
+
+  if (this.sharp === null) {
+    var sp = program(gl, FULL_VS, SHARP_FS);
+
+    this.sharp = { program: sp, vao: gl.createVertexArray() };
+    gl.bindVertexArray(this.sharp.vao);
+    attribute(gl, sp, "corner", this.corners, 2, 0, 0, 0);
+    gl.bindVertexArray(null);
+    //sampled LINEAR (nothing else samples it)
+    gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+
+  var p = this.sharp.program;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, cw, ch);
+  gl.disable(gl.BLEND);
+  gl.useProgram(p);
+  bind(gl, p, "frame", this.screenTex, 0);
+  gl.uniform2f(uniform(gl, p, "size"), w, h);
+  gl.uniform2f(uniform(gl, p, "made"), this.madeW, this.madeH);
+  gl.uniform1f(uniform(gl, p, "top"), ch);
+  gl.uniform1f(uniform(gl, p, "k"), k);
+  gl.uniform1f(uniform(gl, p, "n"), Math.ceil(k));
+  gl.bindVertexArray(this.sharp.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  Stats.count(DRAWS, 1);
+  gl.bindVertexArray(null);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(
+    gl.SRC_ALPHA,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+  );
+};
+
+//the frame, w by h, shrunk onto the canvas by k under 1 (present, SHRINK_FS):
+//one full-canvas pass, its program made the first time
+function shrink(self, gl, k, w, h) {
+  if (self.shrink === null) {
+    var sp = program(gl, FULL_VS, SHRINK_FS);
+
+    self.shrink = { program: sp, vao: gl.createVertexArray() };
+    gl.bindVertexArray(self.shrink.vao);
+    attribute(gl, sp, "corner", self.corners, 2, 0, 0, 0);
+    gl.bindVertexArray(null);
+  }
+
+  var p = self.shrink.program;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, self.canvasW, self.canvasH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(p);
+  bind(gl, p, "frame", self.screenTex, 0);
+  gl.uniform2f(uniform(gl, p, "size"), w, h);
+  gl.uniform1f(uniform(gl, p, "top"), self.canvasH);
+  gl.uniform1f(uniform(gl, p, "k"), k);
+  gl.bindVertexArray(self.shrink.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  Stats.count(DRAWS, 1);
+  gl.bindVertexArray(null);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(
+    gl.SRC_ALPHA,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+  );
+}
+
+//clears within w by h from the corner (fixed: the frame's part of the
+//targets), until SCISSOR_TEST is turned off again
+function clip(gl, w, h) {
+  gl.enable(gl.SCISSOR_TEST);
+  gl.scissor(0, 0, w, h);
+}
+
+//whether the frame is drawn zoomed out at the page's pixels, sprites
+//NEAREST (begin frameW)
+GLView.prototype.crisp = false;
+
+//w by h of the frame's pixels, margin of them round the ground's map, unit
+//of the city's pixels across each (begin): the targets made that size
+GLView.prototype.resize = function (w, h, margin, unit) {
+  this.canvas.width = w;
+  this.canvas.height = h;
+  this.frame(w, h, margin, unit);
+  this.make(w, h, margin, false);
+};
+
+//the frame's size within the targets (resize)
+GLView.prototype.frame = function (w, h, margin, unit) {
+  this.backW = w;
+  this.backH = h;
+  this.backMargin = margin;
+  this.unit = unit;
+  //what the shaders go by: as much of the city as that takes in
+  this.width = w * unit;
+  this.height = h * unit;
+  this.margin = margin * unit;
+};
+
+//the targets made w by h, the ground's map margin more all round - fixed,
+//the screen's too
+GLView.prototype.make = function (w, h, margin, any) {
   var gl = this.gl,
     t = this.targets;
 
-  this.canvas.width = this.width = w;
-  this.canvas.height = this.height = h;
-  this.margin = margin;
-
+  this.madeW = w;
+  this.madeH = h;
+  this.madeMargin = margin;
   gl.bindTexture(gl.TEXTURE_2D, this.groundTex);
   gl.texImage2D(
     gl.TEXTURE_2D,
@@ -1511,6 +1871,31 @@ GLView.prototype.resize = function (w, h, margin) {
   attach(gl, this.lightFrame, [this.lightTex]);
   //made again, it is clear, not black
   this.lightBlack = false;
+
+  if (!any) return;
+
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA8,
+    w,
+    h,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    null,
+  );
+  attach(gl, this.screenFrame, [this.screenTex]);
+  //for the lines and shapes drawn over the city as they are (glcanvas)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screenFrame);
+  gl.framebufferRenderbuffer(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_STENCIL_ATTACHMENT,
+    gl.RENDERBUFFER,
+    this.stencil,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 };
 
 //where the world's origin is on the screen, this frame (client/lighting
@@ -1604,7 +1989,7 @@ GLView.prototype.flush = function (lit, flat, sight) {
           1,
         );
     } else if (!this.bare)
-      this.batch(null, this.plainProgram, this.vaos[0][1], true, n, 1);
+      this.batch(this.screen, this.plainProgram, this.vaos[0][1], true, n, 1);
 
     //and by day, what they stand over - nothing on flat ground
     if (lit && !flat && this.shadows) this.stamp(n);
@@ -1618,7 +2003,7 @@ GLView.prototype.flush = function (lit, flat, sight) {
   //(and of a city drawn bare, only the grid over its ground)
   if (!this.overlayShown) this.overlay.discard();
   else if (this.overlay.any() && (!this.bare || lit))
-    this.overlay.draw(lit ? this.first : null, lit, this.bare);
+    this.overlay.draw(lit ? this.first : this.screen, lit, this.bare);
   //every layer starts drawing as a canvas of its own would
   this.overlay.reset();
 };
@@ -1649,6 +2034,7 @@ GLView.prototype.xray = function (sight) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(uniform(gl, p, "pages"), 0);
   gl.uniform2f(uniform(gl, p, "size"), this.width, this.height);
+  gl.uniform1f(uniform(gl, p, "unit"), this.unit);
   gl.uniform3f(uniform(gl, p, "tint"), t[0], t[1], t[2]);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.GREATER);
@@ -1670,13 +2056,19 @@ GLView.prototype.stamp = function (n) {
     m = this.margin;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.groundFrame);
-  gl.viewport(0, 0, this.width + 2 * m, this.height + 2 * m);
+  gl.viewport(
+    0,
+    0,
+    this.backW + 2 * this.backMargin,
+    this.backH + 2 * this.backMargin,
+  );
   gl.useProgram(p);
   project(gl, p, this.projection);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(uniform(gl, p, "pages"), 0);
   gl.uniform2f(uniform(gl, p, "size"), this.width + 2 * m, this.height + 2 * m);
+  gl.uniform1f(uniform(gl, p, "unit"), this.unit);
   gl.uniform1f(uniform(gl, p, "margin"), m);
   gl.blendEquation(gl.MAX);
   gl.blendFunc(gl.ONE, gl.ONE);
@@ -1691,7 +2083,7 @@ GLView.prototype.stamp = function (n) {
     gl.ONE,
     gl.ONE_MINUS_SRC_ALPHA,
   );
-  gl.viewport(0, 0, this.width, this.height);
+  gl.viewport(0, 0, this.backW, this.backH);
 };
 
 /**
@@ -1719,7 +2111,7 @@ GLView.prototype.drawParticles = function (lit, flat, from, n) {
       this.batch(this.second, this.spriteProgram, this.vaos[1][0], false, n, 1);
     this.billboard = false;
   } else if (!this.bare)
-    this.batch(null, this.plainProgram, this.vaos[0][1], true, n, 1);
+    this.batch(this.screen, this.plainProgram, this.vaos[0][1], true, n, 1);
 
   if (lit && !flat && this.shadows) this.stamp(n);
 };
@@ -1731,13 +2123,14 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
   var gl = this.gl;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame !== null) drawBuffers(gl, outputs);
+  if (frame !== this.screen) drawBuffers(gl, outputs);
   gl.useProgram(p);
   project(gl, p, this.projection);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(uniform(gl, p, "pages"), 0);
   gl.uniform2f(uniform(gl, p, "size"), this.width, this.height);
+  gl.uniform1f(uniform(gl, p, "unit"), this.unit);
   var loc = uniform(gl, p, "colours");
 
   if (loc !== null) gl.uniform1i(loc, colours ? 1 : 0);
@@ -1749,7 +2142,7 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
 
   //particles: only where they are nearer than what is there, and how near
   //they are kept where they are drawn into the lit city
-  if (this.billboard && frame !== null) {
+  if (this.billboard && frame !== this.screen) {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.depthMask(frame === this.first);
@@ -1802,6 +2195,7 @@ GLView.prototype.light = function (count, sky, origin) {
       bind(gl, this.lampProgram, "normals", t[NORMAL], 0);
       bind(gl, this.lampProgram, "heights", t[HEIGHT], 1);
       gl.uniform2f(uniform(gl, this.lampProgram, "size"), w, h);
+      gl.uniform1f(uniform(gl, this.lampProgram, "unit"), this.unit);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(this.lampVao);
@@ -1820,7 +2214,7 @@ GLView.prototype.light = function (count, sky, origin) {
 
   var p = this.litProgram;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.useProgram(p);
   project(gl, p, this.projection);
   bind(gl, p, "albedo", t[ALBEDO], 0);
@@ -1833,6 +2227,13 @@ GLView.prototype.light = function (count, sky, origin) {
   gl.uniform1f(uniform(gl, p, "margin"), this.margin);
   gl.uniform3fv(uniform(gl, p, "sunStep"), sky.step || STRAIGHT_UP);
   gl.uniform2f(uniform(gl, p, "size"), w, h);
+  gl.uniform1f(uniform(gl, p, "unit"), this.unit);
+  gl.uniform1f(uniform(gl, p, "lodShift"), Math.log2(this.unit));
+  gl.uniform2f(
+    uniform(gl, p, "fit"),
+    this.backW / this.madeW,
+    this.backH / this.madeH,
+  );
   gl.uniform2f(uniform(gl, p, "origin"), origin[0], origin[1]);
   gl.uniform3fv(uniform(gl, p, "ambient"), sky.ambient);
   gl.uniform3fv(uniform(gl, p, "sunLight"), sky.sun);
@@ -2076,6 +2477,7 @@ function bind(gl, p, name, tex, unit) {
 }
 
 GLView.FLOATS = FLOATS;
+GLView.HALF = HALF;
 GLView.SKIP = SKIP;
 GLView.DARK = DARK;
 GLView.FROM = FROM;
