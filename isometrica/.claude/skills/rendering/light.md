@@ -49,7 +49,9 @@ the sun, a couple of pixels a step over the ground and as much higher as the
 sun is, starting a little out from its own side, and is in shadow wherever
 something stands higher (LIT_FS shadowed). Long morning and evening, short at
 noon, across the road and up the next wall, moving with cars, staying put as
-the camera turns, fraying dithered far off. Everything is taken as solid down
+the camera turns, the edges fraying dithered a pixel or so (SHADOW_FRAY),
+the far end more. The shade has the sky's light and half the sun on flat
+ground (SHADE_LIGHT), as a cloud's shadow does. Everything is taken as solid down
 to the ground (a crown shadows as a column). None at night.
 
 ## Night

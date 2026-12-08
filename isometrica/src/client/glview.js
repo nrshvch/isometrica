@@ -643,9 +643,9 @@ const vec3 CLOUD_CHANGE = vec3(90.0, 40.0, 18.0);
 const float CLOUD_EDGE = 0.83;
 //how big the clouds are, as a share of the noise they are made of
 const float CLOUD_SIZE = 1.2;
-//how much of the sun a cloud keeps off: white clouds on a sunny day, the
-//shadows of what stands under one still showing in its
-const float CLOUD_SHADE = 0.5;
+//how much of the sun on the ground the shade has from the sky with the sun
+//in it - in the shadow of a cloud or of anything, the same
+const float SHADE_LIGHT = 0.5;
 
 //how many steps towards the sun a pixel looks for what stands in its way,
 //and how much higher than the way to the sun that has to be
@@ -653,6 +653,9 @@ const int SHADOW_STEPS = 32;
 const float SHADOW_BIAS = 2.0;
 //how far out from the side of anything, along the ground on the screen
 const float SHADOW_OUT = 2.5;
+//how far a pixel looks from round its own spot, dithered, pixels across:
+//the edge of a shadow frays, as a cloud's does, a little less
+const float SHADOW_FRAY = 3.0;
 
 //whether a pixel is in the shadow of anything: from the pixel, the way to
 //the sun - over the ground under it on the screen, and up as it goes - and
@@ -660,10 +663,10 @@ const float SHADOW_OUT = 2.5;
 //clear of it as high as that (stamp): the jib of a crane throws its shadow
 //as far out as it is high, not all the way from under it. As high as that
 //is a step of the way up at least, so that something thin is not stepped
-//over. Each pixel starts a little further along than the next, dithered as
-//the lamps' light is, so the end of a long shadow frays rather than
-//stepping
-float shadowed(ivec2 px, vec3 n, float b) {
+//over. Each pixel starts a little further along than the next, and from a
+//little to one side (b, b2 - SHADOW_FRAY), dithered as the lamps' light is,
+//so the edges of a shadow fray rather than stepping
+float shadowed(ivec2 px, vec3 n, float b, float b2) {
   float h = texelFetch(heights, px, 0).r * 255.0;
   vec2 under = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - rise * h + margin;
   //from a little way out from a wall or the side of anything, the way it
@@ -671,6 +674,7 @@ float shadowed(ivec2 px, vec3 n, float b) {
   vec2 side = onScreen * n.xy;
 
   if (dot(side, side) > 0.01) under += normalize(side) * SHADOW_OUT;
+  under += (vec2(b, b2) - 0.5) * SHADOW_FRAY;
 
   float rows = size.y + 2.0 * margin,
     cols = size.x + 2.0 * margin;
@@ -811,19 +815,21 @@ void main() {
     a *= 1.0 - wet * (paved ? 0.3 + 0.2 * puddle : level ? 0.18 : 0.1);
   }
 
-  if (shadows && sun > 0.0) sun *= 1.0 - shadowed(px, n, b);
+  //(the same dither again, but transposed, for the other way)
+  if (shadows && sun > 0.0)
+    sun *= 1.0 - shadowed(px, n, b, (BAYER[g4.x * 4 + g4.y] + 0.5) / 16.0);
 
   //the shadows of the clouds going over, so much of the sky as is cloud,
   //in two layers: big ones, ragged at the edges, growing and closing up as
-  //more of it is, till all of it is - half as dark as the shadow of
-  //anything else (CLOUD_SHADE), so that the shadows of what stands under
-  //one still show in it
+  //more of it is, till all of it is - as dark as the shadow of anything
   if (cloud > 0.0 && sun > 0.0)
-    sun *= 1.0 - CLOUD_SHADE * max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
+    sun *= 1.0 - max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
       clouded(ground + clouds.zw + vec2(7919.0, 3571.0), CLOUD_SIZE * 1.15, 0.03,
         b, 5000.0));
 
-  vec3 lit = clamp(ambient + sun * sunLight, 0.0, 1.0);
+  //the shade lit by the sky, and as much more as the sun is up (SHADE_LIGHT)
+  vec3 lit = clamp(ambient + (SHADE_LIGHT * max(sunDir.z, 0.0) + sun) * sunLight,
+    0.0, 1.0);
   //what glows is as bright as its own colours, whatever the light
   float glow = texelFetch(heights, px, 0).b;
   vec3 c = a * mix(lit, vec3(1.0), glow);
