@@ -2188,8 +2188,10 @@ function lamps(self, layer, points, color) {
 
   layer.save();
   layer.glow = true;
+  var lighting = engine.Config.gl;
+
   layer.standsAt =
-    engine.Config.gl.elevation(self.gameObject) + Lighting.CAR_LAMP_HIGH + 2;
+    lighting.elevation(self.gameObject) + Lighting.CAR_LAMP_HIGH + 2;
   layer.fillStyle = color;
   for (var b = 0; b < points.length; b += 2)
     layer.fillRect(Math.floor(points[b]), Math.floor(points[b + 1]), 1, 1);

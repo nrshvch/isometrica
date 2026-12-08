@@ -44,6 +44,9 @@ export var LOOK = {
   shadowBias: 2,
   //how far out from the side of anything, along the ground on the screen
   shadowOut: 2.5,
+  //how far along the ground on the screen a pixel looks towards the sun at
+  //each step (render/cameras sunStep)
+  shadowStep: 2,
 };
 
 //a number as GLSL has a float: 12 as 12.0

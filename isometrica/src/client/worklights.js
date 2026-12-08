@@ -34,13 +34,13 @@ function css(c) {
  * @param phase {number} ms - so that no two blink as one
  */
 WorkLights.draw = function (layer, renderer, x, y, lights, phase) {
-  var gl = engine.Config.gl;
+  var lighting = engine.Config.gl;
 
-  if (!gl || !lights || lights.length === 0) return;
+  if (!lighting || !lights || lights.length === 0) return;
 
   var now = Date.now() + phase,
-    night = gl.night === true,
-    ground = gl.elevation(renderer.gameObject),
+    night = lighting.night === true,
+    ground = lighting.elevation(renderer.gameObject),
     shown = false;
 
   for (var i = 0; i < lights.length; i++) {
@@ -72,7 +72,7 @@ WorkLights.draw = function (layer, renderer, x, y, lights, phase) {
     //and lights what is round it - by day too, a beacon, lost in the sun
     //mostly (client/glview)
     if (l.reach)
-      gl.workLight(
+      lighting.workLight(
         x + l.x,
         y + l.y,
         l.z,

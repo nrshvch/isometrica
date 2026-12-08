@@ -13,7 +13,6 @@ import Wind from "./wind";
 import Frames from "./frames";
 
 var Stats = engine.Stats,
-  Flags = engine.Flags,
   DeferredRenderer = engine.DeferredRenderer;
 
 //for a debug panel (engine Stats): what getting the world ready to be seen
@@ -144,12 +143,11 @@ var FLASH_HIGH = 9,
 //to take it in
 var TALL = 60;
 
-//the shadows the sun casts: how far along the ground on the screen a pixel
-//looks towards the sun for what stands in its way at each step (client/
-//glview LIT_FS shadowed, 32 of them) - and so how far off the screen what
-//casts them can stand, and is still drawn for it
-var SHADOW_STEP = 2,
-  SHADOW_MARGIN = 64;
+//the shadows the sun casts, as the engine's lit pass marches them (engine
+//render/shaders LOOK): so many steps towards the sun, each so many pixels
+//along the ground on the screen (sunStep)
+var SHADOW_STEPS = DeferredRenderer.LOOK.shadowSteps,
+  SHADOW_STEP = DeferredRenderer.LOOK.shadowStep;
 
 //the weather's look in the engine's lit pass (engine render/shaders LOOK,
 //the rest its defaults): the fog - clear round the eye out to fogClear of
@@ -190,21 +188,11 @@ function Lighting(root, cache) {
   //warning lights (beacons): by the building
   this.tops = new Map();
   this.M = null;
-  //where the world's origin is on the screen, as the frame begins and as it
-  //is lit (begin, light)
-  this.view.origin = [0, 0];
-  this.origin = [0, 0];
   this.lit = false;
   this.flat = false;
 
-  //what is kept in sight (seeThrough): its renderer, and the squares it was
-  //drawn as in the layer being drawn, with the colour it shows through in
+  //what is kept in sight (seeThrough): its renderer
   this.sight = null;
-  this.inSight = {
-    floats: new Float32Array(DeferredRenderer.FLOATS * 4),
-    count: 0,
-    tint: [1, 1, 1],
-  };
 
   //the clock as it last moved on, and when, to move the sun on smoothly in
   //between (see hour)
@@ -242,7 +230,7 @@ Lighting.prototype.install = function () {
   engine.Config.gl = this;
   Weather.install();
   //what is just off the screen casts its shadow on it too
-  engine.Config.cullMargin = this.plain ? 0 : SHADOW_MARGIN;
+  engine.Config.cullMargin = this.plain ? 0 : this.view.shadowMargin;
 };
 
 /**
@@ -316,8 +304,6 @@ Lighting.prototype.clock = function () {
 Lighting.prototype.begin = function (viewport, M) {
   //from the side, or from straight above (client/view top)
   this.top = View.top();
-  this.view.projection =
-    DeferredRenderer.PROJECTIONS[this.top ? "top" : "side"];
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
   this.weather = Weather.at(this.clock());
@@ -331,25 +317,18 @@ Lighting.prototype.begin = function (viewport, M) {
   this.height = viewport.height;
   //which layer is drawn: counted from the first (layer)
   this.layerIndex = -1;
-  this.view.lamps.count = 0;
-  this.view.bare = this.calm;
-  //for the dither of what is drawn see-through to stay put with the lamps'
-  this.view.origin[0] = Math.round(M[12]);
-  this.view.origin[1] = Math.round(M[13]);
-  this.view.overlayShown = this.passes.overlay;
+  //the engine's renderer: through which camera, the shadows on, what is
+  //drawn over the city (render/deferred begin)
   this.view.begin(
     viewport,
+    M,
+    this.top ? "top" : "side",
     this.night,
     !this.plain && this.sky.step !== null && this.passes.shadows,
-    SHADOW_MARGIN,
+    this.view.shadowMargin,
+    this.calm,
+    this.passes.overlay,
   );
-  //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
-  //colours the mean of the texels a pixel covers (glview MEAN)
-  this.view.means =
-    Flags.on.octaveFrames && this.view.frame.crisp && this.view.frame.unit >= 2
-      ? Math.min(this.view.frame.unit, 4)
-      : 1;
-  this.view.gpuPhase(0);
 };
 
 //what of the light goes on changing by the clock, each at the rate that
@@ -404,8 +383,8 @@ function daylight(h) {
       Math.abs(a.sun[k] - b.sun[k]),
     );
   if (a.step !== null && b.step !== null) {
-    var na = Math.min(32, LONG / Math.max(a.step[2], 1e-6)),
-      nb = Math.min(32, LONG / Math.max(b.step[2], 1e-6));
+    var na = Math.min(SHADOW_STEPS, LONG / Math.max(a.step[2], 1e-6)),
+      nb = Math.min(SHADOW_STEPS, LONG / Math.max(b.step[2], 1e-6));
 
     px = Math.hypot(
       a.step[0] * na - b.step[0] * nb,
@@ -421,7 +400,7 @@ Lighting.prototype.layer = function (lit, flat) {
   this.layerIndex++;
   this.lit = lit;
   this.flat = flat;
-  this.inSight.count = 0;
+  this.view.layer();
 };
 
 /**
@@ -431,28 +410,8 @@ Lighting.prototype.layer = function (lit, flat) {
  */
 Lighting.prototype.seeThrough = function (renderer, tint) {
   this.sight = renderer;
-  if (tint) this.inSight.tint = rgb(tint);
+  this.view.seeThrough(tint);
 };
-
-//a CSS colour - #rgb, #rrggbb or rgb(r, g, b) - as red, green and blue 0..1
-function rgb(css) {
-  if (/^rgb/.test(css))
-    return css
-      .replace(/[^0-9.,]/g, "")
-      .split(",")
-      .slice(0, 3)
-      .map(function (n) {
-        return +n / 255;
-      });
-
-  var h = css.replace("#", "");
-
-  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-
-  return [0, 2, 4].map(function (i) {
-    return parseInt(h.substr(i, 2), 16) / 255;
-  });
-}
 
 //how high the ground under what renderer draws is, on the screen - a pixel
 //a unit, as how high its pixels stand over it is: as high as height, where
@@ -470,13 +429,10 @@ function elevation(M, renderer, height) {
   return upOf(M) * go.transform.getPosition(where)[1];
 }
 
-//how many units high - pixels up the screen, from the side - a unit up the
-//world is: from straight above, as many as from the side, though none of
-//them up the screen
-var UP = Math.cos(Math.PI / 6);
-
+//how many units high a unit up the world is, as the camera has it (engine
+//render/cameras upOf)
 function upOf(M) {
-  return View.top() ? UP : -M[5];
+  return DeferredRenderer.upOf(View.top() ? "top" : "side", M);
 }
 
 /**
@@ -505,13 +461,9 @@ Lighting.prototype.particle = function (
   src,
   at,
 ) {
-  var view = this.view,
-    up = this.lit ? upOf(this.M) : 0,
-    d = view.add(x, y, w, h, alpha, up * height, true, up * over),
-    o = view.offset;
+  var up = this.lit ? upOf(this.M) : 0;
 
-  for (var i = 0; i < 16; i++) d[o + i] = src[at + i];
-  view.keep();
+  this.view.particle(x, y, w, h, alpha, up * height, up * over, src, at);
 };
 
 /**
@@ -539,8 +491,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
       this.lit && renderer.over !== undefined
         ? upOf(this.M) * renderer.over
         : 0,
-    ),
-    from = view.offset - 8;
+    );
 
   if (
     !sprite.glQuad(
@@ -576,28 +527,12 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
     keepTop(this, renderer, top, x0, y0);
 
   //what is kept in sight, to be drawn again where it is hidden
-  if (this.lit && renderer === this.sight) keepInSight(this.inSight, d, from);
+  if (this.lit && renderer === this.sight) view.keepSight();
 
   //what shines of a building at night lights what is round it
   if (this.lit && this.night && renderer.windows !== undefined)
     windowLights(this.view, renderer, sprite, x0, y0);
 };
-
-//a square of what is kept in sight, its floats from d at from, among the
-//rest of it
-function keepInSight(sight, d, from) {
-  var n = DeferredRenderer.FLOATS;
-
-  if ((sight.count + 1) * n > sight.floats.length) {
-    var more = new Float32Array(sight.floats.length * 2);
-
-    more.set(sight.floats);
-    sight.floats = more;
-  }
-
-  sight.floats.set(d.subarray(from, from + n), sight.count * n);
-  sight.count++;
-}
 
 //the layer's batch drawn, what is kept in sight where it is hidden, and
 //over them what it drew as lines, shapes and words (context)
@@ -619,7 +554,7 @@ Lighting.prototype.flush = function () {
     this.tops.clear();
   }
 
-  this.view.flush(this.lit, this.flat, this.inSight);
+  this.view.flush(this.lit, this.flat);
 };
 
 /* --- Warning lights ---------------------------------------------------- */
@@ -750,11 +685,7 @@ Lighting.prototype.light = function () {
     if (!this.calm) headlights(view, M, w, h, this.root.carman);
   }
 
-  this.origin[0] = Math.round(M[12]);
-  this.origin[1] = Math.round(M[13]);
-  view.gpuPhase(1);
-  view.light(this.passes.lamps ? view.lamps.count : 0, this.sky, this.origin);
-  view.gpuPhase(2);
+  view.light(this.sky, this.passes.lamps);
 };
 
 //the frame is on the screen already: the canvas it is drawn on is the one
@@ -762,7 +693,6 @@ Lighting.prototype.light = function () {
 //(GLView present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
   this.view.present();
-  this.view.gpuPhase(-1);
 
   //the smooth turn takes every frame (client/turner)
   if (this.onFrame !== null) {
@@ -1433,7 +1363,14 @@ function sun(h) {
     ambient: amb,
     sun: [color[0] * strength, color[1] * strength, color[2] * strength],
     dir: [seen[0], seen[1], up],
-    step: strength > 0.01 ? stepTo([seen[0], seen[1], up], View.top()) : null,
+    step:
+      strength > 0.01
+        ? DeferredRenderer.sunStep(
+            [seen[0], seen[1], up],
+            View.top() ? "top" : "side",
+            SHADOW_STEP,
+          )
+        : null,
   };
 }
 
@@ -1502,7 +1439,11 @@ function weatherSky(self, sky, w, viewport) {
   //unturned: the clouds go by the world, not by the screen, over the same
   //ground whichever way round the camera looks, see unturned)
   var toSun = View.unvector(sky.dir[0], sky.dir[1]),
-    sunStep = stepTo([toSun[0], toSun[1], sky.dir[2]]);
+    sunStep = DeferredRenderer.sunStep(
+      [toSun[0], toSun[1], sky.dir[2]],
+      "side",
+      SHADOW_STEP,
+    );
 
   var wall = performance.now(),
     gap = lastWall < 0 ? 0 : (wall - lastWall) / 1000,
@@ -1646,26 +1587,6 @@ function unturned() {
   }
 
   return f(1, 0).concat(f(0, 1));
-}
-
-/**
- * The way to the sun along dir, a step at a time: SHADOW_STEP pixels along
- * the ground on the screen - x - y across it, -(x + y) / 2 down it, a pixel
- * a unit - and as much higher as that takes it (client/glview LIT_FS
- * shadowed).
- */
-function stepTo(dir, top) {
-  //from straight above, two pixels a unit across and up
-  var across = top ? 2 * dir[0] : dir[0] - dir[1],
-    down = top ? -2 * dir[1] : -(dir[0] + dir[1]) / 2,
-    along = Math.sqrt(across * across + down * down);
-
-  //straight overhead, nothing casts a shadow but under itself
-  if (along < 0.001) return [0, 0, 1000];
-
-  var k = SHADOW_STEP / along;
-
-  return [across * k, down * k, dir[2] * k];
 }
 
 export default Lighting;

@@ -6,6 +6,7 @@
 // nothing of its own. See the engine's skill rendering.
 import namespace from "namespace";
 import Stats from "../stats.js";
+import Flags from "../flags.js";
 import GLCore from "../gl/glcore.js";
 import GLCanvas from "../gl/glcanvas.js";
 import { SPRITE_VS, FULL_VS, PLAIN_FS } from "../gl/shaders.js";
@@ -21,7 +22,7 @@ import {
   OVERLAY_LIT,
   litFS,
 } from "./shaders.js";
-import { PROJECTIONS, project } from "./cameras.js";
+import { PROJECTIONS, project, sunStep, upOf } from "./cameras.js";
 
 var Engine = namespace("Isometrica.Engine");
 
@@ -132,7 +133,23 @@ function DeferredRenderer(pageSize, maxPages, look) {
   this.pageSize = pageSize;
   this.maxPages = maxPages;
   this.look = Object.assign({}, LOOK, look);
+  //how far off the screen what casts a shadow on it can stand: as far as
+  //the shadow march goes (litFS shadowed) - a world draws that much more
+  this.shadowMargin = this.look.shadowSteps * this.look.shadowStep;
   this.setup();
+
+  //the world onto the screen this frame (begin), and where the world's
+  //origin is on it as the frame begins and as it is lit
+  this.M = null;
+  this.origin = [0, 0];
+  this.litOrigin = [0, 0];
+  //what is kept in sight (seeThrough): the squares it was drawn as in the
+  //layer being drawn, with the colour it shows through in
+  this.sight = {
+    floats: new Float32Array(FLOATS * 4),
+    count: 0,
+    tint: [1, 1, 1],
+  };
 
   //whether the lamps' light was left black by the frame before, all of it
   //and every smaller copy of it - for the next with no lamps to leave it so
@@ -312,7 +329,43 @@ DeferredRenderer.prototype.upload = function (page, x, y, w, h, pixels) {
 //straight above (render/cameras PROJECTIONS) - the world picks it a frame
 DeferredRenderer.prototype.projection = PROJECTIONS.side;
 
-DeferredRenderer.prototype.begin = function (viewport, night, shadows, margin) {
+/**
+ * @param M {number[]} the world onto the screen (engine Canvas2dRenderer)
+ * @param camera {string} which of the cameras ("side", "top"; render/cameras
+ *        PROJECTIONS) the world is looked at through
+ * @param bare {boolean} only the city drawn, nothing over it (readHeights)
+ * @param overlay {boolean} what is drawn as lines, shapes and words drawn
+ */
+DeferredRenderer.prototype.begin = function (
+  viewport,
+  M,
+  camera,
+  night,
+  shadows,
+  margin,
+  bare,
+  overlay,
+) {
+  this.projection = PROJECTIONS[camera];
+  this.M = M;
+  this.lamps.count = 0;
+  this.bare = bare;
+  //for the dither of what is drawn see-through to stay put with the lamps'
+  this.origin[0] = Math.round(M[12]);
+  this.origin[1] = Math.round(M[13]);
+  this.overlayShown = overlay;
+  this.clear(viewport, night, shadows, margin);
+  //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
+  //colours the mean of the texels a pixel covers (MEAN)
+  this.means =
+    Flags.on.octaveFrames && this.frame.crisp && this.frame.unit >= 2
+      ? Math.min(this.frame.unit, 4)
+      : 1;
+  this.gpuPhase(0);
+};
+
+//the targets made again if the frame says so, and cleared
+DeferredRenderer.prototype.clear = function (viewport, night, shadows, margin) {
   var gl = this.gl,
     f = this.frame;
 
@@ -411,6 +464,7 @@ function upscale(f, data) {
  */
 DeferredRenderer.prototype.present = function () {
   this.frame.present();
+  this.gpuPhase(-1);
 };
 
 //the targets made w by h, the ground's map margin more all round - fixed,
@@ -482,6 +536,84 @@ DeferredRenderer.prototype.keep = function () {
   this.sprites.keep();
 };
 
+/**
+ * A particle - a puff of smoke - at x, y on the screen, w by h, as see-
+ * through as alpha, dithered: elev high on the screen and over by over
+ * (add), its pictures' 16 floats from src at at; over below 0 standing on the
+ * ground with heights of its own, as near as each pixel of it stands (an
+ * animal).
+ */
+DeferredRenderer.prototype.particle = function (
+  x,
+  y,
+  w,
+  h,
+  alpha,
+  elev,
+  over,
+  src,
+  at,
+) {
+  var d = this.add(x, y, w, h, alpha, elev, true, over),
+    o = this.offset;
+
+  for (var i = 0; i < 16; i++) d[o + i] = src[at + i];
+  this.keep();
+};
+
+/**
+ * What is kept in sight shows through, wherever anything stands in front of
+ * it, every other pixel of it in tint - a CSS colour - glowing (xray); the
+ * squares of it the world keeps (keepSight) a layer at a time (layer).
+ */
+DeferredRenderer.prototype.seeThrough = function (tint) {
+  if (tint) this.sight.tint = rgb(tint);
+};
+
+//a CSS colour - #rgb, #rrggbb or rgb(r, g, b) - as red, green and blue 0..1
+function rgb(css) {
+  if (/^rgb/.test(css))
+    return css
+      .replace(/[^0-9.,]/g, "")
+      .split(",")
+      .slice(0, 3)
+      .map(function (n) {
+        return +n / 255;
+      });
+
+  var h = css.replace("#", "");
+
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+
+  return [0, 2, 4].map(function (i) {
+    return parseInt(h.substr(i, 2), 16) / 255;
+  });
+}
+
+//a layer starts: nothing of it kept in sight yet
+DeferredRenderer.prototype.layer = function () {
+  this.sight.count = 0;
+};
+
+//the square just kept is of what is kept in sight, to be drawn again where
+//it is hidden (flush)
+DeferredRenderer.prototype.keepSight = function () {
+  var sight = this.sight,
+    d = this.sprites.data,
+    from = this.offset - 8,
+    n = FLOATS;
+
+  if ((sight.count + 1) * n > sight.floats.length) {
+    var more = new Float32Array(sight.floats.length * 2);
+
+    more.set(sight.floats);
+    sight.floats = more;
+  }
+
+  sight.floats.set(d.subarray(from, from + n), sight.count * n);
+  sight.count++;
+};
+
 //where the squares of the layer's particles start, -1 for none (particles)
 DeferredRenderer.prototype.particlesFrom = -1;
 
@@ -502,8 +634,9 @@ DeferredRenderer.prototype.particles = function () {
  * not on flat ground stand over into the map of the ground (stamp): the
  * layer kind's passes (setPasses), each as its when says.
  */
-DeferredRenderer.prototype.flush = function (lit, flat, sight) {
-  var all = this.sprites.count,
+DeferredRenderer.prototype.flush = function (lit, flat) {
+  var sight = this.sight,
+    all = this.sprites.count,
     n = this.particlesFrom >= 0 ? this.particlesFrom : all;
 
   this.sprites.count = 0;
@@ -524,7 +657,7 @@ DeferredRenderer.prototype.flush = function (lit, flat, sight) {
 
   //what is kept in sight, where anything stands in front of it: drawn again,
   //every other pixel of it in sight.tint, glowing
-  if (lit && sight && sight.count > 0) {
+  if (lit && sight.count > 0) {
     this.xrays.upload(0, sight.count, sight.floats);
     this.tint = sight.tint;
     this.core.draw(this.xrayPass, sight.count);
@@ -694,21 +827,30 @@ function xrayUniforms(view, pass) {
 }
 
 /**
- * Lights the city drawn so far into the frame: by the sun, and at night by
- * every lamp.
+ * Lights the city drawn so far into the frame: by the sun, and by every
+ * lamp put in since begin (lamp) - none, lamps false.
  *
- * @param count {number} how many of the lamps put in this frame (lamp) to
- *        light it with - at night, every lamp on the screen
- * @param sky {{ambient, sun, dir, step}} the light of the sky and the sun,
- *        0..1, which way the sun is, and by day the way to it a step at a
- *        time, along the ground on the screen and up (see LIT_FS shadowed)
- * @param origin {number[]} where the world's origin is on the screen
+ * @param sky {{ambient, sun, dir, step, weather}} the light of the sky and
+ *        the sun, 0..1, which way the sun is, and by day the way to it a step
+ *        at a time, along the ground on the screen and up (sunStep; litFS
+ *        shadowed); the weather's numbers (NO_WEATHER), or none
  */
-DeferredRenderer.prototype.light = function (count, sky, origin) {
-  var gl = this.gl,
-    core = this.core,
-    f = this.frame,
-    t = this.targets,
+DeferredRenderer.prototype.light = function (sky, lamps) {
+  var origin = this.litOrigin;
+
+  origin[0] = Math.round(this.M[12]);
+  origin[1] = Math.round(this.M[13]);
+  this.gpuPhase(1);
+  lightUp(this, lamps ? this.lamps.count : 0, sky, origin);
+  this.gpuPhase(2);
+};
+
+//the lamps' light, then the lit pass, count lamps
+function lightUp(self, count, sky, origin) {
+  var gl = self.gl,
+    core = self.core,
+    f = self.frame,
+    t = self.targets,
     w = f.width,
     h = f.height;
 
@@ -718,22 +860,22 @@ DeferredRenderer.prototype.light = function (count, sky, origin) {
   //police car's, the cars' indicators and brake lights, the beacons
   //- by day mostly none, and black it is still from the frame before, if
   //that had none either: nothing to be done to it
-  if (count > 0 || !this.lightBlack) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.lightFrame);
+  if (count > 0 || !self.lightBlack) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, self.lightFrame);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
 
     if (count > 0) {
-      this.lamps.upload(0, count);
-      gl.useProgram(this.lampProgram);
-      project(core, this.lampProgram, this.projection);
-      core.bind(this.lampProgram, "normals", t[NORMAL], 0);
-      core.bind(this.lampProgram, "heights", t[HEIGHT], 1);
-      gl.uniform2f(core.uniform(this.lampProgram, "size"), w, h);
-      gl.uniform1f(core.uniform(this.lampProgram, "unit"), f.unit);
+      self.lamps.upload(0, count);
+      gl.useProgram(self.lampProgram);
+      project(core, self.lampProgram, self.projection);
+      core.bind(self.lampProgram, "normals", t[NORMAL], 0);
+      core.bind(self.lampProgram, "heights", t[HEIGHT], 1);
+      gl.uniform2f(core.uniform(self.lampProgram, "size"), w, h);
+      gl.uniform1f(core.uniform(self.lampProgram, "unit"), f.unit);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
-      gl.bindVertexArray(this.lampVao);
+      gl.bindVertexArray(self.lampVao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
       Stats.count(DRAWS, 1);
       Stats.count(LAMPS, count);
@@ -742,23 +884,23 @@ DeferredRenderer.prototype.light = function (count, sky, origin) {
 
     //smaller and smaller copies of it, for it blurred: the glow of the
     //lamps in the fog, how lit the city is round about
-    gl.bindTexture(gl.TEXTURE_2D, this.lightTex);
+    gl.bindTexture(gl.TEXTURE_2D, self.lightTex);
     gl.generateMipmap(gl.TEXTURE_2D);
-    this.lightBlack = count === 0;
+    self.lightBlack = count === 0;
   }
 
-  var p = this.litProgram;
+  var p = self.litProgram;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, f.screen);
   gl.useProgram(p);
-  project(core, p, this.projection);
+  project(core, p, self.projection);
   core.bind(p, "albedo", t[ALBEDO], 0);
   core.bind(p, "normals", t[NORMAL], 1);
   core.bind(p, "shine", t[SHINE], 3);
-  core.bind(p, "light", this.lightTex, 4);
+  core.bind(p, "light", self.lightTex, 4);
   core.bind(p, "heights", t[HEIGHT], 5);
-  core.bind(p, "ground", this.groundTex, 6);
-  gl.uniform1i(core.uniform(p, "shadows"), this.shadows ? 1 : 0);
+  core.bind(p, "ground", self.groundTex, 6);
+  gl.uniform1i(core.uniform(p, "shadows"), self.shadows ? 1 : 0);
   gl.uniform1f(core.uniform(p, "margin"), f.margin);
   gl.uniform3fv(core.uniform(p, "sunStep"), sky.step || STRAIGHT_UP);
   gl.uniform2f(core.uniform(p, "size"), w, h);
@@ -769,9 +911,9 @@ DeferredRenderer.prototype.light = function (count, sky, origin) {
   gl.uniform3fv(core.uniform(p, "ambient"), sky.ambient);
   gl.uniform3fv(core.uniform(p, "sunLight"), sky.sun);
   gl.uniform3fv(core.uniform(p, "sunDir"), sky.dir);
-  gl.uniform1i(core.uniform(p, "night"), this.night ? 1 : 0);
+  gl.uniform1i(core.uniform(p, "night"), self.night ? 1 : 0);
   weather(core, p, sky.weather || NO_WEATHER, h);
-  gl.bindVertexArray(this.fullVao);
+  gl.bindVertexArray(self.fullVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   Stats.count(DRAWS, 1);
 
@@ -835,6 +977,8 @@ function weather(core, p, w) {
 }
 
 DeferredRenderer.BOLT = BOLT;
+DeferredRenderer.sunStep = sunStep;
+DeferredRenderer.upOf = upOf;
 DeferredRenderer.WRAP = WRAP;
 DeferredRenderer.PROJECTIONS = PROJECTIONS;
 
