@@ -30,6 +30,11 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   "in a way that keeps memory happy".
 - 2026-12-08 - 05f: "its ok", pinch and zoom work; "just keep dpr=1". P2
   on; then B13, P3 (G first). Big-city page eviction: "another story".
+- 2026-12-08 - Zoomed out "edgy", "pixel shimer" mid-pinch: "we need the
+  supersampled variants. it just looks and feels better" (as zoom-in: drawn
+  smaller, stretched); "keep 0.5x sprites to save the pages capacity on
+  every zoom step/mid-step below 3x"; "its okay if dithering smoothouts a
+  bit". "p2 is done". Supersedes "crisp, no supersampling" (B19).
 
 ## Baseline and targets
 
@@ -44,7 +49,7 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 07-octave-frames - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Next step
 

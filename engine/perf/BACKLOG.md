@@ -296,3 +296,28 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   and P3's impostor LODs.
 - Axis: C (slots, area, bytes up, half paints), V (zoom ≥ 1 dpr 1 hashes
   equal base), G (frame and GPU ms at 0.5-2), the owner's look.
+
+### B19 - Zoomed out by octaves: frames at a power of two, resampled
+
+- Cost term: pixels and the look - crisp zoomed out (B18) is aliased: edges
+  stair-step, thin detail drops out, and mid-pinch the NEAREST pick of a
+  texel changes with every zoom change (shimmer; camera.md, Any zoom). The
+  owner (2026-12-08): "we need the supersampled variants".
+- Levers: below zoom 1 the frame's unit u (the city's pixels a frame
+  pixel) a power of two ≥ 2, `u = 2^floor(log2(1/zoom))`, the half sprites
+  at every u (texel = frame pixel at 2, squashed 2:1 exact at 4...); the
+  frame resampled onto the device by `zoom × u × ratio`, in [0.5, 2): an
+  enlarge by sharp bilinear (exists), a shrink by an area filter (new).
+  Within an octave the frame's content is fixed, only the resample moves:
+  no shimmer, antialiased. The camera on whole frame pixels (snap u).
+- Expected gain: frame pixels vs CSS × (1 / (zoom × u))²: 0.25-1× at
+  0.5-1, 1-4× between octaves below; exact 0.5 and 0.25 as now; pages ~1/4
+  at 0.5-1 (halves there); + one full-canvas resample pass where ≠ 1.
+- Cost / risk: medium / targets up to 2× the device per axis on dpr 1
+  (resize only); everything reading `scale`, `snap`, `unit`.
+- Drawbacks: 0.5-1 softer than crisp full sprites (halves enlarged ≤2×);
+  a step in sharpness crossing zoom 1; the dither smoothed (agreed).
+- Forecloses / enables: B11's post AA mostly moot zoomed out; LOD 0.25
+  paintings slot straight in as an octave.
+- Axis: C (pixels per pass by zoom, bytes), V (hashes at 0.5, 0.25 and ≥ 1
+  equal), G (frame and GPU ms through a pinch), the owner's look.
