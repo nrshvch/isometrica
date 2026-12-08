@@ -322,3 +322,21 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   paintings slot straight in as an octave.
 - Axis: C (pixels per pass by zoom, bytes), V (hashes at 0.5, 0.25 and ≥ 1
   equal), G (frame and GPU ms through a pinch), the owner's look.
+
+### B20 - The whole renderer the engine's; isometrica hands in what to draw
+
+- Cost term: enabler, as B12 - the owner (STATE, 2026-12-08): isometrica is
+  the tiles, sprites and the isometric world, "not the buffers".
+- Today (after 09): `engine/gl/` has the generic core; isometrica's
+  `glview.js` still holds the G-buffer, every shader (sprite, xray, stamp,
+  lamps, lit with fog, clouds, the shadow march), targets and pass tables;
+  `lighting.js` the `Config.gl` plug-in round its world logic; `turner.js`
+  the smooth turn's own GL context.
+- Levers: the engine's deferred renderer with the lighting model as inputs
+  (sun, ambient, lamps, weather terms, the style pass's numbers); the camera
+  handed in as data; isometrica keeps when and where (hours, lamps, beacons,
+  weather state, the turn's timing) / agentic: all at once, identity-gated.
+- Expected gain: none by itself; B5, B11, B15 then touch engine files only.
+- Cost / risk: high / the turn's mesh and the projection's GLSL are the
+  hard parts; the isometric bits handed in must stay data, not shader text.
+- Axis: C, V (identical).

@@ -52,6 +52,10 @@ never pruned); history in the run log.
   anyways": every texel down to 0.5 (`minZoom`), halves under it.
 - 2026-12-08 - The play-test of 06 and 08: "i played, all looks good.
   proceed".
+- 2026-12-08 - After 09: "why isometrica still holds anything rendering
+  related? isometrica is jsut about the tiles, sprites and the isometric
+  world, not the buffers - its the part of engine." The whole renderer is
+  the engine's (B20, step 10); isometrica hands in what to draw.
 
 ## Baseline and targets
 
@@ -65,7 +69,7 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 10-renderer - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Parallel work
 
@@ -75,8 +79,9 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## Next step
 
-The owner's G run (R11-R13, 09's GL calls) asked. 10: B5, the sprite stream
-kept on the GPU, uploads ∝ change (C here); then B11 once G has G-buffer ms.
+10 (B20): the whole renderer into the engine - G-buffer, shaders, passes,
+lighting model, the turn's GL - isometrica handing in data; all identical.
+Then B5; B11 once G has G-buffer ms. The owner's G run (R11-R13, R16) asked.
 
 ## GPU questions queued
 
