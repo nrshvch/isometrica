@@ -4,27 +4,28 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 
 ## Decisions (the owner's)
 
-- 2026-11-30 - Steps run as subagents (`steps/NN-slug/BRIEF.md`, `REPORT.md`).
-  The GPU script commits and pushes its run folder (`--no-push` to skip).
-  r.js goes: plain ES modules. The engine may take over glview's WebGL2 core.
-- 2026-11-30 - Zoom ≥1 stays pixel-exact. Zoomed out, the picture may differ
-  in pixels as long as it looks as good.
-- 2026-12-02 - "We should leverage webgl"; depth sorting is the program's
-  call, tested (B11).
-- 2026-12-02 - Baked shadows in pictures go: "baked shadows should go away
-  and can be dropped" (trees' and stones' `SHADOW_ALPHA`, `shared/gen/`). A
-  building's transparency stays runtime only, its fade "dithered" too.
-- 2026-12-07 - A pinch changes the camera's zoom itself, not the page's
-  scale of the frame; let go, it settles on the nearest step (05c).
-- 2026-12-07 - At the device's pixels, never finer than a texel, lit per
-  texel; a 2x phone "accounted for increased perf requirement" (05d).
-- 2026-12-07 - Shading and dither per texel at every zoom, "for consistency
-  and simplicity"; zoomed out a pixel is its texels' average (05b; no MSAA
-  until the z-buffer change, B11).
-- 2026-12-07 - A standard deferred 3D pipeline, able to draw meshes later and
-  not locked to the iso projection (iso is the camera and the pictures):
-  sprites are depth impostors (albedo, world normal, per-texel depth), their
-  game objects get 3D bounds - culling, the sun's shadow map from proxies.
+- 2026-11-30 - Steps run as subagents (`steps/NN-slug/`). The GPU script
+  commits and pushes its run. ES modules; the engine may take glview's core.
+- 2026-11-30 - Zoom ≥1 stays pixel-exact (sprites; lighting: 2026-12-08).
+  Zoomed out, the picture may differ in pixels as long as it looks as good.
+- 2026-12-02 - "We should leverage webgl"; the depth sort the program's call
+  (B11). Baked shadows go; a building's fade runtime only, "dithered".
+- 2026-12-07 - A pinch zooms the camera itself; let go, it settles (05c).
+- 2026-12-07 - Per texel, at the device's pixels (05b, 05d): superseded.
+- 2026-12-07 - A standard deferred 3D pipeline, meshes later, not locked to
+  the iso projection: sprites depth impostors (albedo, world normal, depth),
+  3D bounds for culling and the sun's shadow map from proxies.
+- 2026-12-08 - After the preview (mips no better than squashing, stair-steps;
+  pages fill 1.5× faster; `texelLight` costly by day), the standard way (B18):
+  light, shadows, clouds, dither per drawn pixel at every zoom; sprites
+  NEAREST, normals and heights blocky per sprite pixel. Crisp: no
+  supersampling, texel averaging or mipmaps (MSAA or post AA later, B11).
+  Frames at CSS pixels, the engine enlarging onto the device's (NEAREST
+  whole, sharp bilinear a fraction); `devicePixels` kept to compare. Sprites
+  from the full-size slot, nothing per zoom sub-step; at ≤0.5 a half variant
+  (2×2 box) made on the fly, four to a slot, the original's slot released,
+  stretched on zoom-in until it is back. 0.667: full advised, the owner
+  decides. `mipSprites`, `texelLight` go - no dead flags.
 
 ## Baseline and targets
 
@@ -41,20 +42,19 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 05e-pixel-light - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner's preview of R5-R8 (all five flags), a G run, the flags on by
-default; then P3.
+Step 05e (B18); the owner's preview, a G run, its flags on; then P3.
 
 ## GPU questions queued
 
-- P2 (R5-R8): z0667, z05, z0333 and pinch-10k frame and GPU ms - base, sP,
-  +mip, +texel, +pinchZoom; dpr 1.25 and 2 at 0.5-2, ± devicePixels.
+- P2: zoom 0.5-2 and pinch-10k frame and GPU ms - base, sP+pZ, +the 05e
+  flags; dpr 1.25 and 2, ± devicePixels.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07/08 - steps 05-05d (R5-R8): per texel zoomed out, pinch zoom,
-  the debug panel's switches, device pixels; the 0.667 lamp bug fixed.
+- 2026-12-07/08 - steps 05-05d (R5-R8): per texel zoomed out, pinch, device
+  pixels; the owner's preview: per pixel instead (B18).

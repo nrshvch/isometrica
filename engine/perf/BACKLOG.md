@@ -268,3 +268,32 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   before step 05; desktops at dpr ≤ 1.25 keep most of step 05's saving.
 - Axis: V (the owner on the preview, a phone and a desktop), C (pixels per
   pass by dpr), G.
+
+### B18 - Per-pixel shading, page pixels, full-size sprites and half variants
+
+- Cost term: pixels and page memory - the owner's preview of B14/B17
+  (2026-12-08, STATE): mips look no better than squashing; `mipSprites`
+  fills the pages ~1.5× faster (+5/16 levels, gap 4); `texelLight`'s four
+  shadow reads a pixel cost by day; zoomed in, light per texel is blocky.
+- Levers: the standard 3D-engine set - the lit pass per drawn pixel at every
+  zoom (positions, shadows, clouds, dither by the frame's pixel; G-buffer
+  sampled NEAREST, normals and heights blocky per sprite pixel); the frame at
+  CSS pixels, enlarged onto the device's by the engine (NEAREST whole, sharp
+  bilinear a fraction), `devicePixels` to compare; sprites NEAREST from their
+  full-size slot, nothing made per zoom sub-step; at ≤0.5 a half-size
+  variant (2×2 box, `shared/pixels` halve) made on the fly from the full
+  painting, four to an original slot, the original released there and
+  repainted on zoom-in (the half stretched meanwhile) - simplified texture
+  streaming. `mipSprites`, `texelLight` removed.
+- Expected gain: zoom ≤0.5 page slots ~1/4 of the originals' area, bytes
+  uploaded ~1/4; lit pass one shadow read a pixel (texelLight's 4 gone); zoom
+  > 1 lit pixels ∝ the page, not the texels (×z², the look's price).
+- Cost / risk: medium-high / the page cache (quarter slots, release,
+  eviction, the swap on zoom-in); a sprite whose painting is gone must be
+  painted again (the worker).
+- Drawbacks: zoom 1.5 sprites uneven (NEAREST); zoomed in light no longer
+  per texel (the owner's choice); a moment of a stretched half on zoom-in.
+- Forecloses / enables: B11's AA (MSAA, a post pass) on a crisp frame; P3's
+  G-buffer at the frame's pixels, its impostors' streaming.
+- Axis: C (slots, page area, bytes up at 0.5 vs 1; lit fetches), V (zoom 1
+  dpr 1 hashes equal base), G (frame and GPU ms at 0.5-2), the owner's look.
