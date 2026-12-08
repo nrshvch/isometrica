@@ -144,6 +144,9 @@ LEDGER entry.
 - Forecloses / enables: B11's zoomed-out edges (MSAA or a sorted edge pass)
   start from these levels.
 - Off switch: the flags (default off); revert `158ab46`.
+- Superseded 2026-12-08: the owner's preview (no better than squashing,
+  pages 1.5× fuller, `texelLight` costly by day) - both removed in step 05e
+  (R9).
 
 ### R7 - A pinch zooms the camera, on fixed-size targets (`pinchZoom`) - in behind a flag, off until the owner's phone and G - 2026-12-07
 
@@ -195,3 +198,27 @@ LEDGER entry.
   "accounted for".
 - Forecloses / enables: P3's targets at device size.
 - Off switch: the flag (default off); revert `9fd0bce`.
+
+### R9 - Per-pixel shading at page pixels; half sprites zoomed out (`pixelLight`, `halfSprites`) - in behind flags, off until the owner's preview and G - 2026-12-08
+
+- Priority / backlog: P2; B18; step 05e (`75905f1`)
+- Gain: C (`npm run perf`, one process): zoom 0.5 Mpx shaded 28.96 →
+  7.24 (sP+pL+hS); one shadow march a pixel (texelLight's four gone). Pages
+  (`pages-10k-*`, a page model in the bench, not glview's allocator): zoom
+  0.5 area 4153 → 1158 Kpx, upload 14 413 → 3 603 KB with `halfSprites`;
+  zoom 1 equal (853 slots, 3640 Kpx). G-preview (quick, Chrome, Iris Xe, not
+  a claim): z05 GPU 12.4 base, 3.4 sP, 2.7 pL, 3.1 hS - no GPU gain from hS.
+- Drawbacks: zoomed in lit pixels ∝ the page (z2: 1.89 → 7.55 Mpx, 4×) -
+  the owner's look; 1.5 sprites uneven (NEAREST); after a 1 → 0.5 → 1 sweep
+  the variants stay until LRU evicts them (model: 4797 Kpx vs 4153); the
+  shadows' off-screen margin capped at 2.5 frame pixels a city pixel (dP,
+  high dpr, zoomed in); picks 98.5 % of full at ≤ 0.5 (coarser mask). Half
+  at 0.667: 28 % of the area, same cost - full by default (`halfFrom` 2),
+  the owner decides. The game checked headless (SwiftShader), not by hand.
+  V: zoom 1 dpr 1 counts and hashes equal base; `perf:check` clean;
+  `world:compare` IDENTICAL with sP+pL+hS+pZ and with + dP.
+- Why justified: the owner's decision (2026-12-08) - the standard 3D-engine
+  set; R6's mips and texel light removed, no dead flags (`?engine=` warns).
+- Forecloses / enables: B11's AA on a crisp frame; P3's G-buffer at the
+  frame's pixels; streaming a variant per level of detail.
+- Off switch: the flags (default off); revert `75905f1`.

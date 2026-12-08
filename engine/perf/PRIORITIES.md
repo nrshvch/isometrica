@@ -68,8 +68,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   at every zoom, so zoomed out smooth again - B14 in behind `mipSprites`,
   `texelLight` (step 05b, R6); B16 behind `pinchZoom` (step 05c, R7); B17
   behind `devicePixels` (05d, R8). The preview (2026-12-08): per pixel
-  instead - B18, step 05e, removes `mipSprites` and `texelLight`.
-  Default-on after the owner's preview of 05e and G.
+  instead - B18 in behind `pixelLight`, `halfSprites` (step 05e, R9),
+  `mipSprites` and `texelLight` removed. Default-on after the owner's
+  preview of 05e and G.
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 

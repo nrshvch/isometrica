@@ -42,19 +42,19 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 05e-pixel-light - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-Step 05e (B18); the owner's preview, a G run, its flags on; then P3.
+The owner's preview of 05e (R9), a G run, the P2 flags on; then P3.
 
 ## GPU questions queued
 
-- P2: zoom 0.5-2 and pinch-10k frame and GPU ms - base, sP+pZ, +the 05e
-  flags; dpr 1.25 and 2, ± devicePixels.
+- P2: zoom 0.5-2 and pinch-10k frame and GPU ms - base, sP+pZ, +pixelLight,
+  +halfSprites; dpr 1.25 and 2, ± devicePixels.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; steps 02-04 (R2-R4); G re-ranked.
 - 2026-12-07/08 - steps 05-05d (R5-R8): per texel zoomed out, pinch, device
-  pixels; the owner's preview: per pixel instead (B18).
+  pixels; the owner's preview: per pixel instead - step 05e (R9).
