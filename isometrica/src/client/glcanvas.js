@@ -906,8 +906,8 @@ p.draw = function (frame, lit, bare) {
     k = lit ? 1 : 0,
     ids = 0;
 
-  this.canvas.width = view.width;
-  this.canvas.height = view.height;
+  this.canvas.width = view.frame.width;
+  this.canvas.height = view.frame.height;
 
   if (count === 0) return;
 
@@ -936,8 +936,8 @@ p.draw = function (frame, lit, bare) {
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(this.words[k]);
       gl.bindVertexArray(this.wordsVaos[k]);
-      gl.uniform2f(wu.size, view.width, view.height);
-      if (lit) gl.uniform1f(wu.unit, view.unit);
+      gl.uniform2f(wu.size, view.frame.width, view.frame.height);
+      if (lit) gl.uniform1f(wu.unit, view.frame.unit);
       gl.uniform1f(wu.alpha, op.alpha);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, op.tex);
@@ -954,9 +954,9 @@ p.draw = function (frame, lit, bare) {
 
     gl.useProgram(this.shapes[k]);
     gl.bindVertexArray(this.shapeVaos[k]);
-    gl.uniform2f(su.size, view.width, view.height);
+    gl.uniform2f(su.size, view.frame.width, view.frame.height);
     if (lit) {
-      gl.uniform1f(su.unit, view.unit);
+      gl.uniform1f(su.unit, view.frame.unit);
       gl.uniform1f(su.glow, op.glow ? 1 : 0);
       //hidden behind whatever stands nearer, if it says how high it stands
       gl.uniform1f(
@@ -1097,8 +1097,8 @@ function line(self, i, w, hair, c) {
     //is not drawn: the dash goes on along it all the same, so what is on
     //the frame is dashed as it was
     pad = w + 2,
-    right = view.width + pad,
-    bottom = view.height + pad,
+    right = view.frame.width + pad,
+    bottom = view.frame.height + pad,
     points = self.points,
     start = self.starts[i],
     count = (pieceEnd(self, i) - start) / 2,

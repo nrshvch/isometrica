@@ -24,8 +24,9 @@ the games, and nothing game- or world-specific belongs here.
   - `resolution.js` - how big the frame is drawn zoomed out, a policy a
     game hands in as `Config.resolution` (Zoomed out, below).
   - `lib/` - AABB, bounding box, asset manager.
-- The WebGL renderer and the lighting are isometrica's (`client/glview.js`,
-  `client/lighting.js`), not here.
+  - `gl/` - the WebGL2 core (`GLCore`, WebGL below); the renderer on it -
+    the G-buffer, the lit pass, the lighting - is isometrica's
+    (`client/glview.js`, `client/lighting.js`).
 
 ## Frames (`game.js`, `world.js`, `time.js`)
 
@@ -106,6 +107,35 @@ mechanism (frame, targets, resample), the game the policy.
 `pixelSize` stays page pixels per camera pixel (the zoom), for the
 pointer. `Counters` counts `canvasSizes`. isometrica's side:
 its skill `rendering`, camera.md (Fingers, Zoomed out).
+
+## WebGL (`gl/`)
+
+`GLCore(GLCore.context(canvas, attributes))` - what any WebGL2 renderer
+here is built on, generic (no layout, no shader of a game's):
+
+- Helpers: `program(vs, fs)`, `uniform(p, name)` (looked up once),
+  `attribute`, `bind`, `texture2d`, `size`, `attach`, `depthStencil`,
+  `attachDepthStencil` (one depth-stencil the targets share),
+  `drawBuffers(n)`, `quad()` (the corners every quad is drawn from).
+- `pages(size, max)` - pictures on the layers of one TEXTURE_2D_ARRAY,
+  grown by doubling (copied through a renderbuffer: Adreno's
+  `copyTexSubImage3D` reads layer 0 only), `upload`, `use`.
+- `stream(floats, n)` - instances in one Float32Array grown by doubling,
+  `next`/`keep`, `upload(from, n)` as a range, `vao(program, layout)` -
+  the layout the plug-in declares.
+- `frame` (`GLFrame`) - the frame's size from the viewport (`fit`, Zoomed
+  out above), the screen it is drawn into and `present` onto the canvas
+  (NEAREST blit, SHARP_FS, SHRINK_FS). `timer()` - TIME_ELAPSED queries.
+- `draw(pass, n)` - a pass is a record `{target, program, vao, outputs,
+  blend, depth: {func, write}, unbind, uniforms, owner}`, run as exactly
+  the calls it names, in a fixed order: nothing cached away, so the
+  bench's counts and hashes stand for the hand-written draws it replaced.
+- `shaders.js` - `SPRITE_VS` (a quad an instance: `rect`, `misc`,
+  `src0..2`), `PLAIN_FS`, `FETCH`, `UNIT`, `MEAN`, `FULL_VS`.
+
+The bench's `perf/bench/glsink.js` draws its sprites through the same
+helpers and stream. The design, and what is still isometrica's: perf
+`knowledge/depth-and-gl-core.md` §5.
 
 ## Docs
 

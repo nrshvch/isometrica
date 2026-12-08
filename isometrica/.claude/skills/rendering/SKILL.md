@@ -14,9 +14,12 @@ shines at night.
 
 `isometrica/src/client/` unless a path says otherwise:
 
-- `glview.js` - the renderer: batches, depth (depthOf), the lit pass
-  (LIT_FS), shadows (stamp, shadowed), GLOW, dither, xray, readHeights,
-  bare. Hub: read in ranges.
+- `glview.js` - the renderer, a plug-in on the engine's WebGL core
+  (`engine/engine/gl/`: context, pages, streams, the frame and its
+  present, passes - engine `CLAUDE.md`, WebGL): the G-buffer and its
+  batches, depth (depthOf), the lit pass (LIT_FS), shadows (stamp,
+  shadowed), GLOW, dither, xray, lamps, readHeights, bare. Hub: read in
+  ranges.
 - `lighting.js` - what the light is at any time: sun by the hour, night,
   windows (windowLights, windowsOn), street lights (cityOn), car lamps
   (lampsOn, blinkers, brakeLights), beacons, work lights (workLight),
@@ -39,6 +42,7 @@ shines at night.
 - `frames.js` - frames asked of the engine's loop by what changes the
   picture by itself (camera.md, Ground and frames).
 - Engine side: `engine/engine/canvas2drenderer.js` (renderGL, cull),
+  `gl/` (GLCore, GLFrame: fit, present),
   `viewport.js` (Viewport#restRect), `components/cameracomponent.js`
   (depthAxes), `game.js` (30 fps at most).
 

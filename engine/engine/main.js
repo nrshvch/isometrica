@@ -5,6 +5,7 @@ import "./config.js";
 import "./counters.js";
 import "./flags.js";
 import "./resolution.js";
+import "./gl/glcore.js";
 import "./stats.js";
 import "./game.js";
 import "./gameobject.js";

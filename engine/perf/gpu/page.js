@@ -392,7 +392,7 @@ async function measureScene(scene, plan) {
       );
       sink.timing = false;
       //what is still out comes back frames later
-      for (j = 0; j < plan.drainCallbacks && sink.pending.length > 0; j++) {
+      for (j = 0; j < plan.drainCallbacks && sink.timer.pending.length > 0; j++) {
         await nextFrame();
         sink.gpuPoll();
       }
@@ -402,7 +402,7 @@ async function measureScene(scene, plan) {
       out[i].gpu = {
         frames: f,
         dropped: g.dropped,
-        unanswered: sink.pending.length,
+        unanswered: sink.timer.pending.length,
         clearMs: f ? round(g.ns[sink.CLEAR] / f / 1e6, 4) : null,
         spritesMs: f ? round(g.ns[sink.SPRITES] / f / 1e6, 4) : null,
         litMs: f ? round(g.ns[sink.LIT] / f / 1e6, 4) : null,

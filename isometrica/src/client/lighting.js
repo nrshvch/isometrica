@@ -312,49 +312,26 @@ Lighting.prototype.begin = function (viewport, M) {
   this.height = viewport.height;
   //which layer is drawn: counted from the first (layer)
   this.layerIndex = -1;
-  this.view.lampCount = 0;
+  this.view.lamps.count = 0;
   this.view.bare = this.calm;
   //for the dither of what is drawn see-through to stay put with the lamps'
   this.view.origin[0] = Math.round(M[12]);
   this.view.origin[1] = Math.round(M[13]);
   this.view.overlayShown = this.passes.overlay;
   this.view.begin(
-    viewport.width,
-    viewport.height,
+    viewport,
     this.night,
     !this.plain && this.sky.step !== null && this.passes.shadows,
     SHADOW_MARGIN,
-    viewport.backingWidth,
-    viewport.backingHeight,
-    unitOf(viewport),
-    viewport.fixed === true,
-    viewport.enlarge || 0,
-    viewport.frameWidth || 0,
-    viewport.frameHeight || 0,
-    viewport.roomWidth || 0,
-    viewport.roomHeight || 0,
   );
   //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
   //colours the mean of the texels a pixel covers (glview MEAN)
   this.view.means =
-    Flags.on.octaveFrames && this.view.crisp && this.view.unit >= 2
-      ? Math.min(this.view.unit, 4)
+    Flags.on.octaveFrames && this.view.frame.crisp && this.view.frame.unit >= 2
+      ? Math.min(this.view.frame.unit, 4)
       : 1;
   this.view.gpuPhase(0);
 };
-
-//the city's pixels across one of the frame's: zoomed out on the page's
-//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly; a
-//pinch's on its way (anyZoom), 1 / zoom; by octaves (octaveFrames, scale
-//1 / u, snap u) u - 1 above 0.5
-function unitOf(viewport) {
-  var q = viewport.snap || 1,
-    s = viewport.scale || 1;
-
-  if (s === 1) return 1;
-
-  return q > 1 ? q / Math.round(s * q) : 1 / s;
-}
 
 //what of the light goes on changing by the clock, each at the rate that
 //moves it a pixel a frame (client/frames moves): the sun by the hour while
@@ -742,8 +719,8 @@ Lighting.prototype.elevation = function (gameObject) {
 Lighting.prototype.light = function () {
   var M = this.M,
     view = this.view,
-    w = view.width,
-    h = view.height;
+    w = view.frame.width,
+    h = view.frame.height;
 
   //at any hour: the street lights and the cars' headlights are only on
   //after dark, but a police car's lights, indicators, brake lights and
@@ -757,7 +734,7 @@ Lighting.prototype.light = function () {
   this.origin[0] = Math.round(M[12]);
   this.origin[1] = Math.round(M[13]);
   view.gpuPhase(1);
-  view.light(this.passes.lamps ? view.lampCount : 0, this.sky, this.origin);
+  view.light(this.passes.lamps ? view.lamps.count : 0, this.sky, this.origin);
   view.gpuPhase(2);
 };
 
@@ -1142,7 +1119,10 @@ Lighting.prototype.workLight = function (
   aim,
   cone,
 ) {
-  if (this.plain || !seen(x, y, reach, this.view.width, this.view.height))
+  if (
+    this.plain ||
+    !seen(x, y, reach, this.view.frame.width, this.view.frame.height)
+  )
     return;
 
   this.view.lamp(

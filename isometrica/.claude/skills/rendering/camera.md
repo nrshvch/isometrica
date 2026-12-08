@@ -71,11 +71,11 @@ shaping too: what is being placed is drawn again from the new side.
   (`Viewport#setSize`), stretched or shrunk and smoothed by the browser.
 - With `screenPixels` (the default since 2026-12-08; the owner's rule, step 05f)
   the canvas is the device's pixels (`devicePixelRatio`), made on a resize
-  only, every target too (glview make; `madeW`; by octaves the viewport's
-  `roomWidth`, `roomHeight`, the canvas' then `canvasW`); the frame is drawn in
-  their corner (glview frame, `backW`), cleared within a scissor, and
-  enlarged onto the canvas by `present` at the frame's end (Lighting end;
-  `Viewport#enlarge`): from the top left, NEAREST by a whole number, else
+  only, every target too (glview make, as the engine's `GLFrame#fit` says;
+  `madeW`; by octaves the viewport's `roomWidth`, `roomHeight`, the canvas'
+  then `canvasW`); the frame is drawn in their corner (`GLFrame#sized`,
+  `backW`), cleared within a scissor, and enlarged onto the canvas by
+  `GLFrame#present` at the frame's end (Lighting end; `Viewport#enlarge`): from the top left, NEAREST by a whole number, else
   sharp bilinear (SHARP_FS) - never the browser's smoothing.
 - Zoom 1 and in: a texel a pixel. The frame is the camera's pixels and is
   enlarged by zoom × ratio; light, shadows, clouds, lamps, fog and the
@@ -96,8 +96,8 @@ shaping too: what is being placed is drawn again from the new side.
   the policy's `unit`), `scale` 1 / u, `snap` u. The frame
   (`frameWidth` = the device's ÷ k) is resampled onto the canvas from its
   top left by k = zoom × u × ratio (`enlarge`): over 1 enlarged as zoomed
-  in (a phone at 0.5: 1.5), under 1 shrunk by an area filter (glview
-  SHRINK_FS: each device pixel the mean of the texels its footprint covers,
+  in (a phone at 0.5: 1.5), under 1 shrunk by an area filter (the
+  engine's SHRINK_FS, `gl/shaders.js`: each device pixel the mean of the texels its footprint covers,
   by how much, ⌈1/k⌉ + 1 a side, 9 at most; a fixed function of the frame
   and k). No halving the owner didn't ask for: on a phone every zoom the
   game has shows every texel the screen can. The frame's content never
@@ -106,7 +106,8 @@ shaping too: what is being placed is drawn again from the new side.
   the targets are that big at every zoom (the light map's clear and mips
   cover all of it - not yet scissored). From u 2 (the fallback) every
   sprite is drawn from its own full-size slot, supersampled in the sprite
-  pass (glview MEAN, `GLView#means`, set by Lighting begin): a pixel's
+  pass (MEAN, the engine's `gl/shaders.js`; `GLView#means`, set by Lighting
+  begin): a pixel's
   colour the mean of the opaque texels of its u by u block, within the
   sprite's own rect; whether it is there, which way it looks, how high it
   stands and what shines at night the texel under its middle, picked. The
@@ -118,12 +119,12 @@ shaping too: what is being placed is drawn again from the new side.
   the projection as a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the
   turn's 0.5 / 1.5), `unit` = q / p of the city's pixels across one of the
   frame's. What the engine sees and hands out (`viewport.width`, sprites'
-  places, the pointer) stays in the city's pixels; GLView's `width`,
-  `height`, `margin` are the city's taken in, `backW`, `backH` its own
-  (glview begin, `crisp`).
+  places, the pointer) stays in the city's pixels; the frame's (`GLView#frame`,
+  the engine's `GLFrame`) `width`, `height`, `margin` are the city's taken
+  in, `backW`, `backH` its own (`GLFrame#fit`, `unitOf`, `crisp`).
 - Pictures are squashed NEAREST from the full-size sprites: a pixel is the
   one texel under its middle - colour, whether it is there, which way it
-  looks, how high it stands - no means, no mips (glview UNIT; by octaves
+  looks, how high it stands - no means, no mips (UNIT, `gl/shaders.js`; by octaves
   from u 2 the colour a mean, above). Lines a
   pixel wide stay a frame's pixel (gl.LINES); words are smoothed (LINEAR
   min filter).
