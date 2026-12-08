@@ -7,6 +7,7 @@ import "./flags.js";
 import "./resolution.js";
 import "./gl/glcore.js";
 import "./render/deferred.js";
+import "./render/turn.js";
 import "./stats.js";
 import "./game.js";
 import "./gameobject.js";
