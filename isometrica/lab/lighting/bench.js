@@ -297,10 +297,10 @@ function sun(h) {
     ),
     amb = mixc(
       [0.1, 0.12, 0.24],
-      [0.432, 0.468, 0.552],
+      [0.475, 0.515, 0.607],
       Math.max(0, Math.min(1, el * 3 + 0.4)),
     ),
-    strength = 0.75 * lightness;
+    strength = 0.62 * lightness;
 
   function on(k) {
     return [0, 1, 2].map(function (c) {
