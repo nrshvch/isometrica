@@ -38,7 +38,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 - Status: levers in behind flags, off until G (step 04, R4): the bench's
   still scene 0 frames, 0 wakeups. In the town something always asks
   (traffic, clouds, smoke every frame), so the game gains wakeDue's halving
-  only; the next lever is B13, now (step 06). G (R4): still 0.24-0.29 → ≤0.007
+  only; B13 in (step 06, R11): sources at the rate their change needs,
+  the three flags on by default - a carless view 8-16 frames/s, cars on
+  screen at the cap. Next: fires, roadworks, clearworks, lightbar sweep. G (R4): still 0.24-0.29 → ≤0.007
   CPU s/s in all three browsers; moving -17 % Chrome, -9 % Edge, +6 % Firefox.
 
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)

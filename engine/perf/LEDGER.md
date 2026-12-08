@@ -92,7 +92,7 @@ LEDGER entry.
   Firefox 0.259 → 0.274 (rAF 60 → 30; timers 34, 32, 47/s - Firefox's timers
   wake more). Frame cost unchanged. Default-on goes with B13: in the game,
   play-tested, Firefox's timers looked at.
-- Off switch: the flags (default off); revert `524099b`.
+- Off switch: the flags (on by default since step 06, R11); revert `524099b`.
 
 ### R5 - Zoomed out, the screen's pixels (`screenPixels`) - adopted behind a flag, look accepted, off until G - 2026-12-07
 
@@ -253,3 +253,27 @@ LEDGER entry.
   `Flags.defaults` (engine `flags.js`); a game starts from them, `?engine=a,b`
   exactly those, `?engine=` none, the debug panel keeps what it flipped.
   Off switch now: `?engine=` or the panel; the bench still starts all off.
+
+### R11 - isometrica's sources ask the frames their change needs; animFrames, wakeDue, idleSkip on by default - adopted, the owner's play-test pending - 2026-12-08
+
+- Priority / backlog: P1; B13; step 06 (`808a3cd`)
+- Gain: C (`world:frames --gpu`, headless on the real GPU, frame counts,
+  cap 20): town night 18.5 → 15 frames/s (daylight 18.5 → 1); carless view
+  town 20 → 15.7, city 20 → 8.0; by source clouds 20 → 2.9, smoke 20 → 7,
+  fog 20 → 5.6. Town and city by day, rain: at the cap - cars on screen
+  move ~70 px/s. With idleSkip on, the game draws only what is asked (R4).
+- Drawbacks: traffic needs the cap down to zoom ~0.4; a lightbar's sweep
+  and many blinkers ask near every frame; clouds 3-20/s by the wind; a car
+  seen standing is looked at every 250 ms (moves off up to 250 ms late), one
+  off screen wakes the traffic when it could reach the screen (≤1 s); a
+  source that forgets to ask freezes (R4). Engine: `Game#pace`; `dt` from
+  the last frame while a rate stands. Lab benches keep every frame.
+- Why justified: R4's G (still 0.24-0.29 → ≤0.007 CPU s/s) reaches the game
+  only with its sources quiet; the rate rule (a pixel a frame, fps / k) is
+  one place (`Frames.moves`) every later source uses.
+- Forecloses / enables: the lit pass at a lower rate (B10); P3 on a loop
+  that draws on change. Fires, roadworks, clearworks, the lightbar still
+  every frame (next).
+- Off switch: `?engine=screenPixels,pinchZoom,halfSprites` (the frame flags
+  off) or the debug panel; revert `808a3cd`.
+

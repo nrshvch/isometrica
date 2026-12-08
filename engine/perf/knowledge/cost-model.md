@@ -70,10 +70,14 @@ the camera zoom, H the display rate (60-144), R the frame cap (30).
   - Still: rAF 60/s for 30 frames/s, main thread 64 ms/s, the browser's
     processes 0.23 CPU s/s (Chrome 0.235, Edge 0.229, Firefox 0.233) while
     nothing changes - P1's floor is ~0.
-- **Frames only on change** (step 04, R4, flags off by default): the bench's
+- **Frames only on change** (steps 04, 06; R4, R11; on by default): the bench's
   still scene reaches T1 = T2 = 0; moving, T1 = R. In the town T2 stays R -
   traffic, clouds, smoke and blinkers ask every frame (`world:frames`,
-  _measured_ headless): the game's T2 floor is the cars' need (B13).
+  _measured_ headless): the game's T2 floor is the cars' need (B13). Step
+  06 (R11): clouds, daylight, fog, smoke at the rate that moves them a
+  pixel a frame; traffic by the fastest car on screen (~70 px/s - at the
+  cap down to zoom ~0.4); a carless view 8-16 frames/s, clouds by the wind
+  the most (`world:frames --gpu`, _measured_ counts).
   G (R4, the engine's own loop, Iris Xe): still 0.24-0.29 → 0.002-0.007
   process CPU s/s in Chrome, Edge and Firefox; moving at 30 fps -17 %, -9 %,
   +6 % (Firefox wakes on 47 timers a second for 29 frames). _measured_.

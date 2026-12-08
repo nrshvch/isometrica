@@ -41,20 +41,20 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 | movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
 | 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
 | zoom z05, z025 | Mpx shaded; ms | 29.0, 42.1; 10.9, 31 | 7.2, 2.6 flag on (R5); ~2.5 (P2) |
-| big-100k | main ms | 8.9 | ~V-bound (backlog B4) |
 
 ## In flight
 
-- 06-fewer-asks - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-Step 06, B13: isometrica's sources ask fewer frames. Then P3, a G run first.
+The owner's play-test of 06 (R11). Then P3, a G run first (both queued).
 
 ## GPU questions queued
 
 - P2, at P3's start: zoom 0.5-2, pinch-10k, dpr 1: frame, GPU ms, base vs on.
+- R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed.
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06.

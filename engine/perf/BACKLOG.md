@@ -61,6 +61,7 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - 2026-12-02: smaller gap now - the world branch made the loaded set the view
   plus a near ring; `shared/spatial` and `shared/draw`'s `Visible` exist to
   integrate (`knowledge/audit-isometrica.md`). Measure N/V before choosing.
+- Target (from STATE, 2026-12-08): big-100k main 8.9 ms → ~V-bound.
 
 - Cost term: objects - O1, linear over N per viewport per frame; picking too.
 - Waste today: `canvas2drenderer.js:251-327`, `:512-581`.

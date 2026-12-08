@@ -53,6 +53,9 @@ playwright install chromium`). Missing, it is installed - asking the owner
   or covered window gets no rAF - a watchdog fails the run instead of waiting.
 - **Software GPUs rank backwards.** SwiftShader put pattern sprites 3-5×
   ahead; a real GPU put them 5.9× behind. Never a G number from one.
+  Nor frame counts in the game: SwiftShader draws ~2 frames/s, so every
+  source looks saturated - `world:frames --gpu` (headless on the real GPU,
+  counts only; step 06).
 - **U across processes** varied 1.5-1.85× on the owner's Windows machine
   with identical code (2026-12-02): `npm run perf`'s U diff against the
   baseline is a hint, never a claim. A U claim is an A/B of flags
