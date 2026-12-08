@@ -29,6 +29,11 @@
   picture is put together, how high it stands over the ground under every
   pixel (a pixel h high stands over the ground h pixels further down -
   Layers finish).
+- A pixel of the frame each: every pixel is lit, shadowed (one march),
+  clouded, fogged and dithered on its own, by where in the city it shows
+  (`gl_FragCoord * unit`). With `pixelLight` the frame is the page's CSS
+  pixels at every zoom: zoomed in a texel is several pixels, each lit
+  apart; zoomed out a pixel is one texel, picked (camera.md, Zoomed out).
 
 ## The sun
 

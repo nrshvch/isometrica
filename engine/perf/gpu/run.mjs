@@ -97,24 +97,24 @@ var PLAN = {
   //the configs, interleaved per scene: the engine's flags off, and on
   //(engine/engine/flags.js; step 04's three)
   configs: [[], IDLE_FLAGS],
-  //and on the zoomed-out scenes, the backing store at the page's pixels
-  //(step 05), then its pixels as their texels' average (step 05b)
-  zoomedOut: [
+  //and on the zoomed scenes (zoom ≠ 1) and the sprite pages', the backing
+  //store at the page's pixels (step 05), then the frame at the page's CSS
+  //pixels at every zoom, a pixel a shading, and half sprites (step 05e)
+  zoomed: [
     ["screenPixels"],
-    ["screenPixels", "mipSprites"],
-    ["screenPixels", "mipSprites", "texelLight"],
+    ["screenPixels", "pixelLight"],
+    ["screenPixels", "pixelLight", "halfSprites"],
   ],
-  //and on the pinch sweep, the zoomed-out flags without and with any zoom
-  //(step 05c)
+  //and on the pinch sweep, without and with any zoom (step 05c)
   pinch: [
-    ["screenPixels", "mipSprites", "texelLight"],
-    ["screenPixels", "mipSprites", "texelLight", "pinchZoom"],
+    ["screenPixels", "pixelLight"],
+    ["screenPixels", "pixelLight", "pinchZoom"],
   ],
   //and on the scenes of a device's ratio (dpr ≠ 1), the CSS pixels' frame
   //against the device's (step 05d)
   device: [
-    ["screenPixels", "mipSprites", "texelLight", "pinchZoom"],
-    ["screenPixels", "mipSprites", "texelLight", "pinchZoom", "devicePixels"],
+    ["screenPixels", "pixelLight", "pinchZoom"],
+    ["screenPixels", "pixelLight", "pinchZoom", "devicePixels"],
   ],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,

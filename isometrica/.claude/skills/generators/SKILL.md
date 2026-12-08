@@ -28,7 +28,11 @@ Painting takes milliseconds, so nothing painted is kept between visits.
   copied onto a few big canvas pages the first time it is drawn; what has
   gone undrawn longest makes room. Several pictures in one (a shore tile) are
   put together there once (`getComposite([...])`); what changes every frame
-  (a police lamp) is drawn over as a sprite of its own.
+  (a police lamp) is drawn over as a sprite of its own. Zoomed out with
+  `halfSprites` (engine flag), a sprite is drawn from a half-size variant
+  made from its painting (canvascache Half, shared/pixels halve), a quarter
+  of its slot, and the full slot let go of until zoomed in again
+  (rendering camera.md, Zoomed out).
   `client/generated.js` says what a tile is drawn with: its tileset (the
   climate zone's ground, "earth", "earth_regrowing", "water_shallow",
   "water_deep", "ice"), its slope and variant, what spills over its edges,

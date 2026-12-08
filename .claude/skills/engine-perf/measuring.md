@@ -162,9 +162,11 @@ Generated from the JSON by the script; numbers are copied, never typed.
   engine's tick, its clock moved 1/60 s a frame - N a rAF callback, N doubled
   from 1 until 4 callbacks average ≥50 ms (cap 1024; under 20 ms
   `VSYNC-FLOORED`); warm-up dropped; 3 rounds of ~2 s, configs ABAB (base,
-  and animFrames+wakeDue+idleSkip: `IDLE_FLAGS` in `run.mjs`; the zoomed-out
-  scenes also screenPixels, and with mipSprites, and texelLight too: PLAN.zoomedOut;
-  the pinch sweep those three without and with pinchZoom: PLAN.pinch); sustained = the rounds' median of wall ÷ frames; main ms =
+  and animFrames+wakeDue+idleSkip: `IDLE_FLAGS` in `run.mjs`; the zoom
+  (≠ 1) and pages scenes also screenPixels, + pixelLight, + halfSprites:
+  PLAN.zoomed; the pinch sweep pixelLight without and with pinchZoom:
+  PLAN.pinch; the dpr scenes without and with devicePixels: PLAN.device);
+  sustained = the rounds' median of wall ÷ frames; main ms =
   the callbacks' JS; then a window of its own with `glsink`'s timer queries
   (clears, sprite passes, lit pass). `HIDDEN≈0` marks sustained within 5% of
   main: the frame is the JS's, and the GPU's cost is only in the queries.

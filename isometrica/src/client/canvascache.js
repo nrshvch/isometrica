@@ -34,26 +34,34 @@
 //A page is cut into shelves, rows of one height across the page, and a shelf
 //into slots along it. Everything about them is kept in typed arrays, indexed
 //by shelf and by slot, so that nothing is allocated on the way to a frame.
+//
+//Zoomed out (half, engine flag halfSprites): an entry is drawn from its
+//half-size variant (variant: a Half, an entry of its own, a quarter of the
+//area) - painted at full size into scratch, halved (shared/pixels halve)
+//and handed over in the same budget - and the full one let go of (letGo)
+//once it is not drawn; painted again when it is wanted zoomed in. Skill
+//generators, Pipeline; rendering, camera.md, Zoomed out.
 import engine from "engine";
+import Pixels from "shared/pixels";
 
 var Stats = engine.Stats;
 
 //for a debug panel (engine Stats): how long painting and handing over took,
-//how many were painted, and how many put away for others to take their place
+//how many were painted, and how many put away for others to take their place;
+//zoomed out, the variants made, the full ones let go of and painted again
 var PAINT = Stats.section("sprites: paint"),
   PAINTED = Stats.counter("sprites painted"),
-  EVICTED = Stats.counter("sprites evicted");
+  EVICTED = Stats.counter("sprites evicted"),
+  HALVED = Stats.counter("sprites halved"),
+  LET_GO = Stats.counter("sprites let go of"),
+  REPAINTED = Stats.counter("sprites painted again");
 
 //of a frame that took long anyway, as much as this share of it may go on
 //painting
 var SHARE = 0.25;
 
-//nothing between two slots would let the edge of one bleed into the next;
-//with mip levels (engine flag mipSprites, client/glview) LEVEL_GAP, every
-//slot and every picture in one (pitch) starting a whole texel of the last
-//level in - two levels, 4 - for a level's texel to be of one picture only
-var GAP = 1,
-  LEVEL_GAP = 4;
+//nothing between two slots would let the edge of one bleed into the next
+var GAP = 1;
 //shelves are as high as this many pixels at a time, so that pictures of about
 //the same height share them
 var STEP = 8;
@@ -74,11 +82,11 @@ function CanvasCache(clock, options) {
   this.pageSize = options.pageSize || 1024;
   this.maxPages = options.maxPages || 4;
   this.budget = options.budget || 4;
-  //the pages' mip levels besides the first (glview) - and so the gap
-  //between pictures, and what they start at a whole number of
-  this.levels = engine.Flags.on.mipSprites ? 2 : 0;
-  this.gap = this.levels > 0 ? LEVEL_GAP : GAP;
-  this.align = this.levels > 0 ? LEVEL_GAP : 1;
+  //whether this frame draws the entries' half-size variants (client/
+  //lighting begin), and from how many of the city's pixels a frame pixel
+  //on (the zoom 0.5)
+  this.half = false;
+  this.halfFrom = 2;
   //the frame painted in last, when it started, how long the one before it
   //took and how long painting took in it so far
   this.budgetFrame = -1;
@@ -90,8 +98,7 @@ function CanvasCache(clock, options) {
   this.behindFrame = -1;
 
   //the pages there are, by number; and where a picture painted goes,
-  //upload(page, x, y, w, h, pixels, entry) - its slot on its page (client/
-  //glview; the entry's kinds and pitch say how its mip levels are made)
+  //upload(page, x, y, w, h, pixels) - its slot on its page (client/glview)
   this.pages = [];
   this.upload = null;
   //which pixels of each page have anything there at all, a bit a pixel, row
@@ -147,6 +154,12 @@ function CanvasCache(clock, options) {
   this.painted = 0;
   this.evicted = 0;
   this.searches = 0;
+  //variants made, full ones let go of for them, and painted again after
+  this.halved = 0;
+  this.letGone = 0;
+  this.repainted = 0;
+  //the full-size picture a variant is halved from (Half paint)
+  this.fullScratch = null;
 }
 
 /**
@@ -288,9 +301,14 @@ function place(self, entry, slot, frame) {
   entry.paint(pixels, w, 0, 0);
   //and whatever is worked out from the pixels painted, put in among them
   if (entry.finish !== undefined) entry.finish(pixels, w, h);
-  if (self.upload !== null) self.upload(page, x, y, w, h, pixels, entry);
+  if (self.upload !== null) self.upload(page, x, y, w, h, pixels);
   mark(self, page, x, y, w, h, pixels);
   self.painted++;
+  if (entry.letGone === true) {
+    entry.letGone = false;
+    self.repainted++;
+    Stats.count(REPAINTED, 1);
+  }
   self.spent += performance.now() - started;
   Stats.add(PAINT, performance.now() - started);
   Stats.count(PAINTED, 1);
@@ -307,14 +325,86 @@ function place(self, entry, slot, frame) {
 }
 
 /**
- * How far apart pictures w wide go side by side in one entry (cachedsprite
- * Layers): w, or with mip levels the next whole texel of the last level
- * past w and the gap.
+ * An entry's half-size variant (a Half), made the first time it is asked
+ * for: an entry of its own, put on a page as any is (acquire).
  */
-CanvasCache.prototype.pitch = function (w) {
-  return this.align === 1
-    ? w
-    : Math.ceil(w / this.align) * this.align + this.gap;
+CanvasCache.prototype.variant = function (entry) {
+  if (entry.half === undefined || entry.half === null)
+    entry.half = new Half(this, entry);
+
+  return entry.half;
+};
+
+/**
+ * Gives an entry's slot up for its variant, drawn in its place (zoomed
+ * out): counted, and painted again (counted) when it is wanted once more.
+ */
+CanvasCache.prototype.letGo = function (entry) {
+  if (entry.slot < 0) return;
+
+  free(this, entry.slot);
+  entry.letGone = true;
+  this.letGone++;
+  Stats.count(LET_GO, 1);
+};
+
+/**
+ * A picture half as big as entry - its n pictures (entry.kinds, pitch apart,
+ * or itself) each halved as its kind says (shared/pixels halve: colours and
+ * what shines by their mean, ways by direction, how high by the nearest to
+ * the eye, entry.row a row down as much nearer as that of red) - side by
+ * side, pitch apart. Drawn from where it is on its page with a texel every
+ * two of the picture's (client/glview HALF).
+ */
+function Half(cache, of) {
+  this.cache = cache;
+  this.of = of;
+  this.n = of.kinds !== undefined ? of.kinds.length : 1;
+  this.fullPitch = of.kinds !== undefined ? of.pitch : of.width;
+  this.pitch = (this.fullPitch + 1) >> 1;
+  this.width = this.pitch * this.n;
+  this.height = (of.height + 1) >> 1;
+  this.direct = false;
+  this.slot = -1;
+  this.sourceImage = null;
+  this.offsetX = 0;
+  this.offsetY = 0;
+}
+
+Half.prototype.paint = function (pixels, w, x, y) {
+  var of = this.of,
+    cache = this.cache,
+    fw = of.width,
+    fh = of.height,
+    n = fw * fh * 4,
+    P = this.fullPitch,
+    full,
+    k;
+
+  if (cache.fullScratch === null || cache.fullScratch.length < n)
+    cache.fullScratch = new Uint8ClampedArray(Math.max(n, 256 * 256 * 4));
+  full = cache.fullScratch.subarray(0, n);
+  full.fill(0);
+  of.paint(full, fw, 0, 0);
+  if (of.finish !== undefined) of.finish(full, fw, fh);
+
+  for (k = 0; k < this.n; k++)
+    Pixels.halve(
+      full,
+      fw,
+      k * P,
+      0,
+      k === this.n - 1 ? fw - k * P : P,
+      fh,
+      pixels,
+      w,
+      x + k * this.pitch,
+      y,
+      of.kinds !== undefined ? of.kinds[k] : Pixels.MEAN,
+      of.row || 0,
+    );
+  cache.halved++;
+  Stats.count(HALVED, 1);
 };
 
 /**
@@ -365,6 +455,9 @@ function mark(self, page, x, y, w, h, pixels) {
  */
 CanvasCache.prototype.keep = function (entry) {
   if (entry.slot >= 0) this.slotUsed[entry.slot] = this.clock.frame;
+  //and its variant, drawn in its place zoomed out
+  if (entry.half && entry.half.slot >= 0)
+    this.slotUsed[entry.half.slot] = this.clock.frame;
 };
 
 /**
@@ -395,10 +488,14 @@ CanvasCache.prototype.stats = function () {
     maxPages: this.maxPages,
     pageSize: this.pageSize,
     entries: taken,
+    area: area,
     used: area / (this.pageSize * this.pageSize * this.maxPages),
     painted: this.painted,
     evicted: this.evicted,
     searches: this.searches,
+    halved: this.halved,
+    letGone: this.letGone,
+    repainted: this.repainted,
   };
 };
 
@@ -444,8 +541,8 @@ function evictable(self, i, stale, steal) {
  * drawn without theirs counted as such too.
  */
 function allocate(self, w, h, frame, steal, staleBefore) {
-  var needW = Math.ceil((w + self.gap) / self.align) * self.align,
-    needH = Math.ceil((h + self.gap) / STEP) * STEP,
+  var needW = w + GAP,
+    needH = Math.ceil((h + GAP) / STEP) * STEP,
     size = self.pageSize,
     //a shelf taller than this wastes too much of itself on the picture
     maxH = needH + (needH >> 2) + STEP,

@@ -131,15 +131,15 @@ describe("Pixels.halve", function () {
     return new Uint8ClampedArray([].concat(a, b, c, d));
   }
 
-  function halved(src, how, straight, row) {
-    var dst = new Uint8ClampedArray(4);
+  function halved(src, how, row) {
+    var dst = new Uint8ClampedArray(4).fill(7);
 
-    Pixels.halve(src, 2, 0, 0, 2, 2, dst, 1, 0, 0, how, straight, row || 0);
+    Pixels.halve(src, 2, 0, 0, 2, 2, dst, 1, 0, 0, how, row || 0);
 
     return Array.from(dst);
   }
 
-  it("means four, premultiplied: alpha how much is there", function () {
+  it("means those there, as painted: there where two of four are", function () {
     var src = four(
       [200, 100, 0, 255],
       [0, 0, 0, 0],
@@ -147,22 +147,34 @@ describe("Pixels.halve", function () {
       [9, 9, 9, 0],
     );
 
-    expect(halved(src, Pixels.MEAN, true)).toEqual([100, 50, 0, 128]);
+    expect(halved(src, Pixels.MEAN)).toEqual([200, 100, 0, 255]);
   });
 
-  it("premultiplies a picture as painted, not one already so", function () {
+  it("leaves out a pixel only one of four is there in", function () {
     var src = four(
-      [200, 200, 200, 128],
-      [200, 200, 200, 128],
-      [200, 200, 200, 128],
-      [200, 200, 200, 128],
+      [200, 100, 0, 255],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
     );
 
-    expect(halved(src, Pixels.MEAN, true)).toEqual([100, 100, 100, 128]);
-    expect(halved(src, Pixels.MEAN, false)).toEqual([200, 200, 200, 128]);
+    expect(halved(src, Pixels.MEAN)).toEqual([0, 0, 0, 0]);
+    expect(halved(src, Pixels.NORMALS)).toEqual([0, 0, 0, 0]);
+    expect(halved(src, Pixels.NEAREST)).toEqual([0, 0, 0, 0]);
   });
 
-  it("means directions as directions, black as up", function () {
+  it("weighs each by how much of it is there, see-through as they are", function () {
+    var src = four(
+      [200, 0, 0, 255],
+      [0, 200, 0, 85],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    );
+
+    expect(halved(src, Pixels.MEAN)).toEqual([150, 50, 0, 170]);
+  });
+
+  it("means directions as directions, painted as one, black as up", function () {
     //+x and +z (black), all there: halfway between, made a direction again
     var src = four(
       [255, 128, 128, 255],
@@ -170,7 +182,7 @@ describe("Pixels.halve", function () {
       [255, 128, 128, 255],
       [0, 0, 0, 255],
     );
-    var out = halved(src, Pixels.NORMALS, true),
+    var out = halved(src, Pixels.NORMALS),
       x = out[0] / 127.5 - 1,
       z = out[2] / 127.5 - 1;
 
@@ -180,16 +192,10 @@ describe("Pixels.halve", function () {
     expect(Math.hypot(x, out[1] / 127.5 - 1, z)).toBeCloseTo(1, 1);
   });
 
-  it("premultiplies directions by how much is there", function () {
-    var src = four(
-      [128, 128, 255, 255],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-    );
+  it("keeps up black, as the renderer reads it", function () {
+    var src = four([0, 0, 0, 255], [0, 0, 0, 255], [0, 0, 0, 0], [0, 0, 0, 0]);
 
-    //straight up, a quarter there
-    expect(halved(src, Pixels.NORMALS, true)).toEqual([32, 32, 64, 64]);
+    expect(halved(src, Pixels.NORMALS)).toEqual([0, 0, 0, 255]);
   });
 
   it("picks the nearest, never a mean", function () {
@@ -201,12 +207,9 @@ describe("Pixels.halve", function () {
     );
 
     //the highest there
-    expect(halved(src, Pixels.NEAREST, true, 0)).toEqual([30, 3, 4, 255]);
+    expect(halved(src, Pixels.NEAREST, 0)).toEqual([30, 3, 4, 255]);
     //a row down counting for more than one of red
-    expect(halved(src, Pixels.NEAREST, true, 2)).toEqual([29, 5, 6, 255]);
-    expect(halved(new Uint8ClampedArray(16), Pixels.NEAREST, true, 0)).toEqual([
-      0, 0, 0, 0,
-    ]);
+    expect(halved(src, Pixels.NEAREST, 2)).toEqual([29, 5, 6, 255]);
   });
 
   it("halves a part of a picture into a part of another, odd sizes too", function () {
@@ -214,11 +217,12 @@ describe("Pixels.halve", function () {
     var src = new Uint8ClampedArray(4 * 4 * 4).fill(255),
       dst = new Uint8ClampedArray(3 * 3 * 4);
 
-    Pixels.halve(src, 4, 1, 1, 3, 3, dst, 3, 1, 1, Pixels.MEAN, true, 0);
+    Pixels.halve(src, 4, 1, 1, 3, 3, dst, 3, 1, 1, Pixels.MEAN, 0);
 
     expect(Array.from(dst.subarray(16, 20))).toEqual([255, 255, 255, 255]);
-    expect(Array.from(dst.subarray(20, 24))).toEqual([128, 128, 128, 128]);
-    expect(Array.from(dst.subarray(32, 36))).toEqual([64, 64, 64, 64]);
+    expect(Array.from(dst.subarray(20, 24))).toEqual([255, 255, 255, 255]);
+    expect(Array.from(dst.subarray(28, 32))).toEqual([255, 255, 255, 255]);
+    expect(Array.from(dst.subarray(32, 36))).toEqual([0, 0, 0, 0]);
     expect(Array.from(dst.subarray(0, 4))).toEqual([0, 0, 0, 0]);
   });
 });

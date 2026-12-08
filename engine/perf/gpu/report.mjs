@@ -174,9 +174,9 @@ var ANSWERS = [
     );
   },
 
-  //zoomed out, the page's pixels (screenPixels, step 05) and their texels'
-  //average (mipSprites, texelLight, step 05b): frame and GPU ms of the zoom
-  //scenes, base and each config the plan ran zoomed out
+  //zoomed, the page's pixels (screenPixels, step 05), a pixel a shading at
+  //every zoom and half sprites (pixelLight, halfSprites, step 05e): frame
+  //and GPU ms of the zoom and pages scenes, base and each config the plan ran
   function screenPixels(ok) {
     var lines = [],
       configs = [];
@@ -219,7 +219,7 @@ var ANSWERS = [
       return "**Zoomed out on the page's pixels**: no zoom scene ran with screenPixels.";
 
     return (
-      "**Zoomed out on the page's pixels** (screenPixels; + mipSprites, texelLight: a pixel its texels' average) - sustained ms a frame (GPU ms by timer query in brackets):\n\n" +
+      "**Zoomed out on the page's pixels** (screenPixels; + pixelLight: the frame at the page's CSS pixels, a pixel a shading; + halfSprites: half-size sprites zoomed out) - sustained ms a frame (GPU ms by timer query in brackets):\n\n" +
       table(["browser", "scene", "base"].concat(configs), lines)
     );
   },

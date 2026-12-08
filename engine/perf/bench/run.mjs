@@ -171,8 +171,10 @@ function counts(run) {
     timers: run.timerWakeups - timers,
     frames: run.frames - frames,
     backing: run.backing(),
-    //the pages' mip levels made (mipSprites), bytes - once, not a frame
-    levels: run.sink.levelBytes,
+    //a scene with pages: the model's (pages.js) - slots and their area at
+    //the end, and since the scene started bytes uploaded, variants made,
+    //full ones let go of and painted again
+    pages: run.sink.model !== null ? Object.assign({}, run.sink.model.counts) : null,
     engine: engine,
     gl: totals,
     overdraw: overdraw,
@@ -302,8 +304,15 @@ var COLUMNS = [
   ["realloc", (r) => fmt(per(r.gl.reallocs, r.frames), 2)],
   //texture fetches, as glsink's programs say (a filtered sample one)
   ["Mtex", (r) => fmt(per(r.gl.fetches, r.frames) / 1e6, 2)],
-  //the mip levels' bytes, uploaded once (mipSprites)
-  ["level KB", (r) => fmt(r.levels / 1024)],
+  //a scene with pages (pages.js): slots and area (Kpx) at the end; KB
+  //uploaded to them, variants made, full ones let go of and painted again
+  //since it started
+  ["slots", (r) => fmt(r.pages ? r.pages.slots : null)],
+  ["area Kpx", (r) => fmt(r.pages ? r.pages.area / 1000 : null)],
+  ["page KB", (r) => fmt(r.pages ? r.pages.bytes / 1024 : null)],
+  ["halved", (r) => fmt(r.pages ? r.pages.made : null)],
+  ["let go", (r) => fmt(r.pages ? r.pages.letGone : null)],
+  ["again", (r) => fmt(r.pages ? r.pages.repainted : null)],
   [
     "cover",
     (r) =>
@@ -378,10 +387,10 @@ function table(rows) {
 function differences(a, b) {
   var out = [];
 
-  ["wakeups", "timers", "frames", "backing", "levels"].forEach(function (k) {
+  ["wakeups", "timers", "frames", "backing"].forEach(function (k) {
     if (a[k] !== b[k]) out.push(k + " " + a[k] + " → " + b[k]);
   });
-  ["engine", "gl", "overdraw"].forEach(function (group) {
+  ["engine", "gl", "overdraw", "pages"].forEach(function (group) {
     var x = a[group] || {},
       y = b[group] || {};
 

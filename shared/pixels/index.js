@@ -129,21 +129,22 @@ var MEAN = 0,
   NEAREST = 2;
 
 /**
- * The picture half as big, a mip level: w by h of src (sw wide) from sx, sy,
- * each 2 by 2 of it one pixel of dst (dw wide) at dx, dy - a w or h odd, the
- * pixel past it taken as not there. How:
+ * The picture half as big, as painted - a half-size variant of a picture
+ * (client/canvascache): w by h of src (sw wide) from sx, sy, each 2 by 2 of
+ * it one pixel of dst (dw wide) at dx, dy - a w or h odd, the pixel past it
+ * taken as not there. A pixel is there where at least two of its four are
+ * (a pick of the shape, never a fade at its edges), as see-through as those
+ * are on average; otherwise nothing. How:
  *
- * - MEAN: the mean, premultiplied - alpha how much of the four is there.
+ * - MEAN: the mean of those there, each by how much of it is there
+ *   (premultiplied), as painted again.
  * - NORMALS: a direction a pixel, x, y, z as red, green, blue (0..255 for
  *   -1..1; black, no direction, as +z): the mean of those there, made a
- *   direction again, premultiplied as MEAN.
+ *   direction again and painted as one - black where all were black.
  * - NEAREST: of those there, the one whose red plus `row` times its row down
  *   is the most, as it is - never a mean.
- *
- * @param straight {boolean} src not premultiplied (as painted), else as
- *        halve made it
  */
-function halve(src, sw, sx, sy, w, h, dst, dw, dx, dy, how, straight, row) {
+function halve(src, sw, sx, sy, w, h, dst, dw, dx, dy, how, row) {
   var hw = (w + 1) >> 1,
     hh = (h + 1) >> 1,
     i,
@@ -153,18 +154,20 @@ function halve(src, sw, sx, sy, w, h, dst, dw, dx, dy, how, straight, row) {
     s,
     a,
     n,
+    all,
     r,
     g,
     b,
     k,
+    up,
     best,
     at,
     d;
 
   for (j = 0; j < hh; j++)
     for (i = 0; i < hw; i++) {
-      r = g = b = n = 0;
-      best = -1;
+      r = g = b = n = all = up = 0;
+      best = -Infinity;
       at = -1;
 
       for (v = 0; v < 2; v++) {
@@ -174,21 +177,22 @@ function halve(src, sw, sx, sy, w, h, dst, dw, dx, dy, how, straight, row) {
           s = ((sy + 2 * j + v) * sw + sx + 2 * i + u) * 4;
           a = src[s + 3];
           if (a === 0) continue;
-          n += a;
+          n++;
+          all += a;
 
           if (how === MEAN) {
-            k = straight ? a / 255 : 1;
-            r += src[s] * k;
-            g += src[s + 1] * k;
-            b += src[s + 2] * k;
+            r += src[s] * a;
+            g += src[s + 1] * a;
+            b += src[s + 2] * a;
           } else if (how === NORMALS) {
-            //as painted, weighed by how much of it is there
-            k = straight ? 1 : 255 / a;
-            if (src[s] + src[s + 1] + src[s + 2] < 1) b += a;
-            else {
-              r += (src[s] * k * (2 / 255) - 1) * a;
-              g += (src[s + 1] * k * (2 / 255) - 1) * a;
-              b += (src[s + 2] * k * (2 / 255) - 1) * a;
+            //weighed by how much of it is there
+            if (src[s] + src[s + 1] + src[s + 2] < 1) {
+              b += a;
+              up++;
+            } else {
+              r += (src[s] * (2 / 255) - 1) * a;
+              g += (src[s + 1] * (2 / 255) - 1) * a;
+              b += (src[s + 2] * (2 / 255) - 1) * a;
             }
           } else {
             k = src[s] + row * v;
@@ -201,36 +205,35 @@ function halve(src, sw, sx, sy, w, h, dst, dw, dx, dy, how, straight, row) {
       }
 
       d = ((dy + j) * dw + dx + i) * 4;
+      if (n < 2) {
+        dst[d] = dst[d + 1] = dst[d + 2] = dst[d + 3] = 0;
+        continue;
+      }
       if (how === NEAREST) {
-        if (at < 0) dst[d] = dst[d + 1] = dst[d + 2] = dst[d + 3] = 0;
-        else {
-          dst[d] = src[at];
-          dst[d + 1] = src[at + 1];
-          dst[d + 2] = src[at + 2];
-          dst[d + 3] = src[at + 3];
-        }
+        dst[d] = src[at];
+        dst[d + 1] = src[at + 1];
+        dst[d + 2] = src[at + 2];
+        dst[d + 3] = src[at + 3];
         continue;
       }
 
-      a = n / 4;
       if (how === NORMALS) {
         k = Math.sqrt(r * r + g * g + b * b);
-        //premultiplied: the direction, 0..255, times how much is there
-        if (k > 0) {
-          k = a / 255 / k;
-          r = (r * k + a / 255) * 127.5;
-          g = (g * k + a / 255) * 127.5;
-          b = (b * k + a / 255) * 127.5;
+        if (up === n || k === 0) r = g = b = 0;
+        else {
+          r = (r / k + 1) * 127.5;
+          g = (g / k + 1) * 127.5;
+          b = (b / k + 1) * 127.5;
         }
       } else {
-        r /= 4;
-        g /= 4;
-        b /= 4;
+        r /= all;
+        g /= all;
+        b /= all;
       }
       dst[d] = Math.round(r);
       dst[d + 1] = Math.round(g);
       dst[d + 2] = Math.round(b);
-      dst[d + 3] = Math.round(a);
+      dst[d + 3] = Math.round(all / n);
     }
 }
 

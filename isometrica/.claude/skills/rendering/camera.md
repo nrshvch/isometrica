@@ -53,7 +53,8 @@ shaping too: what is being placed is drawn again from the new side.
   them, still pulled onto 0.5, 1, 2 within SNAP; let go, it eases out to the
   nearest of ZOOMS in SETTLE_MS, a real zoom each frame (cameracontrol
   ease). The canvas and every target stay the page's size, made only on a
-  resize (Zoomed out, below): no GPU target is made again in a pinch.
+  resize (Zoomed out, below): no GPU target is made again in a pinch -
+  with `pixelLight` too, the frame the page's CSS pixels at every zoom.
 - Edge drag (onDragStart): a drag starting within 32 page pixels of the left
   or right edge turns the world - the ground nearest the eye goes with the
   finger, a quarter turn for half the screen's width, back again as it goes
@@ -77,44 +78,37 @@ shaping too: what is being placed is drawn again from the new side.
   frame's (`CameraComponent#getWorldToScreen`, `Viewport#snap`): every
   picture keeps where it falls among the frame's pixels as the city
   scrolls, so what is picked out of it does not shimmer.
-- Pictures shrunk (glview COVERED): a pixel's colour is the mean of the
-  texels of its picture under it that are there; whether it is there, which
-  way it looks and how high it stands are the one texel under its middle -
-  a pick, never a mean (light.md). Lines a pixel wide stay a frame's pixel
-  (gl.LINES); words are smoothed (LINEAR min filter).
-- Per texel at every zoom (the owner's rule; engine flags `mipSprites`,
-  `texelLight`, off by default, with `screenPixels`): a pixel shows the
-  average of the texels it covers, as the browser's shrinking did, at the
-  frame's cost. No MSAA.
-  - `mipSprites`: the pages have two mip levels (glview LEVELS), made of a
-    slot's own pixels as it is uploaded (glview uploadLevels, shared/pixels
-    halve): colours and what shines by their mean, premultiplied - alpha
-    how much is there; ways a pixel looks as directions, averaged and made
-    a direction again; its depth (the heights picture, the sprite's per-texel depth to come) the nearest of the four to the
-    eye (red + 2/3 a row down), never a mean. Pictures in a slot and slots
-    start a whole texel of the last level apart, with 4 texels of gap
-    between (canvascache `levels`, `pitch`; cachedsprite Layers `kinds`).
-  - Drawn (glview MIPS, minified): one trilinear sample at log2(unit) - a
-    1-texel fence at 0.5 a half-strength line; the way a pixel looks at
-    log2(unit) but never under the first level made (meanWay): the
-    picture's own black is up, a level's up is a direction, and mixed the
-    two tilt every flat pixel (0.667 lit roads oddly and cut the lamps'
-    pools, step 05d); quads half a frame's pixel
-    bigger all round (`pad`). Colour and way blend by coverage into the
-    frame's pictures, over nothing at first, so they hold premultiplied
-    values the light divides back (`unmixed`); the depth's texel is the
-    level's under the pixel's middle, there or not by coverage over a half;
-    the depth buffer is written by any covered pixel (an edge pixel's test
-    for what is drawn later is off by at most that pixel). A see-through
-    fade blends at its alpha, its dither's mean.
-  - `texelLight` (the lit pass): the dither at its expected value over the
-    pixel's texels - the thirds of the lamps' light, puddles, cloud edges
-    and the fog's twelfths as their means (LIT_FS dstep, spread) - and
-    shadows from four taps across the pixel, each dithered as its own
-    texel, marched together: a fetch of the ground's map a step, a second
-    only where taps part across its texels (texelled).
-  - Picking is untouched: a click asks the CPU's masks of the first level
-    (canvascache alphaAt).
+- Pictures shrunk (glview COVERED; not with `pixelLight`): a pixel's
+  colour is the mean of the texels of its picture under it that are there;
+  whether it is there, which way it looks and how high it stands are the one
+  texel under its middle - a pick, never a mean (light.md). Lines a pixel
+  wide stay a frame's pixel (gl.LINES); words are smoothed (LINEAR min
+  filter).
+- A pixel a shading at every zoom (the owner's rule, step 05e; engine flag
+  `pixelLight` with `screenPixels`, off by default): the frame is the
+  page's CSS pixels at every zoom, in and out (`Viewport#frameWidth`), on a
+  canvas of the device's pixels, enlarged by `present` (NEAREST by a whole
+  number, else sharp bilinear; `enlarge`). Sprites are picked NEAREST, a
+  texel a pixel (`unit` under 1 zoomed in): no mips, no means (COVERED off,
+  `cover`). Light, shadows (one march a pixel), clouds, lamps, fog and the
+  dither go by the frame's pixel. The targets are made on a resize only,
+  their margin for up to MOST_IN frame pixels a city pixel (glview begin,
+  `madeMargin`; at more - devicePixels at a high ratio zoomed in - shadows
+  reach less far off the screen): a pinch makes none. With `devicePixels`
+  the frame is the device's pixels, not enlarged - to compare.
+  - Half sprites (`halfSprites`, with `pixelLight`): a texel half a frame's
+    pixel or less (zoom 0.5 and out; canvascache `halfFrom`, Lighting
+    begin), a sprite is drawn from its half-size variant (canvascache Half,
+    an entry of its own, a quarter of the slot): the full picture painted
+    again into a scratch and halved (shared/pixels halve - colours by their
+    mean, ways as directions, depth the nearest to the eye; cachedsprite
+    Layers `kinds`), in the painting budget. The full slot is let go of
+    (letGo) once the variant is drawn in its place. Zoomed in again the
+    variant is drawn stretched NEAREST (its source x the page + HALF; the
+    shaders' FETCH halves the texel) until the full one is painted again
+    (`repainted`). Picking asks the mask of what was drawn (cachedsprite
+    shown; a variant's at x >> 1, y >> 1). At 0.667 the full ones (halfFrom
+    2; 1.5 would take variants there).
 - What goes by the pixel: positions, shadows, lamps, clouds, fog and depth
   go by the city's pixels (`gl_FragCoord * unit`); the dither, the rain, the
   see-through pattern and the bolt's width by the frame's, laid from the
@@ -145,15 +139,16 @@ shaping too: what is being placed is drawn again from the new side.
   canvas' CSS size as it was), made on a resize or a change of the ratio
   only; the frame never finer than a texel. Zoom × ratio under 1: the
   zoomed-out path above on the device's pixels (`unit` = 1 / (zoom ×
-  ratio), the mips and texelLight by it). At 1 or over: the frame is the
-  camera's pixels in the targets' corner, lit per texel, and `present`
-  enlarges it by zoom × ratio exactly from the canvas' top left - a NEAREST
-  blit by a whole number that covers the canvas, else sharp bilinear
+  ratio)). At 1 or over: the frame is the camera's pixels in the targets'
+  corner, lit per texel, and `present` enlarges it by zoom × ratio exactly
+  from the canvas' top left - a NEAREST blit by a whole number that covers
+  the canvas, else sharp bilinear
   (SHARP_FS: flat inside a texel, blended into the next over less than a
   device pixel). Nothing is left to the browser's smoothing. At ratio 1 the
   frame is the one without the flag at every zoom; 1.5 is enlarged sharp
   bilinear, not NEAREST. The lines over the city stay a frame's pixel: a
-  device pixel when zoomed out.
+  device pixel when zoomed out. With `pixelLight` too: the frame is the
+  device's pixels at every zoom, lit a pixel each, nothing enlarged.
 
 ## Over the city
 

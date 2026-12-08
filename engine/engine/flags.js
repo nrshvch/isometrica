@@ -32,10 +32,9 @@ var Flags = {
     }
 };
 
-//the renderer's (isometrica's glview, the bench's glsink), zoomed out with
-//screenPixels: a pixel shows its texels' average (perf step 05b)
-Flags.define("mipSprites", "B14: zoomed out, sprites from mip levels of the pages - colour and normal by coverage, depth the nearest texel's");
-Flags.define("texelLight", "B14: zoomed out, the lit pass's dither at its expected value over a pixel's texels, shadow edges from taps across them");
+//the renderer's (isometrica's glview, the bench's glsink), with pixelLight
+//(viewport.js): zoomed out, half-size variants of the sprites (perf step 05e)
+Flags.define("halfSprites", "B18: with screenPixels and pixelLight, a texel half a frame pixel or less (zoom 0.5 and out): sprites from half-size variants made on the fly, a quarter of the page area each - the full slot let go of; zoomed in again the variant stretched until the full one is painted again");
 
 namespace("Isometrica.Engine").Flags = Flags;
 

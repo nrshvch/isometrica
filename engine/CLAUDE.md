@@ -75,21 +75,23 @@ the page's own (`backingWidth`, `backingHeight`), and the renderer draws
 the camera's pixels `scale` (the zoom as p / q) of one across;
 `width`, `height`, sprites' places and the pointer stay in the camera's
 pixels. The camera then moves `snap` (q) of them at a time
-(`getWorldToScreen`). Two more, the renderer's (off by default, step
-05b; defined in `flags.js`): `mipSprites` (sprites from mip levels of the
-pages, by coverage) and `texelLight` (the lit pass's dither and shadow edges
-averaged over a pixel's texels) - a pixel its texels' average. With
-`pinchZoom` too (step 05c; `anyZoom`), any zoom - a pinch's on its way -
-and the backing store the page's at every zoom, its size set only on a
-resize: zoomed in the renderer draws `width` by `height` in its corner and
-enlarges it; zoomed out at a zoom no fraction, `snap` is 1 / zoom.
-With `devicePixels` (step 05d; `fixed`, `ratio`, `enlarge`) the same on
-the device's pixels (`devicePixelRatio`, re-read when it changes; the
-canvas' device-pixel box where the browser gives it) with zoom × ratio for
-the zoom: under 1 the frame is the device's pixels, else the camera's,
-enlarged `enlarge` (zoom × ratio) device pixels a texel by the renderer.
-`pixelSize` stays page pixels per camera pixel, for the pointer.
-`Counters` counts `canvasSizes`. isometrica's side: its skill `rendering`,
+(`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any
+zoom - a pinch's on its way - and the backing store the page's at every
+zoom, its size set only on a resize: zoomed in the renderer draws `width`
+by `height` in its corner and enlarges it; zoomed out at a zoom no
+fraction, `snap` is 1 / zoom. With `devicePixels` (step 05d; `fixed`,
+`ratio`, `enlarge`) the same on the device's pixels (`devicePixelRatio`,
+re-read when it changes; the canvas' device-pixel box where the browser
+gives it) with zoom × ratio for the zoom: under 1 the frame is the
+device's pixels, else the camera's, enlarged `enlarge` (zoom × ratio)
+device pixels a texel by the renderer. With `pixelLight` (step 05e;
+`frameWidth`, `frameHeight`) the frame is the page's CSS pixels at every
+zoom, on a canvas of the device's pixels, the renderer lighting each
+pixel and enlarging the frame `enlarge` (the ratio) onto the canvas; with
+`devicePixels` too, the device's pixels at every zoom, not enlarged.
+`halfSprites` (step 05e, the renderer's; defined in `flags.js`): half-size
+sprites zoomed out. `pixelSize` stays page pixels per camera pixel, for
+the pointer. `Counters` counts `canvasSizes`. isometrica's side: its skill `rendering`,
 camera.md (Fingers, Zoomed out).
 
 ## Docs

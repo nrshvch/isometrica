@@ -6,7 +6,7 @@
  * Node (countinggl.js), a real one in a browser (step 03).
  *
  * Shaped like isometrica's GLView (isometrica/src/client/glview.js: begin
- * ~1383, add ~1528, flush ~1576, batch ~1724, light ~1775) so that its
+ * ~1497, add ~1867, flush ~1915, batch ~2070, light ~2125) so that its
  * counts stand for that path's: the G-buffer and the screen cleared at
  * begin; 24 floats an instance, the layer's whole array re-specified with
  * one bufferData(STREAM_DRAW) and drawn with one drawArraysInstanced a
@@ -27,16 +27,14 @@
  * glview, skill rendering camera.md). Compiled at the first such frame, so
  * the base config's calls stay as they were.
  *
- * Zoomed out with mipSprites too (step 05b, B14): the pages' two mip
- * levels made of every picture (shared/pixels halve - its own pixels only,
- * as glview makes them as each is uploaded; their bytes in levelBytes), at
- * the first frame with the flag; the sprites through MIP_FS - one
- * trilinear sample by coverage, alpha its mean, and the level's texel
- * under the middle picked - their quads half a pixel bigger all round
- * (glview pad). With texelLight, the lit pass stands in for what glview's
- * four shadow taps marched together add (texelled: a second fetch of the
- * map a step, at the most): one 32-step march over the heights.
- * Programs say what a fragment fetches (program.fetches, countinggl).
+ * The frame at the page's pixels at every zoom (pixelLight, step 05e, B18;
+ * Viewport frameWidth): in the targets' corner, the sprites NEAREST at any
+ * scale (SPRITE_FS: no MINI_FS), lit a pixel of it at a time, enlarged onto
+ * the canvas by the device's ratio (present). A scene with `pages`
+ * (scenes.js) draws through a model of isometrica's sprite pages (pages.js):
+ * nothing drawn till painted within a budget, and with halfSprites, zoomed
+ * out, from half-size variants. Programs say what a fragment fetches
+ * (program.fetches, countinggl).
  *
  * Any zoom (pinchZoom, step 05c, B16; engine Viewport anyZoom): the targets
  * and the canvas the page's size, made again only when that changes; the
@@ -54,11 +52,11 @@
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
  * clears, each sprite pass and the lit pass; gpuPoll() takes in what has
  * come back, a frame counted only once all its queries are in and none was
- * disjoint (glview's gpuPhase, ~1000). Without the option nothing of it is
+ * disjoint (glview's gpuPhase, ~1103). Without the option nothing of it is
  * called: the counting context's calls stay as they were.
  */
 import Flags from "../../engine/flags.js";
-import Pixels from "shared/pixels";
+import Pages, { NONE, HALF } from "./pages.js";
 
 var FLOATS = 24,
   //G-buffer targets: albedo, normal, height
@@ -173,59 +171,6 @@ void main() {
 #endif
 }`;
 
-//zoomed out with mip levels (mipSprites): the pages read trilinear at lod,
-//premultiplied - alpha how much of the picture covers the pixel - and the
-//level's texel under the middle picked (glview MIPS); vUv in texels
-var MIP_VS = `#version 300 es
-in vec2 corner;
-in vec4 rect;
-in vec4 misc;
-in vec4 src0;
-in vec4 src1;
-uniform vec2 size;
-uniform float unit;
-out vec2 vUv;
-flat out vec4 vSrc;
-flat out float vPage;
-flat out float vAlpha;
-void main() {
-  vec2 px = rect.xy + corner * rect.zw;
-  gl_Position = vec4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0.5, 1.0);
-  vUv = (corner * rect.zw - 0.5) * unit;
-  vSrc = src0;
-  vPage = src1.x;
-  vAlpha = misc.x;
-}`;
-
-var MIP_FS = `#version 300 es
-precision highp float;
-precision highp sampler2DArray;
-uniform sampler2DArray pages;
-uniform float lod;
-in vec2 vUv;
-flat in vec4 vSrc;
-flat in float vPage;
-flat in float vAlpha;
-#ifdef LIT
-layout(location = 0) out vec4 out0;
-layout(location = 1) out vec4 out1;
-layout(location = 2) out vec4 out2;
-#else
-out vec4 out0;
-#endif
-void main() {
-  vec2 at = vSrc.xy + vUv;
-  vec4 c = textureLod(pages, vec3(at / vec2(textureSize(pages, 0).xy), vPage), lod);
-  if (c.a * vAlpha <= 0.0) discard;
-  out0 = vec4(c.rgb / c.a, c.a * vAlpha);
-#ifdef LIT
-  float l = min(floor(lod), 2.0);
-  vec4 t = texelFetch(pages, ivec3(ivec2(floor(at / exp2(l))), int(vPage)), int(l));
-  out1 = vec4(0.5, 0.5, 1.0, c.a);
-  out2 = vec4(t.a, 0.0, 0.0, step(0.5, c.a));
-#endif
-}`;
-
 var LIT_VS = `#version 300 es
 in vec2 corner;
 void main() {
@@ -265,18 +210,6 @@ void main() {
   float sun = max(dot(n, normalize(vec3(0.3, 0.5, 0.8))), 0.0);
   colour = vec4(a.rgb * (0.35 + 0.65 * sun) * (0.9 + 0.1 * h), 1.0);
 }`;
-
-//zoomed out with texelLight: the lit pass, and a 32-step march over the
-//heights a pixel - the most glview's taps add (texelled)
-var TEXEL_FS = LIT_FS.replace(
-  "  colour = vec4(",
-  `  float s = 0.0;
-  ivec2 last = ivec2(size) - 1;
-  for (int i = 0; i < 32; i++)
-    s += texelFetch(heights, clamp(at + ivec2(2 * i + 1, i), ivec2(0), last), 0).r > h + float(i) * 0.01 ? 1.0 : 0.0;
-  sun *= 1.0 - s / 32.0;
-  colour = vec4(`,
-);
 
 function compile(gl, vs, fs) {
   var p = gl.createProgram();
@@ -329,7 +262,9 @@ function texture2D(gl) {
  * @param canvas what is shown (Config.gl.canvas)
  * @param atlas {page, pages, entries: [{u, v, width, height, page, rgba}]}:
  *        the pictures, painted into a TEXTURE_2D_ARRAY once, here
- * @param options {timer: true} to time the GPU (see the top)
+ * @param options {timer: true} to time the GPU (see the top); pages: the
+ *        scene's pictures, drawn through the model of the pages (pages.js),
+ *        halfFrom the city's pixels a frame pixel variants are drawn from
  */
 export default function GLSink(gl, canvas, atlas, options) {
   var self = this;
@@ -351,9 +286,9 @@ export default function GLSink(gl, canvas, atlas, options) {
   //backing store pixels across one of the engine's, and the programs for
   //below 1 (MINI_FS), made the first time
   this.scale = 1;
-  //zoomed out with mipSprites (begin)
-  this.mips = false;
   this.mini = null;
+  //the frame at its own pixels at every zoom, sprites NEAREST (pixelLight)
+  this.crisp = false;
   this.count = 0;
   this.lit = false;
   this.sprites = new Float32Array(1024 * FLOATS);
@@ -379,13 +314,7 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.litProgram = compile(gl, LIT_VS, LIT_FS);
   this.spriteProgram.fetches = this.plainProgram.fetches = 1;
   this.litProgram.fetches = 3;
-  //zoomed out with mipSprites (MIP_FS) and texelLight (TEXEL_FS), made
-  //the first time; the pictures and their levels' bytes, made once
   this.atlas = atlas;
-  this.mip = null;
-  this.texel = null;
-  this.leveled = false;
-  this.levelBytes = 0;
 
   //a quad's corners, two triangles
   this.corners = gl.createBuffer();
@@ -436,6 +365,13 @@ export default function GLSink(gl, canvas, atlas, options) {
       e.rgba,
     );
   });
+
+  //the pictures through the model of the pages, for a scene with them
+  this.model =
+    options && options.pages
+      ? new Pages(gl, this.pages, atlas, options.pages)
+      : null;
+  this.halfFrom = (options && options.halfFrom) || 2;
 
   //the G-buffer, sized at the first begin
   this.targets = [];
@@ -577,112 +513,6 @@ p.instanced = function (program) {
   return vao;
 };
 
-//the pages' two mip levels, of each picture's own pixels (glview
-//uploadLevels; its kinds all colours here)
-p.levels = function () {
-  var gl = this.gl,
-    a = this.atlas,
-    self = this;
-
-  this.leveled = true;
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
-  for (var l = 1; l <= 2; l++)
-    gl.texImage3D(
-      gl.TEXTURE_2D_ARRAY,
-      l,
-      gl.RGBA8,
-      a.page >> l,
-      a.page >> l,
-      a.pages,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      null,
-    );
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, 2);
-  gl.texParameteri(
-    gl.TEXTURE_2D_ARRAY,
-    gl.TEXTURE_MIN_FILTER,
-    gl.LINEAR_MIPMAP_LINEAR,
-  );
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  a.entries.forEach(function (e) {
-    var src = e.rgba,
-      w = e.width,
-      h = e.height;
-
-    for (var l = 1; l <= 2; l++) {
-      var lw = Math.ceil(w / 2),
-        lh = Math.ceil(h / 2),
-        dst = new Uint8Array(lw * lh * 4);
-
-      Pixels.halve(src, w, 0, 0, w, h, dst, lw, 0, 0, Pixels.MEAN, l === 1, 0);
-      gl.texSubImage3D(
-        gl.TEXTURE_2D_ARRAY,
-        l,
-        e.u >> l,
-        e.v >> l,
-        e.page,
-        lw,
-        lh,
-        1,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        dst,
-      );
-      self.levelBytes += dst.length;
-      src = dst;
-      w = lw;
-      h = lh;
-    }
-  });
-};
-
-//the programs for zoomed out with mip levels (MIP_FS)
-p.mipify = function () {
-  var gl = this.gl,
-    lit = compile(
-      gl,
-      MIP_VS,
-      MIP_FS.replace("#ifdef LIT", "#define LIT\n#ifdef LIT"),
-    ),
-    plain = compile(gl, MIP_VS, MIP_FS);
-
-  //a trilinear sample, and the level's texel picked
-  lit.fetches = 2;
-  plain.fetches = 1;
-  this.mip = {
-    lit: lit,
-    plain: plain,
-    litVao: this.instanced(lit),
-    plainVao: this.instanced(plain),
-    litPages: gl.getUniformLocation(lit, "pages"),
-    litSize: gl.getUniformLocation(lit, "size"),
-    litUnit: gl.getUniformLocation(lit, "unit"),
-    litLod: gl.getUniformLocation(lit, "lod"),
-    plainPages: gl.getUniformLocation(plain, "pages"),
-    plainSize: gl.getUniformLocation(plain, "size"),
-    plainUnit: gl.getUniformLocation(plain, "unit"),
-    plainLod: gl.getUniformLocation(plain, "lod"),
-  };
-};
-
-//the lit pass with texelLight's taps (TEXEL_FS)
-p.texelLit = function () {
-  var gl = this.gl,
-    program = compile(gl, LIT_VS, TEXEL_FS);
-
-  program.fetches = 3 + 32;
-  this.texel = {
-    program: program,
-    lit: ["albedo", "normals", "heights"].map(function (name) {
-      return gl.getUniformLocation(program, name);
-    }),
-    size: gl.getUniformLocation(program, "size"),
-  };
-};
-
 //the programs for zoomed out (MINI_FS)
 p.minify = function () {
   var gl = this.gl,
@@ -820,11 +650,15 @@ p.begin = function (viewport) {
   var w = viewport.backingWidth || viewport.width,
     h = viewport.backingHeight || viewport.height;
 
+  this.crisp = viewport.frameWidth > 0;
   //any zoom: made the canvas' size, the frame in its corner - zoomed in,
-  //the camera's pixels, enlarged at end
+  //the camera's pixels, enlarged at end; with pixelLight, the page's pixels
   if (any) {
     if (this.madeW !== w || this.madeH !== h) this.resize(w, h, true);
-    if ((viewport.scale || 1) === 1) {
+    if (this.crisp) {
+      w = viewport.frameWidth;
+      h = viewport.frameHeight;
+    } else if ((viewport.scale || 1) === 1) {
       w = viewport.width;
       h = viewport.height;
     }
@@ -835,12 +669,12 @@ p.begin = function (viewport) {
     this.screen = null;
   }
   this.scale = viewport.scale || 1;
-  if (this.scale !== 1 && this.mini === null) this.minify();
-  if (Flags.on.mipSprites && !this.leveled) this.levels();
-  this.mips = this.scale !== 1 && Flags.on.mipSprites;
-  if (this.mips && this.mip === null) this.mipify();
-  if (this.scale !== 1 && Flags.on.texelLight && this.texel === null)
-    this.texelLit();
+  if (this.scale !== 1 && !this.crisp && this.mini === null) this.minify();
+  //zoomed out to a texel half a frame pixel or less, the variants
+  if (this.model !== null)
+    this.model.begin(
+      Flags.on.halfSprites && this.crisp && 1 / this.scale >= this.halfFrom,
+    );
   //any zoom: the frame to enlarge made at the first begin, never in a pinch
   //(after what is made lazily above, which keeps its ids: countinggl)
   if (any && this.screenTex === null) this.screenSized();
@@ -901,23 +735,26 @@ p.collect = function (renderer, sprite, x0, y0, height) {
   var d = this.sprites,
     o = this.count * FLOATS,
     m = renderer.gameObject.transform.getLocalToWorld(),
-    D = this.D;
+    D = this.D,
+    from = sprite,
+    drawn = this.model !== null ? this.model.use(sprite) : 0;
 
-  //(with mip levels, half a pixel bigger all round: glview pad)
-  var pad = this.mips ? 0.5 : 0;
+  //through the pages: not painted yet, or its variant
+  if (drawn === NONE) return;
+  if (drawn === HALF) from = this.model.halfOf(sprite);
 
-  d[o] = x0 * this.scale - pad;
-  d[o + 1] = y0 * this.scale - pad;
-  d[o + 2] = sprite.width * this.scale + 2 * pad;
-  d[o + 3] = sprite.height * this.scale + 2 * pad;
+  d[o] = x0 * this.scale;
+  d[o + 1] = y0 * this.scale;
+  d[o + 2] = sprite.width * this.scale;
+  d[o + 3] = sprite.height * this.scale;
   d[o + 4] = renderer.opacity;
   d[o + 5] = height || 0;
   d[o + 6] = D[0] * m[12] + D[1] * m[13] + D[2] * m[14];
   d[o + 7] = 0;
-  d[o + 8] = sprite.u;
-  d[o + 9] = sprite.v;
-  d[o + 10] = sprite.width;
-  d[o + 11] = sprite.height;
+  d[o + 8] = from.u;
+  d[o + 9] = from.v;
+  d[o + 10] = from.width;
+  d[o + 11] = from.height;
   d[o + 12] = sprite.page;
   d[o + 13] = 0;
   d[o + 14] = 0;
@@ -946,8 +783,8 @@ p.flush = function () {
   gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
 
-  if (this.scale !== 1) {
-    var m = this.mips ? this.mip : this.mini,
+  if (this.scale !== 1 && !this.crisp) {
+    var m = this.mini,
       lit = this.lit;
 
     this.batch(
@@ -988,13 +825,7 @@ p.batch = function (frame, program, vao, pages, size, n) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(pages, 0);
   gl.uniform2f(size, this.width, this.height);
-  if (this.scale !== 1 && this.mips) {
-    var m = this.mip,
-      lit = program === m.lit;
-
-    gl.uniform1f(lit ? m.litUnit : m.plainUnit, 1 / this.scale);
-    gl.uniform1f(lit ? m.litLod : m.plainLod, Math.log2(1 / this.scale));
-  } else if (this.scale !== 1)
+  if (this.scale !== 1 && !this.crisp)
     gl.uniform1f(
       program === this.mini.lit ? this.mini.litUnit : this.mini.plainUnit,
       1 / this.scale,
@@ -1014,23 +845,16 @@ p.light = function () {
   var gl = this.gl,
     i;
 
-  //(zoomed out with texelLight, its taps)
-  var texel = this.scale !== 1 && Flags.on.texelLight ? this.texel : null;
-
   this.time(LIT);
   gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
-  gl.useProgram(texel !== null ? texel.program : this.litProgram);
+  gl.useProgram(this.litProgram);
   for (i = 0; i < TARGETS; i++) {
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, this.targets[i]);
-    gl.uniform1i(texel !== null ? texel.lit[i] : this.locs.lit[i], i);
+    gl.uniform1i(this.locs.lit[i], i);
   }
-  gl.uniform2f(
-    texel !== null ? texel.size : this.locs.litSize,
-    this.width,
-    this.height,
-  );
+  gl.uniform2f(this.locs.litSize, this.width, this.height);
   gl.bindVertexArray(this.fullVao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.BLEND);
@@ -1098,9 +922,16 @@ p.present = function () {
 };
 
 //the frame is done; the browser shows the canvas as it is - zoomed in with
-//any zoom, once the frame is enlarged onto it (glview present)
-p.end = function () {
+//any zoom, once the frame is enlarged onto it (glview present). Pictures
+//that waited to be painted, or were (pages.js): the next frame
+p.end = function (ctx, viewport) {
   if (this.screen !== null) this.present();
+  if (this.model !== null && (this.model.behind || this.model.painted) && viewport) {
+    var game = viewport.graphics !== null ? viewport.graphics.game : null;
+
+    if (game && typeof game.requestFrame === "function")
+      game.requestFrame("pages");
+  }
   if (!this.timed) return;
   this.time(-1);
   if (this.pending.length > 0)

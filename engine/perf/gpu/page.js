@@ -14,7 +14,7 @@
  */
 import Engine from "../../engine/main.js";
 import GLSink from "../bench/glsink.js";
-import { LAYERS, SCENES, atlas, build } from "../bench/scenes.js";
+import { LAYERS, SCENES, atlas, build, pageKeys } from "../bench/scenes.js";
 
 var params = new URLSearchParams(location.search),
   TAG = params.get("tag") || "browser",
@@ -170,7 +170,11 @@ function Bench(scene, flags) {
   this.gl = canvas.getContext("webgl2", CONTEXT);
   if (this.gl === null) throw new Error("no WebGL2 context");
   this.activate();
-  this.sink = new GLSink(this.gl, canvas, pictures, { timer: true });
+  this.sink = new GLSink(this.gl, canvas, pictures, {
+    timer: true,
+    pages: pageKeys(scene),
+    halfFrom: scene.halfFrom,
+  });
   this.activate();
   this.game = new Engine.Game();
   build(Engine, this.game, scene, pictures);
@@ -278,8 +282,8 @@ async function measureScene(scene, plan) {
   var configs =
       scene.dpr !== 1 && plan.device
         ? plan.configs.concat(plan.device)
-        : scene.zoom < 1 && plan.zoomedOut
-          ? plan.configs.concat(plan.zoomedOut)
+        : (scene.zoom !== 1 || scene.pages) && plan.zoomed
+          ? plan.configs.concat(plan.zoomed)
           : scene.motion === "pinch" && plan.pinch
             ? plan.configs.concat(plan.pinch)
             : plan.configs,

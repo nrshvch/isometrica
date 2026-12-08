@@ -13,7 +13,8 @@ import Weather from "./weather";
 import Wind from "./wind";
 import Frames from "./frames";
 
-var Stats = engine.Stats;
+var Stats = engine.Stats,
+  Flags = engine.Flags;
 
 //for a debug panel (engine Stats): what getting the world ready to be seen
 //from its other sides takes, in what time a frame leaves (client/preloader)
@@ -156,8 +157,9 @@ var SHADOW_STEP = 2,
  */
 function Lighting(root, cache) {
   this.root = root;
-  //(with mip levels as the cache makes room for them: engine flag mipSprites)
-  this.view = new GLView(cache.pageSize, cache.maxPages, cache.levels);
+  this.view = new GLView(cache.pageSize, cache.maxPages);
+  //whose sprites are drawn from half-size variants zoomed out (halfSprites)
+  this.cache = cache;
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
@@ -329,7 +331,16 @@ Lighting.prototype.begin = function (viewport, M) {
     unitOf(viewport),
     viewport.fixed === true,
     viewport.enlarge || 0,
+    viewport.frameWidth || 0,
+    viewport.frameHeight || 0,
   );
+  //a texel half a frame's pixel or less (zoom 0.5 and out): the sprites
+  //from their half-size variants (engine flag halfSprites, with pixelLight;
+  //client/canvascache half)
+  this.cache.half =
+    Flags.on.halfSprites &&
+    this.view.crisp &&
+    this.view.unit >= this.cache.halfFrom;
   this.view.gpuPhase(0);
 };
 

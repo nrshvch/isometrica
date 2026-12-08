@@ -13,7 +13,7 @@
 import Engine from "../../engine/main.js";
 import CountingGL from "./countinggl.js";
 import GLSink from "./glsink.js";
-import { LAYERS, build } from "./scenes.js";
+import { LAYERS, build, pageKeys } from "./scenes.js";
 
 var Config = Engine.Config,
   Counters = Engine.Counters,
@@ -120,7 +120,10 @@ export function Run(scene, flags, pictures) {
   this.sink = null;
 
   this.activate();
-  this.sink = new GLSink(this.gl, canvas, pictures);
+  this.sink = new GLSink(this.gl, canvas, pictures, {
+    pages: pageKeys(scene),
+    halfFrom: scene.halfFrom,
+  });
   this.activate();
   this.game = new Engine.Game();
   this.built = build(Engine, this.game, scene, pictures);

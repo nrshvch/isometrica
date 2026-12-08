@@ -8,7 +8,8 @@ import Counters from "./counters.js";
 
 Flags.define("screenPixels", "B3: zoomed out, the backing store at the page's own pixels and the zoom in the projection (Viewport#setSize)");
 Flags.define("pinchZoom", "B16: with screenPixels, any zoom on a canvas the page's size, never re-made but by a resize - zoomed in, the frame drawn in its corner and enlarged (Viewport#setSize, anyZoom)");
-Flags.define("devicePixels", "B17: with screenPixels, the canvas at the device's pixels (devicePixelRatio), the frame never finer than a texel - enlarged by the renderer where a texel covers several (Viewport#setSize, enlarge)");
+Flags.define("devicePixels", "B17: with screenPixels, the canvas at the device's pixels (devicePixelRatio), the frame never finer than a texel - enlarged by the renderer where a texel covers several (Viewport#setSize, enlarge); with pixelLight, the frame the device's own pixels at every zoom");
+Flags.define("pixelLight", "B18: with screenPixels, the frame at the page's CSS pixels at every zoom - lit, shadowed and dithered a pixel of it at a time, sprites NEAREST - on a canvas at the device's pixels, enlarged onto it by the renderer (NEAREST by a whole number, sharp bilinear a fraction); targets made on a resize only (Viewport#setSize, frameWidth)");
 
 /**
  * @param {Graphics} graphics
@@ -56,10 +57,10 @@ function Viewport(graphics, canvas) {
         viewport.setSize(viewport.canvas.offsetWidth, viewport.canvas.offsetHeight);
     });
 
-    //the device's pixels (devicePixels): its ratio watched, and the canvas'
-    //size in them as the browser lays it out, where it says
+    //the device's pixels (devicePixels, pixelLight): its ratio watched, and
+    //the canvas' size in them as the browser lays it out, where it says
     this.deviceBox = null;
-    if (Flags.on.devicePixels)
+    if (Flags.on.devicePixels || Flags.on.pixelLight)
         watchDevice(this);
 
     function mouse(event) {
@@ -252,7 +253,7 @@ function deviceRatio() {
 }
 
 /**
- * With devicePixels: setSize again when the device's ratio changes (the
+ * With devicePixels or pixelLight: setSize again when the device's ratio changes (the
  * window moved to another screen, the browser's own zoom), and when the
  * canvas' size in device pixels (ResizeObserver's device-pixel-content-box,
  * exact where the browser has it) is not what the backing store was made.
@@ -468,17 +469,30 @@ p.anyZoom = false;
 p.fixed = false;
 
 /**
- * Device pixels a page pixel: devicePixelRatio with devicePixels, else 1.
+ * Device pixels a page pixel: devicePixelRatio with devicePixels or
+ * pixelLight, else 1.
  * @type {number}
  */
 p.ratio = 1;
 
 /**
- * With devicePixels, a texel at least a device pixel (zoom × ratio ≥ 1):
- * the device's pixels across one of the frame's, for the renderer to
- * enlarge it by onto the canvas from its top left - NEAREST by a whole
- * number, sharp bilinear by a fraction. 0: stretched over the canvas
- * (anyZoom alone), or nothing to enlarge.
+ * With pixelLight, the frame the renderer draws into the corner of the
+ * backing store, in its own pixels: the page's CSS pixels - or with
+ * devicePixels the device's - at every zoom; scale of them across one of
+ * the camera's. 0 without: the frame is the backing store, or zoomed in the
+ * camera's width by height.
+ * @type {number}
+ */
+p.frameWidth = 0;
+p.frameHeight = 0;
+
+/**
+ * With devicePixels, a texel at least a device pixel (zoom × ratio ≥ 1) -
+ * or with pixelLight, the page's pixels on the device's: the device's
+ * pixels across one of the frame's, for the renderer to enlarge it by onto
+ * the canvas from its top left - NEAREST by a whole number, sharp bilinear
+ * by a fraction. 0: stretched over the canvas (anyZoom alone), or nothing
+ * to enlarge; 1 (pixelLight): the frame is the canvas'.
  * @type {number}
  */
 p.enlarge = 0;
@@ -530,8 +544,11 @@ p.start = function(){
  * the backing store the page's at every zoom: zoomed in, the renderer draws
  * width by height into its corner and enlarges it. With devicePixels, the
  * same with the device's pixels for the page's and zoom × ratio for the
- * zoom: never finer than a texel (enlarge). Skill rendering, camera.md,
- * Zoomed out and Fingers.
+ * zoom: never finer than a texel (enlarge). With pixelLight, the backing
+ * store the device's pixels, and the frame (frameWidth) the page's CSS
+ * pixels at every zoom - in and out, scale of them a camera's pixel -
+ * enlarged onto it by ratio; with devicePixels too, the device's pixels,
+ * not enlarged. Skill rendering, camera.md, Zoomed out and Fingers.
  *
  * @param {number} width on the page, in page pixels
  * @param {number} height
@@ -540,10 +557,16 @@ p.setSize = function (width, height) {
     var zoom = this.camera !== null ? this.camera.camera.zoom : 1,
         //drawn in WebGL only: the 2D path draws in its own pixels
         gl = Flags.on.screenPixels && this.context === null,
-        onDevice = gl && Flags.on.devicePixels,
+        lit = gl && Flags.on.pixelLight,
+        onDevice = gl && (Flags.on.devicePixels || lit),
         ratio = this.ratio = onDevice ? deviceSize(this, width, height, device)[2] : 1,
-        //the device's pixels a texel: whole or a fraction p / q if near one
-        k = onDevice ? near(zoom * ratio) : zoom,
+        //with pixelLight, the frame's pixels a page pixel: the page's, or
+        //with devicePixels (or fewer device pixels than the page's) the
+        //device's
+        per = lit && (Flags.on.devicePixels || ratio < 1) ? ratio : 1,
+        //the device's pixels a texel - with pixelLight the frame's: whole or
+        //a fraction p / q if near one
+        k = lit ? near(zoom * per) : onDevice ? near(zoom * ratio) : zoom,
         scaled = gl && k < 1,
         any = this.anyZoom = gl && Flags.on.pinchZoom,
         fixed = this.fixed = any || onDevice;
@@ -554,6 +577,8 @@ p.setSize = function (width, height) {
     this.scale = 1;
     this.snap = 1;
     this.enlarge = 0;
+    this.frameWidth = 0;
+    this.frameHeight = 0;
 
     //what the backing store is at every zoom (fixed): the page's pixels or
     //the device's (deviceSize, above)
@@ -562,7 +587,19 @@ p.setSize = function (width, height) {
         device[1] = Math.round(height);
     }
 
-    if (scaled) {
+    if (lit) {
+        //the frame at the page's pixels (or the device's), in the corner of
+        //the device's, enlarged onto them by the rest of the ratio
+        fraction(this, k, fixed);
+        this.pixelSize = this.scale / per;
+        this.backingWidth = device[0];
+        this.backingHeight = device[1];
+        this.frameWidth = per === 1 ? Math.min(Math.round(width), device[0]) : device[0];
+        this.frameHeight = per === 1 ? Math.min(Math.round(height), device[1]) : device[1];
+        this.enlarge = per === 1 ? ratio : 1;
+        width = this.width = Math.ceil(this.frameWidth / this.scale);
+        height = this.height = Math.ceil(this.frameHeight / this.scale);
+    } else if (scaled) {
         fraction(this, k, fixed);
         this.pixelSize = this.scale / ratio;
         this.backingWidth = device[0];

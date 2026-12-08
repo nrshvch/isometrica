@@ -52,10 +52,12 @@ var EngineFlags = {
   apply: function () {
     var asked = EngineFlags.asked();
 
-    //a name in the address the engine doesn't have is an error (Flags.set);
-    //one kept that has gone from the engine since is left out
+    //a name the engine doesn't have (gone since: an old link, or kept from
+    //before) is left out - from the address, with a warning
     (asked || EngineFlags.kept()).forEach(function (name) {
-      if (asked || name in engine.Flags.about) engine.Flags.set(name, true);
+      if (name in engine.Flags.about) engine.Flags.set(name, true);
+      else if (asked)
+        console.warn("?engine=" + name + ": no such engine flag, left out");
     });
   },
 };

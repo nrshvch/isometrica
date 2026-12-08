@@ -10,6 +10,12 @@
  * decals (lit, flat, sorted), objects (lit, sorted), movers (lit, sorted),
  * labels (not lit, sorted); depthAxes [0, 1, 0]: higher on the screen is
  * further. Seeded (shared/random): the same scene every time.
+ *
+ * A scene with `pages` (step 05e): the objects drawn from that many
+ * pictures of their own, as a city's are, and everything through glsink's
+ * model of isometrica's sprite pages (pages.js) - painted when first drawn,
+ * within a budget; `halfFrom`, the city's pixels a frame pixel from which
+ * the variants are drawn (halfSprites; 2, zoom 0.5, unless given).
  */
 import Random from "shared/random";
 
@@ -146,7 +152,36 @@ export var SCENES = [
   scene("big-100k", { n: 100000, screens: 10 }),
   //a pinch: the zoom swept through 0.4-2.4 and settled on 2 (step 05c)
   scene("pinch-10k", { motion: "pinch" }),
-].concat(onDevices());
+].concat(onDevices(), onPages());
+
+//the sprite pages (step 05e): 1000 pictures of the objects', at zoom 1,
+//0.5 and 0.667 - its variants from 0.667 too, to weigh them there - and a
+//sweep 1 → 0.5 → 1 (SWEEP)
+function onPages() {
+  return [
+    scene("pages-10k-z1", { pages: 1000 }),
+    scene("pages-10k-z05", { pages: 1000, zoom: 0.5 }),
+    scene("pages-10k-z0667", { pages: 1000, zoom: 0.667 }),
+    scene("pages-10k-z0667-half", { pages: 1000, zoom: 0.667, halfFrom: 1.5 }),
+    scene("pages-10k-sweep", { pages: 1000, motion: "sweep" }),
+  ];
+}
+
+/**
+ * The pictures a scene with pages has (sprite.key): the atlas' own, then
+ * its objects'. 0 without.
+ */
+export function pageKeys(s) {
+  return s.pages ? PICTURES.length + s.pages : 0;
+}
+
+/**
+ * The sweep's zoom at time ms: 1, then 0.5 from 0.5 s, then 1 again from
+ * 1.75 s - the bench counts 1-3 s.
+ */
+export function sweepAt(ms) {
+  return ms < 500 ? 1 : ms < 1750 ? 0.5 : 1;
+}
 
 //the device's pixels (step 05d, devicePixels): the owner's desktop's 1.25,
 //phones' 2 and 3, at the zooms 0.5, 0.667, 1 and 2 - zoom-10k-z<zoom>-dpr<d>
@@ -218,6 +253,26 @@ export function build(Engine, game, s, pictures) {
   H = rows * 32;
   components(Engine);
 
+  //with pages, every picture one of its own (its key): the atlas' each
+  //once, and the objects' s.pages of them
+  var distinct = null,
+    picks = null;
+
+  if (s.pages) {
+    var own = {};
+
+    PICTURES.forEach(function (pic, k) {
+      own[pic[0]] = Object.assign({ key: k }, sprites[pic[0]]);
+    });
+    sprites = own;
+    picks = random.fork(2);
+    distinct = [];
+    for (i = 0; i < s.pages; i++)
+      distinct.push(
+        Object.assign({}, mixOf(picks.next()), { key: PICTURES.length + i }),
+      );
+  }
+
   camera.camera.depthAxes = [0, 1, 0];
   camera.transform.setPosition(W / 2, H / 2, 50);
   world.addGameObject(camera);
@@ -238,9 +293,8 @@ export function build(Engine, game, s, pictures) {
     return o;
   }
 
-  function mix() {
-    var r = random.next(),
-      k;
+  function mixOf(r) {
+    var k;
 
     for (k = 0; k < OBJECT_MIX.length - 1; k++) {
       r -= OBJECT_MIX[k][1];
@@ -248,6 +302,12 @@ export function build(Engine, game, s, pictures) {
     }
 
     return sprites[OBJECT_MIX[k][0]];
+  }
+
+  function mix() {
+    if (distinct !== null) return distinct[picks.int(0, distinct.length - 1)];
+
+    return mixOf(random.next());
   }
 
   //the ground, every 64×32 of it
@@ -299,6 +359,7 @@ export function build(Engine, game, s, pictures) {
 
   if (s.pan > 0) camera.addComponent(new Pan(Engine, camera, W, H, s.pan));
   if (s.motion === "pinch") camera.addComponent(new Pinch(Engine));
+  if (s.motion === "sweep") camera.addComponent(new Sweep(Engine));
 
   if (s.churn > 0) {
     var driver = new Engine.GameObject("churn");
@@ -330,6 +391,7 @@ function components(Engine) {
     [Churn, churnTick],
     [Blink, blinkTick],
     [Pinch, pinchTick],
+    [Sweep, sweepTick],
   ].forEach(function (pair) {
     var Type = pair[0];
 
@@ -409,6 +471,24 @@ function pinchTick(time) {
     "pinch",
     u < 1.7 ? 0 : (2 - u) * 1000,
   );
+}
+
+//the camera zoomed out and in again by steps (sweepAt)
+function Sweep(Engine) {
+  Engine.Component.call(this);
+}
+
+function sweepTick(time) {
+  var camera = this.gameObject.camera,
+    zoom = sweepAt(time.time);
+
+  if (zoom !== camera.zoom) camera.setZoom(zoom);
+  //and the frame of the next step
+  if (time.time < 1750)
+    this.gameObject.world.logic.requestFrame(
+      "sweep",
+      (time.time < 500 ? 500 : 1750) - time.time,
+    );
 }
 
 //that many objects out of the world a frame, the longest in first, and as

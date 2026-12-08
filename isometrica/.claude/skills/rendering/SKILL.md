@@ -49,8 +49,8 @@ shines at night.
   fades: a light is on or off.
 - Which way a pixel looks and how high it stands are never blended like
   colours; overlays leave them as they are unless mostly there. (Zoomed
-  out with `mipSprites`, a way is averaged over a pixel's texels as a way;
-  how high still a pick - camera.md, Zoomed out.)
+  out, the texel under a pixel's middle; a half-size sprite's way the mean
+  of four as a direction, how high the nearest - camera.md, Zoomed out.)
 - Nothing in the world moves when the camera turns: only which picture each
   thing shows (`view.js`). Clouds, fog banks and puddles go by the world, not
   the screen.

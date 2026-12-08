@@ -1,9 +1,7 @@
 import engine from "engine";
-import Pixels from "shared/pixels";
 import GLCanvas from "./glcanvas";
 
-var Stats = engine.Stats,
-  Flags = engine.Flags;
+var Stats = engine.Stats;
 
 //for a debug panel (engine Stats): the draw calls made, the squares of
 //pictures and the lamps drawn, the pixels read back off the GPU - each a
@@ -99,13 +97,15 @@ vec4 whole(vec4 c) {
 //is the mean of the texels of its picture it covers that are there - unless
 //none are; whether it is there, which way it looks and how high it stands
 //stay the one texel under its middle (skill rendering, camera.md, Zoomed
-//out). Wants fetch(src, at) before it
+//out). With pixelLight (cover 1) none of it: the texel under the middle,
+//NEAREST. Wants fetch(src, at) before it
 var COVERED = `
 uniform float unit;
+uniform float cover;
 vec3 covered(vec4 src, vec2 mid, vec2 extent, vec3 own) {
-  if (unit <= 1.0) return own;
-  ivec2 lo = max(ivec2(ceil(mid - 0.5 * unit - 0.5)), ivec2(0));
-  ivec2 hi = min(ivec2(ceil(mid + 0.5 * unit - 0.5)), ivec2(extent));
+  if (cover <= 1.0) return own;
+  ivec2 lo = max(ivec2(ceil(mid - 0.5 * cover - 0.5)), ivec2(0));
+  ivec2 hi = min(ivec2(ceil(mid + 0.5 * cover - 0.5)), ivec2(extent));
   vec3 sum = vec3(0.0);
   float n = 0.0;
   for (int y = 0; y < 4; y++) {
@@ -123,37 +123,16 @@ vec3 covered(vec4 src, vec2 mid, vec2 extent, vec3 own) {
 }
 `;
 
-//the pages' mip levels besides the first, with the engine's flag mipSprites
-//(canvascache levels): a pixel zoomed out shows its texels' average (skill
-//rendering, camera.md, Zoomed out)
-var LEVELS = 2;
-
-//a row down a picture as much nearer the eye as this much of a unit up (as
-//depthOf has it from the side, 2y + 3z): a mip level's texel of how high it
-//stands is the nearest of its four (shared/pixels halve NEAREST)
-var DEPTH_ROW = 2 / 3;
-
-//zoomed out with the levels: lod the level a pixel's texels come to (log2
-//unit), < 0 without. mean - a picture over the pixel's texels, trilinear
-//from the levels, premultiplied: alpha how much of it covers the pixel;
-//nearest - the texel of the level under the pixel's middle, a pick. mid:
-//the pixel's middle in the picture, in its texels from the top left. Wants
+//a picture's texel at, from the top left of where src says it is on the
+//pages: a half-size variant (its page + HALF, client/canvascache half) has
+//a texel every two of the picture's, drawn stretched NEAREST. Wants
 //sampler2DArray pages before it
-var MIPS = `
-uniform float lod;
-uniform float pageSize;
-vec4 mean(vec4 src, vec2 mid) {
-  return textureLod(pages, vec3((src.yz + mid) / pageSize, src.x), lod);
-}
-//the ways a pixel looks: never from the first level - its black is up, a
-//level's is up as a direction (shared/pixels halve), and mixed the two are
-//neither (a zoom no 1 / 2^n, 0.667, tilted every flat pixel)
-vec4 meanWay(vec4 src, vec2 mid) {
-  return textureLod(pages, vec3((src.yz + mid) / pageSize, src.x), max(lod, 1.0));
-}
-vec4 nearest(vec4 src, vec2 mid) {
-  float l = min(floor(lod), ${LEVELS}.0);
-  return texelFetch(pages, ivec3(ivec2(floor((src.yz + mid) / exp2(l))), int(src.x)), int(l));
+var HALF = 0.5;
+
+var FETCH = `
+vec4 fetch(vec4 src, ivec2 at) {
+  if (fract(src.x) > 0.25) at >>= 1;
+  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
 }
 `;
 
@@ -247,9 +226,6 @@ in vec4 src1;
 in vec4 src2;
 
 uniform vec2 size;
-//zoomed out with mip levels, half a pixel of the frame all round: a pixel
-//any of the picture covers is drawn (MIPS)
-uniform float pad;
 
 flat out vec4 vRect;
 flat out float vAlpha;
@@ -261,7 +237,7 @@ flat out vec4 vSrc1;
 flat out vec4 vSrc2;
 
 void main() {
-  vec2 at = rect.xy - pad + corner * (rect.zw + 2.0 * pad);
+  vec2 at = rect.xy + corner * rect.zw;
 
   vRect = rect;
   vAlpha = misc.x;
@@ -302,11 +278,7 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-
-vec4 fetch(vec4 src, ivec2 at) {
-  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
-}
-${COVERED}${MIPS}
+${FETCH}${COVERED}
 //which pixel of the square this is, from its top left
 ivec2 local() {
   return ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
@@ -353,69 +325,7 @@ float height(ivec2 at) {
   return vElev + (vSrc2.w > 1.5 && vSrc2.w < 2.5 ? fetch(vSrc2, at).r * 255.0 : 0.0);
 }
 
-//zoomed out with mip levels (MIPS): one of its pictures as drawn, averaged
-//over the pixel's texels - its colours as they are, as much there as they
-//cover it
-vec4 meanDrawn(vec4 src, vec2 mid, float shape) {
-  if (src.w < 0.5) return vec4(0.0);
-  if (src.w < 1.5) return vec4(0.0, 0.0, 0.0, shape);
-  if (src.w > 2.5) return vec4(0.0, 0.0, 1.0, shape);
-  vec4 t = mean(src, mid);
-  return t.a > 0.0 ? vec4(t.rgb / t.a, t.a * vAlpha) : vec4(0.0);
-}
-
-//and the way it looks: the mean of its texels' ways, a way again - up for
-//one drawn in black - as much there as the colours are, mixed with what is
-//under it as they are (camera.md, Zoomed out)
-vec4 meanFacing(vec4 src, vec2 mid, float shape) {
-  if (src.w < 0.5) return vec4(0.0);
-  vec3 n = vec3(0.0, 0.0, 1.0);
-  if (src.w > 1.5) {
-    vec4 t = meanWay(src, mid);
-    if (t.a > 0.0 && t.r + t.g + t.b > 0.002 * t.a) n = normalize(t.rgb / t.a * 2.0 - 1.0);
-  }
-  return vec4(n * 0.5 + 0.5, shape);
-}
-
-//zoomed out with mip levels: colours and the ways they look by how much of
-//the picture covers the pixel - a see-through fade too, the mean of its
-//dither - how high it stands the nearest of its texels', there or not by
-//whether it covers half of the pixel; how near, for the depth buffer, from
-//that, wherever it covers any of it
-void minified() {
-  vec2 mid = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - vRect.xy;
-  vec4 c = mean(vSrc0, mid);
-  float shape = c.a * vAlpha;
-
-  if (shape <= 0.0) discard;
-
-  gl_FragDepth = billboard
-    ? depthOf(vRect.y + 0.5 * vRect.w, vElev + 0.5 * vRect.w)
-    : gl_FragCoord.z;
-
-  if (colours) {
-    out0 = vec4(c.rgb / c.a, shape);
-    out1 = meanFacing(vSrc1, mid, shape);
-    vec4 t = vSrc2.w > 1.5 && vSrc2.w < 2.5 ? nearest(vSrc2, mid) : vec4(0.0);
-    out2 = whole(
-      vSrc2.w > 0.5 && vSrc2.w < 1.5 && vOver > 0.0
-        ? vec4(min(vOver, 255.0) / 255.0, 0.0, 0.0, shape)
-        : vSrc2.w < 0.5 ? vec4(0.0)
-        : vec4(t.r, t.g, vSrc2.w > 2.5 ? 1.0 : 0.0, shape));
-    if (!billboard) gl_FragDepth = depthOf(size.y - gl_FragCoord.y * unit, vElev + t.r * 255.0);
-  } else {
-    out0 = meanDrawn(vSrc1, mid, shape);
-    out1 = meanDrawn(vSrc2, mid, shape);
-    out2 = vec4(0.0);
-  }
-}
-
 void main() {
-  if (lod >= 0.0) {
-    minified();
-    return;
-  }
-
   ivec2 at = local();
   vec4 c = fetch(vSrc0, at);
   float shape = c.a * vAlpha;
@@ -481,11 +391,7 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-${DEPTH_OF}
-vec4 fetch(vec4 src, ivec2 at) {
-  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
-}
-
+${DEPTH_OF}${FETCH}
 void main() {
   ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
   //every other pixel of the frame
@@ -579,14 +485,14 @@ flat in vec4 vSrc;
 flat in float vAlpha;
 
 out vec4 out0;
-
+${FETCH}
 void main() {
   //drawn from a picture of how high it stands, or not at all - and not
   //while it is drawn see-through, faded out of the way: no shadow then
   if (vSrc.w < 1.5 || vSrc.w > 2.5 || vAlpha < 0.99) discard;
 
   ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
-  vec4 t = texelFetch(pages, ivec3(ivec2(vSrc.yz) + at, int(vSrc.x)), 0);
+  vec4 t = fetch(vSrc, at);
   float over = t.g, foot = t.b;
 
   if (over <= 0.0) discard;
@@ -632,15 +538,8 @@ void main() {
 }
 `;
 
-//the way a pixel looks, from its picture: black for straight up. Zoomed
-//out with mip levels (averaged), the colours and ways of the pictures of
-//the screen are mixed by how much of a picture covers each pixel, over
-//nothing at first: premultiplied, unmixed for what they are
+//the way a pixel looks, from its picture: black for straight up
 var NORMAL_OF = `
-uniform bool averaged;
-vec4 unmixed(vec4 t) {
-  return averaged && t.a > 0.0 ? vec4(t.rgb / t.a, 1.0) : t;
-}
 vec3 normalOf(vec4 t) {
   if (t.r + t.g + t.b < 0.002) return vec3(0.0, 0.0, 1.0);
   return normalize(t.rgb * 2.0 - 1.0);
@@ -668,7 +567,7 @@ ${NORMAL_OF}
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   float h = texelFetch(heights, px, 0).r * 255.0;
-  vec3 n = normalOf(unmixed(texelFetch(normals, px, 0)));
+  vec3 n = normalOf(texelFetch(normals, px, 0));
 
   //from the lamp to the pixel in the world, as it is seen: across the
   //screen x - y, up it -(x + y) / 2 - z, a pixel a unit - or from above
@@ -726,16 +625,14 @@ uniform sampler2D normals;
 uniform sampler2D shine;
 uniform sampler2D light;
 uniform vec2 size;
-//zoomed out, the city's pixels across one of the frame's (COVERED), and
-//as many mip levels as that is (log2)
+//the city's pixels across one of the frame's (COVERED; under 1 zoomed in
+//with pixelLight), and as many mip levels of the lamps' light as that is
+//(log2)
 uniform float unit;
 uniform float lodShift;
-//how much of the light map the frame takes: 1, or with any zoom zoomed in
+//how much of the light map the frame takes: 1, or in the targets' corner
 //less (GLView madeW)
 uniform vec2 fit;
-//zoomed out with texelLight: the dither at its expected value over the
-//pixel's texels, the shadow from taps across them (texelled)
-uniform bool spread;
 //where the world's origin is on the screen, for the dither to stay put
 uniform vec2 origin;
 //the light of the sky, of the sun and which way it is
@@ -869,70 +766,9 @@ float shadowed(ivec2 px, vec3 n, float b) {
   return 0.0;
 }
 
-//zoomed out with texelLight: how much of the pixel's texels are in shadow,
-//from four of them across it, each from where it is and dithered as its own
-//texel (from: the pixel's middle from the world's origin) - marched
-//together, a fetch of the map a step but where they part across its texels
-float texelled(ivec2 px, vec3 n, vec2 from) {
-  float h = texelFetch(heights, px, 0).r * 255.0;
-  vec2 under = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - rise * h + margin;
-  vec2 side = onScreen * n.xy;
-
-  if (dot(side, side) > 0.01) under += normalize(side) * SHADOW_OUT;
-
-  float rows = size.y + 2.0 * margin,
-    cols = size.x + 2.0 * margin;
-  vec2 off[4];
-  vec4 b, hit = vec4(0.0), done = vec4(0.0);
-
-  for (int k = 0; k < 4; k++) {
-    off[k] = (vec2(float(k & 1), float(k >> 1)) - 0.5) * 0.5 * unit;
-    ivec2 g4 = ivec2(floor(from + off[k])) & 3;
-    b[k] = (BAYER[g4.y * 4 + g4.x] + 0.5) / 16.0;
-  }
-
-  for (int i = 0; i < SHADOW_STEPS; i++) {
-    ivec2 last = ivec2(-1);
-    vec4 g = vec4(0.0);
-
-    for (int k = 0; k < 4; k++) {
-      if (done[k] > 0.5) continue;
-
-      float t = float(i) + 1.0 + b[k];
-      vec2 q = under + off[k] + sunStep.xy * t;
-
-      if (q.x < 0.0 || q.y < 0.0 || q.x >= cols || q.y >= rows) {
-        done[k] = 1.0;
-        continue;
-      }
-
-      vec2 m = q / unit;
-      ivec2 at = ivec2(int(m.x), int(rows / unit - 1.0 - floor(m.y)));
-
-      if (at != last) {
-        g = texelFetch(ground, at, 0);
-        last = at;
-      }
-
-      float ray = h + sunStep.z * t + SHADOW_BIAS;
-
-      if (g.r * 255.0 > ray || (g.g * 255.0 > ray && (1.0 - g.b) * 255.0 <= ray + max(sunStep.z, 1.0))) {
-        hit[k] = 1.0;
-        done[k] = 1.0;
-      }
-    }
-
-    if (done.x + done.y + done.z + done.w > 3.5) break;
-  }
-
-  return dot(hit, vec4(0.25));
-}
-
-//step(edge + (b - 0.5) * w, x), the edge dithered by b over w of it - or
-//zoomed out with texelLight, its expected value: how much of the dither's
-//thresholds x is past
+//step(edge + (b - 0.5) * w, x), the edge dithered by b over w of it
 float dstep(float edge, float w, float b, float x) {
-  return spread ? clamp((x - edge) / w + 0.5, 0.0, 1.0) : step(edge + (b - 0.5) * w, x);
+  return step(edge + (b - 0.5) * w, x);
 }
 
 //a number 0..1 for a point - a whole one, every caller's is - always the
@@ -1025,8 +861,8 @@ float clouded(vec2 at, float size, float sparser, float b, float seed) {
 
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
-  vec3 a = unmixed(texelFetch(albedo, px, 0)).rgb;
-  vec3 n = normalOf(unmixed(texelFetch(normals, px, 0)));
+  vec3 a = texelFetch(albedo, px, 0).rgb;
+  vec3 n = normalOf(texelFetch(normals, px, 0));
   float sun = max(dot(n, sunDir), 0.0);
   vec2 from = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - origin;
   //the frame's pixels from the world's origin: the city's, but zoomed out
@@ -1059,7 +895,7 @@ void main() {
   }
 
   if (shadows && sun > 0.0)
-    sun *= 1.0 - (spread ? texelled(px, n, from) : shadowed(px, n, b));
+    sun *= 1.0 - shadowed(px, n, b);
 
   //the shadows of the clouds going over, so much of the sky as is cloud,
   //in two layers: big ones, ragged at the edges, growing and closing up as
@@ -1087,8 +923,7 @@ void main() {
     //scrolls. Not by the ground under it: every pixel up a wall stands
     //over the same spot of ground, and the wall would be dithered a whole
     //column at a time, in stripes
-    //(zoomed out with texelLight, their expected value over its texels)
-    float s = min(spread ? most * 3.0 : floor(most * 3.0 + b), MOST_STEPS) / 3.0;
+    float s = min(floor(most * 3.0 + b), MOST_STEPS) / 3.0;
 
     l *= s / most;
     c += a * l * (1.0 - DAY_DIM * clamp(dot(lit, vec3(0.3333)), 0.0, 1.0));
@@ -1146,7 +981,7 @@ void main() {
       mix(FOG_NEAR, 1.0, smoothstep(FOG_CLEAR, FOG_THICK, length(off)));
     //a thin veil over all of it, high up too
     f = max(f, fog * 0.12);
-    f = min(spread ? f : floor(f * 12.0 + b) / 12.0, 0.88);
+    f = min(floor(f * 12.0 + b) / 12.0, 0.88);
 
     if (f > 0.0) {
       vec3 air = fogColor + sunLight * 0.22;
@@ -1200,23 +1035,9 @@ flat in vec4 vSrc1;
 flat in vec4 vSrc2;
 
 out vec4 color;
-
-vec4 fetch(vec4 src, ivec2 at) {
-  return texelFetch(pages, ivec3(ivec2(src.yz) + at, int(src.x)), 0);
-}
-${COVERED}${MIPS}
+${FETCH}${COVERED}
 void main() {
   vec2 mid = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - vRect.xy;
-
-  //zoomed out with mip levels, the mean of its texels over the pixel
-  if (lod >= 0.0) {
-    vec4 m = mean(vSrc0, mid);
-
-    if (m.a * vAlpha <= 0.0) discard;
-    color = vec4(m.rgb / m.a, m.a * vAlpha);
-    return;
-  }
-
   ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
   vec4 c = fetch(vSrc0, at);
 
@@ -1229,7 +1050,7 @@ void main() {
  * @param pageSize {number} how big a page of the canvas cache is
  * @param maxPages {number} and how many there can be
  */
-function GLView(pageSize, maxPages, levels) {
+function GLView(pageSize, maxPages) {
   this.canvas = document.createElement("canvas");
   this.gl = this.canvas.getContext("webgl2", {
     alpha: false,
@@ -1245,10 +1066,6 @@ function GLView(pageSize, maxPages, levels) {
 
   this.pageSize = pageSize;
   this.maxPages = maxPages;
-  //the pages' mip levels besides the first (canvascache levels, LEVELS),
-  //and what they are made in as a picture is uploaded
-  this.levels = levels || 0;
-  this.levelPixels = [null, null, null];
   this.setup();
 
   this.sprites = new Float32Array(FLOATS * 1024);
@@ -1574,25 +1391,7 @@ GLView.prototype.grow = function (n) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, pages);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  //with mip levels, read trilinear zoomed out (MIPS) - the first texelFetched
-  //as ever
-  if (this.levels > 0) {
-    gl.texParameteri(
-      gl.TEXTURE_2D_ARRAY,
-      gl.TEXTURE_MIN_FILTER,
-      gl.LINEAR_MIPMAP_LINEAR,
-    );
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  }
-  gl.texStorage3D(
-    gl.TEXTURE_2D_ARRAY,
-    1 + this.levels,
-    gl.RGBA8,
-    size,
-    size,
-    depth,
-  );
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, size, size, depth);
 
   //what was on the old pages, onto the new ones, page by page - each by way
   //of a picture of its own, not a layer (held): copied straight from one
@@ -1617,32 +1416,30 @@ GLView.prototype.grow = function (n) {
       held,
     );
 
-    //(and each of its mip levels, as big as that is)
-    for (var i = 0; i < this.depth; i++)
-      for (var l = 0, s = size; l <= this.levels; l++, s >>= 1) {
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
-        gl.framebufferTextureLayer(
-          gl.READ_FRAMEBUFFER,
-          gl.COLOR_ATTACHMENT0,
-          old,
-          l,
-          i,
-        );
-        gl.blitFramebuffer(
-          0,
-          0,
-          s,
-          s,
-          0,
-          0,
-          s,
-          s,
-          gl.COLOR_BUFFER_BIT,
-          gl.NEAREST,
-        );
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, through);
-        gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, i, 0, 0, s, s);
-      }
+    for (var i = 0; i < this.depth; i++) {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, read);
+      gl.framebufferTextureLayer(
+        gl.READ_FRAMEBUFFER,
+        gl.COLOR_ATTACHMENT0,
+        old,
+        0,
+        i,
+      );
+      gl.blitFramebuffer(
+        0,
+        0,
+        size,
+        size,
+        0,
+        0,
+        size,
+        size,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, through);
+      gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, size, size);
+    }
 
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawing);
@@ -1659,10 +1456,9 @@ GLView.prototype.grow = function (n) {
 
 /**
  * A picture painted, w by h, into its slot at x, y on page (client/
- * canvascache): its pixels, not premultiplied - and with mip levels, those
- * made of them (uploadLevels) as the entry's kinds say.
+ * canvascache): its pixels, not premultiplied.
  */
-GLView.prototype.upload = function (page, x, y, w, h, pixels, entry) {
+GLView.prototype.upload = function (page, x, y, w, h, pixels) {
   var gl = this.gl;
 
   if (page >= this.depth) this.grow(page + 1);
@@ -1683,84 +1479,16 @@ GLView.prototype.upload = function (page, x, y, w, h, pixels, entry) {
     gl.UNSIGNED_BYTE,
     pixels,
   );
-  if (this.levels > 0) uploadLevels(this, page, x, y, w, h, pixels, entry);
 };
-
-//the slot's mip levels, of its pixels only - never the whole page's: each
-//level half the last, each picture in it (entry.kinds, entry.pitch apart;
-//one picture of colours without) halved as its kind says (shared/pixels
-//halve) - the slot, x, y, w and h, a whole texel of the last level
-//(canvascache align)
-function uploadLevels(self, page, x, y, w, h, pixels, entry) {
-  var gl = self.gl,
-    kinds = entry && entry.kinds ? entry.kinds : null,
-    pitch = kinds !== null ? entry.pitch : w,
-    n = kinds !== null ? kinds.length : 1,
-    src = pixels,
-    sw = w,
-    sh = h,
-    l,
-    k,
-    lw,
-    lh,
-    from,
-    to,
-    dst;
-
-  for (l = 1; l <= self.levels; l++) {
-    lw = Math.ceil(sw / 2);
-    lh = Math.ceil(sh / 2);
-    dst = self.levelPixels[l];
-    if (dst === null || dst.length < lw * lh * 4)
-      dst = self.levelPixels[l] = new Uint8Array(
-        Math.max(lw * lh * 4, 128 * 128 * 4),
-      );
-
-    for (k = 0; k < n; k++) {
-      from = (k * pitch) >> (l - 1);
-      //the last to the slot's end
-      to = k === n - 1 ? sw : ((k + 1) * pitch) >> (l - 1);
-      Pixels.halve(
-        src,
-        sw,
-        from,
-        0,
-        to - from,
-        sh,
-        dst,
-        lw,
-        from >> 1,
-        0,
-        kinds !== null ? kinds[k] : Pixels.MEAN,
-        l === 1,
-        DEPTH_ROW,
-      );
-    }
-    gl.texSubImage3D(
-      gl.TEXTURE_2D_ARRAY,
-      l,
-      x >> l,
-      y >> l,
-      page,
-      lw,
-      lh,
-      1,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      dst.subarray(0, lw * lh * 4),
-    );
-    src = dst;
-    sw = lw;
-    sh = lh;
-  }
-}
 
 /* --- A frame ----------------------------------------------------------- */
 
 /**
  * Starts a frame w by h - at night with what shines drawn too; by day, with
  * the shadows the sun casts (shadows), from whatever is drawn as far as
- * margin off the screen.
+ * margin off the screen. With pixelLight (engine Viewport frameWidth), the
+ * frame frameW by frameH of its own pixels at every zoom, unit of the
+ * city's across each - under 1 zoomed in.
  */
 //the way the world is looked at, for the shaders: from the side, or from
 //straight above (PROJECTIONS) - client/lighting sets it every frame
@@ -1777,33 +1505,45 @@ GLView.prototype.begin = function (
   unit,
   any,
   enlarge,
+  frameW,
+  frameH,
 ) {
   var gl = this.gl,
     //the canvas (engine Viewport backingWidth)
     canvasW = backW === undefined ? w : backW,
-    canvasH = backH === undefined ? h : backH;
+    canvasH = backH === undefined ? h : backH,
+    crisp = frameW > 0;
 
   //zoomed out on the page's pixels (engine Viewport screenPixels): drawn
-  //backW by backH, unit of the city's pixels across each - else w by h
-  if (unit === undefined || unit === 1) {
+  //backW by backH, unit of the city's pixels across each - else w by h;
+  //with pixelLight, frameW by frameH at every zoom
+  if (crisp) {
+    backW = frameW;
+    backH = frameH;
+    unit = unit || 1;
+  } else if (unit === undefined || unit === 1) {
     unit = 1;
     backW = w;
     backH = h;
   }
-  var backMargin = Math.ceil(margin / unit);
+  var backMargin = Math.ceil(margin / unit),
+    //with pixelLight the ground's map made for the most frame pixels a
+    //city's pixel the zoom comes to (MOST_IN) - never made again in a pinch
+    madeMargin = crisp ? Math.ceil(margin * MOST_IN) : margin;
 
-  //any zoom (pinchZoom) or the device's pixels (devicePixels): the targets
-  //made the canvas' size and the margin's, only when they change - the
-  //frame in their corner, enlarged by enlarge (present)
+  //any zoom (pinchZoom) or the device's pixels (devicePixels, pixelLight):
+  //the targets made the canvas' size and the margin's, only when they
+  //change - the frame in their corner, enlarged by enlarge (present)
   this.enlarge = enlarge || 0;
+  this.crisp = crisp;
   if (any) {
     if (
       this.madeW !== canvasW ||
       this.madeH !== canvasH ||
-      this.madeMargin !== margin
+      this.madeMargin !== madeMargin
     )
-      this.make(canvasW, canvasH, margin, true);
-    this.frame(backW, backH, backMargin, unit);
+      this.make(canvasW, canvasH, madeMargin, true);
+    this.frame(backW, backH, Math.min(backMargin, madeMargin), unit);
     this.screen =
       backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
   } else if (
@@ -1877,8 +1617,9 @@ GLView.prototype.readHeights = function () {
   return this.unit === 1 ? { data: data, w: w, h: h } : upscale(this, data);
 };
 
-//zoomed out, the heights read at the frame's pixels as the city's: each
-//of those the frame's pixel it falls in, rows from the bottom up still
+//zoomed out (or in with pixelLight), the heights read at the frame's
+//pixels as the city's: each of those the frame's pixel it falls in, rows
+//from the bottom up still
 function upscale(self, data) {
   var u = self.unit,
     bw = self.backW,
@@ -1983,6 +1724,16 @@ function clip(gl, w, h) {
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(0, 0, w, h);
 }
+
+//the most frame pixels a city's pixel the ground's map is made for, with
+//pixelLight: a pinch's 2.4 on the page's pixels. Further in (devicePixels
+//on a dense screen), what casts a shadow from off the screen is seen as
+//far as that takes it
+var MOST_IN = 2.5;
+
+//whether the frame is drawn at its own pixels at every zoom, sprites
+//NEAREST - pixelLight (begin frameW)
+GLView.prototype.crisp = false;
 
 //w by h of the frame's pixels, margin of them round the ground's map, unit
 //of the city's pixels across each (begin): the targets made that size
@@ -2335,12 +2086,9 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
   if (loc !== null) gl.uniform2f(loc, this.origin[0], this.origin[1]);
   loc = uniform(gl, p, "billboard");
   if (loc !== null) gl.uniform1i(loc, this.billboard ? 1 : 0);
-  //zoomed out with mip levels (MIPS), the level and half a pixel round
-  var mips = this.levels > 0 && Flags.on.mipSprites && this.unit > 1;
-
-  gl.uniform1f(uniform(gl, p, "lod"), mips ? Math.log2(this.unit) : -1);
-  gl.uniform1f(uniform(gl, p, "pageSize"), this.pageSize);
-  gl.uniform1f(uniform(gl, p, "pad"), mips ? 0.5 * this.unit : 0);
+  //zoomed out, a pixel's colour its texels' mean (COVERED) - with
+  //pixelLight, NEAREST
+  gl.uniform1f(uniform(gl, p, "cover"), this.crisp ? 1 : this.unit);
   gl.bindVertexArray(vao);
 
   //particles: only where they are nearer than what is there, and how near
@@ -2378,11 +2126,7 @@ GLView.prototype.light = function (count, sky, origin) {
   var gl = this.gl,
     t = this.targets,
     w = this.width,
-    h = this.height,
-    //zoomed out: the pictures of the screen mixed by coverage (MIPS), the
-    //dither at its expected value (texelLight)
-    mips = this.levels > 0 && Flags.on.mipSprites && this.unit > 1,
-    spread = Flags.on.texelLight && this.unit > 1;
+    h = this.height;
 
   gl.disable(gl.BLEND);
 
@@ -2403,7 +2147,6 @@ GLView.prototype.light = function (count, sky, origin) {
       bind(gl, this.lampProgram, "heights", t[HEIGHT], 1);
       gl.uniform2f(uniform(gl, this.lampProgram, "size"), w, h);
       gl.uniform1f(uniform(gl, this.lampProgram, "unit"), this.unit);
-      gl.uniform1i(uniform(gl, this.lampProgram, "averaged"), mips ? 1 : 0);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(this.lampVao);
@@ -2442,8 +2185,6 @@ GLView.prototype.light = function (count, sky, origin) {
     this.backW / this.madeW,
     this.backH / this.madeH,
   );
-  gl.uniform1i(uniform(gl, p, "averaged"), mips ? 1 : 0);
-  gl.uniform1i(uniform(gl, p, "spread"), spread ? 1 : 0);
   gl.uniform2f(uniform(gl, p, "origin"), origin[0], origin[1]);
   gl.uniform3fv(uniform(gl, p, "ambient"), sky.ambient);
   gl.uniform3fv(uniform(gl, p, "sunLight"), sky.sun);
@@ -2687,6 +2428,7 @@ function bind(gl, p, name, tex, unit) {
 }
 
 GLView.FLOATS = FLOATS;
+GLView.HALF = HALF;
 GLView.SKIP = SKIP;
 GLView.DARK = DARK;
 GLView.FROM = FROM;

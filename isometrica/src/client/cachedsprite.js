@@ -39,6 +39,10 @@ function CachedSprite(sprites, key, parts, width, height) {
   this.sourceImage = null;
   this.offsetX = 0;
   this.offsetY = 0;
+  //zoomed out, its half-size variant (canvascache variant), and whether
+  //its slot was let go of for it
+  this.half = null;
+  this.letGone = false;
 }
 
 /**
@@ -447,9 +451,18 @@ var NIGHT = 7,
   TALL = 5,
   WHOLE = 6;
 
-//how each of them is made smaller for its mip levels (shared/pixels halve):
-//colours and what shines by their mean, the ways it looks as directions,
-//how high it stands by the nearest of it - never a mean
+//a row down a picture as much nearer the eye as this much of a unit up (as
+//client/glview depthOf has it from the side, 2y + 3z): of four texels of how
+//high it stands, the variant's is the nearest
+var DEPTH_ROW = 2 / 3;
+
+//a half-size variant is drawn from its page + this (client/glview HALF)
+var HALF = GLView.HALF;
+
+//how each of them is made half as big for its variant zoomed out (shared/
+//pixels halve; canvascache Half): colours and what shines by their mean,
+//the ways it looks as directions, how high it stands by the nearest of it
+//to the eye - never a mean
 var DEFERRED_KINDS = [Pixels.MEAN, Pixels.NORMALS, Pixels.NEAREST],
   NIGHT_KINDS = [
     Pixels.MEAN,
@@ -505,36 +518,38 @@ CachedSprite.prototype.night = undefined;
  */
 CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   var layers = lit ? layersOf(this, "deferred") : null,
-    W = layers !== null ? layers.pitch : 0,
+    cache = this.sprites.cache,
     //what it is drawn from in black, where its pictures for the night are not
     //in: the colours it is drawn from
-    shape = this,
-    at = 0;
+    shape,
+    from;
 
   //drawn lit, from its pictures to be lit only - nothing until they are in,
   //rather than its picture as it is painted in the meantime, painted only
   //to be put away again
   if (layers !== null) {
-    if (!layers.acquire()) return false;
+    from = drawn(layers, cache);
+    if (from === null) return false;
 
-    shape = layers;
-    at = ALBEDO * W;
-    put(d, o, layers, ALBEDO * W, FROM);
+    shape = from;
+    put(d, o, from, ALBEDO, FROM);
     if (flat && (layers.sides & (1 << NORMAL)) === 0) skip(d, o + 4);
-    else put(d, o + 4, layers, NORMAL * W, FROM);
+    else put(d, o + 4, from, NORMAL, FROM);
     //how high it stands - and over the ground, for the shadows - which on
     //flat ground is nothing
     if (flat) skip(d, o + 8);
-    else put(d, o + 8, layers, HIGH * W, FROM);
+    else put(d, o + 8, from, HIGH, FROM);
   } else {
-    if (!this.acquire()) return false;
-    put(d, o, this, 0, FROM);
+    from = drawn(this, cache);
+    if (from === null) return false;
+    shape = from;
+    put(d, o, from, 0, FROM);
     if (flat || !lit) {
       skip(d, o + 4);
       skip(d, o + 8);
     } else {
-      put(d, o + 4, this, 0, DARK_);
-      put(d, o + 8, this, 0, DARK_);
+      put(d, o + 4, from, 0, DARK_);
+      put(d, o + 8, from, 0, DARK_);
     }
   }
 
@@ -544,36 +559,90 @@ CachedSprite.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   }
 
   layers = layersOf(this, "night");
-  if (layers !== null && layers.acquire()) {
+  from = layers !== null ? drawn(layers, cache) : null;
+  if (from !== null) {
     var on = Lighting.shines(renderer),
       way = (renderer.variant === 1 ? 2 : 0) + on - 1;
 
-    put(d, o + 12, layers, (on === 0 ? DARK : way) * layers.pitch, FROM);
-  } else put(d, o + 12, shape, at, DARK_);
+    put(d, o + 12, from, on === 0 ? DARK : way, FROM);
+  } else put(d, o + 12, shape, ALBEDO, DARK_);
 
   return true;
 };
 
 /**
+ * What of entry (CachedSprite or Layers) is drawn this frame. Zoomed out
+ * (canvascache half): its half-size variant - made now if there is time
+ * and room, the full one drawn meanwhile - and the full one let go of once
+ * it is not drawn this frame. Else the full one - or while that waits to be
+ * painted again, the variant, stretched. Null: nothing to draw yet.
+ */
+function drawn(entry, cache) {
+  var frame = cache.clock.frame,
+    half;
+
+  if (cache.half) {
+    half = cache.variant(entry);
+    if (half.slot >= 0) cache.slotUsed[half.slot] = frame;
+    else if (!paintable(entry) || !cache.acquire(half))
+      return entry.acquire() ? entry : null;
+
+    if (entry.slot >= 0 && cache.slotUsed[entry.slot] < frame)
+      cache.letGo(entry);
+
+    return half;
+  }
+
+  if (entry.acquire()) return entry;
+
+  half = entry.half;
+  if (half !== null && half.slot >= 0) {
+    cache.slotUsed[half.slot] = frame;
+    return half;
+  }
+
+  return null;
+}
+
+//whether entry's sheets are in to be painted from (its acquire's test)
+function paintable(entry) {
+  return entry.sprite !== undefined
+    ? entry.ready()
+    : entry.parts.length > 0 && entry.ready();
+}
+
+//what of entry was drawn last (drawn), without painting anything
+function shown(entry, cache) {
+  var half = entry.half;
+
+  if (half !== null && half.slot >= 0 && (cache.half || entry.slot < 0))
+    return half;
+
+  return entry.slot >= 0 ? entry : null;
+}
+
+/**
  * Whether its pixel x, y is there to be seen, as the frame draws it (glQuad):
  * from its colours to be lit, drawn lit - lit, its layer one of the lit ones
  * - if it has them, or from itself - for what is under the pointer to be
- * told (client/components camerascript). Never put on a page for the asking:
- * not on one, it is not being drawn, and nothing of it is there.
+ * told (client/components camerascript): zoomed out of its half-size
+ * variant's, as drawn. Never put on a page for the asking: not on one, it is
+ * not being drawn, and nothing of it is there.
  */
 CachedSprite.prototype.hitAt = function (x, y, lit) {
   var layers = lit ? layersOf(this, "deferred") : null,
-    entry = layers !== null ? layers : this,
-    at = layers !== null ? ALBEDO * this.width : 0;
+    cache = this.sprites.cache,
+    from = shown(layers !== null ? layers : this, cache),
+    k = from !== null && from.of !== undefined ? 1 : 0;
 
   if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-  if (entry.slot < 0) return false;
+  if (from === null) return false;
 
   return (
-    this.sprites.cache.alphaAt(
-      entry.sourceImage,
-      entry.offsetX + at + x,
-      entry.offsetY + y,
+    cache.alphaAt(
+      from.sourceImage,
+      from.offsetX + (x >> k),
+      from.offsetY + (y >> k),
     ) > 0
   );
 };
@@ -595,13 +664,17 @@ CachedSprite.prototype.top = null;
 CachedSprite.prototype.nightLights = function () {
   var layers = this.night;
 
-  return layers && layers.slot >= 0 ? layers.lights : null;
+  return layers &&
+    (layers.slot >= 0 || (layers.half !== null && layers.half.slot >= 0))
+    ? layers.lights
+    : null;
 };
 
-//drawn from what is on a page, x across from where it is there
-function put(d, o, from, x, how) {
-  d[o] = from.sourceImage;
-  d[o + 1] = from.offsetX + x;
+//drawn from what is on a page: its picture k (of a Layers, or its variant,
+//a Half: pitch apart) - a variant from its page + HALF
+function put(d, o, from, k, how) {
+  d[o] = from.of !== undefined ? from.sourceImage + HALF : from.sourceImage;
+  d[o + 1] = k === 0 ? from.offsetX : from.offsetX + k * from.pitch;
   d[o + 2] = from.offsetY;
   d[o + 3] = how;
 }
@@ -652,10 +725,11 @@ function Layers(sprite, look) {
   this.sprite = sprite;
   this.look = look;
   this.n = look === "night" ? NIGHT : DEFERRED;
-  //how far apart its pictures are (canvascache pitch: with mip levels, a
-  //gap between them), and how each one's levels are made (glview upload)
-  this.pitch = sprite.sprites.cache.pitch(sprite.width);
+  //how far apart its pictures are, and how each is halved for its variant
+  //zoomed out (canvascache Half)
+  this.pitch = sprite.width;
   this.kinds = look === "night" ? NIGHT_KINDS : DEFERRED_KINDS;
+  this.row = DEPTH_ROW;
   this.width = this.pitch * this.n;
   this.height = sprite.height;
   //which of its n pictures have anything but black in them
@@ -665,6 +739,8 @@ function Layers(sprite, look) {
   this.sourceImage = null;
   this.offsetX = 0;
   this.offsetY = 0;
+  this.half = null;
+  this.letGone = false;
 }
 
 Layers.prototype.acquire = function () {
