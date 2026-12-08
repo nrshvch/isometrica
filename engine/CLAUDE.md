@@ -21,6 +21,8 @@ the games, and nothing game- or world-specific belongs here.
   - `counters.js` - counts of the work done (cull visits, sorts, collects,
     ticks...), only added to, for the bench; `flags.js` - the switches
     every optimisation goes in behind (`Flags.on.<name>`), set by the bench.
+  - `resolution.js` - how big the frame is drawn zoomed out, a policy a
+    game hands in as `Config.resolution` (Zoomed out, below).
   - `lib/` - AABB, bounding box, asset manager.
 - The WebGL renderer and the lighting are isometrica's (`client/glview.js`,
   `client/lighting.js`), not here.
@@ -90,14 +92,17 @@ camera's pixels, and the camera moves `snap` (q) of them at a time
 (`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any zoom -
 a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `octaveFrames`
 (steps 07, 08), with `screenPixels`: zoomed out the frame is drawn bigger
-and squashed - u (a power of two) of the camera's pixels a pixel, 1, every
-texel, down to `minZoom` (0.5), more only where the room can't take it
-(`scale` 1 / u, `snap` u; from u 2 the renderer's sprites a mean of the
+and squashed - u (a power of two) of the camera's pixels a pixel, as the
+game's resolution policy has it (`Config.resolution`, `resolution.js`:
+`texelDensity(minZoom)` u 1, every texel, down to minZoom, more only where
+the room can't take it - isometrica's 0.5; with none, `Resolution.screen`,
+never more than the screen) (`scale` 1 / u, `snap` u; from u 2 the renderer's sprites a mean of the
 texels they cover); `frameWidth` the device's ÷ `enlarge` = zoom × u ×
 ratio (under 1 the renderer shrinks it by an area filter, over 1 enlarges)
 - the frame's content fixed, only the resample moves with the zoom - and
-the renderer makes its targets `roomWidth` × `roomHeight` for minZoom (at
-most 8192 a side), on a resize only.
+the renderer makes its targets `roomWidth` × `roomHeight` as the policy
+says (`room`, at most 8192 a side), on a resize only. The engine owns the
+mechanism (frame, targets, resample), the game the policy.
 `pixelSize` stays page pixels per camera pixel (the zoom), for the
 pointer. `Counters` counts `canvasSizes`. isometrica's side:
 its skill `rendering`, camera.md (Fingers, Zoomed out).

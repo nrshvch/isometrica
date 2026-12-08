@@ -147,6 +147,8 @@ p.activate = function () {
   //as isometrica's (client/lighting.js)
   Config.cullMargin = 64;
   Config.gl = this.sink;
+  //as isometrica's (client/vkaria.js)
+  Config.resolution = Engine.Resolution.texelDensity(0.5);
   Flags.only(this.flags);
   //the scene's device (read by the engine with screenPixels)
   globalThis.devicePixelRatio = this.scene.dpr;

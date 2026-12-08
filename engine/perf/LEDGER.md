@@ -350,3 +350,9 @@ LEDGER entry.
   supersample below 0.5x zoom - its an edge case anyways"): targets 4× the
   page's pixels at dpr 1 (1080p: 3840×2160), not 9×; under 0.5 (a pinch,
   the turn at dpr 1) u 2 with MEAN. A phone at dpr 3 stays u 1 at 1/3.
+- 2026-12-08: the policy out of the Viewport (the owner's "keep it clean"):
+  `engine/resolution.js` - `Resolution.texelDensity(minZoom)`, `.screen`
+  (the engine's own, never more than the screen); a game hands one in as
+  `Config.resolution` (isometrica's vkaria and the bench: 0.5). The engine
+  keeps the mechanism (frame, targets, resample), the game the policy. C:
+  zoom-10k-z05 base equals the baseline; octaves on, z05 u 1, z0333 u 2.

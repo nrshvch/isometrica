@@ -20,7 +20,11 @@ Engine.Config = {
     gl: null,
     //how far off the screen, in its pixels, a picture is still drawn -
     //for what it does to what is on the screen: the shadow it casts
-    cullMargin: 0
+    cullMargin: 0,
+    //how big the frame is drawn zoomed out (engine flag octaveFrames): a
+    //policy of engine/resolution.js - null: Resolution.screen, never more
+    //than the screen
+    resolution: null
 };
 
 export default Engine.Config;

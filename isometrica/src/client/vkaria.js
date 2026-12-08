@@ -103,6 +103,9 @@ function Vkaria(core, ui, play, host) {
   });
   engine.Config.noLayerDepthSortingMask = 3;
   engine.Config.noLayerClearMask = 0;
+  //zoomed out the frame drawn bigger and squashed, every texel down to
+  //zoom 0.5 - the owner's (skill rendering, camera.md, Zoomed out)
+  engine.Config.resolution = engine.Resolution.texelDensity(0.5);
 
   //init engine; its switches as the address asks (?engine=a,b - the world
   //tools measure them so), else as kept by a game's debug panel

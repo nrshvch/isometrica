@@ -5,11 +5,12 @@ import Events from "../events/main.js";
 import config from "./config.js";
 import Flags from "./flags.js";
 import Counters from "./counters.js";
+import Resolution from "./resolution.js";
 
 //on by default: P2 closed, the owner's preview of 05f (2026-12-08)
 Flags.define("screenPixels", "B3, B18: in WebGL the canvas at the device's pixels (devicePixelRatio), made on a resize only; zoomed out the frame at the page's CSS pixels, sprites NEAREST, lit a pixel of it at a time - zoom 1 and in a texel's, the camera's pixels - enlarged onto the canvas by the renderer (NEAREST by a whole number, sharp bilinear a fraction) (Viewport#setSize, frameWidth, enlarge)", true);
 Flags.define("pinchZoom", "B16: with screenPixels, any zoom - a pinch zooms the camera itself, nothing re-made (Viewport#setSize, anyZoom)", true);
-Flags.define("octaveFrames", "B19: with screenPixels, zoomed out the frame drawn bigger and squashed: u of the city's pixels a pixel, 1 (every texel) down to Viewport#minZoom, a power of two more only where the room cannot take it (from u 2 a pixel's colour the mean of the texels it covers) - the camera on whole ones of it, resampled onto the canvas by zoom x u x ratio - enlarged (NEAREST whole, sharp bilinear a fraction) or shrunk by an area filter, so a pinch moves only the resample; the targets made for minZoom (Viewport#setSize, room)", true);
+Flags.define("octaveFrames", "B19: with screenPixels, zoomed out the frame drawn bigger and squashed: u of the city's pixels a pixel, as Config.resolution says (isometrica's: every texel down to zoom 0.5; the engine's own: never more than the screen), a power of two (from u 2 a pixel's colour the mean of the texels it covers) - the camera on whole ones of it, resampled onto the canvas by zoom x u x ratio - enlarged (NEAREST whole, sharp bilinear a fraction) or shrunk by an area filter, so a pinch moves only the resample; the targets made for its lowest (Viewport#setSize, room; engine/resolution.js)", true);
 
 /**
  * @param {Graphics} graphics
@@ -498,20 +499,20 @@ p.enlarge = 0;
 /**
  * When fixed, the size the renderer makes its targets, once on a resize:
  * the backing store's, or with octaveFrames the most a frame zoomed out
- * takes - every texel at minZoom (the page ÷ minZoom at dpr 1), at most
- * MAX_ROOM a side - never made again in a pinch.
+ * takes, as the resolution policy has it (resolution room) - never made
+ * again in a pinch.
  * @type {number}
  */
 p.roomWidth = 0;
 p.roomHeight = 0;
 
 /**
- * With octaveFrames, the least zoom drawn at every texel (a frame u 1):
- * 0.5, the game's resting lowest - under it (a pinch, the turn), or where
- * the room can't take it, the frame halves (u 2, 4...); the owner's.
- * @type {number}
+ * With octaveFrames, how big the frame is drawn zoomed out - a policy
+ * (engine/resolution.js): Config.resolution when the viewport is made,
+ * else Resolution.screen. The game's, set before its viewports are made.
+ * @type {{room: function, unit: function}}
  */
-p.minZoom = 0.5;
+p.resolution = null;
 
 /**
  * Where the canvas is on the page with no transform on it, for touches
@@ -600,16 +601,17 @@ p.setSize = function (width, height) {
         device[1] = Math.round(height);
     }
 
-    //the targets (fixed): the device's, or the most a frame by octaves takes
-    //- every texel down to minZoom, MAX_ROOM a side at most
-    this.roomWidth = fixed && octave ? roomOf(device[0], this.minZoom * ratio) : device[0];
-    this.roomHeight = fixed && octave ? roomOf(device[1], this.minZoom * ratio) : device[1];
+    //the targets (fixed): the device's, or the most a frame by octaves
+    //takes, as the resolution policy has it
+    var policy = this.resolution || config.resolution || Resolution.screen;
+    this.roomWidth = fixed && octave ? policy.room(device[0], ratio) : device[0];
+    this.roomHeight = fixed && octave ? policy.room(device[1], ratio) : device[1];
 
     if (scaled && octave) {
-        //zoomed out by octaves: the frame u of the camera's pixels a pixel -
-        //1, every texel, wherever the room takes it - resampled onto the
-        //device's by zoom × u × ratio (camera.md)
-        var u = octaveOf(k * (ratio / per), device, this.roomWidth, this.roomHeight);
+        //zoomed out by octaves: the frame u of the camera's pixels a pixel,
+        //as the resolution policy has it, resampled onto the device's by
+        //zoom × u × ratio (camera.md)
+        var u = policy.unit(k * (ratio / per), device, this.roomWidth, this.roomHeight);
         this.scale = 1 / u;
         this.snap = u;
         this.pixelSize = k / per;
@@ -716,27 +718,6 @@ function fraction(viewport, zoom, any) {
 
     viewport.scale = zoom;
     viewport.snap = any ? 1 / zoom : 1;
-}
-
-//the frame's unit for e device pixels a camera's: the least power of two
-//whose frame (the device's ÷ e × u) the room w by h takes - 1, every texel,
-//down to minZoom (the owner's: zoomed out drawn bigger and squashed)
-function octaveOf(e, device, w, h) {
-    var u = 1;
-
-    while (u < 64 && (Math.ceil(device[0] / (e * u)) > w || Math.ceil(device[1] / (e * u)) > h))
-        u *= 2;
-
-    return u;
-}
-
-//the most a side of the targets is made (WebGL2 guarantees less, but every
-//GPU in the field takes 8192)
-var MAX_ROOM = 8192;
-
-//a side of the targets: n device pixels at s of them a texel, whole
-function roomOf(n, s) {
-    return Math.max(n, Math.min(MAX_ROOM, Math.ceil(n / s) + 2));
 }
 
 p.setCamera = function(camera){

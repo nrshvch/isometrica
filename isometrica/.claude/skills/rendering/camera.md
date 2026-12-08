@@ -86,12 +86,14 @@ shaping too: what is being placed is drawn again from the new side.
   bigger and squashed - as zoomed in it is drawn smaller and stretched. Its
   `unit` u is 1, every texel of every sprite a pixel (the frame the
   page ÷ zoom at dpr 1, the camera's own pixels), down to
-  `Viewport#minZoom` (0.5, the game's resting lowest; the owner's: under
-  it is an edge case); the targets are
+  zoom 0.5, the game's resting lowest (the owner's: under it is an edge
+  case) - isometrica's resolution policy, handed to the engine as
+  `Config.resolution = Resolution.texelDensity(0.5)` (client/vkaria; the
+  engine's `resolution.js`); the targets are
   made for that once on a resize (`room`, at most 8192 a side). Only where
-  the room can't take it - under minZoom (a pinch to 0.4, the turn's 1/3
+  the room can't take it - under 0.5 (a pinch to 0.4, the turn's 1/3
   at dpr 1; a phone at dpr 3 still u 1 at 1/3), a huge screen - u doubles (2, 4...;
-  `Viewport` octaveOf), `scale` 1 / u, `snap` u. The frame
+  the policy's `unit`), `scale` 1 / u, `snap` u. The frame
   (`frameWidth` = the device's ÷ k) is resampled onto the canvas from its
   top left by k = zoom × u × ratio (`enlarge`): over 1 enlarged as zoomed
   in (a phone at 0.5: 1.5), under 1 shrunk by an area filter (glview
