@@ -301,7 +301,7 @@ LEDGER entry.
 
 ### R13 - Half sprites gone; zoomed out, the original supersampled (`halfSprites` removed, MEAN in `octaveFrames`) - adopted, the owner's phone test pending - 2026-12-08
 
-- Priority / backlog: P2 (the owner's look); B18 superseded, B19; step 08 (`79401aa`)
+- Priority / backlog: P2 (the owner's look); B18 superseded, B19; step 08 (`fff278d`)
 - Gain: the owner's ask after a phone test - one full slot a sprite at every
   zoom: no worker repaint and no let-go/re-acquire on crossing 0.5 (the
   game 2 → 0.25 → 2: evictions 1048 → 0). V: z0.5 as 05f's halves, colours
@@ -314,11 +314,11 @@ LEDGER entry.
   cache, dont help much"; the network is costly, memory is not.
 - Forecloses / enables: one sprite path at every zoom; LOD paintings only if
   G asks for them. `baseline.json` stale until `npm run perf -- --update`.
-- Off switch: revert `79401aa` (halves back); `octaveFrames` off drops MEAN.
+- Off switch: revert `fff278d` (halves back); `octaveFrames` off drops MEAN.
 
 ### R14 - Zoom 1 and out enlarged plain bilinear (`Viewport#smooth`) - adopted, then reverted (R15) - 2026-12-08
 
-- Priority / backlog: P2 (the owner's look); after step 08, no step folder (`8c1136f`)
+- Priority / backlog: P2 (the owner's look); after step 08, no step folder (`678fb6c`)
 - Gain: V, the owner's ask - at zoom ≤1 on dpr > 1 the frame is stretched
   onto the device smooth, as the browser did before step 05, instead of
   NEAREST blocks / sharp bilinear. Zoom > 1 unchanged (crisp, as pre-05's
@@ -327,7 +327,7 @@ LEDGER entry.
 - Drawbacks: softer texels at 1× on phones (the point); a full-canvas
   bilinear pass where a NEAREST blit was (z1 at a whole dpr). Not measured.
 - Why justified: the owner's decision (STATE, 2026-12-08).
-- Off switch: revert `8c1136f`.
+- Off switch: revert `678fb6c`.
 
 ### R15 - Zoomed out drawn bigger and squashed: every texel down to minZoom, no halving - adopted - 2026-12-08
 
