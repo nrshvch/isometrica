@@ -9,6 +9,7 @@ import Counters from "./counters.js";
 //on by default: P2 closed, the owner's preview of 05f (2026-12-08)
 Flags.define("screenPixels", "B3, B18: in WebGL the canvas at the device's pixels (devicePixelRatio), made on a resize only; zoomed out the frame at the page's CSS pixels, sprites NEAREST, lit a pixel of it at a time - zoom 1 and in a texel's, the camera's pixels - enlarged onto the canvas by the renderer (NEAREST by a whole number, sharp bilinear a fraction) (Viewport#setSize, frameWidth, enlarge)", true);
 Flags.define("pinchZoom", "B16: with screenPixels, any zoom - a pinch zooms the camera itself, nothing re-made (Viewport#setSize, anyZoom)", true);
+Flags.define("octaveFrames", "B19: with screenPixels, zoomed out the frame at a power of two u of the city's pixels a pixel - 1 above 0.5 (full sprites), 2 from 0.25 to 0.5, 4 from 0.125 to 0.25 and so on (half sprites, u >= 2) - the camera on whole ones of it, resampled onto the canvas by zoom x u x ratio - enlarged (NEAREST whole, sharp bilinear a fraction) or shrunk by an area filter - so a pinch moves only the resample; the targets made for the most it takes, 2x the page's pixels at dpr 1 (Viewport#setSize, room)", true);
 
 /**
  * @param {Graphics} graphics
@@ -495,6 +496,15 @@ p.frameHeight = 0;
 p.enlarge = 0;
 
 /**
+ * When fixed, the size the renderer makes its targets, once on a resize:
+ * the backing store's, or with octaveFrames the most a frame zoomed out
+ * takes (2 × the page's pixels at dpr 1) - never made again in a pinch.
+ * @type {number}
+ */
+p.roomWidth = 0;
+p.roomHeight = 0;
+
+/**
  * Where the canvas is on the page with no transform on it, for touches
  * and the pointer to be located by while one is (a pinch scaling and
  * turning what is shown) - or null, to go by where it is.
@@ -540,8 +550,11 @@ p.start = function(){
  * (frameWidth) is the page's CSS pixels, the camera's pixels scale of one
  * across (scale, snap), enlarged onto it by ratio: what the camera sees,
  * width and height, and everything given in its pixels stay as they were.
- * With pinchZoom too (anyZoom), any zoom, not only p / q. Skill rendering,
- * camera.md, Zoomed out and Fingers.
+ * With pinchZoom too (anyZoom), any zoom, not only p / q. With octaveFrames,
+ * zoomed out the frame is at a power of two u of the camera's pixels (1
+ * above 0.5; scale 1 / u, snap u) and enlarge is zoom × u × ratio, under 1
+ * a shrink. Skill
+ * rendering, camera.md, Zoomed out and Fingers.
  *
  * @param {number} width on the page, in page pixels
  * @param {number} height
@@ -560,6 +573,7 @@ p.setSize = function (width, height) {
         k = gl ? near(zoom * per) : zoom,
         scaled = gl && k < 1,
         any = this.anyZoom = gl && Flags.on.pinchZoom,
+        octave = gl && Flags.on.octaveFrames,
         fixed = this.fixed = gl;
 
     this.displayWidth = width;
@@ -577,7 +591,26 @@ p.setSize = function (width, height) {
         device[1] = Math.round(height);
     }
 
-    if (scaled) {
+    //the targets (fixed): the device's, or the most a frame by octaves takes
+    //- enlarge is over half the ratio / per
+    this.roomWidth = fixed && octave ? Math.max(device[0], Math.ceil(2 * device[0] * per / ratio)) : device[0];
+    this.roomHeight = fixed && octave ? Math.max(device[1], Math.ceil(2 * device[1] * per / ratio)) : device[1];
+
+    if (scaled && octave) {
+        //zoomed out by octaves: the frame u of the camera's pixels a pixel,
+        //resampled onto the device's by zoom × u × ratio (camera.md)
+        var u = octaveOf(k);
+        this.scale = 1 / u;
+        this.snap = u;
+        this.pixelSize = k / per;
+        this.enlarge = k * u * (ratio / per);
+        this.backingWidth = device[0];
+        this.backingHeight = device[1];
+        this.frameWidth = Math.min(Math.ceil(device[0] / this.enlarge), this.roomWidth);
+        this.frameHeight = Math.min(Math.ceil(device[1] / this.enlarge), this.roomHeight);
+        width = this.width = this.frameWidth * u;
+        height = this.height = this.frameHeight * u;
+    } else if (scaled) {
         //zoomed out: the frame at the page's pixels (or the device's, where
         //fewer), in the corner of the device's, enlarged onto them by the
         //ratio
@@ -673,6 +706,17 @@ function fraction(viewport, zoom, any) {
 
     viewport.scale = zoom;
     viewport.snap = any ? 1 / zoom : 1;
+}
+
+//the frame's unit for s under 1 of the frame's pixels a camera's: a power
+//of two, s × u in (0.5, 1] - 1 above 0.5, exact 0.5 → 2, 0.25 → 4
+function octaveOf(s) {
+    var u = 1;
+
+    while (s * u * 2 <= 1)
+        u *= 2;
+
+    return u;
 }
 
 p.setCamera = function(camera){

@@ -397,8 +397,9 @@ void main() {
 `;
 
 //the frame, size of its texels in the corner of a texture made by made,
-//enlarged k of the canvas' pixels a texel from its top left by a fraction
-//(engine Viewport enlarge a fraction; GLView present): sharp bilinear - as
+//enlarged k of the canvas' pixels a texel from its top left (top: the
+//canvas' height) by a fraction (engine Viewport enlarge a fraction; GLView
+//present): sharp bilinear - as
 //if NEAREST by the whole number n over k, then one linear step down to k - so a texel is
 //flat inside and blends into the next over less than a device pixel
 var SHARP_FS = `#version 300 es
@@ -406,15 +407,48 @@ precision highp float;
 uniform sampler2D frame;
 uniform vec2 size;
 uniform vec2 made;
+uniform float top;
 uniform float k;
 uniform float n;
 out vec4 colour;
 void main() {
-  vec2 t = vec2(gl_FragCoord.x / k, size.y - (made.y - gl_FragCoord.y) / k);
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (top - gl_FragCoord.y) / k);
   vec2 f = fract(t) - 0.5;
   float r = 0.5 - 0.5 / n;
   vec2 s = floor(t) + 0.5 + (f - clamp(f, -r, r)) * n;
   colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
+}
+`;
+
+//the frame shrunk onto the canvas, k (0.5 to 1) of its pixels a texel from
+//the top left (engine Viewport octaveFrames; GLView present): each pixel the
+//mean of the texels under it, weighed by how much of each it covers - a box
+//filter, at most 3 by 3 of them, the same for the same frame and k
+//(skill rendering, camera.md, Zoomed out)
+var SHRINK_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform float top;
+uniform float k;
+out vec4 colour;
+void main() {
+  vec2 i = vec2(floor(gl_FragCoord.x), top - 1.0 - floor(gl_FragCoord.y));
+  vec2 a = i / k;
+  vec2 b = (i + 1.0) / k;
+  vec2 f = floor(a);
+  vec4 sum = vec4(0.0);
+  for (int y = 0; y < 3; y++) {
+    float ty = f.y + float(y);
+    float wy = max(min(b.y, ty + 1.0) - max(a.y, ty), 0.0);
+    int row = int(size.y - 1.0 - min(ty, size.y - 1.0));
+    for (int x = 0; x < 3; x++) {
+      float tx = f.x + float(x);
+      float wx = max(min(b.x, tx + 1.0) - max(a.x, tx), 0.0);
+      sum += texelFetch(frame, ivec2(int(min(tx, size.x - 1.0)), row), 0) * (wx * wy);
+    }
+  }
+  colour = sum * (k * k);
 }
 `;
 
@@ -1195,10 +1229,13 @@ GLView.prototype.setup = function () {
   this.screenFrame = gl.createFramebuffer();
   this.screen = null;
   //the device's pixels across one of the frame's, to enlarge it by
-  //(engine Viewport enlarge) - 0: stretched over the canvas -
-  //and sharp bilinear's program for a fraction, made the first time
+  //(engine Viewport enlarge) - 0: stretched over the canvas, under 1
+  //shrunk - and sharp bilinear's program for a fraction, the shrink's,
+  //made the first time; the canvas' size (the targets may be bigger)
   this.enlarge = 0;
   this.sharp = null;
+  this.shrink = null;
+  this.canvasW = this.canvasH = 0;
 
   //the squares of the pictures, each of the batches it is drawn in: the
   //colours, the ways things look and how high they stand; what shines
@@ -1463,7 +1500,8 @@ GLView.prototype.upload = function (page, x, y, w, h, pixels) {
  * the shadows the sun casts (shadows), from whatever is drawn as far as
  * margin off the screen. Zoomed out with screenPixels (engine Viewport
  * frameWidth), the frame frameW by frameH of the page's pixels, unit of the
- * city's across each; zoom 1 and in, w by h, a texel each.
+ * city's across each; zoom 1 and in, w by h, a texel each. The targets made
+ * roomW by roomH (engine Viewport room), else the canvas'.
  */
 //the way the world is looked at, for the shaders: from the side, or from
 //straight above (PROJECTIONS) - client/lighting sets it every frame
@@ -1482,11 +1520,15 @@ GLView.prototype.begin = function (
   enlarge,
   frameW,
   frameH,
+  roomW,
+  roomH,
 ) {
   var gl = this.gl,
     //the canvas (engine Viewport backingWidth)
     canvasW = backW === undefined ? w : backW,
     canvasH = backH === undefined ? h : backH,
+    madeW = roomW > 0 ? roomW : canvasW,
+    madeH = roomH > 0 ? roomH : canvasH,
     crisp = frameW > 0;
 
   //zoomed out on the page's pixels (engine Viewport screenPixels): drawn
@@ -1510,13 +1552,15 @@ GLView.prototype.begin = function (
   //the frame in their corner, enlarged by enlarge (present)
   this.enlarge = enlarge || 0;
   this.crisp = crisp;
+  this.canvasW = canvasW;
+  this.canvasH = canvasH;
   if (any) {
     if (
-      this.madeW !== canvasW ||
-      this.madeH !== canvasH ||
+      this.madeW !== madeW ||
+      this.madeH !== madeH ||
       this.madeMargin !== madeMargin
     )
-      this.make(canvasW, canvasH, madeMargin, true);
+      this.make(madeW, madeH, madeMargin, true);
     this.frame(backW, backH, Math.min(backMargin, madeMargin), unit);
     this.screen =
       backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
@@ -1621,9 +1665,9 @@ function upscale(self, data) {
  * The frame is done: on the device's pixels (engine Viewport fixed), the
  * frame in the corner of `screen` enlarged onto the canvas (client/lighting
  * end) by enlarge exactly - zoom × ratio zoom 1 and in, the ratio zoomed
- * out - from the canvas' top left: NEAREST by a whole number where that
- * covers it, else sharp bilinear (SHARP_FS). Enlarge 0: NEAREST over all
- * of it.
+ * out, zoom × unit × ratio by octaves - from the canvas' top left: NEAREST
+ * by a whole number where that covers it, else sharp bilinear (SHARP_FS),
+ * under 1 shrunk (SHRINK_FS). Enlarge 0: NEAREST over all of it.
  */
 GLView.prototype.present = function () {
   if (this.screen === null) return;
@@ -1631,12 +1675,16 @@ GLView.prototype.present = function () {
   var gl = this.gl,
     k = this.enlarge,
     w = this.backW,
-    h = this.backH;
+    h = this.backH,
+    cw = this.canvasW,
+    ch = this.canvasH;
 
-  if (
-    k === 0 ||
-    (k === Math.round(k) && w * k >= this.madeW && h * k >= this.madeH)
-  ) {
+  if (k > 0 && k < 1) {
+    shrink(this, gl, k, w, h);
+    return;
+  }
+
+  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
@@ -1645,9 +1693,9 @@ GLView.prototype.present = function () {
       w,
       h,
       0,
-      k === 0 ? 0 : this.madeH - h * k,
-      k === 0 ? this.madeW : w * k,
-      this.madeH,
+      k === 0 ? 0 : ch - h * k,
+      k === 0 ? cw : w * k,
+      ch,
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST,
     );
@@ -1671,12 +1719,13 @@ GLView.prototype.present = function () {
   var p = this.sharp.program;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, this.madeW, this.madeH);
+  gl.viewport(0, 0, cw, ch);
   gl.disable(gl.BLEND);
   gl.useProgram(p);
   bind(gl, p, "frame", this.screenTex, 0);
   gl.uniform2f(uniform(gl, p, "size"), w, h);
   gl.uniform2f(uniform(gl, p, "made"), this.madeW, this.madeH);
+  gl.uniform1f(uniform(gl, p, "top"), ch);
   gl.uniform1f(uniform(gl, p, "k"), k);
   gl.uniform1f(uniform(gl, p, "n"), Math.ceil(k));
   gl.bindVertexArray(this.sharp.vao);
@@ -1691,6 +1740,41 @@ GLView.prototype.present = function () {
     gl.ONE_MINUS_SRC_ALPHA,
   );
 };
+
+//the frame, w by h, shrunk onto the canvas by k under 1 (present, SHRINK_FS):
+//one full-canvas pass, its program made the first time
+function shrink(self, gl, k, w, h) {
+  if (self.shrink === null) {
+    var sp = program(gl, FULL_VS, SHRINK_FS);
+
+    self.shrink = { program: sp, vao: gl.createVertexArray() };
+    gl.bindVertexArray(self.shrink.vao);
+    attribute(gl, sp, "corner", self.corners, 2, 0, 0, 0);
+    gl.bindVertexArray(null);
+  }
+
+  var p = self.shrink.program;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, self.canvasW, self.canvasH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(p);
+  bind(gl, p, "frame", self.screenTex, 0);
+  gl.uniform2f(uniform(gl, p, "size"), w, h);
+  gl.uniform1f(uniform(gl, p, "top"), self.canvasH);
+  gl.uniform1f(uniform(gl, p, "k"), k);
+  gl.bindVertexArray(self.shrink.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  Stats.count(DRAWS, 1);
+  gl.bindVertexArray(null);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(
+    gl.SRC_ALPHA,
+    gl.ONE_MINUS_SRC_ALPHA,
+    gl.ONE,
+    gl.ONE_MINUS_SRC_ALPHA,
+  );
+}
 
 //clears within w by h from the corner (fixed: the frame's part of the
 //targets), until SCISSOR_TEST is turned off again

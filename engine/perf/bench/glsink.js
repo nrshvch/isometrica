@@ -28,7 +28,10 @@
  * sprites NEAREST - and enlarged onto the canvas by enlarge at end
  * (present): from the top left, a NEAREST blit by a whole number that
  * covers the canvas, else a full pass of SHARP_FS (its calls left out of
- * countinggl's picture). Any zoom with pinchZoom (step 05c, B16). A scene
+ * countinggl's picture). Any zoom with pinchZoom (step 05c, B16). With
+ * octaveFrames (step 07, B19) zoomed out the frame at a power of two of the
+ * engine's pixels, the targets made the viewport's room (up to 2× the
+ * device at dpr 1), and under 1 shrunk by SHRINK_FS (9 fetches). A scene
  * with `pages` (scenes.js) draws through a model of isometrica's sprite
  * pages (pages.js): nothing drawn till painted within a budget, and with
  * halfSprites, zoomed out, from half-size variants painted at half scale.
@@ -112,15 +115,44 @@ precision highp float;
 uniform sampler2D frame;
 uniform vec2 size;
 uniform vec2 made;
+uniform float top;
 uniform float k;
 uniform float n;
 out vec4 colour;
 void main() {
-  vec2 t = vec2(gl_FragCoord.x / k, size.y - (made.y - gl_FragCoord.y) / k);
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (top - gl_FragCoord.y) / k);
   vec2 f = fract(t) - 0.5;
   float r = 0.5 - 0.5 / n;
   vec2 s = floor(t) + 0.5 + (f - clamp(f, -r, r)) * n;
   colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
+}`;
+
+//the frame shrunk by k under 1 (octaveFrames; glview SHRINK_FS): a box
+//filter over each pixel's footprint, 3 by 3 texels fetched
+var SHRINK_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform float top;
+uniform float k;
+out vec4 colour;
+void main() {
+  vec2 i = vec2(floor(gl_FragCoord.x), top - 1.0 - floor(gl_FragCoord.y));
+  vec2 a = i / k;
+  vec2 b = (i + 1.0) / k;
+  vec2 f = floor(a);
+  vec4 sum = vec4(0.0);
+  for (int y = 0; y < 3; y++) {
+    float ty = f.y + float(y);
+    float wy = max(min(b.y, ty + 1.0) - max(a.y, ty), 0.0);
+    int row = int(size.y - 1.0 - min(ty, size.y - 1.0));
+    for (int x = 0; x < 3; x++) {
+      float tx = f.x + float(x);
+      float wx = max(min(b.x, tx + 1.0) - max(a.x, tx), 0.0);
+      sum += texelFetch(frame, ivec2(int(min(tx, size.x - 1.0)), row), 0) * (wx * wy);
+    }
+  }
+  colour = sum * (k * k);
 }`;
 
 var LIT_FS = `#version 300 es
@@ -211,6 +243,11 @@ export default function GLSink(gl, canvas, atlas, options) {
   //bilinear's program, made the first time it is drawn with
   this.enlarge = 0;
   this.sharp = null;
+  //the shrink's program (octaveFrames, enlarge under 1); the canvas' size
+  //(the targets may be bigger: the viewport's room)
+  this.shrink = null;
+  this.canvasW = 0;
+  this.canvasH = 0;
   //backing store pixels across one of the engine's
   this.scale = 1;
   //zoomed out at the page's pixels, sprites NEAREST (Viewport frameWidth)
@@ -540,6 +577,27 @@ p.sharpen = function () {
     made: gl.getUniformLocation(program, "made"),
     k: gl.getUniformLocation(program, "k"),
     n: gl.getUniformLocation(program, "n"),
+    top: gl.getUniformLocation(program, "top"),
+  };
+};
+
+//the shrink's program (enlarge under 1), made the first time it is drawn with
+p.shrinkMade = function () {
+  var gl = this.gl,
+    program = compile(gl, LIT_VS, SHRINK_FS),
+    vao = gl.createVertexArray();
+
+  program.fetches = 9;
+  gl.bindVertexArray(vao);
+  attribute(gl, program, "corner", this.corners, 2, 8, 0, 0);
+  gl.bindVertexArray(null);
+  this.shrink = {
+    program: program,
+    vao: vao,
+    frame: gl.getUniformLocation(program, "frame"),
+    size: gl.getUniformLocation(program, "size"),
+    top: gl.getUniformLocation(program, "top"),
+    k: gl.getUniformLocation(program, "k"),
   };
 };
 
@@ -549,13 +607,19 @@ p.begin = function (viewport) {
     any = viewport.fixed === true;
 
   var w = viewport.backingWidth || viewport.width,
-    h = viewport.backingHeight || viewport.height;
+    h = viewport.backingHeight || viewport.height,
+    roomW = viewport.roomWidth || w,
+    roomH = viewport.roomHeight || h;
 
   this.crisp = viewport.frameWidth > 0;
-  //fixed: made the canvas' size, the frame in its corner - zoom 1 and in
-  //the camera's pixels, zoomed out the page's - enlarged at end
+  this.canvasW = w;
+  this.canvasH = h;
+  //fixed: made the viewport's room (the canvas' size, or by octaves the
+  //most a frame takes), the frame in its corner - zoom 1 and in the
+  //camera's pixels, zoomed out the page's or by octaves - enlarged at end
   if (any) {
-    if (this.madeW !== w || this.madeH !== h) this.resize(w, h, true);
+    if (this.madeW !== roomW || this.madeH !== roomH)
+      this.resize(roomW, roomH, true);
     if (this.crisp) {
       w = viewport.frameWidth;
       h = viewport.frameHeight;
@@ -581,9 +645,12 @@ p.begin = function (viewport) {
   this.enlarge = viewport.enlarge || 0;
   if (any)
     this.screen =
-      this.width !== this.madeW || this.height !== this.madeH
+      this.width !== this.canvasW || this.height !== this.canvasH
         ? this.screenFb
         : null;
+  //(cleared within the frame where the targets are bigger, as glview clips)
+  var clipped =
+    any && (this.width !== this.madeW || this.height !== this.madeH);
 
   this.D = viewport.camera.camera.depthAxes;
   this.timed = this.timing && this.timer !== null;
@@ -591,7 +658,7 @@ p.begin = function (viewport) {
 
   gl.viewport(0, 0, this.width, this.height);
   //(a frame in the corner: cleared there only)
-  if (this.screen !== null) {
+  if (clipped) {
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(0, 0, this.width, this.height);
   }
@@ -603,7 +670,7 @@ p.begin = function (viewport) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.screen);
   gl.clearColor(0, 0, 0, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  if (this.screen !== null) gl.disable(gl.SCISSOR_TEST);
+  if (clipped) gl.disable(gl.SCISSOR_TEST);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(
     gl.SRC_ALPHA,
@@ -745,17 +812,21 @@ p.light = function () {
 
 //the frame enlarged onto the canvas (glview present): NEAREST over all of
 //it, or by enlarge from the top left - a blit by a whole number that
-//covers it, else sharp bilinear
+//covers it, else sharp bilinear; under 1 shrunk (octaveFrames)
 p.present = function () {
   var gl = this.gl,
     k = this.enlarge,
     w = this.width,
-    h = this.height;
+    h = this.height,
+    cw = this.canvasW,
+    ch = this.canvasH;
 
-  if (
-    k === 0 ||
-    (k === Math.round(k) && w * k >= this.madeW && h * k >= this.madeH)
-  ) {
+  if (k > 0 && k < 1) {
+    this.shrunk(k, w, h);
+    return;
+  }
+
+  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
@@ -764,9 +835,9 @@ p.present = function () {
       w,
       h,
       0,
-      k === 0 ? 0 : this.madeH - h * k,
-      k === 0 ? this.madeW : w * k,
-      this.madeH,
+      k === 0 ? 0 : ch - h * k,
+      k === 0 ? cw : w * k,
+      ch,
       gl.COLOR_BUFFER_BIT,
       gl.NEAREST,
     );
@@ -782,7 +853,7 @@ p.present = function () {
   var s = this.sharp;
 
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, this.madeW, this.madeH);
+  gl.viewport(0, 0, cw, ch);
   gl.disable(gl.BLEND);
   gl.useProgram(s.program);
   gl.activeTexture(gl.TEXTURE0);
@@ -790,8 +861,35 @@ p.present = function () {
   gl.uniform1i(s.frame, 0);
   gl.uniform2f(s.size, w, h);
   gl.uniform2f(s.made, this.madeW, this.madeH);
+  gl.uniform1f(s.top, ch);
   gl.uniform1f(s.k, k);
   gl.uniform1f(s.n, Math.ceil(k));
+  gl.bindVertexArray(s.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.enable(gl.BLEND);
+  if (gl.bench) gl.bench.enlarging = false;
+};
+
+//the frame shrunk onto the canvas by k under 1 (glview shrink): one
+//full-canvas pass, left out of the picture as the enlargement is
+p.shrunk = function (k, w, h) {
+  var gl = this.gl;
+
+  if (gl.bench) gl.bench.enlarging = true;
+  if (this.shrink === null) this.shrinkMade();
+
+  var s = this.shrink;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, this.canvasW, this.canvasH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(s.program);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
+  gl.uniform1i(s.frame, 0);
+  gl.uniform2f(s.size, w, h);
+  gl.uniform1f(s.top, this.canvasH);
+  gl.uniform1f(s.k, k);
   gl.bindVertexArray(s.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.BLEND);

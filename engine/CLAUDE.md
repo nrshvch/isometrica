@@ -75,8 +75,8 @@ Asking (a source is a name, counted by it):
 ## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
 
 The backing store is the camera's pixels: page ÷ zoom. With the flag
-`screenPixels` (on by default, with `pinchZoom` and `halfSprites`; perf
-steps 05, 05f; in WebGL) it is the device's pixels (`devicePixelRatio`,
+`screenPixels` (on by default, with `pinchZoom`, `halfSprites` and
+`octaveFrames`; perf steps 05, 05f, 07; in WebGL) it is the device's pixels (`devicePixelRatio`,
 re-read when it changes; the canvas'
 device-pixel box where the browser gives it) at every zoom, made on a resize
 only (`fixed`, `ratio`), and the renderer draws a frame into its corner and
@@ -91,8 +91,16 @@ camera's pixels, and the camera moves `snap` (q) of them at a time
 a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `halfSprites`
 (steps 05e, 05f, the renderer's; defined in `flags.js`), with
 `screenPixels`: at zoom 0.5 and out, sprites from half-size variants the
-generators paint at half scale. `pixelSize` stays page pixels per camera
-pixel, for the pointer. `Counters` counts `canvasSizes`. isometrica's side:
+generators paint at half scale. `octaveFrames` (step 07), with
+`screenPixels`: zoomed out the frame is instead a power of two u of the
+camera's pixels a pixel (`scale` 1 / u, `snap` u; 1 above 0.5, 2 from
+0.25 to 0.5, 4 from 0.125 to 0.25 - half sprites from u 2), `frameWidth`
+the device's ÷ `enlarge` = zoom × u × ratio (0.5 to 1 × the ratio; under
+1 the renderer shrinks it by an area filter) - within an octave only that resample moves with the zoom, and
+the renderer makes its targets `roomWidth` × `roomHeight`, the most a
+frame takes (2 × the page's pixels at dpr 1), on a resize only.
+`pixelSize` stays page pixels per camera pixel (the zoom), for the
+pointer. `Counters` counts `canvasSizes`. isometrica's side:
 its skill `rendering`, camera.md (Fingers, Zoomed out).
 
 ## Docs

@@ -42,12 +42,13 @@ var Frames = {
   },
 
   /**
-   * Frames for source at the rate what it moves goes a pixel of the frame a
-   * frame - pixels the city's a second, fewer of the frame's zoomed out
-   * (the engine's Viewport scale) - or changes steps a second whatever the
-   * zoom (a colour a level), whichever wants more; the game's fps at most,
-   * as fps / k for the frames to fall on the loop's own; 0 for none. Till
-   * asked again.
+   * Frames for source at the rate what it moves goes a pixel of the screen
+   * a frame - pixels the city's a second, fewer of the page's zoomed out
+   * (the zoom, the engine's Viewport pixelSize where it is fixed: by
+   * octaves the frame's pixels are not the page's) - or changes steps a
+   * second whatever the zoom (a colour a level), whichever wants more; the
+   * game's fps at most, as fps / k for the frames to fall on the loop's
+   * own; 0 for none. Till asked again.
    *
    * @param source {string}
    * @param pixels {number} the city's pixels a second
@@ -59,7 +60,8 @@ var Frames = {
     if (game === null) return;
 
     var viewport = game.graphics.viewports[0],
-      rate = Math.max(pixels * (viewport ? viewport.scale : 1), steps || 0),
+      per = viewport && viewport.fixed ? Math.min(1, viewport.pixelSize) : 1,
+      rate = Math.max(pixels * per, steps || 0),
       k = Math.floor(game.fps / rate);
 
     game.requestFrames(

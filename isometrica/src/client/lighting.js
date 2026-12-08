@@ -333,8 +333,11 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.enlarge || 0,
     viewport.frameWidth || 0,
     viewport.frameHeight || 0,
+    viewport.roomWidth || 0,
+    viewport.roomHeight || 0,
   );
-  //a texel half a frame's pixel or less (zoom 0.5 and out): the sprites
+  //a texel half a frame's pixel or less (zoom 0.5 and out; by octaves u 2
+  //and up, engine flag octaveFrames): the sprites
   //from their half-size variants, painted at half scale (engine flag
   //halfSprites, with screenPixels; client/canvascache half)
   this.cache.half =
@@ -346,7 +349,8 @@ Lighting.prototype.begin = function (viewport, M) {
 
 //the city's pixels across one of the frame's: zoomed out on the page's
 //pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly; a
-//pinch's on its way (anyZoom), 1 / zoom
+//pinch's on its way (anyZoom), 1 / zoom; by octaves (octaveFrames, scale
+//1 / u, snap u) u - 1 above 0.5
 function unitOf(viewport) {
   var q = viewport.snap || 1,
     s = viewport.scale || 1;

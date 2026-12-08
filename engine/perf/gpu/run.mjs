@@ -99,15 +99,27 @@ var PLAN = {
   configs: [[], IDLE_FLAGS],
   //and on the zoomed scenes (zoom ≠ 1) and the sprite pages', the frame
   //enlarged onto the device's pixels - a texel's zoomed in, the page's CSS
-  //pixels zoomed out (step 05f) - then with half sprites (steps 05e, 05f)
-  zoomed: [["screenPixels"], ["screenPixels", "halfSprites"]],
-  //and on the pinch sweep, without and with any zoom (step 05c)
-  pinch: [["screenPixels"], ["screenPixels", "pinchZoom"]],
+  //pixels zoomed out (step 05f) - then with half sprites (steps 05e, 05f),
+  //then by octaves (step 07)
+  zoomed: [
+    ["screenPixels"],
+    ["screenPixels", "halfSprites"],
+    ["screenPixels", "halfSprites", "octaveFrames"],
+  ],
+  //and on the pinch sweep, without and with any zoom (step 05c), and with
+  //half sprites, without and with octaves (step 07)
+  pinch: [
+    ["screenPixels"],
+    ["screenPixels", "pinchZoom"],
+    ["screenPixels", "pinchZoom", "halfSprites"],
+    ["screenPixels", "pinchZoom", "halfSprites", "octaveFrames"],
+  ],
   //and on the scenes of a device's ratio (dpr ≠ 1), with any zoom, and
-  //with half sprites
+  //with half sprites, and by octaves
   device: [
     ["screenPixels", "pinchZoom"],
     ["screenPixels", "pinchZoom", "halfSprites"],
+    ["screenPixels", "pinchZoom", "halfSprites", "octaveFrames"],
   ],
   //vsync overloaded: N doubled until a callback spans targetMs
   calibrateCallbacks: 4,
