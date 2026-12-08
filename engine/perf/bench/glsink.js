@@ -6,7 +6,7 @@
  * Node (countinggl.js), a real one in a browser (step 03).
  *
  * Shaped like isometrica's GLView (isometrica/src/client/glview.js: begin
- * ~1497, add ~1867, flush ~1915, batch ~2070, light ~2125) so that its
+ * ~1472, add ~1835, flush ~1883, batch ~2038, light ~2090) so that its
  * counts stand for that path's: the G-buffer and the screen cleared at
  * begin; 24 floats an instance, the layer's whole array re-specified with
  * one bufferData(STREAM_DRAW) and drawn with one drawArraysInstanced a
@@ -20,39 +20,26 @@
  * sorts by - and 0), src0 (u, v, w, h on its page), src1 (page, 0, 0, 0),
  * src2 (0s): 96 bytes, as glview's.
  *
- * Zoomed out with screenPixels (engine viewport scale < 1): the G-buffer
- * and the screen at the backing store's size, rects in its pixels (the
- * engine's times scale), and the sprites through MINI_FS - colour averaged
- * over the texels a pixel covers, normal and height picked (isometrica's
- * glview, skill rendering camera.md). Compiled at the first such frame, so
- * the base config's calls stay as they were.
- *
- * The frame at the page's pixels at every zoom (pixelLight, step 05e, B18;
- * Viewport frameWidth): in the targets' corner, the sprites NEAREST at any
- * scale (SPRITE_FS: no MINI_FS), lit a pixel of it at a time, enlarged onto
- * the canvas by the device's ratio (present). A scene with `pages`
- * (scenes.js) draws through a model of isometrica's sprite pages (pages.js):
- * nothing drawn till painted within a budget, and with halfSprites, zoomed
- * out, from half-size variants. Programs say what a fragment fetches
- * (program.fetches, countinggl).
- *
- * Any zoom (pinchZoom, step 05c, B16; engine Viewport anyZoom): the targets
- * and the canvas the page's size, made again only when that changes; the
- * frame drawn into their corner - zoomed in, the camera's pixels, cleared
- * within a scissor - and, zoomed in, the lit pass and what is drawn over
- * it into `screen`, enlarged onto the canvas at end by one NEAREST blit, as
- * the page's own stretching does without the flag (glview present). The
- * device's pixels (devicePixels, step 05d, B17; Viewport fixed, enlarge):
- * the same on the device's pixels; enlarged by enlarge from the top left,
- * a NEAREST blit by a whole number that covers the canvas, else a full
- * pass of SHARP_FS (its calls left out of countinggl's picture).
+ * With screenPixels (engine Viewport fixed; steps 05, 05f, B18): the
+ * targets and the canvas the device's pixels, made again only on a resize;
+ * the frame drawn into their corner, cleared within a scissor - zoom 1 and
+ * in the camera's pixels, a texel each; zoomed out (Viewport frameWidth)
+ * the page's CSS pixels, rects in them (the engine's times scale), the
+ * sprites NEAREST - and enlarged onto the canvas by enlarge at end
+ * (present): from the top left, a NEAREST blit by a whole number that
+ * covers the canvas, else a full pass of SHARP_FS (its calls left out of
+ * countinggl's picture). Any zoom with pinchZoom (step 05c, B16). A scene
+ * with `pages` (scenes.js) draws through a model of isometrica's sprite
+ * pages (pages.js): nothing drawn till painted within a budget, and with
+ * halfSprites, zoomed out, from half-size variants painted at half scale.
+ * Programs say what a fragment fetches (program.fetches, countinggl).
  *
  * GPU time (a real context only - npm run perf:gpu, engine/perf/gpu): given
  * options.timer, and while timing is on, one TIME_ELAPSED query
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
  * clears, each sprite pass and the lit pass; gpuPoll() takes in what has
  * come back, a frame counted only once all its queries are in and none was
- * disjoint (glview's gpuPhase, ~1103). Without the option nothing of it is
+ * disjoint (glview's gpuPhase, ~1078). Without the option nothing of it is
  * called: the counting context's calls stay as they were.
  */
 import Flags from "../../engine/flags.js";
@@ -112,72 +99,13 @@ void main() {
   colour = vec4(c.rgb, c.a * vAlpha);
 }`;
 
-//zoomed out (screenPixels): the texels a pixel covers, unit of them
-//across, their colours averaged where they are there - there if most of
-//them are - and the normal and height of the one at its middle picked
-var MINI_VS = `#version 300 es
-in vec2 corner;
-in vec4 rect;
-in vec4 misc;
-in vec4 src0;
-in vec4 src1;
-uniform vec2 size;
-out vec2 vUv;
-flat out vec4 vSrc;
-flat out float vPage;
-flat out float vAlpha;
-void main() {
-  vec2 px = rect.xy + corner * rect.zw;
-  gl_Position = vec4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0.5, 1.0);
-  vUv = corner * src0.zw;
-  vSrc = src0;
-  vPage = src1.x;
-  vAlpha = misc.x;
-}`;
-
-var MINI_FS = `#version 300 es
-precision highp float;
-precision highp sampler2DArray;
-uniform sampler2DArray pages;
-uniform float unit;
-in vec2 vUv;
-flat in vec4 vSrc;
-flat in float vPage;
-flat in float vAlpha;
-#ifdef LIT
-layout(location = 0) out vec4 out0;
-layout(location = 1) out vec4 out1;
-layout(location = 2) out vec4 out2;
-#else
-out vec4 out0;
-#endif
-void main() {
-  ivec2 lo = max(ivec2(ceil(vUv - 0.5 * unit - 0.5)), ivec2(0));
-  ivec2 hi = min(ivec2(ceil(vUv + 0.5 * unit - 0.5)), ivec2(vSrc.zw));
-  vec3 sum = vec3(0.0);
-  float there = 0.0, all = 0.0;
-  for (int y = lo.y; y < hi.y; y++)
-    for (int x = lo.x; x < hi.x; x++) {
-      vec4 c = texelFetch(pages, ivec3(ivec2(vSrc.xy) + ivec2(x, y), int(vPage)), 0);
-      all += 1.0;
-      if (c.a >= 0.5) { sum += c.rgb; there += 1.0; }
-    }
-  if (there * 2.0 < max(all, 1.0)) discard;
-  out0 = vec4(sum / there, vAlpha);
-#ifdef LIT
-  vec4 c = texelFetch(pages, ivec3(ivec2(vSrc.xy) + ivec2(vUv), int(vPage)), 0);
-  out1 = vec4(0.5, 0.5, 1.0, 1.0);
-  out2 = vec4(c.a, 0.0, 0.0, 1.0);
-#endif
-}`;
-
 var LIT_VS = `#version 300 es
 in vec2 corner;
 void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-//the frame enlarged by a fraction (devicePixels; glview SHARP_FS): sharp
+//the frame enlarged by a fraction (Viewport enlarge; glview SHARP_FS): sharp
 //bilinear, one filtered sample a pixel
 var SHARP_FS = `#version 300 es
 precision highp float;
@@ -273,9 +201,9 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.canvas = canvas;
   this.width = 0;
   this.height = 0;
-  //what the targets are made for: the frame's size, or with any zoom the
-  //canvas' (pinchZoom); the framebuffer drawn as the canvas - null, or
-  //zoomed in with any zoom `screen`, enlarged at end
+  //what the targets are made for: the frame's size, or with screenPixels
+  //the canvas' (fixed); the framebuffer drawn as the canvas - null, or
+  //`screen`, enlarged at end
   this.madeW = 0;
   this.madeH = 0;
   this.screen = null;
@@ -283,11 +211,9 @@ export default function GLSink(gl, canvas, atlas, options) {
   //bilinear's program, made the first time it is drawn with
   this.enlarge = 0;
   this.sharp = null;
-  //backing store pixels across one of the engine's, and the programs for
-  //below 1 (MINI_FS), made the first time
+  //backing store pixels across one of the engine's
   this.scale = 1;
-  this.mini = null;
-  //the frame at its own pixels at every zoom, sprites NEAREST (pixelLight)
+  //zoomed out at the page's pixels, sprites NEAREST (Viewport frameWidth)
   this.crisp = false;
   this.count = 0;
   this.lit = false;
@@ -378,8 +304,7 @@ export default function GLSink(gl, canvas, atlas, options) {
   for (i = 0; i < TARGETS; i++) this.targets.push(texture2D(gl));
   this.depth = gl.createRenderbuffer();
   this.first = gl.createFramebuffer();
-  //any zoom, zoomed in: the frame as it is to be enlarged (made with the
-  //rest)
+  //fixed: the frame as it is to be enlarged (made with the rest)
   this.screenTex = null;
   this.screenFb = null;
 
@@ -513,30 +438,6 @@ p.instanced = function (program) {
   return vao;
 };
 
-//the programs for zoomed out (MINI_FS)
-p.minify = function () {
-  var gl = this.gl,
-    lit = compile(
-      gl,
-      MINI_VS,
-      MINI_FS.replace("#ifdef LIT", "#define LIT\n#ifdef LIT"),
-    ),
-    plain = compile(gl, MINI_VS, MINI_FS);
-
-  this.mini = {
-    lit: lit,
-    plain: plain,
-    litVao: this.instanced(lit),
-    plainVao: this.instanced(plain),
-    litPages: gl.getUniformLocation(lit, "pages"),
-    litSize: gl.getUniformLocation(lit, "size"),
-    litUnit: gl.getUniformLocation(lit, "unit"),
-    plainPages: gl.getUniformLocation(plain, "pages"),
-    plainSize: gl.getUniformLocation(plain, "size"),
-    plainUnit: gl.getUniformLocation(plain, "unit"),
-  };
-};
-
 p.resize = function (w, h, any) {
   var gl = this.gl,
     i;
@@ -584,7 +485,7 @@ p.resize = function (w, h, any) {
   if (this.screenTex !== null) this.screenSized();
 };
 
-//the frame to be enlarged, the size of the rest (any zoom)
+//the frame to be enlarged, the size of the rest (fixed)
 p.screenSized = function () {
   var gl = this.gl;
 
@@ -617,7 +518,7 @@ p.screenSized = function () {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 };
 
-//sharp bilinear's program (devicePixels), the screen's texture sampled
+//sharp bilinear's program (enlarge a fraction), the screen's texture sampled
 //LINEAR - made at the first frame that needs it, after what begin makes
 p.sharpen = function () {
   var gl = this.gl,
@@ -651,8 +552,8 @@ p.begin = function (viewport) {
     h = viewport.backingHeight || viewport.height;
 
   this.crisp = viewport.frameWidth > 0;
-  //any zoom: made the canvas' size, the frame in its corner - zoomed in,
-  //the camera's pixels, enlarged at end; with pixelLight, the page's pixels
+  //fixed: made the canvas' size, the frame in its corner - zoom 1 and in
+  //the camera's pixels, zoomed out the page's - enlarged at end
   if (any) {
     if (this.madeW !== w || this.madeH !== h) this.resize(w, h, true);
     if (this.crisp) {
@@ -669,13 +570,12 @@ p.begin = function (viewport) {
     this.screen = null;
   }
   this.scale = viewport.scale || 1;
-  if (this.scale !== 1 && !this.crisp && this.mini === null) this.minify();
   //zoomed out to a texel half a frame pixel or less, the variants
   if (this.model !== null)
     this.model.begin(
       Flags.on.halfSprites && this.crisp && 1 / this.scale >= this.halfFrom,
     );
-  //any zoom: the frame to enlarge made at the first begin, never in a pinch
+  //fixed: the frame to enlarge made at the first begin, never in a pinch
   //(after what is made lazily above, which keeps its ids: countinggl)
   if (any && this.screenTex === null) this.screenSized();
   this.enlarge = viewport.enlarge || 0;
@@ -684,12 +584,6 @@ p.begin = function (viewport) {
       this.width !== this.madeW || this.height !== this.madeH
         ? this.screenFb
         : null;
-  //what a fragment of the minified fetches: about unit² texels, and the
-  //normal and height picked
-  if (this.mini !== null) {
-    this.mini.plain.fetches = 1 / (this.scale * this.scale);
-    this.mini.lit.fetches = this.mini.plain.fetches + 1;
-  }
 
   this.D = viewport.camera.camera.depthAxes;
   this.timed = this.timing && this.timer !== null;
@@ -783,19 +677,7 @@ p.flush = function () {
   gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
 
-  if (this.scale !== 1 && !this.crisp) {
-    var m = this.mini,
-      lit = this.lit;
-
-    this.batch(
-      lit ? this.first : this.screen,
-      lit ? m.lit : m.plain,
-      lit ? m.litVao : m.plainVao,
-      lit ? m.litPages : m.plainPages,
-      lit ? m.litSize : m.plainSize,
-      n,
-    );
-  } else if (this.lit)
+  if (this.lit)
     this.batch(
       this.first,
       this.spriteProgram,
@@ -825,11 +707,6 @@ p.batch = function (frame, program, vao, pages, size, n) {
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
   gl.uniform1i(pages, 0);
   gl.uniform2f(size, this.width, this.height);
-  if (this.scale !== 1 && !this.crisp)
-    gl.uniform1f(
-      program === this.mini.lit ? this.mini.litUnit : this.mini.plainUnit,
-      1 / this.scale,
-    );
   gl.bindVertexArray(vao);
   if (frame === this.first) {
     gl.enable(gl.DEPTH_TEST);
@@ -921,8 +798,8 @@ p.present = function () {
   if (gl.bench) gl.bench.enlarging = false;
 };
 
-//the frame is done; the browser shows the canvas as it is - zoomed in with
-//any zoom, once the frame is enlarged onto it (glview present). Pictures
+//the frame is done; the browser shows the canvas as it is - fixed, once
+//the frame is enlarged onto it (glview present). Pictures
 //that waited to be painted, or were (pages.js): the next frame
 p.end = function (ctx, viewport) {
   if (this.screen !== null) this.present();

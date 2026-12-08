@@ -31,9 +31,9 @@
   Layers finish).
 - A pixel of the frame each: every pixel is lit, shadowed (one march),
   clouded, fogged and dithered on its own, by where in the city it shows
-  (`gl_FragCoord * unit`). With `pixelLight` the frame is the page's CSS
-  pixels at every zoom: zoomed in a texel is several pixels, each lit
-  apart; zoomed out a pixel is one texel, picked (camera.md, Zoomed out).
+  (`gl_FragCoord * unit`). Zoom 1 and in that is a texel's, enlarged after;
+  zoomed out with `screenPixels` a page's CSS pixel, one texel picked
+  (camera.md, Zoomed out).
 
 ## The sun
 

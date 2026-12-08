@@ -70,29 +70,24 @@ Asking (a source is a name, counted by it):
 ## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
 
 The backing store is the camera's pixels: page ÷ zoom. With the flag
-`screenPixels` (off by default; perf step 05), below zoom 1 in WebGL it is
-the page's own (`backingWidth`, `backingHeight`), and the renderer draws
-the camera's pixels `scale` (the zoom as p / q) of one across;
-`width`, `height`, sprites' places and the pointer stay in the camera's
-pixels. The camera then moves `snap` (q) of them at a time
-(`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any
-zoom - a pinch's on its way - and the backing store the page's at every
-zoom, its size set only on a resize: zoomed in the renderer draws `width`
-by `height` in its corner and enlarges it; zoomed out at a zoom no
-fraction, `snap` is 1 / zoom. With `devicePixels` (step 05d; `fixed`,
-`ratio`, `enlarge`) the same on the device's pixels (`devicePixelRatio`,
-re-read when it changes; the canvas' device-pixel box where the browser
-gives it) with zoom × ratio for the zoom: under 1 the frame is the
-device's pixels, else the camera's, enlarged `enlarge` (zoom × ratio)
-device pixels a texel by the renderer. With `pixelLight` (step 05e;
-`frameWidth`, `frameHeight`) the frame is the page's CSS pixels at every
-zoom, on a canvas of the device's pixels, the renderer lighting each
-pixel and enlarging the frame `enlarge` (the ratio) onto the canvas; with
-`devicePixels` too, the device's pixels at every zoom, not enlarged.
-`halfSprites` (step 05e, the renderer's; defined in `flags.js`): half-size
-sprites zoomed out. `pixelSize` stays page pixels per camera pixel, for
-the pointer. `Counters` counts `canvasSizes`. isometrica's side: its skill `rendering`,
-camera.md (Fingers, Zoomed out).
+`screenPixels` (off by default; perf steps 05, 05f; in WebGL) it is the
+device's pixels (`devicePixelRatio`, re-read when it changes; the canvas'
+device-pixel box where the browser gives it) at every zoom, made on a resize
+only (`fixed`, `ratio`), and the renderer draws a frame into its corner and
+enlarges it by `enlarge` from the top left - NEAREST by a whole number,
+sharp bilinear by a fraction. Zoom 1 and in, the frame is the camera's
+pixels, a texel each, and `enlarge` zoom × ratio. Zoomed out it is the
+page's CSS pixels (`frameWidth`, `frameHeight`), the camera's pixels
+`scale` (the zoom as p / q) of one across, sprites NEAREST, and `enlarge`
+the ratio; `width`, `height`, sprites' places and the pointer stay in the
+camera's pixels, and the camera moves `snap` (q) of them at a time
+(`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any zoom -
+a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `halfSprites`
+(steps 05e, 05f, the renderer's; defined in `flags.js`), with
+`screenPixels`: at zoom 0.5 and out, sprites from half-size variants the
+generators paint at half scale. `pixelSize` stays page pixels per camera
+pixel, for the pointer. `Counters` counts `canvasSizes`. isometrica's side:
+its skill `rendering`, camera.md (Fingers, Zoomed out).
 
 ## Docs
 

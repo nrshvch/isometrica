@@ -37,12 +37,11 @@
 //
 //Zoomed out (half, engine flag halfSprites): an entry is drawn from its
 //half-size variant (variant: a Half, an entry of its own, a quarter of the
-//area) - painted at full size into scratch, halved (shared/pixels halve)
-//and handed over in the same budget - and the full one let go of (letGo)
-//once it is not drawn; painted again when it is wanted zoomed in. Skill
-//generators, Pipeline; rendering, camera.md, Zoomed out.
+//area) - put together out of pictures the generators painted at half scale
+//- and the full one let go of (letGo) once it is not drawn; painted again
+//when it is wanted zoomed in. Skill generators, Painting at a scale;
+//rendering, camera.md, Zoomed out.
 import engine from "engine";
-import Pixels from "shared/pixels";
 
 var Stats = engine.Stats;
 
@@ -52,7 +51,7 @@ var Stats = engine.Stats;
 var PAINT = Stats.section("sprites: paint"),
   PAINTED = Stats.counter("sprites painted"),
   EVICTED = Stats.counter("sprites evicted"),
-  HALVED = Stats.counter("sprites halved"),
+  HALVED = Stats.counter("sprites made at half"),
   LET_GO = Stats.counter("sprites let go of"),
   REPAINTED = Stats.counter("sprites painted again");
 
@@ -158,8 +157,6 @@ function CanvasCache(clock, options) {
   this.halved = 0;
   this.letGone = 0;
   this.repainted = 0;
-  //the full-size picture a variant is halved from (Half paint)
-  this.fullScratch = null;
 }
 
 /**
@@ -349,18 +346,18 @@ CanvasCache.prototype.letGo = function (entry) {
 };
 
 /**
- * A picture half as big as entry - its n pictures (entry.kinds, pitch apart,
- * or itself) each halved as its kind says (shared/pixels halve: colours and
- * what shines by their mean, ways by direction, how high by the nearest to
- * the eye, entry.row a row down as much nearer as that of red) - side by
- * side, pitch apart. Drawn from where it is on its page with a texel every
- * two of the picture's (client/glview HALF).
+ * A picture half as big as entry - its n pictures (a Layers' n, pitch
+ * apart, or itself) side by side, pitch apart: put together by entry as it
+ * is (paint, finish, with this for half) out of its parts' pictures painted
+ * at half scale (client/cachedsprite halfPlace, shared/gen/scale) - never
+ * made out of the full one's pixels. Drawn from where it is on its page
+ * with a texel every two of the full picture's (client/glview HALF).
  */
 function Half(cache, of) {
   this.cache = cache;
   this.of = of;
-  this.n = of.kinds !== undefined ? of.kinds.length : 1;
-  this.fullPitch = of.kinds !== undefined ? of.pitch : of.width;
+  this.n = of.n !== undefined ? of.n : 1;
+  this.fullPitch = of.n !== undefined ? of.pitch : of.width;
   this.pitch = (this.fullPitch + 1) >> 1;
   this.width = this.pitch * this.n;
   this.height = (of.height + 1) >> 1;
@@ -372,39 +369,13 @@ function Half(cache, of) {
 }
 
 Half.prototype.paint = function (pixels, w, x, y) {
-  var of = this.of,
-    cache = this.cache,
-    fw = of.width,
-    fh = of.height,
-    n = fw * fh * 4,
-    P = this.fullPitch,
-    full,
-    k;
-
-  if (cache.fullScratch === null || cache.fullScratch.length < n)
-    cache.fullScratch = new Uint8ClampedArray(Math.max(n, 256 * 256 * 4));
-  full = cache.fullScratch.subarray(0, n);
-  full.fill(0);
-  of.paint(full, fw, 0, 0);
-  if (of.finish !== undefined) of.finish(full, fw, fh);
-
-  for (k = 0; k < this.n; k++)
-    Pixels.halve(
-      full,
-      fw,
-      k * P,
-      0,
-      k === this.n - 1 ? fw - k * P : P,
-      fh,
-      pixels,
-      w,
-      x + k * this.pitch,
-      y,
-      of.kinds !== undefined ? of.kinds[k] : Pixels.MEAN,
-      of.row || 0,
-    );
-  cache.halved++;
+  this.of.paint(pixels, w, x, y, this);
+  this.cache.halved++;
   Stats.count(HALVED, 1);
+};
+
+Half.prototype.finish = function (pixels, w, h) {
+  if (this.of.finish !== undefined) this.of.finish(pixels, w, h, this);
 };
 
 /**

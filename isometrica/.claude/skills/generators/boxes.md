@@ -2,7 +2,9 @@
 
 ## isobox (`shared/gen/isobox.js`)
 
-- One ray per pixel straight into a scene of boxes; the pixel is the first
+- One ray per pixel straight into a scene of boxes (at half scale one every
+  two of the full picture's pixels, where they meet - SKILL.md, Painting at
+  a scale); the pixel is the first
   box it hits, shaded by which way that face looks - every face looking one
   way the same flat colour, so everything is lit alike (buildings, roads,
   vehicles) - unless the box has a finish: a material laid out a pixel at a

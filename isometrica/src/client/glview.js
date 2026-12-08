@@ -93,34 +93,11 @@ vec4 whole(vec4 c) {
 `;
 
 //zoomed out on the page's pixels (engine Viewport screenPixels): unit of
-//the city's pixels across one of the frame's, 1 otherwise. A pixel's colour
-//is the mean of the texels of its picture it covers that are there - unless
-//none are; whether it is there, which way it looks and how high it stands
-//stay the one texel under its middle (skill rendering, camera.md, Zoomed
-//out). With pixelLight (cover 1) none of it: the texel under the middle,
-//NEAREST. Wants fetch(src, at) before it
-var COVERED = `
+//the city's pixels across one of the frame's, 1 otherwise. A pixel takes the
+//one texel under its middle, NEAREST - no means (skill rendering, camera.md,
+//Zoomed out)
+var UNIT = `
 uniform float unit;
-uniform float cover;
-vec3 covered(vec4 src, vec2 mid, vec2 extent, vec3 own) {
-  if (cover <= 1.0) return own;
-  ivec2 lo = max(ivec2(ceil(mid - 0.5 * cover - 0.5)), ivec2(0));
-  ivec2 hi = min(ivec2(ceil(mid + 0.5 * cover - 0.5)), ivec2(extent));
-  vec3 sum = vec3(0.0);
-  float n = 0.0;
-  for (int y = 0; y < 4; y++) {
-    if (lo.y + y >= hi.y) break;
-    for (int x = 0; x < 4; x++) {
-      if (lo.x + x >= hi.x) break;
-      vec4 t = fetch(src, lo + ivec2(x, y));
-      if (t.a >= 0.5) {
-        sum += t.rgb;
-        n += 1.0;
-      }
-    }
-  }
-  return n > 0.0 ? sum / n : own;
-}
 `;
 
 //a picture's texel at, from the top left of where src says it is on the
@@ -278,7 +255,7 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-${FETCH}${COVERED}
+${FETCH}${UNIT}
 //which pixel of the square this is, from its top left
 ivec2 local() {
   return ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
@@ -352,7 +329,7 @@ void main() {
       : gl_FragCoord.z;
 
   if (colours) {
-    out0 = vec4(covered(vSrc0, vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - vRect.xy, vRect.zw, c.rgb), shape);
+    out0 = vec4(c.rgb, shape);
     out1 = whole(drawn(vSrc1, at, shape));
     out2 = whole(
       vSrc2.w > 0.5 && vSrc2.w < 1.5 && vOver > 0.0
@@ -421,8 +398,8 @@ void main() {
 
 //the frame, size of its texels in the corner of a texture made by made,
 //enlarged k of the canvas' pixels a texel from its top left by a fraction
-//(devicePixels; GLView present): sharp bilinear - as if NEAREST by the
-//whole number n over k, then one linear step down to k - so a texel is
+//(engine Viewport enlarge a fraction; GLView present): sharp bilinear - as
+//if NEAREST by the whole number n over k, then one linear step down to k - so a texel is
 //flat inside and blends into the next over less than a device pixel
 var SHARP_FS = `#version 300 es
 precision highp float;
@@ -625,9 +602,8 @@ uniform sampler2D normals;
 uniform sampler2D shine;
 uniform sampler2D light;
 uniform vec2 size;
-//the city's pixels across one of the frame's (COVERED; under 1 zoomed in
-//with pixelLight), and as many mip levels of the lamps' light as that is
-//(log2)
+//the city's pixels across one of the frame's (UNIT), and as many mip
+//levels of the lamps' light as that is (log2)
 uniform float unit;
 uniform float lodShift;
 //how much of the light map the frame takes: 1, or in the targets' corner
@@ -1035,14 +1011,13 @@ flat in vec4 vSrc1;
 flat in vec4 vSrc2;
 
 out vec4 color;
-${FETCH}${COVERED}
+${FETCH}${UNIT}
 void main() {
-  vec2 mid = vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - vRect.xy;
   ivec2 at = ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
   vec4 c = fetch(vSrc0, at);
 
   if (c.a * vAlpha <= 0.0) discard;
-  color = vec4(covered(vSrc0, mid, vRect.zw, c.rgb), c.a * vAlpha);
+  color = vec4(c.rgb, c.a * vAlpha);
 }
 `;
 
@@ -1211,16 +1186,16 @@ GLView.prototype.setup = function () {
   this.unit = 1;
   this.backW = this.backH = 0;
   this.backMargin = 0;
-  //what the targets are made for: the frame, or with any zoom (engine
-  //Viewport anyZoom) the canvas, once - the frame in their corner, and
-  //zoomed in drawn into `screen` and enlarged onto the canvas (present;
-  //skill rendering, camera.md, Fingers)
+  //what the targets are made for: the frame, or on the device's pixels
+  //(engine Viewport fixed) the canvas, once - the frame in their corner,
+  //drawn into `screen` and enlarged onto the canvas (present; skill
+  //rendering, camera.md, Zoomed out)
   this.madeW = this.madeH = this.madeMargin = 0;
   this.screenTex = texture2d(gl);
   this.screenFrame = gl.createFramebuffer();
   this.screen = null;
   //the device's pixels across one of the frame's, to enlarge it by
-  //(devicePixels; engine Viewport enlarge) - 0: stretched over the canvas -
+  //(engine Viewport enlarge) - 0: stretched over the canvas -
   //and sharp bilinear's program for a fraction, made the first time
   this.enlarge = 0;
   this.sharp = null;
@@ -1486,9 +1461,9 @@ GLView.prototype.upload = function (page, x, y, w, h, pixels) {
 /**
  * Starts a frame w by h - at night with what shines drawn too; by day, with
  * the shadows the sun casts (shadows), from whatever is drawn as far as
- * margin off the screen. With pixelLight (engine Viewport frameWidth), the
- * frame frameW by frameH of its own pixels at every zoom, unit of the
- * city's across each - under 1 zoomed in.
+ * margin off the screen. Zoomed out with screenPixels (engine Viewport
+ * frameWidth), the frame frameW by frameH of the page's pixels, unit of the
+ * city's across each; zoom 1 and in, w by h, a texel each.
  */
 //the way the world is looked at, for the shaders: from the side, or from
 //straight above (PROJECTIONS) - client/lighting sets it every frame
@@ -1515,8 +1490,7 @@ GLView.prototype.begin = function (
     crisp = frameW > 0;
 
   //zoomed out on the page's pixels (engine Viewport screenPixels): drawn
-  //backW by backH, unit of the city's pixels across each - else w by h;
-  //with pixelLight, frameW by frameH at every zoom
+  //frameW by frameH, unit of the city's pixels across each - else w by h
   if (crisp) {
     backW = frameW;
     backH = frameH;
@@ -1526,14 +1500,14 @@ GLView.prototype.begin = function (
     backW = w;
     backH = h;
   }
+  //the ground's map made for a city's pixel a frame's (zoom 1 and in), the
+  //most it takes - never made again in a pinch
   var backMargin = Math.ceil(margin / unit),
-    //with pixelLight the ground's map made for the most frame pixels a
-    //city's pixel the zoom comes to (MOST_IN) - never made again in a pinch
-    madeMargin = crisp ? Math.ceil(margin * MOST_IN) : margin;
+    madeMargin = margin;
 
-  //any zoom (pinchZoom) or the device's pixels (devicePixels, pixelLight):
-  //the targets made the canvas' size and the margin's, only when they
-  //change - the frame in their corner, enlarged by enlarge (present)
+  //on the device's pixels (engine Viewport fixed: screenPixels): the
+  //targets made the canvas' size and the margin's, only when they change -
+  //the frame in their corner, enlarged by enlarge (present)
   this.enlarge = enlarge || 0;
   this.crisp = crisp;
   if (any) {
@@ -1617,7 +1591,7 @@ GLView.prototype.readHeights = function () {
   return this.unit === 1 ? { data: data, w: w, h: h } : upscale(this, data);
 };
 
-//zoomed out (or in with pixelLight), the heights read at the frame's
+//zoomed out, the heights read at the frame's
 //pixels as the city's: each of those the frame's pixel it falls in, rows
 //from the bottom up still
 function upscale(self, data) {
@@ -1644,12 +1618,12 @@ function upscale(self, data) {
 }
 
 /**
- * The frame is done: with any zoom zoomed in, the frame in the corner of
- * `screen` enlarged onto the whole canvas (client/lighting end) - NEAREST
- * over all of it, what the page's own stretching of a canvas the camera's
- * size does without; with devicePixels by enlarge exactly, from the
- * canvas' top left: NEAREST by a whole number where that covers it, else
- * sharp bilinear (SHARP_FS).
+ * The frame is done: on the device's pixels (engine Viewport fixed), the
+ * frame in the corner of `screen` enlarged onto the canvas (client/lighting
+ * end) by enlarge exactly - zoom × ratio zoom 1 and in, the ratio zoomed
+ * out - from the canvas' top left: NEAREST by a whole number where that
+ * covers it, else sharp bilinear (SHARP_FS). Enlarge 0: NEAREST over all
+ * of it.
  */
 GLView.prototype.present = function () {
   if (this.screen === null) return;
@@ -1718,21 +1692,15 @@ GLView.prototype.present = function () {
   );
 };
 
-//clears within w by h from the corner (any zoom: the frame's part of the
+//clears within w by h from the corner (fixed: the frame's part of the
 //targets), until SCISSOR_TEST is turned off again
 function clip(gl, w, h) {
   gl.enable(gl.SCISSOR_TEST);
   gl.scissor(0, 0, w, h);
 }
 
-//the most frame pixels a city's pixel the ground's map is made for, with
-//pixelLight: a pinch's 2.4 on the page's pixels. Further in (devicePixels
-//on a dense screen), what casts a shadow from off the screen is seen as
-//far as that takes it
-var MOST_IN = 2.5;
-
-//whether the frame is drawn at its own pixels at every zoom, sprites
-//NEAREST - pixelLight (begin frameW)
+//whether the frame is drawn zoomed out at the page's pixels, sprites
+//NEAREST (begin frameW)
 GLView.prototype.crisp = false;
 
 //w by h of the frame's pixels, margin of them round the ground's map, unit
@@ -1756,8 +1724,8 @@ GLView.prototype.frame = function (w, h, margin, unit) {
   this.margin = margin * unit;
 };
 
-//the targets made w by h, the ground's map margin more all round - with
-//any zoom, the screen's too
+//the targets made w by h, the ground's map margin more all round - fixed,
+//the screen's too
 GLView.prototype.make = function (w, h, margin, any) {
   var gl = this.gl,
     t = this.targets;
@@ -2086,9 +2054,6 @@ GLView.prototype.batch = function (frame, p, vao, colours, n, outputs) {
   if (loc !== null) gl.uniform2f(loc, this.origin[0], this.origin[1]);
   loc = uniform(gl, p, "billboard");
   if (loc !== null) gl.uniform1i(loc, this.billboard ? 1 : 0);
-  //zoomed out, a pixel's colour its texels' mean (COVERED) - with
-  //pixelLight, NEAREST
-  gl.uniform1f(uniform(gl, p, "cover"), this.crisp ? 1 : this.unit);
   gl.bindVertexArray(vao);
 
   //particles: only where they are nearer than what is there, and how near

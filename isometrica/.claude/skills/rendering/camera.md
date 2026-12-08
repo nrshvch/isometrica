@@ -52,9 +52,8 @@ shaping too: what is being placed is drawn again from the new side.
   camera takes the fingers' zoom itself every move, about the spot between
   them, still pulled onto 0.5, 1, 2 within SNAP; let go, it eases out to the
   nearest of ZOOMS in SETTLE_MS, a real zoom each frame (cameracontrol
-  ease). The canvas and every target stay the page's size, made only on a
-  resize (Zoomed out, below): no GPU target is made again in a pinch -
-  with `pixelLight` too, the frame the page's CSS pixels at every zoom.
+  ease). The canvas and every target stay the device's size, made only on
+  a resize (Zoomed out, below): no GPU target is made again in a pinch.
 - Edge drag (onDragStart): a drag starting within 32 page pixels of the left
   or right edge turns the world - the ground nearest the eye goes with the
   finger, a quarter turn for half the screen's width, back again as it goes
@@ -65,50 +64,36 @@ shaping too: what is being placed is drawn again from the new side.
 
 ## Zoomed out (engine flag `screenPixels`, off by default)
 
-- The frame is the camera's own pixels (`Viewport#setSize`): zoomed out
-  to 0.5 it is four times the page's, shrunk and smoothed by the browser.
-  With `screenPixels` (`?engine=screenPixels`), below 1 the backing store is
-  the page's own pixels and the zoom goes into the projection: the zoom as
-  a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the turn's 0.5 / 1.5),
-  `unit` = q / p of the city's pixels across one of the frame's. What the
-  engine sees and hands out (`viewport.width`, sprites' places, the pointer)
-  stays in the city's pixels; GLView's `width`, `height`, `margin` are the
-  city's taken in, `backW`, `backH` its own (glview begin, resize).
+- Without the flag the frame is the camera's own pixels
+  (`Viewport#setSize`), stretched or shrunk and smoothed by the browser.
+- With `screenPixels` (`?engine=screenPixels`; the owner's rule, step 05f)
+  the canvas is the device's pixels (`devicePixelRatio`), made on a resize
+  only, every target too (glview make; `madeW`); the frame is drawn in
+  their corner (glview frame, `backW`), cleared within a scissor, and
+  enlarged onto the canvas by `present` at the frame's end (Lighting end;
+  `Viewport#enlarge`): from the top left, NEAREST by a whole number, else
+  sharp bilinear (SHARP_FS) - never the browser's smoothing.
+- Zoom 1 and in: a texel a pixel. The frame is the camera's pixels and is
+  enlarged by zoom × ratio; light, shadows, clouds, lamps, fog and the
+  dither go by the sprites' own pixels. At dpr 1 and a whole zoom, the
+  frame is the one without the flag to the pixel.
+- Zoomed out: crisp at the page's CSS pixels (`Viewport#frameWidth`; the
+  device's where it has fewer), enlarged by the ratio. The zoom goes into
+  the projection as a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the
+  turn's 0.5 / 1.5), `unit` = q / p of the city's pixels across one of the
+  frame's. What the engine sees and hands out (`viewport.width`, sprites'
+  places, the pointer) stays in the city's pixels; GLView's `width`,
+  `height`, `margin` are the city's taken in, `backW`, `backH` its own
+  (glview begin, `crisp`).
+- Pictures are squashed NEAREST from the full-size sprites: a pixel is the
+  one texel under its middle - colour, whether it is there, which way it
+  looks, how high it stands - no means, no mips (glview UNIT). Lines a
+  pixel wide stay a frame's pixel (gl.LINES); words are smoothed (LINEAR
+  min filter).
 - The camera moves q of the city's pixels at a time, a whole number of the
   frame's (`CameraComponent#getWorldToScreen`, `Viewport#snap`): every
   picture keeps where it falls among the frame's pixels as the city
   scrolls, so what is picked out of it does not shimmer.
-- Pictures shrunk (glview COVERED; not with `pixelLight`): a pixel's
-  colour is the mean of the texels of its picture under it that are there;
-  whether it is there, which way it looks and how high it stands are the one
-  texel under its middle - a pick, never a mean (light.md). Lines a pixel
-  wide stay a frame's pixel (gl.LINES); words are smoothed (LINEAR min
-  filter).
-- A pixel a shading at every zoom (the owner's rule, step 05e; engine flag
-  `pixelLight` with `screenPixels`, off by default): the frame is the
-  page's CSS pixels at every zoom, in and out (`Viewport#frameWidth`), on a
-  canvas of the device's pixels, enlarged by `present` (NEAREST by a whole
-  number, else sharp bilinear; `enlarge`). Sprites are picked NEAREST, a
-  texel a pixel (`unit` under 1 zoomed in): no mips, no means (COVERED off,
-  `cover`). Light, shadows (one march a pixel), clouds, lamps, fog and the
-  dither go by the frame's pixel. The targets are made on a resize only,
-  their margin for up to MOST_IN frame pixels a city pixel (glview begin,
-  `madeMargin`; at more - devicePixels at a high ratio zoomed in - shadows
-  reach less far off the screen): a pinch makes none. With `devicePixels`
-  the frame is the device's pixels, not enlarged - to compare.
-  - Half sprites (`halfSprites`, with `pixelLight`): a texel half a frame's
-    pixel or less (zoom 0.5 and out; canvascache `halfFrom`, Lighting
-    begin), a sprite is drawn from its half-size variant (canvascache Half,
-    an entry of its own, a quarter of the slot): the full picture painted
-    again into a scratch and halved (shared/pixels halve - colours by their
-    mean, ways as directions, depth the nearest to the eye; cachedsprite
-    Layers `kinds`), in the painting budget. The full slot is let go of
-    (letGo) once the variant is drawn in its place. Zoomed in again the
-    variant is drawn stretched NEAREST (its source x the page + HALF; the
-    shaders' FETCH halves the texel) until the full one is painted again
-    (`repainted`). Picking asks the mask of what was drawn (cachedsprite
-    shown; a variant's at x >> 1, y >> 1). At 0.667 the full ones (halfFrom
-    2; 1.5 would take variants there).
 - What goes by the pixel: positions, shadows, lamps, clouds, fog and depth
   go by the city's pixels (`gl_FragCoord * unit`); the dither, the rain, the
   see-through pattern and the bolt's width by the frame's, laid from the
@@ -116,39 +101,34 @@ shaping too: what is being placed is drawn again from the new side.
   pattern of the city's pixels picked every unit would take a few of its
   steps only. The lamps' blur reads mips `log2(unit)` finer (lodShift). The
   map of the ground for shadows is of the frame's pixels too.
+- Half sprites (`halfSprites`, with `screenPixels`; steps 05e, 05f): a
+  texel half a frame's pixel or less (zoom 0.5 and out; canvascache
+  `halfFrom`, Lighting begin), a sprite is drawn from its half-size variant
+  (canvascache Half, an entry of its own, a quarter of the slot, four to a
+  slot), put together out of its parts' pictures the generators painted at
+  half scale in the worker - the same model projected onto a picture half
+  as big, every layer (generators skill, Painting at a scale) - never the
+  full picture made smaller. Meanwhile the full one is drawn if it is on
+  its page, else nothing. A sprite with a part not painted here, at a
+  fraction of a pixel, or burnt (client/burnt works on the full pixels) has
+  none (cachedsprite halfable). The full slot is let go of (letGo) once the
+  variant is drawn in its place. Zoomed in again the variant is drawn
+  stretched NEAREST (its source x the page + HALF; the shaders' FETCH
+  halves the texel) until the full one is painted again (`repainted`).
+  Picking asks the mask of what was drawn (cachedsprite shown; a variant's
+  at x >> 1, y >> 1). At 0.667 the full ones (halfFrom 2; 1.5 would take
+  variants there).
 - The smooth turn reads the heights back at the frame's pixels and spreads
   them over the city's (glview upscale), its picture of the colours as the
   frame is.
-- At zoom 1 and in, nothing of it: the same frame to the pixel.
-- Any zoom (`pinchZoom`, step 05c): the canvas, the G-buffer, the lamps'
-  light, the ground's map (its whole margin) and the stencil are made the
-  page's size once (glview make; `madeW`), the frame drawn in their corner
-  (glview frame, `backW`) and cleared within a scissor. Zoomed out, the
-  path above at any zoom - not a fraction p / q, the camera moves 1 / zoom
-  of the city's pixels (whole frame pixels; uneven pixels and a slight
-  shimmer mid-pinch); zoomed in, the frame is the camera's pixels and the
-  lit pass and what is drawn over it go into `screen`, enlarged NEAREST
-  onto the canvas at the frame's end (glview present, Lighting end) - what
-  the page's stretching did. The lamps' light is read through `fit` (the
-  frame's share of the map); at 1.5 and 2 its widest blur levels are of a
-  map bigger than the frame, so the glow by the top and right edges may
-  differ a little from a frame-sized map's. At the steps, else, the frame
-  is today's.
-- The device's pixels (`devicePixels`, step 05d, with `screenPixels`): the
-  canvas and every target the device's pixels (`devicePixelRatio`; the
-  canvas' CSS size as it was), made on a resize or a change of the ratio
-  only; the frame never finer than a texel. Zoom × ratio under 1: the
-  zoomed-out path above on the device's pixels (`unit` = 1 / (zoom ×
-  ratio)). At 1 or over: the frame is the camera's pixels in the targets'
-  corner, lit per texel, and `present` enlarges it by zoom × ratio exactly
-  from the canvas' top left - a NEAREST blit by a whole number that covers
-  the canvas, else sharp bilinear
-  (SHARP_FS: flat inside a texel, blended into the next over less than a
-  device pixel). Nothing is left to the browser's smoothing. At ratio 1 the
-  frame is the one without the flag at every zoom; 1.5 is enlarged sharp
-  bilinear, not NEAREST. The lines over the city stay a frame's pixel: a
-  device pixel when zoomed out. With `pixelLight` too: the frame is the
-  device's pixels at every zoom, lit a pixel each, nothing enlarged.
+- Any zoom (`pinchZoom`, step 05c): zoomed out, the path above at any
+  zoom, not only a fraction p / q: the camera moves 1 / zoom of the city's
+  pixels (whole frame pixels; uneven pixels and a slight shimmer
+  mid-pinch); zoomed in, the camera's pixels at any zoom, enlarged by a
+  fraction. The lamps' light is read through `fit` (the frame's share of
+  the map); zoomed in its widest blur levels are of a map bigger than the
+  frame, so the glow by the top and right edges may differ a little from a
+  frame-sized map's.
 
 ## Over the city
 

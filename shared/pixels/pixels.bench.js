@@ -50,37 +50,3 @@ test("Pixels", async function ({ bench }) {
     ),
   );
 });
-
-//a picture's half-size variant, as the canvas cache makes it zoomed out
-//(isometrica client/canvascache): a slot of three pictures 64 by 128 side
-//by side, halved into a quarter of its area
-var slot = picture(192, 128, 255).data,
-  variantPixels = new Uint8ClampedArray(96 * 64 * 4);
-
-function variant(how) {
-  return function () {
-    for (var k = 0; k < 3; k++)
-      Pixels.halve(
-        slot,
-        192,
-        k * 64,
-        0,
-        64,
-        128,
-        variantPixels,
-        96,
-        k * 32,
-        0,
-        how,
-        2 / 3,
-      );
-  };
-}
-
-test("Pixels.halve", async function ({ bench }) {
-  await bench.compare(
-    bench("halve, 192x128 to its variant, MEAN", variant(Pixels.MEAN)),
-    bench("halve, 192x128 to its variant, NORMALS", variant(Pixels.NORMALS)),
-    bench("halve, 192x128 to its variant, NEAREST", variant(Pixels.NEAREST)),
-  );
-});

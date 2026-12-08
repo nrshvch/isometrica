@@ -62,6 +62,29 @@ var OBJECT_MIX = [
  * The atlas glsink paints and the sprites the scenes use: {page, pages,
  * entries, sprite: {name: sprite}} - a sprite {width, height, u, v, page}.
  */
+/**
+ * Picture n of PICTURES, w by h, painted at a scale into rgba - its model a
+ * flat colour of its own, opaque but for a see-through corner 2 by 2: at
+ * 0.5 the same model on a grid half as big, a pixel's middle where two of
+ * the full one's meet (isometrica shared/gen/scale; pages.js).
+ */
+export function paint(n, w, h, scale, rgba) {
+  var W = Math.ceil(w * scale),
+    H = Math.ceil(h * scale);
+
+  for (var j = 0; j < H; j++)
+    for (var i = 0; i < W; i++) {
+      var o = (j * W + i) * 4;
+
+      rgba[o] = (n * 53) & 255;
+      rgba[o + 1] = (n * 97) & 255;
+      rgba[o + 2] = (n * 31) & 255;
+      rgba[o + 3] = (i + 0.5) / scale < 2 && (j + 0.5) / scale < 2 ? 0 : 255;
+    }
+
+  return rgba;
+}
+
 export function atlas() {
   var page = 1024,
     x = 0,
@@ -80,13 +103,7 @@ export function atlas() {
       y += row;
       row = 0;
     }
-    //a flat colour of its own, opaque but for a see-through corner
-    for (var i = 0; i < w * h; i++) {
-      rgba[i * 4] = (n * 53) & 255;
-      rgba[i * 4 + 1] = (n * 97) & 255;
-      rgba[i * 4 + 2] = (n * 31) & 255;
-      rgba[i * 4 + 3] = i % w < 2 && i < 2 * w ? 0 : 255;
-    }
+    paint(n, w, h, 1, rgba);
     sprite[pic[0]] = { width: w, height: h, u: x, v: y, page: 0 };
     entries.push({ u: x, v: y, width: w, height: h, page: 0, rgba: rgba });
     x += w;
@@ -105,7 +122,7 @@ function scene(id, fields) {
     zoom: 1,
     //the page's size in CSS pixels, and its device pixel ratio (the bench
     //sets window.devicePixelRatio to it; the engine reads it only with
-    //devicePixels - step 05d)
+    //screenPixels, the frame enlarged onto the device's pixels)
     viewport: [1280, 800],
     dpr: 1,
     //the display's refresh rate - how often rAF wakes
@@ -183,8 +200,9 @@ export function sweepAt(ms) {
   return ms < 500 ? 1 : ms < 1750 ? 0.5 : 1;
 }
 
-//the device's pixels (step 05d, devicePixels): the owner's desktop's 1.25,
-//phones' 2 and 3, at the zooms 0.5, 0.667, 1 and 2 - zoom-10k-z<zoom>-dpr<d>
+//a device's ratio (steps 05d, 05f; with screenPixels the frame enlarged
+//onto the device's pixels): the owner's desktop's 1.25, phones' 2 and 3,
+//at the zooms 0.5, 0.667, 1 and 2 - zoom-10k-z<zoom>-dpr<d>
 function onDevices() {
   var out = [];
 

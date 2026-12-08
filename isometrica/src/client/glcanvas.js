@@ -72,7 +72,7 @@ uniform float glow;
 uniform float standsAt;
 uniform vec2 size;
 //zoomed out, the city's pixels across one of the frame's (client/glview
-//COVERED)
+//UNIT)
 uniform float unit;
 vec4 whole(vec4 c) {
   return vec4(c.rgb, step(0.5, c.a));

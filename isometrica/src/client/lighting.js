@@ -335,8 +335,8 @@ Lighting.prototype.begin = function (viewport, M) {
     viewport.frameHeight || 0,
   );
   //a texel half a frame's pixel or less (zoom 0.5 and out): the sprites
-  //from their half-size variants (engine flag halfSprites, with pixelLight;
-  //client/canvascache half)
+  //from their half-size variants, painted at half scale (engine flag
+  //halfSprites, with screenPixels; client/canvascache half)
   this.cache.half =
     Flags.on.halfSprites &&
     this.view.crisp &&
@@ -345,8 +345,8 @@ Lighting.prototype.begin = function (viewport, M) {
 };
 
 //the city's pixels across one of the frame's: zoomed out on the page's
-//pixels (engine Viewport screenPixels) - or the device's (devicePixels) -
-//q / p of the zoom p / q, exactly; a pinch's on its way (anyZoom), 1 / zoom
+//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly; a
+//pinch's on its way (anyZoom), 1 / zoom
 function unitOf(viewport) {
   var q = viewport.snap || 1,
     s = viewport.scale || 1;
@@ -715,7 +715,7 @@ Lighting.prototype.light = function () {
 };
 
 //the frame is on the screen already: the canvas it is drawn on is the one
-//shown (engine Viewport), zoomed in with any zoom once enlarged onto it
+//shown (engine Viewport), on the device's pixels once enlarged onto it
 //(GLView present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
   this.view.present();

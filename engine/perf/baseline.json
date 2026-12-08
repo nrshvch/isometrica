@@ -5920,7 +5920,8 @@
     "bytes": 12959104,
     "made": 0,
     "letGone": 0,
-    "repainted": 0
+    "repainted": 0,
+    "halfPaints": 0
    },
    "engine": {
     "cullVisits": 600060,
@@ -6131,7 +6132,8 @@
     "bytes": 14759296,
     "made": 0,
     "letGone": 0,
-    "repainted": 0
+    "repainted": 0,
+    "halfPaints": 0
    },
    "engine": {
     "cullVisits": 600060,
@@ -6342,7 +6344,8 @@
     "bytes": 14605696,
     "made": 0,
     "letGone": 0,
-    "repainted": 0
+    "repainted": 0,
+    "halfPaints": 0
    },
    "engine": {
     "cullVisits": 600060,
@@ -6554,7 +6557,8 @@
     "bytes": 14605696,
     "made": 0,
     "letGone": 0,
-    "repainted": 0
+    "repainted": 0,
+    "halfPaints": 0
    },
    "engine": {
     "cullVisits": 600060,
@@ -6765,7 +6769,8 @@
     "bytes": 14759296,
     "made": 0,
     "letGone": 0,
-    "repainted": 0
+    "repainted": 0,
+    "halfPaints": 0
    },
    "engine": {
     "cullVisits": 600060,

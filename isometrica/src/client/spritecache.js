@@ -188,6 +188,36 @@ SpriteCache.prototype.lookSheet = function (sheet, look) {
 };
 
 /**
+ * The sheet a generated picture is painted on at half scale - the same
+ * model projected onto a picture half as big (shared/gen/scale), its grid
+ * px, py of the full picture's pixels further left and up - for its half-
+ * size variant zoomed out (canvascache Half); or null for one on a sheet
+ * that is not painted here.
+ */
+SpriteCache.prototype.halfSheet = function (sheet, px, py) {
+  var g = sheet.generated;
+
+  if (g === null) return null;
+
+  var name = g.name + "%h" + px + py;
+
+  return (
+    this.sheets[name] ||
+    (this.sheets[name] = new Sheet(null, {
+      name: name,
+      gen: g.gen,
+      key: g.key,
+      look: g.look,
+      faced: g.faced,
+      view: g.view,
+      scale: 0.5,
+      phaseX: px,
+      phaseY: py,
+    }))
+  );
+};
+
+/**
  * The sheet a generated picture is painted on seen from straight above
  * (shared/gen/catalog describe top) - lit, or in a look of its own as any
  * other (lookSheet) - or null for one that is not seen from above.

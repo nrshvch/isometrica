@@ -198,7 +198,7 @@ Bench.prototype.activate = function () {
   Config.gl = this.sink;
   Engine.Flags.only(this.flags);
   //the scene's device: devicePixelRatio is replaceable on the page (read
-  //by the engine with devicePixels; the browser's own on a dpr-1 scene)
+  //by the engine with screenPixels; the browser's own on a dpr-1 scene)
   window.devicePixelRatio = this.scene.dpr !== 1 ? this.scene.dpr : DPR;
   this.canvas.style.zIndex = "0";
   this.canvas.style.visibility = "visible";

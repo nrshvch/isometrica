@@ -12,16 +12,18 @@
  * hashed as drawing always would (run.mjs differential).
  *
  * Zoomed out with halfSprites (half): a picture is drawn from its half-size
- * variant - made from the full painting (its pixels counted against the
- * budget), uploaded at a quarter of the bytes - the full one drawn meanwhile
- * and let go of once the variant is drawn in its place; zoomed in, the full
- * one painted again (counted), the variant drawn stretched until it is.
+ * variant - its model painted at half scale (scenes.js paint; isometrica's
+ * generators in their worker, counted: halfPaints), put on its page within
+ * the budget at its own quarter of the pixels, uploaded at a quarter of the
+ * bytes - the full one drawn meanwhile if it is on a page, and let go of
+ * once the variant is drawn in its place; zoomed in, the full one painted
+ * again (counted), the variant drawn stretched until it is.
  *
  * Uploads are real (texSubImage3D, counted by countinggl): a full picture
  * into its place on glsink's atlas, a variant into its picture's half
- * there (made once, shared/pixels halve) - every copy of a picture alike.
+ * there (painted once) - every copy of a picture alike.
  */
-import Pixels from "shared/pixels";
+import { paint } from "./scenes.js";
 
 //pixels painted at full size a frame at most
 var BUDGET = 131072,
@@ -50,17 +52,16 @@ export default function Pages(gl, pages, atlas, n) {
   this.gl = gl;
   this.pages = pages;
   this.entries = atlas.entries;
-  //each of the atlas' pictures halved, in a row under them all
+  //each of the atlas' pictures painted at half scale, in a row under them all
   atlas.entries.forEach(function (e) {
     top = Math.max(top, e.v + e.height);
   });
-  this.halves = atlas.entries.map(function (e) {
+  this.halves = atlas.entries.map(function (e, n) {
     var w = (e.width + 1) >> 1,
       h = (e.height + 1) >> 1,
-      rgba = new Uint8Array(w * h * 4),
+      rgba = paint(n, e.width, e.height, 0.5, new Uint8Array(w * h * 4)),
       at = { u: x, v: top, width: w, height: h, rgba: rgba };
 
-    Pixels.halve(e.rgba, e.width, 0, 0, e.width, e.height, rgba, w, 0, 0, Pixels.MEAN, 0);
     x += w + GAP;
 
     return at;
@@ -84,7 +85,8 @@ export default function Pages(gl, pages, atlas, n) {
   this.behind = false;
   this.painted = false;
   //counts: slots and their area now; since the scene started, bytes
-  //uploaded, variants made, full ones let go of and painted again
+  //uploaded, variants made, full ones let go of and painted again, and
+  //pictures painted at half scale for the variants
   this.counts = {
     slots: 0,
     area: 0,
@@ -92,6 +94,7 @@ export default function Pages(gl, pages, atlas, n) {
     made: 0,
     letGone: 0,
     repainted: 0,
+    halfPaints: 0,
   };
 }
 
@@ -125,16 +128,22 @@ p.use = function (sprite) {
 
   if (this.halfMode) {
     if (this.half[k] === 0) {
-      //made from the full painting: its pixels against the budget
-      if (this.left < w * h) {
+      //its picture painted at half scale (in the worker), put on its page:
+      //its own pixels against the budget - the full one meanwhile, if it
+      //is on its page, else nothing
+      var hw = (w + 1) >> 1,
+        hh = (h + 1) >> 1;
+
+      if (this.left < hw * hh) {
         this.behind = true;
-        return this.useFull(sprite);
+        return this.full[k] === 1 ? this.useFull(sprite) : NONE;
       }
-      this.left -= w * h;
+      this.left -= hw * hh;
       this.half[k] = 1;
       c.slots++;
-      c.area += slotArea((w + 1) >> 1, (h + 1) >> 1);
+      c.area += slotArea(hw, hh);
       c.made++;
+      c.halfPaints++;
       this.upload(this.halves[this.pictureOf(sprite)]);
     }
     //the full one let go of, not drawn this frame
