@@ -49,7 +49,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   a pinch that zooms the camera on fixed-size targets (B16), per texel
   zoomed in and crisp at CSS pixels zoomed out, the engine enlarging onto
   the device's pixels, half-size sprites painted by the generators at
-  ≤0.5 (B18, the owner's 2026-12-08 - replaces B14 and B17), then the lit
+  ≤0.5 (B18, the owner's 2026-12-08 - replaces B14 and B17); zoomed
+  out by octaves, supersampled (B19, R12 - replaces crisp out), then the lit
   pass cost (B10).
 - Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
   The "no lag zoomed out" goal.

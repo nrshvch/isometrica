@@ -277,3 +277,24 @@ LEDGER entry.
 - Off switch: `?engine=screenPixels,pinchZoom,halfSprites` (the frame flags
   off) or the debug panel; revert `808a3cd`.
 
+
+### R12 - Zoomed out by octaves: frames at a power of two, resampled (`octaveFrames`) - adopted, the owner's look pending - 2026-12-08
+
+- Priority / backlog: P2 (the owner's look); B19; step 07 (`7a6018b`)
+- Gain: V, the owner's ask - no shimmer mid-pinch (within an octave only the
+  resample moves), antialiased zoomed out. Pictures at zoom ≥ 1, 0.5, 0.25
+  equal at every dpr. No time gained by intent.
+- Drawbacks: C, `npm run perf`, dpr 1: z0667 7.52 → 17.94 Mpx shaded
+  (frame 2.25×, full sprites), z0333 3.88 → 9.75, pinch-10k 5.50 → 9.66;
+  dpr 2 z0667 11.62 → 21.02; + a 3×3 full-canvas shrink pass. At dpr < 2
+  targets 4× the area at every zoom, zoom 1 too (the light map's and
+  stencil's clears cover all of it - unscissored). Dither smoothed (agreed).
+  At ≤0.25 halves squashed 2:1 (bench only: the game stops at 0.4, the
+  turn at 0.333) - kept by the owner ("Keep as built").
+- Why justified: the owner's decision (STATE, 2026-12-08); P2 is closed and
+  zoomed out was GPU-light (R5, R10), so the look is bought with headroom.
+- Forecloses / enables: B11's post AA moot zoomed out; LOD paintings at
+  0.25 slot in as an octave. Scissored clears and mips of the frame's share
+  only (next, cheap).
+- Off switch: `octaveFrames` off (`?engine=` without it, or the debug
+  panel); revert `7a6018b`.

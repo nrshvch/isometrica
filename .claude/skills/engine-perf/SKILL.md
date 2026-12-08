@@ -266,7 +266,8 @@ Every run ends here.
 - What did the run learn? Into `knowledge/`, marked measured or inferred;
   every note it re-checked gets its as-of moved to this commit.
 - Do the priorities still rank the same? Update PRIORITIES.md.
-- Prune what is stale: this skill stays under ~300 lines, STATE.md under 60.
+- Prune what is stale: this skill stays under ~300 lines, STATE.md under 60
+  besides Decisions (the owner's words are never pruned or moved).
 
 ## 11. Token discipline
 

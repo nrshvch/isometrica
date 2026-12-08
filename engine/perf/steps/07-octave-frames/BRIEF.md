@@ -9,21 +9,22 @@ sprites picked NEAREST at any zoom: edgy at rest, and mid-pinch the pick
 changes with every zoom change (shimmer). The owner (STATE, Decisions,
 2026-12-08): supersampled, like zoom-in - a frame drawn on a fixed grid,
 only its resample to the screen moving with the zoom - and half sprites at
-every zoom below 1. Build it behind a new engine flag `octaveFrames` (with
+zoom 0.5 and below, where they can be supersampled (full sprites between
+0.5 and 1: "for zoom 2x we still use the original sprites"). Build it behind a new engine flag `octaveFrames` (with
 `screenPixels`, in WebGL), on by default at the end once checks pass.
 
 The model, zoom < 1 with the flag:
 
 - The frame's unit `u` (the city's pixels across one frame pixel) is a
-  power of two ≥ 2: `u = max(2, 2^floor(log2(1 / zoom)))` - 0.5-1 → 2,
-  0.25-0.5 → 4 at 0.25 and 2 above it, and so on (pick the boundaries so
-  exact 0.5 → u 2 and exact 0.25 → u 4, factor 1).
-- Half sprites at every such frame (`cache.half` when `unit >= halfFrom`
-  already gives it at u ≥ 2): a half texel is a frame pixel at u 2, squashed
-  NEAREST 2:1 exactly at u 4, etc. - every pick fixed within an octave.
+  power of two: `u = 2^floor(log2(1 / zoom))` - between 0.5 and 1 → 1
+  (full sprites, the camera's pixels), exact 0.5 → 2, 0.25-0.5 → 2, exact
+  0.25 → 4, and so on (factor 1 at the exact octaves).
+- Half sprites exactly when u ≥ 2 (`cache.half` when `unit >= halfFrom`):
+  a half texel is a frame pixel at u 2, squashed NEAREST 2:1 exactly at u
+  4, etc. - every pick fixed within an octave.
 - The camera on whole frame pixels: `snap = u`, `scale = 1 / u` (or keep
   `scale` meaning what its readers need - see below).
-- The frame onto the device's canvas by `k = zoom × u × ratio`, in [0.5, 2)
+- The frame onto the device's canvas by `k = zoom × u × ratio`, in (0.5, 1]
   × ratio, from the top left as now: k ≥ 1 the existing path (NEAREST blit
   when whole, else SHARP_FS); k < 1 a new shrink pass with an area (box)
   filter over each device pixel's footprint - exact weights by texelFetch
@@ -71,9 +72,9 @@ The model, zoom < 1 with the flag:
 
 ## Look-ahead
 
-- Expected gain (counts model): frame pixels zoomed out ∝ CSS × (1 / (zoom
-  × u))² - 0.25-1× at 0.5-1, 1-4× between 0.5 and 0.25; pages ~1/4 at
-  0.667 (halves); + one full-canvas pass where k ≠ 1.
+- Expected gain (counts model): none on time by intent; frame pixels
+  zoomed out ∝ CSS × (1 / (zoom × u))², 1-4× between octaves (0.667:
+  2.25×); + one full-canvas pass where k ≠ 1.
 - Enables: LOD paintings at 0.25 slot in as an octave; B11's post AA moot
   zoomed out.
 - Cheapest spike: the shrink pass alone at u 2, zoom 0.4, on the bench;

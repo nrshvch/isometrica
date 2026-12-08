@@ -1,6 +1,7 @@
 # Engine performance program - state
 
-Read first by `/engine-perf`. Under 60 lines; history in the run log.
+Read first by `/engine-perf`. Under 60 lines besides Decisions (the owner's,
+never pruned); history in the run log.
 
 ## Decisions (the owner's)
 
@@ -31,10 +32,11 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-12-08 - 05f: "its ok", pinch and zoom work; "just keep dpr=1". P2
   on; then B13, P3 (G first). Big-city page eviction: "another story".
 - 2026-12-08 - Zoomed out "edgy", "pixel shimer" mid-pinch: "we need the
-  supersampled variants. it just looks and feels better" (as zoom-in: drawn
-  smaller, stretched); "keep 0.5x sprites to save the pages capacity on
-  every zoom step/mid-step below 3x"; "its okay if dithering smoothouts a
-  bit". "p2 is done". Supersedes "crisp, no supersampling" (B19).
+  supersampled variants. it just looks and feels better"; "0.5x sprites are
+  basically a LOD sprites ... only on steps where supersampling is possible,
+  its from 1x and below ... for zoom 2x we still use the original sprites";
+  "its okay if dithering smoothouts a bit". "p2 is done". Supersedes "crisp,
+  no supersampling" (B19, 07). The squashed band at ≤0.25: "Keep as built".
 
 ## Baseline and targets
 
@@ -45,21 +47,20 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 | still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
 | movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
 | 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
-| zoom z05, z025 | Mpx shaded; ms | 29.0, 42.1; 10.9, 31 | 7.2, 2.6 flag on (R5); ~2.5 (P2) |
 
 ## In flight
 
-- 07-octave-frames - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner's play-test of 06 (R11). Then P3, a G run first (both queued).
+The owner's play-test of 06 (R11) and look at 07 (R12). Then P3, a G run first.
 
 ## GPU questions queued
 
-- P2, at P3's start: zoom 0.5-2, pinch-10k, dpr 1: frame, GPU ms, base vs on.
 - R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
+- R12: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on; zoom 1 dpr 1.
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06.
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07.
