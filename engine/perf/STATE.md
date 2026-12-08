@@ -44,6 +44,10 @@ never pruned); history in the run log.
 - 2026-12-08 - 1x "looks to crispy, while before step 5 it looked the best
   and smooth": the enlarge onto the device plain bilinear at zoom ≤1, as the
   browser stretched it - "Only bilinear" (the octave still by zoom alone; R14).
+- 2026-12-08 - "if for zoomins we render smaller resolutino and stretch it,
+  then for zoomout we render higher resolution and squash into viewport,
+  thats it. no halving was intended and i aknowledge perf drop, but its
+  worth it"; "bilinear is not needed anymore" (R14 reverted; R15).
 
 ## Baseline and targets
 

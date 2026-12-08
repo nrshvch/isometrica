@@ -207,13 +207,14 @@ void main() {
 }`;
 
 //the frame shrunk by k under 1 (octaveFrames; glview SHRINK_FS): a box
-//filter over each pixel's footprint, 3 by 3 texels fetched
+//filter over each pixel's footprint, taps by taps texels fetched
 var SHRINK_FS = `#version 300 es
 precision highp float;
 uniform sampler2D frame;
 uniform vec2 size;
 uniform float top;
 uniform float k;
+uniform int taps;
 out vec4 colour;
 void main() {
   vec2 i = vec2(floor(gl_FragCoord.x), top - 1.0 - floor(gl_FragCoord.y));
@@ -221,11 +222,13 @@ void main() {
   vec2 b = (i + 1.0) / k;
   vec2 f = floor(a);
   vec4 sum = vec4(0.0);
-  for (int y = 0; y < 3; y++) {
+  for (int y = 0; y < 9; y++) {
+    if (y >= taps) break;
     float ty = f.y + float(y);
     float wy = max(min(b.y, ty + 1.0) - max(a.y, ty), 0.0);
     int row = int(size.y - 1.0 - min(ty, size.y - 1.0));
-    for (int x = 0; x < 3; x++) {
+    for (int x = 0; x < 9; x++) {
+      if (x >= taps) break;
       float tx = f.x + float(x);
       float wx = max(min(b.x, tx + 1.0) - max(a.x, tx), 0.0);
       sum += texelFetch(frame, ivec2(int(min(tx, size.x - 1.0)), row), 0) * (wx * wy);
@@ -703,6 +706,7 @@ p.shrinkMade = function () {
     size: gl.getUniformLocation(program, "size"),
     top: gl.getUniformLocation(program, "top"),
     k: gl.getUniformLocation(program, "k"),
+    taps: gl.getUniformLocation(program, "taps"),
   };
 };
 
@@ -1006,6 +1010,9 @@ p.shrunk = function (k, w, h) {
   gl.uniform2f(s.size, w, h);
   gl.uniform1f(s.top, this.canvasH);
   gl.uniform1f(s.k, k);
+  var taps = Math.min(9, Math.ceil(1 / k) + 1);
+  gl.uniform1i(s.taps, taps);
+  s.program.fetches = taps * taps;
   gl.bindVertexArray(s.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   gl.enable(gl.BLEND);

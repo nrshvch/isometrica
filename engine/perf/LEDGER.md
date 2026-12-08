@@ -316,7 +316,7 @@ LEDGER entry.
   G asks for them. `baseline.json` stale until `npm run perf -- --update`.
 - Off switch: revert `79401aa` (halves back); `octaveFrames` off drops MEAN.
 
-### R14 - Zoom 1 and out enlarged plain bilinear (`Viewport#smooth`) - adopted - 2026-12-08
+### R14 - Zoom 1 and out enlarged plain bilinear (`Viewport#smooth`) - adopted, then reverted (R15) - 2026-12-08
 
 - Priority / backlog: P2 (the owner's look); after step 08, no step folder (`8c1136f`)
 - Gain: V, the owner's ask - at zoom ≤1 on dpr > 1 the frame is stretched
@@ -328,3 +328,21 @@ LEDGER entry.
   bilinear pass where a NEAREST blit was (z1 at a whole dpr). Not measured.
 - Why justified: the owner's decision (STATE, 2026-12-08).
 - Off switch: revert `8c1136f`.
+
+### R15 - Zoomed out drawn bigger and squashed: every texel down to minZoom, no halving - adopted - 2026-12-08
+
+- Priority / backlog: P2 (the owner's look); B19 changed; R14 reverted
+- Gain: V, the owner's - zoomed out the frame is u 1 (every texel, the
+  camera's own pixels) down to `Viewport#minZoom` (1/3, the turn's lowest),
+  squashed by SHRINK_FS (now ⌈1/k⌉+1 taps a side, 9 at most) or, on a phone
+  at 0.5, enlarged ×1.5 - the detail before step 05 had. u 2+ (MEAN) only
+  where the room can't take it. Checked in the game (dpr 1.25): z0.667,
+  z0.5 u 1, frame 2× the page's at 0.5; no GL errors.
+- Drawbacks: C/U not run (the owner tests). Targets made for 1/3 at every
+  zoom - 9× the page's pixels at dpr 1 (1080p: 5760×3240), the light map's
+  clear and mips over all of it, zoom 1 too; at 1/3 9× the pixels shaded
+  and 16 fetches a device pixel in the shrink. `baseline.json` stale.
+- Why justified: the owner's decision (STATE, 2026-12-08), "its worth it".
+- Forecloses / enables: next cheap - scissor the light map's clear and
+  mip only the frame's share (07's next), so zoom 1 stops paying for 1/3.
+- Off switch: revert the commit; `minZoom` 0.5 gives 07's octaves back.

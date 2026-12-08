@@ -89,15 +89,15 @@ the ratio; `width`, `height`, sprites' places and the pointer stay in the
 camera's pixels, and the camera moves `snap` (q) of them at a time
 (`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any zoom -
 a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `octaveFrames`
-(step 07), with `screenPixels`: zoomed out the frame is instead a power of
-two u of the camera's pixels a pixel (`scale` 1 / u, `snap` u; 1 above
-0.5, 2 from 0.25 to 0.5, 4 from 0.125 to 0.25 - from u 2 the renderer
-draws every sprite from its full-size picture, a pixel's colour the mean
-of the texels it covers, the rest picked; step 08), `frameWidth`
-the device's ÷ `enlarge` = zoom × u × ratio (0.5 to 1 × the ratio; under
-1 the renderer shrinks it by an area filter) - within an octave only that resample moves with the zoom, and
-the renderer makes its targets `roomWidth` × `roomHeight`, the most a
-frame takes (2 × the page's pixels at dpr 1), on a resize only.
+(steps 07, 08), with `screenPixels`: zoomed out the frame is drawn bigger
+and squashed - u (a power of two) of the camera's pixels a pixel, 1, every
+texel, down to `minZoom` (1/3), more only where the room can't take it
+(`scale` 1 / u, `snap` u; from u 2 the renderer's sprites a mean of the
+texels they cover); `frameWidth` the device's ÷ `enlarge` = zoom × u ×
+ratio (under 1 the renderer shrinks it by an area filter, over 1 enlarges)
+- the frame's content fixed, only the resample moves with the zoom - and
+the renderer makes its targets `roomWidth` × `roomHeight` for minZoom (at
+most 8192 a side), on a resize only.
 `pixelSize` stays page pixels per camera pixel (the zoom), for the
 pointer. `Counters` counts `canvasSizes`. isometrica's side:
 its skill `rendering`, camera.md (Fingers, Zoomed out).

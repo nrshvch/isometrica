@@ -81,39 +81,34 @@ shaping too: what is being placed is drawn again from the new side.
   enlarged by zoom × ratio; light, shadows, clouds, lamps, fog and the
   dither go by the sprites' own pixels. At dpr 1 and a whole zoom, the
   frame is the one without the flag to the pixel.
-- By octaves (engine flag `octaveFrames`, with `screenPixels`; step 07,
-  the owner's 2026-12-08, the default): zoomed out the frame's `unit` u
-  is a power of two, `2^floor(log2(1 / zoom))` - 1 above 0.5, 2 from 0.25
-  to 0.5, 4 from 0.125 to 0.25, and so on (`Viewport` octaveOf; exact 0.5
-  and 0.25 a factor 1) - `scale` 1 / u, `snap` u, the frame `frameWidth` =
-  the device's ÷ k, and it is resampled onto the canvas from its top left
-  by k = zoom × u × ratio (`enlarge`, 0.5 to 1 × the ratio): enlarged as
-  zoomed in, k under 1 shrunk by an area filter (glview SHRINK_FS: each
-  device pixel the mean of the texels its footprint covers, by how much, 3
-  by 3 at most; a fixed function of the frame and k). Between 0.5 and 1
-  the frame is the camera's own pixels, the sprites a texel each,
-  supersampled (0.667: 2.25× the page's pixels). From u 2 every sprite is
-  drawn from its own full-size slot, supersampled in the sprite pass
-  (glview MEAN, `GLView#means`, set by Lighting begin; step 08, the
-  owner's 2026-12-08): a pixel's colour is the mean of the opaque texels
-  of the u by u block it covers, only within the sprite's own rect (never
-  a neighbour's on the page; see-through texels don't darken it); whether
-  it is there, which way it looks, how high it stands and what shines at
-  night stay the texel under its middle, picked - so outlines, depth,
-  shadows and clicks are as squashed NEAREST, and a light is on or off. At
-  u 4 the 4 by 4 block (16 fetches on a sixteenth of the pixels: a fetch a
-  city pixel, as at zoom 1); from u 8 (bench only) 4 by 4 spread over the
-  block. The same rule in the lit sprite pass and the plain one (`?light=
-0`); xray and the shadows' stamp pick. No per-zoom pictures, nothing
-  painted again across 0.5: the cache keeps one full slot a sprite at
-  every zoom. Within an octave every pick out of a picture stays put, so
-  a pinch moves only the resample -
-  antialiased, no shimmer. The targets are made for the most a frame
-  takes, up to 2× the page's pixels per axis at dpr 1 (`room`; the
-  device's at dpr 2 and up), on a resize only. `pixelSize` stays the zoom
-  for the pointer; `Frames.moves` reads it as the screen's pixels. The
-  smooth turn's OVER (0.333 from 0.5) is u 2 shrunk by 0.667. Without the
-  flag, the crisp path below.
+- By octaves (engine flag `octaveFrames`, with `screenPixels`; steps 07,
+  08, the owner's 2026-12-08, the default): zoomed out the frame is drawn
+  bigger and squashed - as zoomed in it is drawn smaller and stretched. Its
+  `unit` u is 1, every texel of every sprite a pixel (the frame the
+  page ÷ zoom at dpr 1, the camera's own pixels), down to
+  `Viewport#minZoom` (1/3, the smooth turn's 0.5 / 1.5); the targets are
+  made for that once on a resize (`room`, at most 8192 a side). Only where
+  the room can't take it - under minZoom, a huge screen - u doubles (2, 4...;
+  `Viewport` octaveOf), `scale` 1 / u, `snap` u. The frame
+  (`frameWidth` = the device's ÷ k) is resampled onto the canvas from its
+  top left by k = zoom × u × ratio (`enlarge`): over 1 enlarged as zoomed
+  in (a phone at 0.5: 1.5), under 1 shrunk by an area filter (glview
+  SHRINK_FS: each device pixel the mean of the texels its footprint covers,
+  by how much, ⌈1/k⌉ + 1 a side, 9 at most; a fixed function of the frame
+  and k). No halving the owner didn't ask for: on a phone every zoom the
+  game has shows every texel the screen can. The frame's content never
+  moves with the zoom, so a pinch moves only the resample - antialiased,
+  no shimmer. Costs: at 1/3 the frame is 9× the page's pixels at dpr 1, and
+  the targets are that big at every zoom (the light map's clear and mips
+  cover all of it - not yet scissored). From u 2 (the fallback) every
+  sprite is drawn from its own full-size slot, supersampled in the sprite
+  pass (glview MEAN, `GLView#means`, set by Lighting begin): a pixel's
+  colour the mean of the opaque texels of its u by u block, within the
+  sprite's own rect; whether it is there, which way it looks, how high it
+  stands and what shines at night the texel under its middle, picked. The
+  cache keeps one full slot a sprite at every zoom. `pixelSize` stays the
+  zoom for the pointer; `Frames.moves` reads it as the screen's pixels.
+  Without the flag, the crisp path below.
 - Zoomed out (flag off): crisp at the page's CSS pixels (`Viewport#frameWidth`; the
   device's where it has fewer), enlarged by the ratio. The zoom goes into
   the projection as a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the
