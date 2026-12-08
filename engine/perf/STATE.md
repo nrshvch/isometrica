@@ -41,6 +41,9 @@ never pruned); history in the run log.
   it messes with cache, doesnt help much, and instead we should just use
   supersampling of original sprite for every zoomout level"; device pixels:
   "leave device pixels alone". Supersedes the half variants (B18, 05f; 08).
+- 2026-12-08 - 1x "looks to crispy, while before step 5 it looked the best
+  and smooth": the enlarge onto the device plain bilinear at zoom ≤1, as the
+  browser stretched it - "Only bilinear" (the octave still by zoom alone; R14).
 
 ## Baseline and targets
 
