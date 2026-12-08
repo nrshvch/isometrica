@@ -49,8 +49,15 @@ the sun, a couple of pixels a step over the ground and as much higher as the
 sun is, starting a little out from its own side, and is in shadow wherever
 something stands higher (LIT_FS shadowed). Long morning and evening, short at
 noon, across the road and up the next wall, moving with cars, staying put as
-the camera turns, fraying dithered far off. Everything is taken as solid down
-to the ground (a crown shadows as a column). None at night.
+the camera turns, fraying dithered far off. What stands clear of the ground -
+a crown, a jib - shadows from its foot up (`cachedsprite.js` footOf). A
+tree's leaves let the sun through in spots (the renderer's `leafy`, set for
+`data/trees` leafy pictures: stamped half solid, glview DAPPLE), anything
+solid there still keeping it off. None at night.
+
+The rule: nothing is drawn half see-through over the city. A shadow is all
+or nothing - the sun's light gone, the sky's (ambient) left - and anything
+in between is dithered, never a lighter shadow.
 
 ## Night
 

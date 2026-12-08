@@ -221,7 +221,8 @@ flat in vec4 vRect;
 flat in float vAlpha;
 //how high the ground it stands on is, a pixel a unit
 flat in float vElev;
-//whether how see-through it is is dithered rather than blended
+//whether how see-through it is is dithered rather than blended - the
+//first bit of it (the second: a tree's crown, dappling its shadow, stamp)
 flat in float vDither;
 //how high over the ground it is, all of it, for a picture with no heights
 //of its own - a puff of smoke up in the air
@@ -293,7 +294,7 @@ void main() {
   //see-through the way pixel art is: there or not, a pixel at a time, by
   //where it is in a pattern laid from the world's origin - as many of them
   //there as it is solid
-  if (vDither > 0.5) {
+  if (mod(vDither, 2.0) > 0.5) {
     ivec2 g4 = ivec2(floor(vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - origin)) & 3;
 
     shape = shape > (BAYER[g4.y * 4 + g4.x] + 0.5) / 16.0 ? 1.0 : 0.0;
@@ -398,6 +399,7 @@ uniform float margin;
 flat out vec4 vRect;
 flat out vec4 vSrc;
 flat out float vAlpha;
+flat out float vLeafy;
 
 void main() {
   vec2 at = rect.xy + margin + corner * rect.zw;
@@ -405,6 +407,7 @@ void main() {
   vRect = vec4(rect.xy + margin, rect.zw);
   vSrc = src2;
   vAlpha = misc.x;
+  vLeafy = step(1.5, misc.z);
   gl_Position = vec4(at.x / size.x * 2.0 - 1.0, 1.0 - at.y / size.y * 2.0, 0.0, 1.0);
 }
 `;
@@ -419,6 +422,8 @@ uniform vec2 size;
 flat in vec4 vRect;
 flat in vec4 vSrc;
 flat in float vAlpha;
+//a tree's crown: the sun through the gaps in its leaves (LIT_FS dappled)
+flat in float vLeafy;
 
 out vec4 out0;
 
@@ -432,7 +437,10 @@ void main() {
   float over = t.g, foot = t.b;
 
   if (over <= 0.0) discard;
-  out0 = foot > 0.0 ? vec4(0.0, over, 1.0 - foot, 1.0) : vec4(over, 0.0, 0.0, 1.0);
+  //in the alpha, how solid: leaves half, anything else whole - the most of
+  //it kept, so what is solid there wins
+  float solid = vLeafy > 0.5 ? 0.5 : 1.0;
+  out0 = foot > 0.0 ? vec4(0.0, over, 1.0 - foot, solid) : vec4(over, 0.0, 0.0, solid);
 }
 `;
 
@@ -643,9 +651,15 @@ const vec3 CLOUD_CHANGE = vec3(90.0, 40.0, 18.0);
 const float CLOUD_EDGE = 0.83;
 //how big the clouds are, as a share of the noise they are made of
 const float CLOUD_SIZE = 1.2;
-//how much of the sun a cloud keeps off: white clouds on a sunny day, the
-//shadows of what stands under one still showing in its
-const float CLOUD_SHADE = 0.5;
+//how wide a cloud's rim is, where it thins out and lets more of the sun
+//through the further out - dithered, in the noise it is made of
+const float CLOUD_RIM = 0.16;
+
+//the sun through the gaps in a tree's leaves: in spots a few pixels
+//across, about as many as DAPPLE leaves - where the pixel is from the
+//world's origin, so they stay put as the city scrolls
+const vec2 DAPPLE_SIZE = vec2(3.0, 2.0);
+const float DAPPLE = 0.66;
 
 //how many steps towards the sun a pixel looks for what stands in its way,
 //and how much higher than the way to the sun that has to be
@@ -662,8 +676,9 @@ const float SHADOW_OUT = 2.5;
 //is a step of the way up at least, so that something thin is not stepped
 //over. Each pixel starts a little further along than the next, dithered as
 //the lamps' light is, so the end of a long shadow frays rather than
-//stepping
-float shadowed(ivec2 px, vec3 n, float b) {
+//stepping. Where gap, the sun comes through a tree's leaves (stamp: half
+//solid), and only what is solid keeps it off
+float shadowed(ivec2 px, vec3 n, float b, bool gap) {
   float h = texelFetch(heights, px, 0).r * 255.0;
   vec2 under = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) - rise * h + margin;
   //from a little way out from a wall or the side of anything, the way it
@@ -683,6 +698,8 @@ float shadowed(ivec2 px, vec3 n, float b) {
 
     vec4 g = texelFetch(ground, ivec2(int(q.x), int(rows - 1.0 - floor(q.y))), 0);
     float ray = h + sunStep.z * t + SHADOW_BIAS;
+
+    if (gap && g.a < 0.75) continue;
 
     if (g.r * 255.0 > ray) return 1.0;
     if (g.g * 255.0 > ray && (1.0 - g.b) * 255.0 <= ray + max(sunStep.z, 1.0)) return 1.0;
@@ -765,7 +782,8 @@ float fromBolt(vec2 p) {
 }
 
 //whether a cloud is over at, on a layer of them its own size and that
-//much sparser: 1 or 0, its edges dithered by b. The clouds change as they
+//much sparser: 1 or 0 - the rim of it, CLOUD_RIM wide, dithered by b, ever
+//fewer of its pixels in its shadow the further out. The clouds change as they
 //go, slowly - the big of them slowest, their edges quicker - so that over a
 //while one is another shape, and some thin away to nothing while others
 //come up out of a clear sky (CLOUD_CHANGE)
@@ -776,7 +794,7 @@ float clouded(vec2 at, float size, float sparser, float b, float seed) {
     noise3(vec3(p / vec2(150.0, 75.0), t / CLOUD_CHANGE.y)) * 0.22 +
     noise3(vec3(p / vec2(40.0, 20.0), t / CLOUD_CHANGE.z)) * 0.08;
 
-  return step(CLOUD_EDGE - cloud * 0.95 + sparser + (b - 0.5) * 0.06, c);
+  return step(CLOUD_EDGE - cloud * 0.95 + sparser + (b - 0.5) * CLOUD_RIM, c);
 }
 
 void main() {
@@ -811,15 +829,16 @@ void main() {
     a *= 1.0 - wet * (paved ? 0.3 + 0.2 * puddle : level ? 0.18 : 0.1);
   }
 
-  if (shadows && sun > 0.0) sun *= 1.0 - shadowed(px, n, b);
+  if (shadows && sun > 0.0)
+    sun *= 1.0 - shadowed(px, n, b, noise(from / DAPPLE_SIZE) > DAPPLE);
 
   //the shadows of the clouds going over, so much of the sky as is cloud,
   //in two layers: big ones, ragged at the edges, growing and closing up as
-  //more of it is, till all of it is - half as dark as the shadow of
-  //anything else (CLOUD_SHADE), so that the shadows of what stands under
-  //one still show in it
+  //more of it is, till all of it is - a shadow as any other is, the sky's
+  //light all there is under one, so what stands under it casts none; only
+  //its rim lets the sun through, dithered (clouded)
   if (cloud > 0.0 && sun > 0.0)
-    sun *= 1.0 - CLOUD_SHADE * max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
+    sun *= 1.0 - max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
       clouded(ground + clouds.zw + vec2(7919.0, 3571.0), CLOUD_SIZE * 1.15, 0.03,
         b, 5000.0));
 
@@ -1529,9 +1548,11 @@ GLView.prototype.origin = [0, 0];
  *        screen, for a picture with no heights of its own (smoke): lit, and
  *        in the shade, where it is up in the air - not as the ground behind
  *        it
+ * @param [leafy] {boolean} a tree's crown: the sun through the gaps in its
+ *        leaves, its shadow dappled (stamp)
  * @returns {Float32Array} where to fill them in
  */
-GLView.prototype.add = function (x, y, w, h, alpha, elev, dither, over) {
+GLView.prototype.add = function (x, y, w, h, alpha, elev, dither, over, leafy) {
   if ((this.count + 1) * FLOATS > this.sprites.length) {
     var more = new Float32Array(this.sprites.length * 2);
 
@@ -1548,7 +1569,7 @@ GLView.prototype.add = function (x, y, w, h, alpha, elev, dither, over) {
   d[o + 3] = h;
   d[o + 4] = alpha;
   d[o + 5] = elev || 0;
-  d[o + 6] = dither ? 1 : 0;
+  d[o + 6] = (dither ? 1 : 0) + (leafy ? 2 : 0);
   d[o + 7] = over || 0;
   this.offset = o + 8;
 

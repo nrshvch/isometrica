@@ -448,6 +448,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
       this.lit && renderer.over !== undefined
         ? upOf(this.M) * renderer.over
         : 0,
+      renderer.leafy === true,
     ),
     from = view.offset - 8;
 

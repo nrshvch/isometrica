@@ -146,6 +146,18 @@ function turned(path, turns) {
 var TURNING = /^gen\/(trees|scenery\/[a-z]*(stone|rubble))/;
 
 /**
+ * Whether the picture path is a tree's - its leaves letting the sun through
+ * in spots (client/glview stamp) - not a stone's.
+ *
+ * @param path {string}
+ */
+function leafy(path) {
+  return LEAFY.test(path);
+}
+
+var LEAFY = /^gen\/trees\//;
+
+/**
  * The codes of every tree of each kind, by kind.
  */
 function codesByKind() {
@@ -185,5 +197,6 @@ export default {
   variants: variants,
   codesByKind: codesByKind,
   turned: turned,
+  leafy: leafy,
   tileTurns: tileTurns,
 };

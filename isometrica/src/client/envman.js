@@ -72,6 +72,8 @@ function dress(self, go, spriteData, tile) {
   //what it is, for as long as it stands after the world has let go of it
   //(hold)
   go.scenery = spriteData;
+  //a tree's leaves let the sun through in spots (client/glview stamp)
+  renderer.leafy = Trees.leafy(name);
 
   //from straight above, its foot in the middle of it
   if (View.top()) {

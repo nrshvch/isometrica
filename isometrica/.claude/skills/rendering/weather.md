@@ -18,8 +18,9 @@
 
 ## Drawn in the lit pass
 
-- Cloud shadows drift with the wind, half as dark as other shadows
-  (`glview.js` CLOUD_SHADE), so what stands under one still shows its own.
+- Cloud shadows drift with the wind, a shadow as any other: under a cloud
+  only the sky's light, so nothing under one casts a shadow of its own; its
+  rim lets the sun through, dithered, wide (`glview.js` CLOUD_RIM).
   Two layers of cloud not far apart (`lighting.js` CLOUDS), the higher a
   little slower, going by the world (`unturned`). A shadow lies as far from
   under its cloud, towards the sun, as heights make it, round with the sun

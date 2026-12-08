@@ -1090,6 +1090,9 @@ function addSprites(
       spriteRenderer.setSprite(vkaria.sprites.getSprite(name));
     }
 
+    //a tree's leaves let the sun through in spots (client/glview stamp)
+    if (Trees.leafy(name)) spriteRenderer.leafy = true;
+
     var spriteGO = new engine.GameObject();
     spriteGO.addComponent(spriteRenderer);
     //the renderer resets its opacity once it is attached
