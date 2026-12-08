@@ -222,3 +222,29 @@ LEDGER entry.
 - Forecloses / enables: B11's AA on a crisp frame; P3's G-buffer at the
   frame's pixels; streaming a variant per level of detail.
 - Off switch: the flags (default off); revert `75905f1`.
+- Superseded 2026-12-08 by R10: the owner played it - per sprite pixel
+  zoomed in, halves painted from the model; `pixelLight` and 05e's
+  box-averaged halves removed in step 05f.
+
+### R10 - Per texel in, crisp out; half sprites painted at 0.5 (`screenPixels`, `pinchZoom`, `halfSprites`) - in behind flags, off until the owner's preview and G - 2026-12-08
+
+- Priority / backlog: P2; B18; step 05f (`7bd8a83`)
+- Gain: C (`npm run perf`, one process, sP+pZ+hS): zoom 0.5 backing 4.10 →
+  1.02 Mpx, shaded 1738 → 434 M a run; pages (`pages-10k-z05`, the bench's
+  page model) area 4153 → 1158 Kpx, bytes 14.8 → 3.7 MB, 1002 half paints.
+  Worker ms a picture, full / half (Node): stones 190 / 50, trees 32 / 8.2,
+  buildings and terrain 0.6-4.5 / 0.2-1.5 - 0.22-0.48× for 0.25× the pixels.
+- Drawbacks: the canvas at device pixels at every zoom, one present pass
+  (z2 dpr 1: 113 → 175 M shaded a run; dpr 2-3 more); 1.5 and dpr 1.25
+  enlarged sharp-bilinear; burnt composites and sub-pixel composites get no
+  half; a stretched half for a moment on zoom-in; picks 98-98.6 % of full at
+  ≤ 0.5 (edges). No G run; the game checked headless (SwiftShader).
+  V: base equals `baseline.json`; zoom ≥ 1 (dpr 1-3) the texel pictures
+  equal base, only the enlargement differs; `perf:check` clean;
+  `world:compare` IDENTICAL with sP+pZ+hS and with sP+hS.
+- Why justified: the owner's decisions (2026-12-08, the second and third);
+  one granularity zoomed in, crisp zoomed out, pages a quarter at ≤ 0.5;
+  `pixelLight`, `devicePixels`, COVERED, `shared/pixels` halve removed.
+- Forecloses / enables: LOD paintings (0.25) by the same scale; P3's
+  impostor LODs; B11's AA on a crisp frame.
+- Off switch: the flags (default off); revert `7bd8a83`.

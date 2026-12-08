@@ -44,16 +44,16 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 
 - Levers, in order: fixed backing store with zoom in the projection (B3),
-  a pinch that zooms the camera on fixed-size targets (B16), per-pixel
-  shading at CSS pixels, full-size sprites NEAREST with half-size variants
-  made on the fly at ≤0.5 (B18, the owner's 2026-12-08 - replaces B14's
-  mips and texel averaging; B17's device pixels kept to compare), then the
-  lit pass cost (B10).
+  a pinch that zooms the camera on fixed-size targets (B16), per texel
+  zoomed in and crisp at CSS pixels zoomed out, the engine enlarging onto
+  the device's pixels, half-size sprites painted by the generators at
+  ≤0.5 (B18, the owner's 2026-12-08 - replaces B14 and B17), then the lit
+  pass cost (B10).
 - Expected gain: every pixel pass ×1/z² → ×1: 4× at zoom 0.5, 16× at 0.25.
   The "no lag zoomed out" goal.
 - Drawbacks: zoomed-out look changes in pixels - the owner agreed if it looks
-  as good (Decisions); zoomed in, lit pixels ∝ the page, not the texels
-  (the owner's per-pixel look, B18) - no mips, half variants save pages.
+  as good (Decisions); a device-size canvas and one present pass at every
+  zoom; half paintings cost the worker ~1/4 of a full one.
 - Gate: C pixel counts on a zoom sweep, a V side by side zoomed out, one G
   run; kill if minified pictures can't be made to look as good.
 - Expected G: z05 10.9 → ~2.5 ms, z025 31 → ~2.5 ms in Chromium (every
@@ -63,14 +63,11 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   measured on the bench; isometrica's glview adapts its projection in the
   same step (CONSTRAINTS: the games keep working). Later the core (P3) owns
   the projection.
-- Status: B3 in behind `screenPixels`, off (step 05, R5): every pass ∝ the
-  screen zoomed out (C); look accepted, then refined (2026-12-07): per texel
-  at every zoom, so zoomed out smooth again - B14 in behind `mipSprites`,
-  `texelLight` (step 05b, R6); B16 behind `pinchZoom` (step 05c, R7); B17
-  behind `devicePixels` (05d, R8). The preview (2026-12-08): per pixel
-  instead - B18 in behind `pixelLight`, `halfSprites` (step 05e, R9),
-  `mipSprites` and `texelLight` removed. Default-on after the owner's
-  preview of 05e and G.
+- Status: B3 in behind `screenPixels` (step 05, R5); B16 behind
+  `pinchZoom` (05c, R7); B14 and B17 (R6, R8) tried and removed after the
+  owner's preview; B18 in (05e-05f, R9-R10): `screenPixels` per texel in,
+  crisp out, `halfSprites` painted at 0.5. Default-on after the owner's
+  preview of 05f and G.
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 

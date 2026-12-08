@@ -44,11 +44,11 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- 05f-half-paint - engine-perf - 2026-12-08. Multiplayer: M1, no code.
+- None. Multiplayer: M1, no code.
 
 ## Next step
 
-Step 05f (B18): per texel in, crisp out, half sprites painted at 0.5.
+The owner's preview of 05f (R10), a G run, the P2 flags on; then P3.
 
 ## GPU questions queued
 
@@ -57,4 +57,4 @@ Step 05f (B18): per texel in, crisp out, half sprites painted at 0.5.
 ## Run log
 
 - 2026-12-01/02 - setup, steps 01-04 (R2-R4); G re-ranked. 2026-12-07/08 -
-  steps 05-05e (R5-R9): pinch; per texel, then per pixel.
+  steps 05-05f (R5-R10): pinch; per texel in, crisp out, halves painted.
