@@ -101,7 +101,7 @@ with clearing included, its own kind among them for another look.
   without shadows, lamps or overlays, or as often as the screen can, or
   without saving the battery (`src/client/pace.js`). Engine: every switch
   the engine has (`engine/engine/flags.js`, what engine/perf is trying),
-  kept in the browser for the next start (isometrica
+  its defaults flipped as kept in the browser for the next start (isometrica
   `client/engineflags.js`) - a restart applies them, dropping an address's
   `?engine=`, which wins while it is there.
 - `WorldMap.jsx` (the HUD's map button, debugging): the world from above,

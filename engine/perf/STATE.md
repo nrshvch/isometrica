@@ -28,11 +28,12 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
   "squash smaller without any blur, just use the initial sprites", dither
   "per screen pixel"; the exception, 0.5x sprites from isoboxes at ≤0.5,
   "in a way that keeps memory happy".
+- 2026-12-08 - 05f: "its ok", pinch and zoom work; "just keep dpr=1". P2
+  on; then B13, P3 (G first). Big-city page eviction: "another story".
 
 ## Baseline and targets
 
-C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
-`cost-model.md`, end). Targets per drawn frame (G in Chromium):
+C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 | scene | term | now | target (priority) |
 | --- | --- | --- | --- |
@@ -44,17 +45,16 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 06-fewer-asks - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner's preview of 05f (R10), a G run, the P2 flags on; then P3.
+Step 06, B13: isometrica's sources ask fewer frames. Then P3, a G run first.
 
 ## GPU questions queued
 
-- P2: zoom 0.5-2, pinch-10k, dpr 1.25 and 2: frame, GPU ms, base vs 05f's.
+- P2, at P3's start: zoom 0.5-2, pinch-10k, dpr 1: frame, GPU ms, base vs on.
 
 ## Run log
 
-- 2026-12-01/02 - setup, steps 01-04 (R2-R4); G re-ranked. 2026-12-07/08 -
-  steps 05-05f (R5-R10): pinch; per texel in, crisp out, halves painted.
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed.

@@ -248,3 +248,8 @@ LEDGER entry.
 - Forecloses / enables: LOD paintings (0.25) by the same scale; P3's
   impostor LODs; B11's AA on a crisp frame.
 - Off switch: the flags (default off); revert `7bd8a83`.
+- Default on 2026-12-08 (P2 closed): the owner played it - "its ok", pinch
+  and zoom work, dpr 1 only. No G run first: G at P3's start, base vs on.
+  `Flags.defaults` (engine `flags.js`); a game starts from them, `?engine=a,b`
+  exactly those, `?engine=` none, the debug panel keeps what it flipped.
+  Off switch now: `?engine=` or the panel; the bench still starts all off.

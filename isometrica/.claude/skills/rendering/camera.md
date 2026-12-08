@@ -48,7 +48,7 @@ shaping too: what is being placed is drawn again from the new side.
   engine finds fingers where the canvas stands meanwhile
   (`Viewport#restRect`).
 - With any zoom (engine flags `pinchZoom` with `screenPixels`,
-  `Viewport#anyZoom`, off by default): nothing is scaled on the page - the
+  `Viewport#anyZoom`, on by default since P2 closed): nothing is scaled on the page - the
   camera takes the fingers' zoom itself every move, about the spot between
   them, still pulled onto 0.5, 1, 2 within SNAP; let go, it eases out to the
   nearest of ZOOMS in SETTLE_MS, a real zoom each frame (cameracontrol
@@ -62,11 +62,11 @@ shaping too: what is being placed is drawn again from the new side.
   nothing. Safari outside a home-screen app may take a very-edge swipe as
   back or forward.
 
-## Zoomed out (engine flag `screenPixels`, off by default)
+## Zoomed out (engine flag `screenPixels`, on by default)
 
 - Without the flag the frame is the camera's own pixels
   (`Viewport#setSize`), stretched or shrunk and smoothed by the browser.
-- With `screenPixels` (`?engine=screenPixels`; the owner's rule, step 05f)
+- With `screenPixels` (the default since 2026-12-08; the owner's rule, step 05f)
   the canvas is the device's pixels (`devicePixelRatio`), made on a resize
   only, every target too (glview make; `madeW`); the frame is drawn in
   their corner (glview frame, `backW`), cleared within a scissor, and
@@ -188,4 +188,5 @@ shaping too: what is being placed is drawn again from the new side.
   Not asking: plain field writes (a text, opacity, layer, enabled), which
   need input or an ask. A "look every N ms" accumulator adds `time.gone`
   (all the time since its last tick), not `dt`. `?engine=a,b` turns
-  engine flags on; `npm run world:frames` counts what each source asks.
+  exactly those engine flags on (`?engine=` none); `npm run world:frames`
+  counts what each source asks.

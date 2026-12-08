@@ -70,8 +70,9 @@ Asking (a source is a name, counted by it):
 ## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
 
 The backing store is the camera's pixels: page ÷ zoom. With the flag
-`screenPixels` (off by default; perf steps 05, 05f; in WebGL) it is the
-device's pixels (`devicePixelRatio`, re-read when it changes; the canvas'
+`screenPixels` (on by default, with `pinchZoom` and `halfSprites`; perf
+steps 05, 05f; in WebGL) it is the device's pixels (`devicePixelRatio`,
+re-read when it changes; the canvas'
 device-pixel box where the browser gives it) at every zoom, made on a resize
 only (`fixed`, `ratio`), and the renderer draws a frame into its corner and
 enlarges it by `enlarge` from the top left - NEAREST by a whole number,

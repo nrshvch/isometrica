@@ -6,8 +6,9 @@ import config from "./config.js";
 import Flags from "./flags.js";
 import Counters from "./counters.js";
 
-Flags.define("screenPixels", "B3, B18: in WebGL the canvas at the device's pixels (devicePixelRatio), made on a resize only; zoomed out the frame at the page's CSS pixels, sprites NEAREST, lit a pixel of it at a time - zoom 1 and in a texel's, the camera's pixels - enlarged onto the canvas by the renderer (NEAREST by a whole number, sharp bilinear a fraction) (Viewport#setSize, frameWidth, enlarge)");
-Flags.define("pinchZoom", "B16: with screenPixels, any zoom - a pinch zooms the camera itself, nothing re-made (Viewport#setSize, anyZoom)");
+//on by default: P2 closed, the owner's preview of 05f (2026-12-08)
+Flags.define("screenPixels", "B3, B18: in WebGL the canvas at the device's pixels (devicePixelRatio), made on a resize only; zoomed out the frame at the page's CSS pixels, sprites NEAREST, lit a pixel of it at a time - zoom 1 and in a texel's, the camera's pixels - enlarged onto the canvas by the renderer (NEAREST by a whole number, sharp bilinear a fraction) (Viewport#setSize, frameWidth, enlarge)", true);
+Flags.define("pinchZoom", "B16: with screenPixels, any zoom - a pinch zooms the camera itself, nothing re-made (Viewport#setSize, anyZoom)", true);
 
 /**
  * @param {Graphics} graphics

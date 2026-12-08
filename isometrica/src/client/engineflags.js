@@ -1,11 +1,16 @@
-//The engine's switches (engine/engine/flags.js) a game starts with: named in
-//the address (?engine=a,b - the world tools measure them so), else as kept
-//in the browser (a game's debug panel). Read once, before the Game is made:
-//some only take hold as the pictures and the canvas are first set up.
+//The engine's switches (engine/engine/flags.js) a game starts with: the
+//engine's defaults (what engine/perf adopted), else exactly those named in
+//the address (?engine=a,b; ?engine= all off - the world tools measure them
+//so), else the defaults as a game's debug panel changed them. Read once,
+//before the Game is made: some only take hold as the pictures and the canvas
+//are first set up.
 
 import engine from "engine";
 
-var STORE = "isometrica.engine";
+//the names flipped from the defaults; the switches on, kept before they had
+//defaults (OLD), are let go of
+var STORE = "isometrica.engineFlipped",
+  OLD = "isometrica.engine";
 
 var EngineFlags = {
   /**
@@ -22,41 +27,49 @@ var EngineFlags = {
   },
 
   /**
-   * The switches kept in the browser for the next start.
+   * The switches on at the next start: the defaults, but for those the
+   * browser keeps flipped (a name gone from the engine since left out).
    *
    * @returns {string[]}
    */
   kept: function () {
+    var flipped = [];
+
     try {
-      return names(localStorage.getItem(STORE) || "");
+      localStorage.removeItem(OLD);
+      flipped = names(localStorage.getItem(STORE) || "");
     } catch {
-      return [];
+      //no storage: the defaults
     }
+
+    return Object.keys(engine.Flags.about).filter(function (name) {
+      return engine.Flags.defaults[name] !== flipped.indexOf(name) >= 0;
+    });
   },
 
   /**
-   * Keeps these switches for the next start (none: all off).
+   * Keeps these switches on for the next start, the rest off - as the names
+   * that differ from the defaults.
    *
    * @param list {string[]}
    */
   keep: function (list) {
+    var flipped = Object.keys(engine.Flags.about).filter(function (name) {
+      return engine.Flags.defaults[name] !== list.indexOf(name) >= 0;
+    });
+
     try {
-      if (list.length > 0) localStorage.setItem(STORE, list.join(","));
+      if (flipped.length > 0) localStorage.setItem(STORE, flipped.join(","));
       else localStorage.removeItem(STORE);
     } catch {
       //no storage: they last till the page goes
     }
   },
 
-  /** Turns on what the address names, else what is kept. */
+  /** Turns on what the address names, else what is kept; the rest off. */
   apply: function () {
-    var asked = EngineFlags.asked();
-
-    //a name in the address the engine doesn't have is an error (Flags.set);
-    //one kept that has gone from the engine since is left out
-    (asked || EngineFlags.kept()).forEach(function (name) {
-      if (asked || name in engine.Flags.about) engine.Flags.set(name, true);
-    });
+    //a name in the address the engine doesn't have is an error (Flags.set)
+    engine.Flags.only(EngineFlags.asked() || EngineFlags.kept());
   },
 };
 

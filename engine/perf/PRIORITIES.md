@@ -38,7 +38,7 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 - Status: levers in behind flags, off until G (step 04, R4): the bench's
   still scene 0 frames, 0 wakeups. In the town something always asks
   (traffic, clouds, smoke every frame), so the game gains wakeDue's halving
-  only; the next lever is B13, after P2. G (R4): still 0.24-0.29 → ≤0.007
+  only; the next lever is B13, now (step 06). G (R4): still 0.24-0.29 → ≤0.007
   CPU s/s in all three browsers; moving -17 % Chrome, -9 % Edge, +6 % Firefox.
 
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
@@ -66,8 +66,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
 - Status: B3 in behind `screenPixels` (step 05, R5); B16 behind
   `pinchZoom` (05c, R7); B14 and B17 (R6, R8) tried and removed after the
   owner's preview; B18 in (05e-05f, R9-R10): `screenPixels` per texel in,
-  crisp out, `halfSprites` painted at 0.5. Default-on after the owner's
-  preview of 05f and G.
+  crisp out, `halfSprites` painted at 0.5. Closed 2026-12-08: on by
+  default after the owner's preview; G at P3's start. B10 goes to P3 (its
+  passes are the core's).
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 
