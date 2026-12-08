@@ -11,21 +11,22 @@ Read first by `/engine-perf`. Under 60 lines; history in the run log.
 - 2026-12-02 - "We should leverage webgl"; the depth sort the program's call
   (B11). Baked shadows go; a building's fade runtime only, "dithered".
 - 2026-12-07 - A pinch zooms the camera itself; let go, it settles (05c).
-- 2026-12-07 - Per texel, at the device's pixels (05b, 05d): superseded.
-- 2026-12-07 - A standard deferred 3D pipeline, meshes later, not locked to
-  the iso projection: sprites depth impostors (albedo, world normal, depth),
-  3D bounds for culling and the sun's shadow map from proxies.
+- 2026-12-07 - Per texel, device pixels (05b, 05d): superseded. A standard
+  deferred 3D pipeline, meshes later, not locked to the iso projection:
+  sprites depth impostors, 3D bounds, the sun's shadow map from proxies.
 - 2026-12-08 - After the preview (mips no better than squashing, stair-steps;
   pages fill 1.5× faster; `texelLight` costly by day), the standard way (B18):
   light, shadows, clouds, dither per drawn pixel at every zoom; sprites
   NEAREST, normals and heights blocky per sprite pixel. Crisp: no
   supersampling, texel averaging or mipmaps (MSAA or post AA later, B11).
   Frames at CSS pixels, the engine enlarging onto the device's (NEAREST
-  whole, sharp bilinear a fraction); `devicePixels` kept to compare. Sprites
-  from the full-size slot, nothing per zoom sub-step; at ≤0.5 a half variant
-  (2×2 box) made on the fly, four to a slot, the original's slot released,
-  stretched on zoom-in until it is back. 0.667: full advised, the owner
-  decides. `mipSprites`, `texelLight` go - no dead flags.
+  whole, sharp bilinear a fraction). Sprites from the full-size slot,
+  nothing per zoom sub-step; at ≤0.5 a half variant made on the fly, four
+  to a slot, the original's slot released, stretched on zoom-in until it is
+  back. 0.667: full advised, the owner decides.
+- 2026-12-08 - Half variants are painted, not downscaled: "project same
+  model onto smaller size sprite". Drop `mipSprites`, `texelLight` entirely,
+  "dont worry about old links"; drop `devicePixels` - "it lags heavily".
 
 ## Baseline and targets
 
@@ -42,19 +43,18 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe;
 
 ## In flight
 
-- None. Multiplayer: M1, no code.
+- 05f-half-paint - engine-perf - 2026-12-08. Multiplayer: M1, no code.
 
 ## Next step
 
-The owner's preview of 05e (R9), a G run, the P2 flags on; then P3.
+Step 05f (B18): half sprites painted at half scale, `devicePixels` gone.
 
 ## GPU questions queued
 
 - P2: zoom 0.5-2 and pinch-10k frame and GPU ms - base, sP+pZ, +pixelLight,
-  +halfSprites; dpr 1.25 and 2, ± devicePixels.
+  +halfSprites; dpr 1.25 and 2.
 
 ## Run log
 
 - 2026-12-01/02 - setup, step 01; steps 02-04 (R2-R4); G re-ranked.
-- 2026-12-07/08 - steps 05-05d (R5-R8): per texel zoomed out, pinch, device
-  pixels; the owner's preview: per pixel instead - step 05e (R9).
+- 2026-12-07/08 - steps 05-05e (R5-R9): pinch; per texel, then per pixel.
