@@ -134,14 +134,24 @@ here is built on, generic (no layout, no shader of a game's):
   draws it replaced. A plug-in keeps its passes as tables and runs them.
 - `GLCore.Canvas` (`GLCanvas(core, litTail, outputs)`) - a canvas's 2D
   calls in WebGL (what `Canvas2dRenderer` draws through `Config.gl`): over
-  the frame as it is, or into the plug-in's targets by the fragment tail
-  it hands in (isometrica's `OVERLAY_LIT`).
+  the frame as it is, or into the renderer's targets by the fragment tail
+  it hands in (`render/shaders.js` `OVERLAY_LIT`).
 - `shaders.js` - `SPRITE_VS` (a quad an instance: `rect`, `misc`,
   `src0..2`), `PLAIN_FS`, `FETCH`, `UNIT`, `MEAN`, `FULL_VS`.
 
-The bench's `perf/bench/glsink.js` draws its sprites through the same
-helpers, stream and passes (its own frame and lit pass: its hashes lock
-their order). The design, and what is still isometrica's: perf
+`render/` - the renderer on the core, the engine's whole (skill
+`rendering`, `.claude/skills/rendering/`): `DeferredRenderer(pageSize,
+maxPages, look)` - the G-buffer, its shaders (`render/shaders.js`, the
+world's look as `LOOK` constants), targets, pass tables, lamps, the lit
+pass; `render/cameras.js` (side, top as numbers; `sunStep`, `upOf`);
+`TurnView` (`render/turn.js`, the smooth turn's GL). A game's `Config.gl`
+plug-in owns one and hands it data a frame (isometrica's
+`client/lighting.js`): the camera by name, pictures as records, lamps, the
+sky and weather as numbers - never callbacks into the hot loop.
+
+The bench's `perf/bench/glsink.js` draws its sprites through the core's
+helpers, stream and passes, not the renderer (its own frame, stand-in
+shaders and lit pass: its hashes lock their order). The design: perf
 `knowledge/depth-and-gl-core.md` §5.
 
 ## Docs

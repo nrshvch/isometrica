@@ -3,7 +3,7 @@
 // streams, the GPU's timer, the frame (GLFrame: its size from the viewport,
 // the screen it is drawn into, enlarged onto the canvas) and passes - one
 // draw described as a record and run (draw). A renderer is a plug-in on it:
-// its own shaders, targets and passes (isometrica's client/glview). See
+// its own shaders, targets and passes (render/deferred). See
 // engine/CLAUDE.md, WebGL.
 import namespace from "namespace";
 import Stats from "../stats.js";

@@ -143,7 +143,8 @@ What it says:
   nothing, its dash phase still carried on so the dashes do not move. The
   grid, the city border and the hilites drew their whole length every
   frame.
-- **Done.** `GLView` (`glview.js`): about 40 uniform lookups a frame, a
+- **Done.** `GLView` (`glview.js`, now the engine's
+  `render/deferred.js`): about 40 uniform lookups a frame, a
   closure for the weather, `drawBuffers` arrays, buffers re-allocated
   every frame. Now uniform locations are kept, the arrays made once, and
   the streams uploaded with the offset/length form of `bufferData` - only
@@ -151,7 +152,7 @@ What it says:
 - **Done.** `Lighting` (`lighting.js`) made an object for every lamp every
   frame - windows, street lights, headlights, beacons, work lights - and
   colour and aim arrays for a police car's. Now each is written straight
-  into the lamps' `Float32Array` (`GLView#lamp`); the cars are walked
+  into the lamps' `Float32Array` (the renderer's `lamp`); the cars are walked
   without `concat`.
 - **Done.** `TileAreaBorderRenderer` took every point of its outline
   through the camera every frame just to cull it. Now what the outline
@@ -189,7 +190,7 @@ What it says:
 
 ### The GPU
 
-- **Later.** The light pass (`LIT_FS`) marches 32 steps of shadow with a
+- **Later.** The light pass (the engine's `litFS`) marches 32 steps of shadow with a
   texture fetch each for every sunlit pixel, and with day and night off it
   is always ten in the morning. Fewer or longer steps, or a half-size
   shadow pass.
@@ -307,7 +308,7 @@ Already so:
   a frame rather than 3.4 - and a turn after it finds as much ready, the
   frame after it the same to the pixel.
 - **Done.** By day, with no lamps lit, the lamps' light was still cleared
-  and its mipmaps made every frame (`glview.js light`); left black from
+  and its mipmaps made every frame (the renderer's `light`, engine `render/deferred.js`); left black from
   the frame before, nothing is done to it.
 - **Done.** With the music and the sounds both off, the audio was kept going
   silent - the context running, its loops playing at nothing, the silence an
@@ -329,7 +330,7 @@ Already so:
 - **Later.** `requestAnimationFrame` comes as often as the screen does - 120
   times a second on some phones - and skips three frames out of four to keep
   to 30: a wake-up every time, for nothing.
-- **Later.** The shadows (`LIT_FS`, 32 steps a sunlit pixel) worked out
+- **Later.** The shadows (the engine's `litFS`, 32 steps a sunlit pixel) worked out
   again every frame while the sun, the camera and what stands in the light
   have not moved: kept from frame to frame, with the cars' own drawn over.
 - **Later.** The city that stands still drawn once into a texture while the

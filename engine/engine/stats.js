@@ -13,7 +13,7 @@
  * Only the script is timed - performance.now() round what runs on the page.
  * What the GPU does with what it is handed happens later and elsewhere, and
  * is not in any of it; where the browser can time the GPU, whoever draws
- * keeps that as counters (isometrica client/glview).
+ * keeps that as counters (engine render/deferred).
  */
 import namespace from "namespace";
 

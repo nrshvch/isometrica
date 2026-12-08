@@ -70,7 +70,7 @@ pictures are numbers in one `Pictures` table (shared/draw), six a kind.
   smoke: after the buildings layer has handed
   over its pictures, `Smoke.draw` culls the list (shared/draw `Visible`, the
   engine's cull) and hands each puff to `Lighting#particle`, the floats of
-  its picture got once a frame (`glQuad`). `GLView#particles` marks where
+  its picture got once a frame (`glQuad`). The renderer's `particles` marks where
   the layer's particles start; `flush` draws the rest of the layer, then
   them in one batch (`drawParticles`) - into the colours, ways and heights,
   at night what shines, and by day the map of what stands over the ground.

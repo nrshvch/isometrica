@@ -1060,7 +1060,7 @@ function sparksOn(self, dt) {
 /**
  * Draws a building's fire over it: the soot over its windows, its windows
  * glowing and the flames out of them, the sparks - bright whatever the
- * light (client/glview GLOW), hidden behind whatever stands in front of
+ * light (engine render/deferred GLOW), hidden behind whatever stands in front of
  * them; and at night lights what is round it. Once it is down, the flames
  * among what is left of it, and the embers glowing.
  */

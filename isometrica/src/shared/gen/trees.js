@@ -1491,7 +1491,7 @@ function paintTree(tree, look) {
         march(tree, [g[0], g[1], 0.2], SHADOW_SUN, 70) >= 0
       )
         //lit as it is drawn, it is the sun's own shadow it casts, by day,
-        //wherever the sun is (client/glview shadowed) - and none at night
+        //wherever the sun is (engine render/deferred shadowed) - and none at night
         data[i * 4 + 3] = Math.round(SHADOW_ALPHA * 255);
     }
   }

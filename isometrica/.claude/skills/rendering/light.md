@@ -1,42 +1,30 @@
 # Light
 
-## The lit pass
+## What the world hands the renderer
 
-- The engine hands every layer to the renderer (`engine/engine`
-  Canvas2dRenderer renderGL); each layer is one batch of squares, a picture
-  each, in the engine's order (`client/glview.js` collect) - and the
-  buildings' a second, the puffs of smoke, against the depth buffer
-  (smoke.md). Lit layers draw
-  into several pictures of the screen at once (colour, normal, height, and at
-  night what shines and the light thrown round a foot - `cachedsprite.js`
-  glQuad), so whatever is in front hides what is behind in all of them. Then
-  `light`: the sun on every pixel by the way it looks, every lamp on every
-  pixel it reaches, what shines added over the dark. Layers over the city go
-  on top as painted.
-- Pictures are painted once on a canvas each and handed into slots on pages
-  of the canvas cache - the layers of one texture on the GPU
-  (`canvascache.js`). Normals are x, y, z in red, green, blue (`isobox`
-  setMode, normalOf); a tree's crown is lit in flat patches (`trees.js`
-  flatten).
-- Depth: how near the eye every pixel is goes into the depth buffer, from
-  where it is on screen and how high it stands over its ground and that over
-  the sea (glview depthOf) - pictures still drawn in sorted order, but what
-  is drawn over them can be hidden behind what stands nearer (a car's
-  indicators behind a house). The courier's car shows through what hides it
-  (glview xray).
-- Heights (`cachedsprite.js` Layers): a third picture beside colours and
-  normals, a pixel a unit, a storey laid on another lifted by as much; as a
-  picture is put together, how high it stands over the ground under every
-  pixel (a pixel h high stands over the ground h pixels further down -
-  Layers finish).
-- A pixel of the frame each: every pixel is lit, shadowed (one march),
-  clouded, fogged and dithered on its own, by where in the city it shows
-  (`gl_FragCoord * unit`). Zoom 1 and in that is a texel's, enlarged after;
-  zoomed out with `screenPixels` a page's CSS pixel, one texel picked - by
-  octaves (`octaveFrames`, the default) a pixel of the frame u of the
-  city's across (1 above 0.5; from 2 its colour the mean of the texels it
-  covers), shrunk onto the screen after, so the dither
-  is a little smoothed between octaves (camera.md, Zoomed out).
+How it is drawn and lit - the G-buffer, depth, the lit pass, thirds and
+dither - is the engine's (its skill `rendering`, lit.md). `lighting.js`,
+the engine's `Config.gl` plug-in, hands its `DeferredRenderer` a frame:
+
+- `begin`: the camera by name (`View.top()`: "top", else "side"), M, night
+  (SHINE_FROM to SHINE_TO), shadows (not at night, the sun low, `?light=0`
+  or the debug panel's switch), the margin off screen the engine's march
+  needs (`shadowMargin`, also `Config.cullMargin`), bare (`calm`), the
+  overlay shown.
+- Every picture (`collect`): where, how see-through, how high its ground
+  stands (elevation, `upOf` the camera's), dithered or over the ground (a
+  puff), and its 16 floats - page, x, y and how per picture (`cachedsprite.js`
+  glQuad: colours, normals, heights - `cachedsprite.js` Layers, a pixel a
+  unit, as high over the ground under it as it stands - and at night what
+  shines). Pictures live on the pages of the canvas cache (`canvascache.js`
+  upload). Normals x, y, z in red, green, blue (`isobox` setMode,
+  normalOf); a tree's crown lit in flat patches (`trees.js` flatten).
+- What is kept in sight (`seeThrough`: the courier's car, shown through what
+  hides it), particles (smoke.md), beacons over the overlay.
+- `light`: the lamps (below; `view.lamp`), then the sky (`sun`, and
+  `weatherSky`: weather.md) and whether lamps are on at all.
+- `end`: present, then the smooth turn told (`onFrame`), pictures still to
+  paint, the preloader.
 
 ## The sun
 
@@ -51,14 +39,14 @@ painted, by the one sun of old.
 ## Shadows
 
 By day every building, car and tree drawn - and what is just off screen, as
-far as a shadow reaches - stamps what stands over the ground into a map of
-the ground on screen (glview stamp). Every pixel then looks along the way to
-the sun, a couple of pixels a step over the ground and as much higher as the
-sun is, starting a little out from its own side, and is in shadow wherever
-something stands higher (LIT_FS shadowed). Long morning and evening, short at
-noon, across the road and up the next wall, moving with cars, staying put as
-the camera turns, fraying dithered far off. Everything is taken as solid down
-to the ground (a crown shadows as a column). None at night.
+far as a shadow reaches (`shadowMargin`) - casts its shadow; the sun's way
+on the screen a step at a time is the engine's (`sunStep`, by the camera),
+the march its lit pass (engine skill `rendering`, lit.md). Long morning and
+evening, short at noon, across the road and up the next wall, moving with
+cars, staying put as the camera turns, fraying dithered far off.
+Everything is taken as solid down to the ground (a crown shadows as a
+column). None at night, nor with the sun too dim (`weatherSky`). How fast
+the end of a long shadow moves sets the daylight's frames (`daylight`).
 
 ## Night
 
@@ -76,8 +64,8 @@ to the ground (a crown shadows as a column). None at night.
   squarely it faces it: headlights in a cone ahead, a street light in a cone
   down - a pool about as wide as the lamp is high, a little spilling to the
   sides below it, none up - so a wall is lit from its foot, never in a band.
-- Police and fire engine lamps and cab signs glow in their colours at every hour (glview
-  GLOW). Indicators blink amber at the corners on the side a car turns to
+- Police and fire engine lamps and cab signs glow in their colours at every hour (the
+  renderer's GLOW). Indicators blink amber at the corners on the side a car turns to
   (`traffic.js` Driver signal, lighting blinkers) - the traffic skill says
   when; hazard lights for a broken-down car or the courier waiting; brake
   lights brighter red than the painted tail lights, more red light behind at

@@ -70,7 +70,7 @@ WorkLights.draw = function (layer, renderer, x, y, lights, phase) {
     );
 
     //and lights what is round it - by day too, a beacon, lost in the sun
-    //mostly (client/glview)
+    //mostly (engine render/deferred)
     if (l.reach)
       lighting.workLight(
         x + l.x,

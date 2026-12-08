@@ -1,0 +1,53 @@
+# The G-buffer and the lit pass
+
+## Targets and passes (`render/deferred.js`)
+
+- `first`: colour, normal, height (three outputs, the depth-stencil the
+  targets share); `second`: what shines at night, the same depth; the
+  lamps' light (`lightTex`, mipmapped every frame it changes, for its blur);
+  the map of the ground (`groundTex`, the frame and `margin` round it).
+- A layer is one batch of squares in the engine's sorted order. Lit:
+  `litPasses` - into `first` (ALWAYS, depth written), at night into
+  `second`, by day off flat ground the stamp (MAX into the ground's map);
+  the layer's particles `litParticles` after it (LEQUAL, `billboard`: as
+  near as a puff's middle). Unlit: `plainPasses` onto the screen as
+  painted (not while `bare`). Xray: what is kept in sight drawn again where
+  something nearer hides it (GREATER), every other pixel, in its tint,
+  glowing. Then the overlay (`GLCanvas`) into `first` by `OVERLAY_LIT`, or
+  onto the screen.
+- Normals are x, y, z in red, green, blue, black for straight up; heights
+  a pixel a unit in red (green and blue: what stands clear of the ground and
+  its foot); blue at full the glow (`GLOW`: as bright as its colours at any
+  hour). Normals and heights are never blended: taken whole where a pixel
+  is mostly there (WHOLE).
+- Depth: `depthOf(y, z) = 0.5 - (w.x·y + w.y·z) / 16384` (the camera's
+  `depthWeights`) - pictures still drawn in order, but what is drawn over
+  them is hidden behind what stands nearer.
+- A pixel of the frame each: lit, shadowed, clouded, fogged and dithered on
+  its own by where in the world it shows (`gl_FragCoord * unit`); zoomed
+  out by octaves its colour the mean of the texels (MEAN), the rest the
+  texel under its middle.
+
+## The lit pass (`litFS`)
+
+- Sun: `ambient + max(0, n·dir) · sun`; what glows as its own colours.
+- Shadows (by day, `sky.step` not null): every pixel marches towards the
+  sun `shadowSteps` steps of `step` along the ground on the screen and as
+  much higher, starting `shadowOut` out from its own side, and is shaded
+  wherever the ground's map stands higher (or something clear of the
+  ground stands at that height); dithered start, so long ends fray.
+- Lamps: each a square over the pixels it can reach (LAMP_VS by `reach`,
+  `rise`), lighting by distance in the world and how squarely it faces
+  (wrap), a cone ahead or down, a spill below; stored at half. In the lit
+  pass in steps of a third (at most `mostSteps`), dithered by the world's
+  origin (Bayer 4×4), less of it by day (`dayDim`); what shines added at
+  night.
+- Weather (the world's numbers, `sky.weather`): two layers of cloud
+  shadows (noise through time, `cloudChange`, `cloudEdge`, `cloudSize`),
+  by the ground unturned (`unturn`); grey; fog in banks over the ground,
+  thinner round the middle (`fog*`), lamps glowing in it from the light's
+  mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
+  road; rain streaks slanting (`slant`) and splashes; the city's glow in
+  the sky at night (`glowSky`); lightning's flash and bolt.
+- Out: `min(c, 1)` onto the screen; `present` enlarges it onto the canvas
+  (`GLFrame`).

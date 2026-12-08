@@ -43,7 +43,7 @@ precision highp float;
 layout(location = 0) in vec2 at;
 
 //how high each pixel stands over what it stands on, its rows from the
-//bottom up (GLView readHeights); how high the ground is over the sea where
+//bottom up (DeferredRenderer readHeights); how high the ground is over the sea where
 //the ground as low as the sea is seen, every ELEV_STEP pixels (elevations)
 uniform sampler2D heights;
 uniform sampler2D elevs;

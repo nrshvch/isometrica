@@ -2201,7 +2201,7 @@ function lamps(self, layer, points, color) {
 /**
  * A lamp on a vehicle - a police car's - as it is drawn over it: its colours
  * as painted, glowing at every hour, and at night its own light too
- * (client/glview).
+ * (engine render/deferred).
  */
 function Lamp(sprite) {
   this.sprite = sprite;

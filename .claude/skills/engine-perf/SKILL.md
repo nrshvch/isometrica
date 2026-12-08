@@ -291,7 +291,8 @@ Every run ends here.
 - `engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
   `steps/`.
 - `engine/perf/bench/` (step 02): `countinggl.js` (the counting WebGL2
-  context), `glsink.js` (the bench's `Config.gl`, glview's shape),
+  context), `glsink.js` (the bench's `Config.gl`, the renderer's shape;
+  not the renderer itself - a change there is checked on a scripted harness),
   `scenes.js`, `harness.mjs` (fake clock, rAF, DOM), `run.mjs`;
   `engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
 - `engine/perf/gpu/` (step 03): `run.mjs` (`npm run perf:gpu`), `page.js`

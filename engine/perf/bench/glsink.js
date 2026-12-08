@@ -5,7 +5,7 @@
  * end(ctx, viewport) - drawn on any WebGL2 context: the counting one in
  * Node (countinggl.js), a real one in a browser (step 03).
  *
- * Shaped like isometrica's GLView (isometrica/src/client/glview.js: begin
+ * Shaped like the engine's DeferredRenderer (engine/engine/render/deferred.js: begin
  * ~1472, add ~1835, flush ~1883, batch ~2038, light ~2090) so that its
  * counts stand for that path's: the G-buffer and the screen cleared at
  * begin; 24 floats an instance, the layer's whole array re-specified with
@@ -13,12 +13,12 @@
  * layer - lit layers into three targets, the rest onto the screen; one
  * full-screen lit pass after the last lit layer. Left out: the ground map
  * and its stamp passes, the night's shine target, lamps, particles, xray
- * and the overlay. The shaders only stand in for glview's.
+ * and the overlay. The shaders only stand in for the renderer's.
  *
  * An instance: rect (x, y, w, h on the screen), misc (alpha, height, sort
  * depth - the camera's depthAxes times where it stands, as the engine
  * sorts by - and 0), src0 (u, v, w, h on its page), src1 (page, 0, 0, 0),
- * src2 (0s): 96 bytes, as glview's.
+ * src2 (0s): 96 bytes, as the renderer's.
  *
  * With screenPixels (engine Viewport fixed; steps 05, 05f, B18): the
  * targets and the canvas the device's pixels, made again only on a resize;
@@ -43,7 +43,7 @@
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
  * clears, each sprite pass and the lit pass; gpuPoll() takes in what has
  * come back, a frame counted only once all its queries are in and none was
- * disjoint (glview's gpuPhase, ~1078). Without the option nothing of it is
+ * disjoint (the renderer's gpuPhase, ~1078). Without the option nothing of it is
  * called: the counting context's calls stay as they were.
  */
 import Flags from "../../engine/flags.js";
@@ -104,7 +104,7 @@ void main() {
   colour = vec4(c.rgb, c.a * vAlpha);
 }`;
 
-//zoomed out by octaves at u 2 and up (glview MEAN): the colour the mean of
+//zoomed out by octaves at u 2 and up (the renderer's MEAN): the colour the mean of
 //the opaque texels of the u by u block a pixel covers (4 by 4 at most,
 //spread over it), within the picture's own rect; the rest the texel at its
 //middle. Made the first time it is drawn with (meanMade)
@@ -188,7 +188,7 @@ void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-//the frame enlarged by a fraction (Viewport enlarge; glview SHARP_FS): sharp
+//the frame enlarged by a fraction (Viewport enlarge; the renderer's SHARP_FS): sharp
 //bilinear, one filtered sample a pixel
 var SHARP_FS = `#version 300 es
 precision highp float;
@@ -207,7 +207,7 @@ void main() {
   colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
 }`;
 
-//the frame shrunk by k under 1 (octaveFrames; glview SHRINK_FS): a box
+//the frame shrunk by k under 1 (octaveFrames; the renderer's SHRINK_FS): a box
 //filter over each pixel's footprint, taps by taps texels fetched
 var SHRINK_FS = `#version 300 es
 precision highp float;
@@ -268,7 +268,7 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.gl = gl;
   //the engine's WebGL core (engine/engine/gl): the helpers, the instance
   //stream and its vertex arrays, the timer - the frame, the pages and the
-  //enlargement modelled here as before (their calls are glview's, not the
+  //enlargement modelled here as before (their calls are the renderer's, not the
   //core's frame's: its shaders' text and order differ)
   this.core = new GLCore(gl);
   this.canvas = canvas;
@@ -394,7 +394,7 @@ export default function GLSink(gl, canvas, atlas, options) {
     litSize: core.uniform(this.litProgram, "size"),
   };
 
-  //the sprites' passes (engine GLCore draw; glview's batch): lit into the
+  //the sprites' passes (engine GLCore draw; the renderer's batch): lit into the
   //G-buffer's three targets, each pixel as near as it stands (ALWAYS, in
   //their order); the rest onto the screen as they are - by octaves, the
   //mean's (meanMade)
@@ -493,7 +493,7 @@ p.gpuReset = function () {
   this.gpu.ns[0] = this.gpu.ns[1] = this.gpu.ns[2] = 0;
 };
 
-//the sprites' layout (glview's): rect, misc, src0..src2
+//the sprites' layout (the renderer's): rect, misc, src0..src2
 var LAYOUT = [
   ["rect", 4, 0],
   ["misc", 4, 16],
@@ -678,7 +678,7 @@ p.shrinkMade = function () {
   };
 };
 
-//the frame starts: the G-buffer and the screen cleared (glview begin)
+//the frame starts: the G-buffer and the screen cleared (the renderer's begin)
 p.begin = function (viewport) {
   var gl = this.gl,
     any = viewport.fixed === true;
@@ -727,7 +727,7 @@ p.begin = function (viewport) {
       this.width !== this.canvasW || this.height !== this.canvasH
         ? this.screenFb
         : null;
-  //(cleared within the frame where the targets are bigger, as glview clips)
+  //(cleared within the frame where the targets are bigger, as the renderer clips)
   var clipped =
     any && (this.width !== this.madeW || this.height !== this.madeH);
 
@@ -763,7 +763,7 @@ p.layer = function (lit) {
   this.lit = lit;
 };
 
-//a picture to draw: its 24 floats (glview add + cachedsprite glQuad)
+//a picture to draw: its 24 floats (the renderer's add + cachedsprite glQuad)
 p.collect = function (renderer, sprite, x0, y0, height) {
   var o = this.sprites.next(),
     d = this.sprites.data,
@@ -803,7 +803,7 @@ p.collect = function (renderer, sprite, x0, y0, height) {
 };
 
 //the layer drawn: its floats re-specified whole and one instanced draw
-//(glview flush, batch)
+//(the renderer's flush, batch)
 p.flush = function () {
   var n = this.sprites.count;
 
@@ -853,7 +853,7 @@ function spriteUniforms(sink, pass) {
   }
 }
 
-//the lit layers lit onto the screen, one full-screen pass (glview light)
+//the lit layers lit onto the screen, one full-screen pass (the renderer's light)
 p.light = function () {
   var gl = this.gl,
     i;
@@ -879,7 +879,7 @@ p.light = function () {
   );
 };
 
-//the frame enlarged onto the canvas (glview present): NEAREST over all of
+//the frame enlarged onto the canvas (the renderer's present): NEAREST over all of
 //it, or by enlarge from the top left - a blit by a whole number that
 //covers it, else sharp bilinear; under 1 shrunk (octaveFrames)
 p.present = function () {
@@ -939,7 +939,7 @@ p.present = function () {
   if (gl.bench) gl.bench.enlarging = false;
 };
 
-//the frame shrunk onto the canvas by k under 1 (glview shrink): one
+//the frame shrunk onto the canvas by k under 1 (the renderer's shrink): one
 //full-canvas pass, left out of the picture as the enlargement is
 p.shrunk = function (k, w, h) {
   var gl = this.gl;
@@ -969,7 +969,7 @@ p.shrunk = function (k, w, h) {
 };
 
 //the frame is done; the browser shows the canvas as it is - fixed, once
-//the frame is enlarged onto it (glview present). Pictures
+//the frame is enlarged onto it (the renderer's present). Pictures
 //that waited to be painted, or were (pages.js): the next frame
 p.end = function (ctx, viewport) {
   if (this.screen !== null) this.present();

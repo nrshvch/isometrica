@@ -22,10 +22,11 @@ shaping too: what is being placed is drawn again from the new side.
   top bar), the game going on unseen: the side the camera is on and the
   sides it turns to, each drawn zoomed out to take in half as much again
   (OVER) and bare - no cars, no rain, no lightning, no grid, names or signs -
-  with the picture of how high each pixel stands (`GLView#readHeights`). Each
-  is laid over a mesh lifted that high (the land over the sea, as
-  `Carman.groundHeight`), turned about the up axis through the spot, in a
-  WebGL canvas of its own: what stands up stays upright and swings round,
+  with the picture of how high each pixel stands (the renderer's
+  `readHeights`). Each is laid over a mesh lifted that high (the land over
+  the sea, as `Carman.groundHeight`), turned about the up axis through the
+  spot, in a WebGL canvas of its own (the engine's `TurnView`, its skill
+  `rendering`): what stands up stays upright and swings round,
   further the taller. Each side into a target of its own, the two mixed, one
   over into the other halfway: what stands up outweighs the ground, the
   ground outweighs a picture's drawn-out edge, all blurred, so where one has
@@ -37,7 +38,7 @@ shaping too: what is being placed is drawn again from the new side.
   picture fades into the game. Q and E turn quickly then ease out, and add
   up. Only hooks into the game: told when a frame is drawn, the city drawn
   bare for a frame, heights handed over (`Lighting#onFrame`, `calm`,
-  `GLView#bare`), driven by `cameracontrol.js`.
+  the renderer's `bare`), driven by `cameracontrol.js`.
 
 ## Fingers (`client/cameracontrol.js`)
 
@@ -71,7 +72,7 @@ shaping too: what is being placed is drawn again from the new side.
   (`Viewport#setSize`), stretched or shrunk and smoothed by the browser.
 - With `screenPixels` (the default since 2026-12-08; the owner's rule, step 05f)
   the canvas is the device's pixels (`devicePixelRatio`), made on a resize
-  only, every target too (glview make, as the engine's `GLFrame#fit` says;
+  only, every target too (the renderer's make, as the engine's `GLFrame#fit` says;
   `madeW`; by octaves the viewport's `roomWidth`, `roomHeight`, the canvas'
   then `canvasW`); the frame is drawn in their corner (`GLFrame#sized`,
   `backW`), cleared within a scissor, and enlarged onto the canvas by
@@ -106,8 +107,8 @@ shaping too: what is being placed is drawn again from the new side.
   the targets are that big at every zoom (the light map's clear and mips
   cover all of it - not yet scissored). From u 2 (the fallback) every
   sprite is drawn from its own full-size slot, supersampled in the sprite
-  pass (MEAN, the engine's `gl/shaders.js`; `GLView#means`, set by Lighting
-  begin): a pixel's
+  pass (MEAN, the engine's `gl/shaders.js`; the renderer's `means`, set
+  in its begin): a pixel's
   colour the mean of the opaque texels of its u by u block, within the
   sprite's own rect; whether it is there, which way it looks, how high it
   stands and what shines at night the texel under its middle, picked. The
@@ -119,7 +120,7 @@ shaping too: what is being placed is drawn again from the new side.
   the projection as a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the
   turn's 0.5 / 1.5), `unit` = q / p of the city's pixels across one of the
   frame's. What the engine sees and hands out (`viewport.width`, sprites'
-  places, the pointer) stays in the city's pixels; the frame's (`GLView#frame`,
+  places, the pointer) stays in the city's pixels; the frame's (the renderer's `frame`,
   the engine's `GLFrame`) `width`, `height`, `margin` are the city's taken
   in, `backW`, `backH` its own (`GLFrame#fit`, `unitOf`, `crisp`).
 - Pictures are squashed NEAREST from the full-size sprites: a pixel is the
@@ -140,7 +141,7 @@ shaping too: what is being placed is drawn again from the new side.
   steps only. The lamps' blur reads mips `log2(unit)` finer (lodShift). The
   map of the ground for shadows is of the frame's pixels too.
 - The smooth turn reads the heights back at the frame's pixels and spreads
-  them over the city's (glview upscale), its picture of the colours as the
+  them over the city's (the renderer's readHeights, upscale), its picture of the colours as the
   frame is.
 - Any zoom (`pinchZoom`, step 05c): zoomed out, the path above at any
   zoom, not only a fraction p / q: by octaves the frame's unit u at any
@@ -154,9 +155,9 @@ shaping too: what is being placed is drawn again from the new side.
 
 ## Over the city
 
-- The engine's `GLCanvas` (`engine/engine/gl/glcanvas.js`; glview's
+- The engine's `GLCanvas` (`engine/engine/gl/glcanvas.js`; the renderer's
   `OVERLAY_LIT` its tail into the lit city): the part of a canvas 2D
-  context the drawers use, drawn in WebGL into the layer (`glview` flush),
+  context the drawers use, drawn in WebGL into the layer (the renderer's flush),
   in order, over the layer's
   pictures: shapes filled as a canvas fills them (winding counted in the
   stencil; a convex one straight away), lines as strips along each edge,

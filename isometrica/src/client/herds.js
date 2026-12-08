@@ -720,7 +720,7 @@ Herds.prototype.draw = function (lighting) {
       p = list.picture[r];
 
     if (ready[p] !== 1) continue;
-    //standing on its ground with heights of its own: over -1 (glview)
+    //standing on its ground with heights of its own: over -1 (engine render/deferred)
     lighting.particle(
       visible.sx[i],
       visible.sy[i],

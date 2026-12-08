@@ -50,7 +50,7 @@ ringed in five zones (ZONES), out from the middle:
   by side may show different sides (`data/trees` turned). A tree tall enough
   is painted falling each of four ways a third, two thirds and lying
   (FALLS, FALL_FRAME: `gen/trees/oak-1/r1/x+/1`). Shadows short (a higher
-  sun), cast by the renderer (`client/glview.js` shadowed). Every tree is a
+  sun), cast by the renderer (the engine's lit pass, shadowed). Every tree is a
   building of the tree class; only the world puts down dead wood and desert
   kinds; the first oak and beech keep the hand-drawn trees' codes.
 - Stones (`shared/gen/stones.js`, `data/rocks.js`): a tile's worth to a

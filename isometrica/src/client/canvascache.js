@@ -1,6 +1,6 @@
 //The pictures being drawn, kept on a few big pages instead of each on a
 //canvas of its own. A page lives on the GPU - a layer of the texture the
-//city is drawn from in WebGL (client/glview) - so the pages are the game's
+//city is drawn from in WebGL (engine render/deferred) - so the pages are the game's
 //picture memory, and there is only so much of it: at most maxPages of
 //pageSize by pageSize. A picture is painted as pixels the size of its slot -
 //never on a canvas, which would have to be read back off the GPU - and handed
@@ -81,7 +81,7 @@ function CanvasCache(clock, options) {
   this.behindFrame = -1;
 
   //the pages there are, by number; and where a picture painted goes,
-  //upload(page, x, y, w, h, pixels) - its slot on its page (client/glview)
+  //upload(page, x, y, w, h, pixels) - its slot on its page (engine render/deferred)
   this.pages = [];
   this.upload = null;
   //which pixels of each page have anything there at all, a bit a pixel, row

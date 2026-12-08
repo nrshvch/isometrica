@@ -125,7 +125,7 @@ vec4 drawn(vec4 src, ivec2 at, float shape) {
 
 //how high it stands, as much there as its colours are: every pixel of
 //that picture is there - what it stands over the ground under it carried
-//in the green, and the foot of that in the blue (client/cachedsprite Layers
+//in the green, and the foot of that in the blue (the world's Layers
 //finish), which is not its glowing
 vec4 tall(vec4 src, ivec2 at, float shape) {
   vec3 t = drawn(src, at, shape).rgb;
@@ -137,10 +137,10 @@ vec4 tall(vec4 src, ivec2 at, float shape) {
 
 uniform bool colours;
 uniform vec4 albedoSrc;
-//a puff of smoke, drawn after what it is among (GLView particles): as near
+//a puff of smoke, drawn after what it is among (DeferredRenderer particles): as near
 //as its middle is, a little nearer by half its height, all of it - hidden
 //where what is drawn before it stands nearer. One with heights of its own
-//standing on the ground (over -1: an animal, client/herds) is as near as
+//standing on the ground (over -1: an animal) is as near as
 //each pixel of it stands
 uniform bool billboard;
 
@@ -432,7 +432,7 @@ uniform vec2 size;
 uniform float unit;
 uniform float lodShift;
 //how much of the light map the frame takes: 1, or in the targets' corner
-//less (GLView madeW)
+//less (GLFrame madeW)
 uniform vec2 fit;
 //where the world's origin is on the screen, for the dither to stay put
 uniform vec2 origin;
@@ -457,7 +457,7 @@ uniform mat2 onScreen;
 uniform vec2 rise;
 uniform mat2 toSide;
 
-//the weather (client/weather): how much of the sky is cloud - its shadows
+//the weather (sky.weather): how much of the sky is cloud - its shadows
 //drifting over the city, how far they have drifted, and how grey the day
 //is for it; the fog - how thick, and its colour; how much the lamps' light
 //glows in the air, and how much the city's lights light the sky over it at
@@ -467,11 +467,11 @@ uniform mat2 toSide;
 uniform float cloud;
 uniform vec2 cloudAt;
 //where the shadows of the two layers of cloud are: as they have drifted,
-//and as the sun puts them (client/lighting CLOUDS)
+//and as the sun puts them (the world's clouds)
 uniform vec4 clouds;
 //the ground on the screen as it would be with the camera unturned, for what
 //goes by the ground - the clouds, the fog, puddles - to stay on the same
-//ground whichever way round it looks (client/lighting unturned)
+//ground whichever way round it looks (the world's unturned)
 uniform mat2 unturn;
 uniform float grey;
 uniform float fog;
@@ -825,14 +825,14 @@ export var OVERLAY_LIT = `
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
-//glowing as bright as its colours, whatever the light (client/glview GLOW)
+//glowing as bright as its colours, whatever the light (DeferredRenderer GLOW)
 uniform float glow;
 //how high in the world it stands, a pixel a unit, to be hidden behind
 //whatever stands nearer the eye - or below -999 for over everything
 uniform float standsAt;
 uniform vec2 size;
-//zoomed out, the city's pixels across one of the frame's (client/glview
-//UNIT)
+//zoomed out, the city's pixels across one of the frame's (GLFrame
+//unit)
 uniform float unit;
 vec4 whole(vec4 c) {
   return vec4(c.rgb, step(0.5, c.a));

@@ -366,7 +366,7 @@ var FOG_LOOK = 0.5,
 /**
  * How fast the daylight changes at hour h, a second of the real thing on
  * (the game's clock, Lighting#clock): [the pixels a second the end of a
- * long shadow goes (LONG high, 32 steps at most - client/glview LIT_FS
+ * long shadow goes (LONG high, 32 steps at most - engine render/shaders litFS
  * shadowed), the levels (of 255) a second the light's colours go by - DAY_LOOK
  * at the least].
  */
@@ -406,7 +406,7 @@ Lighting.prototype.layer = function (lit, flat) {
 /**
  * Keeps what renderer draws in sight (the courier's car): wherever anything
  * stands in front of it, it shows through, every other pixel of it in tint
- * - a CSS colour - glowing (client/glview xray). null for nothing.
+ * - a CSS colour - glowing (engine render/deferred xray). null for nothing.
  */
 Lighting.prototype.seeThrough = function (renderer, tint) {
   this.sight = renderer;
@@ -448,7 +448,7 @@ Lighting.prototype.particles = null;
  * over the ground by over, its pictures where src (16 floats from at, as
  * client/cachedsprite glQuad fills them in) says. Over -1: standing on the
  * ground with heights of its own, as near as each pixel of it stands - an
- * animal (client/herds, glview).
+ * animal (client/herds, engine render/deferred).
  */
 Lighting.prototype.particle = function (
   x,
@@ -678,7 +678,7 @@ Lighting.prototype.light = function () {
 
   //at any hour: the street lights and the cars' headlights are only on
   //after dark, but a police car's lights, indicators, brake lights and
-  //beacons shine by day too (client/glview, lost in the sun mostly)
+  //beacons shine by day too (engine render/deferred, lost in the sun mostly)
   if (!this.plain) {
     streetLights(view, M, w, h);
     //(and no cars drawn bare, client/carman VehicleRenderer)
@@ -690,7 +690,7 @@ Lighting.prototype.light = function () {
 
 //the frame is on the screen already: the canvas it is drawn on is the one
 //shown (engine Viewport), on the device's pixels once enlarged onto it
-//(GLView present) - and whoever waits on it told (onFrame)
+//(engine DeferredRenderer present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
   this.view.present();
 
@@ -720,7 +720,7 @@ Lighting.prototype.end = function () {
 Lighting.prototype.onFrame = null;
 
 //whether the city is drawn bare - no cars, no rain falling, no lightning,
-//nothing drawn over it, the grid, the names, the signs (GLView
+//nothing drawn over it, the grid, the names, the signs (engine DeferredRenderer
 //bare) - for a picture of it to be taken (client/turner)
 Lighting.prototype.calm = false;
 
@@ -1353,7 +1353,7 @@ function sun(h) {
     seen = View.vector(Math.cos(phi) * flat, Math.sin(phi) * flat),
     color = mix([1, 0.62, 0.38], [1, 0.97, 0.9], el * 2),
     //out in the dark, darker than it was: the city's own lights make up for
-    //it in the city (client/glview LIT_FS glowSky)
+    //it in the city (engine render/shaders litFS glowSky)
     amb = mix([0.085, 0.1, 0.19], [0.432, 0.468, 0.552], el * 2.5 + 0.55),
     //less than the sun was by as much as the sky gives more: shade lighter,
     //what faces the sun as light as it was
@@ -1408,7 +1408,7 @@ var CLOUD_STEADY = 20;
 //the longest a frame's drift is, s - a frame after the page stood still a
 //while moves them no further - longer than the clouds' frames are apart
 //(moving, at a pixel a frame); and how fast their edges go as they change
-//shape (client/glview CLOUD_CHANGE), pixels a second
+//shape (engine render/deferred CLOUD_CHANGE), pixels a second
 var CLOUD_GAP = 2,
   CLOUD_MORPH = 1;
 
@@ -1426,7 +1426,7 @@ var cloudAt = [0, 0],
  * bigger as the sky clouds over, closing up little by little till the
  * whole of it is under them; the light spread over all the sky, grey, more
  * so the more of it is cloud. And what more there is of it for the lighting to draw
- * (client/glview LIT_FS): the fog, and its colour - pale by day, all but
+ * (engine render/shaders litFS): the fog, and its colour - pale by day, all but
  * black at night; how much the lamps glow in the air in a fog or the rain;
  * how much the city's lights light the sky at night, more under cloud; how
  * wet the ground is and how hard it rains, slanting in the wind; and the
@@ -1574,7 +1574,7 @@ function weatherSky(self, sky, w, viewport) {
 /**
  * The ground on the screen - pixels across it and down it, from the world's
  * origin - as it would be on the screen with the camera unturned: column by
- * column, for a mat2 (client/glview LIT_FS unturn). What goes by the ground
+ * column, for a mat2 (engine render/shaders litFS unturn). What goes by the ground
  * rather than the screen - the clouds' shadows, the fog's banks, puddles -
  * stays on the same ground whichever way round the camera looks.
  */

@@ -945,7 +945,7 @@ var NO_WEATHER = {
 
 var boltData = new Float32Array(BOLT * 2);
 
-//the weather into the lighting's uniforms (LIT_FS)
+//the weather into the lighting's uniforms (litFS)
 function weather(core, p, w) {
   var gl = core.gl;
 
