@@ -35,7 +35,7 @@ A little toony on purpose, like the pixels:
   high above (the way Pizza Tycoon's city map hummed). The roar of the whole
   town an octave at a time, each wandering, falling off above 250 Hz, the top
   soaked up by the air; cars, lorries and buses rising out of it over seconds
-  and sinking back (tyres, cylinders firing, a bus through its gears, its
+  and sinking back (cylinders firing - no rush of tyres, it whooshed -, a bus through its gears, its
   brakes hissing, back off the buildings); the wind up there; all in the
   long ring of the streets (an eight-line FDN). No horns: the cars near the
   camera sound their own (`motor`, `carhorn`). 36-second loops, two to six

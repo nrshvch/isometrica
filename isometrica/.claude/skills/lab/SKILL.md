@@ -1,6 +1,6 @@
 ---
 name: lab
-description: isometrica's lab - pages to look at the world without a game (sprite gallery, sounds, music, woods map, traffic testbed, lighting bench) and the benches that run the game's own client (buildings, demolition, replace, explosion, fire, climate, snow, cities); bench/stage.js and bench/world.js; lab/ui; building and deploying the lab. Load before adding or changing a lab page or bench.
+description: isometrica's lab - pages to look at the world without a game (sprite gallery, sounds, music, Doppler, woods map, traffic testbed, lighting bench) and the benches that run the game's own client (buildings, demolition, replace, explosion, fire, climate, snow, cities); bench/stage.js and bench/world.js; lab/ui; building and deploying the lab. Load before adding or changing a lab page or bench.
 ---
 
 # The lab
@@ -19,7 +19,8 @@ them all from `/`:
   night, bigger, on another ground, click for name and size;
   `sprites.html#trees` opens a generator. Also every ground the terrain
   painter has that the game does not, marked "not in the game".
-- `/sounds.html`, `/music.html` - the sound skill.
+- `/sounds.html`, `/music.html`, `/doppler.html` (a sound dragged round
+  an ear through the game's bent Voice) - the sound skill.
 - `/woods.html` - the world's trees from straight above, a few pixels a tile:
   the kind on every tile (`core/woods` treeAt) or the wood (woodAt), on the
   sea, shore and land (lighter the higher), coloured by climate zone. Stones

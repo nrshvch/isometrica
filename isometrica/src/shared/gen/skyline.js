@@ -190,9 +190,9 @@ function wind(tag, rate, n, over, seconds, loud) {
  * A car, a lorry or a bus going by somewhere below, both ears: it comes up
  * out of the roar over many seconds and sinks back into it, brighter as it
  * comes nearer, from one side towards the other, its pitch a little higher
- * coming than going. A car is mostly the rush of its tyres on the road;
- * a lorry or a bus mostly its engine - the thud of each cylinder firing,
- * never quite steady. A bus pulls away through its gears.
+ * coming than going: its engine - the thud of each cylinder firing, never
+ * quite steady, a car's a hum. No rush of tyres: it whooshed (the owner,
+ * 2026-12-09). A bus pulls away through its gears.
  *
  * @returns {{ch: Float32Array[], near: number}} and how near it came, metres
  */
@@ -205,11 +205,7 @@ function vehicle(rnd, rate, kind) {
     n = Math.round(seconds * rate),
     //cylinders firing a second: a diesel's slow thud, a car's hum
     fire = heavy ? between(rnd, 26, 42) : between(rnd, 50, 90),
-    engine = heavy ? 1 : 0.35,
-    tyres = heavy ? 0.4 : 0.75,
-    hiss = pink(rnd),
     grit = white(rnd),
-    tread = new Biquad(rate, "bandpass", between(rnd, 450, 850), 0.7),
     body = new Biquad(rate, "lowpass", heavy ? 200 : 320, 1.1),
     pipe = new Biquad(rate, "bandpass", heavy ? 110 : 180, 2.5),
     air = new Biquad(rate, "lowpass", 4000, 0.7),
@@ -261,10 +257,7 @@ function vehicle(rnd, rate, kind) {
 
     var bang = (knock - 0.1) * (0.7 + 0.6 * grit()),
       y =
-        engine *
-          (body.run(bang) + pipe.run(bang) * 0.5) *
-          (bus ? 0.6 + 0.5 * turn : 1) +
-        tyres * tread.run(hiss()) * 1.5,
+        (body.run(bang) + pipe.run(bang) * 0.5) * (bus ? 0.6 + 0.5 * turn : 1),
       z = still.run(air.run(y)) * g;
 
     out[0][i] = z * pan[0];

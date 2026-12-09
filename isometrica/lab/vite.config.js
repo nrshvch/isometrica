@@ -25,6 +25,7 @@ export default defineConfig({
         sprites: path.join(here, "sprites.html"),
         sounds: path.join(here, "sounds.html"),
         music: path.join(here, "music.html"),
+        doppler: path.join(here, "doppler.html"),
         lighting: path.join(here, "lighting.html"),
         traffic: path.join(here, "traffic.html"),
         woods: path.join(here, "woods.html"),

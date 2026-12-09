@@ -37,7 +37,10 @@ channel, for Web Audio's `createBuffer`.
   `music.js` (the piece for the place, time and weather), `wake.js` (the one
   AudioContext, woken in a tap).
 - Lab: `lab/sounds.html` (`Sounds.jsx`), `lab/music.html` (`Music.jsx`,
-  `player.js`, `worker.js`); the fire bench plays the game's fires.
+  `player.js`, `worker.js`), `lab/doppler.html` (`Doppler.jsx`: a siren,
+  an engine or a tone dragged round an ear, or driving by, through the
+  game's bent Voice - held steady or raw); the fire bench plays the
+  game's fires.
 - Tools: `tools/gensounds.js`, `tools/genmusic.js`.
 
 ## Must hold

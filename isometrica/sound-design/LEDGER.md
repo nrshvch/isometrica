@@ -199,3 +199,13 @@ the most tonal - is not. Over the plain wind, nothing else.
 Next: finished - `shared/gen/whistle.js` (`whistle/0-1`, `squall/0-15`,
 `POLAR`); soundman: the far north by how far in (core/climate heat, -27 to
 -45 °C), its two kinds in turns, frozen sea the cold's land, not the sea.
+
+## V16 - 2026-12-09 - the owner's notes: quieter close sounds, a steadier bend
+
+Owner said: engines too loud - at 5x as now at 4x; at 3x mostly the
+town's hum, sirens still breaking in; cows and sheep barely at 3x, not at
+1x; no whoosh as cars pass; police sirens bend with the car's speed.
+Done: engines heard a zoom step further off (distance.js `further`),
+animals faded out by d 0.75, the skyline's vehicles without their tyres'
+rush, the bend held steady (at most 20 m/s, followed 0.35 s, jumps put
+there at once); `lab/doppler.html` to hear it.

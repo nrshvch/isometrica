@@ -20,6 +20,14 @@ export var PAGES = [
       "under the game.",
   },
   {
+    id: "doppler",
+    name: "Doppler lab",
+    about:
+      "An ear in the middle and a sound - a siren, an engine, a tone - to " +
+      "drag round it and through it, or have drive by: bent coming and " +
+      "going the way the game bends its cars, or raw, as fast as dragged.",
+  },
+  {
     id: "music",
     name: "Music",
     about:

@@ -24,7 +24,11 @@ export var FAR = { db: -12, curve: 0.8, top: [16000, 1200], follow: 0.08 };
  * the delay drifts back to the distance over `settle` s, at most `drift`
  * (s a s - a few cents) meanwhile. `more`: how much more than real - twice,
  * as games do (sound-design round 12's C, V13);
- * `speed` of sound, m/s; `follow`, s; the longest delay, s.
+ * `speed` of sound, m/s; `follow`, s; the longest delay, s. How fast a
+ * thing is taken to come or go is held steady - `fastest` m/s at most,
+ * however fast the game runs; followed over `steady` s, so a car kept up
+ * with its record in spurts, or moved a frame at a time, does not warble;
+ * and `jump` m in one go is put there at once, not heard going.
  */
 export var BEND = {
   ear: 8,
@@ -34,7 +38,31 @@ export var BEND = {
   drift: 0.005,
   follow: 0.12,
   max: 2,
+  fastest: 20,
+  steady: 0.35,
+  jump: 15,
 };
+
+//the zoom steps, in to out (client/cameracontrol ZOOMS)
+var STEPS = [2, 1.5, 1, 0.667, 0.5];
+
+/**
+ * As far off as one zoom step further out than d: the cars' engines heard
+ * at 5x as far off as the rest at 4x.
+ */
+export function further(d) {
+  var at = STEPS.map(far);
+
+  for (var i = 0; i < at.length - 1; i++)
+    if (d <= at[i + 1]) {
+      var u = (d - at[i]) / (at[i + 1] - at[i]),
+        next = i + 2 < at.length ? at[i + 2] : 1;
+
+      return at[i + 1] + Math.max(0, u) * (next - at[i + 1]);
+    }
+
+  return 1;
+}
 
 //Web Audio's low-pass Q is in dB: -3.01 is Butterworth, no bump at the cutoff
 var BUTTERWORTH = -3.01;
@@ -70,6 +98,8 @@ export function Voice(ctx, into, bend) {
   this.delay = bend ? ctx.createDelay(BEND.max) : null;
   //the delay now, s (none yet)
   this.late = NaN;
+  //how fast it comes (-) or goes (+), held steady, m/s
+  this.going = 0;
   this.lp = ctx.createBiquadFilter();
   this.lp.type = "lowpass";
   this.lp.Q.value = BUTTERWORTH;
@@ -124,7 +154,7 @@ Voice.prototype.set = function (level, d, side, now) {
 /**
  * How far a thing that moves is from the ear, for its bend: `r` m now, of
  * which `moved` m its own going since the last call (+ away), `dt` s
- * since. The first call puts it there at once.
+ * since. The first call, and a jump (BEND.jump), put it there at once.
  */
 Voice.prototype.away = function (r, moved, dt) {
   if (this.delay === null) return;
@@ -133,16 +163,25 @@ Voice.prototype.away = function (r, moved, dt) {
     k = BEND.more / BEND.speed,
     at = r * k;
 
-  if (!(this.late >= 0)) {
+  //first heard, or jumped there: there at once, not heard going
+  if (!(this.late >= 0) || Math.abs(moved) > BEND.jump) {
     this.late = at;
+    this.going = 0;
     this.delay.delayTime.setValueAtTime(at, t);
     return;
   }
 
+  if (!(dt > 0)) return;
+
+  var v = moved / dt;
+
+  v = Math.max(-BEND.fastest, Math.min(BEND.fastest, v));
+  this.going += (v - this.going) * (1 - Math.exp(-dt / BEND.steady));
+
   var back = ((at - this.late) * dt) / BEND.settle,
     most = BEND.drift * dt;
 
-  this.late += moved * k + Math.max(-most, Math.min(most, back));
+  this.late += this.going * dt * k + Math.max(-most, Math.min(most, back));
   this.late = Math.max(0, Math.min(BEND.max * 0.95, this.late));
   this.delay.delayTime.setTargetAtTime(this.late, t, BEND.follow);
 };
