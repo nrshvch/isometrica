@@ -69,15 +69,16 @@ export var LOOK = {
   //snow falling (sky.weather falling, blizzard): in so many layers of
   //flakes, each a sheet of them at its own height, from the ground up to
   //fallTop pixels (over the tallest building); how fast they come down,
-  //pixels a second; a flake a cell of the frame's pixels at the most, and
-  //how many cells have one of a layer as it snows its hardest; how far a
-  //flake sways either way, frame pixels; for how long a flake's going is
-  //drawn as a streak, s (only the blizzard's are long enough to show)
+  //pixels a second; a flake a cell of the ground so many of the city's
+  //pixels across at the most, and how many cells have one of a layer as it
+  //snows its hardest; how far a flake tumbles either way, the city's
+  //pixels; for how long a flake's going is drawn as a streak, s (only the
+  //blizzard's are long enough to show)
   fallLayers: 16,
   fallTop: 180,
   fallSpeed: 24,
   fallCell: 14,
-  fallDense: 0.05,
+  fallDense: 0.07,
   fallSway: 1.2,
   fallExposure: 0.05,
   //in a blizzard the snow blown along the ground, up to so many pixels
@@ -519,8 +520,9 @@ uniform float wet;
 //of it a pixel further across and down the screen, at zoom 1 (sky.weather)
 uniform vec3 snow;
 //snow falling: how hard, 0..1 of where it lies (snow) - and in a blizzard,
-//0..1, how hard it blows; how far the flakes have drifted with the wind and
-//how fast the wind goes, on the screen, pixels of the city (a second)
+//0..1, how hard it blows; how far the flakes have drifted with the wind,
+//over the ground as it is unturned (as the clouds, cloudAt), and how fast
+//the wind goes on the screen, the city's pixels a second
 uniform float falling;
 uniform float blizzard;
 uniform vec2 fallAt;
@@ -708,39 +710,51 @@ float drop(vec2 p, vec2 cell, float len, float speed, float seed) {
 //world's origin) that shows what stands h high: flakes in the air in
 //FALL_LAYERS layers, each a sheet of them at its own height coming down at
 //its own speed, round to the top again at the ground (other flakes each
-//time round), all drifting with the wind (fallAt). Where a layer is, the
-//pixel sees the sheet over the ground at from - rise * z: a flake there, in
-//a cell of the frame's pixels, swaying, drawn along its going as a streak
-//when that is fast (a blizzard's) - seen only standing higher than what the
-//pixel shows, in front of it. dense: how many cells have one, 0..1.
-//1 for a big flake, a half for a small one, 0 for none
-float flakes(vec2 from, float h, float dense) {
-  //how a flake goes on the screen, frame pixels: with the wind, and down
-  vec2 going = (fallWind + vec2(0.0, FALL_SPEED)) / unit;
-  float len = min(length(going) * FALL_EXPOSURE, 5.0);
+//time round), each drifting with the wind at its own pace (fallAt) - so the
+//layers cross. Where a layer is, the pixel sees the sheet over the ground
+//under it at that height, from - rise * z, laid out on the ground as it is
+//unturned (the flakes stay where they are as the camera turns): a flake
+//there, in a cell FALL_CELL of the city's pixels across, a pixel of the
+//city or now and then two (smaller than the frame's zoomed out: a share of
+//one), tumbling, drawn along its going as a streak when that is fast (a
+//blizzard's) - seen only standing higher than what the pixel shows, in
+//front of it; the higher, the nearer the eye and the brighter. dense: how
+//many cells have one, 0..1; b: the dither. How much of the flake's colour
+//the pixel takes, in thirds
+float flakes(vec2 from, float h, float dense, float b) {
+  //how a flake goes on the screen, the city's pixels: with the wind, and down
+  vec2 going = fallWind + vec2(0.0, FALL_SPEED);
+  float len = min(length(going) * FALL_EXPOSURE, 6.0);
   vec2 dir = length(going) > 0.0 ? normalize(going) : vec2(0.0, 1.0);
-  float room = FALL_SWAY + len + 1.0;
+  //the ground under a point on the screen, unturned, and back
+  mat2 toGround = unturn * toSide;
+  mat2 back = inverse(toGround);
+  float room = FALL_SWAY + len + 2.0;
   float hit = 0.0;
   for (int k = 0; k < FALL_LAYERS; k++) {
     float fk = float(k);
-    float speed = FALL_SPEED * (0.7 + 0.6 * hash(vec2(fk, 3.0)));
+    float speed = FALL_SPEED * (0.55 + 0.9 * hash(vec2(fk, 3.0)));
     float y = fk * FALL_TOP / float(FALL_LAYERS) - time * speed;
     float turn = floor(y / FALL_TOP);
     float z = y - turn * FALL_TOP;
     if (z <= h) continue;
-    vec2 at = (from - rise * z - fallAt * (0.85 + 0.3 * hash(vec2(fk, 5.0)))) / unit;
-    vec2 cell = floor(at / FALL_CELL);
+    vec2 g = toGround * (from - rise * z) - fallAt * (0.6 + 0.8 * hash(vec2(fk, 5.0)));
+    vec2 cell = floor(g / FALL_CELL);
     vec2 seed = cell + vec2(fk * 131.0, turn * 17.0);
     if (hash(seed) > dense) continue;
-    vec2 c = room + floor(vec2(hash(seed + 7.0), hash(seed + 13.0)) * (FALL_CELL - 2.0 * room));
-    c.x += sin(time * 1.3 + hash(seed + 21.0) * 6.283) * FALL_SWAY;
-    vec2 d = at - cell * FALL_CELL - c;
-    float t = clamp(dot(d, -dir), 0.0, len);
-    float r = length(d + dir * t);
-    float big = hash(seed + 29.0) > 0.75 ? 1.1 : 0.6;
-    if (r < big) hit = max(hit, big > 1.0 ? 1.0 : 0.5);
+    vec2 c = room + vec2(hash(seed + 7.0), hash(seed + 13.0)) * (FALL_CELL - 2.0 * room);
+    //(on the screen from here, the city's pixels)
+    vec2 d = back * (g - cell * FALL_CELL - c);
+    float ph = hash(seed + 21.0) * 6.283, fr = 0.7 + 1.1 * hash(seed + 23.0);
+    d -= vec2(sin(time * fr + ph), 0.5 * cos(time * fr * 1.37 + ph)) * FALL_SWAY;
+    vec2 e = d + dir * clamp(dot(d, -dir), 0.0, len);
+    float big = hash(seed + 29.0) > 0.85 ? 2.0 : 1.0;
+    if (max(abs(e.x), abs(e.y)) < 0.5 * max(big, unit)) {
+      float cover = min(1.0, big * big / (unit * unit));
+      hit = max(hit, cover * (0.35 + 0.65 * z / FALL_TOP) * (big > 1.5 ? 1.0 : 0.8));
+    }
   }
-  return hit;
+  return floor(hit * 3.0 + b) / 3.0;
 }
 
 //how far p is from the bolt of lightning, in pixels
@@ -1018,8 +1032,8 @@ void main() {
         (1.0 - h / DRIFT_HIGH);
       if (k > b) c = mix(c, fc, 0.75);
     }
-    float flake = dense > 0.0 ? flakes(from, h, dense) : 0.0;
-    if (flake > 0.0) c = mix(c, fc, flake > 0.75 ? 0.9 : 0.6);
+    float flake = dense > 0.0 ? flakes(from, h, dense, b) : 0.0;
+    if (flake > 0.0) c = mix(c, fc, flake);
   }
 
   //lightning: everything lit up for a moment, and the bolt
