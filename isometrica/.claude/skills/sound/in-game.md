@@ -63,7 +63,8 @@ over two seconds.
   on screen (Herds#inView) call now and then - a moo or a bleat
   (`shared/gen/calls`), one not among the last three, a semitone either
   way, louder or softer, from one of them (one looking up out of the grass,
-  if any is), panned to where it is, quieter off the middle. The next
+  if any is), panned to where it is, quieter off the middle, and faded
+  out zooming out (ANIMALS_GONE: barely at 3x, none from 2x out). The next
   after 15-40 s with one cow on screen, 10-25 s with one sheep, as much
   sooner as the root of how many there are (up to 16); two calls at least
   1.2 s apart; made ready once they are first seen, the first a few
@@ -80,7 +81,9 @@ over two seconds.
   fades and is stopped. Each frame its Gearbox is stepped by the car's speed
   over its own cruising one (`speedOf`), rpm and load set on the node;
   panned where it is, quieter off the middle and gone past the screen's
-  edge, bent as it comes and goes (Distance). Without AudioWorklet, none.
+  edge, bent as it comes and goes (Distance); heard a zoom step further off
+  than the rest (distance.js `further`: at 5x as the horns at 4x, all but
+  gone at 3x, where the town's hum is heard). Without AudioWorklet, none.
 - Horns: a car stood in a jam three and a half seconds may honk (and again
   after nine): leaning on it, or tap-tap-and-lean; two cars going by each
   other now and then toot, a tap or beep-beep. Each kind its own (HORN_OF:
@@ -135,7 +138,11 @@ horns, police sirens - bends, coming and going (Doppler, `BEND`, `Voice#away`;
 sound-design round 12's C, V13): its voice through a delay as long as its
 sound takes to come to an ear 8 m over the street at the screen's middle,
 twice as much as real (BEND.more), all of it bent together - a car going
-by at 50 km/h drops 2.8 semitones, most of it in 1.6 s. Only the car's own
+by at 50 km/h drops 2.8 semitones, most of it in 1.6 s. How fast it comes
+or goes is held steady (`Voice#going`): at most 20 m/s however fast the game
+runs (BEND.fastest), followed over 0.35 s so a responder kept up with its
+record in spurts does not warble with its speed, and a jump of 15 m in a
+frame put there at once. Only the car's own
 going counts (soundman `bend`: its distance now and where it was, both
 from the ear now), never the camera's; the delay drifts back to the
 distance a few cents at most. The beds go through one voice (Soundman

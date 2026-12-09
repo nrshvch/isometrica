@@ -27,7 +27,7 @@ import { MOTORS, Gearbox } from "../../shared/gen/motors.js";
 import { carhornWay } from "../../shared/gen/horns.js";
 import MOTOR_WORKLET from "./motor.worklet.js?worker&url";
 import MusicPlayer from "./music";
-import { far, gainAt, Voice, BEND } from "./distance";
+import { far, further, gainAt, Voice, BEND } from "./distance";
 import { sleep, wake } from "./wake";
 
 //what is kept quiet for now (each Soundman's quiet: a bench may keep more)
@@ -121,12 +121,14 @@ var BELLS_EVERY = [40000, 90000],
 //with more, as much sooner as the root of how many (counted to
 //ANIMALS_MOST); the first a few seconds after they are first seen; two
 //calls at least so far apart, ms; how loud one is in the middle of the
-//screen, zoomed all the way in
+//screen, zoomed all the way in; and how far out they are heard - faded out
+//zooming out, barely at 3x, gone by d ANIMALS_GONE (the owner, 2026-12-09)
 var ANIMALS_EVERY = { moo: [15, 40], baa: [10, 25] },
   ANIMALS_MOST = 16,
   ANIMALS_FIRST = [2, 6],
   ANIMALS_GAP = 1200,
-  ANIMALS_LOUD = 0.5;
+  ANIMALS_LOUD = 0.5,
+  ANIMALS_GONE = 0.75;
 
 //the designs of the old town with a church in them (shared/gen/oldtown)
 var CHURCHES = /^oldtown\/(church22|square23|town33)\//;
@@ -266,10 +268,10 @@ function smooth(k) {
   return k * k * (3 - 2 * k);
 }
 
-//how much of the cars is heard as far off as d: all of them zoomed all the
-//way in, none from d CARS_GONE out
-function close(d) {
-  return 1 - smooth(d / CARS_GONE);
+//how much of the cars - or what else goes by `gone` - is heard as far off
+//as d: all of it zoomed all the way in, none from d `gone` out
+function close(d, gone) {
+  return 1 - smooth(d / (gone || CARS_GONE));
 }
 
 function stored(key) {
@@ -588,7 +590,7 @@ Soundman.prototype.frame = function () {
       if (at !== null) p.side = Math.max(-1, Math.min(1, at.x * 0.8));
       self.bend(p.voice, p.from, p, wall);
     }
-    p.voice.set(p.level * (p.close ? close(d) : 1), d, p.side);
+    p.voice.set(p.level * (p.close ? close(d, p.close) : 1), d, p.side);
   });
 
   if (wall - this.heard >= HORNS_EVERY) {
@@ -1184,6 +1186,7 @@ Soundman.prototype.animals = function (wall) {
       pan: p.x * 0.8,
       rate: Math.pow(2, ((2 * Math.random() - 1) * CALLS.pitch) / 12),
       far: true,
+      close: ANIMALS_GONE,
     });
   }
 };
@@ -1842,7 +1845,9 @@ Soundman.prototype.motors = function (wall, d) {
       this.motorWall === null
         ? 0
         : Math.min(0.5, (wall - this.motorWall) / 1000),
-    near = close(d);
+    //heard a zoom step further off than the rest (the owner, 2026-12-09)
+    dm = further(d),
+    near = close(dm);
 
   this.motorWall = wall;
 
@@ -1874,7 +1879,7 @@ Soundman.prototype.motors = function (wall, d) {
       c.on = onScreenGain(p);
     } else c.on = 0;
 
-    c.voice.set(MOTOR_LOUD[c.motor] * c.on * c.fade * near, d, c.side);
+    c.voice.set(MOTOR_LOUD[c.motor] * c.on * c.fade * near, dm, c.side);
   });
 };
 
@@ -2043,13 +2048,13 @@ Soundman.prototype.play = function (buf, o) {
         voice: new Voice(ctx, this.buses.events, !!o.from),
         level: gain,
         side: Math.max(-1, Math.min(1, o.pan || 0)),
-        close: !!o.close,
+        close: o.close === true ? CARS_GONE : o.close || 0,
         from: o.from || null,
       };
 
     if (o.from) this.bend(placed.voice, o.from, placed, performance.now());
     placed.voice.set(
-      placed.level * (placed.close ? close(d) : 1),
+      placed.level * (placed.close ? close(d, placed.close) : 1),
       d,
       placed.side,
       true,
