@@ -50,7 +50,7 @@
   "all" the whole island.
 - `/snow.html` (`lab/snow/scene.js`, `Snow.jsx`): buildings, three roads
   (asphalt, gravel, cobble) and pines and firs on ground as cold as picked
-  (arctic, the snow's edge, green; setHeat), the snow on them the lit pass
+  (arctic, the snow's edge, green; setHeat) - plain trees, as the game grows them in the cold - the snow on them the lit pass
   lays (engine skill `rendering`, lit.md) - as the climate has it there, or
   as much as the slider says (`Lighting.snow`), on the green too.
 - `/cities.html` - the city bench (citygen skill): a generated city laid out

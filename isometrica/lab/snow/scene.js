@@ -37,7 +37,8 @@ var BUILDINGS = [
   [4012, 3, 2, 0],
 ];
 
-//the trees, by kind and where: pines and firs at the end, along the front
+//the trees, by kind and where: pines and firs at the end, along the front -
+//as the game grows them in the cold, the snow on them the lit pass's
 var TREES = [
   ["pine", -8, 2],
   ["spruce", -7, 2],
@@ -62,7 +63,7 @@ export function Scene(world) {
 
 /**
  * The ground laid as warm as it is now (heat), and everything on it put up
- * again: the trees snowed over where the ground is snow.
+ * again.
  */
 Scene.prototype.lay = function () {
   var world = this.world,
@@ -81,12 +82,7 @@ Scene.prototype.lay = function () {
     world.put(b[0], b[1], b[2], b[3]);
   });
   TREES.forEach(function (t) {
-    var tile = world.tile(t[1], t[2]),
-      cold =
-        Climate.groundAt(Terrain.extractX(tile), Terrain.extractY(tile)) ===
-        "snow";
-
-    world.put(codes[(cold ? "snow" : "") + t[0]][0], t[1], t[2], 0);
+    world.put(codes[t[0]][0], t[1], t[2], 0);
   });
 };
 

@@ -10,8 +10,8 @@ ringed in five zones (ZONES), out from the middle:
 | desert   | `sand_dunes` | open   | nothing                                          | none                     | the middle   |
 | savannah | `savannah`   | open   | cacti, prickly pears, dried-out trees, dead wood | sandstone, pale rock, x2 | 2,000 tiles  |
 | green    | `grass`      | open   | the woods                                        | grey and brown           | 4,400 tiles  |
-| arctic   | `snow`       | frozen | firs and pines snowed over, dying off            | snowed over              | 18,400 tiles |
-| north    | `snow`       | frozen | nothing                                          | a few, snowed over       | 24,800 tiles |
+| arctic   | `snow`       | frozen | firs and pines, dying off                        | grey and brown           | 18,400 tiles |
+| north    | `snow`       | frozen | nothing                                          | a few                    | 24,800 tiles |
 
 - One number, TEMPERATURE (33° in the middle), a degree colder every 400
   tiles out (LAPSE). Zones start at their own temperatures (savannah 28°,
@@ -33,12 +33,13 @@ ringed in five zones (ZONES), out from the middle:
   oak), each a noise field - the highest field grows there, shading into the
   next over a few tiles; spruce likes it high, alder wet; thicker and thinner,
   glades, each kind in clumps. The woods go on whatever the climate; only
-  what grows changes (FLORA): in the arctic firs and pines snowed over (some
+  what grows changes (FLORA): in the arctic firs and pines (some
   where broadleaf would be), a dead trunk now and then; pines die off at -19°
   to -23°, firs at -21° to -25°, dead trunks only to -29°, then nothing. On
   the savannah cacti and prickly pears where a tree would live, dried-out
   trees where one would be dead, bleached dead wood, fewer towards the
-  desert. Snow on what is built is not painted: the lit pass lays it, as
+  desert. Snow is not painted on anything in the game - trees, stones,
+  what is built: the lit pass lays it, as
   much as `core/climate` snowAt has (from SNOW_EDGE degrees short of where
   the ground turns to snow, all of it SNOW_DEEP past); for it a tree's bark
   keeps more of its own way when lit as drawn (FLAT_BARK, against the
@@ -48,7 +49,8 @@ ringed in five zones (ZONES), out from the middle:
   manner - a kind's own shape (oak, beech, ash, alder, birch, pine, spruce)
   in three flat greens and two browns or greys, lit by the boxes' sun, tones
   in patches (a lone pixel takes its neighbours' tone). Cold kinds snowed
-  over ("snowspruce", "snowsnag"...), desert dead wood ("drystump"...), the
+  over ("snowspruce", "snowsnag"..., and "snowstone": the lab's only, grown
+  nowhere), desert dead wood ("drystump"...), the
   dead tree ("deadtree"), "cactus", "pricklypear". Two seeds each, each
   painted from four sides (`gen/trees/oak-1/r1`) - two of the same seed side
   by side may show different sides (`data/trees` turned). A tree tall enough

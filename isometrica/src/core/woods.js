@@ -154,30 +154,33 @@ var FLORA = {
     thin: [22, 28, 0.6],
   },
 
+  //the snow on them is the lit pass's, as on everything (engine rendering
+  //lit.md, Snow) - the snowed-over kinds (shared/gen/trees snowed) are not
+  //grown, only shown in the lab
   arctic: {
     kinds: {
-      spruce: "snowspruce",
-      pine: "snowpine",
+      spruce: "spruce",
+      pine: "pine",
       //the broadleaf trees die in the cold: here and there a fir or a pine
       //stands where one would
-      oak: [null, null, null, "snowspruce", "snowpine"],
-      beech: [null, null, null, "snowspruce", "snowpine"],
-      ash: [null, null, null, "snowspruce", "snowpine"],
-      alder: [null, null, null, "snowspruce", "snowpine"],
-      birch: [null, null, null, "snowspruce", "snowpine"],
+      oak: [null, null, null, "spruce", "pine"],
+      beech: [null, null, null, "spruce", "pine"],
+      ash: [null, null, null, "spruce", "pine"],
+      alder: [null, null, null, "spruce", "pine"],
+      birch: [null, null, null, "spruce", "pine"],
       //and a dead one stands only now and then
-      snag: ["snowsnag", null, null],
-      stump: "snowstump",
-      log: "snowlog",
-      logs: "snowlogs",
+      snag: ["snag", null, null],
+      stump: "stump",
+      log: "log",
+      logs: "logs",
     },
     density: 1,
     thin: [-13, -27, 0.5],
     //further out the pines die off first, then the firs - dead trunks
     //standing where they were, a fallen one now and then - and the dead
     //wood, last, thins out to nothing at the edge of the north
-    die: { snowpine: [-19, -23], snowspruce: [-21, -25] },
-    dead: ["snowsnag", "snowsnag", "snowsnag", "snowlog", "snowstump", null],
+    die: { pine: [-19, -23], spruce: [-21, -25] },
+    dead: ["snag", "snag", "snag", "log", "stump", null],
     bare: [-25, -29],
   },
 

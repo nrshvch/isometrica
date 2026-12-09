@@ -768,11 +768,13 @@ void main() {
     float bank = trodden
       ? banked(px) * (0.5 + 0.5 * noise(ground / vec2(5.0, 2.5)))
       : 0.0;
-    //leaves - green, clear of the ground: in clumps a few pixels across,
-    //and never all of a crown, for the green to show between them
+    //leaves - green, clear of the ground: in clumps a few pixels across -
+    //by height too, for a column of a crown over the same ground not to be
+    //all one - and never all of a crown, for the green to show between them
     bool leafy = h >= 1.5 && a.g > a.r + 0.02 && a.g > a.b;
     if (leafy)
-      lies = smoothstep(SNOW_UP, SNOW_FLAT, n.z) * noise(ground / vec2(4.0, 2.0));
+      lies = smoothstep(SNOW_UP, SNOW_FLAT, n.z) *
+        noise3(vec3(ground / vec2(4.0, 2.0), h / 2.5));
     bool white = false;
     if (trodden && dstep(1.15 - 0.6 * snowy, 0.15, b, bank) > 0.0) white = true;
     else if (lies > 0.02 &&

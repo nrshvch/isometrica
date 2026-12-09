@@ -60,7 +60,8 @@
   (noise by `ground`, so it stays put as the camera scrolls and turns),
   dithered at the edge; nothing on walls, nor where nothing is drawn
   (albedo's alpha). Leaves (green, clear of the ground) take it in small
-  clumps and no more than snowLeaves of what there is, the green showing
+  clumps (noise by the ground and the pixel's height, so a crown is not
+  striped) and no more than snowLeaves of what there is, the green showing
   between; a trunk looks sideways (isometrica's trees keep the bark's own
   way, generators ground.md), so it stays bare. Flat ground that is neither green nor white - a road, a
   path, a yard - is trodden: packed snow (snowPacked) mixed over it, the
