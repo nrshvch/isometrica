@@ -1,11 +1,19 @@
 /**
  * The map of the world for debugging: the ground from above, coarse on
- * purpose, a few rows a frame; a click puts the camera there.
+ * purpose, only what is new to it worked out, a few rows' worth a frame;
+ * roads and buildings a pixel at least; a click puts the camera there.
  * See city-sim/.claude/skills/ui/screens.md (Other screens).
  */
 import { useEffect, useRef, useState } from "react";
 import ClientConfig from "isometrica/client/config";
 import Climate from "isometrica/core/climate";
+import Rotation from "isometrica/core/rotation";
+import {
+  SIZE as REGION,
+  cornerX,
+  cornerY,
+} from "isometrica/core/persistence/regions";
+import ClassCode from "isometrica/data/classcode";
 import { Container, Icon, cx } from "../kit";
 import { setWorldMap, useGame } from "../store";
 import { getClient } from "../session";
@@ -17,8 +25,11 @@ var WORLD = 65536;
 //chunks round it are loaded only where x and y are not below 0, and past
 //the 16 bits they would run into one another
 var EDGE = 128;
-//the map's own pixels each way - a sample of the ground each
-var PX = 256;
+//the map's own pixels each way - a sample of the ground each - and the
+//pixels kept, one more each way: the pixels are fixed to the world, so a
+//map moved by part of one shows a sliver of the next (Ground)
+var PX = 256,
+  N = PX + 1;
 //how many tiles across the map shows, zoomed out to in
 var SPANS = [65536, 32768, 16384, 8192, 4096, 2048, 1024, 512, 256];
 //how far in Go to zooms when the whole world is shown: SPANS[GO_ZOOM] -
@@ -27,6 +38,8 @@ var GO_ZOOM = 4,
   OPEN_ZOOM = 2;
 //samples of the ground a frame, not to hold the game up
 var SAMPLES = 8192;
+//how often the roads and buildings are marked again, ms - they go up
+var MARKS = 1000;
 //room round the map for the axes' figures, CSS pixels
 var LEFT = 40,
   TOP = 6,
@@ -169,6 +182,187 @@ function colour(h, zone, out, o) {
   out[o + 3] = 255;
 }
 
+//rgb as a pixel of an ImageData's Uint32Array (little-endian: abgr)
+function pixel(c) {
+  return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
+}
+
+//what stands on the ground, a pixel filled wherever any tile of it is:
+//roads under the buildings, which are coloured by their class
+var ROAD = pixel([64, 64, 72]),
+  BUILT = [];
+BUILT[ClassCode.municipal] = pixel([244, 244, 250]);
+BUILT[ClassCode.house] = pixel([214, 96, 70]);
+BUILT[ClassCode.commerce] = pixel([60, 120, 220]);
+BUILT[ClassCode.industry] = pixel([226, 180, 40]);
+
+/**
+ * The ground of the map as worked out so far: N by N pixels fixed to the
+ * world's grid of step = SPANS[zoom] / PX tiles - column i is the tiles
+ * from (gx + i) * step on, row j those from (gy - 1 - j) * step on, north
+ * up. Moved over, what is still on the map is kept and only what comes
+ * into it is worked out (place); zoomed, the old pixels stand in, scaled,
+ * till the new ones are.
+ */
+function Ground() {
+  var canvas = document.createElement("canvas"),
+    marks = document.createElement("canvas");
+
+  canvas.width = canvas.height = marks.width = marks.height = N;
+
+  var ctx = canvas.getContext("2d"),
+    image = ctx.createImageData(N, N),
+    mctx = marks.getContext("2d"),
+    mimage = mctx.createImageData(N, N);
+
+  return {
+    zoom: -1,
+    gx: 0,
+    gy: 0,
+    canvas: canvas,
+    ctx: ctx,
+    image: image,
+    px: new Uint32Array(image.data.buffer),
+    //whether each pixel is worked out at this zoom
+    done: new Uint8Array(N * N),
+    //what was there, moved
+    was: new Uint32Array(N * N),
+    wasDone: new Uint8Array(N * N),
+    marks: marks,
+    mctx: mctx,
+    mimage: mimage,
+    mpx: new Uint32Array(mimage.data.buffer),
+  };
+}
+
+//the ground g put at zoom, its corner gx, gy: what of it is still shown
+//kept, the rest to work out - whether it moved
+function place(g, zoom, gx, gy) {
+  var px = g.px,
+    done = g.done,
+    was = g.was,
+    wasDone = g.wasDone,
+    i,
+    j,
+    si,
+    sj,
+    k;
+
+  if (g.zoom === zoom && g.gx === gx && g.gy === gy) return false;
+
+  was.set(px);
+  wasDone.set(done);
+
+  if (g.zoom === zoom) {
+    var dx = gx - g.gx,
+      dy = gy - g.gy;
+
+    for (j = 0; j < N; j++) {
+      sj = j - dy;
+      for (i = 0; i < N; i++) {
+        si = i + dx;
+        k = j * N + i;
+        if (sj >= 0 && sj < N && si >= 0 && si < N) {
+          px[k] = was[sj * N + si];
+          done[k] = wasDone[sj * N + si];
+        } else {
+          px[k] = 0;
+          done[k] = 0;
+        }
+      }
+    }
+  } else {
+    //another zoom: each pixel what the old one under its middle was, to
+    //show till it is worked out again
+    var step = SPANS[zoom] / PX,
+      old = g.zoom >= 0 ? SPANS[g.zoom] / PX : 0;
+
+    done.fill(0);
+    for (j = 0; j < N; j++)
+      for (i = 0; i < N; i++) {
+        k = j * N + i;
+        px[k] = 0;
+        if (old === 0) continue;
+        si = Math.floor(((gx + i + 0.5) * step) / old) - g.gx;
+        sj = g.gy - 1 - Math.floor(((gy - 1 - j + 0.5) * step) / old);
+        if (si >= 0 && si < N && sj >= 0 && sj < N) px[k] = was[sj * N + si];
+      }
+  }
+
+  g.zoom = zoom;
+  g.gx = gx;
+  g.gy = gy;
+  g.ctx.putImageData(g.image, 0, 0);
+
+  return true;
+}
+
+//the roads and buildings on the ground g, as they stand now: the core's
+//buildings by region (core/buildings inRegion), those near enough looked at
+function mark(g, buildings) {
+  var out = g.mpx,
+    step = SPANS[g.zoom] / PX,
+    xa = g.gx * step,
+    xb = (g.gx + N) * step,
+    ya = (g.gy - N) * step,
+    yb = g.gy * step,
+    //a building stands in the region of its corner tile, reaching out of it
+    near = 2 * REGION;
+
+  out.fill(0);
+
+  if (buildings && buildings.regions)
+    buildings.regions.forEach(function (list, key) {
+      var cx = cornerX(key),
+        cy = cornerY(key);
+
+      if (
+        cx + near < xa ||
+        cx - near >= xb ||
+        cy + near < ya ||
+        cy - near >= yb
+      )
+        return;
+
+      for (var n = 0; n < list.length; n++) {
+        var b = list[n],
+          d = b.data,
+          c,
+          road;
+
+        if (!d || d.classCode === ClassCode.tree) continue;
+        road = d.classCode === ClassCode.road;
+        c = road ? ROAD : BUILT[d.classCode] || BUILT[ClassCode.municipal];
+
+        var tx = b.tile & 0xffff,
+          ty = b.tile >>> 16,
+          i0 = Math.max(0, Math.floor(tx / step) - g.gx),
+          i1 = Math.min(
+            N - 1,
+            Math.floor((tx + Rotation.sizeX(d, b.rotation) - 1) / step) - g.gx,
+          ),
+          j0 = Math.max(
+            0,
+            g.gy -
+              1 -
+              Math.floor((ty + Rotation.sizeY(d, b.rotation) - 1) / step),
+          ),
+          j1 = Math.min(N - 1, g.gy - 1 - Math.floor(ty / step)),
+          i,
+          j,
+          k;
+
+        for (j = j0; j <= j1; j++)
+          for (i = i0; i <= i1; i++) {
+            k = j * N + i;
+            if (!road || out[k] === 0) out[k] = c;
+          }
+      }
+    });
+
+  g.mctx.putImageData(g.mimage, 0, 0);
+}
+
 //a step between the figures along an edge about that many tiles long: 1, 2
 //or 5 of some power of ten
 function niceStep(raw) {
@@ -220,8 +414,8 @@ export default function WorldMap() {
       return s.debug;
     }),
     canvas = useRef(null),
-    //the map as worked out so far: PX by PX, a pixel a sample
-    image = useRef(null),
+    //the map as worked out so far (Ground)
+    ground = useRef(null),
     drag = useRef(null),
     //what draw goes by, as it is now - it is called from the work too
     latest = useRef(null);
@@ -277,8 +471,17 @@ export default function WorldMap() {
     g.rect(LEFT, TOP, size, size);
     g.clip();
 
+    //the ground, and what stands on it, where its grid is now
+    var gr = ground.current;
+
     g.imageSmoothingEnabled = false;
-    if (image.current) g.drawImage(image.current, LEFT, TOP, size, size);
+    if (gr && gr.zoom >= 0) {
+      var st = SPANS[gr.zoom] / PX,
+        side = ((N * st) / span) * size;
+
+      g.drawImage(gr.canvas, sx(gr.gx * st), sy(gr.gy * st), side, side);
+      g.drawImage(gr.marks, sx(gr.gx * st), sy(gr.gy * st), side, side);
+    }
 
     //the cities: a square each, and its name close enough in
     g.font = "bold 10px ui-sans-serif, system-ui, sans-serif";
@@ -353,74 +556,93 @@ export default function WorldMap() {
     }
   }
 
-  //the ground of what is shown, worked out a few rows a frame - over what
-  //was shown before, till each row's turn comes
+  //the ground of what is shown, the pixels new to the map worked out a
+  //few rows' worth a frame - what was on it already moved, not again
   useEffect(
     function () {
       if (!terrain) return;
 
       var span = SPANS[at.zoom],
-        x0 = at.x - span / 2,
-        top = at.y + span / 2,
         step = span / PX,
+        g = ground.current || (ground.current = Ground()),
         //samples a pixel, each way: the ground has nothing bigger than a
         //few hundred tiles to it (core/terrain calcZ), and one sample of
         //every so many tiles is all but noise - an average of a few shows
         //whether it is mostly land or mostly sea there
         n = step >= 128 ? 3 : step >= 32 ? 2 : 1,
-        rows = Math.max(1, Math.floor(SAMPLES / (PX * n * n))),
-        off = image.current,
-        row = 0,
-        frame,
-        ctx,
-        data;
+        budget = Math.max(PX, Math.floor(SAMPLES / (n * n))),
+        buildings = client && client.core ? client.core.buildings : null,
+        k = 0,
+        frame;
 
-      if (off === null) {
-        off = image.current = document.createElement("canvas");
-        off.width = off.height = PX;
-      }
-
-      ctx = off.getContext("2d");
-      data = ctx.createImageData(PX, PX);
+      if (
+        place(
+          g,
+          at.zoom,
+          Math.floor((at.x - span / 2) / step),
+          Math.ceil((at.y + span / 2) / step),
+        )
+      )
+        mark(g, buildings);
+      draw();
 
       function work() {
-        var from = row,
-          end = Math.min(PX, row + rows),
+        var data = g.image.data,
+          done = g.done,
+          left = budget,
+          from = -1,
+          to = -1,
           i,
+          j,
           a,
           b,
           sum;
 
-        for (; row < end; row++)
-          for (i = 0; i < PX; i++) {
-            sum = 0;
-            for (a = 0; a < n; a++)
-              for (b = 0; b < n; b++)
-                sum += terrain.getGridPointHeight(
-                  Math.floor(x0 + (i + (a + 0.5) / n) * step),
-                  Math.floor(top - (row + (b + 0.5) / n) * step),
-                );
-            colour(
-              sum / (n * n),
-              Climate.zoneAt(
-                Math.floor(x0 + (i + 0.5) * step),
-                Math.floor(top - (row + 0.5) * step),
-              ),
-              data.data,
-              (row * PX + i) * 4,
-            );
-          }
+        for (; k < N * N && left > 0; k++) {
+          if (done[k]) continue;
+          i = k % N;
+          j = (k - i) / N;
+          sum = 0;
+          for (a = 0; a < n; a++)
+            for (b = 0; b < n; b++)
+              sum += terrain.getGridPointHeight(
+                Math.floor((g.gx + i + (a + 0.5) / n) * step),
+                Math.floor((g.gy - 1 - j + 1 - (b + 0.5) / n) * step),
+              );
+          colour(
+            sum / (n * n),
+            Climate.zoneAt(
+              Math.floor((g.gx + i + 0.5) * step),
+              Math.floor((g.gy - 1 - j + 0.5) * step),
+            ),
+            data,
+            k * 4,
+          );
+          done[k] = 1;
+          left--;
+          if (from < 0) from = j;
+          to = j;
+        }
 
-        ctx.putImageData(data, 0, 0, 0, from, PX, end - from);
-        draw();
+        if (from >= 0) {
+          g.ctx.putImageData(g.image, 0, 0, 0, from, N, to - from + 1);
+          draw();
+        }
 
-        if (row < PX) frame = requestAnimationFrame(work);
+        if (k < N * N) frame = requestAnimationFrame(work);
       }
 
       frame = requestAnimationFrame(work);
 
+      //the roads and buildings again now and then, as they go up
+      var again = setInterval(function () {
+        mark(g, buildings);
+        draw();
+      }, MARKS);
+
       return function () {
         cancelAnimationFrame(frame);
+        clearInterval(again);
       };
     },
     [at.x, at.y, at.zoom],
