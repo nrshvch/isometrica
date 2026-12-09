@@ -44,7 +44,9 @@
   night.
 - Weather (the world's numbers, `sky.weather`): two layers of cloud
   shadows (noise through time, `cloudChange`, `cloudEdge`, `cloudSize`),
-  by the ground unturned (`unturn`); grey; fog in banks over the ground,
+  by the ground unturned (`unturn`) - under one no sun and no cast shadow,
+  a share of the sun's light all round instead (`cloudLight`, more on what
+  looks up than on walls), lighter than any other shadow; grey; fog in banks over the ground,
   thinner round the middle (`fog*`), lamps glowing in it from the light's
   mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
   road; rain streaks slanting (`slant`) and splashes; the city's glow in

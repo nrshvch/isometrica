@@ -28,7 +28,8 @@ lit pass draws by (`sky.weather`; how they are drawn: the engine's skill
   (CLOUD_STEADY), each shadow as far from under its cloud, towards the sun,
   as heights make it - at most a little over twice its height as the sun
   gets low (CLOUD_SLANT) - by the world, not the screen (`unturned`); how
-  big and how fast they change shape (LOOK cloudSize, cloudChange). As the
+  big and how fast they change shape (LOOK cloudSize, cloudChange); how
+  light their shade, no sun through it (LOOK cloudLight). As the
   sky clouds over: the sky's light grey, the sun dimmer, colours duller
   (grey).
 - Fog: how thick, its colour (pale by day, all but black at night), drifting
