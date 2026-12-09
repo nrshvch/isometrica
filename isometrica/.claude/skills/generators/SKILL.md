@@ -45,8 +45,9 @@ Painting takes milliseconds, so nothing painted is kept between visits.
   and how high it stands ("deferred"), and what shines at night ("night")
   (`shared/gen/looks.js` DEFERRED, NIGHT; `isobox` setMode). The renderer
   lights it (rendering skill). A box lit already (`lit` finish: round tanks
-  and columns, `utilities` turned) looks up as (128, 128, 255), not a top's
-  black: lit as a top, but no snow lies on it (engine lit.md, Snow).
+  and columns, `utilities` turned, hedges, thatch, signs) is lit as a top:
+  its tops look up as any top (black), so snow lies on them; its sides as
+  (128, 128, 255), up but no snow on it (engine lit.md, Snow).
 
 ## Where
 

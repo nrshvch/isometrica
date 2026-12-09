@@ -64,8 +64,8 @@
   (noise by `ground`, so it stays put as the camera scrolls and turns),
   dithered at the edge; nothing on walls, nor where nothing is drawn,
   nor on what was lit as it was painted (its normal LIT_UP, (128, 128,
-  255): up, but not a picture's black - isometrica's isobox `lit`
-  finishes, round tanks and columns). What is drawn over the city (OVER,
+  255): up, but not a picture's black - the sides of isometrica's isobox
+  `lit` finishes, round tanks' walls). What is drawn over the city (OVER,
   COVER) - the grid, selections, smoke - is laid back over the snow. Leaves (green, clear of the ground) take it in small
   clumps (noise by the ground and the pixel's height, so a crown is not
   striped) and no more than snowLeaves of what there is, the green showing
