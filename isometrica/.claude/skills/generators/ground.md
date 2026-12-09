@@ -40,7 +40,9 @@ ringed in five zones (ZONES), out from the middle:
   trees where one would be dead, bleached dead wood, fewer towards the
   desert. Snow on what is built is not painted: the lit pass lays it, as
   much as `core/climate` snowAt has (from SNOW_EDGE degrees short of where
-  the ground turns to snow, all of it SNOW_DEEP past). `core/ambient.js` places trees and stones (ROCKS: which stones,
+  the ground turns to snow, all of it SNOW_DEEP past); for it a tree's bark
+  keeps more of its own way when lit as drawn (FLAT_BARK, against the
+  leaves' FLAT), so no snow lies on a trunk. `core/ambient.js` places trees and stones (ROCKS: which stones,
   how many, per zone).
 - Trees (`shared/gen/trees.js`, `data/trees.js`): pixel art in the buildings'
   manner - a kind's own shape (oak, beech, ash, alder, birch, pine, spruce)

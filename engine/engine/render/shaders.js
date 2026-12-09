@@ -64,6 +64,8 @@ export var LOOK = {
   //pixels of the city; and how much the drifts over snow tilt it
   snowBank: 9,
   snowBump: 0.2,
+  //how much of the snow there is a tree's leaves take, at the most
+  snowLeaves: 0.7,
 };
 
 //a number as GLSL has a float: 12 as 12.0
@@ -539,6 +541,8 @@ const vec3 SNOW_PACKED = vec3(${look.snowPacked.map(f).join(", ")});
 //of the city; and how much the drifts over snow tilt it
 const float SNOW_BANK = ${f(look.snowBank)};
 const float SNOW_BUMP = ${f(look.snowBump)};
+//how much of the snow there is a tree's leaves take, at the most
+const float SNOW_LEAVES = ${f(look.snowLeaves)};
 
 //how long the clouds take to change, s - the big of them, what is on them,
 //and their edges - about as long as it takes for one to be another shape;
@@ -764,9 +768,15 @@ void main() {
     float bank = trodden
       ? banked(px) * (0.5 + 0.5 * noise(ground / vec2(5.0, 2.5)))
       : 0.0;
+    //leaves - green, clear of the ground: in clumps a few pixels across,
+    //and never all of a crown, for the green to show between them
+    bool leafy = h >= 1.5 && a.g > a.r + 0.02 && a.g > a.b;
+    if (leafy)
+      lies = smoothstep(SNOW_UP, SNOW_FLAT, n.z) * noise(ground / vec2(4.0, 2.0));
     bool white = false;
     if (trodden && dstep(1.15 - 0.6 * snowy, 0.15, b, bank) > 0.0) white = true;
-    else if (lies > 0.02 && dstep(1.0 - snowy, 0.12, b, lies) > 0.0) {
+    else if (lies > 0.02 &&
+      dstep(1.0 - snowy * (leafy ? SNOW_LEAVES : 1.0), 0.12, b, lies) > 0.0) {
       if (trodden) {
         float packed = noise(ground / vec2(4.0, 2.0));
         a = mix(a, SNOW_PACKED,

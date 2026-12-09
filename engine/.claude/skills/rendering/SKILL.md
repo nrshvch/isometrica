@@ -63,7 +63,7 @@ side camera.
 `new DeferredRenderer(pageSize, maxPages, look)`: `look` over `LOOK` -
 lamps' thirds (mostSteps, dayDim), fog, clouds (cloudLight: their shade), the shadow march (steps,
 bias, out, step), snow (snowUp, snowFlat, snowColor, snowPacked,
-snowBank, snowBump). Put into the shaders' text as constants when they are
+snowBank, snowBump, snowLeaves). Put into the shaders' text as constants when they are
 made: no uniform, no call more a frame. `shadowMargin` (steps × step) is
 how far off screen a world should draw for shadows.
 

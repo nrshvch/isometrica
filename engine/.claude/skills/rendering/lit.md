@@ -59,7 +59,10 @@
   all of it from snowFlat) and the ground under it is in a patch of it
   (noise by `ground`, so it stays put as the camera scrolls and turns),
   dithered at the edge; nothing on walls, nor where nothing is drawn
-  (albedo's alpha). Flat ground that is neither green nor white - a road, a
+  (albedo's alpha). Leaves (green, clear of the ground) take it in small
+  clumps and no more than snowLeaves of what there is, the green showing
+  between; a trunk looks sideways (isometrica's trees keep the bark's own
+  way, generators ground.md), so it stays bare. Flat ground that is neither green nor white - a road, a
   path, a yard - is trodden: packed snow (snowPacked) mixed over it, the
   ground showing through, so roads still read; the rest is snowColor. A
   road's sides drift over (`banked`): it looks out along the ground's four
