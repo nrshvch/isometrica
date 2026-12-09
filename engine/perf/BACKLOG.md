@@ -340,3 +340,18 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: high / the turn's mesh and the projection's GLSL are the
   hard parts; the isometric bits handed in must stay data, not shader text.
 - Axis: C, V (identical).
+
+### B21 - Zoom ≥ 1 at a fractional dpr: the present costs +0.5 ms
+
+- Cost term: pixels - with `screenPixels` the frame is enlarged onto the
+  device's pixels by a fraction (sharp bilinear) at dpr 1.25: z1 2.19 →
+  2.72 ms sustained, GPU 2.13 → 2.83 (G 2026-12-08, Chrome/Edge, Iris Xe);
+  none at whole dprs. _measured_
+- Floor: the browser's own stretch (base) - ~0 extra.
+- Levers: present by a NEAREST blit when the enlarge is ≥ 2; the sharp
+  pass only on the fraction's edge texels; or the canvas at CSS pixels at
+  zoom ≥ 1 (the browser stretches, as base) - each a picture question.
+- Expected gain: ~0.5 ms a frame at zoom ≥ 1 on fractional-dpr laptops.
+- Cost / risk: low / the owner's look of 05 (R14/R15 history) - a diff and
+  the owner's eye first.
+- Axis: G (present GPU ms), V.

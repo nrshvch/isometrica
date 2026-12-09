@@ -59,13 +59,15 @@ never pruned); history in the run log.
 
 ## Baseline and targets
 
-C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
+C: `baseline.json` (R2). G: `runs/2026-12-08-desktop-118bkp9` (Iris Xe;
+`knowledge/g-2026-12-08.md`).
 
 | scene | term | now | target (priority) |
 | --- | --- | --- | --- |
-| still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
-| movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
-| 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
+| still-10k | frames/s, wakeups/s; process CPU s/s | 0, 0; 0.002-0.004 (flags) | met (P1) |
+| movers, anim | wakeups/s at 30 fps | 60 (rAF 30 + timers 30) | 30 (P1) |
+| 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.28 | ∝ changed; opaque ~1.0 (P3) |
+| big-100k | main ms vs GPU ms | 9.9 vs 5.5 (CPU-bound) | ≤ GPU (P3: B5, B4) |
 
 ## In flight
 
@@ -79,17 +81,15 @@ C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
 
 ## Next step
 
-The G run (R11-R13, R16, R17; the owner: "once done you are free to run
-perf:gpu"). Then 11: B5, the sprite stream kept on the GPU, uploads ∝
-change (C here); B11 once G has G-buffer ms.
+11: B5, the sprite stream kept on the GPU, uploads ∝ change (C here; G
+says 100k is CPU-bound). Then B11 (G-buffer ms in hand: sprites 61 % of the
+GPU frame). Cheap ones: B21, P1's movers wakeups 60 → 30.
 
 ## GPU questions queued
 
-- R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
-- R16: `GPUTimer.poll`, `TexturePages.grow` (blit, copyTexSubImage3D), the
-  SHARP/SHRINK present - unchanged calls, confirm they still run.
-- R12, R13: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on (MEAN at u ≥ 2, no halves); zoom 1 dpr 1.
+- None. R11 (the game's process) is not the script's - the engine's loop
+  answered it (still 0.002-0.004 s/s).
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`), the owner's line, 10 (B20: `engine/render/`; all equal).
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`), the owner's line, 10 (B20: `engine/render/`; all equal); G run 12-08 (P1 idle met, P2 ×2.5-6 zoomed out, 100k CPU-bound; B21).

@@ -42,6 +42,8 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   the three flags on by default - a carless view 8-16 frames/s, cars on
   screen at the cap. Next: fires, roadworks, clearworks, lightbar sweep. G (R4): still 0.24-0.29 → ≤0.007
   CPU s/s in all three browsers; moving -17 % Chrome, -9 % Edge, +6 % Firefox.
+  G 2026-12-08: still 0.002-0.004 s/s (target met); movers 60 wakeups/s
+  (rAF + timer each frame) against 30 - the gap left.
 
 ## P2 - Pixels in proportion to the screen, not the zoom (P0, P1)
 
@@ -72,7 +74,9 @@ even (~2.2 ms), and overdraw is ~60 % of that GPU frame.
   crisp out, `halfSprites` painted at 0.5. Closed 2026-12-08: on by
   default after the owner's preview; G at P3's start. B10 goes to P3 (its
   passes are the core's). Halves removed 2026-12-08 (step 08, R13): the
-  originals supersampled at every octave.
+  originals supersampled at every octave. G 2026-12-08: z05 9.85 → 3.90
+  ms, z025 20.7 → 3.3 (dpr 1.25); zoom ≥ 1 at a fractional dpr +0.5 ms
+  for the present (B21).
 
 ## P3 - The engine draws with WebGL: a standard deferred core (O2, P2, O3)
 
