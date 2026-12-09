@@ -81,19 +81,24 @@
   other so no grid shows (snowBump), the sun's change on it one faint step
   (a 24th) each way at most - a fine texture, not blotches. No picture is painted again for it.
 - Snow falling (`falling`: how hard, of as much as lies at the pixel;
-  `blizzard`, 0..1; `fallAt`, `fallWind`: how far the wind has drifted the
-  flakes on the screen, and how fast it goes, the city's pixels), drawn after
-  the fog and the rain (`flakes`): flakes in the air, not on the screen -
+  `blizzard`, 0..1; `fallAt`: how far the wind has drifted the flakes over
+  the ground as it is unturned, as the clouds' `cloudAt`; `fallWind`: how
+  fast it goes on the screen, the city's pixels a second), drawn after the
+  fog and the rain (`flakes`): flakes in the air, not on the screen -
   fallLayers sheets of them, each at its own height from the ground up to
-  fallTop, coming down at its own speed about fallSpeed and round to the top
+  fallTop, coming down at its own speed (about fallSpeed, half again either
+  way) and drifting at its own pace, so the layers cross; round to the top
   at the ground, other flakes each time round. A pixel looks at each sheet
-  where it is seen at its height, `from - rise * z` (the ground under it as
-  the pixel's own heights have it, shifted by the drift): a flake there, in
-  a cell fallCell frame pixels across (as many on the screen at any zoom),
-  swaying, drawn along its going as a streak for fallExposure (a
-  blizzard's long enough to show) - seen only standing higher than what the
-  pixel shows (`h`): behind a tower, gone into a roof. From above (`rise`
-  0) the sheets lie one on another and only drift. Lit by the sky and the
+  over the ground under it at the sheet's height (`from - rise * z`, then
+  unturned: the flakes stay where they are as the camera turns): a flake
+  there, in a cell of the ground fallCell of the city's pixels across, a
+  pixel of the city or now and then two - as big as the city at any zoom,
+  zoomed out a share of a frame's pixel - tumbling (fallSway), drawn along
+  its going as a streak for fallExposure (a blizzard's long enough to
+  show), seen only standing higher than what the pixel shows (`h`): behind
+  a tower, gone into a roof. The higher, the nearer the eye: fainter near
+  the ground, brighter high up, in thirds, dithered. From above (`rise` 0)
+  the sheets lie one on another and only drift. Lit by the sky and the
   sun, by a lamp at night (`near`). How many cells of a layer have one:
   fallDense × (falling × lying + 2.5 × blizzard). In a blizzard, too, the
   snow blown along the ground: streaks of noise going with the wind, on

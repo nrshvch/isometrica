@@ -1657,8 +1657,10 @@ function weatherSky(self, sky, w, viewport, M) {
   //over it all (WHITEOUT)
   fallWind[0] = (seen[0] - seen[1]) * SNOW_DRIFT;
   fallWind[1] = (-(seen[0] + seen[1]) / 2) * SNOW_DRIFT;
-  fallAt[0] += fallWind[0] * dt;
-  fallAt[1] += fallWind[1] * dt;
+  //(and over the ground as it is unturned, for the flakes to stay where
+  //they are as the camera turns, as the clouds)
+  fallAt[0] += acrossWorld * SNOW_DRIFT * dt;
+  fallAt[1] += downWorld * SNOW_DRIFT * dt;
   if (bliz > 0) {
     var gusting = Math.min(
       1,
