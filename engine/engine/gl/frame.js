@@ -50,6 +50,11 @@ function GLFrame(core) {
   //the first time
   this.fxaa = false;
   this.fxaaPass = null;
+  //what it is antialiased into before the stretch, made the first time
+  //and sized with the targets
+  this.aaTex = null;
+  this.aaFrame = null;
+  this.aaW = this.aaH = 0;
 }
 
 var p = GLFrame.prototype;
@@ -223,9 +228,17 @@ p.present = function () {
     return;
   }
 
+  //antialiased at the frame's size (fxaa): straight onto the canvas at
+  //k 1, else into its own texture, stretched from there below
+  var src = this.screenTex;
+
   if (this.fxaa && k > 0) {
-    fxaa(this, core, k, w, h);
-    return;
+    if (k === 1) {
+      fxaa(this, core, w, h, null);
+      return;
+    }
+    fxaa(this, core, w, h, aa(this, core));
+    src = this.aaTex;
   }
 
   //smooth (engine Viewport smoothOut): plain bilinear, sharp's with n 1
@@ -267,7 +280,7 @@ p.present = function () {
   gl.viewport(0, 0, cw, ch);
   gl.disable(gl.BLEND);
   gl.useProgram(prog);
-  core.bind(prog, "frame", this.screenTex, 0);
+  core.bind(prog, "frame", src, 0);
   gl.uniform2f(core.uniform(prog, "size"), w, h);
   gl.uniform2f(core.uniform(prog, "made"), this.madeW, this.madeH);
   gl.uniform1f(core.uniform(prog, "top"), ch);
@@ -281,11 +294,11 @@ p.present = function () {
   core.alphaBlend();
 };
 
-//the frame, w by h, stretched onto the canvas by k plain bilinear and
-//antialiased (present, FXAA_FS): one full-canvas pass, its program made the
-//first time
-function fxaa(self, core, k, w, h) {
-  var gl = core.gl;
+//the frame, w by h, antialiased at its size (present, FXAA_FS) into into -
+//the canvas' top left when null: one pass, its program made the first time
+function fxaa(self, core, w, h, into) {
+  var gl = core.gl,
+    y = into === null ? self.canvasH - h : 0;
 
   if (self.fxaaPass === null) {
     var fp = core.program(FULL_VS, FXAA_FS);
@@ -302,21 +315,43 @@ function fxaa(self, core, k, w, h) {
 
   var prog = self.fxaaPass.program;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, self.canvasW, self.canvasH);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, into);
+  gl.viewport(0, y, w, h);
   gl.disable(gl.BLEND);
   gl.useProgram(prog);
   core.bind(prog, "frame", self.screenTex, 0);
   gl.uniform2f(core.uniform(prog, "size"), w, h);
   gl.uniform2f(core.uniform(prog, "made"), self.madeW, self.madeH);
-  gl.uniform1f(core.uniform(prog, "top"), self.canvasH);
-  gl.uniform1f(core.uniform(prog, "k"), k);
+  gl.uniform2f(core.uniform(prog, "from"), 0, y);
   gl.bindVertexArray(self.fxaaPass.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   Stats.count(DRAWS, 1);
   gl.bindVertexArray(null);
   gl.enable(gl.BLEND);
   core.alphaBlend();
+}
+
+//what fxaa draws into before the stretch: made the first time, sized as the
+//screen is (the targets'), sampled LINEAR by the stretch
+function aa(self, core) {
+  var gl = core.gl;
+
+  if (self.aaFrame === null) {
+    self.aaTex = core.texture2d(false);
+    self.aaFrame = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, self.aaTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+
+  if (self.aaW !== self.madeW || self.aaH !== self.madeH) {
+    self.aaW = self.madeW;
+    self.aaH = self.madeH;
+    core.size(self.aaTex, self.aaW, self.aaH);
+    core.attach(self.aaFrame, [self.aaTex]);
+  }
+
+  return self.aaFrame;
 }
 
 //the frame, w by h, shrunk onto the canvas by k under 1 (present, SHRINK_FS):

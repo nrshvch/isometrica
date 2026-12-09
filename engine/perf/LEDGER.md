@@ -422,9 +422,13 @@ LEDGER entry.
   (`FXAA_FS`, 3.11's quality steps, every read clamped to the frame):
   softer outlines, the dither calmer. Checked in the cities lab (dpr 1,
   z0.5, z0.667): no GL errors.
-- Drawbacks: one full-canvas pass of 9 reads and up to 16 more along an
-  edge a device pixel (on a phone at the device's, not the frame's
-  pixels); at dpr 1 the frame now goes through the screen's texture; no
-  help mid-pinch (no history); softens pixel art a little (SUBPIX 0.75).
+- Drawbacks: one pass at the frame's size, 9 reads and up to 16 more
+  along an edge a pixel (first built at the device's pixels: 9× on a
+  phone; moved before the stretch, into `aaTex`, the same day); at dpr 1
+  the frame now goes through the screen's texture; no help mid-pinch (no
+  history); softens pixel art a little (SUBPIX 0.75). The owner (dpr 1
+  desktop): about as slow as octaves, bilinear alone "times" faster; not
+  reproduced (SwiftShader, z0.5, 960×600: crisp 199 ms, bilinear 386,
+  FXAA 606, octaves 1358 - CPU-emulated, ratios only).
 - Why justified: the owner's ask, to compare against octaves on the phone.
 - Off switch: `?engine=screenPixels,pinchZoom,smoothOut`.

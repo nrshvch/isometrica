@@ -107,8 +107,8 @@ void main() {
 }
 `;
 
-//the frame, size of its texels in the corner of a texture made by made,
-//enlarged k of the canvas' pixels a texel from its top left (top: the
+//the frame (or what it was antialiased into), size of its texels in the
+//corner of a texture made by made, enlarged k of the canvas' pixels a texel from its top left (top: the
 //canvas' height) by a fraction (engine Viewport enlarge a fraction; GLFrame
 //present): sharp bilinear - as
 //if NEAREST by the whole number n over k, then one linear step down to k - so a texel is
@@ -131,19 +131,18 @@ void main() {
 }
 `;
 
-//the frame stretched onto the canvas plain bilinear, k of the canvas'
-//pixels a texel (engine Viewport smooth with fxaaOut; GLFrame present),
-//antialiased on the way: FXAA (3.11's quality steps) on the frame's lit
-//colours - an edge found by the luma round the pixel, walked along to its
-//ends, the pixel read that far across it; a lone pixel blended by how much
-//it stands out (SUBPIX). Every read clamped within the frame
+//the frame antialiased at its own size, before it is stretched (engine
+//Viewport smooth with fxaaOut; GLFrame present): FXAA (3.11's quality
+//steps) on the frame's lit colours - an edge found by the luma round the
+//pixel, walked along to its ends, the pixel read that far across it; a
+//lone pixel blended by how much it stands out (SUBPIX). Drawn w by h from
+//from (the frame's corner where it goes), every read clamped within it
 export var FXAA_FS = `#version 300 es
 precision highp float;
 uniform sampler2D frame;
 uniform vec2 size;
 uniform vec2 made;
-uniform float top;
-uniform float k;
+uniform vec2 from;
 out vec4 colour;
 const float EDGE_MIN = 0.0312;
 const float EDGE_MAX = 0.125;
@@ -156,7 +155,7 @@ float luma(vec2 p) {
   return dot(at(p).rgb, vec3(0.299, 0.587, 0.114));
 }
 void main() {
-  vec2 t = vec2(gl_FragCoord.x / k, size.y - (top - gl_FragCoord.y) / k);
+  vec2 t = gl_FragCoord.xy - from;
   vec4 m = at(t);
   float lM = dot(m.rgb, vec3(0.299, 0.587, 0.114));
   float lN = luma(t + vec2(0.0, 1.0)), lS = luma(t - vec2(0.0, 1.0));
