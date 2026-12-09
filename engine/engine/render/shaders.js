@@ -38,6 +38,9 @@ export var LOOK = {
   cloudEdge: 0.83,
   //how big the clouds are, as a share of the noise they are made of
   cloudSize: 1.2,
+  //how wide a cloud's edge is dithered over, in its noise: what it shades
+  //fading out across it, not cut along a line
+  cloudSoft: 0.1,
   //how much of the sun's light a cloud lets down all round under it, none
   //of it from the sun's way: lighter than the shadow of anything, flat
   cloudLight: 0.3,
@@ -520,6 +523,8 @@ const vec3 CLOUD_CHANGE = vec3(${look.cloudChange.map(f).join(", ")});
 const float CLOUD_EDGE = ${f(look.cloudEdge)};
 //how big the clouds are, as a share of the noise they are made of
 const float CLOUD_SIZE = ${f(look.cloudSize)};
+//how wide a cloud's edge is dithered over, in its noise
+const float CLOUD_SOFT = ${f(look.cloudSoft)};
 //how much of the sun's light comes down all round under a cloud
 const float CLOUD_LIGHT = ${f(look.cloudLight)};
 
@@ -648,7 +653,7 @@ float fromBolt(vec2 p) {
 }
 
 //whether a cloud is over at, on a layer of them its own size and that
-//much sparser: 1 or 0, its edges dithered by b. The clouds change as they
+//much sparser: 1 or 0, its edges dithered by b (CLOUD_SOFT). The clouds change as they
 //go, slowly - the big of them slowest, their edges quicker - so that over a
 //while one is another shape, and some thin away to nothing while others
 //come up out of a clear sky (CLOUD_CHANGE)
@@ -659,7 +664,7 @@ float clouded(vec2 at, float size, float sparser, float b, float seed) {
     noise3(vec3(p / vec2(150.0, 75.0), t / CLOUD_CHANGE.y)) * 0.22 +
     noise3(vec3(p / vec2(40.0, 20.0), t / CLOUD_CHANGE.z)) * 0.08;
 
-  return dstep(CLOUD_EDGE - cloud * 0.95 + sparser, 0.06, b, c);
+  return dstep(CLOUD_EDGE - cloud * 0.95 + sparser, CLOUD_SOFT, b, c);
 }
 
 void main() {

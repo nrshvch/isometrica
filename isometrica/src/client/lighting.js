@@ -165,6 +165,7 @@ var LOOK = {
   cloudChange: [90, 40, 18],
   cloudEdge: 0.83,
   cloudSize: 1.2,
+  cloudSoft: 0.1,
   cloudLight: 0.3,
 };
 
