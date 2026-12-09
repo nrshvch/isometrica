@@ -60,6 +60,10 @@ export var LOOK = {
   snowFlat: 0.85,
   snowColor: [0.93, 0.95, 0.98],
   snowPacked: [0.78, 0.8, 0.84],
+  //how far out from a road's side the snow next to it drifts over it,
+  //pixels of the city; and how much the drifts over snow tilt it
+  snowBank: 9,
+  snowBump: 0.2,
 };
 
 //a number as GLSL has a float: 12 as 12.0
@@ -531,6 +535,10 @@ const float SNOW_UP = ${f(look.snowUp)};
 const float SNOW_FLAT = ${f(look.snowFlat)};
 const vec3 SNOW_COLOR = vec3(${look.snowColor.map(f).join(", ")});
 const vec3 SNOW_PACKED = vec3(${look.snowPacked.map(f).join(", ")});
+//how far out from a road's side the snow next to it drifts over it, pixels
+//of the city; and how much the drifts over snow tilt it
+const float SNOW_BANK = ${f(look.snowBank)};
+const float SNOW_BUMP = ${f(look.snowBump)};
 
 //how long the clouds take to change, s - the big of them, what is on them,
 //and their edges - about as long as it takes for one to be another shape;
@@ -683,6 +691,33 @@ float clouded(vec2 at, float size, float sparser, float b, float seed) {
   return dstep(CLOUD_EDGE - cloud * 0.95 + sparser, CLOUD_SOFT, b, c);
 }
 
+//whether ground that holds snow - flat, and green or white, not a road - is
+//drawn at q (snow's drifts along a road)
+bool holdsSnow(ivec2 q) {
+  q = clamp(q, ivec2(0), textureSize(albedo, 0) - 1);
+  vec4 c = texelFetch(albedo, q, 0);
+  float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+  return c.a > 0.5 && texelFetch(heights, q, 0).r * 255.0 < 1.5 &&
+    ((dot(c.rgb, vec3(0.3333)) >= 0.75 && sat < 0.12) ||
+      (c.g > c.r + 0.02 && c.g > c.b));
+}
+
+//how near ground that holds snow is to px, looking out along the ground's
+//four ways (a road runs along one of them): 1 next to it, 0 none within
+//SNOW_BANK pixels of the city. Two looks running, for a line painted on
+//the road not to count
+float banked(ivec2 px) {
+  const vec2 WAYS[4] = vec2[4](vec2(2.0, 1.0), vec2(-2.0, -1.0), vec2(2.0, -1.0),
+    vec2(-2.0, 1.0));
+  float step = SNOW_BANK / 4.0 / unit / 2.236;
+  for (int k = 1; k <= 4; k++)
+    for (int i = 0; i < 4; i++)
+      if (holdsSnow(px + ivec2(round(WAYS[i] * step * float(k)))) &&
+        holdsSnow(px + ivec2(round(WAYS[i] * step * float(k + 1)))))
+        return 1.0 - float(k - 1) / 4.0;
+  return 0.0;
+}
+
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   vec3 a = texelFetch(albedo, px, 0).rgb;
@@ -725,11 +760,32 @@ void main() {
       !(a.g > a.r + 0.02 && a.g > a.b);
     float lies = smoothstep(SNOW_UP, SNOW_FLAT, n.z) * (0.45 + 0.55 * patches);
     if (trodden) lies *= 0.85;
-    if (lies > 0.02 && dstep(1.0 - snowy, 0.12, b, lies) > 0.0) {
+    //a road's sides drifted over from the snow next to them, raggedly
+    float bank = trodden
+      ? banked(px) * (0.5 + 0.5 * noise(ground / vec2(5.0, 2.5)))
+      : 0.0;
+    bool white = false;
+    if (trodden && dstep(1.15 - 0.6 * snowy, 0.15, b, bank) > 0.0) white = true;
+    else if (lies > 0.02 && dstep(1.0 - snowy, 0.12, b, lies) > 0.0) {
       if (trodden) {
         float packed = noise(ground / vec2(4.0, 2.0));
-        a = mix(a, SNOW_PACKED, clamp(0.25 + 0.5 * snowy + 0.4 * (packed - 0.5), 0.0, 0.85));
-      } else a = SNOW_COLOR;
+        a = mix(a, SNOW_PACKED,
+          clamp(0.25 + 0.5 * snowy + 0.4 * (packed - 0.5) + 0.3 * bank, 0.0, 0.9));
+      } else white = true;
+    }
+    //and snow is not flat: soft drifts over it, the sun on them in steps
+    if (white) {
+      a = SNOW_COLOR;
+      //small bumps a few pixels across, two layers turned against each
+      //other so no grid shows; the sun's change on them a step each way at
+      //most, so most of the snow stays as it is
+      vec2 g = ground / vec2(7.0, 3.5), e = vec2(0.5, 0.0),
+        h2 = mat2(0.8, -0.6, 0.6, 0.8) * g * 2.3 + 17.0;
+      vec2 slope = vec2(noise(g + e) - noise(g - e), noise(g + e.yx) - noise(g - e.yx)) +
+        0.6 * vec2(noise(h2 + e) - noise(h2 - e), noise(h2 + e.yx) - noise(h2 - e.yx));
+      vec3 bumped = normalize(n + vec3(slope * SNOW_BUMP, 0.0));
+      float lift = dot(bumped, sunDir) - dot(n, sunDir);
+      sun = max(sun + clamp(floor(lift * 24.0 + 0.5) / 24.0, -0.042, 0.042), 0.0);
     }
   }
 

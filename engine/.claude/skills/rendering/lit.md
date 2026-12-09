@@ -61,7 +61,13 @@
   dithered at the edge; nothing on walls, nor where nothing is drawn
   (albedo's alpha). Flat ground that is neither green nor white - a road, a
   path, a yard - is trodden: packed snow (snowPacked) mixed over it, the
-  ground showing through, so roads still read; the rest is snowColor. No
-  picture is painted again for it.
+  ground showing through, so roads still read; the rest is snowColor. A
+  road's sides drift over (`banked`): it looks out along the ground's four
+  ways up to snowBank pixels for ground that holds snow (flat, green or
+  white - two looks running, so a painted line does not count), whiter the
+  nearer, ragged by noise. Snow is not flat: its normal is tilted by the
+  slope of small noise by the ground, two layers turned against each
+  other so no grid shows (snowBump), the sun's change on it one faint step
+  (a 24th) each way at most - a fine texture, not blotches. No picture is painted again for it.
 - Out: `min(c, 1)` onto the screen; `present` enlarges it onto the canvas
   (`GLFrame`).
