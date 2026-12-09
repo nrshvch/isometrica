@@ -38,6 +38,9 @@ export var LOOK = {
   cloudEdge: 0.83,
   //how big the clouds are, as a share of the noise they are made of
   cloudSize: 1.2,
+  //how much of the sun's light a cloud lets down all round under it, none
+  //of it from the sun's way: lighter than the shadow of anything, flat
+  cloudLight: 0.3,
   //how many steps towards the sun a pixel looks for what stands in its way,
   //and how much higher than the way to the sun that has to be
   shadowSteps: 32,
@@ -517,6 +520,8 @@ const vec3 CLOUD_CHANGE = vec3(${look.cloudChange.map(f).join(", ")});
 const float CLOUD_EDGE = ${f(look.cloudEdge)};
 //how big the clouds are, as a share of the noise they are made of
 const float CLOUD_SIZE = ${f(look.cloudSize)};
+//how much of the sun's light comes down all round under a cloud
+const float CLOUD_LIGHT = ${f(look.cloudLight)};
 
 //how many steps towards the sun a pixel looks for what stands in its way,
 //and how much higher than the way to the sun that has to be
@@ -692,16 +697,21 @@ void main() {
     a *= 1.0 - wet * (paved ? 0.3 + 0.2 * puddle : level ? 0.18 : 0.1);
   }
 
-  if (shadows && sun > 0.0)
-    sun *= 1.0 - shadowed(px, n, b);
-
-  //the shadows of the clouds going over, so much of the sky as is cloud,
-  //in two layers: big ones, ragged at the edges, growing and closing up as
-  //more of it is, till all of it is - as dark as the shadow of anything else
-  if (cloud > 0.0 && sun > 0.0)
-    sun *= 1.0 - max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
+  //the clouds going over, so much of the sky as is cloud, in two layers:
+  //big ones, ragged at the edges, growing and closing up as more of it is,
+  //till all of it is. Under one no sun comes through - nothing casts a
+  //shadow there, no face is lit more for facing the sun - but the cloud
+  //lets a share of its light down all round (CLOUD_LIGHT), more on what
+  //looks up than on a wall
+  float under = 0.0;
+  if (cloud > 0.0 && dot(sunLight, vec3(1.0)) > 0.0)
+    under = max(clouded(ground + clouds.xy, CLOUD_SIZE, 0.0, b, 0.0),
       clouded(ground + clouds.zw + vec2(7919.0, 3571.0), CLOUD_SIZE * 1.15, 0.03,
         b, 5000.0));
+
+  if (shadows && sun > 0.0 && under < 1.0)
+    sun *= 1.0 - shadowed(px, n, b);
+  sun = mix(sun, CLOUD_LIGHT * (0.75 + 0.25 * max(n.z, 0.0)), under);
 
   vec3 lit = clamp(ambient + sun * sunLight, 0.0, 1.0);
   //what glows is as bright as its own colours, whatever the light
