@@ -66,6 +66,23 @@ export var LOOK = {
   snowBump: 0.2,
   //how much of the snow there is a tree's leaves take, at the most
   snowLeaves: 0.7,
+  //snow falling (sky.weather falling, blizzard): in so many layers of
+  //flakes, each a sheet of them at its own height, from the ground up to
+  //fallTop pixels (over the tallest building); how fast they come down,
+  //pixels a second; a flake a cell of the frame's pixels at the most, and
+  //how many cells have one of a layer as it snows its hardest; how far a
+  //flake sways either way, frame pixels; for how long a flake's going is
+  //drawn as a streak, s (only the blizzard's are long enough to show)
+  fallLayers: 16,
+  fallTop: 180,
+  fallSpeed: 24,
+  fallCell: 14,
+  fallDense: 0.05,
+  fallSway: 1.2,
+  fallExposure: 0.05,
+  //in a blizzard the snow blown along the ground, up to so many pixels
+  //high
+  driftHigh: 7,
 };
 
 //a number as GLSL has a float: 12 as 12.0
@@ -501,6 +518,13 @@ uniform float wet;
 //how much snow lies, 0..1, at the middle of the frame - and how much more
 //of it a pixel further across and down the screen, at zoom 1 (sky.weather)
 uniform vec3 snow;
+//snow falling: how hard, 0..1 of where it lies (snow) - and in a blizzard,
+//0..1, how hard it blows; how far the flakes have drifted with the wind and
+//how fast the wind goes, on the screen, pixels of the city (a second)
+uniform float falling;
+uniform float blizzard;
+uniform vec2 fallAt;
+uniform vec2 fallWind;
 uniform float rain;
 uniform float slant;
 uniform float flash;
@@ -543,6 +567,17 @@ const float SNOW_BANK = ${f(look.snowBank)};
 const float SNOW_BUMP = ${f(look.snowBump)};
 //how much of the snow there is a tree's leaves take, at the most
 const float SNOW_LEAVES = ${f(look.snowLeaves)};
+//snow falling: its layers, how high the top one is, how fast they come
+//down, a cell, how many have a flake, the sway, a streak's time; the snow
+//blown along the ground in a blizzard, how high
+const int FALL_LAYERS = ${Math.round(look.fallLayers)};
+const float FALL_TOP = ${f(look.fallTop)};
+const float FALL_SPEED = ${f(look.fallSpeed)};
+const float FALL_CELL = ${f(look.fallCell)};
+const float FALL_DENSE = ${f(look.fallDense)};
+const float FALL_SWAY = ${f(look.fallSway)};
+const float FALL_EXPOSURE = ${f(look.fallExposure)};
+const float DRIFT_HIGH = ${f(look.driftHigh)};
 
 //how long the clouds take to change, s - the big of them, what is on them,
 //and their edges - about as long as it takes for one to be another shape;
@@ -667,6 +702,45 @@ float drop(vec2 p, vec2 cell, float len, float speed, float seed) {
   float x = floor(hash(k + seed + 7.0) * cell.x),
     y = floor(hash(k + seed + 13.0) * (cell.y - len));
   return floor(f.x) == x && f.y >= y && f.y < y + len ? 1.0 : 0.0;
+}
+
+//the snow falling over the pixel at from (the city's pixels from the
+//world's origin) that shows what stands h high: flakes in the air in
+//FALL_LAYERS layers, each a sheet of them at its own height coming down at
+//its own speed, round to the top again at the ground (other flakes each
+//time round), all drifting with the wind (fallAt). Where a layer is, the
+//pixel sees the sheet over the ground at from - rise * z: a flake there, in
+//a cell of the frame's pixels, swaying, drawn along its going as a streak
+//when that is fast (a blizzard's) - seen only standing higher than what the
+//pixel shows, in front of it. dense: how many cells have one, 0..1.
+//1 for a big flake, a half for a small one, 0 for none
+float flakes(vec2 from, float h, float dense) {
+  //how a flake goes on the screen, frame pixels: with the wind, and down
+  vec2 going = (fallWind + vec2(0.0, FALL_SPEED)) / unit;
+  float len = min(length(going) * FALL_EXPOSURE, 5.0);
+  vec2 dir = length(going) > 0.0 ? normalize(going) : vec2(0.0, 1.0);
+  float room = FALL_SWAY + len + 1.0;
+  float hit = 0.0;
+  for (int k = 0; k < FALL_LAYERS; k++) {
+    float fk = float(k);
+    float speed = FALL_SPEED * (0.7 + 0.6 * hash(vec2(fk, 3.0)));
+    float y = fk * FALL_TOP / float(FALL_LAYERS) - time * speed;
+    float turn = floor(y / FALL_TOP);
+    float z = y - turn * FALL_TOP;
+    if (z <= h) continue;
+    vec2 at = (from - rise * z - fallAt * (0.85 + 0.3 * hash(vec2(fk, 5.0)))) / unit;
+    vec2 cell = floor(at / FALL_CELL);
+    vec2 seed = cell + vec2(fk * 131.0, turn * 17.0);
+    if (hash(seed) > dense) continue;
+    vec2 c = room + floor(vec2(hash(seed + 7.0), hash(seed + 13.0)) * (FALL_CELL - 2.0 * room));
+    c.x += sin(time * 1.3 + hash(seed + 21.0) * 6.283) * FALL_SWAY;
+    vec2 d = at - cell * FALL_CELL - c;
+    float t = clamp(dot(d, -dir), 0.0, len);
+    float r = length(d + dir * t);
+    float big = hash(seed + 29.0) > 0.75 ? 1.1 : 0.6;
+    if (r < big) hit = max(hit, big > 1.0 ? 1.0 : 0.5);
+  }
+  return hit;
 }
 
 //how far p is from the bolt of lightning, in pixels
@@ -923,6 +997,29 @@ void main() {
 
     if (paved && hash(floor(pixel) + floor(time * 9.0) * 17.0) > 1.0 - 0.006 * rain)
       c = mix(c, rc, 0.6);
+  }
+
+  //snow falling, flakes in the air (flakes) - as much as lies where the
+  //pixel is, and all of it in a blizzard - lit by the sky and the sun, at
+  //night seen where a lamp lights it; and in a blizzard the snow blown
+  //along the ground, in streaks going with the wind, up to DRIFT_HIGH
+  if (falling > 0.0 || blizzard > 0.0) {
+    float lying = clamp(snow.x + dot(snow.yz, from + origin - size * 0.5), 0.0, 1.0);
+    float dense = FALL_DENSE * (falling * lying + 2.5 * blizzard);
+    vec3 fc = SNOW_COLOR * clamp(ambient * 1.25 + sunLight * 0.6, 0.0, 1.0) + near * 1.6;
+    if (blizzard > 0.0 && h < DRIFT_HIGH) {
+      vec2 wd = length(fallWind) > 0.0 ? normalize(fallWind) : vec2(1.0, 0.0);
+      vec2 q = from - rise * h;
+      float along = dot(q, wd) - time * length(fallWind) * 1.3,
+        across = dot(q, vec2(-wd.y, wd.x));
+      float s = noise(vec2(along / 36.0, across / 2.2)) * 0.7 +
+        noise(vec2(along / 11.0, across / 1.1)) * 0.3;
+      float k = smoothstep(1.0 - 0.55 * blizzard, 1.15 - 0.55 * blizzard, s) *
+        (1.0 - h / DRIFT_HIGH);
+      if (k > b) c = mix(c, fc, 0.75);
+    }
+    float flake = dense > 0.0 ? flakes(from, h, dense) : 0.0;
+    if (flake > 0.0) c = mix(c, fc, flake > 0.75 ? 0.9 : 0.6);
   }
 
   //lightning: everything lit up for a moment, and the bolt

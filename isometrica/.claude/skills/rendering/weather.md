@@ -42,6 +42,20 @@ own stretch (`Climate.coldAt` for one in °C):
 - The snow lying (`snowAt`, its own stretch from about -11 °C; engine
   lit.md, Snow) and the far north's storm whistling (-27 to -45 °C, sound
   skill).
+- Snow falling wherever it lies (engine lit.md, Snow falling: flakes in the
+  air, at their heights, behind what is taller, drifting with the wind),
+  as hard as the clock has it (`snowfall`: spells of a few hours, 0.3 to
+  1. - and only where some lies on the screen, for no frames to be asked
+       for it in the warm (`Frames.every("snow")`, a frame every frame while it
+       snows, as the rain).
+- The blizzard (`blizzardAt`, over the whistling's stretch, -27 to -45 °C,
+  shared/gen/whistle POLAR): the wind up (NORTH_WIND, from where the snow
+  starts; the smoke and clouds go with it), the snow drifting SNOW_DRIFT
+  times its going, thicker in a gust, the flakes streaks, snow blown along
+  the ground; a whiteout (WHITEOUT: fog pale by day, all but black at
+  night), the lamps glowing in it.
+- The lab's snow bench sets any of it by hand (`Lighting.north`,
+  `Lighting.blizzard`, `Lighting.falling`).
 
 Nothing of it changes in the green: the picture there is as it was.
 

@@ -12,6 +12,7 @@ import Weather from "./weather";
 import Wind from "./wind";
 import Frames from "./frames";
 import Climate from "../core/climate";
+import { POLAR } from "../shared/gen/whistle.js";
 import ClientConfig from "./config";
 
 var Stats = engine.Stats,
@@ -64,6 +65,31 @@ var POLAR_NOON = -0.25,
 //(weatherSky) - no shadows under it
 var OVERCAST_BY = 0.4,
   OVERCAST_SUN = 0.9;
+
+//the north's blizzard (blizzardAt), over the far north's storm's stretch of
+//the cold - its whistling's (shared/gen/whistle POLAR); in the lab as hard
+//as a page asks, or null (Lighting.blizzard). And the snow falling: how
+//hard, 0..1, as the game's clock has it (snowfall), or as a page asks
+var blizzardNow = 0,
+  blizzardOverride = null,
+  fallingOverride = null;
+
+//the wind in the north: how hard (Wind.factor) where the snow starts
+//lying, and how much harder in a blizzard
+var NORTH_WIND = [1, 2.5];
+
+//how many times faster than the wind's own going the snow drifts with it
+//on the screen, and how far the flakes have drifted (engine render/shaders
+//litFS flakes)
+var SNOW_DRIFT = 4,
+  fallAt = [0, 0],
+  fallWind = [0, 0];
+
+//the blizzard's whiteout: how thick a fog, and its colour by day and by
+//night
+var WHITEOUT = 0.8,
+  WHITEOUT_DAY = [0.84, 0.87, 0.92],
+  WHITEOUT_NIGHT = [0.07, 0.08, 0.11];
 
 //the hour the city is drawn at with no day and night going by: ten in the
 //morning, the sun well up and off to the side, the shadows long enough to
@@ -361,7 +387,18 @@ Lighting.prototype.begin = function (viewport, M) {
         : under(M, viewport.width / 2, viewport.height / 2, Climate.northAt);
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
-  this.weather = overcast(Weather.at(this.clock()), northNow);
+  blizzardNow =
+    blizzardOverride !== null
+      ? blizzardOverride
+      : this.plain
+        ? 0
+        : under(M, viewport.width / 2, viewport.height / 2, blizzardAt);
+  this.weather = northern(
+    Weather.at(this.clock()),
+    northNow,
+    blizzardNow,
+    this.clock(),
+  );
   Wind.factor = this.weather.wind;
   this.sky = sun(hourNow, northNow);
   if (!this.plain) weatherSky(this, this.sky, this.weather, viewport, M);
@@ -409,6 +446,10 @@ function moving(self) {
     w && w.fog > 0 ? FOG_LOOK : 0,
   );
   Frames.every("rain", w && w.rain > 0 ? Infinity : 0);
+  Frames.every(
+    "snow",
+    w && !self.calm && (w.falling > 0 || w.blizzard > 0) ? Infinity : 0,
+  );
   if (w && w.flash > 0) Frames.ask("lightning");
 }
 
@@ -1607,7 +1648,31 @@ function weatherSky(self, sky, w, viewport, M) {
   var flash = Weather.flash(wall, w.storm),
     fog = [0.05, 0.055, 0.07].map(function (c, i) {
       return (c + ([0.7, 0.72, 0.75][i] - c) * day) * (1 - 0.35 * w.storm);
-    });
+    }),
+    bliz = w.blizzard || 0,
+    lying = snowSky(viewport, M);
+
+  //the snow drifting with the wind on the screen, the gusts blowing it
+  //harder (SNOW_DRIFT); in a blizzard thicker in a gust, and a whiteout
+  //over it all (WHITEOUT)
+  fallWind[0] = (seen[0] - seen[1]) * SNOW_DRIFT;
+  fallWind[1] = (-(seen[0] + seen[1]) / 2) * SNOW_DRIFT;
+  fallAt[0] += fallWind[0] * dt;
+  fallAt[1] += fallWind[1] * dt;
+  if (bliz > 0) {
+    var gusting = Math.min(
+      1,
+      Math.hypot(blown[0], blown[1]) / Math.max(Wind.factor * 6, 1e-6),
+    );
+
+    bliz *= 0.6 + 0.4 * gusting;
+    for (k = 0; k < 3; k++)
+      fog[k] +=
+        (WHITEOUT_NIGHT[k] +
+          (WHITEOUT_DAY[k] - WHITEOUT_NIGHT[k]) * day -
+          fog[k]) *
+        w.blizzard;
+  }
 
   sky.weather = {
     cloud: cover,
@@ -1615,12 +1680,30 @@ function weatherSky(self, sky, w, viewport, M) {
     clouds: clouds,
     unturn: unturned(),
     grey: 0.4 * smooth((w.cloud - 0.3) / 0.7) + 0.12 * w.fog,
-    fog: Math.min(1, w.fog * 0.95 + w.rain * 0.35),
+    fog: Math.max(
+      Math.min(1, w.fog * 0.95 + w.rain * 0.35),
+      (w.blizzard || 0) * WHITEOUT,
+    ),
     fogColor: fog,
-    haze: Math.max(w.fog, w.rain * 0.7) * (1 - 0.8 * day) + 0.08 * (1 - day),
+    haze:
+      Math.max(w.fog, w.rain * 0.7, (w.blizzard || 0) * 0.8) * (1 - 0.8 * day) +
+      0.08 * (1 - day),
     glowSky: (1 - day) * (0.3 + 0.5 * w.cloud + 0.4 * w.fog),
     wet: w.wet,
-    snow: snowSky(viewport, M),
+    snow: lying,
+    //(snowing only where it lies somewhere on the screen: no frames for it
+    //in the warm)
+    falling:
+      self.calm ||
+      lying[0] +
+        Math.abs(lying[1]) * (viewport.width / 2) +
+        Math.abs(lying[2]) * (viewport.height / 2) <=
+        0
+        ? 0
+        : w.falling || 0,
+    blizzard: self.calm ? 0 : bliz,
+    fallAt: fallAt,
+    fallWind: fallWind,
     rain: self.calm ? 0 : w.rain,
     slant: Math.max(-0.7, Math.min(0.7, across * 0.06)),
     flash: flash === null || self.calm ? 0 : flash.bright,
@@ -1708,13 +1791,58 @@ Lighting.north = function (k) {
  * where the arctic starts, all of it by OVERCAST_BY of the way north - and
  * how far over (overcast, 0..1), for the sun to be kept off (weatherSky).
  */
-function overcast(w, north) {
+function northern(w, north, blizzard, now) {
   var over = smooth(north / OVERCAST_BY);
 
   w.cloud += (1 - w.cloud) * over;
   w.overcast = over;
+  //snowing as the clock has it where snow lies (engine litFS: as much as
+  //lies), harder in a blizzard; and the wind up with it
+  w.falling = fallingOverride !== null ? fallingOverride : snowfall(now);
+  w.blizzard = blizzard;
+  if (north > 0)
+    w.wind = Math.max(w.wind, NORTH_WIND[0] + NORTH_WIND[1] * blizzard);
   return w;
 }
+
+//how hard the far north's blizzard is at tile x, y, 0..1 (POLAR cold)
+function blizzardAt(x, y) {
+  return smooth(Climate.coldAt(x, y, POLAR.cold[0], POLAR.cold[1]));
+}
+
+/**
+ * How hard it snows at the game's time now, ms, 0.3..1: spells of harder
+ * and lighter snow over a few hours, the same for everyone at the same time.
+ */
+function snowfall(now) {
+  var h = now / 3600000;
+
+  return (
+    0.3 +
+    0.7 *
+      smooth(0.5 + 0.45 * Math.sin(h / 2.3) + 0.3 * Math.sin(h / 0.83 + 1.7))
+  );
+}
+
+/**
+ * As hard a blizzard, 0..1, whatever the climate - for a page of the lab;
+ * null, as the climate has it.
+ *
+ * @param [k] {number|null}
+ */
+Lighting.blizzard = function (k) {
+  blizzardOverride = k === undefined ? null : k;
+};
+
+/**
+ * As hard a snowfall, 0..1 of where snow lies, whatever the clock - for a
+ * page of the lab; null, as the clock has it (snowfall).
+ *
+ * @param [k] {number|null}
+ */
+Lighting.falling = function (k) {
+  fallingOverride = k === undefined ? null : k;
+};
 
 /**
  * The ground on the screen - pixels across it and down it, from the world's

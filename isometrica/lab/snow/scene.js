@@ -135,3 +135,14 @@ Scene.prototype.hourTo = function (h) {
   if (h !== null) time.setTime(day + h * HOUR);
   this.world.client.game.requestFrame("snow");
 };
+
+/**
+ * Snowing as hard as k, 0..1 of where it lies - or, given null, as the
+ * game's clock has it (client/lighting snowfall); and a blizzard as hard as
+ * bliz, 0..1, or as the climate has it there, given null.
+ */
+Scene.prototype.fall = function (k, bliz) {
+  Lighting.falling(k);
+  Lighting.blizzard(bliz);
+  this.world.client.game.requestFrame("snow");
+};

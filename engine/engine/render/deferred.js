@@ -937,6 +937,10 @@ var NO_WEATHER = {
   glowSky: 0,
   wet: 0,
   snow: [0, 0, 0],
+  falling: 0,
+  blizzard: 0,
+  fallAt: [0, 0],
+  fallWind: [0, 0],
   rain: 0,
   slant: 0,
   flash: 0,
@@ -961,6 +965,10 @@ function weather(core, p, w) {
   gl.uniform1f(core.uniform(p, "glowSky"), w.glowSky);
   gl.uniform1f(core.uniform(p, "wet"), w.wet);
   gl.uniform3fv(core.uniform(p, "snow"), w.snow || NO_WEATHER.snow);
+  gl.uniform1f(core.uniform(p, "falling"), w.falling || 0);
+  gl.uniform1f(core.uniform(p, "blizzard"), w.blizzard || 0);
+  gl.uniform2fv(core.uniform(p, "fallAt"), w.fallAt || NO_WEATHER.fallAt);
+  gl.uniform2fv(core.uniform(p, "fallWind"), w.fallWind || NO_WEATHER.fallWind);
   gl.uniform1f(core.uniform(p, "rain"), w.rain);
   gl.uniform1f(core.uniform(p, "slant"), w.slant);
   gl.uniform1f(core.uniform(p, "flash"), w.flash);

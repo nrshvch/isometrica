@@ -18,6 +18,29 @@ function hm(h) {
   return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0");
 }
 
+//a slider 0..1 for what is otherwise the game's own (null: shown at 0)
+function Slider({ name, title, value, disabled, onChange }) {
+  return (
+    <label className="flex items-center gap-1" title={title}>
+      {name}
+      <input
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={value === null ? 0 : value}
+        disabled={disabled}
+        onChange={function (e) {
+          onChange(+e.target.value);
+        }}
+      />
+      <span className="w-8 tabular-nums">
+        {value === null ? "-" : value.toFixed(2)}
+      </span>
+    </label>
+  );
+}
+
 function Note({ children }) {
   return <p className="mt-0.5 mb-1.5 leading-[1.45] text-muted">{children}</p>;
 }
@@ -30,6 +53,10 @@ export default function Snow() {
     [heat, setHeat] = useState(GROUNDS[3].value),
     //the hour of the day, or null: ten in the morning still
     [hour, setHour] = useState(null),
+    //how hard it snows, and the blizzard: as the clock and the climate have
+    //them (null), or as the sliders say
+    [falling, setFalling] = useState(null),
+    [blizzard, setBlizzard] = useState(null),
     //as much snow as the climate has (null), or as much as the slider says
     [amount, setAmount] = useState(null),
     [climate, setClimate] = useState(0),
@@ -72,6 +99,12 @@ export default function Snow() {
   function zoomTo(z) {
     scene().world.client.camera.cameraScript.zoom(z);
     setZoom(z);
+  }
+
+  function fallTo(k, bliz) {
+    setFalling(k);
+    setBlizzard(bliz);
+    if (scene()) scene().fall(k, bliz);
   }
 
   function snowTo(k) {
@@ -157,6 +190,35 @@ export default function Snow() {
         >
           by climate
         </Button>
+        <Slider
+          name="snowing"
+          title="how hard it snows, of where it lies"
+          value={falling}
+          disabled={!ready}
+          onChange={function (k) {
+            fallTo(k, blizzard);
+          }}
+        />
+        <Slider
+          name="blizzard"
+          title="how hard the blizzard blows"
+          value={blizzard}
+          disabled={!ready}
+          onChange={function (k) {
+            fallTo(falling, k);
+          }}
+        />
+        <Button
+          className="px-1.5 py-0.5"
+          on={falling === null && blizzard === null}
+          disabled={!ready}
+          title="snowing as the clock has it, the blizzard as the climate"
+          onClick={function () {
+            fallTo(null, null);
+          }}
+        >
+          by clock
+        </Button>
         <Button
           className="px-1.5 py-0.5"
           title="further"
@@ -241,6 +303,14 @@ export default function Snow() {
             blue twilight round noon, the lamps and windows on. The hour slider
             sets the day going by; still is ten in the morning, as the game
             draws it with no day and night - nearer noon the further north.
+          </Note>
+          <Note>
+            Snow falling where it lies: flakes in the air at their own heights,
+            coming down and drifting with the wind, behind what stands taller
+            than they are, onto the roofs - spells of harder and lighter snow by
+            the clock. In the far north, from −27°, a blizzard: the wind up, the
+            flakes streaks, a whiteout, snow blown along the ground. The sliders
+            set them by hand; by clock as the game has them.
           </Note>
         </aside>
       </div>
