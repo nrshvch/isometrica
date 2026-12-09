@@ -50,7 +50,28 @@
   looks up than on walls), lighter than any other shadow; grey; fog in banks over the ground,
   thinner round the middle (`fog*`), lamps glowing in it from the light's
   mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
-  road; rain streaks slanting (`slant`) and splashes; the city's glow in
+  road; snow (below); rain streaks slanting (`slant`) and splashes; the city's glow in
   the sky at night (`glowSky`); lightning's flash and bolt.
+- Snow (`snow`: how much at the middle of the frame, 0..1, and how much
+  more a pixel across and down - the world's, by where it is cold): laid on
+  the colour before it is lit, so it is lit, shadowed and clouded as
+  anything is. A pixel takes it where it looks up (`n.z` from LOOK snowUp,
+  all of it from snowFlat) and the ground under it is in a patch of it
+  (noise by `ground`, so it stays put as the camera scrolls and turns),
+  dithered at the edge; nothing on walls, nor where nothing is drawn
+  (albedo's alpha). Leaves (green, clear of the ground) take it in small
+  clumps (noise by the ground and the pixel's height, so a crown is not
+  striped) and no more than snowLeaves of what there is, the green showing
+  between; a trunk looks sideways (isometrica's trees keep the bark's own
+  way, generators ground.md), so it stays bare. Flat ground that is neither green nor white - a road, a
+  path, a yard - is trodden: packed snow (snowPacked) mixed over it, the
+  ground showing through, so roads still read; the rest is snowColor. A
+  road's sides drift over (`banked`): it looks out along the ground's four
+  ways up to snowBank pixels for ground that holds snow (flat, green or
+  white - two looks running, so a painted line does not count), whiter the
+  nearer, ragged by noise. Snow is not flat: its normal is tilted by the
+  slope of small noise by the ground, two layers turned against each
+  other so no grid shows (snowBump), the sun's change on it one faint step
+  (a 24th) each way at most - a fine texture, not blotches. No picture is painted again for it.
 - Out: `min(c, 1)` onto the screen; `present` enlarges it onto the canvas
   (`GLFrame`).

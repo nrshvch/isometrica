@@ -1,6 +1,6 @@
 ---
 name: lab
-description: isometrica's lab - pages to look at the world without a game (sprite gallery, sounds, music, woods map, traffic testbed, lighting bench) and the benches that run the game's own client (buildings, demolition, replace, explosion, fire, climate, cities); bench/stage.js and bench/world.js; lab/ui; building and deploying the lab. Load before adding or changing a lab page or bench.
+description: isometrica's lab - pages to look at the world without a game (sprite gallery, sounds, music, woods map, traffic testbed, lighting bench) and the benches that run the game's own client (buildings, demolition, replace, explosion, fire, climate, snow, cities); bench/stage.js and bench/world.js; lab/ui; building and deploying the lab. Load before adding or changing a lab page or bench.
 ---
 
 # The lab
@@ -59,7 +59,7 @@ them all from `/`:
   flat grass on ground of its own laid flat the way a save lays it
   (`core/terrain` load). Nothing else runs: no ticking, no city, no
   bulldozers, no traffic.
-- `bench/world.js` (demolition, replace, explosion, fire, climate, cities): the
+- `bench/world.js` (demolition, replace, explosion, fire, climate, snow, cities): the
   game's own client and world out in the open sea, only the bench's patch
   drawn - flat grass, nothing of the world's own on it (no trees or stones off
   the patch) - and a city of nobody, rich enough never to be short, to own

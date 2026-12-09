@@ -61,8 +61,10 @@ function setView(v, f) {
 var SUN = normalize([-0.45, 0.35, 1]);
 
 //how much of the way a patch of a tree looks it keeps, lit as it is drawn,
-//against straight up (flatten)
-var FLAT = 1;
+//against straight up (flatten) - leaves, and the bark: a trunk mostly as it
+//is, for it to look sideways and no snow to lie on it (the lit pass's)
+var FLAT = 1,
+  FLAT_BARK = 3;
 //the sun the shadow is cast by: higher, so it falls short
 var SHADOW_SUN = normalize([-0.22, 0.18, 1]);
 var SHADOW_ALPHA = 0.12;
@@ -1590,9 +1592,10 @@ function flatten(tones, ns) {
       );
     }
 
-    var n = normalize(sum);
+    var n = normalize(sum),
+      flat = tone < 3 ? FLAT : FLAT_BARK;
 
-    n = normalize([n[0] * FLAT, n[1] * FLAT, n[2] * FLAT + 1]);
+    n = normalize([n[0] * flat, n[1] * flat, n[2] * flat + 1]);
     for (var k = 0; k < patch.length; k++) ns[patch[k]] = n;
   }
 }

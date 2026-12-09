@@ -103,7 +103,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 ## lab/
 
 React + Tailwind pages, one bench each: sprites, sounds, music, woods,
-traffic, buildings, demolition, replace, explosion, fire, climate, cities,
+traffic, buildings, demolition, replace, explosion, fire, climate, snow, cities,
 lighting. Shared: `lab/ui` (`lab.css`, `kit.jsx`, `pages.js` lists the
 pages), and `lab/bench/world.js` (the world a bench runs the game's own way).
 A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.

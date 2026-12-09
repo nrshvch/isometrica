@@ -46,7 +46,7 @@ After the last lit layer `lamp(...)` per lamp and `light(sky, lamps)`;
   b, peak; ax, ay, cone, tall; wrap (`WRAP`), foot, down, spill.
 - `sky`: `ambient`, `sun`, `dir`, `step` (sunStep, or null: no shadows),
   `weather` - cloud, cloudAt, clouds, unturn, grey, fog, fogColor, haze,
-  glowSky, wet, rain, slant, flash, bolt (`BOLT` points), time; none is
+  glowSky, wet, snow, rain, slant, flash, bolt (`BOLT` points), time; none is
   `NO_WEATHER`.
 - More in [lit.md](lit.md): the G-buffer, depth, passes, the lit pass.
 
@@ -62,7 +62,8 @@ side camera.
 
 `new DeferredRenderer(pageSize, maxPages, look)`: `look` over `LOOK` -
 lamps' thirds (mostSteps, dayDim), fog, clouds (cloudLight: their shade), the shadow march (steps,
-bias, out, step). Put into the shaders' text as constants when they are
+bias, out, step), snow (snowUp, snowFlat, snowColor, snowPacked,
+snowBank, snowBump, snowLeaves). Put into the shaders' text as constants when they are
 made: no uniform, no call more a frame. `shadowMargin` (steps × step) is
 how far off screen a world should draw for shadows.
 

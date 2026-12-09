@@ -63,15 +63,16 @@ Rocks.forEach(function (rock, code) {
  * The stones of each zone of the climate (core/climate ZONES), by its id:
  * which kind of them lie there (data/rocks climate), and how many to the
  * green's - the savannah stony, sandstone and pale rock showing through its
- * grass; the arctic's snowed over; in the north only a few of those, and in
- * the desert nothing but sand.
+ * grass; the arctic's the green's, snowed over by the lit pass as anything
+ * is (the snowy stones of data/rocks only shown in the lab); in the north
+ * only a few of those, and in the desert nothing but sand.
  */
 var ROCKS = {
   desert: { kind: "hot", more: 0 },
   savannah: { kind: "hot", more: 2 },
   temperate: { kind: "temperate", more: 1 },
-  arctic: { kind: "cold", more: 1 },
-  polar: { kind: "cold", more: 0.1 },
+  arctic: { kind: "temperate", more: 1 },
+  polar: { kind: "temperate", more: 0.1 },
 };
 
 //the height of the lowest corner of the tile

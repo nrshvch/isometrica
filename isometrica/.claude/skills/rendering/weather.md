@@ -36,6 +36,10 @@ lit pass draws by (`sky.weather`; how they are drawn: the engine's skill
 - Fog: how thick, its colour (pale by day, all but black at night), drifting
   with the clouds' drift; its layer and where it clears round the eye (LOOK
   fog*). Rain far off is fog too; haze - how much lamps glow in the air.
+- Snow on what is built (`snowSky`): `core/climate` snowAt under the
+  middle of the screen and its change across and down (from the tiles
+  halfway to the edges), as [at the middle, across, down]; `Lighting.snow(k)`
+  holds k instead, for the lab (the snow bench), null the climate's again.
 - Wet, rain (slanting by the wind on the screen), the city's glow in the
   sky at night (glowSky, more under cloud or fog), lightning (flash, bolt:
   off). `calm` (a picture for the turn): no rain, no lightning.

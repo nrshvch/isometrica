@@ -174,6 +174,34 @@ function frozenAt(x, y) {
   return zoneAt(x, y).water === "ice";
 }
 
+//how many degrees colder than where the snow starts on the ground it is
+//before snow lies on every roof and road there (snowAt), and from how many
+//warmer than it a little does: roofs white a way into the green's edge
+var SNOW_DEEP = 6,
+  SNOW_EDGE = 2;
+
+/**
+ * How much snow lies on what is built at tile x, y, 0..1 (the lit pass's
+ * snow, engine rendering lit.md): none in the warm, from the edge of the
+ * first zone whose ground is snow, all of it SNOW_DEEP colder.
+ *
+ * @returns {number}
+ */
+function snowAt(x, y) {
+  var line = SNOW_LINE.from,
+    t = (line + SNOW_EDGE - heat(x, y)) / (SNOW_DEEP + SNOW_EDGE);
+
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
+
+//the zone the cold zones with snow on the ground give way to
+var SNOW_LINE =
+  ZONES[
+    ZONES.findIndex(function (zone) {
+      return zone.ground === "snow";
+    }) - 1
+  ];
+
 /**
  * How far out from the middle of the world a zone starts - the hotter one
  * giving way to it - as the rings would be were they round, tiles: where it
@@ -232,6 +260,7 @@ export default {
   zoneAt: zoneAt,
   groundAt: groundAt,
   frozenAt: frozenAt,
+  snowAt: snowAt,
   radius: radius,
   setTemperature: setTemperature,
   getTemperature: getTemperature,

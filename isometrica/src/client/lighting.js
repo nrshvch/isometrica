@@ -11,6 +11,8 @@ import View from "./view";
 import Weather from "./weather";
 import Wind from "./wind";
 import Frames from "./frames";
+import Climate from "../core/climate";
+import ClientConfig from "./config";
 
 var Stats = engine.Stats,
   DeferredRenderer = engine.DeferredRenderer;
@@ -311,7 +313,7 @@ Lighting.prototype.begin = function (viewport, M) {
   this.weather = Weather.at(this.clock());
   Wind.factor = this.weather.wind;
   this.sky = sun(hourNow);
-  if (!this.plain) weatherSky(this, this.sky, this.weather, viewport);
+  if (!this.plain) weatherSky(this, this.sky, this.weather, viewport, M);
   this.night = !this.plain && within(hourNow, SHINE_FROM, SHINE_TO);
   moving(this);
   this.M = M;
@@ -1432,7 +1434,7 @@ var cloudAt = [0, 0],
  * wet the ground is and how hard it rains, slanting in the wind; and the
  * lightning.
  */
-function weatherSky(self, sky, w, viewport) {
+function weatherSky(self, sky, w, viewport, M) {
   //(the way to the sun, whether or not there is any of it left to light
   //anything - the clouds' shadows go by it, and do not jump back under them
   //as the sun goes, nor out again as it comes up - as it would be seen
@@ -1553,6 +1555,7 @@ function weatherSky(self, sky, w, viewport) {
     haze: Math.max(w.fog, w.rain * 0.7) * (1 - 0.8 * day) + 0.08 * (1 - day),
     glowSky: (1 - day) * (0.3 + 0.5 * w.cloud + 0.4 * w.fog),
     wet: w.wet,
+    snow: snowSky(viewport, M),
     rain: self.calm ? 0 : w.rain,
     slant: Math.max(-0.7, Math.min(0.7, across * 0.06)),
     flash: flash === null || self.calm ? 0 : flash.bright,
@@ -1570,6 +1573,59 @@ function weatherSky(self, sky, w, viewport) {
     drift: drift,
   };
 }
+
+//how much snow there is in the lab, 0..1, in place of the climate's - or
+//null, the climate's (Lighting.snow)
+var snowOverride = null,
+  snowOut = [0, 0, 0];
+
+/**
+ * How much snow lies on what is built (core/climate snowAt) at the middle of
+ * the screen, and how much more of it a pixel across and down - from the
+ * tiles under the middle and under halfway out to an edge each way: [at the
+ * middle, across, down] (engine render/shaders litFS snow).
+ */
+function snowSky(viewport, M) {
+  if (snowOverride !== null) {
+    snowOut[0] = snowOverride;
+    snowOut[1] = snowOut[2] = 0;
+    return snowOut;
+  }
+
+  var w = viewport.width / 2,
+    h = viewport.height / 2,
+    mid = snowUnder(M, w, h);
+
+  snowOut[0] = mid;
+  snowOut[1] = (snowUnder(M, w * 1.5, h) - mid) / (w / 2);
+  snowOut[2] = (snowUnder(M, w, h * 1.5) - mid) / (h / 2);
+  return snowOut;
+}
+
+//the snow on the ground at sx, sy on the screen (M: the world onto it)
+function snowUnder(M, sx, sy) {
+  var det = M[0] * M[9] - M[8] * M[1];
+
+  if (det === 0) return 0;
+
+  var dx = sx - M[12],
+    dy = sy - M[13],
+    size = ClientConfig.tileSize,
+    x = (dx * M[9] - M[8] * dy) / det,
+    z = (M[0] * dy - M[1] * dx) / det;
+
+  return Climate.snowAt(Math.floor(x / size), Math.floor(z / size));
+}
+
+/**
+ * How much snow lies on what is built, 0..1, whatever the climate - for a
+ * page of the lab; null, as the climate has it (core/climate snowAt).
+ *
+ * @param [k] {number|null}
+ */
+Lighting.snow = function (k) {
+  snowOverride = k === undefined ? null : k;
+};
 
 /**
  * The ground on the screen - pixels across it and down it, from the world's
