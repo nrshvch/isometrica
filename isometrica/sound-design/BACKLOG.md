@@ -3,6 +3,11 @@
 Ranked by what the player hears most (how often × how much it is missing);
 the owner's requests first. Format: `.claude/skills/sound-design/round.md`.
 
+- **S8 The far north whistling** (the owner, 2026-12-09) - a polar
+  storm's long whistles changing pitch, all around, over V9's wind - the
+  `polar` zone only; realistic: nothing toony, noisy or "barrel". Round 14
+  (aeolian tones: a few near, lines singing, a field all round) - waiting
+  for the verdict. Research: knowledge/wind.md, Whistles. Size M.
 - **S7 A police car's siren** (the owner, 2026-12-02) - police called out
   to a fire or a blast rush there with the siren going (client/responders;
   a fire engine has the same siren, by the owner's choice, 2026-12-07).

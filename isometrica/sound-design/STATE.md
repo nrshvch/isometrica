@@ -27,7 +27,8 @@ Under 60 lines: history goes to the run log, one line a run.
 
 ## Next step
 
-The owner hears in the game: the siren (V14, SIREN_LOUD), the cars (S6,
+Round 14's verdict (the far north's whistles, S8). Then the owner hears in
+the game: the siren (V14, SIREN_LOUD), the cars (S6,
 MOTOR_LOUD; the bend), the
 animals (V10), the wind (V9), the fire (FIRE_LOUD). Then S2's rest; S1's
 beds near; S4's wind by weather.
@@ -43,7 +44,9 @@ webaudio.github.io. blog.audiokinetic.com still answers 403 (CloudFront);
 sccode.org does not resolve (round 10). Not allowed: Wikimedia Commons
 (recordings, round 09); en/de.wikipedia.org, www.ojp.gov,
 wiki.airraidsirens.net, www.mikrocontroller.net (round 13, siren.md).
-GitHub outside this repo is out of scope. More: ask the owner.
+Added 2026-12-09 (round 14), not yet read: qmro.qmul.ac.uk,
+napier-repository.worktribe.com, core.ac.uk, freesound.org (+cdn). GitHub
+outside this repo is out of scope. More: ask the owner.
 
 ## Run log
 
@@ -56,3 +59,5 @@ GitHub outside this repo is out of scope. More: ask the owner.
   rounds 08-09, renumbered after them.
 - 2026-12-02/03 - S7: police called out with a siren; round 13 (siren.md,
   four options), V14: B, `siren.js` (`police/0`), bent as the cars are.
+- 2026-12-09 - S8: round 14, the far north's whistles (aeolian tones, 3
+  options); research from search summaries (hosts allowed, not fetched).

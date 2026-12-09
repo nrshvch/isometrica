@@ -63,6 +63,33 @@ measured (`tools/texture.mjs`):
   no audible wind". Katabatic wind at 120 km/h whistles. _sourced_
   (asoundeffect.com library pages, summaries)
 
+## Whistles (round 14, the far north)
+
+Researched 2026-12-09. The pages (qmro.qmul.ac.uk, napier-repository,
+core.ac.uk, realtime.org.au, antarctica.gov.au, freesound.org) were allowed
+in the environment but could not be fetched from the session: search
+summaries only. Read the papers when a session can.
+
+- **The aeolian tone**: Selfridge, Moffat, Reiss (and Avital) model it as a
+  compact source from fluid-dynamics formulas, real-time, its frequencies
+  matching wind-tunnel and simulated ones; listeners rated it as
+  believable as other synthesis (2016 AES paper; JAES 66, 2018). An
+  aeolian harp on it (ICSV24, 2017) was as good as a non-physical method,
+  less authentic than recordings. _sourced_ (abstracts)
+- Physics (textbook, not checked): pitch f = St U / d, St ~0.2 over a wide
+  range of Reynolds numbers; the lift's tone at f, the drag's at 2f and
+  much weaker; sound power ~U^6 (pressure ~U^3); turbulence widens the
+  tone into a narrow band, not a sine. _inferred_
+- **Katabatic wind recorded** (Samartzis, Casey station): wind meeting the
+  station's structures becomes "an intense series of ascending and
+  descending pitches", like an aeolian harp. _sourced_ (summary)
+- **"Whistling antarctic blizzard"** (freesound 173096, Terre Adelie):
+  katabatic wind at ~120 km/h, "a nice whistling music", recorded indoors
+  as the wind was too strong for the microphone outside. _sourced_
+  (summary) - a reference to measure once it can be fetched.
+- The Ross Ice Shelf "singing" (wind over sastrugi) is infrasonic - not
+  this. _sourced_ (summaries)
+
 ## Heard
 
 - Round 08 (V9): C, the wind fitted to the recording, for the north and
@@ -70,6 +97,11 @@ measured (`tools/texture.mjs`):
   woosh (a hiss of snow, of sand). Plain wind, nothing in it. _heard_
 
 ## Sources
+
+- Round 14 (summaries): Selfridge et al., napier-repository.worktribe.com
+  output 3006170, 3010509; qmro.qmul.ac.uk 123456789/25915; core.ac.uk
+  224797648; realtime.org.au sounds-from-the-home-of-the-blizzard;
+  antarctica.gov.au magazine issue 30; freesound.org/s/173096
 
 - https://aspress.co.uk/sd/practical18.html (Farnell's patches, read)
 - https://mcdermottlab.mit.edu/texture_examples/index.html (the wind, measured)
