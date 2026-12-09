@@ -194,6 +194,36 @@ function snowAt(x, y) {
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
 
+//how far north it is (northAt) runs from where the arctic starts to where
+//the north is at its hardest, °C - the far north's storm full there
+//(shared/gen/whistle POLAR), and the polar night
+var NORTH_HARDEST = -45;
+
+/**
+ * How cold tile x, y is between two temperatures, °C: 0 where it is as warm
+ * as warm or warmer, 1 as cold as cold or colder, in a straight line between
+ * - for what grows with the cold over its own stretch of it.
+ *
+ * @returns {number}
+ */
+function coldAt(x, y, warm, cold) {
+  var t = (warm - heat(x, y)) / (warm - cold);
+
+  return t <= 0 ? 0 : t >= 1 ? 1 : t;
+}
+
+/**
+ * How far north tile x, y is, 0..1: 0 in the warm, up to where the arctic
+ * starts, 1 where the north is at its hardest (NORTH_HARDEST) and out from
+ * there - the one measure the north's light, weather and sound go by
+ * (isometrica/.claude/skills/rendering/weather.md, The north).
+ *
+ * @returns {number}
+ */
+function northAt(x, y) {
+  return coldAt(x, y, SNOW_LINE.from, NORTH_HARDEST);
+}
+
 //the zone the cold zones with snow on the ground give way to
 var SNOW_LINE =
   ZONES[
@@ -261,6 +291,9 @@ export default {
   groundAt: groundAt,
   frozenAt: frozenAt,
   snowAt: snowAt,
+  coldAt: coldAt,
+  northAt: northAt,
+  NORTH_HARDEST: NORTH_HARDEST,
   radius: radius,
   setTemperature: setTemperature,
   getTemperature: getTemperature,

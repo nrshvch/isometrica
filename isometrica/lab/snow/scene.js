@@ -18,9 +18,13 @@ var X = -9,
   W = 19,
   H = 13;
 
-//how warm it is there, °C, for each ground the page offers: the arctic,
-//just past where the snow starts, and the green
+//how warm it is there, °C, for each ground the page offers: the north at
+//its hardest (polar night), where the polar night starts, the north, the
+//arctic, just past where the snow starts, and the green
 export var GROUNDS = [
+  { value: -45, label: "the hardest north, −45°" },
+  { value: -38.6, label: "polar night starts, −38.6°" },
+  { value: -29, label: "north, −29°" },
   { value: -17, label: "arctic, −17°" },
   { value: -12, label: "the snow's edge, −12°" },
   { value: 15, label: "green, 15°" },
@@ -54,9 +58,12 @@ var TREES = [
 /**
  * @param world {World} the bench's world (lab/bench/world)
  */
+//an hour of the game's time, ms
+var HOUR = 3600000;
+
 export function Scene(world) {
   this.world = world;
-  this.heat = GROUNDS[0].value;
+  this.heat = GROUNDS[3].value;
   this.lay();
   world.look(0, -1);
 }
@@ -110,4 +117,21 @@ Scene.prototype.climateSnow = function () {
   var middle = this.world.tile(0, 0);
 
   return Climate.snowAt(Terrain.extractX(middle), Terrain.extractY(middle));
+};
+
+/**
+ * The hour of the day, 0..24 - the day going by with the clock on the bench
+ * (client/lighting: the shorter the day the further north) - or, given
+ * null, ten in the morning still, as the game draws it with no day and night.
+ */
+Scene.prototype.hourTo = function (h) {
+  var lighting = this.world.client.lighting,
+    time = this.world.core.time,
+    day = Math.floor(time.now / (24 * HOUR)) * 24 * HOUR;
+
+  //(for the bench only: client/lighting setDayNight would keep it so for
+  //every page)
+  lighting.dayNight = h !== null;
+  if (h !== null) time.setTime(day + h * HOUR);
+  this.world.client.game.requestFrame("snow");
 };

@@ -29,9 +29,41 @@ var hourNow = 12;
 //day too (see begin, cityOn, lampsOn)
 var gloom = 0;
 
+//how dark the sky's own light is, 0..1: 1 at night, and by day in the
+//north's polar night (weatherSky) - for the night's look and the windows,
+//which a heavy sky alone does not put on
+var darkNow = 0;
+
+//how dark it has to be by day for the night's look and the first windows,
+//and how much darker for the last - dusk, as the windows come on of an
+//evening before the sun is down (in the warm it is lighter than this till
+//the hours have them on anyway)
+var DARK_ON = 0.15,
+  DARK_SPREAD = 0.3;
+
 //when the sun comes up, and when it goes down: a long day and a short night
+//- in the warm; the further north the shorter the day (sun)
 var SUNRISE = 5,
   SUNSET = 21.5;
+
+//how far north the city on the screen is, 0..1 (core/climate northAt, see
+//begin), and in the lab as far north as a page asks, or null (Lighting.north)
+var northNow = 0,
+  northOverride = null;
+
+//the north's day (sun, weather.md The north): how high the sun stands at
+//noon where the north is at its hardest (the sine of it, -1..1) - below the
+//sky's edge, a polar night, from four fifths of the way north; how much of
+//the day's light the sky still has round noon in the polar night, the sun
+//just under its edge (a share of the way from the night's to the day's)
+var POLAR_NOON = -0.25,
+  TWILIGHT = 0.5;
+
+//how far north the sky is all overcast, the sky clouding over from where
+//the arctic starts; how much of the sun's light the overcast keeps off
+//(weatherSky) - no shadows under it
+var OVERCAST_BY = 0.4,
+  OVERCAST_SUN = 0.9;
 
 //the hour the city is drawn at with no day and night going by: ten in the
 //morning, the sun well up and off to the side, the shadows long enough to
@@ -274,12 +306,23 @@ Lighting.prototype.hour = function () {
 
 /**
  * The hour the city is drawn at: the clock's while the day and the night go
- * by, else ten in the morning all the while (STILL) - the hour the sounds go by
+ * by, else ten in the morning all the while (STILL) - towards noon in the
+ * north - the hour the sounds go by
  * too, so they are the day's when the city is.
  */
 Lighting.prototype.shownHour = function () {
-  return this.dayNight ? this.hour() : STILL;
+  //(in the north the brightest it gets, nearer noon the further north)
+  return this.dayNight
+    ? this.hour()
+    : STILL + ((SUNRISE + SUNSET) / 2 - STILL) * northNow;
 };
+
+/**
+ * How dark the sky's own light is where the city is drawn, 0..1: 1 at
+ * night, and by day in the north's polar night (weatherSky) - for what goes
+ * by the dark rather than the hour, the sounds.
+ */
+Lighting.prototype.dark = 0;
 
 /**
  * The game's time, ms, going on smoothly between the clock's ticks - for
@@ -308,13 +351,23 @@ Lighting.prototype.clock = function () {
 Lighting.prototype.begin = function (viewport, M) {
   //from the side, or from straight above (client/view top)
   this.top = View.top();
+  //how far north the middle of the screen is: the shorter the day, the
+  //greyer the sky
+  northNow =
+    northOverride !== null
+      ? northOverride
+      : this.plain
+        ? 0
+        : under(M, viewport.width / 2, viewport.height / 2, Climate.northAt);
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
-  this.weather = Weather.at(this.clock());
+  this.weather = overcast(Weather.at(this.clock()), northNow);
   Wind.factor = this.weather.wind;
-  this.sky = sun(hourNow);
+  this.sky = sun(hourNow, northNow);
   if (!this.plain) weatherSky(this, this.sky, this.weather, viewport, M);
-  this.night = !this.plain && within(hourNow, SHINE_FROM, SHINE_TO);
+  //at night by the hour - or dark enough by day, in the north (darkNow)
+  this.night =
+    !this.plain && (within(hourNow, SHINE_FROM, SHINE_TO) || darkNow > DARK_ON);
   moving(this);
   this.M = M;
   this.width = viewport.width;
@@ -343,7 +396,7 @@ Lighting.prototype.begin = function (viewport, M) {
 //flash of lightning
 function moving(self) {
   var w = self.plain ? null : self.sky.weather || null,
-    pace = self.dayNight ? daylight(hourNow) : null;
+    pace = self.dayNight ? daylight(hourNow, northNow) : null;
 
   Frames.moves("daylight", pace ? pace[0] : 0, pace ? pace[1] : 0);
   Frames.moves(
@@ -374,9 +427,9 @@ var FOG_LOOK = 0.5,
  * shadowed), the levels (of 255) a second the light's colours go by - DAY_LOOK
  * at the least].
  */
-function daylight(h) {
-  var a = sun(h),
-    b = sun(h + VTime.millisecondsPerTick / Config.tickDelay / 3600),
+function daylight(h, north) {
+  var a = sun(h, north),
+    b = sun(h + VTime.millisecondsPerTick / Config.tickDelay / 3600, north),
     levels = 0,
     px = 0;
 
@@ -1234,20 +1287,18 @@ Lighting.shines = function (renderer) {
  *        lightsOf)
  */
 function windowsOn(seed, lights) {
-  var first = SHINE_FROM + seed,
+  //dark enough by day (the north's short days): as at midnight
+  var h = darkNow > DARK_ON + seed * DARK_SPREAD ? 0 : hourNow,
+    first = SHINE_FROM + seed,
     more = first + 0.25 + ((seed * 4.13) % 1),
     morning = 24 + SUNRISE + ((seed * 5.93) % 1) * 0.5;
 
   //a park's lamps and its courts' floodlights: on with the street lights
   if (lights === "park") return cityOn(undefined, seed) ? 2 : 0;
-  if (lights === "shop") return within(hourNow, first, morning) ? 2 : 0;
-  if (lights === "office") return within(hourNow, first, morning) ? 1 : 0;
+  if (lights === "shop") return within(h, first, morning) ? 2 : 0;
+  if (lights === "office") return within(h, first, morning) ? 1 : 0;
 
-  return within(hourNow, more, morning)
-    ? 2
-    : within(hourNow, first, morning)
-      ? 1
-      : 0;
+  return within(h, more, morning) ? 2 : within(h, first, morning) ? 1 : 0;
 }
 
 /**
@@ -1347,10 +1398,13 @@ function mix(a, b, k) {
  *          light, the sun's, and which way the sun is, as it is seen - a
  *          surface looking along n lit ambient + max(0, n.dir) * sun
  */
-function sun(h) {
-  //how far through the day, up at SUNRISE, down at SUNSET
+function sun(h, north) {
+  //how far through the day, up at SUNRISE, down at SUNSET - in the warm;
+  //the further north the lower the sun at noon (POLAR_NOON), by as much
+  //all day, so it comes up later and goes down sooner
   var day = (h - SUNRISE) / (SUNSET - SUNRISE),
-    el = Math.sin(Math.PI * day),
+    n = north || 0,
+    el = Math.sin(Math.PI * day) - n * (1 - POLAR_NOON),
     phi = Math.PI * (0.75 + day),
     up = Math.max(0, el) * 0.9,
     flat = Math.sqrt(1 - up * up),
@@ -1358,7 +1412,12 @@ function sun(h) {
     color = mix([1, 0.62, 0.38], [1, 0.97, 0.9], el * 2),
     //out in the dark, darker than it was: the city's own lights make up for
     //it in the city (engine render/shaders litFS glowSky)
-    amb = mix([0.085, 0.1, 0.19], [0.36, 0.39, 0.46], el * 2.5 + 0.55),
+    //(and round noon in the polar night a twilight, the sun not far under)
+    amb = mix(
+      [0.085, 0.1, 0.19],
+      [0.36, 0.39, 0.46],
+      Math.max(el * 2.5 + 0.55, n * TWILIGHT * Math.max(0, el + 0.6)),
+    ),
     strength = 0.75 * Math.max(0, Math.min(1, el * 4));
 
   return {
@@ -1469,12 +1528,18 @@ function weatherSky(self, sky, w, viewport, M) {
     sky.ambient[k] =
       (sky.ambient[k] + (grey * [0.97, 1, 1.04][k] - sky.ambient[k]) * over) *
       dark;
-    sky.sun[k] *= 1 - dim;
+    sky.sun[k] *= (1 - dim) * (1 - OVERCAST_SUN * (w.overcast || 0));
   }
 
   if (lum(sky.sun) < 0.1) sky.step = null;
 
-  gloom = day * Math.max(heavy * 0.75 + w.storm * 0.3, w.fog * 0.85);
+  //gloomy under a heavy sky by day - or dark, the sun not up by day in the
+  //north (at night by the hour it is anyway)
+  darkNow = self.dark = 1 - day;
+  gloom = Math.max(
+    day * Math.max(heavy * 0.75 + w.storm * 0.3, w.fog * 0.85),
+    darkNow,
+  );
 
   //the wind, on the screen: across it and down it - as it is seen, for the
   //rain to slant by, and as it would be seen unturned, for the clouds
@@ -1594,16 +1659,17 @@ function snowSky(viewport, M) {
 
   var w = viewport.width / 2,
     h = viewport.height / 2,
-    mid = snowUnder(M, w, h);
+    mid = under(M, w, h, Climate.snowAt);
 
   snowOut[0] = mid;
-  snowOut[1] = (snowUnder(M, w * 1.5, h) - mid) / (w / 2);
-  snowOut[2] = (snowUnder(M, w, h * 1.5) - mid) / (h / 2);
+  snowOut[1] = (under(M, w * 1.5, h, Climate.snowAt) - mid) / (w / 2);
+  snowOut[2] = (under(M, w, h * 1.5, Climate.snowAt) - mid) / (h / 2);
   return snowOut;
 }
 
-//the snow on the ground at sx, sy on the screen (M: the world onto it)
-function snowUnder(M, sx, sy) {
+//what the climate has (fn: core/climate snowAt, northAt) on the ground at
+//sx, sy on the screen (M: the world onto it)
+function under(M, sx, sy, fn) {
   var det = M[0] * M[9] - M[8] * M[1];
 
   if (det === 0) return 0;
@@ -1614,7 +1680,7 @@ function snowUnder(M, sx, sy) {
     x = (dx * M[9] - M[8] * dy) / det,
     z = (M[0] * dy - M[1] * dx) / det;
 
-  return Climate.snowAt(Math.floor(x / size), Math.floor(z / size));
+  return fn(Math.floor(x / size), Math.floor(z / size));
 }
 
 /**
@@ -1626,6 +1692,29 @@ function snowUnder(M, sx, sy) {
 Lighting.snow = function (k) {
   snowOverride = k === undefined ? null : k;
 };
+
+/**
+ * As far north as k, 0..1, whatever the climate - for a page of the lab;
+ * null, as the climate has it (core/climate northAt).
+ *
+ * @param [k] {number|null}
+ */
+Lighting.north = function (k) {
+  northOverride = k === undefined ? null : k;
+};
+
+/**
+ * The weather w with the north's overcast on it: the sky clouding over from
+ * where the arctic starts, all of it by OVERCAST_BY of the way north - and
+ * how far over (overcast, 0..1), for the sun to be kept off (weatherSky).
+ */
+function overcast(w, north) {
+  var over = smooth(north / OVERCAST_BY);
+
+  w.cloud += (1 - w.cloud) * over;
+  w.overcast = over;
+  return w;
+}
 
 /**
  * The ground on the screen - pixels across it and down it, from the world's

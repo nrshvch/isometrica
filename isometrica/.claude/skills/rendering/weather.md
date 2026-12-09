@@ -17,6 +17,34 @@
   overcast, fog, rain or storms, nor `?weather=` or W, nothing in the top
   bar. Lightning is off (LIGHTNING), and the thunder with it.
 
+## The north
+
+One measure of how far north the city on the screen is, `core/climate`
+northAt (0 where the green gives way to the arctic, -13 °C, 1 at
+NORTH_HARDEST, -45 °C, and out to the rim), taken under the middle of the
+screen each frame (`lighting.js` begin, `northNow`; the lab's
+`Lighting.north`). What gets worse going north goes by it, each over its
+own stretch (`Climate.coldAt` for one in °C):
+
+- The day (`sun`): the sun lower at noon by POLAR_NOON's share of the way
+  north, as much lower all day, so it comes up later and goes down
+  sooner - a day of about nine and a half hours where the north starts
+  (-29 °C), under the sky's edge all day from four fifths of the way
+  (-38.6 °C): a polar night, round noon a twilight (TWILIGHT). With the day
+  and night not going by, the still hour moves towards noon the further
+  north.
+- The sky (`overcast`): clouding over from the arctic's edge, all of it by
+  OVERCAST_BY (about -26 °C), the sun kept off (OVERCAST_SUN) - no shadows -
+  its light spread over the sky. The music takes it for a grey sky.
+- The dark (`darkNow`): how dark the sky's own light is, by day too, puts
+  the night's look and the windows on, lamps with it (light.md, Night);
+  the sounds' day goes by it as well (sound skill, `Soundman#daylight`).
+- The snow lying (`snowAt`, its own stretch from about -11 °C; engine
+  lit.md, Snow) and the far north's storm whistling (-27 to -45 °C, sound
+  skill).
+
+Nothing of it changes in the green: the picture there is as it was.
+
 ## Handed to the lit pass
 
 `weatherSky` (`lighting.js`) turns the weather into the numbers the engine's
