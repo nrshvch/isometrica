@@ -204,8 +204,8 @@ Next: finished - `shared/gen/whistle.js` (`whistle/0-1`, `squall/0-15`,
 
 Owner said: engines too loud - at 5x as now at 4x; at 3x mostly the
 town's hum, sirens still breaking in; cows and sheep barely at 3x, not at
-1x; no whoosh as cars pass; police sirens bend with the car's speed.
+1x; no whoosh as cars pass (the live engines', not yet found); police
+sirens bend with the car's speed.
 Done: engines heard a zoom step further off (distance.js `further`),
-animals faded out by d 0.75, the skyline's vehicles without their tyres'
-rush, the bend held steady (at most 20 m/s, followed 0.35 s, jumps put
-there at once); `lab/doppler.html` to hear it.
+animals faded out by d 0.75, the bend held steady (at most 20 m/s,
+followed 0.35 s, jumps put there at once); `lab/doppler.html` to hear it.
