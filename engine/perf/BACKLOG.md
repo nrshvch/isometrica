@@ -391,3 +391,8 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   CSS ones whatever the dpr, the GPU's bilinear for the sprites' colours
   and for the stretch onto the device; zoom 1 and in untouched. Flag
   `smoothOut`; `octaveFrames` kept, off by default.
+
+### B24 - FXAA on the zoomed-out stretch (on trial, R19)
+
+- The owner (STATE, 2026-12-09): `smoothOut` looked worse than octaves on
+  dpr 1 and the phone; "maybe AA?" - FXAA, `fxaaOut`, for a phone test.

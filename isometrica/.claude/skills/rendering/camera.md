@@ -93,6 +93,11 @@ shaping too: what is being placed is drawn again from the new side.
   SHARP_FS with n 1). Whether a pixel is there, which way it looks and how
   high it stands stay picked. At 0.5 the bilinear is the exact 2×2 mean;
   under it, it no longer covers a pixel. Zoom 1 and in as without it.
+  With `fxaaOut` too (the default, on trial) the stretch is FXAA's
+  (`FXAA_FS`): the lit frame's edges found by luma and blended along, a
+  lone pixel by how much it stands out - smoother outlines and a calmer
+  dither, not the shimmer; the frame drawn into the screen's texture even
+  at dpr 1 (`GLFrame#fit`).
 - By octaves (engine flag `octaveFrames`, with `screenPixels`; steps 07,
   08, the owner's 2026-12-08; off by default since 2026-12-09, wins over
   `smoothOut` when on): zoomed out the frame is drawn

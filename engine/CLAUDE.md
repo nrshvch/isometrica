@@ -95,7 +95,8 @@ camera's pixels, and the camera moves `snap` (q) of them at a time
 a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `smoothOut`
 (R18, the default; `smooth`): zoomed out only, that CSS-pixel frame at
 any dpr, the sprites' colours the GPU's bilinear (MEAN, `means` 0) and
-the stretch onto the device plain bilinear (`GLFrame#present`). `octaveFrames`
+the stretch onto the device plain bilinear (`GLFrame#present`), with
+`fxaaOut` (on trial) antialiased by FXAA on the way (`FXAA_FS`). `octaveFrames`
 (steps 07, 08; off by default, wins over `smoothOut`), with `screenPixels`: zoomed out the frame is drawn bigger
 and squashed - u (a power of two) of the camera's pixels a pixel, as the
 game's resolution policy has it (`Config.resolution`, `resolution.js`:

@@ -4,7 +4,7 @@
 // corner, into `screen`, then enlarged onto the canvas (present). The
 // renderer makes its own targets the sizes this says (fit).
 import Stats from "../stats.js";
-import { FULL_VS, SHARP_FS, SHRINK_FS } from "./shaders.js";
+import { FULL_VS, SHARP_FS, SHRINK_FS, FXAA_FS } from "./shaders.js";
 
 var DRAWS = Stats.counter("draw calls");
 
@@ -46,6 +46,10 @@ function GLFrame(core) {
   this.crisp = false;
   //zoomed out smoothed (engine Viewport smooth): stretched plain bilinear
   this.smooth = false;
+  //and antialiased on the way (engine Viewport fxaa): its program, made
+  //the first time
+  this.fxaa = false;
+  this.fxaaPass = null;
 }
 
 var p = GLFrame.prototype;
@@ -101,6 +105,7 @@ p.fit = function (viewport, margin) {
 
   this.enlarge = viewport.enlarge || 0;
   this.smooth = viewport.smooth === true;
+  this.fxaa = viewport.fxaa === true;
   this.crisp = crisp;
   this.canvasW = canvasW;
   this.canvasH = canvasH;
@@ -119,8 +124,11 @@ p.fit = function (viewport, margin) {
       make = true;
     }
     this.sized(backW, backH, Math.min(backMargin, madeMargin), unit);
+    //FXAA reads the frame, so it is drawn into the screen even at its size
     this.screen =
-      backW !== canvasW || backH !== canvasH ? this.screenFrame : null;
+      backW !== canvasW || backH !== canvasH || this.fxaa
+        ? this.screenFrame
+        : null;
     this.target.framebuffer = this.screen;
   } else if (
     this.backW !== backW ||
@@ -215,6 +223,11 @@ p.present = function () {
     return;
   }
 
+  if (this.fxaa && k > 0) {
+    fxaa(this, core, k, w, h);
+    return;
+  }
+
   //smooth (engine Viewport smoothOut): plain bilinear, sharp's with n 1
   if (k === 0 || (k === Math.round(k) && (!this.smooth || k === 1) && w * k >= cw && h * k >= ch)) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
@@ -267,6 +280,44 @@ p.present = function () {
   gl.enable(gl.BLEND);
   core.alphaBlend();
 };
+
+//the frame, w by h, stretched onto the canvas by k plain bilinear and
+//antialiased (present, FXAA_FS): one full-canvas pass, its program made the
+//first time
+function fxaa(self, core, k, w, h) {
+  var gl = core.gl;
+
+  if (self.fxaaPass === null) {
+    var fp = core.program(FULL_VS, FXAA_FS);
+
+    self.fxaaPass = { program: fp, vao: gl.createVertexArray() };
+    gl.bindVertexArray(self.fxaaPass.vao);
+    core.attribute(fp, "corner", core.quad(), 2, 0, 0, 0);
+    gl.bindVertexArray(null);
+    //sampled LINEAR (texelFetch, the shrink's, ignores it)
+    gl.bindTexture(gl.TEXTURE_2D, self.screenTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  }
+
+  var prog = self.fxaaPass.program;
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, self.canvasW, self.canvasH);
+  gl.disable(gl.BLEND);
+  gl.useProgram(prog);
+  core.bind(prog, "frame", self.screenTex, 0);
+  gl.uniform2f(core.uniform(prog, "size"), w, h);
+  gl.uniform2f(core.uniform(prog, "made"), self.madeW, self.madeH);
+  gl.uniform1f(core.uniform(prog, "top"), self.canvasH);
+  gl.uniform1f(core.uniform(prog, "k"), k);
+  gl.bindVertexArray(self.fxaaPass.vao);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+  Stats.count(DRAWS, 1);
+  gl.bindVertexArray(null);
+  gl.enable(gl.BLEND);
+  core.alphaBlend();
+}
 
 //the frame, w by h, shrunk onto the canvas by k under 1 (present, SHRINK_FS):
 //one full-canvas pass, its program made the first time

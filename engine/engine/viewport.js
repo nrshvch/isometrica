@@ -13,6 +13,7 @@ Flags.define("pinchZoom", "B16: with screenPixels, any zoom - a pinch zooms the 
 Flags.define("octaveFrames", "B19: with screenPixels, zoomed out the frame drawn bigger and squashed: u of the city's pixels a pixel, as Config.resolution says (isometrica's: every texel down to zoom 0.5; the engine's own: never more than the screen), a power of two (from u 2 a pixel's colour the mean of the texels it covers) - the camera on whole ones of it, resampled onto the canvas by zoom x u x ratio - enlarged (NEAREST whole, sharp bilinear a fraction) or shrunk by an area filter, so a pinch moves only the resample; the targets made for its lowest (Viewport#setSize, room; engine/resolution.js)", false);
 //the owner, 2026-12-09: zoomed out no more pixels than the page's CSS ones, smoothed by the GPU's bilinear
 Flags.define("smoothOut", "B23: with screenPixels and without octaveFrames, zoomed out (under 1 only) the frame at the page's CSS pixels - never the device's density - each pixel's colour the GPU's bilinear of the sprite's texels (the picked texel at its edges), and the frame stretched onto the canvas plain bilinear; zoom 1 and in as without it (Viewport#smooth; GLFrame present; MEAN)", true);
+Flags.define("fxaaOut", "B24: with smoothOut, zoomed out the frame antialiased by FXAA as it is stretched onto the canvas - edges found by luma, blended along them (Viewport#fxaa; GLFrame present, FXAA_FS)", true);
 
 /**
  * @param {Graphics} graphics
@@ -506,6 +507,12 @@ p.enlarge = 0;
 p.smooth = false;
 
 /**
+ * Smooth and with fxaaOut: the frame antialiased (FXAA) as it is stretched.
+ * @type {boolean}
+ */
+p.fxaa = false;
+
+/**
  * When fixed, the size the renderer makes its targets, once on a resize:
  * the backing store's, or with octaveFrames the most a frame zoomed out
  * takes, as the resolution policy has it (resolution room) - never made
@@ -602,6 +609,7 @@ p.setSize = function (width, height) {
     this.snap = 1;
     this.enlarge = 0;
     this.smooth = false;
+    this.fxaa = false;
     this.frameWidth = 0;
     this.frameHeight = 0;
 
@@ -644,6 +652,7 @@ p.setSize = function (width, height) {
         this.frameHeight = per === 1 ? Math.min(Math.round(height), device[1]) : device[1];
         this.enlarge = per === 1 ? ratio : 1;
         this.smooth = Flags.on.smoothOut;
+        this.fxaa = this.smooth && Flags.on.fxaaOut;
         width = this.width = Math.ceil(this.frameWidth / this.scale);
         height = this.height = Math.ceil(this.frameHeight / this.scale);
     } else {

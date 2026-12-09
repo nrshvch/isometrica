@@ -131,6 +131,83 @@ void main() {
 }
 `;
 
+//the frame stretched onto the canvas plain bilinear, k of the canvas'
+//pixels a texel (engine Viewport smooth with fxaaOut; GLFrame present),
+//antialiased on the way: FXAA (3.11's quality steps) on the frame's lit
+//colours - an edge found by the luma round the pixel, walked along to its
+//ends, the pixel read that far across it; a lone pixel blended by how much
+//it stands out (SUBPIX). Every read clamped within the frame
+export var FXAA_FS = `#version 300 es
+precision highp float;
+uniform sampler2D frame;
+uniform vec2 size;
+uniform vec2 made;
+uniform float top;
+uniform float k;
+out vec4 colour;
+const float EDGE_MIN = 0.0312;
+const float EDGE_MAX = 0.125;
+const float SUBPIX = 0.75;
+const float QUALITY[10] = float[10](1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 2.0, 4.0, 8.0);
+vec4 at(vec2 p) {
+  return texture(frame, clamp(p, vec2(0.5), size - 0.5) / made);
+}
+float luma(vec2 p) {
+  return dot(at(p).rgb, vec3(0.299, 0.587, 0.114));
+}
+void main() {
+  vec2 t = vec2(gl_FragCoord.x / k, size.y - (top - gl_FragCoord.y) / k);
+  vec4 m = at(t);
+  float lM = dot(m.rgb, vec3(0.299, 0.587, 0.114));
+  float lN = luma(t + vec2(0.0, 1.0)), lS = luma(t - vec2(0.0, 1.0));
+  float lE = luma(t + vec2(1.0, 0.0)), lW = luma(t - vec2(1.0, 0.0));
+  float lMin = min(lM, min(min(lN, lS), min(lE, lW)));
+  float lMax = max(lM, max(max(lN, lS), max(lE, lW)));
+  float range = lMax - lMin;
+  if (range < max(EDGE_MIN, lMax * EDGE_MAX)) {
+    colour = m;
+    return;
+  }
+  float lNW = luma(t + vec2(-1.0, 1.0)), lNE = luma(t + vec2(1.0, 1.0));
+  float lSW = luma(t + vec2(-1.0, -1.0)), lSE = luma(t + vec2(1.0, -1.0));
+  float lNS = lN + lS, lWE = lW + lE;
+  float edgeH = abs(lNW + lSW - 2.0 * lW) + 2.0 * abs(lNS - 2.0 * lM) + abs(lNE + lSE - 2.0 * lE);
+  float edgeV = abs(lSW + lSE - 2.0 * lS) + 2.0 * abs(lWE - 2.0 * lM) + abs(lNW + lNE - 2.0 * lN);
+  bool horizontal = edgeH >= edgeV;
+  float l1 = horizontal ? lS : lW, l2 = horizontal ? lN : lE;
+  float g1 = l1 - lM, g2 = l2 - lM;
+  bool first = abs(g1) >= abs(g2);
+  float gScaled = 0.25 * max(abs(g1), abs(g2));
+  float stepLen = first ? -1.0 : 1.0;
+  float lLocal = 0.5 * ((first ? l1 : l2) + lM);
+  vec2 across = horizontal ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
+  vec2 along = horizontal ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec2 cur = t + across * (0.5 * stepLen);
+  vec2 p1 = cur - along, p2 = cur + along;
+  float e1 = luma(p1) - lLocal, e2 = luma(p2) - lLocal;
+  bool r1 = abs(e1) >= gScaled, r2 = abs(e2) >= gScaled;
+  if (!r1) p1 -= along;
+  if (!r2) p2 += along;
+  for (int i = 2; i < 10; i++) {
+    if (r1 && r2) break;
+    if (!r1) e1 = luma(p1) - lLocal;
+    if (!r2) e2 = luma(p2) - lLocal;
+    r1 = abs(e1) >= gScaled;
+    r2 = abs(e2) >= gScaled;
+    if (!r1) p1 -= along * QUALITY[i];
+    if (!r2) p2 += along * QUALITY[i];
+  }
+  float d1 = dot(t - p1, along), d2 = dot(p2 - t, along);
+  bool toFirst = d1 < d2;
+  float off = ((toFirst ? e1 : e2) < 0.0) != (lM < lLocal) ? 0.5 - min(d1, d2) / (d1 + d2) : 0.0;
+  float avg = (2.0 * (lNS + lWE) + lNW + lNE + lSW + lSE) / 12.0;
+  float sub = clamp(abs(avg - lM) / range, 0.0, 1.0);
+  sub = (-2.0 * sub + 3.0) * sub * sub;
+  off = max(off, sub * sub * SUBPIX);
+  colour = vec4(at(t + across * (off * stepLen)).rgb, m.a);
+}
+`;
+
 //the frame shrunk onto the canvas, k (0.5 to 1) of its pixels a texel from
 //the top left (engine Viewport octaveFrames; GLFrame present): each pixel the
 //mean of the texels under it, weighed by how much of each it covers - a box

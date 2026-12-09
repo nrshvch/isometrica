@@ -414,3 +414,17 @@ LEDGER entry.
 - Why justified: the owner's decision (STATE, 2026-12-09).
 - Off switch: `?engine=screenPixels,pinchZoom,octaveFrames` gives R15
   back; without `smoothOut` the crisp path (05f).
+
+### R19 - FXAA on the zoomed-out stretch (`fxaaOut`) - on trial, the owner's phone test pending - 2026-12-09
+
+- Priority / backlog: P2 (the owner's look) / B24
+- Gain: V - with `smoothOut`, the stretch onto the canvas is FXAA's
+  (`FXAA_FS`, 3.11's quality steps, every read clamped to the frame):
+  softer outlines, the dither calmer. Checked in the cities lab (dpr 1,
+  z0.5, z0.667): no GL errors.
+- Drawbacks: one full-canvas pass of 9 reads and up to 16 more along an
+  edge a device pixel (on a phone at the device's, not the frame's
+  pixels); at dpr 1 the frame now goes through the screen's texture; no
+  help mid-pinch (no history); softens pixel art a little (SUBPIX 0.75).
+- Why justified: the owner's ask, to compare against octaves on the phone.
+- Off switch: `?engine=screenPixels,pinchZoom,smoothOut`.

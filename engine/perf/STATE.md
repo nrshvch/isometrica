@@ -61,6 +61,9 @@ never pruned); history in the run log.
   kind of native bilinear"; zoom 1 "as of now" (R14 had muddied it); "dont
   drop dpr support entirely". `smoothOut` on, `octaveFrames` off (B23,
   R18); supersedes R15's texel density zoomed out.
+- 2026-12-09 - Bilinear "looks waay" worse than supersampled on dpr 1,
+  worse still on the iPhone, power-of-two 0.5 too; "maybe AA?": FXAA on
+  trial (`fxaaOut`, B24, R19) against octaves.
 
 ## Baseline and targets
 
