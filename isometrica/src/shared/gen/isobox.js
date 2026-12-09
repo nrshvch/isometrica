@@ -577,7 +577,7 @@ function shadeHit(boxes, hit, face, px, py, pz) {
     return [
       color,
       hit.finish !== undefined && hit.finish.lit
-        ? BLACK
+        ? LIT_NORMAL
         : normalOf(
             normal !== null
               ? normal
@@ -739,6 +739,11 @@ function normalOf(n) {
  * A height as the height picture has it: in the red, a pixel a unit, up to
  * 255 - higher than anything there is.
  */
+//which way a box lit already looks: straight up, lit as a top is - but not
+//the black a top is, for the lit pass to know it is no top: no snow on it
+//(engine render/shaders litFS LIT_UP)
+var LIT_NORMAL = [128, 128, 255];
+
 function heightOf(z) {
   return [Math.max(0, Math.min(255, Math.round(z))), 0, 0];
 }

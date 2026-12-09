@@ -227,7 +227,7 @@ p.drawBuffers = function (n) {
 
   if (a === null) {
     a = this.attachments = [null];
-    for (var k = 1; k <= 4; k++) {
+    for (var k = 1; k <= 5; k++) {
       var list = [];
 
       for (var i = 0; i < k; i++) list.push(gl.COLOR_ATTACHMENT0 + i);

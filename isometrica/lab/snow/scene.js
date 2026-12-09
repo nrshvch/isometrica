@@ -8,6 +8,7 @@ import Core from "../../src/core/main";
 import Climate from "../../src/core/climate";
 import Lighting from "../../src/client/lighting";
 import Trees from "../../src/data/trees";
+import BuildingCode from "../../src/data/buildingcode";
 
 var Terrain = Core.Terrain;
 
@@ -32,13 +33,15 @@ export var GROUNDS = [
 
 //what stands on it, each [code, x, y, rotation]: along the back of the
 //road an office tower with its plaza, a block of flats with a yard, a town
-//house and a pair of semi-detached houses; in front of it a farmstead
+//house and a pair of semi-detached houses; in front of it a farmstead and
+//a water tower (round, lit as it is painted)
 var BUILDINGS = [
   [2126, -8, -5, 0],
   [440, -5, -4, 0],
   [4112, -1, -4, 0],
   [4222, 2, -4, 0],
   [4012, 3, 2, 0],
+  [BuildingCode.waterTower, -1, 2, 0],
 ];
 
 //the trees, by kind and where: pines and firs at the end, along the front -

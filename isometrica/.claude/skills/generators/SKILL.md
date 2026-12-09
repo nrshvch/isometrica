@@ -44,7 +44,9 @@ Painting takes milliseconds, so nothing painted is kept between visits.
 - Painted unlit: a picture comes with its colours, which way each pixel faces
   and how high it stands ("deferred"), and what shines at night ("night")
   (`shared/gen/looks.js` DEFERRED, NIGHT; `isobox` setMode). The renderer
-  lights it (rendering skill).
+  lights it (rendering skill). A box lit already (`lit` finish: round tanks
+  and columns, `utilities` turned) looks up as (128, 128, 255), not a top's
+  black: lit as a top, but no snow lies on it (engine lit.md, Snow).
 
 ## Where
 

@@ -103,7 +103,12 @@ var WRAP = 0.25;
 var ALBEDO = 0,
   NORMAL = 1,
   HEIGHT = 2,
-  SHINE = 3;
+  SHINE = 3,
+  //and what is drawn over the city on its own, for the lit pass to lay it
+  //over the snow (OVERLAY_LIT): its colour, premultiplied, and how much of
+  //it there is (in the red) - cleared under every picture drawn after it
+  OVER = 4,
+  COVER = 5;
 
 /**
  * @param pageSize {number} how big a page of pictures is
@@ -156,7 +161,12 @@ function DeferredRenderer(pageSize, maxPages, look) {
   this.lightBlack = false;
 
   //what is drawn over the city as lines, shapes and words
-  this.overlay = new GLCanvas(this.core, OVERLAY_LIT, 3);
+  //how many pictures the sprites and the lines draw into at once: five
+  //with the overlay's own, where the GPU can (WebGL2 promises four) - else
+  //the snow is laid over the lines too
+  this.outs =
+    this.core.gl.getParameter(this.core.gl.MAX_DRAW_BUFFERS) >= 5 ? 5 : 3;
+  this.overlay = new GLCanvas(this.core, OVERLAY_LIT, this.outs);
 
   //what the GPU takes is timed with, where the browser has it (gpuPhase)
   this.timer = this.core.timer();
@@ -216,7 +226,7 @@ DeferredRenderer.prototype.setup = function () {
   this.pages.grow(4);
 
   //the pictures of the screen, and the lamps' light
-  this.targets = [0, 1, 2, 3].map(function () {
+  this.targets = [0, 1, 2, 3, 4, 5].map(function () {
     return core.texture2d(true);
   });
   this.lightTex = core.texture2d(true);
@@ -392,6 +402,8 @@ DeferredRenderer.prototype.clear = function (viewport, night, shadows, margin) {
   gl.clearDepth(1);
   gl.depthMask(true);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.first);
+  //all of its pictures, the overlay's alone too
+  this.core.drawBuffers(this.outs);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.bindFramebuffer(gl.FRAMEBUFFER, this.second);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -480,7 +492,12 @@ DeferredRenderer.prototype.make = function (w, h, margin, any) {
     core.size(tex, w, h);
   });
 
-  core.attach(this.first, [t[ALBEDO], t[NORMAL], t[HEIGHT]]);
+  core.attach(
+    this.first,
+    this.outs === 5
+      ? [t[ALBEDO], t[NORMAL], t[HEIGHT], t[OVER], t[COVER]]
+      : [t[ALBEDO], t[NORMAL], t[HEIGHT]],
+  );
   core.depthStencil(this.stencil, w, h);
   core.attachDepthStencil(this.first, this.stencil);
   core.attach(this.second, [t[SHINE]]);
@@ -734,12 +751,12 @@ DeferredRenderer.prototype.setPasses = function () {
     behind = { func: gl.LEQUAL, write: false };
 
   this.litPasses = [
-    sprites(first, this.vaos[0][0], 3, all, true, false, null),
+    sprites(first, this.vaos[0][0], this.outs, all, true, false, null),
     sprites(second, this.vaos[1][0], 1, null, false, false, atNight),
     stamp,
   ];
   this.litParticles = [
-    sprites(first, this.vaos[0][0], 3, nearer, true, true, null),
+    sprites(first, this.vaos[0][0], this.outs, nearer, true, true, null),
     sprites(second, this.vaos[1][0], 1, behind, false, true, atNight),
     stamp,
   ];
@@ -896,6 +913,9 @@ function lightUp(self, count, sky, origin) {
   project(core, p, self.projection);
   core.bind(p, "albedo", t[ALBEDO], 0);
   core.bind(p, "normals", t[NORMAL], 1);
+  core.bind(p, "overlaid", t[OVER], 2);
+  core.bind(p, "covered", t[COVER], 7);
+  gl.uniform1i(core.uniform(p, "overs"), self.outs === 5 ? 1 : 0);
   core.bind(p, "shine", t[SHINE], 3);
   core.bind(p, "light", self.lightTex, 4);
   core.bind(p, "heights", t[HEIGHT], 5);
