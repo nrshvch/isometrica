@@ -34,7 +34,8 @@ and redder towards either end, the shade from sky blue to night's dark blue.
 Only when asked for (`lighting.js` setDayNight: N, ☾ in the top bar,
 `?daynight=on`, kept in the browser); else always ten in the morning
 (STILL), the clock and everything on it going on. `?light=0`: drawn as
-painted, by the one sun of old.
+painted, by the one sun of old. The further north, the shorter the day and
+a polar night at the rim (weather.md, The north).
 
 ## Shadows
 
@@ -80,7 +81,9 @@ the end of a long shadow moves sets the daylight's frames (`daylight`).
   six tiles at a time within twenty minutes either side (cityOn); car lamps
   up to three quarters of an hour after, each in its own time (lampsOn).
   Gloomy enough (heavy sky, storm, fog) street lights come on by day, a block
-  at a time, and cars put their lamps on.
+  at a time, and cars put their lamps on. Dark enough by day - the north's
+  short days, its polar night (`darkNow`, DARK_ON) - the night's look and
+  the windows come on too, as at midnight.
 - Power off: a building burnt down, with a part of it come down (not only
   its yard), cut off from the city, or fenced off to come down has nothing
   lit - no window, no beacon (the renderer's `dark`: `buildingview.js`

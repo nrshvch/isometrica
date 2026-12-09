@@ -1,6 +1,6 @@
 ---
 name: rendering
-description: What isometrica's world hands the engine's renderer to draw, and when - the light (sun by the hour, night lamps, windows, beacons, car lamps, work lights), the weather's numbers (clouds, fog, rain, wet, snow), wind, smoke worked out from its source and the time and handed in as particles, the sea, the camera (which side, turning a quarter at a time, the smooth turn's timing, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay's drawers or canvascache. How the renderer draws (G-buffer, shaders, the lit pass) is the engine's skill rendering.
+description: What isometrica's world hands the engine's renderer to draw, and when - the light (sun by the hour, night lamps, windows, beacons, car lamps, work lights), the weather's numbers (clouds, fog, rain, wet, snow), the north (shorter days, polar night, overcast), wind, smoke worked out from its source and the time and handed in as particles, the sea, the camera (which side, turning a quarter at a time, the smooth turn's timing, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay's drawers or canvascache. How the renderer draws (G-buffer, shaders, the lit pass) is the engine's skill rendering.
 ---
 
 # Rendering
@@ -85,7 +85,7 @@ shines at night.
 
 - [light.md](light.md) - the lit pass, heights, shadows, night, lamps,
   windows, beacons.
-- [weather.md](weather.md) - weather, clouds, fog, rain, wind, the sea.
+- [weather.md](weather.md) - weather, clouds, fog, rain, wind, the sea; the north (shorter days, polar night, overcast).
 - [smoke.md](smoke.md) - smoke worked out from its source, its seed and the
   time; chimneys by region with their reach; one batch of particles.
 - [camera.md](camera.md) - turning, zoom, edge drag, what is drawn over the

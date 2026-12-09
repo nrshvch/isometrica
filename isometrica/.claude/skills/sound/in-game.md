@@ -13,7 +13,8 @@ over two seconds.
 
 - Music (`audio/music.js`): `city` when the screen is a good part town,
   `town` when there is a little, else `outside`; `day` or `night` by the
-  hour; all three weathers playing together, turned up and down by the
+  hour, and night by day where it is dark - the north's polar night
+  (`Soundman#daylight`, `Lighting#dark`); all three weathers playing together, turned up and down by the
   weather (`client/weather`): a storm the storm, rain or a grey sky the lazy
   one. A new place or time must hold six seconds before its piece fades in
   over the old.
@@ -31,7 +32,7 @@ over two seconds.
   north, 9-22 s in the desert - silence between - not one of the last
   three, louder or softer, a semitone either way, a little to one side,
   made ready once the place is first on screen. The far north (core/climate
-  heat, from -27 °C, full at -45) has its storm whistling over the cold's
+  coldAt, from -27 °C, full at -45) has its storm whistling over the cold's
   wind instead, more of it the further north (`whistle/0-1`, its squalls
   `squall/0-15`, shared/gen/whistle POLAR; round 14, V15): its two kinds
   taken in turns (Soundman#turns), one held 1-2.5 minutes, then the beds

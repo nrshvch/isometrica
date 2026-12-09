@@ -819,7 +819,7 @@ Soundman.prototype.survey = function () {
 function northness(x, y) {
   var c = POLAR.cold;
 
-  return smooth((c[0] - Climate.heat(x, y)) / (c[0] - c[1]));
+  return smooth(Climate.coldAt(x, y, c[0], c[1]));
 }
 
 //whether a building is a block of the old town, standing finished
@@ -877,9 +877,16 @@ function town(cls, tile, roads) {
 //dusk - by the hour the city is drawn at, so all day while the day and the
 //night do not go by
 Soundman.prototype.daylight = function () {
-  var h = this.root.lighting.shownHour();
+  var lighting = this.root.lighting,
+    h = lighting.shownHour();
 
-  return smooth((h - 5) / 1.5) * smooth((21 - h) / 1.5);
+  //by the hour - and night by day too where it is dark, in the north's
+  //polar night (client/lighting dark: under 0.3 all day in the warm)
+  return (
+    smooth((h - 5) / 1.5) *
+    smooth((21 - h) / 1.5) *
+    (1 - smooth((lighting.dark - 0.3) / 0.4))
+  );
 };
 
 Soundman.prototype.time = function () {

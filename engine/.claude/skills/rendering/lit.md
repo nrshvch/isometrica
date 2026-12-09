@@ -50,7 +50,7 @@
   looks up than on walls), lighter than any other shadow; grey; fog in banks over the ground,
   thinner round the middle (`fog*`), lamps glowing in it from the light's
   mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
-  road; snow (below); rain streaks slanting (`slant`) and splashes; the city's glow in
+  road; snow lying and falling (below); rain streaks slanting (`slant`) and splashes; the city's glow in
   the sky at night (`glowSky`); lightning's flash and bolt.
 - Snow (`snow`: how much at the middle of the frame, 0..1, and how much
   more a pixel across and down - the world's, by where it is cold): laid on
@@ -73,5 +73,24 @@
   slope of small noise by the ground, two layers turned against each
   other so no grid shows (snowBump), the sun's change on it one faint step
   (a 24th) each way at most - a fine texture, not blotches. No picture is painted again for it.
+- Snow falling (`falling`: how hard, of as much as lies at the pixel;
+  `blizzard`, 0..1; `fallAt`, `fallWind`: how far the wind has drifted the
+  flakes on the screen, and how fast it goes, the city's pixels), drawn after
+  the fog and the rain (`flakes`): flakes in the air, not on the screen -
+  fallLayers sheets of them, each at its own height from the ground up to
+  fallTop, coming down at its own speed about fallSpeed and round to the top
+  at the ground, other flakes each time round. A pixel looks at each sheet
+  where it is seen at its height, `from - rise * z` (the ground under it as
+  the pixel's own heights have it, shifted by the drift): a flake there, in
+  a cell fallCell frame pixels across (as many on the screen at any zoom),
+  swaying, drawn along its going as a streak for fallExposure (a
+  blizzard's long enough to show) - seen only standing higher than what the
+  pixel shows (`h`): behind a tower, gone into a roof. From above (`rise`
+  0) the sheets lie one on another and only drift. Lit by the sky and the
+  sun, by a lamp at night (`near`). How many cells of a layer have one:
+  fallDense × (falling × lying + 2.5 × blizzard). In a blizzard, too, the
+  snow blown along the ground: streaks of noise going with the wind, on
+  what stands under driftHigh, dithered. The whiteout is the fog's (the
+  world's colour for it).
 - Out: `min(c, 1)` onto the screen; `present` enlarges it onto the canvas
   (`GLFrame`).

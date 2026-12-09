@@ -25,6 +25,9 @@ ringed in five zones (ZONES), out from the middle:
   the other's edges - no line along the tiles anywhere.
 - Never saved: worked out from where a tile is. A new zone is a row of
   ZONES, its ground a terrain tileset.
+- How far north a tile is, 0..1 (northAt: -13° to NORTH_HARDEST, -45°), and
+  how cold between any two temperatures (coldAt) - what the north's light,
+  sky and sound go by (rendering skill, weather.md The north).
 
 ## Woods, trees, stones
 
