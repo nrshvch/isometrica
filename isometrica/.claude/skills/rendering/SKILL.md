@@ -1,6 +1,6 @@
 ---
 name: rendering
-description: What isometrica's world hands the engine's renderer to draw, and when - the light (sun by the hour, night lamps, windows, beacons, car lamps, work lights), the weather's numbers (clouds, fog, rain, wet), wind, smoke worked out from its source and the time and handed in as particles, the sea, the camera (which side, turning a quarter at a time, the smooth turn's timing, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay's drawers or canvascache. How the renderer draws (G-buffer, shaders, the lit pass) is the engine's skill rendering.
+description: What isometrica's world hands the engine's renderer to draw, and when - the light (sun by the hour, night lamps, windows, beacons, car lamps, work lights), the weather's numbers (clouds, fog, rain, wet, snow), wind, smoke worked out from its source and the time and handed in as particles, the sea, the camera (which side, turning a quarter at a time, the smooth turn's timing, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay's drawers or canvascache. How the renderer draws (G-buffer, shaders, the lit pass) is the engine's skill rendering.
 ---
 
 # Rendering

@@ -53,6 +53,13 @@ export var LOOK = {
   //how far along the ground on the screen a pixel looks towards the sun at
   //each step (render/cameras sunStep)
   shadowStep: 2,
+  //snow (sky.weather snow): how much a face has to look up for any to lie
+  //on it, and from how flat on all of it there is; its colour, and the
+  //packed snow on a road
+  snowUp: 0.4,
+  snowFlat: 0.85,
+  snowColor: [0.93, 0.95, 0.98],
+  snowPacked: [0.78, 0.8, 0.84],
 };
 
 //a number as GLSL has a float: 12 as 12.0
@@ -485,6 +492,9 @@ uniform vec3 fogColor;
 uniform float haze;
 uniform float glowSky;
 uniform float wet;
+//how much snow lies, 0..1, at the middle of the frame - and how much more
+//of it a pixel further across and down the screen, at zoom 1 (sky.weather)
+uniform vec3 snow;
 uniform float rain;
 uniform float slant;
 uniform float flash;
@@ -515,6 +525,12 @@ const float FOG_NEAR = ${f(look.fogNear)};
 const float FOG_LOW = ${f(look.fogLow)};
 const float FOG_HIGH = ${f(look.fogHigh)};
 const float FOG_DENSE = ${f(look.fogDense)};
+//snow: how much a face has to look up for any to lie on it, from how flat on
+//all of it there is; its colour, and on a road packed
+const float SNOW_UP = ${f(look.snowUp)};
+const float SNOW_FLAT = ${f(look.snowFlat)};
+const vec3 SNOW_COLOR = vec3(${look.snowColor.map(f).join(", ")});
+const vec3 SNOW_PACKED = vec3(${look.snowPacked.map(f).join(", ")});
 
 //how long the clouds take to change, s - the big of them, what is on them,
 //and their edges - about as long as it takes for one to be another shape;
@@ -692,6 +708,30 @@ void main() {
   float sat = max(a.r, max(a.g, a.b)) - min(a.r, min(a.g, a.b));
   bool paved = level && sat < 0.1 && dot(a, vec3(0.3333)) < 0.7;
   float puddle = 0.0;
+
+  //snow lying on whatever looks up enough, in patches by the ground under
+  //it (so it stays put as the camera scrolls and turns) - more of it, and
+  //on steeper roofs, the more snow there is where the pixel is; walls bare.
+  //On flat ground that is neither green nor white already - a road, a
+  //path, a yard - it is trodden: packed, greyer, the ground showing through
+  //(rendering lit.md, Snow)
+  float snowy = snow.x + dot(snow.yz, from + origin - size * 0.5);
+  //(nothing drawn there: no snow on nothing)
+  if (snowy > 0.0 && texelFetch(albedo, px, 0).a > 0.5) {
+    snowy = min(snowy, 1.0);
+    float patches = noise(ground / vec2(22.0, 11.0)) * 0.6 +
+      noise(ground / vec2(6.0, 3.0)) * 0.4;
+    bool trodden = level && dot(a, vec3(0.3333)) < 0.7 &&
+      !(a.g > a.r + 0.02 && a.g > a.b);
+    float lies = smoothstep(SNOW_UP, SNOW_FLAT, n.z) * (0.45 + 0.55 * patches);
+    if (trodden) lies *= 0.85;
+    if (lies > 0.02 && dstep(1.0 - snowy, 0.12, b, lies) > 0.0) {
+      if (trodden) {
+        float packed = noise(ground / vec2(4.0, 2.0));
+        a = mix(a, SNOW_PACKED, clamp(0.25 + 0.5 * snowy + 0.4 * (packed - 0.5), 0.0, 0.85));
+      } else a = SNOW_COLOR;
+    }
+  }
 
   //wet, everything is darker - the ground most, a road most of all - and
   //on a road, where the rain lies in puddles, darker again

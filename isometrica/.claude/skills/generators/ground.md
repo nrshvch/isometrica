@@ -38,7 +38,9 @@ ringed in five zones (ZONES), out from the middle:
   to -23°, firs at -21° to -25°, dead trunks only to -29°, then nothing. On
   the savannah cacti and prickly pears where a tree would live, dried-out
   trees where one would be dead, bleached dead wood, fewer towards the
-  desert. `core/ambient.js` places trees and stones (ROCKS: which stones,
+  desert. Snow on what is built is not painted: the lit pass lays it, as
+  much as `core/climate` snowAt has (from SNOW_EDGE degrees short of where
+  the ground turns to snow, all of it SNOW_DEEP past). `core/ambient.js` places trees and stones (ROCKS: which stones,
   how many, per zone).
 - Trees (`shared/gen/trees.js`, `data/trees.js`): pixel art in the buildings'
   manner - a kind's own shape (oak, beech, ash, alder, birch, pine, spruce)

@@ -98,6 +98,14 @@ export var PAGES = [
       "stones of each, warmer or colder.",
   },
   {
+    id: "snow",
+    name: "Snow bench",
+    about:
+      "Houses, roads and trees out in the cold, snow lying on every roof " +
+      "and road as the frame is lit: as much as the climate has there, or " +
+      "as much as you like - on the green too.",
+  },
+  {
     id: "cities",
     name: "City bench",
     about:

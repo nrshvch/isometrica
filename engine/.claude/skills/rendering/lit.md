@@ -50,7 +50,18 @@
   looks up than on walls), lighter than any other shadow; grey; fog in banks over the ground,
   thinner round the middle (`fog*`), lamps glowing in it from the light's
   mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
-  road; rain streaks slanting (`slant`) and splashes; the city's glow in
+  road; snow (below); rain streaks slanting (`slant`) and splashes; the city's glow in
   the sky at night (`glowSky`); lightning's flash and bolt.
+- Snow (`snow`: how much at the middle of the frame, 0..1, and how much
+  more a pixel across and down - the world's, by where it is cold): laid on
+  the colour before it is lit, so it is lit, shadowed and clouded as
+  anything is. A pixel takes it where it looks up (`n.z` from LOOK snowUp,
+  all of it from snowFlat) and the ground under it is in a patch of it
+  (noise by `ground`, so it stays put as the camera scrolls and turns),
+  dithered at the edge; nothing on walls, nor where nothing is drawn
+  (albedo's alpha). Flat ground that is neither green nor white - a road, a
+  path, a yard - is trodden: packed snow (snowPacked) mixed over it, the
+  ground showing through, so roads still read; the rest is snowColor. No
+  picture is painted again for it.
 - Out: `min(c, 1)` onto the screen; `present` enlarges it onto the canvas
   (`GLFrame`).
