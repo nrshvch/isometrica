@@ -185,3 +185,17 @@ old motor siren - the plainest, least shrill of them (crest 1.5, 17% over
 Next: finished - `shared/gen/siren.js` (`police/0`), soundman sirens in
 place of the cartoon `siren/0`, each car's voice bent as the engines'
 (distance.js BEND). No yelp: not asked for.
+
+## V15 - 2026-12-09 - round 14 the far north's storm whistling
+
+Picked: A and C, taken in turns | Rejected: B (lines singing)
+Owner said: "b is bad. a and c is very good, i cannot decide on one
+specific, so you could keep them both and use interminently. as player
+approaches total north, the sound should pickup progresively. this is only
+ambient sound that should be there, and its same for ice and ground areas."
+Taste learned: whistles that glide with the wind (aeolian tones, a narrow
+band each) are real; a line holding a pitch and stepping between modes -
+the most tonal - is not. Over the plain wind, nothing else.
+Next: finished - `shared/gen/whistle.js` (`whistle/0-1`, `squall/0-15`,
+`POLAR`); soundman: the far north by how far in (core/climate heat, -27 to
+-45 °C), its two kinds in turns, frozen sea the cold's land, not the sea.

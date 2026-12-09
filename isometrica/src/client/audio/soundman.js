@@ -21,6 +21,7 @@ import Explosion from "../explosion";
 import { BLAST_SOUND } from "../../shared/gen/blast.js";
 import { FIRE_SOUND, fireBlend } from "../../shared/gen/fire.js";
 import { WIND } from "../../shared/gen/wind.js";
+import { POLAR } from "../../shared/gen/whistle.js";
 import { CALLS } from "../../shared/gen/calls.js";
 import { MOTORS, Gearbox } from "../../shared/gen/motors.js";
 import { carhornWay } from "../../shared/gen/horns.js";
@@ -71,7 +72,9 @@ var JAM_AFTER = 3500,
 //the loops of the places: which sound, by what share of the screen it
 //plays (Soundman#survey) and when - the town has its own, the skyline -
 //and whether the rain drowns it out a bit (the birds). The woods are the
-//green's alone; the cold and the dry have only their wind (wilds)
+//green's alone; the cold and the dry have only their wind (wilds), the far
+//north its storm whistling (shared/gen/whistle POLAR), its two kinds taken
+//in turns (Soundman#turns), more of it the further north
 var PLACES = [
   { name: "woods/0", by: "wild", when: "day", wet: true },
   { name: "woods/1", by: "wild", when: "night", wet: true },
@@ -79,12 +82,15 @@ var PLACES = [
   { name: "offshore/1", by: "sea", when: "rough" },
   { name: WIND.north.bed, by: "cold", when: "always" },
   { name: WIND.desert.bed, by: "dry", when: "always" },
+  { name: POLAR.beds[0], by: "polar0", when: "always" },
+  { name: POLAR.beds[1], by: "polar1", when: "always" },
 ];
 
-//the wind's gusts (shared/gen/wind WIND), scattered over the bed of a
+//the wind's gusts (shared/gen/wind WIND; the far north's squalls, POLAR),
+//scattered over the bed of a
 //place: by what share of the screen; and how little of it there is before
 //none come
-var WILDS = { north: "cold", desert: "dry" },
+var WILDS = { north: "cold", desert: "dry", polar: "polar" },
   WILDS_FROM = 0.02;
 
 //the zones of the climate (core/climate ZONES) as the places have them:
@@ -327,8 +333,11 @@ export default function Soundman(root) {
   this.placed = new Set();
   this.beds = null;
   //the wilds' gusts: when the next of each place comes, and the last few
-  this.gusts = { north: null, desert: null };
-  this.gusted = { north: [], desert: [] };
+  this.gusts = { north: null, desert: null, polar: null };
+  this.gusted = { north: [], desert: [], polar: [] };
+  //the far north's two kinds taken in turns: the one wanted (0, 1), how far
+  //the bed has gone over to it (0..1), when the next turn comes (wall)
+  this.turn = { k: 0, a: 0, next: null };
   this.burning = new Map();
   //the cars' engines heard, by driver: {node, voice, box, motor, fade,
   //wanted, ...}; the worklet they run in - null not loaded yet, "loading",
@@ -350,6 +359,9 @@ export default function Soundman(root) {
     forest: 0,
     wild: 0,
     cold: 0,
+    polar: 0,
+    polar0: 0,
+    polar1: 0,
     dry: 0,
     city: 0,
     busy: 0,
@@ -539,6 +551,7 @@ Soundman.prototype.frame = function () {
     this.surveyed = wall;
     this.survey();
     if (sounds && !this.quiet.places) {
+      this.turns(wall);
       this.places(weather);
       this.wilds(wall);
     }
@@ -636,6 +649,7 @@ Soundman.prototype.survey = function () {
       woods: 0,
       fields: 0,
       cold: 0,
+      polar: 0,
       dry: 0,
       city: 0,
       busy: 0,
@@ -652,15 +666,19 @@ Soundman.prototype.survey = function () {
       y = Math.round(v.y + r * ((2 * j) / (SURVEY_GRID - 1) - 1));
 
       var tile = Terrain.convertToIndex(x, y),
-        type = terrain.getTerrainType(tile);
+        type = terrain.getTerrainType(tile),
+        //the sea frozen over is the cold's land, as its snow is
+        frozen =
+          (type === TerrainType.water || type === TerrainType.shore) &&
+          Climate.frozenAt(x, y);
 
       n++;
 
-      if (type === TerrainType.water) {
+      if (type === TerrainType.water && !frozen) {
         count.sea++;
         continue;
       }
-      if (type === TerrainType.shore) {
+      if (type === TerrainType.shore && !frozen) {
         count.shore++;
         continue;
       }
@@ -688,7 +706,13 @@ Soundman.prototype.survey = function () {
 
       //(any trees hush the town far off, the snow's too)
       if (tree) count.forest++;
-      if (ground !== "green") count[ground]++;
+      if (ground === "cold") {
+        //the further north, the more of it the far north's storm
+        var north = northness(x, y);
+
+        count.cold += 1 - north;
+        count.polar += north;
+      } else if (ground !== "green") count[ground]++;
       else if (tree) count.woods++;
       else count.fields++;
     }
@@ -775,6 +799,9 @@ Soundman.prototype.survey = function () {
     //the green's woods, and the fields round them
     wild: Math.min(1, (count.woods + count.fields * FIELDS) / n),
     cold: count.cold / n,
+    polar: count.polar / n,
+    polar0: (count.polar / n) * (1 - this.turn.a),
+    polar1: (count.polar / n) * this.turn.a,
     dry: count.dry / n,
     city: count.city / n,
     busy: count.busy / n,
@@ -786,6 +813,14 @@ Soundman.prototype.survey = function () {
     churchPan: church > 0 ? churchX / church : 0,
   };
 };
+
+//how far into the far north tile x, y is: 0 where its storm starts, 1
+//where it is at its hardest (POLAR cold, °C)
+function northness(x, y) {
+  var c = POLAR.cold;
+
+  return smooth((c[0] - Climate.heat(x, y)) / (c[0] - c[1]));
+}
 
 //whether a building is a block of the old town, standing finished
 function oldtown(b) {
@@ -893,16 +928,42 @@ Soundman.prototype.places = function (weather) {
 };
 
 /**
+ * The far north's two kinds (shared/gen/whistle POLAR: A's few whistles
+ * near, C's all round) taken in turns: one held a minute or two, then the
+ * beds handed over to the other over a few seconds, its gusts from then on.
+ */
+Soundman.prototype.turns = function (wall) {
+  var t = this.turn;
+
+  if (t.next === null) {
+    t.k = Math.random() < 0.5 ? 0 : 1;
+    t.a = t.k;
+    t.next = wall + between(POLAR.hold) * 1000;
+  } else if (wall >= t.next) {
+    t.k = 1 - t.k;
+    t.next = wall + (POLAR.turn + between(POLAR.hold)) * 1000;
+  }
+
+  var step = SURVEY_EVERY / (POLAR.turn * 1000);
+
+  t.a += Math.max(-step, Math.min(step, t.k - t.a));
+};
+
+/**
  * The wind's gusts over the open north and the desert (shared/gen/wind,
- * sound-design round 08's C), scattered as the round played them: after a
- * while (WIND every) the next, not one of the last few, as loud as there is
- * of the place on screen, pitched and panned a little - through the beds'
- * voice, as far off as the camera is. Each place's made ready once it is
- * on screen; one not made yet comes the next time.
+ * sound-design round 08's C), and the far north's squalls (shared/gen/
+ * whistle, round 14), scattered as the rounds played them: after a while
+ * (every) the next, not one of the last few, as loud as there is of the
+ * place on screen, a little to one side - the wind's pitched a little, the
+ * squalls' not (their pitch is the wind's) - through the beds' voice, as
+ * far off as the camera is. Each place's made ready once it is on screen
+ * (the far north's both kinds); one not made yet comes the next time.
  */
 Soundman.prototype.wilds = function (wall) {
   for (var place in WILDS) {
-    var w = WIND[place],
+    var polar = place === "polar",
+      w = polar ? POLAR : WIND[place],
+      pool = polar ? POLAR.gusts[this.turn.k] : w.gusts,
       share = this.land[WILDS[place]];
 
     if (share < WILDS_FROM) {
@@ -912,8 +973,9 @@ Soundman.prototype.wilds = function (wall) {
 
     //first seen: the gusts made ready, the first a little way off
     if (this.gusts[place] === null) {
-      for (var k = 0; k < w.gusts.length; k++)
-        this.maker.get("sound", w.gusts[k]);
+      var all = polar ? POLAR.gusts[0].concat(POLAR.gusts[1]) : w.gusts;
+
+      for (var k = 0; k < all.length; k++) this.maker.get("sound", all[k]);
       this.gusts[place] = wall + Math.random() * w.every[1] * 0.5 * 1000;
       continue;
     }
@@ -921,9 +983,10 @@ Soundman.prototype.wilds = function (wall) {
     if (wall < this.gusts[place]) continue;
 
     var last = this.gusted[place],
+      avoid = polar ? POLAR.avoid : WIND.avoid,
       name;
 
-    do name = w.gusts[Math.floor(Math.random() * w.gusts.length)];
+    do name = pool[Math.floor(Math.random() * pool.length)];
     while (last.includes(name));
 
     var buf = this.maker.ready("sound", name);
@@ -931,12 +994,14 @@ Soundman.prototype.wilds = function (wall) {
     if (buf === null) continue;
 
     last.push(name);
-    if (last.length > WIND.avoid) last.shift();
+    if (last.length > avoid) last.shift();
     this.gusts[place] = wall + between(w.every) * 1000;
     this.play(buf, {
       gain: between(w.gain) * Math.sqrt(share),
-      pan: (2 * Math.random() - 1) * WIND.pan,
-      rate: Math.pow(2, ((2 * Math.random() - 1) * WIND.pitch) / 12),
+      pan: (2 * Math.random() - 1) * (polar ? POLAR.pan : WIND.pan),
+      rate: polar
+        ? 1
+        : Math.pow(2, ((2 * Math.random() - 1) * WIND.pitch) / 12),
       into: this.beds.input,
     });
   }

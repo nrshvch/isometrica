@@ -1,7 +1,8 @@
 /**
  * Sounds made from numbers, the same every time from their name: the cartoon
  * ones here (thunder, horn, siren, forest, sea, city, gulls) and the real
- * ones' models in skyline, country, bells, blast, fire, wind, calls (the
+ * ones' models in skyline, country, bells, blast, fire, wind, whistle (the
+ * far north's storm), calls (the
  * farms' animals), motors, horns (the cars'), siren (the police's).
  * generate(name, rate), list(); out as a Float32Array per channel, -1..1.
  * See isometrica/.claude/skills/sound/making.md.
@@ -35,6 +36,7 @@ import { BELLS_SOUND } from "./bells.js";
 import { BLAST_SOUND } from "./blast.js";
 import { FIRE_SOUND } from "./fire.js";
 import { WIND_SOUND, GUST_SOUND } from "./wind.js";
+import { WHISTLE_SOUND, SQUALL_SOUND } from "./whistle.js";
 import { MOO_SOUND, BAA_SOUND } from "./calls.js";
 import { MOTOR_SOUND } from "./motors.js";
 import { CARHORN_SOUND } from "./horns.js";
@@ -1045,6 +1047,8 @@ export var SOUNDS = {
   fire: FIRE_SOUND,
   wind: WIND_SOUND,
   gust: GUST_SOUND,
+  whistle: WHISTLE_SOUND,
+  squall: SQUALL_SOUND,
   moo: MOO_SOUND,
   baa: BAA_SOUND,
   motor: MOTOR_SOUND,

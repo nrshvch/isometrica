@@ -15,8 +15,17 @@ import { createRequire } from "module";
 
 var URL_ = process.argv[2] || "http://localhost:5199/fire.html",
   ZOOMS = [2, 1, 0.5],
-  //°C everywhere (core/climate setHeat): a zone each
-  ZONES = { north: -40, arctic: -20, desert: 35, savannah: 25, green: 10 },
+  //°C everywhere (core/climate setHeat): a zone each - the north at its
+  //edge, well in, and at its hardest (its storm by how far in: POLAR cold)
+  ZONES = {
+    "north edge": -30,
+    north: -40,
+    "north hardest": -48,
+    arctic: -20,
+    desert: 35,
+    savannah: 25,
+    green: 10,
+  },
   //how long each is listened to, ms: a zone long enough for its first gusts
   WAIT = 3000,
   WAIT_ZONE = 14000;
@@ -42,7 +51,8 @@ function read(page) {
 
     var land = {};
 
-    for (k of ["wild", "cold", "dry", "sea", "city"]) land[k] = r(s.land[k]);
+    for (k of ["wild", "cold", "polar", "dry", "sea", "city"])
+      land[k] = r(s.land[k]);
 
     return {
       zoom: s.root.camera.camera.zoom,
