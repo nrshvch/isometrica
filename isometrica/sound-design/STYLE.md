@@ -37,6 +37,10 @@ owner's verdicts taught.
   woosh with a hiss of snow or sand, and a wind fitted to a recorded one,
   the plainest - the fitted one - for the north and the desert both. The
   closest to the real thing by the measure was the one picked.
+- The far north whistles (_heard_, V15): aeolian tones gliding with the
+  wind over the plain wind - a few near, or a dozen all round - both good;
+  taut lines holding a pitch and stepping between modes were bad. A tone
+  that holds a note is heard as made.
 - A voice made from numbers is heard as electric (_heard_, V10): Farnell's
   creature, MiRo's clean voice and that voice rough all "sound too
   electric, like a synth"; the rough one (jitter, shimmer, subharmonics,
@@ -68,6 +72,8 @@ loop's join over a typical step (under 3 is clean).
 | loops, fire    | fire/0-3             | -23.9..-19   | 9-16  | 1/28/71 .. 58/19/23         | 0.27-0.42 |
 | beds, wind     | wind/0-1             | -28, -46.4   | 5-6   | 40/58/2                     | 1.0       |
 | events, gusts  | gust/0-15            | -32.9..-26   | 6-8   | 37/60/3                     | 1.0       |
+| beds, polar    | whistle/0-1          | -28          | 5-6   | 30/63/7                     | 0.87-0.9  |
+| events, squall | squall/0-15          | -28.5..-26.5 | 6-7   | 25-33/61-64/6-12            | 0.8-0.92  |
 | events, calls  | moo/0-7, baa/0-7     | -17.5..-15   | 2-5   | moo 60/38/2, baa 41/55/4    | 0 (mono)  |
 | live, engines  | motor/0-2 (drives)   | -22.2..-20.2 | 9-12  | 52-57/37-39/6-9             | mono      |
 | events, horns  | carhorn/0-15         | -19.5..-15.4 | 2-5   | car 4/58/38, lorry 10/72/18 | mono      |

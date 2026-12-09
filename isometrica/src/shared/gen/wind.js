@@ -110,7 +110,7 @@ function names(p) {
  * every `every` s and a little faster on top - coming round after
  * `seconds`, for a loop.
  */
-function steady(rnd, b) {
+export function steady(rnd, b) {
   var slow = wander(rnd, b.seconds, b.every),
     quick = wander(rnd, b.seconds, b.every / 5);
 
@@ -126,7 +126,7 @@ function steady(rnd, b) {
  * down slower, swelling on the way and fluttering (Farnell's squall: under
  * 3 Hz). 0 before and after.
  */
-function gusting(rnd, seconds, top) {
+export function gusting(rnd, seconds, top) {
   var up = between(rnd, 0.25, 0.45) * seconds,
     flutter = wander(rnd, seconds, between(rnd, 0.25, 0.45)),
     swell = wander(rnd, seconds, between(rnd, 1.2, 2.5));
@@ -149,7 +149,7 @@ function gusting(rnd, seconds, top) {
  * together only a little, and swell 2-3 dB), all of them with the wind, the
  * higher the more; then its edges.
  */
-function blow(rnd, rate, n, W, floor, seconds) {
+export function blow(rnd, rate, n, W, floor, seconds) {
   var source = pink(rnd),
     bands = OCTAVES.map(function (o, k) {
       return {

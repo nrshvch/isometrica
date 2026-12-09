@@ -48,4 +48,4 @@ Files: `out/<option>-near.mp3` (a minute, the closest zoom), `-zoom.mp3`
 
 Out of style: width 0.8-0.9, over the beds' 0.5-0.8 - as V9's wind (1.0), a
 storm all round. Highs 7-10% over V9's 3: the whistles are the point.
-Verdict:
+Verdict: V15 - A and C, taken in turns; B rejected (LEDGER.md).

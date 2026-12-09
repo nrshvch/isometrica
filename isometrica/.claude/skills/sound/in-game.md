@@ -20,7 +20,8 @@ over two seconds.
 - The place: the screen looked over twice a second, a grid of points sorted
   into sea, shore, town, and the land out of town by its zone of the
   climate (core/climate; GROUND): the green's woods and fields, the cold's
-  (arctic, north), the dry's (savannah, desert). The green's woods and
+  (arctic, north), the dry's (savannah, desert); the sea frozen over is the
+  cold's land, not the sea. The green's woods and
   fields (a little less) `woods` - birds by day, crickets and the owl at
   night; never over snow or sand. The sea `offshore`, a breeze or a gale by
   the weather. The cold `wind/0`, the north's wind blowing all the while,
@@ -29,8 +30,13 @@ over two seconds.
   soundman wilds, shared/gen/wind WIND): the next after 5-11 s in the
   north, 9-22 s in the desert - silence between - not one of the last
   three, louder or softer, a semitone either way, a little to one side,
-  made ready once the place is first on screen. The shore nothing of its
-  own. Each as loud as there is of it, one into the next by power, so
+  made ready once the place is first on screen. The far north (core/climate
+  heat, from -27 °C, full at -45) has its storm whistling over the cold's
+  wind instead, more of it the further north (`whistle/0-1`, its squalls
+  `squall/0-15`, shared/gen/whistle POLAR; round 14, V15): its two kinds
+  taken in turns (Soundman#turns), one held 1-2.5 minutes, then the beds
+  handed over in 15 s and its squalls from then on, unpitched. The shore
+  nothing of its own. Each as loud as there is of it, one into the next by power, so
   panning out of town the hum gives way to the country, the sea or the
   wind, never to silence. The town on screen hushes the woods; rain drowns
   the birds a little.

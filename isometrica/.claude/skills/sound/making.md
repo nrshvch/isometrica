@@ -64,6 +64,17 @@ A little toony on purpose, like the pixels:
   squall), their ends faded; as loud as each blows, the loudest peaking
   8 times the north's bed. `WIND` is how the game scatters them. 47 and
   41 s loops, about half a second each to make; a gust 70 ms.
+- `whistle` and `squall` (`whistle.js`) - the far north's storm (round 14,
+  V15): `wind.js`'s plain wind blowing harder (0.55 against 0.45), and over
+  it aeolian tones - each an edge d thick whistling at 0.2 U / d, U the
+  wind's 6-34 m/s, as loud as U^3 and silent under its own speed; noise
+  through two band-passes at its pitch (Q 24-30, never a sine) and the
+  drag's at twice it, faint; each hearing the wind late as it crosses the
+  field and smoothed over ~0.3 s (it glides, never flutters), moved a few %
+  by its own turbulence. Two kinds: `whistle/0`, `squall/0-7` three edges
+  near (A); `whistle/1`, `squall/8-15` a dozen all round, most far and
+  dull (C). Levelled as `wind.js`'s; `POLAR` is how the game has them.
+  47 s loops, 1-2 s each to make; a squall ~0.35 s.
 - `bells` (`bells.js`) - the old town's small church: one small bell, rung
   for a service (swung, a stroke about a second, coming up and dying down)
   or tolled (a few slow strokes). Its partials as founders name them - hum

@@ -43,6 +43,12 @@ Read before a round's research: each line rests on a verdict (`V<n>` in
   (`knowledge/wind.md`). Farnell's wind is far brighter than it (22% over
   2.5 kHz against 2%). Fitted to it, plain, it was picked over Farnell's
   whistles and over a hiss of snow or sand (V9).
+- **A whistle glides; one that holds a note is made.** Aeolian tones -
+  narrow bands of noise at 0.2 U / d, as loud as U^3, each hearing the wind
+  late and smoothed over ~0.3 s - over the plain wind were "very good",
+  near or all round; taut lines holding a mode and stepping between them
+  were "bad" (V15). A pitch wobbling faster than ~0.3 s reads as a warble
+  (seen in the spectrum, fixed before the owner heard it).
 - **A voice from numbers is heard as a synth** (V10): source and filter
   (a pulse or a sawtooth through band-pass formants), however well its
   numbers are sourced (F0, tract length, contours), was "too electric";
