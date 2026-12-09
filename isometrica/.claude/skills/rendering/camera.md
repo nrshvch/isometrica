@@ -56,8 +56,9 @@ shaping too: what is being placed is drawn again from the new side.
   ease). The canvas stays the device's size and every target the most a
   frame takes (the device's, by octaves up to 2× the page's at dpr 1),
   made only on a resize (Zoomed out, below): no GPU target is made again
-  in a pinch. By octaves (`octaveFrames`) zoomed out a pinch moves only
-  the resample of a fixed frame: no shimmer.
+  in a pinch. Smoothed (`smoothOut`, the default) the bilinear softens the
+  picks mid-pinch; by octaves (`octaveFrames`, off) a pinch moves only the
+  resample of a fixed frame: no shimmer.
 - Edge drag (onDragStart): a drag starting within 32 page pixels of the left
   or right edge turns the world - the ground nearest the eye goes with the
   finger, a quarter turn for half the screen's width, back again as it goes
@@ -82,8 +83,19 @@ shaping too: what is being placed is drawn again from the new side.
   enlarged by zoom × ratio; light, shadows, clouds, lamps, fog and the
   dither go by the sprites' own pixels. At dpr 1 and a whole zoom, the
   frame is the one without the flag to the pixel.
+- Smoothed (engine flag `smoothOut`, the default since 2026-12-09, the
+  owner's: no more pixels than the page's zoomed out, whatever the dpr):
+  zoomed out only, the crisp path's frame (the page's CSS pixels, below),
+  but each pixel's colour the GPU's bilinear of the sprite's texels round
+  its middle, within the sprite's rect (the engine's MEAN with `means` 0;
+  the picked texel where one of the four isn't opaque - edges stay crisp),
+  and the frame stretched onto the device plain bilinear (`GLFrame#present`,
+  SHARP_FS with n 1). Whether a pixel is there, which way it looks and how
+  high it stands stay picked. At 0.5 the bilinear is the exact 2×2 mean;
+  under it, it no longer covers a pixel. Zoom 1 and in as without it.
 - By octaves (engine flag `octaveFrames`, with `screenPixels`; steps 07,
-  08, the owner's 2026-12-08, the default): zoomed out the frame is drawn
+  08, the owner's 2026-12-08; off by default since 2026-12-09, wins over
+  `smoothOut` when on): zoomed out the frame is drawn
   bigger and squashed - as zoomed in it is drawn smaller and stretched. Its
   `unit` u is 1, every texel of every sprite a pixel (the frame the
   page ÷ zoom at dpr 1, the camera's own pixels), down to
@@ -115,7 +127,7 @@ shaping too: what is being placed is drawn again from the new side.
   cache keeps one full slot a sprite at every zoom. `pixelSize` stays the
   zoom for the pointer; `Frames.moves` reads it as the screen's pixels.
   Without the flag, the crisp path below.
-- Zoomed out (flag off): crisp at the page's CSS pixels (`Viewport#frameWidth`; the
+- Zoomed out (both flags off): crisp at the page's CSS pixels (`Viewport#frameWidth`; the
   device's where it has fewer), enlarged by the ratio. The zoom goes into
   the projection as a fraction p / q (0.667 as 2/3, 0.333 as 1/3, the
   turn's 0.5 / 1.5), `unit` = q / p of the city's pixels across one of the

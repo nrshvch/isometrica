@@ -28,8 +28,10 @@ p.grow = function (n) {
     pages = gl.createTexture();
 
   gl.bindTexture(gl.TEXTURE_2D_ARRAY, pages);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  //LINEAR for MEAN's bilinear (smoothOut); every other read is texelFetch,
+  //which no filter touches
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, size, size, depth);
 
   //what was on the old pages, onto the new ones, page by page - each by way

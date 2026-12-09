@@ -79,7 +79,7 @@ Asking (a source is a name, counted by it):
 ## Zoomed out (`viewport.js`, `components/cameracomponent.js`)
 
 The backing store is the camera's pixels: page ÷ zoom. With the flag
-`screenPixels` (on by default, with `pinchZoom` and `octaveFrames`; perf
+`screenPixels` (on by default, with `pinchZoom` and `smoothOut`; perf
 steps 05, 05f, 07, 08; in WebGL) it is the device's pixels (`devicePixelRatio`,
 re-read when it changes; the canvas'
 device-pixel box where the browser gives it) at every zoom, made on a resize
@@ -92,8 +92,11 @@ page's CSS pixels (`frameWidth`, `frameHeight`), the camera's pixels
 the ratio; `width`, `height`, sprites' places and the pointer stay in the
 camera's pixels, and the camera moves `snap` (q) of them at a time
 (`getWorldToScreen`). With `pinchZoom` too (step 05c; `anyZoom`), any zoom -
-a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `octaveFrames`
-(steps 07, 08), with `screenPixels`: zoomed out the frame is drawn bigger
+a pinch's on its way - at a zoom no fraction `snap` 1 / zoom. `smoothOut`
+(R18, the default; `smooth`): zoomed out only, that CSS-pixel frame at
+any dpr, the sprites' colours the GPU's bilinear (MEAN, `means` 0) and
+the stretch onto the device plain bilinear (`GLFrame#present`). `octaveFrames`
+(steps 07, 08; off by default, wins over `smoothOut`), with `screenPixels`: zoomed out the frame is drawn bigger
 and squashed - u (a power of two) of the camera's pixels a pixel, as the
 game's resolution policy has it (`Config.resolution`, `resolution.js`:
 `texelDensity(minZoom)` u 1, every texel, down to minZoom, more only where

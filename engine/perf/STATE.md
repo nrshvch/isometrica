@@ -56,6 +56,11 @@ never pruned); history in the run log.
   related? isometrica is jsut about the tiles, sprites and the isometric
   world, not the buffers - its the part of engine." The whole renderer is
   the engine's (B20, step 10); isometrica hands in what to draw.
+- 2026-12-09 - Zoomed out: "we only go up to full screen resolution of
+  DPR:1, we ignore high density screens. but we do apply bilinear ... some
+  kind of native bilinear"; zoom 1 "as of now" (R14 had muddied it); "dont
+  drop dpr support entirely". `smoothOut` on, `octaveFrames` off (B23,
+  R18); supersedes R15's texel density zoomed out.
 
 ## Baseline and targets
 

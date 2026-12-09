@@ -64,10 +64,18 @@ vec4 fetch(vec4 src, ivec2 at) {
 //block it covers, within the picture's own rect (4 by 4 at most, spread
 //over the block); what is there, which way it looks and how high it stands
 //stay the texel at its middle, picked. Wants FETCH, UNIT, vRect (skill
-//rendering, camera.md, Zoomed out)
+//rendering, camera.md, Zoomed out). Means 0 (engine flag smoothOut): the
+//GPU's bilinear of the texels round the pixel's middle, within the rect -
+//the picked one where any of them isn't opaque. Wants size too
 export var MEAN = `
 uniform int means;
 vec3 mean(vec4 src, ivec2 at, vec3 picked) {
+  if (means == 0) {
+    vec2 p = clamp(vec2(gl_FragCoord.x * unit, size.y - gl_FragCoord.y * unit) - vRect.xy,
+      vec2(0.5), max(vRect.zw - 0.5, vec2(0.5)));
+    vec4 b = texture(pages, vec3((src.yz + p) / vec2(textureSize(pages, 0).xy), src.x));
+    return b.a > 0.996 ? b.rgb : picked;
+  }
   if (means < 2) return picked;
   int u = int(unit), step = u / means;
   ivec2 from = at - ivec2(u >> 1) + ivec2(step >> 1), rect = ivec2(vRect.zw);

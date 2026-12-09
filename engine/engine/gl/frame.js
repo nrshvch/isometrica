@@ -44,6 +44,8 @@ function GLFrame(core) {
   this.canvasW = this.canvasH = 0;
   //whether zoomed out at the page's pixels, sprites NEAREST (frameWidth)
   this.crisp = false;
+  //zoomed out smoothed (engine Viewport smooth): stretched plain bilinear
+  this.smooth = false;
 }
 
 var p = GLFrame.prototype;
@@ -98,6 +100,7 @@ p.fit = function (viewport, margin) {
     madeMargin = margin;
 
   this.enlarge = viewport.enlarge || 0;
+  this.smooth = viewport.smooth === true;
   this.crisp = crisp;
   this.canvasW = canvasW;
   this.canvasH = canvasH;
@@ -212,7 +215,8 @@ p.present = function () {
     return;
   }
 
-  if (k === 0 || (k === Math.round(k) && w * k >= cw && h * k >= ch)) {
+  //smooth (engine Viewport smoothOut): plain bilinear, sharp's with n 1
+  if (k === 0 || (k === Math.round(k) && (!this.smooth || k === 1) && w * k >= cw && h * k >= ch)) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.screen);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
     gl.blitFramebuffer(
@@ -255,7 +259,7 @@ p.present = function () {
   gl.uniform2f(core.uniform(prog, "made"), this.madeW, this.madeH);
   gl.uniform1f(core.uniform(prog, "top"), ch);
   gl.uniform1f(core.uniform(prog, "k"), k);
-  gl.uniform1f(core.uniform(prog, "n"), Math.ceil(k));
+  gl.uniform1f(core.uniform(prog, "n"), this.smooth ? 1 : Math.ceil(k));
   gl.bindVertexArray(this.sharp.vao);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
   Stats.count(DRAWS, 1);

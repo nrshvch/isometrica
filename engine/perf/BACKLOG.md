@@ -384,3 +384,10 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: low / a shadow or a lamp's glow cut at the edge if the
   reach is wrong - V must be identical inside the screen.
 - Axis: C (Mpx shaded, collect), V; spike: count margin sprites per scene.
+
+### B23 - Zoomed out at the page's CSS pixels, smoothed bilinear (done, R18)
+
+- The owner (STATE, 2026-12-09): zoomed out no more pixels than the page's
+  CSS ones whatever the dpr, the GPU's bilinear for the sprites' colours
+  and for the stretch onto the device; zoom 1 and in untouched. Flag
+  `smoothOut`; `octaveFrames` kept, off by default.

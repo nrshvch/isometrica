@@ -366,11 +366,14 @@ DeferredRenderer.prototype.begin = function (
   this.overlayShown = overlay;
   this.clear(viewport, night, shadows, margin);
   //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
-  //colours the mean of the texels a pixel covers (MEAN)
+  //colours the mean of the texels a pixel covers; zoomed out smoothed
+  //(smoothOut) 0, the GPU's bilinear of them (MEAN)
   this.means =
     Flags.on.octaveFrames && this.frame.crisp && this.frame.unit >= 2
       ? Math.min(this.frame.unit, 4)
-      : 1;
+      : this.frame.smooth && this.frame.crisp && this.frame.unit > 1
+        ? 0
+        : 1;
   this.gpuPhase(0);
 };
 

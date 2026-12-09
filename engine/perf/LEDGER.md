@@ -396,3 +396,21 @@ LEDGER entry.
   a camera by name); enables B5, B11, B15 as engine steps. The branches that
   changed `glview.js` re-apply onto `render/`.
 - Off switch: revert `4052920`..`34587f6`.
+
+### R18 - Zoomed out at the page's CSS pixels, smoothed by the GPU's bilinear (`smoothOut`; `octaveFrames` off) - adopted, the owner's phone test pending - 2026-12-09
+
+- Priority / backlog: P2 (the owner's look) / B23, B19 off by default
+- Gain: the owner's - zoomed out the frame is the page's CSS pixels at any
+  dpr (at 0.5: ¼ of R15's pixels, the targets the device's, not 4× the
+  page's), each pixel's colour the GPU's bilinear of the sprite's texels
+  (MEAN with `means` 0: at 0.5 the exact 2×2 mean), stretched onto the
+  device plain bilinear (SHARP_FS with n 1). Zoom ≥ 1 unchanged.
+  Checked in the cities lab (dpr 1): z1 means 1, z0.5 and z0.667 means 0;
+  no GL errors. A real dpr 3 not checked (headless: the box is CSS size).
+- Drawbacks: under 0.5 bilinear's 2×2 no longer covers a pixel (some
+  aliasing, below the game's resting zooms); shape, normals, heights stay
+  picked, so edges and their light shimmer a little mid-pinch (no octaves);
+  soft at 0.667 on a phone (×3 of a CSS frame), sharp again at 1.
+- Why justified: the owner's decision (STATE, 2026-12-09).
+- Off switch: `?engine=screenPixels,pinchZoom,octaveFrames` gives R15
+  back; without `smoothOut` the crisp path (05f).
