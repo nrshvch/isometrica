@@ -111,7 +111,8 @@ with clearing included, its own kind among them for another look.
   and works out only what comes in (a zoom shows the old ones scaled till
   then), a few rows' worth a frame; every road and building fills the pixels
   it stands on, at least one (the core's buildings by region, marked again
-  each second); tile coordinates, the camera and cities marked; drag, wheel,
+  each second); tile coordinates, the camera and cities marked (a city at
+  its middle, City#center, as its name in the world goes); drag, wheel,
   Go to; a click puts the camera there.
 - `src/client/pace.js`: at most 30 frames a second while anything goes on,
   fewer (RATE) behind a screen, when left alone a while (never while a finger

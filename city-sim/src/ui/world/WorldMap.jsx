@@ -416,6 +416,8 @@ export default function WorldMap() {
     canvas = useRef(null),
     //the map as worked out so far (Ground)
     ground = useRef(null),
+    //the cities' middles, worked out now and then (centres)
+    middles = useRef(null),
     drag = useRef(null),
     //what draw goes by, as it is now - it is called from the work too
     latest = useRef(null);
@@ -443,10 +445,7 @@ export default function WorldMap() {
       x0 = s.at.x - span / 2,
       y0 = s.at.y - span / 2,
       ink = getComputedStyle(c).color,
-      cities =
-        client && client.core && client.core.cities
-          ? client.core.cities.getCities()
-          : [],
+      cities = middles.current || centres(),
       i,
       t;
 
@@ -488,9 +487,10 @@ export default function WorldMap() {
     g.textAlign = "left";
     g.textBaseline = "middle";
     for (i = 0; i < cities.length; i++) {
-      var tile = cities[i].tile(),
-        cx0 = sx(tile & 0xffff),
-        cy0 = sy(tile >>> 16);
+      //its middle, as its name in the world goes (City#center) - not where
+      //it was founded, which stays put as the town moves away from it
+      var cx0 = sx(cities[i].x),
+        cy0 = sy(cities[i].y);
 
       g.fillStyle = "#fff";
       g.strokeStyle = "#1b2340";
@@ -499,8 +499,8 @@ export default function WorldMap() {
       g.strokeRect(cx0 - 3, cy0 - 3, 6, 6);
       if (span <= 4096) {
         g.lineWidth = 3;
-        g.strokeText(cities[i].name(), cx0 + 6, cy0);
-        g.fillText(cities[i].name(), cx0 + 6, cy0);
+        g.strokeText(cities[i].name, cx0 + 6, cy0);
+        g.fillText(cities[i].name, cx0 + 6, cy0);
       }
     }
 
@@ -647,6 +647,37 @@ export default function WorldMap() {
     },
     [at.x, at.y, at.zoom],
   );
+
+  //each city by its middle, as its name in the world goes and the camera
+  //goes back to (City#center) - not where it was founded, which stays put
+  //as the town moves away from it; a walk over its buildings, so kept
+  function centres() {
+    var cities =
+        client && client.core && client.core.cities
+          ? client.core.cities.getCities()
+          : [],
+      out = [];
+
+    for (var i = 0; i < cities.length; i++) {
+      var mid = cities[i].center();
+
+      out.push({ x: mid.x, y: mid.y, name: cities[i].name() });
+    }
+
+    return (middles.current = out);
+  }
+
+  //the cities again now and then, as they grow and move
+  useEffect(function () {
+    var again = setInterval(function () {
+      centres();
+      draw();
+    }, MARKS);
+
+    return function () {
+      clearInterval(again);
+    };
+  }, []);
 
   //drawn again as anything on it changes
   useEffect(draw, [hover, target, camera, size, wide]);
