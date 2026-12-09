@@ -12,7 +12,6 @@ import VTime from "../core/vtime";
 import CoreConfig from "../core/config";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
-import GLView from "./glview";
 import CoreRoads from "./coreroads";
 import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "shared/interest";
 import { COARSE, DORMANT, FULL, Scheduler } from "shared/schedule";
@@ -2189,8 +2188,10 @@ function lamps(self, layer, points, color) {
 
   layer.save();
   layer.glow = true;
+  var lighting = engine.Config.gl;
+
   layer.standsAt =
-    engine.Config.gl.elevation(self.gameObject) + Lighting.CAR_LAMP_HIGH + 2;
+    lighting.elevation(self.gameObject) + Lighting.CAR_LAMP_HIGH + 2;
   layer.fillStyle = color;
   for (var b = 0; b < points.length; b += 2)
     layer.fillRect(Math.floor(points[b]), Math.floor(points[b + 1]), 1, 1);
@@ -2200,7 +2201,7 @@ function lamps(self, layer, points, color) {
 /**
  * A lamp on a vehicle - a police car's - as it is drawn over it: its colours
  * as painted, glowing at every hour, and at night its own light too
- * (client/glview).
+ * (engine render/deferred).
  */
 function Lamp(sprite) {
   this.sprite = sprite;
@@ -2216,12 +2217,14 @@ Lamp.prototype.glQuad = function (renderer, flat, lit, night, d, o) {
   d[o] = d[o + 4] = d[o + 12] = s.sourceImage;
   d[o + 1] = d[o + 5] = d[o + 13] = s.offsetX;
   d[o + 2] = d[o + 6] = d[o + 14] = s.offsetY;
-  d[o + 3] = GLView.FROM;
+  d[o + 3] = engine.DeferredRenderer.FROM;
   //looking up; glowing as bright as its colours by day and by night alike,
   //never darkened by the dusk - and at night shining on top of that
-  d[o + 7] = lit ? GLView.DARK : GLView.SKIP;
-  d[o + 11] = lit ? GLView.GLOW : GLView.SKIP;
-  d[o + 15] = night ? GLView.FROM : GLView.SKIP;
+  d[o + 7] = lit ? engine.DeferredRenderer.DARK : engine.DeferredRenderer.SKIP;
+  d[o + 11] = lit ? engine.DeferredRenderer.GLOW : engine.DeferredRenderer.SKIP;
+  d[o + 15] = night
+    ? engine.DeferredRenderer.FROM
+    : engine.DeferredRenderer.SKIP;
 
   return true;
 };

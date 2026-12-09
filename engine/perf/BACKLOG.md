@@ -72,6 +72,13 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Expected gain: visited objects N → V + cells (5-20× at city scale zoomed in).
 - Cost / risk: medium / tall sprites spanning cells, movers' bookkeeping.
 - Axis: C (objects visited), U; spike: scene with N ≫ V.
+- 2026-12-09, from `nrshvch/sub3d` `Canvas2dRenderer.js` (its roughCull,
+  exactCull): once bounds are 3D (B15, meshes), the per-object test after
+  the cells is two-tier - a bounding sphere against the six planes of the
+  view-projection (Gribb-Hartmann), then the box's 8 corners' outcodes
+  ANDed - for any camera; the screen-rect test stays the fast path for the
+  ortho one. Its cull is linear over objects and its retrieve allocates
+  and walks the hierarchy every frame: nothing to take for O(N).
 
 ### B5 - Retained instance buffers
 
@@ -161,7 +168,7 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   either.
 - Axis: C (overdraw, rejected pixels), V (diff render), G (G-buffer ms).
 
-### B12 - The engine's WebGL2 core
+### B12 - The engine's WebGL2 core (done, R16, step 09)
 
 - Cost term: enabler for O2 (B5), P2 (B11), P0 (B3); decided by the owner
   (STATE, 2026-11-30) and the direction of 2026-12-02.
@@ -322,3 +329,58 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
   paintings slot straight in as an octave.
 - Axis: C (pixels per pass by zoom, bytes), V (hashes at 0.5, 0.25 and ≥ 1
   equal), G (frame and GPU ms through a pinch), the owner's look.
+
+### B20 - The whole renderer the engine's; isometrica hands in what to draw (done, R17, step 10)
+
+- Cost term: enabler, as B12 - the owner (STATE, 2026-12-08): isometrica is
+  the tiles, sprites and the isometric world, "not the buffers".
+- Today (after 09): `engine/gl/` has the generic core; isometrica's
+  `glview.js` still holds the G-buffer, every shader (sprite, xray, stamp,
+  lamps, lit with fog, clouds, the shadow march), targets and pass tables;
+  `lighting.js` the `Config.gl` plug-in round its world logic; `turner.js`
+  the smooth turn's own GL context.
+- Levers: the engine's deferred renderer with the lighting model as inputs
+  (sun, ambient, lamps, weather terms, the style pass's numbers); the camera
+  handed in as data; isometrica keeps when and where (hours, lamps, beacons,
+  weather state, the turn's timing) / agentic: all at once, identity-gated.
+- Expected gain: none by itself; B5, B11, B15 then touch engine files only.
+- Cost / risk: high / the turn's mesh and the projection's GLSL are the
+  hard parts; the isometric bits handed in must stay data, not shader text.
+- Axis: C, V (identical).
+
+### B21 - Zoom ≥ 1 at a fractional dpr: the present costs +0.5 ms
+
+- Cost term: pixels - with `screenPixels` the frame is enlarged onto the
+  device's pixels by a fraction (sharp bilinear) at dpr 1.25: z1 2.19 →
+  2.72 ms sustained, GPU 2.13 → 2.83 (G 2026-12-08, Chrome/Edge, Iris Xe);
+  none at whole dprs. _measured_
+- Floor: the browser's own stretch (base) - ~0 extra.
+- Levers: present by a NEAREST blit when the enlarge is ≥ 2; the sharp
+  pass only on the fraction's edge texels; or the canvas at CSS pixels at
+  zoom ≥ 1 (the browser stretches, as base) - each a picture question.
+- Expected gain: ~0.5 ms a frame at zoom ≥ 1 on fractional-dpr laptops.
+- Cost / risk: low / the owner's look of 05 (R14/R15 history) - a diff and
+  the owner's eye first.
+- Axis: G (present GPU ms), V.
+
+### B22 - Lights and shadow casters culled by their reach, not one margin
+
+- Cost term: objects and pixels - every sprite within `Config.cullMargin`
+  (the shadow march's reach, `render/deferred.js` `shadowMargin`) on all
+  four sides is collected and drawn into the G-buffer, for what its shadow
+  or light does to the screen (`lighting.js:233`, `canvas2drenderer.js:248`).
+- Waste today: casters on the side away from the sun can't shadow the
+  screen; a frame of 1920×1200 padded on every side draws ~10-20 % more
+  sprite area than one padded towards the sun only. _inferred_ - count it.
+- Floor: the screen, plus casters within reach up-sun, plus lights whose
+  range sphere meets the view.
+- Levers: the pad one-sided, along the sun's screen direction (zero at
+  night); lights as their own list culled by range in the same loop, as
+  sub3d's roughCull does (`out_lightsIndexBuffer`) / agentic: the diff
+  render proves identical pixels on the screen's area.
+- Expected gain: Mpx shaded and collects ~10-20 % at 10k; more on wide
+  screens; less work for B15's shadow map later (casters by the light's
+  frustum).
+- Cost / risk: low / a shadow or a lamp's glow cut at the edge if the
+  reach is wrong - V must be identical inside the screen.
+- Axis: C (Mpx shaded, collect), V; spike: count margin sprites per scene.

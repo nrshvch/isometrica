@@ -8,13 +8,12 @@ import Config from "../core/config";
 import VTime from "../core/vtime";
 import RenderLayer from "./renderlayer";
 import View from "./view";
-import GLView from "./glview";
 import Weather from "./weather";
 import Wind from "./wind";
 import Frames from "./frames";
 
 var Stats = engine.Stats,
-  Flags = engine.Flags;
+  DeferredRenderer = engine.DeferredRenderer;
 
 //for a debug panel (engine Stats): what getting the world ready to be seen
 //from its other sides takes, in what time a frame leaves (client/preloader)
@@ -144,12 +143,29 @@ var FLASH_HIGH = 9,
 //to take it in
 var TALL = 60;
 
-//the shadows the sun casts: how far along the ground on the screen a pixel
-//looks towards the sun for what stands in its way at each step (client/
-//glview LIT_FS shadowed, 32 of them) - and so how far off the screen what
-//casts them can stand, and is still drawn for it
-var SHADOW_STEP = 2,
-  SHADOW_MARGIN = 64;
+//the shadows the sun casts, as the engine's lit pass marches them (engine
+//render/shaders LOOK): so many steps towards the sun, each so many pixels
+//along the ground on the screen (sunStep)
+var SHADOW_STEPS = DeferredRenderer.LOOK.shadowSteps,
+  SHADOW_STEP = DeferredRenderer.LOOK.shadowStep;
+
+//the weather's look in the engine's lit pass (engine render/shaders LOOK,
+//the rest its defaults): the fog - clear round the eye out to fogClear of
+//the way to the screen's edges, thick by fogThick, fogNear of it there; its
+//layer fogLow to fogLow + fogHigh high, a pixel a unit, thickening by
+//fogDense - and the clouds: how long they take to change, s, where the sky
+//clears, how big
+var LOOK = {
+  fogClear: 0.3,
+  fogThick: 1.25,
+  fogNear: 0.3,
+  fogLow: 12,
+  fogHigh: 60,
+  fogDense: 0.045,
+  cloudChange: [90, 40, 18],
+  cloudEdge: 0.83,
+  cloudSize: 1.2,
+};
 
 /**
  * @param root {Vkaria}
@@ -157,12 +173,12 @@ var SHADOW_STEP = 2,
  */
 function Lighting(root, cache) {
   this.root = root;
-  this.view = new GLView(cache.pageSize, cache.maxPages);
+  this.view = new DeferredRenderer(cache.pageSize, cache.maxPages, LOOK);
   //what the frame is drawn on, put on the page in the place of the world
   //screen's own canvas (engine Viewport)
   this.canvas = this.view.canvas;
   //what the layers draw lines, shapes and words with, in place of a canvas's
-  //(engine Canvas2dRenderer renderGL, client/glcanvas)
+  //(engine Canvas2dRenderer renderGL, engine GLCanvas)
   this.context = this.view.overlay;
   //what is painted goes straight into its slot on its page, on the GPU
   cache.upload = this.view.upload.bind(this.view);
@@ -172,21 +188,11 @@ function Lighting(root, cache) {
   //warning lights (beacons): by the building
   this.tops = new Map();
   this.M = null;
-  //where the world's origin is on the screen, as the frame begins and as it
-  //is lit (begin, light)
-  this.view.origin = [0, 0];
-  this.origin = [0, 0];
   this.lit = false;
   this.flat = false;
 
-  //what is kept in sight (seeThrough): its renderer, and the squares it was
-  //drawn as in the layer being drawn, with the colour it shows through in
+  //what is kept in sight (seeThrough): its renderer
   this.sight = null;
-  this.inSight = {
-    floats: new Float32Array(GLView.FLOATS * 4),
-    count: 0,
-    tint: [1, 1, 1],
-  };
 
   //the clock as it last moved on, and when, to move the sun on smoothly in
   //between (see hour)
@@ -224,7 +230,7 @@ Lighting.prototype.install = function () {
   engine.Config.gl = this;
   Weather.install();
   //what is just off the screen casts its shadow on it too
-  engine.Config.cullMargin = this.plain ? 0 : SHADOW_MARGIN;
+  engine.Config.cullMargin = this.plain ? 0 : this.view.shadowMargin;
 };
 
 /**
@@ -298,7 +304,6 @@ Lighting.prototype.clock = function () {
 Lighting.prototype.begin = function (viewport, M) {
   //from the side, or from straight above (client/view top)
   this.top = View.top();
-  this.view.projection = GLView.PROJECTIONS[this.top ? "top" : "side"];
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
   this.weather = Weather.at(this.clock());
@@ -312,49 +317,19 @@ Lighting.prototype.begin = function (viewport, M) {
   this.height = viewport.height;
   //which layer is drawn: counted from the first (layer)
   this.layerIndex = -1;
-  this.view.lampCount = 0;
-  this.view.bare = this.calm;
-  //for the dither of what is drawn see-through to stay put with the lamps'
-  this.view.origin[0] = Math.round(M[12]);
-  this.view.origin[1] = Math.round(M[13]);
-  this.view.overlayShown = this.passes.overlay;
+  //the engine's renderer: through which camera, the shadows on, what is
+  //drawn over the city (render/deferred begin)
   this.view.begin(
-    viewport.width,
-    viewport.height,
+    viewport,
+    M,
+    this.top ? "top" : "side",
     this.night,
     !this.plain && this.sky.step !== null && this.passes.shadows,
-    SHADOW_MARGIN,
-    viewport.backingWidth,
-    viewport.backingHeight,
-    unitOf(viewport),
-    viewport.fixed === true,
-    viewport.enlarge || 0,
-    viewport.frameWidth || 0,
-    viewport.frameHeight || 0,
-    viewport.roomWidth || 0,
-    viewport.roomHeight || 0,
+    this.view.shadowMargin,
+    this.calm,
+    this.passes.overlay,
   );
-  //by octaves (engine flag octaveFrames) at u 2 and up, the sprites'
-  //colours the mean of the texels a pixel covers (glview MEAN)
-  this.view.means =
-    Flags.on.octaveFrames && this.view.crisp && this.view.unit >= 2
-      ? Math.min(this.view.unit, 4)
-      : 1;
-  this.view.gpuPhase(0);
 };
-
-//the city's pixels across one of the frame's: zoomed out on the page's
-//pixels (engine Viewport screenPixels) q / p of the zoom p / q, exactly; a
-//pinch's on its way (anyZoom), 1 / zoom; by octaves (octaveFrames, scale
-//1 / u, snap u) u - 1 above 0.5
-function unitOf(viewport) {
-  var q = viewport.snap || 1,
-    s = viewport.scale || 1;
-
-  if (s === 1) return 1;
-
-  return q > 1 ? q / Math.round(s * q) : 1 / s;
-}
 
 //what of the light goes on changing by the clock, each at the rate that
 //moves it a pixel a frame (client/frames moves): the sun by the hour while
@@ -391,7 +366,7 @@ var FOG_LOOK = 0.5,
 /**
  * How fast the daylight changes at hour h, a second of the real thing on
  * (the game's clock, Lighting#clock): [the pixels a second the end of a
- * long shadow goes (LONG high, 32 steps at most - client/glview LIT_FS
+ * long shadow goes (LONG high, 32 steps at most - engine render/shaders litFS
  * shadowed), the levels (of 255) a second the light's colours go by - DAY_LOOK
  * at the least].
  */
@@ -408,8 +383,8 @@ function daylight(h) {
       Math.abs(a.sun[k] - b.sun[k]),
     );
   if (a.step !== null && b.step !== null) {
-    var na = Math.min(32, LONG / Math.max(a.step[2], 1e-6)),
-      nb = Math.min(32, LONG / Math.max(b.step[2], 1e-6));
+    var na = Math.min(SHADOW_STEPS, LONG / Math.max(a.step[2], 1e-6)),
+      nb = Math.min(SHADOW_STEPS, LONG / Math.max(b.step[2], 1e-6));
 
     px = Math.hypot(
       a.step[0] * na - b.step[0] * nb,
@@ -425,38 +400,18 @@ Lighting.prototype.layer = function (lit, flat) {
   this.layerIndex++;
   this.lit = lit;
   this.flat = flat;
-  this.inSight.count = 0;
+  this.view.layer();
 };
 
 /**
  * Keeps what renderer draws in sight (the courier's car): wherever anything
  * stands in front of it, it shows through, every other pixel of it in tint
- * - a CSS colour - glowing (client/glview xray). null for nothing.
+ * - a CSS colour - glowing (engine render/deferred xray). null for nothing.
  */
 Lighting.prototype.seeThrough = function (renderer, tint) {
   this.sight = renderer;
-  if (tint) this.inSight.tint = rgb(tint);
+  this.view.seeThrough(tint);
 };
-
-//a CSS colour - #rgb, #rrggbb or rgb(r, g, b) - as red, green and blue 0..1
-function rgb(css) {
-  if (/^rgb/.test(css))
-    return css
-      .replace(/[^0-9.,]/g, "")
-      .split(",")
-      .slice(0, 3)
-      .map(function (n) {
-        return +n / 255;
-      });
-
-  var h = css.replace("#", "");
-
-  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-
-  return [0, 2, 4].map(function (i) {
-    return parseInt(h.substr(i, 2), 16) / 255;
-  });
-}
 
 //how high the ground under what renderer draws is, on the screen - a pixel
 //a unit, as how high its pixels stand over it is: as high as height, where
@@ -474,13 +429,10 @@ function elevation(M, renderer, height) {
   return upOf(M) * go.transform.getPosition(where)[1];
 }
 
-//how many units high - pixels up the screen, from the side - a unit up the
-//world is: from straight above, as many as from the side, though none of
-//them up the screen
-var UP = Math.cos(Math.PI / 6);
-
+//how many units high a unit up the world is, as the camera has it (engine
+//render/cameras upOf)
 function upOf(M) {
-  return View.top() ? UP : -M[5];
+  return DeferredRenderer.upOf(View.top() ? "top" : "side", M);
 }
 
 /**
@@ -496,7 +448,7 @@ Lighting.prototype.particles = null;
  * over the ground by over, its pictures where src (16 floats from at, as
  * client/cachedsprite glQuad fills them in) says. Over -1: standing on the
  * ground with heights of its own, as near as each pixel of it stands - an
- * animal (client/herds, glview).
+ * animal (client/herds, engine render/deferred).
  */
 Lighting.prototype.particle = function (
   x,
@@ -509,13 +461,9 @@ Lighting.prototype.particle = function (
   src,
   at,
 ) {
-  var view = this.view,
-    up = this.lit ? upOf(this.M) : 0,
-    d = view.add(x, y, w, h, alpha, up * height, true, up * over),
-    o = view.offset;
+  var up = this.lit ? upOf(this.M) : 0;
 
-  for (var i = 0; i < 16; i++) d[o + i] = src[at + i];
-  view.keep();
+  this.view.particle(x, y, w, h, alpha, up * height, up * over, src, at);
 };
 
 /**
@@ -543,8 +491,7 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
       this.lit && renderer.over !== undefined
         ? upOf(this.M) * renderer.over
         : 0,
-    ),
-    from = view.offset - 8;
+    );
 
   if (
     !sprite.glQuad(
@@ -580,28 +527,12 @@ Lighting.prototype.collect = function (renderer, sprite, x0, y0, height) {
     keepTop(this, renderer, top, x0, y0);
 
   //what is kept in sight, to be drawn again where it is hidden
-  if (this.lit && renderer === this.sight) keepInSight(this.inSight, d, from);
+  if (this.lit && renderer === this.sight) view.keepSight();
 
   //what shines of a building at night lights what is round it
   if (this.lit && this.night && renderer.windows !== undefined)
     windowLights(this.view, renderer, sprite, x0, y0);
 };
-
-//a square of what is kept in sight, its floats from d at from, among the
-//rest of it
-function keepInSight(sight, d, from) {
-  var n = GLView.FLOATS;
-
-  if ((sight.count + 1) * n > sight.floats.length) {
-    var more = new Float32Array(sight.floats.length * 2);
-
-    more.set(sight.floats);
-    sight.floats = more;
-  }
-
-  sight.floats.set(d.subarray(from, from + n), sight.count * n);
-  sight.count++;
-}
 
 //the layer's batch drawn, what is kept in sight where it is hidden, and
 //over them what it drew as lines, shapes and words (context)
@@ -623,7 +554,7 @@ Lighting.prototype.flush = function () {
     this.tops.clear();
   }
 
-  this.view.flush(this.lit, this.flat, this.inSight);
+  this.view.flush(this.lit, this.flat);
 };
 
 /* --- Warning lights ---------------------------------------------------- */
@@ -732,7 +663,7 @@ function beacons(self, ctx, tops) {
 /**
  * How high the ground under what is drawn for gameObject is on the screen,
  * a pixel a unit - for what is drawn over it to be hidden behind what
- * stands nearer (client/glcanvas standsAt).
+ * stands nearer (engine GLCanvas standsAt).
  */
 Lighting.prototype.elevation = function (gameObject) {
   return this.M === null ? 0 : elevation(this.M, { gameObject: gameObject });
@@ -742,31 +673,26 @@ Lighting.prototype.elevation = function (gameObject) {
 Lighting.prototype.light = function () {
   var M = this.M,
     view = this.view,
-    w = view.width,
-    h = view.height;
+    w = view.frame.width,
+    h = view.frame.height;
 
   //at any hour: the street lights and the cars' headlights are only on
   //after dark, but a police car's lights, indicators, brake lights and
-  //beacons shine by day too (client/glview, lost in the sun mostly)
+  //beacons shine by day too (engine render/deferred, lost in the sun mostly)
   if (!this.plain) {
     streetLights(view, M, w, h);
     //(and no cars drawn bare, client/carman VehicleRenderer)
     if (!this.calm) headlights(view, M, w, h, this.root.carman);
   }
 
-  this.origin[0] = Math.round(M[12]);
-  this.origin[1] = Math.round(M[13]);
-  view.gpuPhase(1);
-  view.light(this.passes.lamps ? view.lampCount : 0, this.sky, this.origin);
-  view.gpuPhase(2);
+  view.light(this.sky, this.passes.lamps);
 };
 
 //the frame is on the screen already: the canvas it is drawn on is the one
 //shown (engine Viewport), on the device's pixels once enlarged onto it
-//(GLView present) - and whoever waits on it told (onFrame)
+//(engine DeferredRenderer present) - and whoever waits on it told (onFrame)
 Lighting.prototype.end = function () {
   this.view.present();
-  this.view.gpuPhase(-1);
 
   //the smooth turn takes every frame (client/turner)
   if (this.onFrame !== null) {
@@ -794,7 +720,7 @@ Lighting.prototype.end = function () {
 Lighting.prototype.onFrame = null;
 
 //whether the city is drawn bare - no cars, no rain falling, no lightning,
-//nothing drawn over it, the grid, the names, the signs (GLView
+//nothing drawn over it, the grid, the names, the signs (engine DeferredRenderer
 //bare) - for a picture of it to be taken (client/turner)
 Lighting.prototype.calm = false;
 
@@ -862,7 +788,7 @@ function streetLights(view, M, w, h) {
       0,
       -1,
       TALL,
-      GLView.WRAP,
+      DeferredRenderer.WRAP,
       1,
       LAMP_DOWN,
       LAMP_SPILL,
@@ -906,7 +832,7 @@ function windowLights(view, renderer, sprite, x0, y0) {
         0,
         -1,
         TALL,
-        GLView.WRAP,
+        DeferredRenderer.WRAP,
         1,
         0,
         0,
@@ -1081,7 +1007,7 @@ function carLights(view, M, w, h, cars) {
           aim[1],
           HEAD_CONE,
           20,
-          GLView.WRAP,
+          DeferredRenderer.WRAP,
           1,
           0,
           0,
@@ -1107,7 +1033,7 @@ function carLights(view, M, w, h, cars) {
         behind[1],
         TAIL_CONE,
         20,
-        GLView.WRAP,
+        DeferredRenderer.WRAP,
         1,
         0,
         0,
@@ -1142,7 +1068,10 @@ Lighting.prototype.workLight = function (
   aim,
   cone,
 ) {
-  if (this.plain || !seen(x, y, reach, this.view.width, this.view.height))
+  if (
+    this.plain ||
+    !seen(x, y, reach, this.view.frame.width, this.view.frame.height)
+  )
     return;
 
   this.view.lamp(
@@ -1424,7 +1353,7 @@ function sun(h) {
     seen = View.vector(Math.cos(phi) * flat, Math.sin(phi) * flat),
     color = mix([1, 0.62, 0.38], [1, 0.97, 0.9], el * 2),
     //out in the dark, darker than it was: the city's own lights make up for
-    //it in the city (client/glview LIT_FS glowSky)
+    //it in the city (engine render/shaders litFS glowSky)
     amb = mix([0.085, 0.1, 0.19], [0.432, 0.468, 0.552], el * 2.5 + 0.55),
     //less than the sun was by as much as the sky gives more: shade lighter,
     //what faces the sun as light as it was
@@ -1434,7 +1363,14 @@ function sun(h) {
     ambient: amb,
     sun: [color[0] * strength, color[1] * strength, color[2] * strength],
     dir: [seen[0], seen[1], up],
-    step: strength > 0.01 ? stepTo([seen[0], seen[1], up], View.top()) : null,
+    step:
+      strength > 0.01
+        ? DeferredRenderer.sunStep(
+            [seen[0], seen[1], up],
+            View.top() ? "top" : "side",
+            SHADOW_STEP,
+          )
+        : null,
   };
 }
 
@@ -1472,7 +1408,7 @@ var CLOUD_STEADY = 20;
 //the longest a frame's drift is, s - a frame after the page stood still a
 //while moves them no further - longer than the clouds' frames are apart
 //(moving, at a pixel a frame); and how fast their edges go as they change
-//shape (client/glview CLOUD_CHANGE), pixels a second
+//shape (engine render/deferred CLOUD_CHANGE), pixels a second
 var CLOUD_GAP = 2,
   CLOUD_MORPH = 1;
 
@@ -1490,7 +1426,7 @@ var cloudAt = [0, 0],
  * bigger as the sky clouds over, closing up little by little till the
  * whole of it is under them; the light spread over all the sky, grey, more
  * so the more of it is cloud. And what more there is of it for the lighting to draw
- * (client/glview LIT_FS): the fog, and its colour - pale by day, all but
+ * (engine render/shaders litFS): the fog, and its colour - pale by day, all but
  * black at night; how much the lamps glow in the air in a fog or the rain;
  * how much the city's lights light the sky at night, more under cloud; how
  * wet the ground is and how hard it rains, slanting in the wind; and the
@@ -1503,7 +1439,11 @@ function weatherSky(self, sky, w, viewport) {
   //unturned: the clouds go by the world, not by the screen, over the same
   //ground whichever way round the camera looks, see unturned)
   var toSun = View.unvector(sky.dir[0], sky.dir[1]),
-    sunStep = stepTo([toSun[0], toSun[1], sky.dir[2]]);
+    sunStep = DeferredRenderer.sunStep(
+      [toSun[0], toSun[1], sky.dir[2]],
+      "side",
+      SHADOW_STEP,
+    );
 
   var wall = performance.now(),
     gap = lastWall < 0 ? 0 : (wall - lastWall) / 1000,
@@ -1618,7 +1558,12 @@ function weatherSky(self, sky, w, viewport) {
     flash: flash === null || self.calm ? 0 : flash.bright,
     bolt:
       flash !== null && flash.bolt >= 0 && !self.calm
-        ? Weather.bolt(flash.bolt, viewport.width, viewport.height, GLView.BOLT)
+        ? Weather.bolt(
+            flash.bolt,
+            viewport.width,
+            viewport.height,
+            DeferredRenderer.BOLT,
+          )
         : null,
     time: wall / 1000,
     going: Math.max(went, drift) + CLOUD_MORPH,
@@ -1629,7 +1574,7 @@ function weatherSky(self, sky, w, viewport) {
 /**
  * The ground on the screen - pixels across it and down it, from the world's
  * origin - as it would be on the screen with the camera unturned: column by
- * column, for a mat2 (client/glview LIT_FS unturn). What goes by the ground
+ * column, for a mat2 (engine render/shaders litFS unturn). What goes by the ground
  * rather than the screen - the clouds' shadows, the fog's banks, puddles -
  * stays on the same ground whichever way round the camera looks.
  */
@@ -1642,26 +1587,6 @@ function unturned() {
   }
 
   return f(1, 0).concat(f(0, 1));
-}
-
-/**
- * The way to the sun along dir, a step at a time: SHADOW_STEP pixels along
- * the ground on the screen - x - y across it, -(x + y) / 2 down it, a pixel
- * a unit - and as much higher as that takes it (client/glview LIT_FS
- * shadowed).
- */
-function stepTo(dir, top) {
-  //from straight above, two pixels a unit across and up
-  var across = top ? 2 * dir[0] : dir[0] - dir[1],
-    down = top ? -2 * dir[1] : -(dir[0] + dir[1]) / 2,
-    along = Math.sqrt(across * across + down * down);
-
-  //straight overhead, nothing casts a shadow but under itself
-  if (along < 0.001) return [0, 0, 1000];
-
-  var k = SHADOW_STEP / along;
-
-  return [across * k, down * k, dir[2] * k];
 }
 
 export default Lighting;

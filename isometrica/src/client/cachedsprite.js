@@ -1,6 +1,6 @@
 import Burnt from "./burnt";
 import Lighting from "./lighting";
-import GLView from "./glview";
+import engine from "engine";
 import Pixels from "shared/pixels";
 
 //A picture as the renderers draw it: one or more parts, each a sprite on some
@@ -423,11 +423,12 @@ function partFoot(part) {
 
 /* --- Lit -------------------------------------------------------------- */
 
-//how a picture is drawn into one of the pictures of the screen (client/
-//glview): not at all, in black where it is, or from a picture of its own
-var SKIP = GLView.SKIP,
-  DARK_ = GLView.DARK,
-  FROM = GLView.FROM;
+//how a picture is drawn into one of the pictures of the screen (engine
+//DeferredRenderer): not at all, in black where it is, or from a picture of
+//its own
+var SKIP = engine.DeferredRenderer.SKIP,
+  DARK_ = engine.DeferredRenderer.DARK,
+  FROM = engine.DeferredRenderer.FROM;
 
 //its pictures to be lit as it is drawn, side by side (shared/gen/looks
 //DEFERRED): its colours, which way every pixel looks, and how high every
@@ -469,8 +470,9 @@ CachedSprite.prototype.deferred = undefined;
 CachedSprite.prototype.night = undefined;
 
 /**
- * Where it is drawn from into each of the pictures of the screen (client/
- * glview add): d, from o on, four times over the page, x and y there and
+ * Where it is drawn from into each of the pictures of the screen (engine
+ * DeferredRenderer add): d, from o on, four times over the page, x and y
+ * there and
  * how (SKIP, DARK, FROM) - into the colours, the ways things look, how high
  * things stand, and what shines. In a lit layer,
  * from its pictures to be lit; anywhere else, its picture as it is painted.
@@ -871,7 +873,7 @@ function lift(pixels, w, image, part, x, y, up, deferred) {
  * crown of a tree - how high its foot is (footOf); nothing where it stands
  * on the ground all the way up, as a wall does. Every pixel of it is then as
  * there as can be, the colours' own saying how much of it there is (client/
- * glview).
+ * engine render/deferred).
  */
 Layers.prototype.finish = function (pixels, w) {
   if (this.look !== "deferred") return;

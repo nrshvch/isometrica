@@ -423,8 +423,8 @@ keeps only what is still to come.
 
 - Puffs were sorted in among the buildings by where they were; drawn as one
   batch after them they are hidden by the depth buffer instead, all of a
-  puff as near as its middle and half its height more (`glview.js`
-  billboard), so what is in front of it is told a pixel at a time.
+  puff as near as its middle and half its height more (the engine
+  renderer's billboard), so what is in front of it is told a pixel at a time.
 - Smoke took numbers off `Math.random` every frame. With it gone, a world
   opened seeded (`tools/world/page.mjs`) goes on differently from before
   once it is running - the same town grows other buildings - so tools that

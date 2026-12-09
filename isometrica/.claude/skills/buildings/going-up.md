@@ -14,7 +14,7 @@
   turns to dig; the jib swings (`client/siterenderer.js`) - each heading
   drawn with the crane under it as one picture, so it stands and shadows
   from the crane's height (`compoundbuilding.js` jibFrame,
-  `cachedsprite.js` footOf, `glview.js` shadowed). Lorry and excavator are
+  `cachedsprite.js` footOf, the engine's lit pass, shadowed). Lorry and excavator are
   the vehicle generator's; the excavator never drives the streets.
 - What it cost floats up over how far along it is
   (`client/buildman.js` showConstructionCost).
@@ -193,6 +193,6 @@ reload it goes on from as far along as it was.
 `client/worklights.js`: amber beacons on site and road-work machines, their
 work lamps after dark, floodlights by a site's office and sand, a red light
 on a crane's peak and a floodlight under its cab. Each is a pixel or two
-glowing whatever the light (`client/glview.js` GLOW), hidden behind what is
+glowing whatever the light (the engine renderer's GLOW), hidden behind what is
 in front, lighting round it at night (`client/lighting.js` workLight). The
 light format is documented at the top of `worklights.js`.

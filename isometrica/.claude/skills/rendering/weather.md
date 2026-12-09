@@ -9,41 +9,35 @@
   showers; some mornings of a clear or overcast spell a fog from before dawn
   till mid-morning; the ground stays wet for DRY (three) hours after.
   `Weather.at`: cloud cover, fog, rain, storminess, wetness, and the wind's
-  share - for `lighting.js` (weatherSky) and `glview.js` LIT_FS.
+  share - for `lighting.js` (weatherSky), which hands the engine's lit pass
+  its numbers.
 - Shown after the time in the top bar. `?weather=clear|cloudy|fog|rain|storm`
   holds one kind; W goes round them and back to the clock's.
 - For now there is only a clear sky with a few clouds (WEATHER): no
   overcast, fog, rain or storms, nor `?weather=` or W, nothing in the top
   bar. Lightning is off (LIGHTNING), and the thunder with it.
 
-## Drawn in the lit pass
+## Handed to the lit pass
 
-- Cloud shadows drift with the wind, as dark as other shadows.
-  Two layers of cloud not far apart (`lighting.js` CLOUDS), the higher a
-  little slower, going by the world (`unturned`). A shadow lies as far from
-  under its cloud, towards the sun, as heights make it, round with the sun
-  through the day, at most a little over twice its height as the sun gets low
-  (CLOUD_SLANT); with the wind over a while, not every gust (CLOUD_STEADY);
-  a little bigger than its noise (CLOUD_SIZE); changing slowly (CLOUD_CHANGE,
-  noise through time - big shapes over a minute and a half, edges quicker).
-  As the sky clouds over, more and bigger, closing up till the sun is lost:
-  light spread grey, shadows faint, colours duller.
-- Fog lies over the ground in banks drifting with the wind; the eye sees
-  through as much as lies over what it looks at (the ground deep in it, tall
-  tops out of it). Lights glow in it (the lamps' light mipmapped every frame
-  for the blur); by day the sun lights it, warm of a morning; thinner round
-  the middle of the screen. Rain far off is fog too; in rain lamps glow a
-  little.
-- Wet: everything darker, roads most; puddles on what is flat and grey
-  (road, pavement, car park) where world-origin noise says, more the wetter,
-  the sky's grey in them by day; a wet road shines with lamps, their light
-  drawn out up it.
-- Rain: streaks a pixel wide in two layers slanting with the wind, grey by
-  day, at night only where a lamp lights them; drops splash off the road.
-- At night the city's lights light the sky and the sky what is under it -
-  never quite dark, more so under cloud or fog; out in the woods near black.
-- Lightning (off): everything lit a moment, flickering, a jagged bolt from
-  the top of the screen.
+`weatherSky` (`lighting.js`) turns the weather into the numbers the engine's
+lit pass draws by (`sky.weather`; how they are drawn: the engine's skill
+`rendering`, lit.md), and `LOOK` its look:
+
+- Clouds: how much of the sky (cover), two layers not far apart (CLOUDS),
+  the higher a little slower, drifting with the wind over a while
+  (CLOUD_STEADY), each shadow as far from under its cloud, towards the sun,
+  as heights make it - at most a little over twice its height as the sun
+  gets low (CLOUD_SLANT) - by the world, not the screen (`unturned`); how
+  big and how fast they change shape (LOOK cloudSize, cloudChange). As the
+  sky clouds over: the sky's light grey, the sun dimmer, colours duller
+  (grey).
+- Fog: how thick, its colour (pale by day, all but black at night), drifting
+  with the clouds' drift; its layer and where it clears round the eye (LOOK
+  fog*). Rain far off is fog too; haze - how much lamps glow in the air.
+- Wet, rain (slanting by the wind on the screen), the city's glow in the
+  sky at night (glowSky, more under cloud or fog), lightning (flash, bolt:
+  off). `calm` (a picture for the turn): no rain, no lightning.
+- Gloomy enough, street lights and car lamps go on by day (gloom, light.md).
 
 ## Wind (`client/wind.js`)
 

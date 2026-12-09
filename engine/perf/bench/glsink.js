@@ -5,7 +5,7 @@
  * end(ctx, viewport) - drawn on any WebGL2 context: the counting one in
  * Node (countinggl.js), a real one in a browser (step 03).
  *
- * Shaped like isometrica's GLView (isometrica/src/client/glview.js: begin
+ * Shaped like the engine's DeferredRenderer (engine/engine/render/deferred.js: begin
  * ~1472, add ~1835, flush ~1883, batch ~2038, light ~2090) so that its
  * counts stand for that path's: the G-buffer and the screen cleared at
  * begin; 24 floats an instance, the layer's whole array re-specified with
@@ -13,12 +13,12 @@
  * layer - lit layers into three targets, the rest onto the screen; one
  * full-screen lit pass after the last lit layer. Left out: the ground map
  * and its stamp passes, the night's shine target, lamps, particles, xray
- * and the overlay. The shaders only stand in for glview's.
+ * and the overlay. The shaders only stand in for the renderer's.
  *
  * An instance: rect (x, y, w, h on the screen), misc (alpha, height, sort
  * depth - the camera's depthAxes times where it stands, as the engine
  * sorts by - and 0), src0 (u, v, w, h on its page), src1 (page, 0, 0, 0),
- * src2 (0s): 96 bytes, as glview's.
+ * src2 (0s): 96 bytes, as the renderer's.
  *
  * With screenPixels (engine Viewport fixed; steps 05, 05f, B18): the
  * targets and the canvas the device's pixels, made again only on a resize;
@@ -43,10 +43,11 @@
  * (EXT_disjoint_timer_query_webgl2, where the browser has it) around the
  * clears, each sprite pass and the lit pass; gpuPoll() takes in what has
  * come back, a frame counted only once all its queries are in and none was
- * disjoint (glview's gpuPhase, ~1078). Without the option nothing of it is
+ * disjoint (the renderer's gpuPhase, ~1078). Without the option nothing of it is
  * called: the counting context's calls stay as they were.
  */
 import Flags from "../../engine/flags.js";
+import GLCore from "../../engine/gl/glcore.js";
 import Pages, { NONE } from "./pages.js";
 
 var FLOATS = 24,
@@ -103,7 +104,7 @@ void main() {
   colour = vec4(c.rgb, c.a * vAlpha);
 }`;
 
-//zoomed out by octaves at u 2 and up (glview MEAN): the colour the mean of
+//zoomed out by octaves at u 2 and up (the renderer's MEAN): the colour the mean of
 //the opaque texels of the u by u block a pixel covers (4 by 4 at most,
 //spread over it), within the picture's own rect; the rest the texel at its
 //middle. Made the first time it is drawn with (meanMade)
@@ -187,7 +188,7 @@ void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-//the frame enlarged by a fraction (Viewport enlarge; glview SHARP_FS): sharp
+//the frame enlarged by a fraction (Viewport enlarge; the renderer's SHARP_FS): sharp
 //bilinear, one filtered sample a pixel
 var SHARP_FS = `#version 300 es
 precision highp float;
@@ -206,7 +207,7 @@ void main() {
   colour = texture(frame, clamp(s, vec2(0.5), size - 0.5) / made);
 }`;
 
-//the frame shrunk by k under 1 (octaveFrames; glview SHRINK_FS): a box
+//the frame shrunk by k under 1 (octaveFrames; the renderer's SHRINK_FS): a box
 //filter over each pixel's footprint, taps by taps texels fetched
 var SHRINK_FS = `#version 300 es
 precision highp float;
@@ -253,52 +254,6 @@ void main() {
   colour = vec4(a.rgb * (0.35 + 0.65 * sun) * (0.9 + 0.1 * h), 1.0);
 }`;
 
-function compile(gl, vs, fs) {
-  var p = gl.createProgram();
-
-  [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ].forEach(function (pair) {
-    var s = gl.createShader(pair[0]);
-
-    gl.shaderSource(s, pair[1]);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-      throw new Error("glsink: " + gl.getShaderInfoLog(s));
-    gl.attachShader(p, s);
-  });
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-    throw new Error("glsink: " + gl.getProgramInfoLog(p));
-
-  return p;
-}
-
-//an attribute of program from buffer: size floats at offset, every stride
-//bytes, divisor 1 a step per instance; one the shader left out is skipped
-function attribute(gl, p, name, buffer, size, stride, offset, divisor) {
-  var loc = gl.getAttribLocation(p, name);
-
-  if (loc < 0) return;
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
-  gl.vertexAttribDivisor(loc, divisor);
-}
-
-function texture2D(gl) {
-  var t = gl.createTexture();
-
-  gl.bindTexture(gl.TEXTURE_2D, t);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-  return t;
-}
-
 /**
  * @param gl a WebGL2 context drawing on canvas
  * @param canvas what is shown (Config.gl.canvas)
@@ -311,6 +266,11 @@ export default function GLSink(gl, canvas, atlas, options) {
   var self = this;
 
   this.gl = gl;
+  //the engine's WebGL core (engine/engine/gl): the helpers, the instance
+  //stream and its vertex arrays, the timer - the frame, the pages and the
+  //enlargement modelled here as before (their calls are the renderer's, not the
+  //core's frame's: its shaders' text and order differ)
+  this.core = new GLCore(gl);
   this.canvas = canvas;
   this.width = 0;
   this.height = 0;
@@ -338,12 +298,9 @@ export default function GLSink(gl, canvas, atlas, options) {
   //with (meanMade) - 1: none
   this.means = 1;
   this.mean = null;
-  this.count = 0;
   this.lit = false;
-  this.sprites = new Float32Array(1024 * FLOATS);
   this.D = null;
-  this.outputs = [];
-  for (var i = 0; i < TARGETS; i++) this.outputs.push(gl.COLOR_ATTACHMENT0 + i);
+  var i;
 
   //what lines, shapes and words would be drawn with; nothing here draws
   //any, and anything that tries is a scene the bench does not count yet
@@ -358,28 +315,24 @@ export default function GLSink(gl, canvas, atlas, options) {
     },
   );
 
-  this.spriteProgram = compile(gl, SPRITE_VS, SPRITE_FS);
-  this.plainProgram = compile(gl, SPRITE_VS, PLAIN_FS);
-  this.litProgram = compile(gl, LIT_VS, LIT_FS);
+  var core = this.core;
+
+  this.spriteProgram = core.program(SPRITE_VS, SPRITE_FS);
+  this.plainProgram = core.program(SPRITE_VS, PLAIN_FS);
+  this.litProgram = core.program(LIT_VS, LIT_FS);
   this.spriteProgram.fetches = this.plainProgram.fetches = 1;
   this.litProgram.fetches = 3;
   this.atlas = atlas;
 
-  //a quad's corners, two triangles
-  this.corners = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 1]),
-    gl.STATIC_DRAW,
-  );
-  this.spriteBuffer = gl.createBuffer();
+  //a quad's corners, two triangles; the sprites, FLOATS an instance
+  this.corners = core.quad();
+  this.sprites = core.stream(FLOATS, 1024);
 
   this.spriteVao = this.instanced(this.spriteProgram);
   this.plainVao = this.instanced(this.plainProgram);
   this.fullVao = gl.createVertexArray();
   gl.bindVertexArray(this.fullVao);
-  attribute(gl, this.litProgram, "corner", this.corners, 2, 8, 0, 0);
+  core.attribute(this.litProgram, "corner", this.corners, 2, 8, 0, 0);
   gl.bindVertexArray(null);
 
   //the pictures
@@ -423,7 +376,7 @@ export default function GLSink(gl, canvas, atlas, options) {
 
   //the G-buffer, sized at the first begin
   this.targets = [];
-  for (i = 0; i < TARGETS; i++) this.targets.push(texture2D(gl));
+  for (i = 0; i < TARGETS; i++) this.targets.push(core.texture2d(false));
   this.depth = gl.createRenderbuffer();
   this.first = gl.createFramebuffer();
   //fixed: the frame as it is to be enlarged (made with the rest)
@@ -431,32 +384,50 @@ export default function GLSink(gl, canvas, atlas, options) {
   this.screenFb = null;
 
   this.locs = {
-    spritePages: gl.getUniformLocation(this.spriteProgram, "pages"),
-    spriteSize: gl.getUniformLocation(this.spriteProgram, "size"),
-    plainPages: gl.getUniformLocation(this.plainProgram, "pages"),
-    plainSize: gl.getUniformLocation(this.plainProgram, "size"),
+    spritePages: core.uniform(this.spriteProgram, "pages"),
+    spriteSize: core.uniform(this.spriteProgram, "size"),
+    plainPages: core.uniform(this.plainProgram, "pages"),
+    plainSize: core.uniform(this.plainProgram, "size"),
     lit: ["albedo", "normals", "heights"].map(function (name) {
-      return gl.getUniformLocation(self.litProgram, name);
+      return core.uniform(self.litProgram, name);
     }),
-    litSize: gl.getUniformLocation(this.litProgram, "size"),
+    litSize: core.uniform(this.litProgram, "size"),
   };
 
-  //GPU time: the extension (null: none), whether frames are timed, the
-  //queries out with their frame and phase, the frame's sums so far, and the
-  //totals - ns by phase over the frames counted, and the frames dropped
-  this.timer =
-    options && options.timer
-      ? gl.getExtension("EXT_disjoint_timer_query_webgl2")
-      : null;
+  //the sprites' passes (engine GLCore draw; the renderer's batch): lit into the
+  //G-buffer's three targets, each pixel as near as it stands (ALWAYS, in
+  //their order); the rest onto the screen as they are - by octaves, the
+  //mean's (meanMade)
+  this.firstTarget = { framebuffer: this.first, margin: false };
+  this.screenTarget = { framebuffer: null, margin: false };
+  this.spritePass = this.pass(
+    this.firstTarget,
+    this.spriteProgram,
+    this.spriteVao,
+    this.locs.spritePages,
+    this.locs.spriteSize,
+    null,
+  );
+  this.plainPass = this.pass(
+    this.screenTarget,
+    this.plainProgram,
+    this.plainVao,
+    this.locs.plainPages,
+    this.locs.plainSize,
+    null,
+  );
+
+  //GPU time: the core's timer (null: none) - its queries tagged by frame,
+  //phase and whether the frame's last (tag) - whether frames are timed,
+  //the frame's sums so far, and the totals - ns by phase over the frames
+  //counted, and the frames dropped
+  var timer = options && options.timer ? core.timer() : null;
+
+  this.timer = timer !== null && timer.ext !== null ? timer : null;
+  if (this.timer !== null) this.timer.readDisjoint = true;
   this.timing = false;
   this.timed = false;
   this.timedFrames = 0;
-  this.query = null;
-  this.pending = [];
-  this.pendingFrame = [];
-  this.pendingPhase = [];
-  this.pendingLast = [];
-  this.spareQueries = [];
   this.gpuFrame = -1;
   this.gpuFrameNs = [0, 0, 0];
   this.gpuFrameBad = false;
@@ -470,70 +441,50 @@ p.CLEAR = CLEAR;
 p.SPRITES = SPRITES;
 p.LIT = LIT;
 
+//a query's tag: its frame, its phase and whether the frame's last
+function tag(frame, phase, last) {
+  return (frame * 4 + phase) * 2 + (last ? 1 : 0);
+}
+
 //what the GPU does from here on is timed as phase, or not, with -1
 p.time = function (phase) {
-  var gl = this.gl,
-    timer = this.timer,
-    q;
-
   if (!this.timed) return;
-  if (this.query !== null) gl.endQuery(timer.TIME_ELAPSED_EXT);
-  this.query = null;
+  this.timer.stop();
   if (phase < 0) return;
-
-  q = this.spareQueries.length > 0 ? this.spareQueries.pop() : gl.createQuery();
-  gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
-  this.query = q;
-  this.pending.push(q);
-  this.pendingFrame.push(this.timedFrames);
-  this.pendingPhase.push(phase);
-  this.pendingLast.push(false);
+  this.timer.start(tag(this.timedFrames, phase, false));
 };
 
 //takes in the timings come back, in the order asked - frames later; a
 //frame with any of them disjoint is dropped
 p.gpuPoll = function () {
-  var gl = this.gl,
-    timer = this.timer,
-    done = 0,
-    disjoint,
-    q,
+  var timer = this.timer;
+
+  if (timer === null || timer.pending.length === 0) return;
+  //(interrupted with none of its timings back: the frame waiting is bad)
+  if (timer.poll(gpuTaken, this)) this.gpuFrameBad = true;
+};
+
+//a timing come back (GPUTimer poll): into its frame's sums, the frame
+//counted once its last is in - dropped if any of it was disjoint
+function gpuTaken(self, t, ns, disjoint) {
+  var frame = Math.floor(t / 8),
+    phase = Math.floor(t / 2) % 4,
     i;
 
-  if (timer === null || this.pending.length === 0) return;
-  disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT);
-  if (disjoint) this.gpuFrameBad = true;
-
-  while (done < this.pending.length) {
-    q = this.pending[done];
-    if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) break;
-
-    if (this.pendingFrame[done] !== this.gpuFrame) {
-      this.gpuFrame = this.pendingFrame[done];
-      this.gpuFrameNs[0] = this.gpuFrameNs[1] = this.gpuFrameNs[2] = 0;
-      this.gpuFrameBad = disjoint;
+  if (frame !== self.gpuFrame) {
+    self.gpuFrame = frame;
+    self.gpuFrameNs[0] = self.gpuFrameNs[1] = self.gpuFrameNs[2] = 0;
+    self.gpuFrameBad = disjoint;
+  } else if (disjoint) self.gpuFrameBad = true;
+  self.gpuFrameNs[phase] += ns;
+  if (t % 2 === 1) {
+    if (self.gpuFrameBad) self.gpu.dropped++;
+    else {
+      self.gpu.frames++;
+      for (i = 0; i < 3; i++) self.gpu.ns[i] += self.gpuFrameNs[i];
     }
-    this.gpuFrameNs[this.pendingPhase[done]] += gl.getQueryParameter(
-      q,
-      gl.QUERY_RESULT,
-    );
-    if (this.pendingLast[done]) {
-      if (this.gpuFrameBad) this.gpu.dropped++;
-      else {
-        this.gpu.frames++;
-        for (i = 0; i < 3; i++) this.gpu.ns[i] += this.gpuFrameNs[i];
-      }
-    }
-    this.spareQueries.push(q);
-    done++;
   }
-  if (done > 0) {
-    this.pending.splice(0, done);
-    this.pendingFrame.splice(0, done);
-    this.pendingPhase.splice(0, done);
-    this.pendingLast.splice(0, done);
-  }
-};
+}
 
 //the totals back to none
 p.gpuReset = function () {
@@ -542,20 +493,19 @@ p.gpuReset = function () {
   this.gpu.ns[0] = this.gpu.ns[1] = this.gpu.ns[2] = 0;
 };
 
-p.instanced = function (program) {
-  var gl = this.gl,
-    vao = gl.createVertexArray(),
-    stride = FLOATS * 4,
-    b = this.spriteBuffer;
+//the sprites' layout (the renderer's): rect, misc, src0..src2
+var LAYOUT = [
+  ["rect", 4, 0],
+  ["misc", 4, 16],
+  ["src0", 4, 32],
+  ["src1", 4, 48],
+  ["src2", 4, 64],
+];
 
-  gl.bindVertexArray(vao);
-  attribute(gl, program, "corner", this.corners, 2, 8, 0, 0);
-  attribute(gl, program, "rect", b, 4, stride, 0, 1);
-  attribute(gl, program, "misc", b, 4, stride, 16, 1);
-  attribute(gl, program, "src0", b, 4, stride, 32, 1);
-  attribute(gl, program, "src1", b, 4, stride, 48, 1);
-  attribute(gl, program, "src2", b, 4, stride, 64, 1);
-  gl.bindVertexArray(null);
+p.instanced = function (program) {
+  var vao = this.sprites.vao(program, LAYOUT, 8);
+
+  this.gl.bindVertexArray(null);
 
   return vao;
 };
@@ -612,7 +562,7 @@ p.screenSized = function () {
   var gl = this.gl;
 
   if (this.screenTex === null) {
-    this.screenTex = texture2D(gl);
+    this.screenTex = this.core.texture2d(false);
     this.screenFb = gl.createFramebuffer();
     //it stands for the canvas: countinggl's picture hash takes it as that
     this.screenFb.screen = true;
@@ -644,12 +594,13 @@ p.screenSized = function () {
 //LINEAR - made at the first frame that needs it, after what begin makes
 p.sharpen = function () {
   var gl = this.gl,
-    program = compile(gl, LIT_VS, SHARP_FS),
+    core = this.core,
+    program = core.program(LIT_VS, SHARP_FS),
     vao = gl.createVertexArray();
 
   program.fetches = 1;
   gl.bindVertexArray(vao);
-  attribute(gl, program, "corner", this.corners, 2, 8, 0, 0);
+  core.attribute(program, "corner", this.corners, 2, 8, 0, 0);
   gl.bindVertexArray(null);
   gl.bindTexture(gl.TEXTURE_2D, this.screenTex);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -657,12 +608,12 @@ p.sharpen = function () {
   this.sharp = {
     program: program,
     vao: vao,
-    frame: gl.getUniformLocation(program, "frame"),
-    size: gl.getUniformLocation(program, "size"),
-    made: gl.getUniformLocation(program, "made"),
-    k: gl.getUniformLocation(program, "k"),
-    n: gl.getUniformLocation(program, "n"),
-    top: gl.getUniformLocation(program, "top"),
+    frame: core.uniform(program, "frame"),
+    size: core.uniform(program, "size"),
+    made: core.uniform(program, "made"),
+    k: core.uniform(program, "k"),
+    n: core.uniform(program, "n"),
+    top: core.uniform(program, "top"),
   };
 };
 
@@ -670,47 +621,64 @@ p.sharpen = function () {
 //drawn with; a fragment fetches up to means² texels besides its own pick,
 //counted as means² (the pick is one of them at u 2 and 4)
 p.meanMade = function () {
-  var gl = this.gl,
+  var core = this.core,
     self = this;
 
   function made(fs) {
-    var program = compile(gl, MEAN_VS, fs);
+    var program = core.program(MEAN_VS, fs);
 
     return {
       program: program,
       vao: self.instanced(program),
-      pages: gl.getUniformLocation(program, "pages"),
-      size: gl.getUniformLocation(program, "size"),
-      unit: gl.getUniformLocation(program, "unit"),
-      means: gl.getUniformLocation(program, "means"),
+      pages: core.uniform(program, "pages"),
+      size: core.uniform(program, "size"),
+      unit: core.uniform(program, "unit"),
+      means: core.uniform(program, "means"),
     };
   }
 
   this.mean = { sprite: made(MEAN_FS), plain: made(MEAN_PLAIN_FS) };
+  this.mean.spritePass = this.pass(
+    this.firstTarget,
+    this.mean.sprite.program,
+    this.mean.sprite.vao,
+    this.mean.sprite.pages,
+    this.mean.sprite.size,
+    this.mean.sprite,
+  );
+  this.mean.plainPass = this.pass(
+    this.screenTarget,
+    this.mean.plain.program,
+    this.mean.plain.vao,
+    this.mean.plain.pages,
+    this.mean.plain.size,
+    this.mean.plain,
+  );
 };
 
 //the shrink's program (enlarge under 1), made the first time it is drawn with
 p.shrinkMade = function () {
   var gl = this.gl,
-    program = compile(gl, LIT_VS, SHRINK_FS),
+    core = this.core,
+    program = core.program(LIT_VS, SHRINK_FS),
     vao = gl.createVertexArray();
 
   program.fetches = 9;
   gl.bindVertexArray(vao);
-  attribute(gl, program, "corner", this.corners, 2, 8, 0, 0);
+  core.attribute(program, "corner", this.corners, 2, 8, 0, 0);
   gl.bindVertexArray(null);
   this.shrink = {
     program: program,
     vao: vao,
-    frame: gl.getUniformLocation(program, "frame"),
-    size: gl.getUniformLocation(program, "size"),
-    top: gl.getUniformLocation(program, "top"),
-    k: gl.getUniformLocation(program, "k"),
-    taps: gl.getUniformLocation(program, "taps"),
+    frame: core.uniform(program, "frame"),
+    size: core.uniform(program, "size"),
+    top: core.uniform(program, "top"),
+    k: core.uniform(program, "k"),
+    taps: core.uniform(program, "taps"),
   };
 };
 
-//the frame starts: the G-buffer and the screen cleared (glview begin)
+//the frame starts: the G-buffer and the screen cleared (the renderer's begin)
 p.begin = function (viewport) {
   var gl = this.gl,
     any = viewport.fixed === true;
@@ -740,7 +708,7 @@ p.begin = function (viewport) {
     this.height = h;
   } else if (this.width !== w || this.height !== h || this.madeW !== w) {
     this.resize(w, h, false);
-    this.screen = null;
+    this.screen = this.screenTarget.framebuffer = null;
   }
   this.scale = viewport.scale || 1;
   //by octaves at u 2 and up, the colours a mean (MEAN_FS)
@@ -755,11 +723,11 @@ p.begin = function (viewport) {
   if (this.means > 1 && this.mean === null) this.meanMade();
   this.enlarge = viewport.enlarge || 0;
   if (any)
-    this.screen =
+    this.screen = this.screenTarget.framebuffer =
       this.width !== this.canvasW || this.height !== this.canvasH
         ? this.screenFb
         : null;
-  //(cleared within the frame where the targets are bigger, as glview clips)
+  //(cleared within the frame where the targets are bigger, as the renderer clips)
   var clipped =
     any && (this.width !== this.madeW || this.height !== this.madeH);
 
@@ -795,17 +763,10 @@ p.layer = function (lit) {
   this.lit = lit;
 };
 
-//a picture to draw: its 24 floats (glview add + cachedsprite glQuad)
+//a picture to draw: its 24 floats (the renderer's add + cachedsprite glQuad)
 p.collect = function (renderer, sprite, x0, y0, height) {
-  if ((this.count + 1) * FLOATS > this.sprites.length) {
-    var more = new Float32Array(this.sprites.length * 2);
-
-    more.set(this.sprites);
-    this.sprites = more;
-  }
-
-  var d = this.sprites,
-    o = this.count * FLOATS,
+  var o = this.sprites.next(),
+    d = this.sprites.data,
     m = renderer.gameObject.transform.getLocalToWorld(),
     D = this.D,
     from = sprite,
@@ -838,73 +799,61 @@ p.collect = function (renderer, sprite, x0, y0, height) {
   d[o + 21] = 0;
   d[o + 22] = 0;
   d[o + 23] = 0;
-  this.count++;
+  this.sprites.keep();
 };
 
 //the layer drawn: its floats re-specified whole and one instanced draw
-//(glview flush, batch)
+//(the renderer's flush, batch)
 p.flush = function () {
-  var gl = this.gl,
-    n = this.count;
+  var n = this.sprites.count;
 
-  this.count = 0;
+  this.sprites.count = 0;
   if (n === 0) return;
 
   this.time(SPRITES);
-  gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, this.sprites, gl.STREAM_DRAW, 0, n * FLOATS);
+  this.sprites.upload(0, n);
 
-  if (this.means > 1) {
-    var m = this.lit ? this.mean.sprite : this.mean.plain;
-
-    this.batch(this.lit ? this.first : this.screen, m.program, m.vao, m.pages, m.size, n, m);
-  } else if (this.lit)
-    this.batch(
-      this.first,
-      this.spriteProgram,
-      this.spriteVao,
-      this.locs.spritePages,
-      this.locs.spriteSize,
-      n,
-    );
-  else
-    this.batch(
-      this.screen,
-      this.plainProgram,
-      this.plainVao,
-      this.locs.plainPages,
-      this.locs.plainSize,
-      n,
-    );
+  if (this.means > 1)
+    this.core.draw(this.lit ? this.mean.spritePass : this.mean.plainPass, n);
+  else this.core.draw(this.lit ? this.spritePass : this.plainPass, n);
 };
 
-p.batch = function (frame, program, vao, pages, size, n, mean) {
-  var gl = this.gl;
+//a sprites' pass into target (engine GLCore pass): into the G-buffer three
+//outputs and every pixel as near as it stands, onto the screen neither;
+//its uniforms the pages and size at their locations - and mean's
+p.pass = function (target, program, vao, pages, size, mean) {
+  var gl = this.gl,
+    lit = target === this.firstTarget;
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (frame === this.first) gl.drawBuffers(this.outputs);
-  gl.useProgram(program);
+  return GLCore.pass({
+    target: target,
+    program: program,
+    vao: vao,
+    outputs: lit ? TARGETS : 0,
+    depth: lit ? { func: gl.ALWAYS, write: true } : null,
+    uniforms: spriteUniforms,
+    owner: this,
+    data: { pages: pages, size: size, mean: mean },
+  });
+};
+
+function spriteUniforms(sink, pass) {
+  var gl = sink.gl,
+    d = pass.data;
+
   gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.pages);
-  gl.uniform1i(pages, 0);
-  gl.uniform2f(size, this.width, this.height);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, sink.pages);
+  gl.uniform1i(d.pages, 0);
+  gl.uniform2f(d.size, sink.width, sink.height);
   //by octaves at u 2 and up (MEAN_FS): u, and the texels a side
-  if (mean) {
-    program.fetches = this.means * this.means;
-    gl.uniform1i(mean.unit, Math.round(1 / this.scale));
-    gl.uniform1i(mean.means, this.means);
+  if (d.mean !== null) {
+    pass.program.fetches = sink.means * sink.means;
+    gl.uniform1i(d.mean.unit, Math.round(1 / sink.scale));
+    gl.uniform1i(d.mean.means, sink.means);
   }
-  gl.bindVertexArray(vao);
-  if (frame === this.first) {
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.ALWAYS);
-    gl.depthMask(true);
-  }
-  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
-  gl.disable(gl.DEPTH_TEST);
-};
+}
 
-//the lit layers lit onto the screen, one full-screen pass (glview light)
+//the lit layers lit onto the screen, one full-screen pass (the renderer's light)
 p.light = function () {
   var gl = this.gl,
     i;
@@ -930,7 +879,7 @@ p.light = function () {
   );
 };
 
-//the frame enlarged onto the canvas (glview present): NEAREST over all of
+//the frame enlarged onto the canvas (the renderer's present): NEAREST over all of
 //it, or by enlarge from the top left - a blit by a whole number that
 //covers it, else sharp bilinear; under 1 shrunk (octaveFrames)
 p.present = function () {
@@ -990,7 +939,7 @@ p.present = function () {
   if (gl.bench) gl.bench.enlarging = false;
 };
 
-//the frame shrunk onto the canvas by k under 1 (glview shrink): one
+//the frame shrunk onto the canvas by k under 1 (the renderer's shrink): one
 //full-canvas pass, left out of the picture as the enlargement is
 p.shrunk = function (k, w, h) {
   var gl = this.gl;
@@ -1020,7 +969,7 @@ p.shrunk = function (k, w, h) {
 };
 
 //the frame is done; the browser shows the canvas as it is - fixed, once
-//the frame is enlarged onto it (glview present). Pictures
+//the frame is enlarged onto it (the renderer's present). Pictures
 //that waited to be painted, or were (pages.js): the next frame
 p.end = function (ctx, viewport) {
   if (this.screen !== null) this.present();
@@ -1032,8 +981,9 @@ p.end = function (ctx, viewport) {
   }
   if (!this.timed) return;
   this.time(-1);
-  if (this.pending.length > 0)
-    this.pendingLast[this.pendingLast.length - 1] = true;
+  var tags = this.timer.tags;
+
+  if (tags.length > 0) tags[tags.length - 1] |= 1;
   this.timedFrames++;
   this.timed = false;
 };

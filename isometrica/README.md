@@ -9,8 +9,8 @@ starts it up and puts its own over it (see the games' `src/main.js`).
 - `src/core` - the world itself: terrain, the climate (`climate.js`, see the
   generators skill), buildings and roads, cities, the clock, saves.
 - `src/client` - the world on screen: chunks streamed in round the camera,
-  building and road views, traffic (`traffic.js`, `carman.js`), the WebGL
-  renderer and lighting (`glview.js`, `lighting.js`), the sprite cache and
+  building and road views, traffic (`traffic.js`, `carman.js`), the light
+  handed to the engine's WebGL renderer (`lighting.js`), the sprite cache and
   the generator worker (`generator.js`).
 - `src/shared/gen` - the generators: ground, roads, buildings, trees,
   vehicles, animals, stones, smoke - everything there is to see; nothing is

@@ -17,9 +17,12 @@ The packages:
 
 - `shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
   `shared/pixels`). See Code below and `shared/CLAUDE.md`.
-- `engine/` - the hand-rolled engine (renderer, game objects, components) and
-  the small packages `events`, `namespace`, `reactive-property`.
-- `isometrica/` - the world: terrain, buildings, roads, traffic, lighting,
+- `engine/` - the hand-rolled engine (the WebGL core and the deferred
+  renderer: G-buffer, shaders, the lit pass, the turn's GL; game objects,
+  components) and the small packages `events`, `namespace`,
+  `reactive-property`.
+- `isometrica/` - the world: terrain, buildings, roads, traffic, the
+  world's lights and weather (handed to the engine's renderer as data),
   sound, the generators that paint everything, city generation, the lab
   pages. No game and no screens of its own.
 - `city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
@@ -30,7 +33,8 @@ Each package has its own `CLAUDE.md` and `.claude/skills/`. They load only
 once you read or edit a file in that package, so knowledge stays where it
 belongs:
 
-- How the world works → `isometrica/`. Never in a game's files.
+- How the world works → `isometrica/`. Never in a game's files. How it is
+  drawn (the renderer) → the engine's skill `rendering`.
 - Engine performance → the root skill `engine-perf` (`/engine-perf`), a
   program run one iteration at a time; its state is in `engine/perf/`.
 - Multiplayer (the engine's generic, transport-agnostic part; isometrica's

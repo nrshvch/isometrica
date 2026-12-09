@@ -1,7 +1,7 @@
 # isometrica - the world
 
-Terrain and climate, buildings and roads, cities, traffic, the WebGL
-renderer and its lighting, sound and music, and the generators that paint
+Terrain and climate, buildings and roads, cities, traffic, the world's
+lights and weather (drawn by the engine's renderer), sound and music, and the generators that paint
 every picture. No game and no screens: a game starts it and hands it a `ui`
 to talk to. Nothing here may know about a particular game. Games import it as
 `isometrica/<path under src>`, e.g. `isometrica/core/terrain`.
@@ -59,8 +59,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   core's roads, which they drive on), `pathfinding/`, `responders.js` (the
   world's fire engines and police drawn: views on the roads after their
   records, the engines at home on a fire station's apron).
-- Drawing: `glview.js` (WebGL), `lighting.js` (sun, shadows, night),
-  `weather.js`, `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
+- Drawing - the engine's renderer does the GL (`engine/engine/render/`;
+  no GL or GLSL here): `lighting.js` (its `Config.gl` plug-in: the sun by
+  the hour, night, lamps, beacons, handed to it as data), `weather.js`,
+  `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
   chunks are drawn: the camera's rings, shared/interest), `frames.js`
@@ -71,9 +73,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
   server: `?server=on`), the client's commands through it; `vkaria.js`
   CoreClock gives it the real time a frame.
-- Camera and input: `view.js`, `turner.js` (turning),
-  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`,
-  `glcanvas.js` (lines and words over the city).
+- Camera and input: `view.js`, `turner.js` (turning; its GL the engine's
+  `TurnView`),
+  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`;
+  lines and words over the city: the engine's `GLCanvas`.
 - Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`,
   `motor.worklet.js`).
 
@@ -137,9 +140,10 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 - `traffic` - how the traffic drives: Driver, junctions, lanes, routes,
   roundabouts, buses, how many cars and why; the cars by region and tier;
   road speeds and costs; the testbed and `test:traffic`.
-- `rendering` - how the world is drawn: WebGL and its one lit pass (sun,
-  shadows, night lamps, windows), weather, wind, smoke, the sea, the camera turning
-  and zooming, lines and words over the city, ground chunks.
+- `rendering` - what the world hands the engine's renderer and when: the
+  light (sun, night lamps, windows, beacons), weather's numbers, wind,
+  smoke, the sea, the camera turning and zooming, lines and words over the
+  city, ground chunks. How it is drawn: the engine's skill `rendering`.
 - `generators` - how every picture is painted: the worker, manifests and
   sprite cache, buildings out of boxes, ground and climate, trees, stones,
   roads, vehicles, the farms' animals, smoke; `src/data` catalogue rows.

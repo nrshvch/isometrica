@@ -1,15 +1,11 @@
-/**
- * Lines, shapes and words over the city, drawn in WebGL with a canvas's
- * calls: stencil fills, line strips, words written once.
- * See isometrica/.claude/skills/rendering/camera.md (Over the city).
- */
-
-import engine from "engine";
-
-var Stats = engine.Stats;
+// Lines, shapes and words drawn in WebGL with a canvas's 2D calls (what the
+// engine's Canvas2dRenderer draws through Config.gl): stencil fills, line
+// strips, words written once - over the frame as it is, or into a plug-in's
+// targets through the fragment tail it hands in. See engine/CLAUDE.md, WebGL.
+import Stats from "../stats.js";
 
 //for a debug panel (engine Stats): the draw calls made - counted with the
-//rest of the frame's (client/glview) - and the shapes, lines and words drawn,
+//rest of the frame's (GLCore) - and the shapes, lines and words drawn,
 //and their corners
 var DRAWS = Stats.counter("draw calls"),
   OPS = Stats.counter("overlay ops"),
@@ -51,56 +47,26 @@ void main() {
 }
 `;
 
-//into the pictures of the lit city as a canvas laid over it was: its
-//colours, looking up and on the ground where it mostly is (see glview
-//WHOLE) - or over the city as it is
-function fragment(main, lit) {
+//over the frame as it is (PLAIN), or into the plug-in's targets by tail -
+//colour() its main(); a tail's uniforms glow, standsAt, unit and size (draw)
+function fragment(main, tail) {
   return (
     `#version 300 es
 precision highp float;
 ` +
     main.head +
-    (lit
-      ? `
-layout(location = 0) out vec4 out0;
-layout(location = 1) out vec4 out1;
-layout(location = 2) out vec4 out2;
-//glowing as bright as its colours, whatever the light (client/glview GLOW)
-uniform float glow;
-//how high in the world it stands, a pixel a unit, to be hidden behind
-//whatever stands nearer the eye - or below -999 for over everything
-uniform float standsAt;
-uniform vec2 size;
-//zoomed out, the city's pixels across one of the frame's (client/glview
-//UNIT)
-uniform float unit;
-vec4 whole(vec4 c) {
-  return vec4(c.rgb, step(0.5, c.a));
+    (tail || PLAIN)
+  );
 }
-float depthOf(float y, float z) {
-  return clamp(0.5 - (2.0 * y + 3.0 * z) / 16384.0, 0.0, 1.0);
-}
-void main() {
-  vec4 c = colour();
-  if (c.a <= 0.0) discard;
-  gl_FragDepth = standsAt > -999.0
-    ? depthOf(size.y - gl_FragCoord.y * unit, standsAt)
-    : gl_FragCoord.z;
-  out0 = c;
-  out1 = whole(vec4(0.0, 0.0, 0.0, c.a));
-  out2 = whole(vec4(0.0, 0.0, glow, c.a));
-}
-`
-      : `
+
+var PLAIN = `
 out vec4 out0;
 void main() {
   vec4 c = colour();
   if (c.a <= 0.0) discard;
   out0 = c;
 }
-`)
-  );
-}
+`;
 
 var SHAPE_FS = {
   head: `
@@ -124,24 +90,28 @@ vec4 colour() {
 };
 
 /**
- * @param view {GLView} whose frame it draws into
+ * @param core {GLCore} whose frame it draws over
+ * @param lit {string} the fragment tail drawing into the plug-in's targets,
+ *   outputs of them at once (draw lit)
  */
-function GLCanvas(view) {
-  var gl = view.gl;
+function GLCanvas(core, lit, outputs) {
+  var gl = core.gl;
 
-  this.view = view;
-  //whether the screen has a stencil to count round shapes on - the lit
-  //city's pictures always do (client/glview resize)
+  this.core = core;
+  this.glFrame = core.frame;
+  this.outputs = outputs;
+  //whether the screen has a stencil to count round shapes on - the
+  //plug-in's targets always do
   this.counts = !!gl.getContextAttributes().stencil;
   this.gl = gl;
   //as big as the frame (engine Canvas2dRenderer clears it)
   this.canvas = { width: 0, height: 0 };
 
-  this.shapes = [false, true].map(function (lit) {
-    return program(gl, SHAPE_VS, fragment(SHAPE_FS, lit));
+  this.shapes = [null, lit].map(function (tail) {
+    return core.program(SHAPE_VS, fragment(SHAPE_FS, tail));
   });
-  this.words = [false, true].map(function (lit) {
-    return program(gl, WORDS_VS, fragment(WORDS_FS, lit));
+  this.words = [null, lit].map(function (tail) {
+    return core.program(WORDS_VS, fragment(WORDS_FS, tail));
   });
 
   this.buffer = gl.createBuffer();
@@ -175,13 +145,6 @@ function GLCanvas(view) {
       unit: gl.getUniformLocation(p, "unit"),
     };
   });
-  //the lit city's three pictures, drawn into at once
-  this.three = [
-    gl.COLOR_ATTACHMENT0,
-    gl.COLOR_ATTACHMENT1,
-    gl.COLOR_ATTACHMENT2,
-  ];
-
   //what is to be drawn this layer, in order (see draw): so many of the ops
   //kept, each filled in afresh (op) - made once, drawn again and again
   this.ops = [];
@@ -230,7 +193,7 @@ var p = GLCanvas.prototype;
 /* --- The context ------------------------------------------------------- */
 
 //how it starts, as a canvas's 2D context does - each layer as one of its
-//own (client/glview flush)
+//own (a plug-in's layer)
 p.reset = function () {
   this.fillStyle = "#000";
   this.strokeStyle = "#000";
@@ -241,15 +204,15 @@ p.reset = function () {
   this.textAlign = "start";
   this.textBaseline = "alphabetic";
   this.dash = NO_DASH;
-  //drawn glowing in the lit city, as bright as its colours whatever the
-  //light - not a canvas's own (client/glview GLOW)
+  //drawn glowing into the plug-in's targets, as bright as its colours
+  //whatever the light - not a canvas's own (its tail's glow)
   this.glow = false;
   //how high in the world what is drawn stands, a pixel a unit, for it to be
-  //hidden behind whatever stands nearer the eye (client/glview depthOf) -
+  //hidden behind whatever stands nearer the eye (its tail's standsAt) -
   //null for over everything; not a canvas's own either
   this.standsAt = null;
   //drawn even when the city is drawn bare, as part of the ground - the grid
-  //over it (client/glview bare); not a canvas's own either
+  //over it (draw bare); not a canvas's own either
   this.ground = false;
   this.depth = 0;
   this.beginPath();
@@ -887,33 +850,33 @@ p.any = function () {
   return this.opCount > 0;
 };
 
-//what was drawn this layer, let go of undrawn (client/glview overlayShown)
+//what was drawn this layer, let go of undrawn (a debug panel's hiding it)
 p.discard = function () {
   this.opCount = 0;
   this.used = 0;
 };
 
 /**
- * Draws what was drawn this layer into frame - the pictures of the lit city
- * (lit), or the screen - over what is there, and starts over. Of a city
+ * Draws what was drawn this layer into frame - the plug-in's targets (lit),
+ * or the screen - over what is there, and starts over. Of a city
  * drawn bare, only what is drawn as part of the ground (ground).
  */
 p.draw = function (frame, lit, bare) {
   var gl = this.gl,
     ops = this.ops,
     count = this.opCount,
-    view = this.view,
+    f = this.glFrame,
     k = lit ? 1 : 0,
     ids = 0;
 
-  this.canvas.width = view.width;
-  this.canvas.height = view.height;
+  this.canvas.width = f.width;
+  this.canvas.height = f.height;
 
   if (count === 0) return;
 
   Stats.count(OPS, count);
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
-  if (lit) gl.drawBuffers(this.three);
+  if (lit) this.core.drawBuffers(this.outputs);
   gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
   //as much of the data as is used, no view made of it
   gl.bufferData(gl.ARRAY_BUFFER, this.data, gl.STREAM_DRAW, 0, this.used);
@@ -936,8 +899,8 @@ p.draw = function (frame, lit, bare) {
       gl.disable(gl.DEPTH_TEST);
       gl.useProgram(this.words[k]);
       gl.bindVertexArray(this.wordsVaos[k]);
-      gl.uniform2f(wu.size, view.width, view.height);
-      if (lit) gl.uniform1f(wu.unit, view.unit);
+      gl.uniform2f(wu.size, f.width, f.height);
+      if (lit) gl.uniform1f(wu.unit, f.unit);
       gl.uniform1f(wu.alpha, op.alpha);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, op.tex);
@@ -954,9 +917,9 @@ p.draw = function (frame, lit, bare) {
 
     gl.useProgram(this.shapes[k]);
     gl.bindVertexArray(this.shapeVaos[k]);
-    gl.uniform2f(su.size, view.width, view.height);
+    gl.uniform2f(su.size, f.width, f.height);
     if (lit) {
-      gl.uniform1f(su.unit, view.unit);
+      gl.uniform1f(su.unit, f.unit);
       gl.uniform1f(su.glow, op.glow ? 1 : 0);
       //hidden behind whatever stands nearer, if it says how high it stands
       gl.uniform1f(
@@ -1092,13 +1055,13 @@ function fan(self, start, end, c) {
  * that the corners are filled.
  */
 function line(self, i, w, hair, c) {
-  var view = self.view,
+  var f = self.glFrame,
     //what of it is off the frame, by more than it is wide and then some,
     //is not drawn: the dash goes on along it all the same, so what is on
     //the frame is dashed as it was
     pad = w + 2,
-    right = view.width + pad,
-    bottom = view.height + pad,
+    right = f.width + pad,
+    bottom = f.height + pad,
     points = self.points,
     start = self.starts[i],
     count = (pieceEnd(self, i) - start) / 2,
@@ -1205,29 +1168,6 @@ function quad(self, x, y, ux, uy, a, b, h, c) {
 }
 
 /* --- WebGL ------------------------------------------------------------- */
-
-function program(gl, vs, fs) {
-  var p = gl.createProgram();
-
-  [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ].forEach(function (s) {
-    var sh = gl.createShader(s[0]);
-
-    gl.shaderSource(sh, s[1]);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
-      throw new Error(gl.getShaderInfoLog(sh));
-    gl.attachShader(p, sh);
-  });
-
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(p));
-
-  return p;
-}
 
 //the corners of the shapes, or the words, to program p from buffer
 function vao(gl, p, buffer, attrs) {

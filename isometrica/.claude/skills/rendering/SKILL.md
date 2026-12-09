@@ -1,36 +1,43 @@
 ---
 name: rendering
-description: How isometrica's world is drawn - the WebGL renderer and its one lighting pass (sun, shadows, night lamps, windows, beacons, dithering), weather (clouds, fog, rain, wet), wind, smoke worked out from its source and the time and drawn as particles, the sea, the camera (turning a quarter at a time, the smooth turn, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing client/glview, lighting, weather, wind, smoke, turner, view, cameracontrol, glcanvas or canvascache.
+description: What isometrica's world hands the engine's renderer to draw, and when - the light (sun by the hour, night lamps, windows, beacons, car lamps, work lights), the weather's numbers (clouds, fog, rain, wet), wind, smoke worked out from its source and the time and handed in as particles, the sea, the camera (which side, turning a quarter at a time, the smooth turn's timing, pinch zoom, edge drag), lines and words over the city, the grid, ground chunks, frame rate. Load before changing lighting, weather, wind, smoke, turner, view, cameracontrol, the overlay's drawers or canvascache. How the renderer draws (G-buffer, shaders, the lit pass) is the engine's skill rendering.
 ---
 
 # Rendering
 
-The engine sorts what is drawn; isometrica draws it in WebGL and lights every
-pixel in one pass. Pictures come painted unlit from the generators (generators
-skill): colours, which way each pixel looks, how high it stands, and what
+The engine sorts what is drawn and draws it: its deferred renderer lights
+every pixel in one pass (the engine's skill `rendering`,
+`engine/.claude/skills/rendering/`). Isometrica hands it data - pictures on
+pages, what each sprite is, the camera by name, lamps, the sky and the
+weather as numbers, its look. Pictures come painted unlit from the
+generators (generators skill): colours, which way each pixel looks, how high
+it stands, and what
 shines at night.
 
 ## Where
 
 `isometrica/src/client/` unless a path says otherwise:
 
-- `glview.js` - the renderer: batches, depth (depthOf), the lit pass
-  (LIT_FS), shadows (stamp, shadowed), GLOW, dither, xray, readHeights,
-  bare. Hub: read in ranges.
-- `lighting.js` - what the light is at any time: sun by the hour, night,
+- `lighting.js` - the engine's `Config.gl` plug-in: owns the engine's
+  `DeferredRenderer` (`view`), hands it each frame the camera by name,
+  night, shadows, every picture (collect), particle, lamp and the sky
+  (begin, layer, flush, light, end); its look (LOOK: fog, clouds). And
+  what the light is at any time: sun by the hour, night,
   windows (windowLights, windowsOn), street lights (cityOn), car lamps
   (lampsOn, blinkers, brakeLights), beacons, work lights (workLight),
   weatherSky, clouds (CLOUDS, unturned), setDayNight, STILL, onFrame, calm.
 - `weather.js` (Weather.at, WEATHER, LIGHTNING), `wind.js` (Wind.factor),
   `smoke.js` (puffs worked out, drawn as particles: Lighting particles,
-  GLView particles); `herds.js` (the farms' animals, solid particles).
+  the renderer's particle); `herds.js` (the farms' animals, solid particles).
 - `canvascache.js` (pages = layers of one texture), `spritecache.js`,
   `cachedsprite.js` (Layers: heights; topOf, footOf, glQuad).
 - Camera: `view.js` (how the world looks from the camera's side), `turner.js`
-  (the smooth turn, COMMIT), `cameracontrol.js` (pinch, ZOOMS, snapZoom,
+  (the smooth turn: when, which sides, the ground's heights - its GL the
+  engine's TurnView; COMMIT), `cameracontrol.js` (pinch, ZOOMS, snapZoom,
   edge drag), `components/camerascript.js`, `vkaria.js` (turnView, pause
   out of sight).
-- Over the city: `glcanvas.js` (canvas-2D calls in WebGL),
+- Over the city: the engine's `GLCanvas` (canvas-2D calls in WebGL; the
+  renderer's `OVERLAY_LIT`),
   `components/terraingridrenderer.js` (the grid), `tileoutline.js`,
   `components/tileareaborderrenderer.js`, `serviceman.js` (words).
 - Ground: `terrain.js` (shapeTile, showGrid), `groundchunk.js`,
@@ -39,6 +46,8 @@ shines at night.
 - `frames.js` - frames asked of the engine's loop by what changes the
   picture by itself (camera.md, Ground and frames).
 - Engine side: `engine/engine/canvas2drenderer.js` (renderGL, cull),
+  `render/` (DeferredRenderer, TurnView: the engine's skill rendering),
+  `gl/` (GLCore, GLFrame: fit, present),
   `viewport.js` (Viewport#restRect), `components/cameracomponent.js`
   (depthAxes), `game.js` (30 fps at most).
 

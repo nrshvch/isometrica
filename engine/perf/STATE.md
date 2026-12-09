@@ -50,30 +50,46 @@ never pruned); history in the run log.
   worth it"; "bilinear is not needed anymore" (R14 reverted; R15). Then
   "maybe we shouldnt need to supersample below 0.5x zoom - its an edge case
   anyways": every texel down to 0.5 (`minZoom`), halves under it.
+- 2026-12-08 - The play-test of 06 and 08: "i played, all looks good.
+  proceed".
+- 2026-12-08 - After 09: "why isometrica still holds anything rendering
+  related? isometrica is jsut about the tiles, sprites and the isometric
+  world, not the buffers - its the part of engine." The whole renderer is
+  the engine's (B20, step 10); isometrica hands in what to draw.
 
 ## Baseline and targets
 
-C: `baseline.json` (R2). G: `runs/2026-12-01-desktop-118bkp9` (Iris Xe).
+C: `baseline.json` (R2). G: `runs/2026-12-08-desktop-118bkp9` (Iris Xe;
+`knowledge/g-2026-12-08.md`).
 
 | scene | term | now | target (priority) |
 | --- | --- | --- | --- |
-| still-10k | frames/s, wakeups/s; process CPU s/s | 30, 60; 0.23 | 0, 0; 0.006 with flags (P1) |
-| movers, anim | wakeups/s at 30 fps | 60 (120 at 120 Hz) | 30 (P1) |
-| 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.3 | ∝ changed; opaque ~1.0 (P3) |
+| still-10k | frames/s, wakeups/s; process CPU s/s | 0, 0; 0.002-0.004 (flags) | met (P1) |
+| movers, anim | wakeups/s at 30 fps | 60 (rAF 30 + timers 30) | 30 (P1) |
+| 10k | KB up; cover, z-rej; sprite GPU ms | 330; 2.87, 65%; 1.28 | ∝ changed; opaque ~1.0 (P3) |
+| big-100k | main ms vs GPU ms | 9.9 vs 5.5 (CPU-bound) | ≤ GPU (P3: B5, B4) |
 
 ## In flight
 
 - None. Multiplayer: M1, no code.
 
+## Parallel work
+
+- `claude/pensive-hawking-7qjowo`, `claude/trusting-sagan-yuxhnh`: shadow
+  and sky looks in `glview.js`, `lighting.js` - small; 09 and 10 landed
+  first and `glview.js` is gone: they re-apply onto `engine/render/`.
+
 ## Next step
 
-The owner's phone test of 08 (R13), play-test of 06 (R11); `npm run perf -- --update` (08 left the baseline stale). Then P3, a G run first.
+11: B5, the sprite stream kept on the GPU, uploads ∝ change (C here; G
+says 100k is CPU-bound). Then B11 (G-buffer ms in hand: sprites 61 % of the
+GPU frame). Cheap ones: B21, P1's movers wakeups 60 → 30.
 
 ## GPU questions queued
 
-- R11: the game's process CPU s/s, still town day, night, carless; 3 browsers.
-- R12, R13: pinch 1 → 0.25, z0667, z0333, dpr 1, 2, octaveFrames off/on (MEAN at u ≥ 2, no halves); zoom 1 dpr 1.
+- None. R11 (the game's process) is not the script's - the engine's loop
+  answered it (still 0.002-0.004 s/s).
 
 ## Run log
 
-- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone; C not run, the owner's).
+- 12-01/02 setup, 01-04 (R2-R4), G re-ranked; 12-07/08 05-05f, P2 closed, 06, 07, 08 (halves gone); the owner's play-test ok, baseline updated, 09 (B12: `engine/gl/`), the owner's line, 10 (B20: `engine/render/`; all equal); G run 12-08 (P1 idle met, P2 ×2.5-6 zoomed out, 100k CPU-bound; B21).
