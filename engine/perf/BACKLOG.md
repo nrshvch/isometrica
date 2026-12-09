@@ -72,6 +72,13 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Expected gain: visited objects N → V + cells (5-20× at city scale zoomed in).
 - Cost / risk: medium / tall sprites spanning cells, movers' bookkeeping.
 - Axis: C (objects visited), U; spike: scene with N ≫ V.
+- 2026-12-09, from `nrshvch/sub3d` `Canvas2dRenderer.js` (its roughCull,
+  exactCull): once bounds are 3D (B15, meshes), the per-object test after
+  the cells is two-tier - a bounding sphere against the six planes of the
+  view-projection (Gribb-Hartmann), then the box's 8 corners' outcodes
+  ANDed - for any camera; the screen-rect test stays the fast path for the
+  ortho one. Its cull is linear over objects and its retrieve allocates
+  and walks the hierarchy every frame: nothing to take for O(N).
 
 ### B5 - Retained instance buffers
 
@@ -355,3 +362,25 @@ entry says why). Every expected gain is _inferred_ until C/G measure it.
 - Cost / risk: low / the owner's look of 05 (R14/R15 history) - a diff and
   the owner's eye first.
 - Axis: G (present GPU ms), V.
+
+### B22 - Lights and shadow casters culled by their reach, not one margin
+
+- Cost term: objects and pixels - every sprite within `Config.cullMargin`
+  (the shadow march's reach, `render/deferred.js` `shadowMargin`) on all
+  four sides is collected and drawn into the G-buffer, for what its shadow
+  or light does to the screen (`lighting.js:233`, `canvas2drenderer.js:248`).
+- Waste today: casters on the side away from the sun can't shadow the
+  screen; a frame of 1920×1200 padded on every side draws ~10-20 % more
+  sprite area than one padded towards the sun only. _inferred_ - count it.
+- Floor: the screen, plus casters within reach up-sun, plus lights whose
+  range sphere meets the view.
+- Levers: the pad one-sided, along the sun's screen direction (zero at
+  night); lights as their own list culled by range in the same loop, as
+  sub3d's roughCull does (`out_lightsIndexBuffer`) / agentic: the diff
+  render proves identical pixels on the screen's area.
+- Expected gain: Mpx shaded and collects ~10-20 % at 10k; more on wide
+  screens; less work for B15's shadow map later (casters by the light's
+  frustum).
+- Cost / risk: low / a shadow or a lamp's glow cut at the edge if the
+  reach is wrong - V must be identical inside the screen.
+- Axis: C (Mpx shaded, collect), V; spike: count margin sprites per scene.
