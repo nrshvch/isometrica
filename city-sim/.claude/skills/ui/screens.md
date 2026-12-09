@@ -107,8 +107,12 @@ with clearing included, its own kind among them for another look.
 - `WorldMap.jsx` (the HUD's map button, debugging): the world from above,
   north up, as far as asked (65536 tiles down to a few hundred), coarse on
   purpose (a pixel is a tile or two's height, coloured by the climate zone),
-  a few rows a frame; tile coordinates, the camera and cities marked; drag,
-  wheel, Go to; a click puts the camera there.
+  its pixels fixed to the world's grid so a drag keeps what is still shown
+  and works out only what comes in (a zoom shows the old ones scaled till
+  then), a few rows' worth a frame; every road and building fills the pixels
+  it stands on, at least one (the core's buildings by region, marked again
+  each second); tile coordinates, the camera and cities marked; drag, wheel,
+  Go to; a click puts the camera there.
 - `src/client/pace.js`: at most 30 frames a second while anything goes on,
   fewer (RATE) behind a screen, when left alone a while (never while a finger
   or button is held), and on a low battery not charging.
