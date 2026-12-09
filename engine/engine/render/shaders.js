@@ -142,6 +142,10 @@ flat in vec4 vSrc2;
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
+//what is drawn over the city under it, and how much of it, cleared where
+//it is - or a puff laid in it (OVERLAY_LIT)
+layout(location = 3) out vec4 out3;
+layout(location = 4) out vec4 out4;
 ${FETCH}${UNIT}${MEAN}
 //which pixel of the square this is, from its top left
 ivec2 local() {
@@ -218,6 +222,18 @@ void main() {
   if (colours) {
     out0 = vec4(mean(vSrc0, at, c.rgb), shape);
     out1 = whole(drawn(vSrc1, at, shape));
+    //a picture clears what was drawn over the city under it; a puff is laid
+    //over the snow as the lines are; an animal leaves it
+    out3 = !billboard
+      ? vec4(0.0, 0.0, 0.0, step(0.5, shape))
+      : solid
+        ? vec4(0.0)
+        : vec4(out0.rgb, shape);
+    out4 = !billboard
+      ? vec4(0.0, 0.0, 0.0, step(0.5, shape))
+      : solid
+        ? vec4(0.0)
+        : vec4(1.0, 0.0, 0.0, shape);
     out2 = whole(
       vSrc2.w > 0.5 && vSrc2.w < 1.5 && vOver > 0.0
         ? vec4(min(vOver, 255.0) / 255.0, 0.0, 0.0, shape)
@@ -461,6 +477,11 @@ precision highp float;
 uniform sampler2D albedo;
 uniform sampler2D normals;
 uniform sampler2D shine;
+//what is drawn over the city, on its own (OVERLAY_LIT): premultiplied, and
+//how much of it there is in the red of covered - if the GPU has them (overs)
+uniform sampler2D overlaid;
+uniform sampler2D covered;
+uniform bool overs;
 uniform sampler2D light;
 uniform vec2 size;
 //the city's pixels across one of the frame's (UNIT), and as many mip
@@ -558,6 +579,9 @@ const float FOG_DENSE = ${f(look.fogDense)};
 //snow: how much a face has to look up for any to lie on it, from how flat on
 //all of it there is; its colour, and on a road packed
 const float SNOW_UP = ${f(look.snowUp)};
+//straight up as a picture lit as it was painted has it (isometrica's
+//isobox), not a picture's black: none lies on it
+const vec3 LIT_UP = vec3(128.0 / 255.0, 128.0 / 255.0, 1.0);
 const float SNOW_FLAT = ${f(look.snowFlat)};
 const vec3 SNOW_COLOR = vec3(${look.snowColor.map(f).join(", ")});
 const vec3 SNOW_PACKED = vec3(${look.snowPacked.map(f).join(", ")});
@@ -775,7 +799,7 @@ bool holdsSnow(ivec2 q) {
   q = clamp(q, ivec2(0), textureSize(albedo, 0) - 1);
   vec4 c = texelFetch(albedo, q, 0);
   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-  return c.a > 0.5 && texelFetch(heights, q, 0).r * 255.0 < 1.5 &&
+  return texelFetch(heights, q, 0).r * 255.0 < 1.5 &&
     ((dot(c.rgb, vec3(0.3333)) >= 0.75 && sat < 0.12) ||
       (c.g > c.r + 0.02 && c.g > c.b));
 }
@@ -829,9 +853,16 @@ void main() {
   //path, a yard - it is trodden: packed, greyer, the ground showing through
   //(rendering lit.md, Snow)
   float snowy = snow.x + dot(snow.yz, from + origin - size * 0.5);
-  //(nothing drawn there: no snow on nothing)
-  if (snowy > 0.0 && texelFetch(albedo, px, 0).a > 0.5) {
+  //(nothing drawn there: no snow on nothing - nor on what was lit as it was
+  //painted, looking up only to be lit as a top is: LIT_UP)
+  if (snowy > 0.0 && any(greaterThan(a, vec3(0.0))) &&
+    any(greaterThan(abs(texelFetch(normals, px, 0).rgb - LIT_UP), vec3(0.002)))) {
     snowy = min(snowy, 1.0);
+    //what is drawn over the city here - the grid, a selection - laid back
+    //over the snow
+    vec4 o = overs
+      ? vec4(texelFetch(overlaid, px, 0).rgb, texelFetch(covered, px, 0).r)
+      : vec4(0.0);
     float patches = noise(ground / vec2(22.0, 11.0)) * 0.6 +
       noise(ground / vec2(6.0, 3.0)) * 0.4;
     bool trodden = level && dot(a, vec3(0.3333)) < 0.7 &&
@@ -855,13 +886,13 @@ void main() {
       dstep(1.0 - snowy * (leafy ? SNOW_LEAVES : 1.0), 0.12, b, lies) > 0.0) {
       if (trodden) {
         float packed = noise(ground / vec2(4.0, 2.0));
-        a = mix(a, SNOW_PACKED,
+        a = mix(a, SNOW_PACKED * (1.0 - o.a) + o.rgb,
           clamp(0.25 + 0.5 * snowy + 0.4 * (packed - 0.5) + 0.3 * bank, 0.0, 0.9));
       } else white = true;
     }
     //and snow is not flat: soft drifts over it, the sun on them in steps
     if (white) {
-      a = SNOW_COLOR;
+      a = SNOW_COLOR * (1.0 - o.a) + o.rgb;
       //small bumps a few pixels across, two layers turned against each
       //other so no grid shows; the sun's change on them a step each way at
       //most, so most of the snow stays as it is
@@ -1045,6 +1076,8 @@ export var OVERLAY_LIT = `
 layout(location = 0) out vec4 out0;
 layout(location = 1) out vec4 out1;
 layout(location = 2) out vec4 out2;
+layout(location = 3) out vec4 out3;
+layout(location = 4) out vec4 out4;
 //glowing as bright as its colours, whatever the light (DeferredRenderer GLOW)
 uniform float glow;
 //how high in the world it stands, a pixel a unit, to be hidden behind
@@ -1068,6 +1101,10 @@ void main() {
     : gl_FragCoord.z;
   out0 = c;
   out1 = whole(vec4(0.0, 0.0, 0.0, c.a));
+  //and on its own, over nothing, for the lit pass to lay it back over the
+  //snow (premultiplied; a picture drawn over it later clears it)
+  out3 = c;
+  out4 = vec4(1.0, 0.0, 0.0, c.a);
   out2 = whole(vec4(0.0, 0.0, glow, c.a));
 }
 `;

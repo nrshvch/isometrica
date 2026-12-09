@@ -2,8 +2,12 @@
 
 ## Targets and passes (`render/deferred.js`)
 
-- `first`: colour, normal, height (three outputs, the depth-stencil the
-  targets share); `second`: what shines at night, the same depth; the
+- `first`: colour, normal, height, and what is drawn over the city on its
+  own - OVER, the overlay's and puffs' colour premultiplied, and COVER, how
+  much of the pixel they cover (red) - five outputs where the GPU has them
+  (`outs`, else three and nothing laid back over the snow), the
+  depth-stencil the targets share. A picture drawn after an overlay clears
+  both under it by the plain alpha blend (its own OVER, COVER are 0); `second`: what shines at night, the same depth; the
   lamps' light (`lightTex`, mipmapped every frame it changes, for its blur);
   the map of the ground (`groundTex`, the frame and `margin` round it).
 - A layer is one batch of squares in the engine's sorted order. Lit:
@@ -58,8 +62,11 @@
   anything is. A pixel takes it where it looks up (`n.z` from LOOK snowUp,
   all of it from snowFlat) and the ground under it is in a patch of it
   (noise by `ground`, so it stays put as the camera scrolls and turns),
-  dithered at the edge; nothing on walls, nor where nothing is drawn
-  (albedo's alpha). Leaves (green, clear of the ground) take it in small
+  dithered at the edge; nothing on walls, nor where nothing is drawn,
+  nor on what was lit as it was painted (its normal LIT_UP, (128, 128,
+  255): up, but not a picture's black - the sides of isometrica's isobox
+  `lit` finishes, round tanks' walls). What is drawn over the city (OVER,
+  COVER) - the grid, selections, smoke - is laid back over the snow. Leaves (green, clear of the ground) take it in small
   clumps (noise by the ground and the pixel's height, so a crown is not
   striped) and no more than snowLeaves of what there is, the green showing
   between; a trunk looks sideways (isometrica's trees keep the bark's own
