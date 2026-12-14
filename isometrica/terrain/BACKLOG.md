@@ -6,8 +6,10 @@ what, why, track, research, size (S/M/L).
 1. **Continents and archipelagos** - a world with a few big landmasses,
    island chains and lone islands, regions that differ. A. Research:
    tectonics, warped noise, erosion, Earth's stats. L.
-2. **Relief regions** - plains, rolling, hills, mountain ranges, plateaus.
-   A. Research: ridged noise, uplift by plate boundary. M.
+2. **Relief regions and massifs** - plains, rolling, hills, plateaus, and
+   mountain belts like the Himalayas and the Alps: many peaks, ridges,
+   deep valleys, foothills, snowy tops (snow by altitude). A. Research:
+   ridged noise, uplift by plate boundary, erosion, snow lines. M.
 3. **2-step slopes and cliffs** - stretch to 2, then a wall; rules (pits,
    needles, cliff height, roads). B. Research: RCT/OpenRCT2, Locomotion,
    OpenTTD, Factorio. L.

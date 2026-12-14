@@ -11,6 +11,16 @@ archipelagos and lone islands, plains, rolling country, hills and
 mountain ranges; cliffs where the land breaks; the poles' ice. Any part
 of the world should look different from another, as on Earth.
 
+## A general solution (_decided_, 2026-12-14)
+
+Not tied to a game, and as little as it can be to isometrica: the
+generator (macro map, relief, detail, the height model and its rules) is
+built as generic libraries in `shared/` - a seed and parameters in,
+heights and cliffs out - and isometrica is its first application (its
+climate, tiles, sprites, roads are the integration). It could serve
+another project. The program's way of working (research, options,
+measure, review, the owner picks) is just as portable.
+
 ## The world is a disc, not a sphere (_decided_, the climate)
 
 The climate rings the world (`core/climate`): hot in the middle (Earth's
@@ -45,6 +55,14 @@ Two stages, so heights stay on demand:
    noise whose kind and strength follows the relief class (ridged noise in
    mountains, low and smooth in plains, domain-warped coasts).
 
+**Massifs** (the owner: "like the Himalayas or the Alps"): mountains
+come as great ranges - broad belts of many peaks, ridges and deep valleys
+between, foothills round them - not lone cones. Their peaks are snowy:
+snow by altitude as well as by the climate (a snow line that falls
+toward the rim), so the highest ranges are white even in the green ring.
+A world has at least one Himalaya-sized belt (thousands of tiles long)
+and a few Alps-sized ones.
+
 Candidate approaches for round 01's options (research first): plate
 tectonics; domain-warped noise with a continent mask and ridged
 mountains (the cheap upgrade of today's); erosion-shaped (stream power);
@@ -58,6 +76,7 @@ Targets (_proposed_, the owner to set; Earth's in brackets, _inferred_):
 | largest landmass, share of land                  | <1%        | 25-50% [~57%]   |
 | top 5 landmasses, share of land                  | 1%         | 60-85% [~90%]   |
 | regions' land share sd                           | 0.003      | > 0.2           |
+| mountain belts > 1,000 tiles long                | 0          | 3-6             |
 | landmasses >= 1,000 cells (64² t.)               | 0          | a handful (3-8) |
 | relief: flat / rolling / hilly / mountain (land) | 3/74/24/0% | ~35/30/20/15%   |
 | highest point, steps                             | 11         | 40-60           |
@@ -114,7 +133,7 @@ turn; the owner must not prefer the sprites.
 The rim as the real polar lands: a high ice sheet (thick, flat-topped,
 steep margins - cliffs at its edge into the sea), icebergs and pack ice
 on the water, grey rock under snow, not white everywhere. After A and B.
-High mountains anywhere may carry snow by height (a lapse with altitude).
+(Snow by altitude belongs to track A's massifs.)
 
 ## Open questions for the owner
 

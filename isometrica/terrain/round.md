@@ -37,7 +37,7 @@ Reviewer: <its verdict in one line>. Cost: <macro map size, ms to build>.
   close; 5 could be a real place.
 - **Varied** 1-5: 1 one texture everywhere; 3 some regions differ; 5
   continents, seas, ranges, plains and island chains each of its own.
-- **Playable**: enough flat-ish land near coasts and in valleys for
+- **Playable** (tested, not guessed): enough flat-ish land near coasts and in valleys for
   cities; nothing the tile ground cannot draw (or the cliffs it makes are
   where cliffs belong).
 - **Targets**: CONCEPT.md's table.

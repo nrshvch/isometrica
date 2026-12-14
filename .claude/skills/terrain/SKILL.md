@@ -40,6 +40,13 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
 - **Measured, looked at, reviewed.** Every option goes through
   `terrain:measure` and the reviewer (§4) before the owner sees it. No
   tuning of noise by eye alone: say what the numbers should be, then hit them.
+- **A general solution.** Not tied to a game: the generator and the
+  height model are generic `shared/` libraries (a seed and parameters
+  in, heights and cliffs out); isometrica is the first application, its
+  climate and tiles the integration. Nothing of a game in either.
+- **Designed and playtested before the owner sees it.** Every option and
+  every design (a model, its rules, a concept) passes the
+  `terrain-reviewer` (§4) first; the owner gets what survived it.
 - **Still tiles.** Whatever the ground becomes, it is a grid of tiles a
   player builds on; the look stays the game's pixel art.
 - **Heights on demand.** The world is 65,536 tiles a side and never
@@ -66,8 +73,9 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
 terrain/rounds/NN-slug/a.mjs --out terrain/out/NN-a` for each, and the
    game's (`--out terrain/out/game`) to compare: world and window
    pictures, one table. Check against the targets in CONCEPT.md.
-5. **Review** (§4) - the `terrain-reviewer` agent, fresh context.
-   Fix what it finds that the owner would see; note the rest.
+5. **Review and playtest** (§4) - the `terrain-reviewer`, fresh
+   context. Fix what it finds the owner would see, review again if the
+   fix was large; its verdict goes in OPTIONS.md.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the owner the pictures (SendUserFile, one card a round: a contact sheet
    when there are many - `ffmpeg`/pngjs tile them), the table, one line
@@ -104,16 +112,21 @@ Where to look:
 Notes short, with sources, each claim marked _sourced_, _inferred_ (not
 checked) or _seen_ (the owner's verdict). Blocked hosts: STATE.md keeps them.
 
-## 4. Review - the second pair of eyes
+## 4. Review - the designer who playtests
 
-`terrain-reviewer` (`.claude/agents/`) judges with a fresh context what the
-lead built - it never saw the making, so it sees what the owner will. Give
-it: the picture paths, measures.json paths, the round's question and
-CONCEPT.md's targets. It returns a verdict per option (rubric in
-`round.md`): believable? varied? what a player would see wrong? It is not
-the owner: its "no" makes the lead fix or argue, its "yes" is not a pick.
-At a finish, it reviews the diff too (regressions, the rules, perf).
-Don't spawn it for a picture the owner will reject anyway (a sketch round).
+`terrain-reviewer` (`.claude/agents/`) is a game designer of tiled
+worlds, with a fresh context: it never saw the making, so it sees what the
+owner will. It does not only look - it **tests**: runs `terrain:measure`
+on windows and seeds of its own choosing, zooms into what looks wrong,
+tries the rules on the worst cases (a pit, a needle, a cliff by a coast),
+asks where a city, a railway, a harbour would go. Give it the round's
+question, the option sources, the picture and measures paths. It returns
+a verdict per option (rubric in `round.md`) and the one fix that matters
+most. It reviews designs the same way (CONCEPT.md changes, the height
+model and its rules: what a player can do with them, what breaks), and at
+a finish the diff (regressions, rules, perf). It is not the owner: its
+"no" makes the lead fix or argue, its "yes" is not a pick. Skip it only
+for a sketch the owner asked to see raw.
 
 ## 5. Finishing a pick
 

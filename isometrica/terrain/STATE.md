@@ -12,6 +12,11 @@ lines: history goes to the run log, one line a run.
   (a wall); flexible underneath, constrained by rules (no well deeper
   than ~3). Locomotion-like single-tile raising allowed within the rules.
 - Saves and the hand-made starting cities may break; nothing else may.
+- A general solution, not a game's: generic `shared/` libraries,
+  isometrica the first application. Mountains as massifs (Himalayas,
+  Alps) with snowy peaks.
+- A game-designer reviewer playtests every option and design before the
+  owner sees it (`terrain-reviewer`).
 - 3D-drawn ground is to be researched, strictly validated against today's.
 - A program in this repo (skill + `isometrica/terrain/`), demos on lab
   pages; lean on tokens without losing quality: agents only where a fresh
