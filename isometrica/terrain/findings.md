@@ -16,3 +16,14 @@ Short, one finding each, with the round or verdict it came from.
   passes; valleys belong to the detail scale (rivers' track).
 - Round 01: island arcs added before the shelves' blur vanish; add sharp
   features after smoothing.
+- Round 02: tuning noise by eye went round in circles (fins, cakes,
+  stairs). Measure the real place first (`tools/real.mjs`,
+  knowledge/real.md), then build to its numbers.
+- Round 02: continents from plates grown into clusters (cratons apart, an
+  ocean plate kept between) differ by seed; one-blob-plus-a-ring was a
+  template the reviewer spotted at once. Land share is of the disc (18%
+  of the square), or the shelves surface and everything joins.
+- Round 02: features that break the land (sea cliffs, escarpments,
+  mesas) belong where the geology puts them: stretches of a coast with
+  coves, an escarpment set back along the coast, buttes in a field - not
+  wherever a noise crosses a threshold.

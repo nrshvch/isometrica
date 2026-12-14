@@ -125,6 +125,11 @@ checked) or _seen_ (the owner's verdict). Blocked hosts: STATE.md keeps them.
 
 ## 4. Review - the designer who playtests
 
+Run it on Fable (`model: "fable"`) at the gate before the owner and for
+design reviews - judgment is where quality is won; researchers stay on
+their own model. Measure real places first (`tools/real.mjs`) so it
+judges against the Earth, not taste.
+
 `terrain-reviewer` (`.claude/agents/`) is a game designer of tiled
 worlds, with a fresh context: it never saw the making, so it sees what the
 owner will. It does not only look - it **tests**: runs `terrain:measure`
@@ -191,6 +196,8 @@ this skill under ~200 lines, STATE.md under 60.
 `CONCEPT.md` (the direction, tracks, targets, open questions),
 `BACKLOG.md`, `LEDGER.md` (verdicts `V<n>`), `round.md` (formats, the
 review rubric), `findings.md`, `knowledge/`, `rounds/NN-slug/`,
-`tools/measure.mjs` (maps and numbers), `tools/iso.mjs` (a stretch in
+`tools/measure.mjs` (maps and numbers), `tools/real.mjs` (a real place
+as a source: the ground truth), `tools/shape.mjs` (the height model's
+shaping pass), `tools/find.mjs` (a spot per landform), `tools/iso.mjs` (a stretch in
 the game's isometric proportions: the concept sheets), `out/` (not
 committed).

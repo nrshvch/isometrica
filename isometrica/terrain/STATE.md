@@ -30,21 +30,23 @@ lines: history goes to the run log, one line a run.
 - 2026-12-14 - From a seed, Earth-like; land anywhere (the rings only
   set biomes); one transitional tile beside a cliff; vehicles only on
   0-1 step slopes (2 steps is a cliff to them).
+- 2026-12-14 - Scale a parameter (metres a tile, a step); city-sim's:
+  ~10 m a tile, ~2 m a step (CONCEPT Scale; `tools/scale.mjs`).
 - A program in this repo (skill + `isometrica/terrain/`), demos on lab
   pages; lean on tokens without losing quality: agents only where a fresh
   context pays (research, review).
 
 ## Next step
 
-Round 01 presented (rounds/01-world-shape/OPTIONS.md): the owner's
-verdict on B, the massifs' height, the warm middle, research hosts.
-Then: B into a second round (A's coasts on it, rivers at the detail
-scale?) or on to track B's height model (cliffs, transitional slopes) on
-B's tall land.
+Round 03 (rounds/02-cliffs/OPTIONS.md, Next): massifs and cliffs built to
+the real places' measures (knowledge/real.md), an option of real
+elevation patches as exemplars; walls drawn as rock; the reviewer (on
+Fable) until 4+, then the owner. Round 01's questions still open: how
+tall (now: as real, ~9 m a step), the warm middle (now always land).
 
 ## Research hosts (cloud sessions)
 
-Blocked (round 01, not in the environment's allowed hosts): en.wikipedia.org,
+Blocked hosts: ask the owner, who allows them. Blocked (round 01, not in the environment's allowed hosts): en.wikipedia.org,
 www.wikiwand.com, www.redblobgames.com, simblob.blogspot.com,
 undiscoveredworlds.blogspot.com, iquilezles.org, hal.science,
 diglib.eg.org, www.cs.purdue.edu, bioone.org, escholarship.org,
@@ -56,5 +58,9 @@ and memory (marked); re-read once the owner allows these.
 
 - 2026-12-14 - setup: skill, reviewer and researcher agents, CONCEPT.md,
   `tools/measure.mjs`; round 00 baseline (`knowledge/current.md`).
+- 2026-12-14 - round 01 verdict: mediocre - cliffs missing, continents
+  weird and scattered; accept only great; the reviewer stricter.
+- 2026-12-14 - round 02 (checkpoint): shape.mjs, walls in iso, plate
+  clusters, landforms, real.mjs; reviewer: not ready (2/3).
 - 2026-12-14 - round 01: research (3 notes), options A/B/C, the reviewer's
   playtest, B fixed, C dropped; `tools/iso.mjs` concept sheets.

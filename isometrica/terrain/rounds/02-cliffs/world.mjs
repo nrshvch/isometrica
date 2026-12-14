@@ -31,7 +31,7 @@ export function makeWorld(o = {}) {
   var seed = o.seed ?? SEED,
     //Earth's 29% of the world's disc (inside ~29,000 tiles), 18% of the square
     land = o.land ?? 0.18,
-    count = o.plates ?? 30,
+    count = o.plates ?? 64,
     macro = new Macro(512),
     N = macro.n * macro.n,
     P = plates(macro, seed, count, 4000),
@@ -52,48 +52,72 @@ export function makeWorld(o = {}) {
 
   for (i = 0; i < N; i++) area[P.first[i]]++;
 
-  //continents: a few landmasses grouped round the middle as Earth's map
-  //groups the Americas, Africa and Eurasia - each a warped ellipse of its
-  //own (its coast its own shape, not the plates' outlines); one large near
-  //the middle, the rest in a loose ring, oceans between
-  var K = o.continents ?? 5,
-    turn = rand() * Math.PI * 2,
-    C = [];
+  //continents: plates grown into clusters from a few cratons near the
+  //middle, of unequal sizes - two or three may touch (Afro-Eurasia), one
+  //stands apart; their coasts are the plates' warped outlines, broken
+  //further below. The edge mask keeps them inside the map.
+  var adj = Array.from({ length: count }, () => new Set());
 
-  for (k = 0; k < K; k++) {
-    var ang =
-        turn + (k / Math.max(1, K - 1)) * Math.PI * 2 + (rand() - 0.5) * 0.9,
-      rad = k === 0 ? rand() * 2000 : 16500 + rand() * 4500,
-      big = k === 0 ? 1 : 0.45 + 0.4 * rand();
-
-    C.push({
-      x: 32768 + Math.cos(ang) * rad,
-      y: 32768 + Math.sin(ang) * rad,
-      a: 8500 * big,
-      b: (3800 + 2400 * rand()) * big,
-      t: rand() * Math.PI,
-    });
-  }
-
-  function landAt(x, y) {
-    //warped, so no ellipse stays an ellipse
-    var wx = x + 3500 * fbm(seed + 3, x / 12000, y / 12000, 4),
-      wy = y + 3500 * fbm(seed + 4, x / 12000, y / 12000, 4),
-      f = -1;
-
-    for (var c of C) {
-      var dx = wx - c.x,
-        dy = wy - c.y,
-        u = (dx * Math.cos(c.t) + dy * Math.sin(c.t)) / c.a,
-        v = (-dx * Math.sin(c.t) + dy * Math.cos(c.t)) / c.b;
-
-      f = Math.max(f, 1 - Math.hypot(u, v));
+  for (i = 0; i < N; i++)
+    if (P.edge[i] < 300) {
+      adj[P.first[i]].add(P.second[i]);
+      adj[P.second[i]].add(P.first[i]);
     }
 
-    return f;
+  var dist = (k) => Math.hypot(P.px[k] - 32768, P.py[k] - 32768),
+    near = [...Array(count).keys()].filter((k) => dist(k) < 15000),
+    K = o.continents ?? 3 + Math.floor(rand() * 2),
+    shares = Array.from({ length: K }, (_, c) =>
+      c === 0 ? 1.6 : 0.4 + rand(),
+    ),
+    sum = shares.reduce((p, q) => p + q, 0),
+    budget = land * N * 1.15,
+    owner = new Int8Array(count).fill(-1);
+
+  for (var c = 0; c < K && near.length; c++) {
+    //cratons apart from each other
+    var seedPlate = near.splice(Math.floor(rand() * near.length), 1)[0];
+
+    if (
+      owner[seedPlate] >= 0 ||
+      [...Array(count).keys()].some(
+        (k) =>
+          owner[k] >= 0 &&
+          Math.hypot(P.px[k] - P.px[seedPlate], P.py[k] - P.py[seedPlate]) <
+            11000,
+      )
+    ) {
+      c--;
+      continue;
+    }
+    owner[seedPlate] = c;
+
+    var size = area[seedPlate],
+      want = (budget * shares[c]) / sum,
+      front = [...adj[seedPlate]];
+
+    while (size < want && front.length) {
+      //the next plate: one on the front, nearer the middle more likely
+      front.sort((p, q) => dist(p) * (0.6 + rand()) - dist(q) * (0.6 + rand()));
+
+      var nxt = front.shift();
+
+      //an ocean plate kept between clusters - only the first two may touch
+      if (
+        owner[nxt] >= 0 ||
+        dist(nxt) > 24000 ||
+        [...adj[nxt]].some(
+          (n) => owner[n] >= 0 && owner[n] !== c && c + owner[n] > 1,
+        )
+      )
+        continue;
+      owner[nxt] = c;
+      size += area[nxt];
+      for (var nb of adj[nxt]) if (owner[nb] < 0) front.push(nb);
+    }
   }
 
-  for (k = 0; k < count; k++) cont[k] = landAt(P.px[k], P.py[k]) > 0 ? 1 : 0;
+  for (k = 0; k < count; k++) cont[k] = owner[k] >= 0 ? 1 : 0;
 
   for (k = 0; k < count; k++) {
     var a = rand() * Math.PI * 2;
@@ -113,16 +137,12 @@ export function makeWorld(o = {}) {
       [x, y] = macro.at(i),
       u = 0;
 
-    var f = landAt(x, y);
-
-    //low, wide interiors (most land is low on Earth), shelves round them
-    base[i] =
-      f > 0 ? 8 + 6 * smoothstep(0, 0.3, f) : -24 + 30 * Math.max(-0.5, f);
+    base[i] = cont[p] ? 6 : -24;
 
     if (conv > 0.15) {
       var s = Math.min(1, conv);
 
-      if (cont[p] && cont[q]) u = s * smoothstep(1700, 0, d);
+      if (cont[p] && cont[q] && conv > 0.5) u = s * smoothstep(1700, 0, d);
       else if (cont[p] && !cont[q])
         u = 0.55 * s * smoothstep(1100, 0, Math.abs(d - 450));
       else if (!cont[p] && cont[q]) base[i] -= 14 * s * smoothstep(500, 0, d);
@@ -156,8 +176,9 @@ export function makeWorld(o = {}) {
     //coasts: the plates' outlines broken - peninsulas, bays, inland seas
     base[i] +=
       arc[i] +
-      22 * fbm(seed + 41, x / 11000, y / 11000, 7, 0.6) +
-      8 * fbm(seed + 43, x / 2500, y / 2500, 4);
+      16 * fbm(seed + 41, x / 11000, y / 11000, 4, 0.6) +
+      12 * fbm(seed + 43, x / 3500, y / 3500, 4) +
+      5 * fbm(seed + 45, x / 1200, y / 1200, 3);
     //the world's edge is sea: nothing reaches past ~29,000 tiles out
     base[i] -= 70 * smoothstep(25000, 30500, r);
   }
@@ -166,9 +187,33 @@ export function makeWorld(o = {}) {
 
   for (i = 0; i < N; i++) {
     base[i] -= sea;
-    if (base[i] > 0) base[i] = 1 + base[i] * 0.6;
+    //low land: most of it a few steps up, as Earth's (hypsometry)
+    if (base[i] > 0) base[i] = 1 + base[i] * 0.25;
     else belt[i] *= 0.3;
   }
+
+  //how far inland, in tiles (escarpments stand back from the coast)
+  var coast = macro.channel().fill(1e9),
+    queue = [];
+
+  for (i = 0; i < N; i++)
+    if (base[i] <= 0) {
+      coast[i] = 0;
+      queue.push(i);
+    }
+  for (var qh = 0; qh < queue.length; qh++) {
+    var cc = queue[qh],
+      ccx = cc % macro.n;
+
+    for (var nb2 of [cc - 1, cc + 1, cc - macro.n, cc + macro.n]) {
+      if (nb2 < 0 || nb2 >= N || Math.abs((nb2 % macro.n) - ccx) > 1) continue;
+      if (coast[nb2] > coast[cc] + macro.cell) {
+        coast[nb2] = coast[cc] + macro.cell;
+        queue.push(nb2);
+      }
+    }
+  }
+  blur(macro, coast, 1);
 
   var foot = Float32Array.from(belt);
 
@@ -196,6 +241,7 @@ export function makeWorld(o = {}) {
     axc,
     axs,
     wet,
+    coast,
     seed,
     built: Date.now() - t0,
   };
@@ -217,18 +263,26 @@ export function heightOf(W, o, x, y) {
   }
 
   //massifs: distinct peaks (mapgen4's way: distances to scattered
-  //points), each its own height, valleys and passes where two meet, the
-  //cells warped so no line runs straight; crags where the faces are steep
-  //enough for the height model to break them into walls
+  //points) in cells drawn out along the belt's axis, so peaks line up in
+  //ridges with valleys between; each its own height, passes where two
+  //meet. Their upper flanks break in rock bands: walls of 15-30 steps
+  //(the height model draws them), the lower slopes eased.
   if (m > 0.01) {
-    var S = o.peakSpacing ?? 150,
-      wx = x + 0.45 * S * fbm(seed + 51, x / 400, y / 400, 3),
-      wy = y + 0.45 * S * fbm(seed + 52, x / 400, y / 400, 3),
+    var th =
+        Math.atan2(macro.sample(W.axs, x, y), macro.sample(W.axc, x, y)) / 2,
+      tx = Math.cos(th),
+      ty = Math.sin(th),
+      S = o.peakSpacing ?? 150,
+      u0 = (x * tx + y * ty) / 1.8,
+      v0 = -x * ty + y * tx,
+      wx = u0 + 0.4 * S * fbm(seed + 51, x / 400, y / 400, 3),
+      wy = v0 + 0.4 * S * fbm(seed + 52, x / 400, y / 400, 3),
       cx = Math.floor(wx / S),
       cy = Math.floor(wy / S),
       f1 = Infinity,
       f2 = Infinity,
-      top = 0;
+      top = 0,
+      band = 20;
 
     for (var j = -1; j <= 1; j++)
       for (var i = -1; i <= 1; i++) {
@@ -240,47 +294,92 @@ export function heightOf(W, o, x, y) {
         if (dd < f1) {
           f2 = f1;
           f1 = dd;
-          top = 0.45 + 0.55 * (hash(seed + 59, cx + i, cy + j) / 4294967296);
+          var h2 = hash(seed + 59, cx + i, cy + j);
+
+          top = 0.45 + 0.55 * ((h2 & 0xffff) / 65536);
+          band = 15 + 15 * ((h2 >>> 16) / 65536);
         } else if (dd < f2) f2 = dd;
       }
 
-    var cone = Math.pow(Math.min(1, (f2 - f1) / (0.55 * S)), o.sharp ?? 1.8),
-      crag = 0.8 + 0.4 * ridged(seed + 13, x / 70, y / 70, 3, 0.5);
+    var cone = Math.pow(Math.min(1, (f2 - f1) / (0.55 * S)), o.sharp ?? 1.6),
+      crag = 0.85 + 0.3 * ridged(seed + 13, x / 70, y / 70, 3, 0.5),
+      mh = Math.pow(m, 0.6) * peak * top * cone * crag * (1 - 0.5 * wet);
 
-    h += m * 10 + Math.pow(m, 0.6) * peak * top * cone * crag * (1 - 0.5 * wet);
+    //rock bands on the upper flanks: shelves `band` steps apart, sheer
+    //risers, their edges wandering
+    var up = smoothstep(0.25, 0.5, cone);
+
+    if (up > 0 && mh > band) {
+      var ph = 0.4 * fbm(seed + 55, x / 90, y / 90, 3),
+        t = mh / band + ph,
+        f = t - Math.floor(t),
+        banded = (Math.floor(t) + smoothstep(0.75, 1, f) - ph) * band;
+
+      mh += (banded - mh) * up;
+    }
+
+    h += m * 10 + mh;
   }
 
   if (b <= 0) return Math.round(h);
 
-  //cliffs as features, away from the massifs (their own faces break into
-  //crags by themselves): each a few tall walls, not stairs everywhere
+  //cliffs where the geology puts them, away from the massifs
   var away = 1 - smoothstep(0.05, 0.2, m),
-    lift = 0;
+    lift = 0,
+    inland = macro.sample(W.coast, x, y);
 
-  //escarpments (Drakensberg): a plateau's edge, a wall along a wandering
-  //line, the plateau P steps up
-  var es = fbm(seed + 71, x / 5000, y / 5000, 4),
-    P = o.escarp ?? 30;
+  //escarpments (the Drakensberg): in some regions a plateau's edge stands
+  //back from the coast and runs along it, the plateau P steps up
+  var er = smoothstep(0.05, 0.25, fbm(seed + 71, x / 9000, y / 9000, 2));
 
-  lift +=
-    P * smoothstep(0.24, 0.245, es) * (1 - 0.3 * smoothstep(0.245, 0.5, es));
+  if (er > 0) {
+    var D =
+        (o.escarpBack ?? 1600) + 700 * fbm(seed + 72, x / 3000, y / 3000, 3),
+      at = inland + 60 * fbm(seed + 73, x / 200, y / 200, 3);
 
-  //mesas and buttes (Monument Valley): flat-topped, sheer, in some regions
-  var mr = smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2)),
-    mesa = fbm(seed + 77, x / 260, y / 260, 4);
+    lift += er * (o.escarp ?? 30) * smoothstep(D - 2, D + 2, at);
+  }
 
-  if (mr > 0) lift += mr * (o.mesa ?? 24) * smoothstep(0.22, 0.235, mesa);
+  //mesas and buttes (Monument Valley): a field of flat tops of many sizes,
+  //sheer all round
+  var mr = smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2));
 
-  //sea cliffs (Dover, Moher): some coasts lift the land behind them, a few
-  //coves left low for a harbour
+  if (mr > 0) {
+    var B = 110,
+      bx = Math.floor(x / B),
+      by = Math.floor(y / B),
+      best = 0;
+
+    for (j = -1; j <= 1; j++)
+      for (i = -1; i <= 1; i++) {
+        var hb = hash(seed + 79, bx + i, by + j);
+
+        if ((hb & 0xff) / 256 > 0.4) continue;
+
+        var cxp = (bx + i + 0.2 + 0.6 * (((hb >>> 8) & 0xff) / 256)) * B,
+          cyp = (by + j + 0.2 + 0.6 * (((hb >>> 16) & 0xff) / 256)) * B,
+          rad = B * (0.12 + 0.3 * ((hb >>> 24) / 256)),
+          dr =
+            Math.hypot(x - cxp, y - cyp) *
+            (1 + 0.18 * fbm(seed + 81, x / 25, y / 25, 2)),
+          hgt = (o.mesa ?? 26) * (0.6 + 0.6 * (((hb >>> 4) & 0xf) / 16));
+
+        best = Math.max(best, hgt * smoothstep(rad + 1.5, rad - 0.5, dr));
+      }
+
+    lift += mr * best;
+  }
+
+  //sea cliffs (Dover, Moher): on stretches of some coasts, broken by coves
+  //at sea level - a harbour is never far
   var cl = smoothstep(
-    o.cliffFrom ?? 0.2,
-    0.3,
+    o.cliffFrom ?? 0.25,
+    0.35,
     fbm(seed + 61, x / 4000, y / 4000, 3),
   );
 
-  if (cl > 0) {
-    var cove = smoothstep(-0.05, 0.1, fbm(seed + 63, x / 350, y / 350, 2));
+  if (cl > 0 && inland < 2000) {
+    var cove = smoothstep(0.02, 0.12, fbm(seed + 63, x / 300, y / 300, 2));
 
     lift +=
       cl *
@@ -297,7 +396,7 @@ export function landforms(W, x, y) {
 
   return {
     massif: Math.max(0, W.macro.sample(W.belt, x, y)),
-    escarp: fbm(s + 71, x / 5000, y / 5000, 4),
+    escarp: fbm(s + 71, x / 9000, y / 9000, 2),
     mesa: fbm(s + 75, x / 9000, y / 9000, 2),
     cliff: fbm(s + 61, x / 4000, y / 4000, 3),
   };

@@ -171,3 +171,13 @@ on the water, grey rock under snow, not white everywhere. After A and B.
 ## Open questions for the owner
 
 (none now - round 01 will bring its own)
+
+## Scale (decided 2026-12-14)
+
+A generator takes the scale as a parameter - metres a tile, metres a step
+(`tools/scale.mjs`) - and builds landforms in metres, so the same library
+serves another game at another scale. Isometrica's is city-sim's: a tile
+~10 m, a step ~2 m, from its buildings. Open: real mountains at this scale
+are ~2,000 steps high and a third wall (knowledge/real.md); how much relief
+is compressed above the towns (a step worth more metres high up, the
+valleys true to the buildings) is found by trying, and shown to the owner.

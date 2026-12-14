@@ -19,7 +19,7 @@ for (let t = 0; t < 120000; t++) {
   const p = probe(x, y);
   const kinds = {
     massif: p.massif > 0.3,
-    escarp: Math.abs(p.escarp - 0.245) < 0.01 && p.massif < 0.05,
+    escarp: p.escarp > 0.2 && p.massif < 0.05,
     mesa: p.mesa > 0.3 && p.massif < 0.05,
     cliff: p.cliff > 0.4 && p.massif < 0.05,
   };
