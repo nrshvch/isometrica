@@ -44,6 +44,11 @@ belongs:
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.
+- The world's terrain (continents, relief, slopes and cliffs, 3D ground)
+  → the root skill `terrain` (`/terrain`; `/terrain status`), a program
+  run a round at a time (research, options measured and reviewed by its
+  agents in `.claude/agents/`, the owner picks); its state is in
+  `isometrica/terrain/`.
 - A game's screens, saves, rules, deploy → that game's folder. Never in
   `isometrica/` or `engine/`, and never in the other game.
 

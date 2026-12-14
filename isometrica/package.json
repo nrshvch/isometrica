@@ -36,6 +36,7 @@
     "generate:music": "node tools/genmusic.js",
     "generate:stones": "node tools/genstones.js",
     "generate:buildings": "node tools/genbuildings.js",
+    "terrain:measure": "node terrain/tools/measure.mjs",
     "sound:audition": "node sound-design/tools/audition.mjs",
     "sound:measure": "node sound-design/tools/measure.mjs",
     "sound:live": "node sound-design/tools/live.mjs",

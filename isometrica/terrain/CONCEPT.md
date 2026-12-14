@@ -1,0 +1,128 @@
+# Terrain - the concept
+
+Where the terrain program is going and why. The owner's words are the
+source; what is _proposed_ waits for a verdict, what is _decided_ has one
+(LEDGER). Prune as decisions land; the history is in LEDGER.
+
+## Intent
+
+A world as varied as the real one, still in tiles: continents and seas,
+archipelagos and lone islands, plains, rolling country, hills and
+mountain ranges; cliffs where the land breaks; the poles' ice. Any part
+of the world should look different from another, as on Earth.
+
+## The world is a disc, not a sphere (_decided_, the climate)
+
+The climate rings the world (`core/climate`): hot in the middle (Earth's
+equator becomes a point), the north at the rim (Earth's poles become a
+ring). So "latitude" is the distance from the middle, and everything on
+Earth that goes by latitude goes by it here: deserts near the middle,
+temperate land, the arctic, the ice at the rim. Earth's analogies have to
+be read through that: the rim is long (it is most of the world's area -
+55% of today's land is in the north), the middle is small. Land should be
+placed with that in mind: most building happens in the green ring
+(4,400-18,400 tiles out).
+
+## Where it stands (round 00, `knowledge/current.md`)
+
+One noise sum everywhere: 39% land in ~13,000 islands, the largest under
+1% of the land; every region alike (land share sd 0.003 over 8x8
+regions); heights -12..11 steps, neighbours never more than 1 apart, 80%
+"rolling" ground, no flat plains, no mountains. Pictures:
+`rounds/00-baseline/`.
+
+## Track A - the world's shape (_proposed_)
+
+Two stages, so heights stay on demand:
+
+1. **Macro map**, made once from the seed: a coarse grid (e.g. 512² or
+   1024², 64-128 tiles a cell, 0.5-4 MB) holding land/sea, base height,
+   and a relief class (plain, hills, mountains, plateau, ice sheet) per
+   cell. Made by something that knows geology - plates and their
+   boundaries (ranges where they meet, island arcs, rifts), maybe a coarse
+   erosion pass for valleys and drainage. Or designed by hand as a layout.
+2. **Detail**, per grid point on demand: the macro map interpolated, plus
+   noise whose kind and strength follows the relief class (ridged noise in
+   mountains, low and smooth in plains, domain-warped coasts).
+
+Candidate approaches for round 01's options (research first): plate
+tectonics; domain-warped noise with a continent mask and ridged
+mountains (the cheap upgrade of today's); erosion-shaped (stream power);
+a hand-laid macro map with procedural detail.
+
+Targets (_proposed_, the owner to set; Earth's in brackets, _inferred_):
+
+| Measure (`terrain:measure`)                      | Today      | Target          |
+| ------------------------------------------------ | ---------- | --------------- |
+| land share                                       | 39%        | 35-45% [29%]    |
+| largest landmass, share of land                  | <1%        | 25-50% [~57%]   |
+| top 5 landmasses, share of land                  | 1%         | 60-85% [~90%]   |
+| regions' land share sd                           | 0.003      | > 0.2           |
+| landmasses >= 1,000 cells (64² t.)               | 0          | a handful (3-8) |
+| relief: flat / rolling / hilly / mountain (land) | 3/74/24/0% | ~35/30/20/15%   |
+| highest point, steps                             | 11         | 40-60           |
+
+## Track B - the height model (_proposed_)
+
+Today (TTD-like): heights at grid points, shared by the four tiles round
+each; neighbouring points differ by at most 1 step; 19 tile shapes;
+levelling drags the land along (`planLevel`).
+
+The owner's direction: **stretch, then break.**
+
+- A grid point may be up to **2 steps** from its neighbour: the tile
+  stretches (twice as steep). Over two tiles the land can rise 4, not 2.
+- Past 2 the ground **breaks: a cliff**, a vertical wall along the tile
+  edge (RollerCoaster Tycoon's, Locomotion's). The tiles beside it still
+  stretch toward it as far as they may.
+- The model is flexible (a tile can be raised alone, as in Locomotion);
+  **rules** constrain it: e.g. no pit or well deeper than 3, no needle
+  higher than 3 over all its neighbours, cliffs only so high, roads only
+  on 0-1 step slopes. The numbers are the owner's.
+
+What it means (_inferred_, to check in round B1):
+
+- Shapes: with 2 steps an edge, 85 tile shapes against 19 today (3 steps: 231) - times every ground, its spills and shores. Painting them all as
+  sprites grows the atlas ~4.5x; drawing the ground's shape in the
+  renderer (track C) or composing a tile from its corners would not.
+- Data: a cliff is two heights at one place. Either per-tile corners
+  (RCT: each tile its own four, neighbours may disagree - a wall where
+  they do) or grid points with a "break" per edge. Per-tile corners are
+  the simpler model; generated, they cost nothing until shaped.
+- Everything that reads heights changes: `core/terrain` (slopes,
+  planLevel), `surface.js`, roads and `roadrules`, foundations, buildings'
+  placement, citygen, traffic's slope speeds, the client's ground and
+  picking (a tall cliff hides tiles behind it), shores, the tilesets.
+  Saves break (accepted); the hand-made starting cities go (generated
+  towns replace them, accepted).
+
+## Track C - 3D ground (_research_)
+
+Draw the ground as a height-field mesh per chunk in the engine's deferred
+renderer instead of a sprite per tile: vertices at grid points, cliffs
+as vertical quads, the ground's look from a material (the same pixel
+art's palette and grain), lit by the same lit pass. Why: any slope or
+cliff without a sprite for each; no tile pictures to make or hold. To
+check, not assume: what memory the sprite ground really takes (the
+tilesets are shared; the draw lists are per chunk) and what the GPU pays.
+**Validated strictly against the sprite ground**: the same chunk drawn
+both ways, side by side and as a pixel difference, at every zoom and
+turn; the owner must not prefer the sprites.
+
+## Track D - the poles (_later_)
+
+The rim as the real polar lands: a high ice sheet (thick, flat-topped,
+steep margins - cliffs at its edge into the sea), icebergs and pack ice
+on the water, grey rock under snow, not white everywhere. After A and B.
+High mountains anywhere may carry snow by height (a lapse with altitude).
+
+## Open questions for the owner
+
+1. Land share and how many continents (targets above)? Should the green
+   ring hold most of the land?
+2. A designed layout (a world map drawn once, like a real one) or fully
+   from a seed?
+3. Height model: 2 steps then a cliff - agreed; per-tile corners (RCT)
+   acceptable as the data model?
+4. How high may mountains go (steps), and cliffs (steps)?
+5. Track C: a research spike now (in parallel), or after A and B land?
