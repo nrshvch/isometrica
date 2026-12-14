@@ -29,9 +29,9 @@ ring). So "latitude" is the distance from the middle, and everything on
 Earth that goes by latitude goes by it here: deserts near the middle,
 temperate land, the arctic, the ice at the rim. Earth's analogies have to
 be read through that: the rim is long (it is most of the world's area -
-55% of today's land is in the north), the middle is small. Land should be
-placed with that in mind: most building happens in the green ring
-(4,400-18,400 tiles out).
+55% of today's land is in the north), the middle is small. Land lies
+anywhere, as on Earth (_decided_): the rings set the biomes on it, not
+where it is.
 
 ## Where it stands (round 00, `knowledge/current.md`)
 
@@ -159,10 +159,15 @@ steep margins - cliffs at its edge into the sea), icebergs and pack ice
 on the water, grey rock under snow, not white everywhere. After A and B.
 (Snow by altitude belongs to track A's massifs.)
 
+## Answered 2026-12-14
+
+- Layout: from a seed, Earth-like - no hand-drawn map, no copy of Earth.
+- Land anywhere, as on Earth: the continents are not placed by the
+  climate's rings; the rings only decide the biomes on them.
+- Transitional slopes: one tile each side of a cliff.
+- Vehicles drive only on 0-1 step slopes: a 2-step slope is already a
+  kind of cliff to them, and no one drives over a cliff.
+
 ## Open questions for the owner
 
-1. Layout: fully from a seed (proposed), or the real Earth's map itself?
-2. Transitional slopes beside a cliff: one tile each side, or two?
-   (Proposed: one, two where the cliff is tall; the reviewer tries both.)
-3. Roads and rails on 2-step slopes, or only 0-1? (Proposed: 0-1.)
-4. Most land in the green ring (where cities are built)?
+(none now - round 01 will bring its own)

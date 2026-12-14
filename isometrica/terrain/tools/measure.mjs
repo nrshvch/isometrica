@@ -6,6 +6,8 @@
  * Usage (from isometrica/):
  *   node terrain/tools/measure.mjs [--source terrain/rounds/NN-slug/a.mjs]
  *        [--out dir] [--px 1024] [--windows x,y;x,y...] [--wpx 512]
+ * A source's windows are picked from its world unless given: its highest
+ * point, the most land in the green ring, a coast there, the north.
  *
  * A source is a module whose default export has height(x, y): the height
  * of grid point x, y (0..65535) in the game's steps, <= 0 water. Without
@@ -28,6 +30,8 @@ globalThis.window = globalThis;
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, "../..");
+
+var OUT = -32768;
 
 function options(argv) {
   var o = {
@@ -53,7 +57,8 @@ function options(argv) {
     else if (a === "--px") o.px = parseInt(argv[++i], 10);
     else if (a === "--wpx") o.wpx = parseInt(argv[++i], 10);
     else if (a === "--windows")
-      o.windows = argv[++i].split(";").map((s) => s.split(",").map(Number));
+      ((o.windows = argv[++i].split(";").map((s) => s.split(",").map(Number))),
+        (o.windowsGiven = true));
     else throw new Error("unknown option " + a);
   }
 
@@ -73,7 +78,7 @@ function sample(height, cx, cy, size, px) {
         y = Math.floor(y0 + (px - r - 0.5) * step);
 
       a[r * px + c] =
-        x >= 0 && y >= 0 && x < 65536 && y < 65536 ? height(x, y) : -128;
+        x >= 0 && y >= 0 && x < 65536 && y < 65536 ? height(x, y) : OUT;
     }
 
   return a;
@@ -119,13 +124,13 @@ function landmasses(a, px) {
 
 function measureWorld(a, px) {
   var land = 0,
-    lo = 127,
-    hi = -128,
+    lo = Infinity,
+    hi = -Infinity,
     hist = {},
     cell = 65536 / px;
 
   for (var i = 0; i < a.length; i++) {
-    if (a[i] === -128) continue;
+    if (a[i] === OUT) continue;
     if (a[i] > 0) land++;
     lo = Math.min(lo, a[i]);
     hi = Math.max(hi, a[i]);
@@ -170,7 +175,138 @@ function measureWorld(a, px) {
       (b) => sizes.filter((n) => n >= b).length,
     ),
     regionLandSd: sd,
+    belts: belts(a, px, hi),
+    widestOceanTiles: Math.round(widestOcean(a, px) * cell),
   };
+}
+
+//mountain belts: connected cells at least a third of the highest point
+//(and 12 steps), as long as their longer side; those over 1,000 tiles
+function belts(a, px, hi) {
+  var t = Math.max(12, Math.round(hi / 3)),
+    m = new Int16Array(a.length),
+    cell = 65536 / px,
+    seen = new Uint8Array(a.length),
+    stack = [],
+    lengths = [];
+
+  for (var i = 0; i < a.length; i++) m[i] = a[i] >= t ? 1 : 0;
+
+  for (i = 0; i < a.length; i++) {
+    if (seen[i] || !m[i]) continue;
+
+    var x0 = Infinity,
+      x1 = -1,
+      y0 = Infinity,
+      y1 = -1;
+
+    stack.push(i);
+    seen[i] = 1;
+
+    while (stack.length) {
+      var p = stack.pop(),
+        x = p % px,
+        y = (p - x) / px;
+
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+
+      for (var k = 0; k < 8; k++) {
+        var dx = [1, -1, 0, 0, 1, 1, -1, -1][k],
+          dy = [0, 0, 1, -1, 1, -1, 1, -1][k],
+          q = p + dy * px + dx;
+
+        if (x + dx < 0 || x + dx >= px || y + dy < 0 || y + dy >= px) continue;
+        if (!seen[q] && m[q]) {
+          seen[q] = 1;
+          stack.push(q);
+        }
+      }
+    }
+
+    lengths.push(Math.round((Math.max(x1 - x0, y1 - y0) + 1) * cell));
+  }
+
+  lengths.sort((p, q) => q - p);
+
+  return {
+    threshold: t,
+    over1000: lengths.filter((n) => n >= 1000).length,
+    longest: lengths[0] || 0,
+  };
+}
+
+//the widest open water: twice the farthest any water cell is from land, in
+//cells (4-neighbour steps)
+function widestOcean(a, px) {
+  var d = new Int32Array(a.length).fill(-1),
+    q = new Int32Array(a.length),
+    head = 0,
+    tail = 0,
+    far = 0;
+
+  for (var i = 0; i < a.length; i++)
+    if (a[i] > 0) {
+      d[i] = 0;
+      q[tail++] = i;
+    }
+
+  while (head < tail) {
+    var p = q[head++],
+      x = p % px,
+      nb = [x > 0 ? p - 1 : -1, x < px - 1 ? p + 1 : -1, p - px, p + px];
+
+    for (var k = 0; k < 4; k++) {
+      var n = nb[k];
+
+      if (n < 0 || n >= a.length || d[n] >= 0 || a[n] === OUT) continue;
+      d[n] = d[p] + 1;
+      far = Math.max(far, d[n]);
+      q[tail++] = n;
+    }
+  }
+
+  return far * 2;
+}
+
+//windows where the world is worth a close look: its highest point, the
+//biggest stretch of land in the green ring, a coast there, land in the north
+function autoWindows(a, px) {
+  var cell = 65536 / px,
+    best = [null, null, null, null],
+    score = [-Infinity, -Infinity, -Infinity, -Infinity],
+    R = 4;
+
+  for (var y = R; y < px - R; y += 2)
+    for (var x = R; x < px - R; x += 2) {
+      var h = a[y * px + x],
+        l = 0,
+        n = 0;
+
+      for (var j = -R; j <= R; j++)
+        for (var i = -R; i <= R; i++, n++) if (a[(y + j) * px + x + i] > 0) l++;
+
+      var tx = (x + 0.5) * cell,
+        ty = 65536 - (y + 0.5) * cell,
+        r = Math.hypot(tx - 32768, ty - 32768),
+        green = r > 6000 && r < 17000,
+        s = [
+          h,
+          green ? l / n + h / 1000 : -Infinity,
+          green ? -Math.abs(l / n - 0.5) : -Infinity,
+          r > 25000 && h > 0 ? l / n + h / 100 : -Infinity,
+        ];
+
+      for (var k = 0; k < 4; k++)
+        if (s[k] > score[k]) {
+          score[k] = s[k];
+          best[k] = [Math.round(tx), Math.round(ty)];
+        }
+    }
+
+  return best.filter(Boolean);
 }
 
 //a window a tile a pixel: steps between grid points, relief in 32-tile cells
@@ -194,8 +330,8 @@ function measureWindow(a, px) {
 
   for (var cy = 0; cy + C <= px; cy += C)
     for (var cx = 0; cx + C <= px; cx += C) {
-      var lo = 127,
-        hi = -128,
+      var lo = Infinity,
+        hi = -Infinity,
         l = 0;
 
       for (y = cy; y < cy + C; y++)
@@ -239,7 +375,7 @@ function draw(a, px, cx, cy, size, Climate, file) {
         p = (r * px + c) * 4,
         col;
 
-      if (h === -128) col = [0, 0, 0];
+      if (h === OUT) col = [0, 0, 0];
       else {
         var zone = Climate.zoneAt(
           Math.floor(x0 + (c + 0.5) * step),
@@ -249,12 +385,21 @@ function draw(a, px, cx, cy, size, Climate, file) {
         col = colour(h, zone);
 
         if (h > 0) {
-          //light from the north-west, by the steps to the neighbours
-          var w = c > 0 ? a[r * px + c - 1] : h,
-            n = r > 0 ? a[(r - 1) * px + c] : h,
+          //lit from the north-west: the ground's normal, a tile about 3.5
+          //steps wide (the game's proportions), steeper the more it rises
+          var e = (k, l) =>
+              a[
+                Math.min(px - 1, Math.max(0, r + l)) * px +
+                  Math.min(px - 1, Math.max(0, c + k))
+              ],
+            //the whole world exaggerated, to show its relief
+            run = (2 * 3.5 * step) / (step > 1 ? 12 : 1),
+            gx = (Math.max(0, e(1, 0)) - Math.max(0, e(-1, 0))) / run,
+            gy = (Math.max(0, e(0, 1)) - Math.max(0, e(0, -1))) / run,
+            lit = (gx + gy) / Math.sqrt(2),
             shade = Math.max(
-              0.55,
-              Math.min(1.35, 1 + (h - w + (h - n)) * 0.12),
+              0.35,
+              Math.min(1.3, 1 - (1.6 * lit) / Math.sqrt(1 + gx * gx + gy * gy)),
             );
 
           col = col.map((v) => Math.min(255, v * shade));
@@ -306,7 +451,7 @@ function colour(h, zone) {
     }
 
   if (zone.id === "arctic" || zone.id === "polar")
-    col = mix(col, [240, 244, 250], 0.6);
+    col = mix(col, [240, 244, 250], 0.35);
   else if (zone.id === "desert" || zone.id === "savannah")
     col = mix(col, [220, 190, 130], 0.5);
 
@@ -343,6 +488,17 @@ function report(m) {
       w.sizeBins.join("/") +
       "; regions' land share sd " +
       w.regionLandSd.toFixed(3),
+  );
+  console.log(
+    "       belts (>= " +
+      w.belts.threshold +
+      " steps) over 1,000 tiles: " +
+      w.belts.over1000 +
+      ", longest " +
+      w.belts.longest +
+      " tiles; widest open water " +
+      w.widestOceanTiles +
+      " tiles",
   );
   m.windows.forEach(function (v, i) {
     console.log(
@@ -399,6 +555,8 @@ try {
     Climate,
     path.join(o.out, "world.png"),
   );
+
+  if (o.source && !o.windowsGiven) o.windows = autoWindows(world, o.px);
 
   m.windows = o.windows.map(function (at, i) {
     var w = sample(height, at[0], at[1], o.wpx, o.wpx);

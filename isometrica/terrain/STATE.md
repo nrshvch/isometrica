@@ -27,6 +27,9 @@ lines: history goes to the run log, one line a run.
   the sprites whenever they get costly. Each tile owns its four corners.
   No height cap: tried and seen. Land like the real world (~30%, a few
   continents, much water), the world still good to scroll across.
+- 2026-12-14 - From a seed, Earth-like; land anywhere (the rings only
+  set biomes); one transitional tile beside a cliff; vehicles only on
+  0-1 step slopes (2 steps is a cliff to them).
 - A program in this repo (skill + `isometrica/terrain/`), demos on lab
   pages; lean on tokens without losing quality: agents only where a fresh
   context pays (research, review).
@@ -44,7 +47,13 @@ OpenTTD slopes, Factorio cliffs) can run alongside.
 
 ## Research hosts (cloud sessions)
 
-Not yet tried. Note here what is blocked when it is.
+Blocked (round 01, not in the environment's allowed hosts): en.wikipedia.org,
+www.wikiwand.com, www.redblobgames.com, simblob.blogspot.com,
+undiscoveredworlds.blogspot.com, iquilezles.org, hal.science,
+diglib.eg.org, www.cs.purdue.edu, bioone.org, escholarship.org,
+www.sciencedirect.com, h-schott.github.io, fastscape.org,
+ar5iv.labs.arxiv.org. The notes from round 01 lean on search snippets
+and memory (marked); re-read once the owner allows these.
 
 ## Run log
 
