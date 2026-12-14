@@ -149,11 +149,13 @@ on the water, grey rock under snow, not white everywhere. After A and B.
 
 ## Open questions for the owner
 
-1. Land share and how many continents (targets above)? Should the green
-   ring hold most of the land?
-2. A designed layout (a world map drawn once, like a real one) or fully
-   from a seed?
-3. Height model: 2 steps then a cliff - agreed; per-tile corners (RCT)
-   acceptable as the data model?
-4. How high may mountains go (steps), and cliffs (steps)?
-5. Track C: a research spike now (in parallel), or after A and B land?
+1. Targets: land 35-45%, a few big continents (the largest 25-50% of the
+   land), most land in the green ring?
+2. A world layout drawn once (like a real map), or fully from a seed?
+3. Cliffs' data: each tile its own four corners (RCT), or shared grid
+   points with a break along an edge?
+4. How high: the highest peaks (40-60 steps proposed; today 11), a
+   cliff's wall at most?
+5. Transitional slopes: one tile each side of a cliff, or two?
+6. Roads and rails on 2-step slopes, or only on 0-1?
+7. Track C (3D ground): a research spike now, or after A and B?
