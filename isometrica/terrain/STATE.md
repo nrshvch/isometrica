@@ -42,17 +42,12 @@ Round 03 (rounds/02-cliffs/OPTIONS.md, Next): massifs and cliffs built to
 the real places' measures (knowledge/real.md), an option of real
 elevation patches as exemplars; walls drawn as rock; the reviewer (on
 Fable) until 4+, then the owner. Round 01's questions still open: how
-tall (now: as real, ~9 m a step), the warm middle (now always land).
+tall (city-sim scale, ~2 m a step: relief compressed above the towns, CONCEPT Scale), the warm middle (now always land).
 
 ## Research hosts (cloud sessions)
 
-Blocked hosts: ask the owner, who allows them. Blocked (round 01, not in the environment's allowed hosts): en.wikipedia.org,
-www.wikiwand.com, www.redblobgames.com, simblob.blogspot.com,
-undiscoveredworlds.blogspot.com, iquilezles.org, hal.science,
-diglib.eg.org, www.cs.purdue.edu, bioone.org, escholarship.org,
-www.sciencedirect.com, h-schott.github.io, fastscape.org,
-ar5iv.labs.arxiv.org. The notes from round 01 lean on search snippets
-and memory (marked); re-read once the owner allows these.
+Blocked hosts: ask the owner with update_environment (a button to approve).
+The round 01-02 list was allowed 2026-12-14.
 
 ## Run log
 
