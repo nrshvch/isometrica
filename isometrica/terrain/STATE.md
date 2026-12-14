@@ -47,7 +47,8 @@ tall (city-sim scale, ~2 m a step: relief compressed above the towns, CONCEPT Sc
 ## Research hosts (cloud sessions)
 
 Blocked hosts: ask the owner with update_environment (a button to approve).
-The round 01-02 list was allowed 2026-12-14.
+The round 01-02 list was allowed 2026-12-14; then the owner opened the
+environment to every host.
 
 ## Run log
 
