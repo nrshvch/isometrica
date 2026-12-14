@@ -35,7 +35,7 @@ export function gullies(seed, x, y, gx, gy, o) {
 
   for (var oct = 0; oct < o.octaves; oct++) {
     var len = Math.hypot(sx, sy),
-      m = easeOut(len / o.slope) * mask,
+      m = len < 0.3 ? 0 : easeOut((len - 0.3) / o.slope) * mask,
       //across the slope: the stripes run down it
       dx = len > 1e-9 ? -sy / len : 1,
       dy = len > 1e-9 ? sx / len : 0,
@@ -91,7 +91,7 @@ export function gullies(seed, x, y, gx, gy, o) {
     out += v * amp;
     fade = v;
     //the next octave runs down this one's sides: as if straight-sided
-    var gs = -Math.sign(s) * (TAU / size) * amp * m * 0.5;
+    var gs = -Math.sign(s) * (TAU / size) * amp * m * 0.25;
 
     sx += gs * dx;
     sy += gs * dy;
