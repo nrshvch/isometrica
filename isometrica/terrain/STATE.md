@@ -38,12 +38,11 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 03 in progress (rounds/03-massifs/): the look is set (LEDGER V3:
-the fjord's bands, the real Alps at 60 m a tile, relief /6). Next: a
-generator that matches them - valleys first (U sides, floors, benches),
-flanks gullied (gullies.mjs), bands only on valley and coast walls, never
-round peaks; measured against V3's numbers, the reviewer (Fable) told the
-owner's likes, then the owner. Open: the warm middle (now always land).
+Round 04: build the pick in rounds/03-massifs/OPTIONS.md - rugged
+massifs kept clean (height back, gentler faces, walls only under a
+mountain, bands on tall sides, headwalls), trough floors with rivers and
+lakes; then the world under them (land share, one continent, belts).
+Reviewer on Fable at the gate. Open: the warm middle (now always land).
 
 ## Research hosts (cloud sessions)
 
@@ -61,3 +60,5 @@ environment to every host.
   clusters, landforms, real.mjs; reviewer: not ready (2/3).
 - 2026-12-14 - round 01: research (3 notes), options A/B/C, the reviewer's
   playtest, B fixed, C dropped; `tools/iso.mjs` concept sheets.
+- 2026-12-14 - round 03: scale, 3-step slopes (V4), massif.mjs and
+  gullies.mjs; 3 iterations, reviewer 3.5; shown: rugged vs gentle.
