@@ -70,14 +70,22 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
         side =
           v < vw
             ? foot * smoother(v / vw)
-            : Math.min(
-                h,
-                foot +
-                  J +
-                  (h - foot - J) * Math.pow(smoother((v - vw) / (1 - vw)), 1.5),
-              );
+            : v < vw + bench
+              ? foot + J + 2 * ((v - vw) / bench) //the bench: a shelf
+              : Math.min(
+                  h,
+                  foot +
+                    J +
+                    2 +
+                    (h - foot - J - 2) *
+                      Math.pow(
+                        smoother((v - vw - bench) / (1 - vw - bench)),
+                        1.5,
+                      ),
+                );
 
       h = h * u + (side - h * u) * (k / o.wall);
+      wallAt = (v - vw) * (k / o.wall);
     } else h *= u;
   }
 
