@@ -240,10 +240,8 @@ function draw(height, Climate) {
         wet = Math.max(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 0,
         gx = (b + d - a - c) / 2,
         gy = (c + d - a - b) / 2,
-        steep = Math.hypot(gx, gy),
         nz = 3.5 / Math.hypot(gx, gy, 3.5),
         lit = Math.max(0.25, Math.min(1.25, 0.95 + (gx + gy) * -0.18 * nz)),
-        mean = (a + b + c + d) / 4,
         col;
 
       if (wet)
