@@ -43,4 +43,5 @@ Reviewer: <its verdict in one line>. Cost: <macro map size, ms to build>.
 - **Targets**: CONCEPT.md's table.
 - Giveaways to look for: repetition, round blobs, the same island
   everywhere, straight or grid-aligned coasts, uniform noise grain, ranges
-  that go nowhere, mountains in the sea, plains with no rivers' logic.
+  that go nowhere, mountains in the sea, plains with no rivers' logic, lone cones
+  where a massif belongs, peaks without snow.
