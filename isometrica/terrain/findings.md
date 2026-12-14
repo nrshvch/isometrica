@@ -47,3 +47,9 @@ Short, one finding each, with the round or verdict it came from.
   built at <= 2 a tile and walls are placed by landform - valley sides,
   coasts, escarpments, cirques: tall (6+, best 10+), long (12+ tiles), a
   floor at the foot and a bench at the brow (the reviewer, Fable).
+- Round 03: a steady slope of 3-4 steps a tile under MAX 2 draws as a
+  checkerboard of 1-step walls - the "minecrafty" look. Letting slopes
+  stretch to 3 (rock and scree, not drivable) halves the short walls and
+  the real Alps read like a relief model (`max2-max3.png`). Shapes: 85 ->
+  231 a tile shape set; painted, so cheap. Gully creases rounded
+  (gullies.mjs round, norm) - sharp ones read as knife cuts (owner).

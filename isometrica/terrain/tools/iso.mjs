@@ -91,7 +91,15 @@ function draw(height, Climate) {
       hi = Math.max(hi, h);
     }
 
-  var q;
+  var q,
+    eh = [0, 0, 0, 0]; //edges rising 0/1/2/3+ steps, raw (as measure.mjs)
+
+  for (var j2 = 0; j2 <= n; j2++)
+    for (var i2 = 0; i2 < n; i2++) {
+      var d1 = Math.abs(g[j2 * (n + 1) + i2 + 1] - g[j2 * (n + 1) + i2]);
+
+      eh[Math.min(3, Math.round(d1))]++;
+    }
 
   //--band: a steep slope's excess gathered into walls every band steps
   if (o.band) {
@@ -267,7 +275,9 @@ function draw(height, Climate) {
       hi +
       ", " +
       walls +
-      " wall faces (1-2/3-5/6+: " +
+      " wall faces, steps 0/1/2/3+ " +
+      eh.map((v) => Math.round((v / ((n + 1) * n)) * 100) + "%").join("/") +
+      " (1-2/3-5/6+: " +
       hist.join("/") +
       "), " +
       zone.id,

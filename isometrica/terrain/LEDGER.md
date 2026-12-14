@@ -16,3 +16,6 @@ what the owner said (their words where it matters).
   walls when they dominate ("minecrafty"); TTD's pyramids; too smooth.
   Lower mountains were an idea, "not to follow blindly". Measured, w0:
   Alps steps 0/1/2/3+ 20/33/22/25%, fjord 36/37/12/15%, relief ~220 steps.
+  Then: "some smoothing in the alps could take place, but the looks are
+  good in general"; "don't lock yourself into my decisions, it's YOUR task
+  to find the best looking option that also goes well with city sim".

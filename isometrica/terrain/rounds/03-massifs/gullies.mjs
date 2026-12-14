@@ -65,10 +65,18 @@ export function gullies(seed, x, y, gx, gy, o) {
     var c = sc / sw,
       s = ss / sw,
       mag = Math.hypot(c, s),
-      k = 1 / Math.max(mag, 0.35);
+      k = 1 / Math.max(mag, o.norm || 0.35);
 
     c *= k;
     s *= k;
+
+    //rounded creases and ridges (o.round 0..1): the cosine's tips eased
+    if (o.round) {
+      var e = 1 + o.round * 2;
+
+      c = Math.sign(c) * Math.pow(Math.abs(c), e);
+      s *= e * Math.pow(Math.abs(c) || 1e-6, (e - 1) / e);
+    }
 
     //box canyons: flat floors and tops, steep sides (o.sharp > 0)
     if (o.sharp && oct < 2) {
