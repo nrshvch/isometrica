@@ -9,14 +9,14 @@ import { fbm, ridged } from "../01-world-shape/lib.mjs";
 import { gullies } from "./gullies.mjs";
 
 export var DEFAULTS = {
-  peak: 280, //steps, at m = 1 on the highest ridge
+  peak: 200, //steps, at m = 1 on the highest ridge
   spacing: 600, //tiles: the ridges' scale
   trough: 0.04, //how wide a trough's floor is (in its noise; 0 = none)
   troughSide: 3.5, //its sides, as many floors wide
   wall: 22, //steps: the rock wall along a trough's side (0 = a smooth side)
   spur: 180, //tiles: a second ridge field, the spurs and side valleys
   spurWeight: 0.35,
-  gully: { size: 160, amp: 22, octaves: 4, gain: 0.5, slope: 1.2 },
+  gully: { size: 160, amp: 16, octaves: 4, gain: 0.5, slope: 1.2 },
   norm: 0.7,
   round: 0.5,
 };
@@ -36,7 +36,9 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
         ridged(seed + 6, (wx * S) / o.spur + 3.1, (wy * S) / o.spur, 3),
     t = m * m * (3 - 2 * m),
     h = o.peak * t * Math.pow(Math.max(0, r), 1.6),
-    u = 1;
+    u = 1,
+    smooth = h, //the mountain without the trough's wall: the gullies' guide
+    wallAt = -1; //how far (in v) from the wall line, -1 none
 
   if (o.trough) {
     var tn = Math.abs(
@@ -50,6 +52,7 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
     );
 
     u = smoother(v);
+    smooth = h * u;
 
     //the trough's side, where the mountain is tall: a talus ramp from the
     //floor, one rock wall following the valley, a bench, then the
@@ -61,6 +64,7 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
 
     if (k > 0) {
       var vw = 0.35 + 0.08 * fbm(seed + 14, x / 40, y / 40, 2),
+        bench = 0.12,
         J = Math.min(o.wall, h * 0.3),
         foot = h * 0.3,
         side =
@@ -77,33 +81,45 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
     } else h *= u;
   }
 
-  return { h, u };
+  return { h, u, smooth, wallAt };
 }
 
 //the mountain with its gullies, steps above the land round it
 export function massif(seed, x, y, m, o = DEFAULTS) {
   if (m <= 0) return 0;
 
-  var h = massifBase(seed, x, y, m, o).h,
+  var b = massifBase(seed, x, y, m, o),
+    h = b.h,
+    //the slope of the smooth mountain over 8 tiles either way: no wall in
+    //it, no spinning on domes
     gx =
-      (massifBase(seed, x + 1, y, m, o).h -
-        massifBase(seed, x - 1, y, m, o).h) /
-      2,
+      (massifBase(seed, x + 8, y, m, o).smooth -
+        massifBase(seed, x - 8, y, m, o).smooth) /
+      16,
     gy =
-      (massifBase(seed, x, y + 1, m, o).h -
-        massifBase(seed, x, y - 1, m, o).h) /
-      2,
-    peak = o.peak * m;
+      (massifBase(seed, x, y + 8, m, o).smooth -
+        massifBase(seed, x, y - 8, m, o).smooth) /
+      16,
+    peak = o.peak * m,
+    //gullies fade in up the mountain's foot, keep off the trough's wall
+    //and its bench, and never make a slope past 3 a tile
+    w =
+      Math.min(1, h / 40) *
+      Math.min(1, 3 / Math.max(1e-6, Math.hypot(gx, gy))) *
+      (b.wallAt < -0.04 || b.wallAt > 0.2
+        ? 1
+        : b.wallAt < 0
+          ? (-0.04 - b.wallAt) / -0.04
+          : Math.max(0, (b.wallAt - 0.16) / 0.04));
 
-  //no gullies dug into the foot: they fade in up the mountain
   return (
     h +
-    Math.min(1, h / 40) *
+    w *
       gullies(seed + 9, x, y, gx, gy, {
         ...o.gully,
         norm: o.norm,
         round: o.round,
-        fade: Math.min(1, (h / Math.max(1, peak)) * 2 - 1),
+        fade: Math.min(1, (b.smooth / Math.max(1, peak)) * 2 - 1),
       })
   );
 }

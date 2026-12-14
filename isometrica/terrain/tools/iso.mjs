@@ -246,7 +246,14 @@ function draw(height, Climate) {
 
       if (wet)
         col = Math.min(T[k], T[k + 3]) < -1 ? [40, 90, 160] : [60, 120, 180];
-      else if (RH[j * n + i] > snowLine && RS[j * n + i] < rockAt + 0.4)
+      else if (
+        RH[j * n + i] >
+          snowLine *
+            (1 +
+              0.08 * Math.sin((x0 + i) / 23 + Math.sin((y0 + j) / 37) * 2) +
+              0.05 * Math.sin((y0 + j) / 11 + (x0 + i) / 29)) &&
+        RS[j * n + i] < rockAt + 0.4
+      )
         col = [240, 242, 248];
       else if (RS[j * n + i] >= rockAt || RH[j * n + i] > snowLine * 0.9)
         col = ROCK;
