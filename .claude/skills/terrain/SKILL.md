@@ -85,9 +85,8 @@ terrain/rounds/NN-slug/a.mjs --out terrain/out/NN-a` for each, and the
    context. Nothing reaches the owner rated under 4 on believable and
    varied: fix and review again, up to three times, then present what
    stands with the verdict as it is, in OPTIONS.md. A source that matters
-   is blocked: ask the owner to allow its host with update_environment, a button for
-   them to press (they do) rather than lean
-   on snippets.
+   is blocked: ask the owner to allow its host with update_environment (a
+   button they press; they do) rather than lean on snippets.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the owner the pictures (SendUserFile, one card a round: a contact sheet
    when there are many - `ffmpeg`/pngjs tile them), the table, one line
