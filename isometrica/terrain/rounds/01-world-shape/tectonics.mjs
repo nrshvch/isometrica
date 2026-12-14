@@ -20,7 +20,13 @@ export function tectonics(seed = SEED, { count = 18, land = 0.3 } = {}) {
     area = new Float64Array(count),
     base = macro.channel(),
     belt = macro.channel(),
-    hills = macro.channel();
+    hills = macro.channel(),
+    //the belt's axis (along the plate edge) as a doubled angle, so that
+    //opposite directions agree when sampled between cells
+    axc = macro.channel(),
+    axs = macro.channel(),
+    //island arcs, added after the shelves are eased so they stay sharp
+    arc = macro.channel();
 
   for (var i = 0; i < N; i++) area[P.first[i]]++;
 
@@ -68,22 +74,29 @@ export function tectonics(seed = SEED, { count = 18, land = 0.3 } = {}) {
       else if (!cont[p] && cont[q]) base[i] -= 14 * s * smoothstep(500, 0, d);
       else if (P.first[i] < q)
         //an island arc on one side of the trench, broken into islands
-        base[i] +=
-          44 *
+        arc[i] =
+          60 *
           s *
           smoothstep(500, 0, Math.abs(d - 700)) *
-          smoothstep(-0.1, 0.3, fbm(seed + 31, x / 1500, y / 1500, 3));
+          smoothstep(-0.25, 0.2, fbm(seed + 31, x / 1200, y / 1200, 3));
     } else if (conv < -0.3) {
       if (cont[p] && cont[q]) base[i] -= 10 * smoothstep(400, 0, d);
       else if (!cont[p] && !cont[q]) base[i] += 8 * smoothstep(900, 0, d);
     }
 
     belt[i] = u;
-    hills[i] = smoothstep(-0.1, 0.4, fbm(seed + 21, x / 9000, y / 9000, 3));
+    //rough country: from a step's swell to hills, a third of the land flat
+    hills[i] = smoothstep(-0.25, 0.3, fbm(seed + 21, x / 7000, y / 7000, 4));
+
+    var th = 2 * (Math.atan2(ny, nx) + Math.PI / 2);
+
+    axc[i] = Math.cos(th);
+    axs[i] = Math.sin(th);
   }
 
   //shelves and slopes: the continents' edges eased into the sea
   blur(macro, base, 6);
+  for (i = 0; i < N; i++) base[i] += arc[i];
 
   //coasts: bays, peninsulas, inland seas and islands off the shelf
   for (i = 0; i < N; i++) {
@@ -99,5 +112,13 @@ export function tectonics(seed = SEED, { count = 18, land = 0.3 } = {}) {
     else belt[i] *= 0.3;
   }
 
-  return { macro, base, belt, hills };
+  //foothills: the belt eased out over ~2,000 tiles into hills
+  var foot = Float32Array.from(belt);
+
+  blur(macro, foot, 8);
+  for (i = 0; i < N; i++) hills[i] = Math.min(1, hills[i] + 2.5 * foot[i]);
+  blur(macro, axc, 2);
+  blur(macro, axs, 2);
+
+  return { macro, base, belt, hills, axc, axs };
 }

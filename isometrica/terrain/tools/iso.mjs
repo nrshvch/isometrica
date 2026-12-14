@@ -1,0 +1,198 @@
+/**
+ * Draws a stretch of a world's ground in the game's view - isometric, a
+ * tile twice as wide as tall, the game's step height - as a concept sheet
+ * (skill `terrain` §2): not the game's sprites, its proportions.
+ *
+ * Usage (from isometrica/):
+ *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
+ *        [--tw 12] [--png out.png] [--snow 45]
+ *
+ * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
+ * pixels (the game's 64; a step is tw * 9.238 / 64). Lit from the
+ * north-west; grass, rock where steep, snow above --snow steps (falling
+ * toward the climate's cold), sand by the sea, water at 0.
+ */
+import { createServer } from "vite";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+var require = createRequire(import.meta.url),
+  PNG = require("pngjs").PNG,
+  here = path.dirname(fileURLToPath(import.meta.url));
+
+globalThis.window = globalThis;
+
+var o = { source: null, at: null, tiles: 128, tw: 12, png: null, snow: 45 };
+
+for (var i = 2; i < process.argv.length; i++) {
+  var a = process.argv[i],
+    v = process.argv[++i];
+
+  if (a === "--at") o.at = v.split(",").map(Number);
+  else if (a === "--source") o.source = v;
+  else if (a === "--png") o.png = v;
+  else o[a.slice(2)] = +v;
+}
+
+if (!o.at) throw new Error("--at x,y");
+
+var server = await createServer({
+  root: path.join(here, "../.."),
+  configFile: false,
+  logLevel: "error",
+  appType: "custom",
+  server: { middlewareMode: true, hmr: false, watch: null },
+  optimizeDeps: { noDiscovery: true, include: [] },
+});
+
+try {
+  var Climate = (await server.ssrLoadModule("/src/core/climate.js")).default,
+    height;
+
+  if (o.source) {
+    var src = (await server.ssrLoadModule("/" + o.source)).default;
+
+    height = (x, y) => src.height(x, y);
+  } else {
+    var Terrain = (await server.ssrLoadModule("/src/core/terrain.js")).default,
+      t = new Terrain(null);
+
+    height = (x, y) => t.getGridPointHeight(x, y);
+  }
+
+  draw(height, Climate);
+} finally {
+  await server.close();
+}
+
+function draw(height, Climate) {
+  var n = o.tiles,
+    x0 = Math.round(o.at[0] - n / 2),
+    y0 = Math.round(o.at[1] - n / 2),
+    hw = o.tw / 2,
+    hh = o.tw / 4,
+    step = (o.tw * 9.238) / 64,
+    g = new Float32Array((n + 1) * (n + 1)),
+    lo = Infinity,
+    hi = -Infinity;
+
+  for (var j = 0; j <= n; j++)
+    for (var i = 0; i <= n; i++) {
+      var h = height(x0 + i, y0 + j);
+
+      g[j * (n + 1) + i] = h;
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+    }
+
+  //screen: x right-down, y left-down (the game's default side), z up
+  var W = Math.ceil(n * o.tw) + 4,
+    top = Math.max(0, hi) * step + 4,
+    H = Math.ceil(n * 2 * hh + top - Math.min(0, lo) * 0 + 8),
+    img = new Uint8Array(W * H * 4).fill(0),
+    sx = (i, j) => W / 2 + (i - j) * hw,
+    sy = (i, j, z) => top + (i + j) * hh - Math.max(0, z) * step;
+
+  for (var p = 0; p < W * H; p++) {
+    img[p * 4] = 24;
+    img[p * 4 + 1] = 26;
+    img[p * 4 + 2] = 32;
+    img[p * 4 + 3] = 255;
+  }
+
+  var zone = Climate.zoneAt(o.at[0], o.at[1]),
+    cold = Climate.northAt ? Climate.northAt(o.at[0], o.at[1]) : 0,
+    snowLine = o.snow * (1 - 0.8 * cold);
+
+  //back to front: rows of i + j
+  for (var s = 0; s <= 2 * (n - 1); s++)
+    for (j = Math.max(0, s - n + 1); j <= Math.min(n - 1, s); j++) {
+      i = s - j;
+
+      var a = g[j * (n + 1) + i],
+        b = g[j * (n + 1) + i + 1],
+        c = g[(j + 1) * (n + 1) + i],
+        d = g[(j + 1) * (n + 1) + i + 1],
+        wet = Math.max(a, b, c, d) <= 0,
+        za = Math.max(0, a),
+        zb = Math.max(0, b),
+        zc = Math.max(0, c),
+        zd = Math.max(0, d),
+        //the tile's slope in steps a tile, and its light from the NW
+        gx = (zb + zd - za - zc) / 2,
+        gy = (zc + zd - za - zb) / 2,
+        steep = Math.hypot(gx, gy),
+        nz = 3.5 / Math.hypot(gx, gy, 3.5),
+        lit = Math.max(0.25, Math.min(1.25, 0.95 + (gx + gy) * -0.18 * nz)),
+        mean = (za + zb + zc + zd) / 4,
+        col;
+
+      if (wet) col = mean < 0 ? [40, 90, 160] : [60, 120, 180];
+      else if (mean > snowLine && steep < 2.2) col = [240, 242, 248];
+      else if (steep >= 1.4 || mean > snowLine * 0.85) col = [128, 120, 112];
+      else if (Math.min(a, b, c, d) <= 1) col = [214, 200, 150];
+      else
+        col =
+          zone.id === "desert" || zone.id === "savannah"
+            ? [200, 170, 110]
+            : zone.id === "arctic" || zone.id === "polar"
+              ? [226, 232, 238]
+              : [96, 150, 70];
+
+      if (wet) lit = 1;
+
+      var pts = [
+        [sx(i, j), sy(i, j, a)],
+        [sx(i + 1, j), sy(i + 1, j, b)],
+        [sx(i + 1, j + 1), sy(i + 1, j + 1, d)],
+        [sx(i, j + 1), sy(i, j + 1, c)],
+      ];
+
+      tri(img, W, H, pts[0], pts[1], pts[2], col, lit);
+      tri(img, W, H, pts[0], pts[2], pts[3], col, lit);
+    }
+
+  var png = new PNG({ width: W, height: H });
+
+  png.data = Buffer.from(img);
+  fs.writeFileSync(o.png || "iso.png", PNG.sync.write(png));
+  console.log(
+    "wrote " + W + " x " + H + ", heights " + lo + ".." + hi + ", " + zone.id,
+  );
+}
+
+function tri(img, W, H, p, q, r, col, lit) {
+  var minY = Math.max(0, Math.floor(Math.min(p[1], q[1], r[1]))),
+    maxY = Math.min(H - 1, Math.ceil(Math.max(p[1], q[1], r[1])));
+
+  for (var y = minY; y <= maxY; y++) {
+    var xs = [],
+      e = [
+        [p, q],
+        [q, r],
+        [r, p],
+      ];
+
+    for (var [u, v] of e)
+      if (
+        (u[1] <= y + 0.5 && v[1] > y + 0.5) ||
+        (v[1] <= y + 0.5 && u[1] > y + 0.5)
+      )
+        xs.push(u[0] + ((y + 0.5 - u[1]) / (v[1] - u[1])) * (v[0] - u[0]));
+
+    if (xs.length < 2) continue;
+
+    var x0 = Math.max(0, Math.round(Math.min(...xs))),
+      x1 = Math.min(W - 1, Math.round(Math.max(...xs)));
+
+    for (var x = x0; x <= x1; x++) {
+      var k = (y * W + x) * 4;
+
+      img[k] = Math.min(255, col[0] * lit);
+      img[k + 1] = Math.min(255, col[1] * lit);
+      img[k + 2] = Math.min(255, col[2] * lit);
+    }
+  }
+}

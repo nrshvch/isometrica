@@ -393,3 +393,32 @@ export function erode(macro, h, uplift, steps, k) {
 
   return area;
 }
+
+//B's ground: rough country by the hills field (flat to hilly), massifs
+//whose ridges run along the belt's axis with valleys between them, and
+//saddles along the crest where a slow field dips (passes)
+export function relief2(seed, b, m, hl, ac, as, x, y, peak) {
+  var amp = 0.5 + 15 * Math.pow(hl, 1.6),
+    h = b + fbm(seed + 11, x / 700, y / 700, 4) * 1.5;
+
+  //fbm's spread is ~0.25: scaled to about +-1
+  if (b > 0) h += amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+
+  if (m > 0.01) {
+    var th = Math.atan2(as, ac) / 2,
+      tx = Math.cos(th),
+      ty = Math.sin(th),
+      //along the axis stretched, across it short: long ridges
+      u = (x * tx + y * ty) / 520,
+      v = (-x * ty + y * tx) / 260,
+      wu = u + 0.6 * fbm(seed + 51, x / 500, y / 500, 3),
+      r = ridged(seed + 13, wu, v, 4, 0.5),
+      saddle =
+        0.35 +
+        0.65 * smoothstep(-0.45, 0.25, fbm(seed + 53, x / 2200, y / 2200, 3));
+
+    h += m * 12 + Math.pow(m, 1.3) * peak * r * saddle;
+  }
+
+  return Math.round(h);
+}

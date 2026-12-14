@@ -6,6 +6,8 @@
  * Usage (from isometrica/):
  *   node terrain/tools/measure.mjs [--source terrain/rounds/NN-slug/a.mjs]
  *        [--out dir] [--px 1024] [--windows x,y;x,y...] [--wpx 512]
+ * A window is given by its centre, x,y in tiles; pictures have north
+ * (higher y) at the top, so row 0 is the window's highest y.
  * A source's windows are picked from its world unless given: its highest
  * point, the most land in the green ring, a coast there, the north.
  *
@@ -393,9 +395,11 @@ function draw(a, px, cx, cy, size, Climate, file) {
                   Math.min(px - 1, Math.max(0, c + k))
               ],
             //the whole world exaggerated, to show its relief
-            run = (2 * 3.5 * step) / (step > 1 ? 12 : 1),
-            gx = (Math.max(0, e(1, 0)) - Math.max(0, e(-1, 0))) / run,
-            gy = (Math.max(0, e(0, 1)) - Math.max(0, e(0, -1))) / run,
+            //a tile a pixel: over 3 tiles each way, past the steps' edges
+            k = step > 1 ? 1 : 3,
+            run = (2 * k * 3.5 * step) / (step > 1 ? 12 : 1),
+            gx = (Math.max(0, e(k, 0)) - Math.max(0, e(-k, 0))) / run,
+            gy = (Math.max(0, e(0, k)) - Math.max(0, e(0, -k))) / run,
             lit = (gx + gy) / Math.sqrt(2),
             shade = Math.max(
               0.35,
@@ -422,7 +426,9 @@ var RAMP = [
   [4, [170, 190, 110]],
   [10, [190, 160, 110]],
   [20, [150, 120, 100]],
-  [40, [235, 235, 240]],
+  [35, [128, 122, 118]],
+  [55, [190, 190, 194]],
+  [75, [245, 246, 250]],
 ];
 
 function mix(a, b, t) {
@@ -456,6 +462,82 @@ function colour(h, zone) {
     col = mix(col, [220, 190, 130], 0.5);
 
   return col;
+}
+
+//relief and steps over the whole world's land: random 32-tile cells,
+//those at least half land (the same classes as a window's)
+function sampleLand(height) {
+  var seed = 12345,
+    rand = () =>
+      (seed = (Math.imul(seed, 1103515245) + 12345) >>> 0) / 4294967296,
+    relief = { flat: 0, rolling: 0, hilly: 0, mountain: 0 },
+    steps = [0, 0, 0, 0],
+    cells = 0,
+    C = 32;
+
+  for (var t = 0; t < 20000 && cells < 1500; t++) {
+    var x0 = Math.floor(rand() * (65536 - C)),
+      y0 = Math.floor(rand() * (65536 - C)),
+      a = new Int16Array((C + 1) * (C + 1)),
+      l = 0;
+
+    for (var j = 0; j <= C; j++)
+      for (var i = 0; i <= C; i++) {
+        a[j * (C + 1) + i] = height(x0 + i, y0 + j);
+        if (a[j * (C + 1) + i] > 0) l++;
+      }
+
+    if (l < ((C + 1) * (C + 1)) / 2) continue;
+    cells++;
+
+    var lo = Infinity,
+      hi = -Infinity;
+
+    for (j = 0; j <= C; j++)
+      for (i = 0; i <= C; i++) {
+        var h = a[j * (C + 1) + i];
+
+        lo = Math.min(lo, Math.max(0, h));
+        hi = Math.max(hi, h);
+        if (h <= 0) continue;
+        if (i < C) steps[Math.min(3, Math.abs(h - a[j * (C + 1) + i + 1]))]++;
+        if (j < C) steps[Math.min(3, Math.abs(h - a[(j + 1) * (C + 1) + i]))]++;
+      }
+
+    var d = hi - lo;
+
+    relief[
+      d <= 1 ? "flat" : d <= 3 ? "rolling" : d <= 7 ? "hilly" : "mountain"
+    ]++;
+  }
+
+  var n = steps.reduce((p, q) => p + q, 0) || 1;
+
+  for (var k in relief) relief[k] = cells ? relief[k] / cells : 0;
+
+  return { relief, steps: steps.map((v) => v / n), reliefCells: cells };
+}
+
+//land by the climate's rings: the warm middle (desert to green's start,
+//4,400 tiles), the green ring (to 18,400), and beyond
+function rings(a, px) {
+  var cell = 65536 / px,
+    out = { warm: [0, 0], green: [0, 0], cold: [0, 0] };
+
+  for (var y = 0; y < px; y++)
+    for (var x = 0; x < px; x++) {
+      var r = Math.hypot((x + 0.5) * cell - 32768, (y + 0.5) * cell - 32768),
+        k = r < 4400 ? "warm" : r < 18400 ? "green" : "cold";
+
+      out[k][1]++;
+      if (a[y * px + x] > 0) out[k][0]++;
+    }
+
+  return {
+    landWarm: out.warm[0] / out.warm[1],
+    landGreen: out.green[0] / out.green[1],
+    landCold: out.cold[0] / out.cold[1],
+  };
 }
 
 function report(m) {
@@ -499,6 +581,18 @@ function report(m) {
       " tiles; widest open water " +
       w.widestOceanTiles +
       " tiles",
+  );
+  console.log(
+    "       land relief flat/rolling/hilly/mountain " +
+      Object.values(w.relief).map(pct).join("/") +
+      ", steps 0/1/2/3+ " +
+      w.steps.map((v) => (v * 100).toFixed(1) + "%").join("/") +
+      "; land in the warm middle " +
+      pct(w.landWarm) +
+      ", green ring " +
+      pct(w.landGreen) +
+      ", beyond " +
+      pct(w.landCold),
   );
   m.windows.forEach(function (v, i) {
     console.log(
@@ -545,6 +639,8 @@ try {
 
   var world = sample(height, 32768, 32768, 65536, o.px),
     m = { source: o.source || "game", world: measureWorld(world, o.px) };
+
+  Object.assign(m.world, sampleLand(height), rings(world, o.px));
 
   draw(
     world,

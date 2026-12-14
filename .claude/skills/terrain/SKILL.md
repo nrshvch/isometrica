@@ -75,7 +75,9 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
    `round.md`), small and deterministic. A track that is not a height
    field (cliff drawing, 3D ground) makes pictures its own way, says how in
    OPTIONS.md, and still gives numbers.
-4. **Measure** - `npm run terrain:measure -w isometrica -- --source
+4. **Measure and see** - relief is judged in the game's proportions
+   (`node terrain/tools/iso.mjs --source ... --at x,y`), never from a
+   top-down window alone (findings, round 01). Measure: `npm run terrain:measure -w isometrica -- --source
 terrain/rounds/NN-slug/a.mjs --out terrain/out/NN-a` for each, and the
    game's (`--out terrain/out/game`) to compare: world and window
    pictures, one table. Check against the targets in CONCEPT.md.
@@ -186,4 +188,6 @@ this skill under ~200 lines, STATE.md under 60.
 `CONCEPT.md` (the direction, tracks, targets, open questions),
 `BACKLOG.md`, `LEDGER.md` (verdicts `V<n>`), `round.md` (formats, the
 review rubric), `findings.md`, `knowledge/`, `rounds/NN-slug/`,
-`tools/measure.mjs`, `out/` (not committed).
+`tools/measure.mjs` (maps and numbers), `tools/iso.mjs` (a stretch in
+the game's isometric proportions: the concept sheets), `out/` (not
+committed).

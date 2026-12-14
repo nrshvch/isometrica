@@ -36,14 +36,11 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 01 (CONCEPT.md's open questions ride along; defaults until
-answered) (track A): research
-in parallel with `terrain-researcher` - plate tectonics generators;
-domain-warped noise with continent masks and ridged mountains; erosion
-(stream power); Earth's statistics (hypsometry, landmass and island
-sizes) - then 3-4 world-shape options, measured, reviewed, presented.
-Track B's round B1 (research: RCT/OpenRCT2 corners and walls, Locomotion,
-OpenTTD slopes, Factorio cliffs) can run alongside.
+Round 01 presented (rounds/01-world-shape/OPTIONS.md): the owner's
+verdict on B, the massifs' height, the warm middle, research hosts.
+Then: B into a second round (A's coasts on it, rivers at the detail
+scale?) or on to track B's height model (cliffs, transitional slopes) on
+B's tall land.
 
 ## Research hosts (cloud sessions)
 
@@ -59,3 +56,5 @@ and memory (marked); re-read once the owner allows these.
 
 - 2026-12-14 - setup: skill, reviewer and researcher agents, CONCEPT.md,
   `tools/measure.mjs`; round 00 baseline (`knowledge/current.md`).
+- 2026-12-14 - round 01: research (3 notes), options A/B/C, the reviewer's
+  playtest, B fixed, C dropped; `tools/iso.mjs` concept sheets.
