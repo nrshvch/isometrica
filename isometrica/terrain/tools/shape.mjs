@@ -16,26 +16,26 @@
 export var MAX = 2;
 
 //four raw corner heights -> the tile's own (a new array)
-export function shapeTile(h) {
+export function shapeTile(h, max = MAX) {
   var a = h[0],
     b = h[1],
     c = h[2],
     d = h[3];
 
   if (
-    Math.abs(a - b) <= MAX &&
-    Math.abs(a - c) <= MAX &&
-    Math.abs(b - d) <= MAX &&
-    Math.abs(c - d) <= MAX
+    Math.abs(a - b) <= max &&
+    Math.abs(a - c) <= max &&
+    Math.abs(b - d) <= max &&
+    Math.abs(c - d) <= max
   )
     return [a, b, c, d];
 
-  //the corners in groups split where they are more than MAX apart
+  //the corners in groups split where they are more than max apart
   var s = [a, b, c, d].sort((p, q) => p - q),
     groups = [[s[0]]];
 
   for (var i = 1; i < 4; i++)
-    if (s[i] - s[i - 1] > MAX) groups.push([s[i]]);
+    if (s[i] - s[i - 1] > max) groups.push([s[i]]);
     else groups[groups.length - 1].push(s[i]);
 
   var g = 0;
@@ -46,30 +46,33 @@ export function shapeTile(h) {
   var lo, hi;
 
   if (g === groups.length - 1 && g > 0) {
-    //the upper side: down at most MAX toward the brow
+    //the upper side: down at most max toward the brow
     hi = groups[g][groups[g].length - 1];
-    lo = hi - MAX;
+    lo = hi - max;
   } else {
     lo = groups[g][0];
-    hi = lo + MAX;
+    hi = lo + max;
   }
 
   return [a, b, c, d].map((v) => Math.min(hi, Math.max(lo, v)));
 }
 
 //a whole grid: (n+1)^2 raw heights -> n*n*4 corners (Int16Array)
-export function shapeGrid(g, n) {
+export function shapeGrid(g, n, max = MAX) {
   var out = new Int16Array(n * n * 4),
     w = n + 1;
 
   for (var j = 0; j < n; j++)
     for (var i = 0; i < n; i++) {
-      var t = shapeTile([
-        g[j * w + i],
-        g[j * w + i + 1],
-        g[(j + 1) * w + i],
-        g[(j + 1) * w + i + 1],
-      ]);
+      var t = shapeTile(
+        [
+          g[j * w + i],
+          g[j * w + i + 1],
+          g[(j + 1) * w + i],
+          g[(j + 1) * w + i + 1],
+        ],
+        max,
+      );
 
       out.set(t, (j * n + i) * 4);
     }
@@ -85,7 +88,7 @@ export function shapeGrid(g, n) {
  * `phase(i, j)` (steps) shifts the bands so they need not follow the
  * contours exactly. g: (n+1)^2 raw heights, changed in place.
  */
-export function breakSlopes(g, n, band, keep, phase) {
+export function breakSlopes(g, n, band, keep, phase, useMax) {
   var w = n + 1,
     G = new Float32Array(w * w),
     S = new Float32Array(w * w);
@@ -112,11 +115,12 @@ export function breakSlopes(g, n, band, keep, phase) {
             y = j + dj;
 
           if (x < 0 || y < 0 || x > n || y > n) continue;
-          s += G[y * w + x];
+          if (useMax) s = Math.max(s, G[y * w + x]);
+          else s += G[y * w + x];
           c++;
         }
 
-      S[j * w + i] = s / c;
+      S[j * w + i] = useMax ? s : s / c;
     }
 
   for (j = 0; j < w; j++)
@@ -132,6 +136,45 @@ export function breakSlopes(g, n, band, keep, phase) {
 
       g[k] = b + (h - b) * rr - off;
     }
+
+  return g;
+}
+
+/**
+ * No small walls (round 03, the owner: 1-2 step walls look like
+ * Minecraft): an edge that rises more than `max` but less than `max +
+ * minWall` would be a short wall - its two ends are pulled together until
+ * it is a slope; taller breaks are left as cliffs. g changed in place.
+ */
+export function relaxSmall(g, n, max, minWall, iters = 12) {
+  var w = n + 1;
+
+  for (var it = 0; it < iters; it++) {
+    var moved = 0;
+
+    for (var j = 0; j <= n; j++)
+      for (var i = 0; i <= n; i++) {
+        var k = j * w + i;
+
+        for (var e = 0; e < 2; e++) {
+          if (e === 0 ? i === n : j === n) continue;
+
+          var q = e === 0 ? k + 1 : k + w,
+            d = g[q] - g[k],
+            a = Math.abs(d);
+
+          if (a <= max || a >= max + minWall) continue;
+
+          var fix = ((a - max) / 2) * Math.sign(d) * 0.9;
+
+          g[k] += fix;
+          g[q] -= fix;
+          moved++;
+        }
+      }
+
+    if (!moved) break;
+  }
 
   return g;
 }

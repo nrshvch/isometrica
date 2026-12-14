@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { shapeGrid, breakSlopes } from "./shape.mjs";
+import { shapeGrid, breakSlopes, relaxSmall } from "./shape.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -91,6 +91,8 @@ function draw(height, Climate) {
       hi = Math.max(hi, h);
     }
 
+  var q;
+
   //--band: a steep slope's excess gathered into walls every band steps
   if (o.band) {
     breakSlopes(
@@ -103,14 +105,26 @@ function draw(height, Climate) {
         (0.5 +
           0.25 * Math.sin((x0 + i) / 53) +
           0.25 * Math.sin((y0 + j) / 71 + 1.3)),
+      o.usemax,
     );
-    for (var q = 0; q < g.length; q++) g[q] = Math.round(g[q]);
+    for (q = 0; q < g.length; q++) g[q] = Math.round(g[q]);
+  }
+
+  //--minwall: no walls shorter than this many steps
+  if (o.minwall) {
+    var land = g.map((h) => (h > 0 ? 1 : 0));
+
+    relaxSmall(g, n, (o.max || 2) - 0.5, o.minwall);
+    //the sea's edge stays where it was
+    for (q = 0; q < g.length; q++)
+      g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
   }
 
   //the height model: each tile its own corners, walls where they disagree
-  var T = shapeGrid(g, n),
+  var T = shapeGrid(g, n, o.max || 2),
     corner = (i, j, k) => Math.max(0, T[(j * n + i) * 4 + k]),
-    walls = 0;
+    walls = 0,
+    hist = [0, 0, 0]; //walls 1-2, 3-5, 6+ steps high
 
   //screen: x right-down, y left-down (the game's default side), z up
   var W = Math.ceil(n * o.tw) + 4,
@@ -137,6 +151,8 @@ function draw(height, Climate) {
   function wall(p0, p1, z0, z1, z2, z3, lit) {
     if (z0 <= z2 && z1 <= z3) return;
     walls++;
+    var wh = Math.max(z0 - z2, z1 - z3);
+    hist[wh <= 2 ? 0 : wh <= 5 ? 1 : 2]++;
 
     var A = [sx(...p0), sy(...p0, z0)],
       B = [sx(...p1), sy(...p1, z1)],
@@ -251,7 +267,9 @@ function draw(height, Climate) {
       hi +
       ", " +
       walls +
-      " wall faces, " +
+      " wall faces (1-2/3-5/6+: " +
+      hist.join("/") +
+      "), " +
       zone.id,
   );
 }

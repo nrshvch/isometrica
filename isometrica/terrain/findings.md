@@ -37,3 +37,13 @@ Short, one finding each, with the round or verdict it came from.
   ~24 steps): the fjord's sides and the Alps' faces came out as rock
   bands; 12-step bands were still stripes. Local (a 7x7 window), so it
   works on heights made on demand.
+- Round 03 (owner): contour bands look weird (terraces, rice paddies);
+  1-2 step walls look like Minecraft; TTD's mountains are too pyramid-
+  like; the fjord's walls (tall, continuous, along the water) look good.
+  The real Alps at 60 m a tile, relief /10 above 150 m (~140 steps over
+  220 tiles; target-alps.png) read right.
+- Round 03: a sustained slope over 2 a tile must go into walls; no
+  smoothing pass removes them (relaxSmall only moves them). So flanks are
+  built at <= 2 a tile and walls are placed by landform - valley sides,
+  coasts, escarpments, cirques: tall (6+, best 10+), long (12+ tiles), a
+  floor at the foot and a bench at the brow (the reviewer, Fable).
