@@ -17,6 +17,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { shapeGrid } from "./shape.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -87,13 +88,18 @@ function draw(height, Climate) {
       hi = Math.max(hi, h);
     }
 
+  //the height model: each tile its own corners, walls where they disagree
+  var T = shapeGrid(g, n),
+    corner = (i, j, k) => Math.max(0, T[(j * n + i) * 4 + k]),
+    walls = 0;
+
   //screen: x right-down, y left-down (the game's default side), z up
   var W = Math.ceil(n * o.tw) + 4,
     top = Math.max(0, hi) * step + 4,
-    H = Math.ceil(n * 2 * hh + top - Math.min(0, lo) * 0 + 8),
-    img = new Uint8Array(W * H * 4).fill(0),
+    H = Math.ceil(n * 2 * hh + top + 8),
+    img = new Uint8Array(W * H * 4),
     sx = (i, j) => W / 2 + (i - j) * hw,
-    sy = (i, j, z) => top + (i + j) * hh - Math.max(0, z) * step;
+    sy = (i, j, z) => top + (i + j) * hh - z * step;
 
   for (var p = 0; p < W * H; p++) {
     img[p * 4] = 24;
@@ -104,35 +110,70 @@ function draw(height, Climate) {
 
   var zone = Climate.zoneAt(o.at[0], o.at[1]),
     cold = Climate.northAt ? Climate.northAt(o.at[0], o.at[1]) : 0,
-    snowLine = o.snow * (1 - 0.8 * cold);
+    snowLine = o.snow * (1 - 0.8 * cold),
+    ROCK = [128, 120, 112];
 
-  //back to front: rows of i + j
+  //a wall's face from the tile's front edge (p0, p1 at z0, z1) down to the
+  //neighbour's (z2, z3): rock, a darker line every 2 steps (strata)
+  function wall(p0, p1, z0, z1, z2, z3, lit) {
+    if (z0 <= z2 && z1 <= z3) return;
+    walls++;
+
+    var A = [sx(...p0), sy(...p0, z0)],
+      B = [sx(...p1), sy(...p1, z1)],
+      C = [sx(...p1), sy(...p1, Math.min(z1, z3))],
+      D = [sx(...p0), sy(...p0, Math.min(z0, z2))];
+
+    tri(img, W, H, A, B, C, ROCK, lit);
+    tri(img, W, H, A, C, D, ROCK, lit);
+
+    for (
+      var z = Math.ceil(Math.min(z2, z3) / 2) * 2;
+      z < Math.max(z0, z1);
+      z += 2
+    )
+      if (z > Math.min(z2, z3) + 0.5) {
+        var y0 = sy(...p0, Math.min(z0, Math.max(z, z2))),
+          y1 = sy(...p1, Math.min(z1, Math.max(z, z3)));
+
+        tri(
+          img,
+          W,
+          H,
+          [A[0], y0],
+          [B[0], y1],
+          [B[0], y1 + 0.6],
+          ROCK,
+          lit * 0.7,
+        );
+      }
+  }
+
+  //back to front: rows of i + j; a tile, then its two front walls
   for (var s = 0; s <= 2 * (n - 1); s++)
     for (j = Math.max(0, s - n + 1); j <= Math.min(n - 1, s); j++) {
       i = s - j;
 
-      var a = g[j * (n + 1) + i],
-        b = g[j * (n + 1) + i + 1],
-        c = g[(j + 1) * (n + 1) + i],
-        d = g[(j + 1) * (n + 1) + i + 1],
-        wet = Math.max(a, b, c, d) <= 0,
-        za = Math.max(0, a),
-        zb = Math.max(0, b),
-        zc = Math.max(0, c),
-        zd = Math.max(0, d),
-        //the tile's slope in steps a tile, and its light from the NW
-        gx = (zb + zd - za - zc) / 2,
-        gy = (zc + zd - za - zb) / 2,
+      var a = corner(i, j, 0),
+        b = corner(i, j, 1),
+        c = corner(i, j, 2),
+        d = corner(i, j, 3),
+        k = (j * n + i) * 4,
+        wet = Math.max(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 0,
+        gx = (b + d - a - c) / 2,
+        gy = (c + d - a - b) / 2,
         steep = Math.hypot(gx, gy),
         nz = 3.5 / Math.hypot(gx, gy, 3.5),
         lit = Math.max(0.25, Math.min(1.25, 0.95 + (gx + gy) * -0.18 * nz)),
-        mean = (za + zb + zc + zd) / 4,
+        mean = (a + b + c + d) / 4,
         col;
 
-      if (wet) col = mean < 0 ? [40, 90, 160] : [60, 120, 180];
-      else if (mean > snowLine && steep < 2.2) col = [240, 242, 248];
-      else if (steep >= 1.4 || mean > snowLine * 0.85) col = [128, 120, 112];
-      else if (Math.min(a, b, c, d) <= 1) col = [214, 200, 150];
+      if (wet)
+        col = Math.min(T[k], T[k + 3]) < -1 ? [40, 90, 160] : [60, 120, 180];
+      else if (mean > snowLine && steep < 1.8) col = [240, 242, 248];
+      else if (steep >= 1.6 || mean > snowLine * 0.85) col = ROCK;
+      else if (Math.min(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 1)
+        col = [214, 200, 150];
       else
         col =
           zone.id === "desert" || zone.id === "savannah"
@@ -152,6 +193,28 @@ function draw(height, Climate) {
 
       tri(img, W, H, pts[0], pts[1], pts[2], col, lit);
       tri(img, W, H, pts[0], pts[2], pts[3], col, lit);
+
+      //the wall facing +i (lit) and the one facing +j (in shade)
+      if (i < n - 1)
+        wall(
+          [i + 1, j],
+          [i + 1, j + 1],
+          b,
+          d,
+          corner(i + 1, j, 0),
+          corner(i + 1, j, 2),
+          1.05,
+        );
+      if (j < n - 1)
+        wall(
+          [i, j + 1],
+          [i + 1, j + 1],
+          c,
+          d,
+          corner(i, j + 1, 0),
+          corner(i, j + 1, 1),
+          0.7,
+        );
     }
 
   var png = new PNG({ width: W, height: H });
@@ -159,7 +222,18 @@ function draw(height, Climate) {
   png.data = Buffer.from(img);
   fs.writeFileSync(o.png || "iso.png", PNG.sync.write(png));
   console.log(
-    "wrote " + W + " x " + H + ", heights " + lo + ".." + hi + ", " + zone.id,
+    "wrote " +
+      W +
+      " x " +
+      H +
+      ", heights " +
+      lo +
+      ".." +
+      hi +
+      ", " +
+      walls +
+      " wall faces, " +
+      zone.id,
   );
 }
 

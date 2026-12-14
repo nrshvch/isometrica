@@ -41,6 +41,14 @@ For each option, at most 10 lines:
 4. **Targets** - CONCEPT.md's numbers hit or missed.
 5. **One fix** that would move it most.
 
+**The bar is great, not good** (the owner, round 01: "accept only the
+great"). A 3 is a fail. Say "not ready" unless believable and varied are
+both 4+ and nothing a player sees at the game's zoom gives it away. Judge
+the ground in the game's proportions (`terrain/tools/iso.mjs`), not only
+from maps; compare with real places you know (Dover's cliffs, the
+Drakensberg, Monument Valley, the Alps, Norway's fjords). Smooth mountains
+without cliffs fail: the height model allows tens of steps in 2-3 tiles.
+
 Then one line: which you would show the owner first, and why. Be direct:
 a weak option is called weak. You are not the owner - never call
 anything approved.

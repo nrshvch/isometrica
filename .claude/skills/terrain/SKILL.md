@@ -82,8 +82,11 @@ terrain/rounds/NN-slug/a.mjs --out terrain/out/NN-a` for each, and the
    game's (`--out terrain/out/game`) to compare: world and window
    pictures, one table. Check against the targets in CONCEPT.md.
 5. **Review and playtest** (§4) - the `terrain-reviewer`, fresh
-   context. Fix what it finds the owner would see, review again if the
-   fix was large; its verdict goes in OPTIONS.md.
+   context. Nothing reaches the owner rated under 4 on believable and
+   varied: fix and review again, up to three times, then present what
+   stands with the verdict as it is, in OPTIONS.md. A source that matters
+   is blocked: ask the owner to allow its host (they do) rather than lean
+   on snippets.
 6. **Present** - `rounds/NN-slug/OPTIONS.md` (format in `round.md`); send
    the owner the pictures (SendUserFile, one card a round: a contact sheet
    when there are many - `ffmpeg`/pngjs tile them), the table, one line
