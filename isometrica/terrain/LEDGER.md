@@ -19,3 +19,6 @@ what the owner said (their words where it matters).
   Then: "some smoothing in the alps could take place, but the looks are
   good in general"; "don't lock yourself into my decisions, it's YOUR task
   to find the best looking option that also goes well with city sim".
+- V4 - round 03 (2026-12-14), slopes to 3 steps (`max2-max3.png`): "this
+  one is nice" (taken as the real Alps drawn with slopes up to 3). Before
+  it: gully cuts that make walls "too sharp and unnatural".
