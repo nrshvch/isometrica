@@ -192,6 +192,41 @@ function draw(height, Climate) {
       }
   }
 
+  //colours from the ground's shape smoothed over a few tiles (not tile by
+  //tile, which speckles): its height and steepness, raw
+  var RS = new Float32Array(n * n),
+    RH = new Float32Array(n * n),
+    w1 = n + 1;
+
+  for (j = 0; j < n; j++)
+    for (i = 0; i < n; i++) {
+      var ss = 0,
+        sh = 0,
+        cnt = 0;
+
+      for (var dj = -2; dj <= 2; dj++)
+        for (var di = -2; di <= 2; di++) {
+          var ii = Math.min(n - 1, Math.max(0, i + di)),
+            jj = Math.min(n - 1, Math.max(0, j + dj)),
+            p00 = g[jj * w1 + ii],
+            p10 = g[jj * w1 + ii + 1],
+            p01 = g[(jj + 1) * w1 + ii],
+            p11 = g[(jj + 1) * w1 + ii + 1];
+
+          ss += Math.hypot(
+            (p10 + p11 - p00 - p01) / 2,
+            (p01 + p11 - p00 - p10) / 2,
+          );
+          sh += (p00 + p10 + p01 + p11) / 4;
+          cnt++;
+        }
+
+      RS[j * n + i] = ss / cnt;
+      RH[j * n + i] = sh / cnt;
+    }
+
+  var rockAt = (o.max || 2) >= 3 ? 2.2 : 1.6;
+
   //back to front: rows of i + j; a tile, then its two front walls
   for (var s = 0; s <= 2 * (n - 1); s++)
     for (j = Math.max(0, s - n + 1); j <= Math.min(n - 1, s); j++) {
@@ -213,8 +248,10 @@ function draw(height, Climate) {
 
       if (wet)
         col = Math.min(T[k], T[k + 3]) < -1 ? [40, 90, 160] : [60, 120, 180];
-      else if (mean > snowLine && steep < 1.8) col = [240, 242, 248];
-      else if (steep >= 1.6 || mean > snowLine * 0.85) col = ROCK;
+      else if (RH[j * n + i] > snowLine && RS[j * n + i] < rockAt + 0.4)
+        col = [240, 242, 248];
+      else if (RS[j * n + i] >= rockAt || RH[j * n + i] > snowLine * 0.9)
+        col = ROCK;
       else if (Math.min(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 1)
         col = [214, 200, 150];
       else

@@ -267,7 +267,9 @@ export function heightOf(W, o, x, y) {
   //ridges with valleys between; each its own height, passes where two
   //meet. Their upper flanks break in rock bands: walls of 15-30 steps
   //(the height model draws them), the lower slopes eased.
-  if (m > 0.01) {
+  //round 03: another generator's mountains (rounds/03-massifs)
+  if (o.massif && m > 0.01) h += o.massif(x, y, m, wet);
+  else if (m > 0.01) {
     var th =
         Math.atan2(macro.sample(W.axs, x, y), macro.sample(W.axc, x, y)) / 2,
       tx = Math.cos(th),
