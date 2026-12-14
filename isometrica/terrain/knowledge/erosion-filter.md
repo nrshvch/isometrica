@@ -1,10 +1,30 @@
 # Per-point erosion look: erosion filter, derivative-damped fBm (round 01)
 
-Status: PARTIAL. iquilezles.org, shadertoy.com, blog.runevision.com, docs.rs, 80.lv,
-gist.githubusercontent.com did not resolve from this session (not allowed), so
-Rune's blog text and the Shadertoy code were NOT read. Only the C# gist page
-(constants) and search snippets were. Formulas below are from memory of the
-public code = _inferred_ (unchecked); re-read the Shadertoy before porting.
+Status: the researcher could not reach the blog (its fetch tool blocked
+it); the main session then read Rune's article in full with curl
+(https://blog.runevision.com/2026/03/fast-and-gorgeous-erosion-filter.html,
+round 03) - the "Read" section below is _sourced_ from it. Our code
+(rounds/03-massifs/gullies.mjs) is written from the article, not copied
+(Rune's code is MPL-2.0; Clay John's CC BY-NC-SA).
+
+## Read (round 03, the article)
+
+- Stripes along the slope; cells (a pivot each, jittered like Worley) so a
+  rotated stripe stays near its pivot; neighbouring cells' stripes blended
+  (cos for height, sin for slope) - unaligned sines blend into a sine.
+- Each octave's gully slopes are added to the slope the next octave
+  follows, so small gullies branch off big ones.
+- Peaks and valleys: the "fade" approach - stripes faded toward a target
+  (-1 valley .. 1 peak, e.g. from altitude) where the slope is near zero;
+  slope shaped by ease_out(t) = 1 - (1 - t)^2, not sqrt (folds).
+- Stacked fading: each octave's faded result is the next's fade target,
+  and a mask (opaque at this octave's ridges and creases) keeps smaller
+  gullies off them. Normalised gullies (partial) for crisp lines.
+- "Straight gullies": the next octave follows sign(sin), as if the sides
+  were straight - clean branching, no curls.
+- Pointy peaks: gully weight 0.5 with erosion strength doubled.
+- Rounding of ridges and creases by an ease-in on the mask - sharp creases
+  read as knife cuts (our owner said as much, round 03).
 
 ## 1. Runevision "Fast and Gorgeous Erosion Filter" (2023-2026)
 

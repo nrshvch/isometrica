@@ -91,6 +91,12 @@ game's zoom and turns (track B's visibility), and the owner decides.
 
 ## Track B - the height model (_proposed_)
 
+Round 03 (LEDGER V4): slopes stretch to **3 steps** a tile before they
+break - 3 a steep rock or scree slope, not drivable (vehicles 0-1);
+walls only past 3. Under 2 a steady 3-4 slope drew as a checkerboard of
+1-step walls; with 3 the real Alps read like a relief model. 231 shapes
+(painted). The text below was written for 2 and stands otherwise.
+
 Today (TTD-like): heights at grid points, shared by the four tiles round
 each; neighbouring points differ by at most 1 step; 19 tile shapes;
 levelling drags the land along (`planLevel`). The generator does not
