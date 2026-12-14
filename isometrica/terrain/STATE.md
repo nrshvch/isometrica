@@ -23,15 +23,18 @@ lines: history goes to the run log, one line a run.
   a designer's concept art; the concept is then implemented.
 - A game-designer reviewer playtests every option and design before the
   owner sees it (`terrain-reviewer`).
-- 3D-drawn ground is to be researched, strictly validated against today's.
+- 2026-12-14 - 3D ground parked: rendering, not design; weighed against
+  the sprites whenever they get costly. Each tile owns its four corners.
+  No height cap: tried and seen. Land like the real world (~30%, a few
+  continents, much water), the world still good to scroll across.
 - A program in this repo (skill + `isometrica/terrain/`), demos on lab
   pages; lean on tokens without losing quality: agents only where a fresh
   context pays (research, review).
 
 ## Next step
 
-The owner answers CONCEPT.md's open questions (targets, layout or seed,
-the data model, heights, when track C). Then round 01 (track A): research
+Round 01 (CONCEPT.md's open questions ride along; defaults until
+answered) (track A): research
 in parallel with `terrain-researcher` - plate tectonics generators;
 domain-warped noise with continent masks and ridged mountains; erosion
 (stream power); Earth's statistics (hypsometry, landmass and island

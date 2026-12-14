@@ -68,18 +68,26 @@ tectonics; domain-warped noise with a continent mask and ridged
 mountains (the cheap upgrade of today's); erosion-shaped (stream power);
 a hand-laid macro map with procedural detail.
 
-Targets (_proposed_, the owner to set; Earth's in brackets, _inferred_):
+Targets (_decided_ 2026-12-14: like the real world - a few continents,
+a lot of water - yet a world still good to scroll across: no ocean so
+wide it is dull to cross; Earth's in brackets, _inferred_ until round 01's
+research):
 
-| Measure (`terrain:measure`)                      | Today      | Target          |
-| ------------------------------------------------ | ---------- | --------------- |
-| land share                                       | 39%        | 35-45% [29%]    |
-| largest landmass, share of land                  | <1%        | 25-50% [~57%]   |
-| top 5 landmasses, share of land                  | 1%         | 60-85% [~90%]   |
-| regions' land share sd                           | 0.003      | > 0.2           |
-| mountain belts > 1,000 tiles long                | 0          | 3-6             |
-| landmasses >= 1,000 cells (64² t.)               | 0          | a handful (3-8) |
-| relief: flat / rolling / hilly / mountain (land) | 3/74/24/0% | ~35/30/20/15%   |
-| highest point, steps                             | 11         | 40-60           |
+| Measure (`terrain:measure`)                      | Today      | Target                 |
+| ------------------------------------------------ | ---------- | ---------------------- |
+| land share                                       | 39%        | ~30% [29%]             |
+| largest landmass, share of land                  | <1%        | 40-60% [~57%]          |
+| top 5 landmasses, share of land                  | 1%         | 80-90% [~90%]          |
+| regions' land share sd                           | 0.003      | > 0.2                  |
+| landmasses >= 1,000 cells (64² t.)               | 0          | 5-8, as continents     |
+| mountain belts > 1,000 tiles long                | 0          | 3-6                    |
+| relief: flat / rolling / hilly / mountain (land) | 3/74/24/0% | ~35/30/20/15%          |
+| highest point, steps                             | 11         | no cap: tried and seen |
+| widest open ocean, tiles                         | -          | round 01 to propose    |
+
+Heights have no cap by design (the real world has extremes). How high
+looks right is found by trying: the reviewer sees tall land at the
+game's zoom and turns (track B's visibility), and the owner decides.
 
 ## Track B - the height model (_proposed_)
 
@@ -116,10 +124,16 @@ What it means (_inferred_, to check in round B1):
 - Shapes: with 2 steps an edge, 85 tile shapes against 19 today (3 steps: 231) - times every ground, its spills and shores. Painting them all as
   sprites grows the atlas ~4.5x; drawing the ground's shape in the
   renderer (track C) or composing a tile from its corners would not.
-- Data: a cliff is two heights at one place. Either per-tile corners
-  (RCT: each tile its own four, neighbours may disagree - a wall where
-  they do) or grid points with a "break" per edge. Per-tile corners are
-  the simpler model; generated, they cost nothing until shaped.
+- Data (_decided_): **each tile owns its four corners** (RCT's way);
+  neighbours may disagree, and a wall stands where they do. Today's
+  corners are shared grid points (`gridPoints`), so this is a change to
+  `core/terrain`. Simpler and more flexible; generated on demand, only
+  the tiles a player shaped are stored.
+- Visibility (_to try_): tall land in the orthographic view hides what is
+  behind it - a range with the camera's back to it, a tile at a cliff's
+  foot. Locomotion lived with it by turning the camera. Round B tries it
+  at the game's zoom and turns; a perspective camera is a later option,
+  orthographic the default.
 - Everything that reads heights changes: `core/terrain` (slopes,
   planLevel), `surface.js`, roads and `roadrules`, foundations, buildings'
   placement, citygen, traffic's slope speeds, the client's ground and
@@ -127,18 +141,16 @@ What it means (_inferred_, to check in round B1):
   Saves break (accepted); the hand-made starting cities go (generated
   towns replace them, accepted).
 
-## Track C - 3D ground (_research_)
+## Track C - 3D ground (_parked_, 2026-12-14)
 
-Draw the ground as a height-field mesh per chunk in the engine's deferred
-renderer instead of a sprite per tile: vertices at grid points, cliffs
-as vertical quads, the ground's look from a material (the same pixel
-art's palette and grain), lit by the same lit pass. Why: any slope or
-cliff without a sprite for each; no tile pictures to make or hold. To
-check, not assume: what memory the sprite ground really takes (the
-tilesets are shared; the draw lists are per chunk) and what the GPU pays.
-**Validated strictly against the sprite ground**: the same chunk drawn
-both ways, side by side and as a pixel difference, at every zoom and
-turn; the owner must not prefer the sprites.
+Not design: a way to draw the same ground - a height-field mesh per chunk
+in the engine's deferred renderer, looking exactly like the sprites. Its
+only reason would be cost: cheaper to draw than painting and holding a
+tile picture for every shape. Parked; one standing rule: **whenever the
+sprite ground gets costly** (more shapes, a bigger atlas, a slower
+chunk), weigh 3D against it - would it be cheaper, would it fix the
+case - and research it once the sprites reach a dead end. Validated
+strictly against the sprite ground if ever built.
 
 ## Track D - the poles (_later_)
 
@@ -149,13 +161,8 @@ on the water, grey rock under snow, not white everywhere. After A and B.
 
 ## Open questions for the owner
 
-1. Targets: land 35-45%, a few big continents (the largest 25-50% of the
-   land), most land in the green ring?
-2. A world layout drawn once (like a real map), or fully from a seed?
-3. Cliffs' data: each tile its own four corners (RCT), or shared grid
-   points with a break along an edge?
-4. How high: the highest peaks (40-60 steps proposed; today 11), a
-   cliff's wall at most?
-5. Transitional slopes: one tile each side of a cliff, or two?
-6. Roads and rails on 2-step slopes, or only on 0-1?
-7. Track C (3D ground): a research spike now, or after A and B?
+1. Layout: fully from a seed (proposed), or the real Earth's map itself?
+2. Transitional slopes beside a cliff: one tile each side, or two?
+   (Proposed: one, two where the cliff is tall; the reviewer tries both.)
+3. Roads and rails on 2-step slopes, or only 0-1? (Proposed: 0-1.)
+4. Most land in the green ring (where cities are built)?

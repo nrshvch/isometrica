@@ -153,8 +153,9 @@ working:
 
 CONCEPT.md holds them; one round moves one track. Today: **A** world shape
 (continents, archipelagos, relief regions), **B** height model (2-step
-slopes, cliffs, constraints), **C** 3D ground (research, strictly
-validated against the sprite ground), **D** the poles (ice sheet, icebergs,
+slopes, cliffs, constraints, visibility), **C** 3D ground (parked: when
+the sprite ground gets costly, weigh 3D against it - CONCEPT.md),
+**D** the poles (ice sheet, icebergs,
 grey rock) - after A and B.
 
 ## 7. Backlog

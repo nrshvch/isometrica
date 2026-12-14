@@ -13,11 +13,13 @@ what, why, track, research, size (S/M/L).
 3. **2-step slopes and cliffs** - stretch to 2, then a wall; rules (pits,
    needles, cliff height, roads). B. Research: RCT/OpenRCT2, Locomotion,
    OpenTTD, Factorio. L.
-4. **3D ground spike** - a chunk as a mesh in the deferred renderer, side
-   by side with the sprites; what it costs and saves. C. Research:
-   heightfield meshes under pixel art. M.
-5. **The poles** - ice sheet, icebergs, pack ice, grey rock under snow,
+4. **3D ground** - parked (owner, 2026-12-14): only if the sprite ground
+   gets costly; then weigh a mesh per chunk against it. C. M.
+5. **Tall land on screen** - what a range hides in the orthographic view,
+   with the camera's back to it; turning; perspective as a later option.
+   B. Try at the game's zoom. M.
+6. **The poles** - ice sheet, icebergs, pack ice, grey rock under snow,
    snow by altitude. D. Research: polar landforms. M.
-6. **Rivers and lakes** - drainage from the macro map. A. After 1-2. L.
-7. **A world-map lab page** - the macro map and the windows, live from a
+7. **Rivers and lakes** - drainage from the macro map. A. After 1-2. L.
+8. **A world-map lab page** - the macro map and the windows, live from a
    seed, for the owner to explore options. Lab. M.
