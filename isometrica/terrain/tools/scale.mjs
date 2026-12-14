@@ -14,3 +14,17 @@ export var SCALE = {
   tileM: +(env.TERRAIN_TILE_M || CITY_SIM.tileM),
   stepM: +(env.TERRAIN_STEP_M || CITY_SIM.stepM),
 };
+
+/**
+ * Metres above the sea to steps: true to the buildings up to the knee
+ * (TERRAIN_KNEE metres), then a step is worth TERRAIN_SQUASH times more -
+ * relief compressed above the towns (CONCEPT Scale). Below the sea, true.
+ */
+export var KNEE = +(env.TERRAIN_KNEE || 150),
+  SQUASH = +(env.TERRAIN_SQUASH || 1);
+
+export function toSteps(m) {
+  var s = m <= KNEE ? m : KNEE + (m - KNEE) / SQUASH;
+
+  return s / SCALE.stepM;
+}

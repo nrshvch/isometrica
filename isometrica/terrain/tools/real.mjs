@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 
-import { SCALE } from "./scale.mjs";
+import { SCALE, toSteps, SQUASH, KNEE } from "./scale.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG;
@@ -86,7 +86,14 @@ var px = Math.floor((fx - tx0) * 256),
 
 export default {
   name:
-    "real: " + spec + " at " + SCALE.tileM + " m a tile, " + M + " m a step",
+    "real: " +
+    spec +
+    " at " +
+    SCALE.tileM +
+    " m a tile, " +
+    M +
+    " m a step" +
+    (SQUASH > 1 ? ", x" + SQUASH + " above " + KNEE + " m" : ""),
   replicates: "the Earth (Terrain Tiles: SRTM, ETOPO and others)",
   height(x, y) {
     //world y grows north; the mosaic's rows grow south
@@ -106,6 +113,6 @@ export default {
 
     return e <= 0
       ? Math.min(-1, Math.round(e / M))
-      : Math.max(1, Math.round(e / M));
+      : Math.max(1, Math.round(toSteps(e)));
   },
 };

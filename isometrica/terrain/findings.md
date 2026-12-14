@@ -27,3 +27,13 @@ Short, one finding each, with the round or verdict it came from.
   mesas) belong where the geology puts them: stretches of a coast with
   coves, an escarpment set back along the coast, buttes in a field - not
   wherever a noise crosses a threshold.
+- Round 03: at city-sim's scale (10 m a tile, 2 m a step) the real Alps
+  are 2,000 steps high and break at every tile: speckle, not cliffs. Real
+  places look like mountains with landforms ~6x smaller than the Earth's
+  (60 m of ground a tile) and relief ~6x compressed above 150 m - slopes
+  as real, peaks ~400 steps.
+- Round 03: walls read as cliffs when a slope's excess is gathered into
+  bands (`shape.mjs` breakSlopes: benches at `keep` a tile, a wall every
+  ~24 steps): the fjord's sides and the Alps' faces came out as rock
+  bands; 12-step bands were still stripes. Local (a 7x7 window), so it
+  works on heights made on demand.

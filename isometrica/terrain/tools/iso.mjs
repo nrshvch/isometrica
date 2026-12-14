@@ -5,19 +5,21 @@
  *
  * Usage (from isometrica/):
  *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
- *        [--tw 12] [--png out.png] [--snow 45]
+ *        [--tw 12] [--png out.png] [--snow 45] [--zone green]
+ *        [--band 16 --keep 1.6]
  *
  * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
  * pixels (the game's 64; a step is tw * 9.238 / 64). Lit from the
  * north-west; grass, rock where steep, snow above --snow steps (falling
- * toward the climate's cold), sand by the sea, water at 0.
+ * toward the climate's cold), sand by the sea, water at 0; --zone sets the
+ * climate (a real place laid at the warm middle: green).
  */
 import { createServer } from "vite";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { shapeGrid } from "./shape.mjs";
+import { shapeGrid, breakSlopes } from "./shape.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -34,6 +36,7 @@ for (var i = 2; i < process.argv.length; i++) {
   if (a === "--at") o.at = v.split(",").map(Number);
   else if (a === "--source") o.source = v;
   else if (a === "--png") o.png = v;
+  else if (a === "--zone") o.zone = v;
   else o[a.slice(2)] = +v;
 }
 
@@ -88,6 +91,22 @@ function draw(height, Climate) {
       hi = Math.max(hi, h);
     }
 
+  //--band: a steep slope's excess gathered into walls every band steps
+  if (o.band) {
+    breakSlopes(
+      g,
+      n,
+      o.band,
+      o.keep || 1.6,
+      (i, j) =>
+        o.band *
+        (0.5 +
+          0.25 * Math.sin((x0 + i) / 53) +
+          0.25 * Math.sin((y0 + j) / 71 + 1.3)),
+    );
+    for (var q = 0; q < g.length; q++) g[q] = Math.round(g[q]);
+  }
+
   //the height model: each tile its own corners, walls where they disagree
   var T = shapeGrid(g, n),
     corner = (i, j, k) => Math.max(0, T[(j * n + i) * 4 + k]),
@@ -108,7 +127,7 @@ function draw(height, Climate) {
     img[p * 4 + 3] = 255;
   }
 
-  var zone = Climate.zoneAt(o.at[0], o.at[1]),
+  var zone = o.zone ? { id: o.zone } : Climate.zoneAt(o.at[0], o.at[1]),
     cold = Climate.northAt ? Climate.northAt(o.at[0], o.at[1]) : 0,
     snowLine = o.snow * (1 - 0.8 * cold),
     ROCK = [128, 120, 112];

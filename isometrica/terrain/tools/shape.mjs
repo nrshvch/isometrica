@@ -76,3 +76,62 @@ export function shapeGrid(g, n) {
 
   return out;
 }
+
+/**
+ * Gathers a steep slope's excess into a few tall walls instead of a wall
+ * at every tile (round 03): where the ground rises more than `keep` steps
+ * a tile, height is laid in bands `band` steps apart - each band a bench
+ * rising `keep` a tile, the rest of its rise one wall at the band's top.
+ * `phase(i, j)` (steps) shifts the bands so they need not follow the
+ * contours exactly. g: (n+1)^2 raw heights, changed in place.
+ */
+export function breakSlopes(g, n, band, keep, phase) {
+  var w = n + 1,
+    G = new Float32Array(w * w),
+    S = new Float32Array(w * w);
+
+  for (var j = 0; j < w; j++)
+    for (var i = 0; i < w; i++) {
+      var l = g[j * w + Math.max(0, i - 1)],
+        r = g[j * w + Math.min(n, i + 1)],
+        u = g[Math.max(0, j - 1) * w + i],
+        d = g[Math.min(n, j + 1) * w + i];
+
+      G[j * w + i] = Math.hypot((r - l) / 2, (d - u) / 2);
+    }
+
+  //the steepness smoothed over a few tiles, so a band's wall is one height
+  for (j = 0; j < w; j++)
+    for (i = 0; i < w; i++) {
+      var s = 0,
+        c = 0;
+
+      for (var dj = -3; dj <= 3; dj++)
+        for (var di = -3; di <= 3; di++) {
+          var x = i + di,
+            y = j + dj;
+
+          if (x < 0 || y < 0 || x > n || y > n) continue;
+          s += G[y * w + x];
+          c++;
+        }
+
+      S[j * w + i] = s / c;
+    }
+
+  for (j = 0; j < w; j++)
+    for (i = 0; i < w; i++) {
+      var k = j * w + i,
+        rr = Math.min(1, keep / Math.max(1e-6, S[k]));
+
+      if (rr >= 1) continue;
+
+      var off = phase ? phase(i, j) : 0,
+        h = g[k] + off,
+        b = Math.floor(h / band) * band;
+
+      g[k] = b + (h - b) * rr - off;
+    }
+
+  return g;
+}
