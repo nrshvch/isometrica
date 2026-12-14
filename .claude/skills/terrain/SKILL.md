@@ -47,6 +47,12 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
 - **Designed and playtested before the owner sees it.** Every option and
   every design (a model, its rules, a concept) passes the
   `terrain-reviewer` (§4) first; the owner gets what survived it.
+- **Concepts before code.** The design phase ends in concept sheets,
+  the agents' stand-in for concept art: a picture made from data (a world
+  map, a cross-section through a cliff and its transitional slopes, a
+  tile mock-up at the game's zoom) and a paragraph of the idea. The owner
+  approves the concept; then it is implemented. The only art made by hand
+  in code is what the tiles need (cliff faces).
 - **Still tiles.** Whatever the ground becomes, it is a grid of tiles a
   player builds on; the look stays the game's pixel art.
 - **Heights on demand.** The world is 65,536 tiles a side and never

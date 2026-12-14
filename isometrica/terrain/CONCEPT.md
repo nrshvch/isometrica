@@ -85,15 +85,27 @@ Targets (_proposed_, the owner to set; Earth's in brackets, _inferred_):
 
 Today (TTD-like): heights at grid points, shared by the four tiles round
 each; neighbouring points differ by at most 1 step; 19 tile shapes;
-levelling drags the land along (`planLevel`).
+levelling drags the land along (`planLevel`). The generator does not
+enforce the 1 step: its noise is only tuned small enough not to break it
+(none in ~1 M points measured, but nothing forbids it) - the limit lives
+in the tiles, and it is what keeps the land low and rolling.
 
-The owner's direction: **stretch, then break.**
+The owner's direction (_decided_): **unlock the heights; make the cliffs
+look right.** The generator is free to make any land - a massif, a
+sheer coast - and cliffs happen wherever the land demands them. The
+work is in how they look: **stretch, then break.**
 
 - A grid point may be up to **2 steps** from its neighbour: the tile
   stretches (twice as steep). Over two tiles the land can rise 4, not 2.
 - Past 2 the ground **breaks: a cliff**, a vertical wall along the tile
-  edge (RollerCoaster Tycoon's, Locomotion's). The tiles beside it still
-  stretch toward it as far as they may.
+  edge (RollerCoaster Tycoon's, Locomotion's), its face textured (rock by
+  the climate and the height: the program's one piece of art).
+- **Transitional slopes** soften a cliff: the tiles next to it take up
+  to 2 steps each toward it, top and foot, so a cliff rises out of a
+  slope and lands on one, and only what is left is wall. A shaping pass
+  between the generator and the tiles does it: raw heights in, tile
+  shapes and walls out, the same for generated land and for land the
+  player shaped.
 - The model is flexible (a tile can be raised alone, as in Locomotion);
   **rules** constrain it: e.g. no pit or well deeper than 3, no needle
   higher than 3 over all its neighbours, cliffs only so high, roads only

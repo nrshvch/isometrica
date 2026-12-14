@@ -15,6 +15,12 @@ lines: history goes to the run log, one line a run.
 - A general solution, not a game's: generic `shared/` libraries,
   isometrica the first application. Mountains as massifs (Himalayas,
   Alps) with snowy peaks.
+- Heights unlocked: the generator makes any land, cliffs happen where it
+  demands; the work is making them look right - 2-step stretched slopes,
+  transitional slopes beside a cliff, textured faces (the only art).
+- Concepts, not concept art: each design is told through concept sheets
+  (maps, sections, tile mock-ups, a paragraph), the agents' stand-in for
+  a designer's concept art; the concept is then implemented.
 - A game-designer reviewer playtests every option and design before the
   owner sees it (`terrain-reviewer`).
 - 3D-drawn ground is to be researched, strictly validated against today's.

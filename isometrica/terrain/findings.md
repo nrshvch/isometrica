@@ -2,6 +2,7 @@
 
 Short, one finding each, with the round or verdict it came from.
 
-- Round 00: today's noise never makes a 2-step neighbour by itself; the
-  1-step rule is kept by the noise's smallness, not enforced at generation.
-  A taller world must enforce its own steps (or break them as cliffs).
+- Round 00: today's noise made no 2-step neighbour in ~1 M points, but
+  only because it is tuned small; nothing enforces it. The new model
+  stops relying on that: heights are free, a shaping pass turns them into
+  slopes (up to 2 steps), transitions and cliffs.
