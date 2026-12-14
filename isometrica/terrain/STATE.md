@@ -38,11 +38,12 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 03 (rounds/02-cliffs/OPTIONS.md, Next): massifs and cliffs built to
-the real places' measures (knowledge/real.md), an option of real
-elevation patches as exemplars; walls drawn as rock; the reviewer (on
-Fable) until 4+, then the owner. Round 01's questions still open: how
-tall (city-sim scale, ~2 m a step: relief compressed above the towns, CONCEPT Scale), the warm middle (now always land).
+Round 03 in progress (rounds/03-massifs/): the look is set (LEDGER V3:
+the fjord's bands, the real Alps at 60 m a tile, relief /6). Next: a
+generator that matches them - valleys first (U sides, floors, benches),
+flanks gullied (gullies.mjs), bands only on valley and coast walls, never
+round peaks; measured against V3's numbers, the reviewer (Fable) told the
+owner's likes, then the owner. Open: the warm middle (now always land).
 
 ## Research hosts (cloud sessions)
 
