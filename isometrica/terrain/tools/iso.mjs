@@ -5,7 +5,7 @@
  *
  * Usage (from isometrica/):
  *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
- *        [--tw 12] [--png out.png] [--snow 45] [--zone green]
+ *        [--tw 12] [--png out.png] [--snow 150] [--zone green]
  *        [--band 16 --keep 1.6]
  *
  * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
@@ -19,7 +19,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { shapeGrid, breakSlopes, relaxSmall } from "./shape.mjs";
+import { shapeGrid, breakSlopes, relaxSmall, clampNeedles } from "./shape.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -27,7 +27,7 @@ var require = createRequire(import.meta.url),
 
 globalThis.window = globalThis;
 
-var o = { source: null, at: null, tiles: 128, tw: 12, png: null, snow: 45 };
+var o = { source: null, at: null, tiles: 128, tw: 12, png: null, snow: 150 };
 
 for (var i = 2; i < process.argv.length; i++) {
   var a = process.argv[i],
@@ -127,6 +127,9 @@ function draw(height, Climate) {
     for (q = 0; q < g.length; q++)
       g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
   }
+
+  //the rule: no needle or pit deeper than 3 steps
+  clampNeedles(g, n, 3);
 
   //the height model: each tile its own corners, walls where they disagree
   var T = shapeGrid(g, n, o.max || 2),

@@ -111,16 +111,16 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
 
   var b = massifBase(seed, x, y, m, o),
     h = b.h,
-    //the slope of the smooth mountain over 8 tiles either way: no wall in
+    //the slope of the smooth mountain over 3 tiles either way: no wall in
     //it, no spinning on domes
     gx =
-      (massifBase(seed, x + 8, y, m, o).smooth -
-        massifBase(seed, x - 8, y, m, o).smooth) /
-      16,
+      (massifBase(seed, x + 3, y, m, o).smooth -
+        massifBase(seed, x - 3, y, m, o).smooth) /
+      6,
     gy =
-      (massifBase(seed, x, y + 8, m, o).smooth -
-        massifBase(seed, x, y - 8, m, o).smooth) /
-      16,
+      (massifBase(seed, x, y + 3, m, o).smooth -
+        massifBase(seed, x, y - 3, m, o).smooth) /
+      6,
     peak = o.peak * m,
     //gullies fade in up the mountain's foot, keep off the trough's wall
     //and its bench, and never make a slope past 3 a tile

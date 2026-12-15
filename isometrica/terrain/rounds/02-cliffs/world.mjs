@@ -437,10 +437,13 @@ export function heightOf(W, o, x, y) {
   if (cl > 0 && inland < 2000) {
     var cove = smoothstep(0.02, 0.12, fbm(seed + 63, x / 300, y / 300, 2));
 
+    //its height wanders along the coast, and drops to nothing for
+    //stretches - beaches, harbour mouths (round 04)
     lift +=
       cl *
       cove *
-      (10 + 20 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 1500, y / 1500, 2)));
+      smoothstep(-0.05, 0.2, fbm(seed + 67, x / 600, y / 600, 2)) *
+      (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2)));
   }
 
   return Math.round(h + (h > 0 ? lift * away : 0));

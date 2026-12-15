@@ -178,3 +178,28 @@ export function relaxSmall(g, n, max, minWall, iters = 12) {
 
   return g;
 }
+
+/**
+ * The height model's rule (CONCEPT track B): no grid point more than
+ * `max` steps above (a needle) or below (a pit) all four neighbours - such
+ * a point is brought to `max` from the nearest of them. g in place.
+ */
+export function clampNeedles(g, n, max = 3) {
+  var w = n + 1;
+
+  for (var j = 1; j < n; j++)
+    for (var i = 1; i < n; i++) {
+      var k = j * w + i,
+        a = g[k - 1],
+        b = g[k + 1],
+        c = g[k - w],
+        d = g[k + w],
+        lo = Math.min(a, b, c, d),
+        hi = Math.max(a, b, c, d);
+
+      if (g[k] > hi + max) g[k] = hi + max;
+      else if (g[k] < lo - max) g[k] = lo - max;
+    }
+
+  return g;
+}
