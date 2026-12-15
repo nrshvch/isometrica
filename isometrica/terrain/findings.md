@@ -135,3 +135,6 @@ Short, one finding each, with the round or verdict it came from.
   after: lumps of a step read as a pattern at once. A scan for a landform
   must apply every gate the generator does (mesas: the massif's `away`):
   the only mesa country lay under a massif, so the world had none.
+- Round 04: the owner keeps the game's ground lighting: the terrain
+  program shapes the ground and leaves its lighting to the game. Judge
+  sheets as iso draws them by default (no --corner).

@@ -99,7 +99,7 @@ added (a.mjs fjord: a massif's troughs drowned up to ~1,500 tiles in);
 gentle-mesas, gentle-fjord, gentle-fjord-arctic. Then: fjords walled -
 rock 18-30 steps straight from the water, the mountain above; the dither's
 scale: the owner picked C, 12 tiles (dither-scales.png). Open next: inland
-water - lakes, mountain rivers, waterfalls (round 05, proposed). The lighting decision still the owner's. Open: belts 30 (22 averaged; target
+water - lakes, mountain rivers, waterfalls (round 05, proposed). Lighting: the owner keeps the game's (2026-12-15) - the game lights the ground well; sheets drawn without --corner, and the terrain program doesn't touch lighting. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
