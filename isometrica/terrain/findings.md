@@ -138,3 +138,11 @@ Short, one finding each, with the round or verdict it came from.
 - Round 04: the owner keeps the game's ground lighting: the terrain
   program shapes the ground and leaves its lighting to the game. Judge
   sheets as iso draws them by default (no --corner).
+- Round 05: the owner left the streams out (2026-12-15): even routed
+  over the ground, they read as climbing and running across the slope -
+  routed over the unrounded ground plus roughness but drawn on the steps,
+  pits filled (a course climbs a sill out), then slid sideways and
+  meandered on purpose. From a hill, water goes straight down the
+  shortest way. The reviewer passed them by eye: a drawn line needs a
+  measure (does it ever rise on the drawn ground? how far off the fall
+  line?) before it reaches the owner. Kept: wide rivers, lakes, tarns.

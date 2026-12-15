@@ -51,6 +51,7 @@ for (var i = 2; i < process.argv.length; i++) {
   else if (a === "--source") o.source = v;
   else if (a === "--png") o.png = v;
   else if (a === "--zone") o.zone = v;
+  else if (a === "--streams") o.streams = v === "1";
   else o[a.slice(2)] = +v;
 }
 
@@ -163,6 +164,7 @@ function draw(height, Climate, src) {
     Wt = o.water
       ? waterOf(src, x0, y0, n, {
           minAcc: 600 * MINF,
+          streams: !!o.streams,
           G: Float32Array.from(
             { length: n * n },
             (_, q) =>

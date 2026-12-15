@@ -16,6 +16,12 @@
   fields + drainage on a 64-tile grid, ~9 s, ~110 MB in node), ~28 us a
   tile; shape.mjs's relax/clamp need a margin round a chunk.
 
+## The owner's decision (2026-12-15)
+
+Streams left out: they read as climbing and running across the slope.
+Kept: wide rivers (src.water), lakes on valley floors and mountain lakes.
+`iso --streams 1` still draws them, for reference.
+
 ## Concept (gate 17: tools/water.mjs, iso --water 1)
 
 - The owner (gate 16): streams on the coarse drainage looked like

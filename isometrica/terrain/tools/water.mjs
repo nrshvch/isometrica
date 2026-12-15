@@ -7,7 +7,8 @@
  *   over the unrounded ground (src.raw) at tile middles: a priority flood
  *   (pits filled with a tiny rise, so everything drains), each tile to its
  *   steepest lower neighbour, flow summed downhill. A tile is its block's.
- * - Streams: tiles gathering `minAcc` tiles or more; drawn as a curve
+ * - Streams (o.streams; off - the owner, 2026-12-15: they read as climbing
+ *   and running across the slope): tiles gathering `minAcc` tiles or more; drawn as a curve
  *   through the tiles' middles (each link a quadratic from the middle of
  *   the link in to the middle of the link out), wider as they gather.
  * - Rivers: src.water's tiles (the valleys' and the troughs').
@@ -65,7 +66,7 @@ export function waterOf(src, x0, y0, n, o = {}) {
       var r = at(x, y);
 
       acc[c] = r[0];
-      if (r[0] >= A && !(src.dry && src.dry(x + 0.5, y + 0.5))) {
+      if (o.streams && r[0] >= A && !(src.dry && src.dry(x + 0.5, y + 0.5))) {
         kind[c] = 1;
         level[c] = G[c];
       }
@@ -157,7 +158,11 @@ export function waterOf(src, x0, y0, n, o = {}) {
 
       c = j * W2 + i;
       ac[c] = Q[0];
-      if (inW ? kind[wj * n + wi] !== 1 : !isStreamAt(wx, wy, Q[0])) continue;
+      if (
+        !o.streams ||
+        (inW ? kind[wj * n + wi] !== 1 : !isStreamAt(wx, wy, Q[0]))
+      )
+        continue;
       isS[c] = 1;
       var qi = i + Q[1],
         qj = j + Q[2];

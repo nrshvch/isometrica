@@ -28,7 +28,10 @@ windows you choose - where it looks wrong, at a coast, a range, the arctic,
 the green ring where cities go - and Read the pictures (PNG). Try the
 model's rules on the worst cases: a pit, a needle, a cliff at a coast, a
 road up a range. Ask where the first town, a railway between two of them
-and a harbour would go, and whether they can.
+and a harbour would go, and whether they can. Anything drawn along the
+ground (a river, a road) gets a measure, not only a look: does it ever
+rise on the ground as drawn, and how far does it stray from the fall
+line? (Round 05: streams passed by eye ran uphill and across slopes.)
 
 For each option, at most 10 lines:
 

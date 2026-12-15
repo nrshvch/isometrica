@@ -110,6 +110,8 @@ environment to every host.
 
 ## Run log
 
+- 2026-12-15: the owner left the streams out (they read as climbing, across the slope); kept wide rivers, lakes, mountain lakes. Sheets re-rendered without streams; the reviewer now measures anything drawn along the ground (findings). Next: lake polish (flat floors, no hatch), then the game's rivers and lakes design.
+
 - 2026-12-15: gate 18 4/4.5/4.5/4 (streams in the creases) - presented; a meander where no crease steers. Open polish: lake floors flattened (hatch at shores), the stream at the back mesa's foot. Next, its own design gate: the game's water (stream strips like roads, falls, lakes) in src/shared/gen/terrain.js.
 
 - 2026-12-15: gate 17 3.5/4.5/4.5/3.5 (D8 diagonals, too many streams, blocky lakes). Courses traced whole, smoothed and slid into the crease; streams from 600 tiles; lake shores on the unrounded ground. Gate 18 sent.
