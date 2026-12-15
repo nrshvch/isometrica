@@ -73,6 +73,12 @@ shared/<lib>/
   over the regions), Cover (an observer's shares from its rings), Feed (a
   base and the frames since), Follower (frames played a little behind),
   Owners (an agent handed over, owned by exactly one).
+- `relief` - Relief: a height grid tile by tile - spread, middle, fall,
+  windowed means (summed-area table), standing above or below the ground
+  round (tops, valleys), benches on steep ground (terraces).
+- `frontier` - Frontier: candidates offered with a score, the best taken
+  first with a seeded Gumbel draw (sampling by exp(score / temperature));
+  offered again or dropped as things change round them.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.
