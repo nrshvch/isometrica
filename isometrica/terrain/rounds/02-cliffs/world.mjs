@@ -392,10 +392,10 @@ export function heightOf(W, o, x, y) {
   //single sloped tiles; where the drops fall wanders, so no rings
   if (o.benches && b > 0 && h > 2) {
     var P = o.benches,
-      ph = 1.5 * fbm(seed + 231, x / 140, y / 140, 3),
-      t = h / P + ph,
-      fl = Math.floor(t),
-      bk = (fl + smoothstep(0.3, 0.7, t - fl) - ph) * P;
+      bph = 1.5 * fbm(seed + 231, x / 140, y / 140, 3),
+      bt = h / P + bph,
+      fl = Math.floor(bt),
+      bk = (fl + smoothstep(0.3, 0.7, bt - fl) - bph) * P;
 
     h +=
       (bk - h) *
