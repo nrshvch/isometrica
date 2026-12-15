@@ -225,21 +225,21 @@ function draw(height, Climate, src) {
     //a lake's bed: every corner under its level (on the unrounded ground)
     //set half a step below it, on all the tiles sharing the corner - no
     //step's wall shows through the water, and none is left at the shore
-    var lv = new Float32Array((n + 1) * (n + 1)).fill(NaN);
+    var bedLv = new Float32Array((n + 1) * (n + 1)).fill(NaN);
 
     for (wj = 0; wj < n; wj++)
       for (wi = 0; wi < n; wi++) {
         wq = wj * n + wi;
         if (Wt.kind[wq] !== 3) continue;
         for (wk = 0; wk < 4; wk++)
-          lv[(wj + (wk >> 1)) * (n + 1) + wi + (wk & 1)] = Wt.level[wq];
+          bedLv[(wj + (wk >> 1)) * (n + 1) + wi + (wk & 1)] = Wt.level[wq];
       }
     for (wj = 0; wj < n; wj++)
       for (wi = 0; wi < n; wi++)
         for (wk = 0; wk < 4; wk++) {
           var cj = wj + (wk >> 1),
             cx = wi + (wk & 1),
-            L = lv[cj * (n + 1) + cx];
+            L = bedLv[cj * (n + 1) + cx];
 
           if (L === L && Wt.raw(x0 + cx, y0 + cj) < L)
             TF[(wj * n + wi) * 4 + wk] = Math.min(
