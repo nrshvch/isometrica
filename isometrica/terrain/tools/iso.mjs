@@ -52,6 +52,7 @@ for (var i = 2; i < process.argv.length; i++) {
   else if (a === "--png") o.png = v;
   else if (a === "--zone") o.zone = v;
   else if (a === "--streams") o.streams = v === "1";
+  else if (a === "--carve") o.carve = v === "1";
   else o[a.slice(2)] = +v;
 }
 
@@ -117,6 +118,78 @@ function draw(height, Climate, src) {
 
       eh[Math.min(3, Math.round(d1))]++;
     }
+
+  //--carve 1 (round 07, with CARVE=1 for water.mjs): the streams' tiles
+  //cut down so a course never rises - each tile no higher than any tile
+  //upstream of it, its corners at that bed: the stream makes its crease
+  if (o.carve && o.water && o.streams) {
+    var dz = { desert: 6, savannah: 3, steppe: 2 }[
+        (o.zone ? { id: o.zone } : Climate.zoneAt(o.at[0], o.at[1])).id
+      ],
+      W0 = waterOf(src, x0, y0, n, {
+        minAcc: 600 * (dz || 1),
+        streams: true,
+        G: Float32Array.from({ length: n * n }, (_, q) => {
+          var i = q % n,
+            j = (q - i) / n;
+
+          return (
+            (g[j * (n + 1) + i] +
+              g[j * (n + 1) + i + 1] +
+              g[(j + 1) * (n + 1) + i] +
+              g[(j + 1) * (n + 1) + i + 1]) /
+            4
+          );
+        }),
+      }),
+      N1 = n + 1,
+      ids = [],
+      bed = new Float32Array(n * n),
+      cut = 0;
+
+    for (q = 0; q < n * n; q++)
+      if (W0.kind[q] === 1) {
+        var qi = q % n,
+          qj = (q - qi) / n;
+
+        ids.push(q);
+        bed[q] = Math.floor(
+          (g[qj * N1 + qi] +
+            g[qj * N1 + qi + 1] +
+            g[(qj + 1) * N1 + qi] +
+            g[(qj + 1) * N1 + qi + 1]) /
+            4,
+        );
+      }
+    ids.sort((a, b) => W0.acc[a] - W0.acc[b]);
+    for (var c0 of ids) {
+      var r0 = W0.to[c0];
+
+      if (r0 >= 0 && W0.kind[r0] === 1) bed[r0] = Math.min(bed[r0], bed[c0]);
+    }
+    for (c0 of ids) {
+      var ci0 = c0 % n,
+        cj0 = (c0 - ci0) / n;
+
+      for (var [a0, b0] of [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ]) {
+        var pc = (cj0 + b0) * N1 + ci0 + a0,
+          v0 = g[pc] > 0 ? Math.max(1, bed[c0]) : bed[c0];
+
+        if (g[pc] > v0) {
+          cut += g[pc] - v0;
+          g[pc] = v0;
+        }
+      }
+    }
+    console.log(
+      "carved " + ids.length + " stream tiles, " + Math.round(cut) + " steps",
+    );
+  }
 
   //--band: a steep slope's excess gathered into walls every band steps
   if (o.band) {
@@ -649,7 +722,22 @@ function draw(height, Climate, src) {
           Wt.kind.filter((v) => v === 1).length +
           " stream / " +
           Wt.kind.filter((v) => v === 2).length +
-          " river tiles, "
+          " river tiles, " +
+          "courses " +
+          Wt.courses.links +
+          " links, " +
+          Wt.courses.rises +
+          " rising, " +
+          Wt.courses.filled +
+          " through filled ground (" +
+          Wt.courses.filled1 +
+          " over a step), " +
+          Wt.courses.offFall.toFixed(0) +
+          " deg off the land's fall line (" +
+          Wt.courses.sloped +
+          "), in its crease " +
+          Math.round(Wt.courses.inCrease * 100) +
+          "%, "
         : "") +
       "steps 0/1/2/3+ " +
       eh.map((v) => Math.round((v / ((n + 1) * n)) * 100) + "%").join("/") +

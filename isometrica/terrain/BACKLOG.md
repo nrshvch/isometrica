@@ -21,5 +21,7 @@ what, why, track, research, size (S/M/L).
 6. **The poles** - ice sheet, icebergs, pack ice, grey rock under snow,
    snow by altitude. D. Research: polar landforms. M.
 7. **Rivers and lakes** - drainage from the macro map. A. After 1-2. L.
+   Round 07: water a player can find from the start (the owner, after the
+   preview) and streams down the creases - rounds/07-water-near.
 8. **A world-map lab page** - the macro map and the windows, live from a
    seed, for the owner to explore options. Lab. M.

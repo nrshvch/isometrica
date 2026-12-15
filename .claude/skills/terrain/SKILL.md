@@ -199,5 +199,7 @@ review rubric), `findings.md`, `knowledge/`, `rounds/NN-slug/`,
 `tools/measure.mjs` (maps and numbers), `tools/real.mjs` (a real place
 as a source: the ground truth), `tools/shape.mjs` (the height model's
 shaping pass), `tools/find.mjs` (a spot per landform), `tools/iso.mjs` (a stretch in
-the game's isometric proportions: the concept sheets), `out/` (not
-committed).
+the game's isometric proportions: the concept sheets; with `--water 1
+--streams 1` it prints the courses' measures - rising links, filled
+ground, in a crease), `tools/startwater.mjs` (how far starts and land
+are from water), `out/` (not committed).

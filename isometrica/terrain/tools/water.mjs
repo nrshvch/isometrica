@@ -46,7 +46,7 @@ export function waterOf(src, x0, y0, n, o = {}) {
       q = lj * B.N + li,
       d = B.to[q];
 
-    return [B.acc[q], d < 0 ? 0 : DI[d], d < 0 ? 0 : DJ[d]];
+    return [B.acc[q], d < 0 ? 0 : DI[d], d < 0 ? 0 : DJ[d], B.dep[q]];
   };
 
   for (j = 0; j < n; j++)
@@ -224,6 +224,8 @@ export function waterOf(src, x0, y0, n, o = {}) {
           (vnoise(x0 - PAD + p[0], y0 - PAD + p[1], 20) - 0.5) *
           (1 - Math.min(1, Math.abs(best)));
 
+        if (CARVE) return p;
+
         return [
           p[0] + nx * (0.7 * best + wob),
           p[1] + ny * (0.7 * best + wob),
@@ -320,7 +322,95 @@ export function waterOf(src, x0, y0, n, o = {}) {
     return a >= A && !(src.dry && src.dry(x + 0.5, y + 0.5));
   }
 
+  //each window tile's receiver in the window (-1: none, or outside)
+  var to = new Int32Array(n * n).fill(-1),
+    rises = 0,
+    links = 0,
+    filled = 0,
+    filled1 = 0,
+    across = 0,
+    crease = 0,
+    fillMax = 0,
+    sloped = 0,
+    off = 0;
+
+  for (j = 0; j < n; j++)
+    for (i = 0; i < n; i++) {
+      var Rr = at(x0 + i, y0 + j),
+        ti = i + Rr[1],
+        tj = j + Rr[2];
+
+      if ((Rr[1] || Rr[2]) && ti >= 0 && tj >= 0 && ti < n && tj < n)
+        to[j * n + i] = tj * n + ti;
+    }
+  //the courses as drawn (round 07): a link rising on G, and how far each
+  //runs off the fall line of the unrounded ground (degrees)
+  for (c = 0; c < n * n; c++) {
+    if (kind[c] !== 1 || to[c] < 0 || kind[to[c]] === 3) continue;
+    var ci2 = c % n,
+      cj2 = (c - ci2) / n,
+      ri2 = to[c] % n,
+      rj2 = (to[c] - ri2) / n,
+      X2 = x0 + ci2,
+      Y2 = y0 + cj2,
+      //the fall line of the land round it (over 8 tiles): in a crease the
+      //tile's own slope points across, into it
+      gx2 = (rawBil(src, X2 + 4, Y2) - rawBil(src, X2 - 4, Y2)) / 4,
+      gy2 = (rawBil(src, X2, Y2 + 4) - rawBil(src, X2, Y2 - 4)) / 4,
+      gl = Math.hypot(gx2, gy2),
+      lx = ri2 - ci2,
+      ly = rj2 - cj2;
+
+    links++;
+    var fd = at(X2, Y2)[3];
+
+    if (fd > 0.01) filled++;
+    if (fd > 1) filled1++;
+    fillMax = Math.max(fillMax, fd);
+    if (G[to[c]] > G[c] + 0.01) rises++;
+    //only where the land slopes (0.15+ steps a tile): on a flat the fall
+    //line means nothing
+    if (gl / 2 >= 0.15 && ++sloped)
+      off +=
+        (Math.acos(
+          Math.max(
+            -1,
+            Math.min(1, -(gx2 * lx + gy2 * ly) / gl / Math.hypot(lx, ly)),
+          ),
+        ) *
+          180) /
+        Math.PI;
+    //in its crease: no lower than the ground either side across it
+    var pa = (cj2 + lx) * n + ci2 - ly,
+      pb = (cj2 - lx) * n + ci2 + ly;
+
+    if (
+      ci2 - ly >= 0 &&
+      ci2 + ly >= 0 &&
+      ci2 - ly < n &&
+      ci2 + ly < n &&
+      cj2 + lx >= 0 &&
+      cj2 - lx >= 0 &&
+      cj2 + lx < n &&
+      cj2 - lx < n
+    ) {
+      across++;
+      if (G[c] <= G[pa] + 0.01 && G[c] <= G[pb] + 0.01) crease++;
+    }
+  }
+
   return {
+    to,
+    courses: {
+      links,
+      rises,
+      filled,
+      filled1,
+      fillMax,
+      inCrease: across ? crease / across : 0,
+      sloped,
+      offFall: sloped ? off / sloped : 0,
+    },
     kind,
     level,
     acc,
@@ -331,6 +421,13 @@ export function waterOf(src, x0, y0, n, o = {}) {
     raw: (x, y) => rawBil(src, x - 0.5, y - 0.5),
   };
 }
+
+//round 07 (CARVE=1): water straight down the unrounded ground - no
+//roughness, no slide or meander drawn; iso cuts the drawn ground along
+//the courses so they never rise (iso --carve 1)
+var CARVE = !!globalThis.process?.env.CARVE,
+  //the roughness water meanders by on a flat (ROUGH=0..1; 1 round 05's)
+  ROUGH = +(globalThis.process?.env.ROUGH ?? (CARVE ? 0.5 : 1));
 
 //the routing of one block of the world, worked out once
 var CORE = 256,
@@ -398,8 +495,9 @@ function block(src, bx, by) {
     for (i = 0; i < N; i++)
       R[j * N + i] =
         rawAt(src, gx0 + i, gy0 + j) +
-        0.55 * (vnoise(gx0 + i, gy0 + j, 9) - 0.5) +
-        0.25 * (vnoise(gx0 + i + 911, gy0 + j, 4) - 0.5);
+        ROUGH *
+          (0.55 * (vnoise(gx0 + i, gy0 + j, 9) - 0.5) +
+            0.25 * (vnoise(gx0 + i + 911, gy0 + j, 4) - 0.5));
 
   //the flood: from the rim and the sea, lowest first; a pit filled with a
   //tiny rise so every tile has a lower neighbour
@@ -495,10 +593,19 @@ function block(src, bx, by) {
     var li = lo % N,
       lj = (lo - li) / N;
 
-    if (top - R[lo] < 4 || cells.length < 150 || most < 150) continue;
+    //round 07 (CARVE): every basin a stream runs into that is 1.5+ steps
+    //deep is a pond or a lake, full to its lip - water never crosses a dry
+    //basin; shallower ones the stream cuts through (iso --carve)
+    if (CARVE) {
+      if (top - R[lo] < 1.5 || cells.length < 12 || most < 150) continue;
+    } else if (top - R[lo] < 4 || cells.length < 150 || most < 150) continue;
     if (li < MG || lj < MG || li >= MG + CORE || lj >= MG + CORE) continue;
 
-    var lvl = Math.round(Math.min(top - 0.5, R[lo] + 6.5)) - 0.5;
+    var lvl = CARVE
+      ? Math.floor(top) - 0.5
+      : Math.round(Math.min(top - 0.5, R[lo] + 6.5)) - 0.5;
+
+    if (lvl <= R[lo]) continue;
 
     lakes.push({
       id: gx0 + li + "," + (gy0 + lj),
@@ -509,7 +616,12 @@ function block(src, bx, by) {
     });
   }
 
-  var B = { x0: gx0, y0: gy0, N, to, acc, lakes };
+  //how deep each tile was filled (round 07: courses through filled pits)
+  var dep = new Float32Array(N * N);
+
+  for (c = 0; c < N * N; c++) dep[c] = F[c] - R[c];
+
+  var B = { x0: gx0, y0: gy0, N, to, acc, lakes, dep };
 
   blocks.set(key, B);
   return B;

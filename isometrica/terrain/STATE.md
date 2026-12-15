@@ -38,11 +38,17 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 06: Terragen in city-sim, on a preview for the owner to try; the
-gaps found there are the next work (rivers and lakes in the game, flowing
-water, snow and rock by altitude, trees off steep ground). Ground blocks
-are worked out ahead of the camera on a worker now (isometrica skill
-`rendering`, chunks.md). What follows is round 04's account.
+Round 07 (rounds/07-water-near/OPTIONS.md) waits on the owner: findable
+water - A start by it, B wetter country (riverFlow 3), C seas between (12
+continents), D the reviewer's mix (7 continents, riverFlow 5, starts by
+water). Streams carved into their creases (CARVE=1, iso --carve 1; basins
+1.5+ steps as ponds/lakes) - no longer climb, not ready: on the pick,
+route them on a world-anchored catchment, every course ending in water,
+no straight runs; the reviewer's targets in OPTIONS.md; then gate 2. Also
+open from round 06: rivers and lakes in the game (flowing look), trees
+off steep ground. Done since: snow and cold by altitude (core/climate),
+haze by height, ground blocks ahead of the camera on a worker (isometrica
+skill `rendering`, chunks.md). What follows is round 04's account.
 
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
 and massif.mjs; variant.mjs a bench, its options from env). Done: trough
@@ -115,6 +121,13 @@ The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
 
 ## Run log
+
+- 2026-12-15: round 07 (owner: no water found near the city; streams
+  down the creases; continents apart). Measured: the game draws only the
+  sea, starts inland on purpose - sea median 449 tiles, water on the first
+  screen at 10% of starts. Options A-C, streams carved (2% rising, 93% in
+  a crease, from 29%/31%); gate 1 not ready (A 4/3/4, B 3/4, C 3/4);
+  D built from its mix. Sent to the owner.
 
 - 2026-12-15: rivers measured: no neighbouring river tiles 2+ steps apart (hills 399 tiles: 464 level / 238 one step; desert 944: 1558 / 149) - they fall smoothly, no waterfalls (those were the streams'). Lake beds set under the level: no hatch at the shores.
 

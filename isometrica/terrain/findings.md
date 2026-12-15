@@ -146,3 +146,14 @@ Short, one finding each, with the round or verdict it came from.
   shortest way. The reviewer passed them by eye: a drawn line needs a
   measure (does it ever rise on the drawn ground? how far off the fall
   line?) before it reaches the owner. Kept: wide rivers, lakes, tarns.
+- Round 07: why round 05's streams climbed - the raw ground is full of
+  closed basins (the erosion filter's creases close at their ends; up to
+  20 steps deep): on the massif sheet 62% of stream links ran through
+  filled pits, so water crossed dry basins and up their sides. Basins of
+  1.5+ steps as ponds and lakes full to their lip, shallower sills cut
+  through (breaching), no slide or meander: 2% rising, 93% in a crease
+  (from 29% and 31%). Measure courses (`iso` prints them), never by eye.
+- Round 07: the game starts cities away from water on purpose (startSpot
+  wants land all round at 120 tiles) and draws only the sea: median 449
+  tiles to the sea, water on the first screen (~45 tiles at zoom 0.5) at
+  10% of starts (`tools/startwater.mjs`).
