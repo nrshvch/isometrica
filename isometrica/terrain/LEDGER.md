@@ -22,3 +22,6 @@ what the owner said (their words where it matters).
 - V4 - round 03 (2026-12-14), slopes to 3 steps (`max2-max3.png`): "this
   one is nice" (taken as the real Alps drawn with slopes up to 3). Before
   it: gully cuts that make walls "too sharp and unnatural".
+- V5 - round 03 (2026-12-15), rugged vs gentle (`rugged-gentle.png`):
+  gentle. "Gentle look more suitable for our tiles world tho rugged is
+  realistic. But with tiles I go gentle."

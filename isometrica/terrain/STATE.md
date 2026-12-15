@@ -38,11 +38,12 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 04: build the pick in rounds/03-massifs/OPTIONS.md - rugged
-massifs kept clean (height back, gentler faces, walls only under a
-mountain, bands on tall sides, headwalls), trough floors with rivers and
-lakes; then the world under them (land share, one continent, belts).
-Reviewer on Fable at the gate. Open: the warm middle (now always land).
+Round 04: the gentle massifs (iteration 3, LEDGER V5) finished - walls
+only where a mountain stands over them (no loose ribbons in meadow), no
+1-step contour doodles on floors, floors with a river channel and lakes;
+then the world under them (land ~30%, no one continent of 78%, 3-6
+belts, the mesa island, level sea cliffs). Reviewer on Fable at the gate,
+told V5. Open: the warm middle (now always land).
 
 ## Research hosts (cloud sessions)
 

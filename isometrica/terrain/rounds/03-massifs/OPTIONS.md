@@ -23,11 +23,13 @@ as it stands (skill §2), with the one question it puts.
   liked fjord and Alps; up close it broke the rules (needles, pillars).
 - Right, iteration 3: clean, rules kept - but gentle: hill country, the
   trough's wall a thin ribbon in meadow.
-- The pick for round 04: rugged, kept clean - height back (~260) with
+- The owner picked **gentle** (LEDGER V5): it suits a tiled world. The
+  rugged plan below is set aside; round 04 keeps iteration 3's ground.
+- (Proposed, not taken: rugged, kept clean - height back (~260) with
   gentler faces (ridge exponent 1.6 -> 1.2), walls only under a mountain
   (40+ steps above them), 2-3 bands on tall sides, headwalls where spur
   valleys end; floors with a river channel and lakes. `close-k2.png` is
-  the best close view so far.
+  the best close view so far.)
 
 ## Held for round 04
 
