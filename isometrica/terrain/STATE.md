@@ -110,6 +110,8 @@ environment to every host.
 
 ## Run log
 
+- 2026-12-15: gate 17 3.5/4.5/4.5/3.5 (D8 diagonals, too many streams, blocky lakes). Courses traced whole, smoothed and slid into the crease; streams from 600 tiles; lake shores on the unrounded ground. Gate 18 sent.
+
 - 2026-12-15: the owner: mountain streams looked like polylines over the mountain, not in its creases. Water now routed over the ground itself (fixed blocks, unrounded ground with its gullies, roughened flats), curves through tile middles; windows still agree. Gate 17 sent.
 
 - 2026-12-15: gate 16 4/4.5/4.5/4 - presented to the owner (water-massif, water-fjord, water-mesas; gentle-fjord-arctic held). Polish open: fjord's 1-2 step ledges and one fin, wall height varied at ~200 tiles; lake shores on a smoothed ground; a check that no course climbs.

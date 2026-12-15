@@ -27,14 +27,18 @@
     flood (pits filled with a tiny rise), each tile to its steepest lower
     neighbour, flow summed. Two windows 100 tiles apart agree (556 wet
     tiles shared, 0 differ).
-  - Streams: 150 tiles gathered (x6 desert, x3 savannah, x2 steppe), none
-    on a mesa top; drawn as a curve through the tiles' middles, wider as
-    they gather. Rivers: src.water.
+  - Streams: 600 tiles gathered (x6 desert, x3 savannah, x2 steppe), none
+    on a mesa top. Drawn as whole courses (gate 18): traced from each head
+    or junction down its links, smoothed (Chaikin), slid up to 2 tiles
+    toward the lowest unrounded ground across it (the crease), averaged
+    over ~1.5 tiles; hairline at the head, wider with log(flow). Rivers:
+    src.water.
   - Falls: a link down 2+ steps, drawn on each wall it crosses.
   - Lakes: filled pits 4+ steps deep, 150+ tiles, a stream through them,
-    half a step under the spill; the shore along the contour.
+    half a step under the spill; the shore along the unrounded ground's
+    contour (gate 18), so it curves.
 - Cost: ~8 s a block in node (the ground at 262k tiles); a game would
   route a chunk's block once, on the painting worker.
 - Sheets: water-massif (36000,30000) and its close-up water-massif-close
-  (36060,29960, 90 tiles), water-fjord (30780,18290), water-mesas
+  (36060,29960, 90 tiles; dry-massif-close the same without water), water-fjord (30780,18290), water-mesas
   (35950,33150).

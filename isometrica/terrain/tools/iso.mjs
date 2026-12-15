@@ -162,7 +162,7 @@ function draw(height, Climate, src) {
     MINF = dry || 1,
     Wt = o.water
       ? waterOf(src, x0, y0, n, {
-          minAcc: 150 * MINF,
+          minAcc: 600 * MINF,
           G: Float32Array.from(
             { length: n * n },
             (_, q) =>
@@ -552,16 +552,22 @@ function draw(height, Climate, src) {
       if (wk2 === 3) {
         var lv = Wt.level[j * n + i];
 
+        //the shore along the unrounded ground's contour, not the steps'
+        var ra = Wt.raw(x0 + i, y0 + j),
+          rb = Wt.raw(x0 + i + 1, y0 + j),
+          rc = Wt.raw(x0 + i, y0 + j + 1),
+          rd = Wt.raw(x0 + i + 1, y0 + j + 1);
+
         for (var tr of [
           [
-            [0, 0, a],
-            [1, 0, b],
-            [1, 1, d],
+            [0, 0, ra],
+            [1, 0, rb],
+            [1, 1, rd],
           ],
           [
-            [0, 0, a],
-            [1, 1, d],
-            [0, 1, c],
+            [0, 0, ra],
+            [1, 1, rd],
+            [0, 1, rc],
           ],
         ]) {
           var poly = [];

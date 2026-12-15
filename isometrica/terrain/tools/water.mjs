@@ -31,6 +31,8 @@ export function waterOf(src, x0, y0, n, o = {}) {
     falls = new Set(),
     segs = [],
     lk = new Set(),
+    tr2 = [],
+    done = new Set(),
     i,
     j,
     c;
@@ -91,7 +93,18 @@ export function waterOf(src, x0, y0, n, o = {}) {
               if (i < 0 || j < 0 || i >= n || j >= n) continue;
               c = j * n + i;
               if (kind[c] === 3 || kind[c] === 2) continue;
-              if (o.minCorner(i, j) >= L.level) continue;
+              var X = x0 + i - 0.5,
+                Y = y0 + j - 0.5;
+
+              if (
+                Math.min(
+                  rawBil(src, X, Y),
+                  rawBil(src, X + 1, Y),
+                  rawBil(src, X, Y + 1),
+                  rawBil(src, X + 1, Y + 1),
+                ) >= L.level
+              )
+                continue;
               kind[c] = 3;
               level[c] = L.level;
               hit = true;
@@ -99,81 +112,208 @@ export function waterOf(src, x0, y0, n, o = {}) {
         if (hit) lk.add(L.id);
       }
 
-  //the streams' curves and falls, link by link
-  var wide = (a) => Math.min(0.34, 0.07 + 0.05 * Math.log2(1 + a / A)),
-    isStream = (x, y, a) => a >= A && !(src.dry && src.dry(x + 0.5, y + 0.5)),
-    quad = (p0, p1, p2, w) => {
-      var prev = p0;
-
-      for (var t = 1; t <= 6; t++) {
-        var u = t / 6,
-          q = [
-            (1 - u) * (1 - u) * p0[0] + 2 * u * (1 - u) * p1[0] + u * u * p2[0],
-            (1 - u) * (1 - u) * p0[1] + 2 * u * (1 - u) * p1[1] + u * u * p2[1],
-          ];
-
-        segs.push([prev[0], prev[1], q[0], q[1], w]);
-        prev = q;
-      }
-    };
-
-  for (j = -1; j <= n; j++)
-    for (i = -1; i <= n; i++) {
-      var inWin = i >= 0 && j >= 0 && i < n && j < n;
-
+  //falls: a link down 2+ steps, drawn on each wall it crosses
+  for (j = 0; j < n; j++)
+    for (i = 0; i < n; i++) {
       c = j * n + i;
-      if (inWin && kind[c] !== 1) continue;
-      var R = at(x0 + i, y0 + j);
-
-      if (!isStream(x0 + i, y0 + j, R[0])) continue;
-
-      var mid = [i + 0.5, j + 0.5],
-        out = [i + 0.5 + R[1] / 2, j + 0.5 + R[2] / 2],
-        ups = 0;
-
-      for (var d = 0; d < 8; d++) {
-        var ui = i + DI[d],
-          uj = j + DJ[d],
-          U = at(x0 + ui, y0 + uj);
-
-        if (U[1] !== -DI[d] || U[2] !== -DJ[d]) continue;
-        if (!isStream(x0 + ui, y0 + uj, U[0])) continue;
-        ups++;
-        quad([i + 0.5 + DI[d] / 2, j + 0.5 + DJ[d] / 2], mid, out, wide(U[0]));
-      }
-      if (!ups) quad(mid, mid, out, wide(R[0]));
-
-      //a fall: the link down 2+ steps, over each wall it crosses
-      if (!inWin) continue;
-      var ri = i + R[1],
+      if (kind[c] !== 1) continue;
+      var R = at(x0 + i, y0 + j),
+        ri = i + R[1],
         rj = j + R[2];
 
       if (ri < 0 || rj < 0 || ri >= n || rj >= n || G[c] - G[rj * n + ri] < 2)
         continue;
       for (var [ei, ej] of [
-        [i + R[1], j],
-        [i, j + R[2]],
+        [ri, j],
+        [i, rj],
       ]) {
-        if ((ei === i && ej === j) || ei < 0 || ej < 0 || ei >= n || ej >= n)
-          continue;
+        if (ei === i && ej === j) continue;
         var e = ej * n + ei;
 
-        if (G[c] - G[e] >= 2) falls.add(c + ">" + e);
-      }
-      if (R[1] && R[2]) {
-        var di = i + R[1],
-          dj = j + R[2];
-
-        if (di >= 0 && dj >= 0 && di < n && dj < n) {
-          var dd = dj * n + di;
-
-          for (var e2 of [j * n + di, dj * n + i])
-            if (G[e2] - G[dd] >= 2) falls.add(e2 + ">" + dd);
-        }
+        if (R[1] && R[2]) {
+          if (G[e] - G[rj * n + ri] >= 2) falls.add(e + ">" + (rj * n + ri));
+        } else if (G[c] - G[e] >= 2) falls.add(c + ">" + e);
       }
     }
 
-  return { kind, level, acc, falls, lakes: lk.size, segs };
+  //the courses: each traced from its head (or a junction) down its links,
+  //then smoothed (Chaikin) and slid toward the lowest ground across it
+  //(the crease), so it runs in the gully, not along the grid's diagonal
+  var PAD = 12,
+    W2 = n + 2 * PAD,
+    isS = new Uint8Array(W2 * W2),
+    rec = new Int32Array(W2 * W2).fill(-1),
+    ac = new Float32Array(W2 * W2),
+    ups = new Uint8Array(W2 * W2);
+
+  for (j = 0; j < W2; j++)
+    for (i = 0; i < W2; i++) {
+      var wx = x0 + i - PAD,
+        wy = y0 + j - PAD,
+        Q = at(wx, wy),
+        wi = i - PAD,
+        wj = j - PAD,
+        inW = wi >= 0 && wj >= 0 && wi < n && wj < n;
+
+      c = j * W2 + i;
+      ac[c] = Q[0];
+      if (inW ? kind[wj * n + wi] !== 1 : !isStreamAt(wx, wy, Q[0])) continue;
+      isS[c] = 1;
+      var qi = i + Q[1],
+        qj = j + Q[2];
+
+      if ((Q[1] || Q[2]) && qi >= 0 && qj >= 0 && qi < W2 && qj < W2)
+        rec[c] = qj * W2 + qi;
+    }
+  for (c = 0; c < W2 * W2; c++) if (isS[c] && rec[c] >= 0) ups[rec[c]]++;
+
+  var smooth = (P) => {
+      for (var it = 0; it < 3; it++) {
+        var Q2 = [P[0]];
+
+        for (var k = 0; k + 1 < P.length; k++) {
+          var p0 = P[k],
+            p1 = P[k + 1];
+
+          Q2.push([
+            0.75 * p0[0] + 0.25 * p1[0],
+            0.75 * p0[1] + 0.25 * p1[1],
+            p0[2],
+          ]);
+          Q2.push([
+            0.25 * p0[0] + 0.75 * p1[0],
+            0.25 * p0[1] + 0.75 * p1[1],
+            p1[2],
+          ]);
+        }
+        Q2.push(P[P.length - 1]);
+        P = Q2;
+      }
+      return P;
+    },
+    slide = (P) =>
+      P.map((p, k) => {
+        if (k === 0 || k === P.length - 1) return p;
+        var dx = P[k + 1][0] - P[k - 1][0],
+          dy = P[k + 1][1] - P[k - 1][1],
+          L = Math.hypot(dx, dy) || 1,
+          nx = -dy / L,
+          ny = dx / L,
+          best = 0,
+          bz = Infinity;
+
+        for (var t = -2; t <= 2; t += 0.5) {
+          var z =
+            rawBil(src, x0 - PAD + p[0] + nx * t, y0 - PAD + p[1] + ny * t) +
+            0.25 * t * t;
+
+          if (z < bz) {
+            bz = z;
+            best = t;
+          }
+        }
+        return [p[0] + 0.7 * nx * best, p[1] + 0.7 * ny * best, p[2]];
+      });
+
+  for (c = 0; c < W2 * W2; c++) {
+    //a course starts at a head (nothing flowing in) or below a junction
+    if (!isS[c] || ups[c] !== 0) continue;
+
+    var path = [],
+      v = c,
+      guard = 0;
+
+    while (v >= 0 && guard++ < 4 * W2) {
+      path.push([(v % W2) + 0.5, ((v / W2) | 0) + 0.5, ac[v]]);
+      var nx2 = rec[v];
+
+      if (nx2 < 0 || !isS[nx2]) {
+        if (nx2 >= 0)
+          path.push([(nx2 % W2) + 0.5, ((nx2 / W2) | 0) + 0.5, ac[v]]);
+        break;
+      }
+      if (ups[nx2] >= 2) {
+        //a junction: end here; the trunk below starts its own course
+        path.push([(nx2 % W2) + 0.5, ((nx2 / W2) | 0) + 0.5, ac[v]]);
+        tr2.push(nx2);
+        break;
+      }
+      v = nx2;
+    }
+    emit(path);
+  }
+  //the trunks below junctions, each traced the same way
+  for (var t2 = 0; t2 < tr2.length; t2++) {
+    var c2 = tr2[t2];
+
+    if (done.has(c2)) continue;
+    done.add(c2);
+    var path2 = [],
+      v2 = c2,
+      g2 = 0;
+
+    while (v2 >= 0 && g2++ < 4 * W2) {
+      path2.push([(v2 % W2) + 0.5, ((v2 / W2) | 0) + 0.5, ac[v2]]);
+      var n2 = rec[v2];
+
+      if (n2 < 0 || !isS[n2]) {
+        if (n2 >= 0)
+          path2.push([(n2 % W2) + 0.5, ((n2 / W2) | 0) + 0.5, ac[v2]]);
+        break;
+      }
+      if (ups[n2] >= 2) {
+        path2.push([(n2 % W2) + 0.5, ((n2 / W2) | 0) + 0.5, ac[v2]]);
+        tr2.push(n2);
+        break;
+      }
+      v2 = n2;
+    }
+    emit(path2);
+  }
+
+  function emit(path) {
+    if (path.length < 2) return;
+    //smoothed, slid into the crease, then averaged over ~1.5 tiles so a
+    //shallow crease never makes it wiggle
+    var P = slide(smooth(path)),
+      M2 = 12;
+
+    P = P.map((p, k) => {
+      if (k === 0 || k === P.length - 1) return p;
+      var r = Math.min(M2, k, P.length - 1 - k),
+        sx2 = 0,
+        sy2 = 0;
+
+      for (var q = k - r; q <= k + r; q++) {
+        sx2 += P[q][0];
+        sy2 += P[q][1];
+      }
+      return [sx2 / (2 * r + 1), sy2 / (2 * r + 1), p[2]];
+    });
+
+    for (var k = 0; k + 1 < P.length; k++)
+      segs.push([
+        P[k][0] - PAD,
+        P[k][1] - PAD,
+        P[k + 1][0] - PAD,
+        P[k + 1][1] - PAD,
+        Math.min(0.32, 0.04 + 0.07 * Math.log2(P[k][2] / A)),
+      ]);
+  }
+  function isStreamAt(x, y, a) {
+    return a >= A && !(src.dry && src.dry(x + 0.5, y + 0.5));
+  }
+
+  return {
+    kind,
+    level,
+    acc,
+    falls,
+    lakes: lk.size,
+    segs,
+    //the unrounded ground at a point: lake shores along its contour
+    raw: (x, y) => rawBil(src, x - 0.5, y - 0.5),
+  };
 }
 
 //the routing of one block of the world, worked out once
@@ -183,6 +323,20 @@ var CORE = 256,
   raws = new Map(),
   DI = [1, -1, 0, 0, 1, 1, -1, -1],
   DJ = [0, 0, 1, -1, 1, -1, 1, -1];
+
+//the unrounded ground between tiles' middles (x, y: tile coordinates,
+//integers at a middle), bilinear
+function rawBil(src, x, y) {
+  var i = Math.floor(x),
+    j = Math.floor(y),
+    u = x - i,
+    v = y - j;
+
+  return (
+    (rawAt(src, i, j) * (1 - u) + rawAt(src, i + 1, j) * u) * (1 - v) +
+    (rawAt(src, i, j + 1) * (1 - u) + rawAt(src, i + 1, j + 1) * u) * v
+  );
+}
 
 //the unrounded ground at a tile's middle, by 64-tile pieces kept
 function rawAt(src, x, y) {
