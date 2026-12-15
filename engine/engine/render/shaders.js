@@ -121,11 +121,12 @@ vec4 whole(vec4 c) {
 //top) and z high in the world (a pixel a unit) is as near as 2y + 3z -
 //down the screen and up nearer, along the way the eye looks (from screen
 //down = -(x + y) / 2 - z) - or from straight above, as near as it is high
-//(depthWeights, PROJECTIONS). 0 nearest, 1 furthest
+//(depthWeights, PROJECTIONS). 0 nearest, 1 furthest; over 65536 so ground
+//~1000 steps high (Terragen's peaks) still has room before the clamp
 export var DEPTH_OF = `
 uniform vec2 depthWeights;
 float depthOf(float y, float z) {
-  return clamp(0.5 - (depthWeights.x * y + depthWeights.y * z) / 16384.0, 0.0, 1.0);
+  return clamp(0.5 - (depthWeights.x * y + depthWeights.y * z) / 65536.0, 0.0, 1.0);
 }
 `;
 
@@ -1166,7 +1167,7 @@ vec4 whole(vec4 c) {
   return vec4(c.rgb, step(0.5, c.a));
 }
 float depthOf(float y, float z) {
-  return clamp(0.5 - (2.0 * y + 3.0 * z) / 16384.0, 0.0, 1.0);
+  return clamp(0.5 - (2.0 * y + 3.0 * z) / 65536.0, 0.0, 1.0);
 }
 void main() {
   vec4 c = colour();

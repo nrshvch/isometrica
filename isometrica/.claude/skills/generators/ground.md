@@ -99,7 +99,11 @@ ringed in five zones (ZONES), out from the middle:
   edge rises more, a wall of rock ("rock", "sandrock" in desert and
   savannah) hangs down the tile's front edges, in pieces (wallPieces,
   `<set>/wall/<side>_<dt>_<db>_<hl>_<v>`) put into the tile's picture
-  (client/terrain wallParts).
+  (client/terrain wallParts). A steep tile where the ground round it rises
+  over ~2.2 steps a tile (over five tiles each way; snow's 0.5 more) is
+  bare rock, dithered in (slopes rockOf, STEEP_GROUND: rock_granite,
+  rock_sandstone in dry country; client/terrain steepRock) - as the
+  terrain program's iso sheets have it.
 - Water meets land as a shore tile per slope: water a little up the lowest
   part, wet sand, sand, then the ground, ragged lines - by height, so a
   shore runs on unbroken. Shallows' shore, deep water's own, ice's with

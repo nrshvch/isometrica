@@ -18,6 +18,8 @@ import {
   refOf,
   wallPieces,
   wallFrame,
+  isGentle,
+  rockOf,
 } from "../shared/gen/slopes";
 import { wallSpriteName } from "../shared/gen/names";
 
@@ -309,6 +311,13 @@ function tileSprite(x, y, type, slope) {
 
   var ground = groundParts(terrain, x, y, zone.ground);
 
+  //the steepest of Terragen's slopes bare rock, as its walls are
+  if (terrain.steep && ground.set === zone.ground && !isGentle(slope)) {
+    var rock = steepRock(terrain, x, y, zone);
+
+    if (rock !== null) ground = { set: rock, over: [] };
+  }
+
   //the water up a shore is that of its zone - the shallows, or the ice
   if (type === TerrainType.shore)
     shore = zone.water !== null ? zone.water : terrain.water;
@@ -339,6 +348,35 @@ function tileSprite(x, y, type, slope) {
     return waves(parts, terrain.waves, last);
 
   return composite(parts);
+}
+
+/**
+ * The rock a steep tile of land is bare of, or null: by how steep the ground
+ * is round it - its rise a tile over five tiles each way - dithered where it
+ * eases in (shared/gen/slopes rockOf); snow lies on all but the steepest.
+ */
+function steepRock(terrain, x, y, zone) {
+  var t = vkaria.core.world.terrain,
+    gx =
+      (t.getGridPointHeight(x + 3, y) +
+        t.getGridPointHeight(x + 3, y + 1) -
+        t.getGridPointHeight(x - 2, y) -
+        t.getGridPointHeight(x - 2, y + 1)) /
+      10,
+    gy =
+      (t.getGridPointHeight(x, y + 3) +
+        t.getGridPointHeight(x + 1, y + 3) -
+        t.getGridPointHeight(x, y - 2) -
+        t.getGridPointHeight(x + 1, y - 2)) /
+      10,
+    s = Math.sqrt(gx * gx + gy * gy) - (zone.ground === "snow" ? 0.5 : 0),
+    k = rockOf(s, tileHash(x >> 2, y >> 2));
+
+  if (k <= 0 || k < tileHash(x, y)) return null;
+
+  return terrain.steep[
+    zone.id === "desert" || zone.id === "savannah" ? "sandrock" : "rock"
+  ];
 }
 
 //the edges seen in front - corners 0 to 3 on the left, 3 to 2 on the

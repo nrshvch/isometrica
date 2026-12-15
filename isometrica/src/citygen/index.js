@@ -1,5 +1,5 @@
 /**
- * Generated cities: generate({size, seed, near, flat, layout}) ->
+ * Generated cities: generate({size, seed, near, spread, flat, layout}) ->
  * {plan, save}. Sizes, pipeline and rules: isometrica/.claude/skills/citygen.
  */
 import Random from "shared/random";
@@ -75,7 +75,7 @@ export default function generate(options) {
           ry: size.ry,
           coastal: false,
         }
-      : pickSite(ground, random.fork(1), options.near, size),
+      : pickSite(ground, random.fork(1), options.near, size, options.spread),
     plan = new Plan(ground, site, size.margin),
     streets = random.fork(2),
     built,

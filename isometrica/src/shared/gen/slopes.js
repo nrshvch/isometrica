@@ -99,6 +99,26 @@ export function isGentle(slope) {
   return gentle[slope] === true;
 }
 
+/* --- Rock on the steep ------------------------------------------------- */
+
+//the ground a steep slope is bare rock of, by the rock of its walls - the
+//grey, or the dry country's sandstone
+export var STEEP_GROUND = { rock: "rock_granite", sandrock: "rock_sandstone" };
+
+/**
+ * How much of a steep slope is bare rock, 0..1: by its steepness s, the
+ * ground's rise a tile smoothed over a few tiles, eased in over half a step
+ * round ROCK_AT, jitter (0..1, the same for a spot) moving the edge about
+ * so it is no contour (as terrain/tools/iso.mjs has it).
+ */
+export var ROCK_AT = 2.2;
+
+export function rockOf(s, jitter) {
+  var t = (s - ROCK_AT) / 0.5 + 0.5 + 0.5 * (jitter - 0.5);
+
+  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+}
+
 /* --- Walls ------------------------------------------------------------ */
 
 //the rock a wall is painted in: grey, or the dry country's sandstone

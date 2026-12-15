@@ -93,14 +93,16 @@ function clearOfSeam(cy, ry, margin) {
   return cy + half < SEAM || cy - half >= SEAM;
 }
 
-export default function pickSite(ground, random, near, size) {
+export default function pickSite(ground, random, near, size, first) {
   var wantsWater = random.chance(0.75),
     best = null,
     bestScore = -Infinity,
+    //tried within first tiles of near before the wider spreads, if given
+    spreads = first ? [first].concat(SPREADS) : SPREADS,
     i;
 
-  for (var k = 0; k < SPREADS.length && best === null; k++) {
-    var spread = SPREADS[k];
+  for (var k = 0; k < spreads.length && best === null; k++) {
+    var spread = spreads[k];
 
     for (i = 0; i < TRIES; i++) {
       var cx = Math.round(near[0] + random.range(-spread, spread)),

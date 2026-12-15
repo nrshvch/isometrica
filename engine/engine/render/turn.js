@@ -93,7 +93,7 @@ void main() {
 
   vec2 q = vec2(g.x - g.y, (g.x + g.y) * 0.5 - h);
   vec2 s = pivot + (spot + q * zoom - pivot) * grow;
-  float depth = skirt ? 0.999 : clamp(0.5 - (2.0 * q.y + 3.0 * h) / 16384.0, 0.0, 0.99);
+  float depth = skirt ? 0.999 : clamp(0.5 - (2.0 * q.y + 3.0 * h) / 65536.0, 0.0, 0.99);
 
   gl_Position = vec4(s.x / screen.x * 2.0 - 1.0, 1.0 - s.y / screen.y * 2.0,
     depth * 2.0 - 1.0, 1.0);

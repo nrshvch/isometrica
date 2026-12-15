@@ -77,6 +77,9 @@ function fromInitial(id) {
         size: "town",
         seed: Math.floor(Math.random() * 4294967296),
         near: startSpot(),
+        //where startSpot found the slopes in sight, not the flattest
+        //land for 900 tiles round
+        spread: START_SPREAD,
       }).save;
     } catch (e) {
       console.error("Could not generate a first city", e);
@@ -92,6 +95,9 @@ function nothingToComeBackTo(id) {
 
   return !(id && store.has(id)) && !(active && store.has(active));
 }
+
+//how near its startSpot a new player's town is put, if it fits there
+var START_SPREAD = 40;
 
 //where a new city goes: low green land somewhere on Terragen's Earth
 //(isometrica terragen startSpot)

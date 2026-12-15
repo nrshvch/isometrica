@@ -4,7 +4,14 @@
  * See isometrica/.claude/skills/generators/SKILL.md (Pipeline).
  */
 import * as Terrain from "./terrain.js";
-import { isGentle, WALLS, WALL_SETS, wallFrame, wallName } from "./slopes.js";
+import {
+  isGentle,
+  WALLS,
+  WALL_SETS,
+  wallFrame,
+  wallName,
+  STEEP_GROUND,
+} from "./slopes.js";
 import * as Vehicles from "./vehicles.js";
 import * as Animals from "./animals.js";
 import * as Stones from "./stones.js";
@@ -61,9 +68,15 @@ GROUNDS.sort(function (a, b) {
   return Terrain.PRECEDENCE.indexOf(a) - Terrain.PRECEDENCE.indexOf(b);
 });
 
-//every tileset the ground is drawn with
+//every tileset the ground is drawn with - and the bare rock of the steepest
+//slopes (shared/gen/slopes STEEP_GROUND)
 var TILESETS = [LAND, WATER, DEEP, EARTH, REGROWING]
   .concat(GROUNDS, FROZEN)
+  .concat(
+    WALL_SETS.map(function (w) {
+      return STEEP_GROUND[w];
+    }),
+  )
   .filter(function (id, i, all) {
     return all.indexOf(id) === i;
   });
@@ -339,6 +352,7 @@ function describeSide(gen, pixels, o) {
       });
     });
     data.walls = WALL_SETS;
+    data.steep = STEEP_GROUND;
 
     //and for the lab, every kind of ground the painter has - the rock of
     //the mountains, the grass of the tropics and of the north, the

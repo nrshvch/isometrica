@@ -24,9 +24,10 @@
   its foot); blue at full the glow (`GLOW`: as bright as its colours at any
   hour). Normals and heights are never blended: taken whole where a pixel
   is mostly there (WHOLE).
-- Depth: `depthOf(y, z) = 0.5 - (w.x·y + w.y·z) / 16384` (the camera's
-  `depthWeights`) - pictures still drawn in order, but what is drawn over
-  them is hidden behind what stands nearer.
+- Depth: `depthOf(y, z) = 0.5 - (w.x·y + w.y·z) / 65536` (the camera's
+  `depthWeights`; over 65536, ground ~1000 steps high still short of the
+  clamp) - pictures still drawn in order, but what is drawn over them is
+  hidden behind what stands nearer.
 - A pixel of the frame each: lit, shadowed, clouded, fogged and dithered on
   its own by where in the world it shows (`gl_FragCoord * unit`); zoomed
   out by octaves its colour the mean of the texels (MEAN), the rest the

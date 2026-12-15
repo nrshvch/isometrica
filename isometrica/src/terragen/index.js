@@ -37,16 +37,53 @@ export function useTerragen() {
   return made;
 }
 
+//how far round a new city the ground is looked at for relief, in tiles (a
+//screen or so), and how many stretches of it, LOOK tiles long, must rise
+//two steps a tile or more (startSpot)
+var VIEW = 48,
+  LOOK = 2,
+  RELIEF = 8;
+
+//how many LOOK-tile stretches in the VIEW-tile square round x, y rise two
+//steps a tile or more - the Earth's own heights, on a LOOK-tile lattice
+function steepIn(earth, x, y) {
+  var n = VIEW / LOOK + 1,
+    h = new Float32Array(n * n),
+    out = 0,
+    i,
+    j;
+
+  for (j = 0; j < n; j++)
+    for (i = 0; i < n; i++)
+      h[j * n + i] = earth.height(
+        x - VIEW / 2 + i * LOOK,
+        y - VIEW / 2 + j * LOOK,
+      );
+
+  for (j = 0; j < n; j++)
+    for (i = 0; i < n; i++) {
+      if (h[j * n + i] <= 0) continue;
+      if (i + 1 < n && Math.abs(h[j * n + i + 1] - h[j * n + i]) >= 2 * LOOK)
+        out++;
+      if (j + 1 < n && Math.abs(h[(j + 1) * n + i] - h[j * n + i]) >= 2 * LOOK)
+        out++;
+    }
+
+  return out;
+}
+
 /**
- * A spot for a new city: low land in the green zone, off the massifs -
- * tries random spots out from the middle of the world (random() 0..1),
- * the first that will do.
+ * A spot for a new city: low land in the green zone, off the massifs, with
+ * a hill or a scarp in sight - tries random spots out from the middle of
+ * the world (random() 0..1), the first that will do; else one in the low
+ * country without.
  *
  * @returns {number[]} x, y tiles
  */
 export function startSpot(random) {
   var earth = useTerragen().earth,
-    best = null;
+    best = null,
+    flat = null;
 
   for (var i = 0; i < 4000; i++) {
     var a = random() * Math.PI * 2,
@@ -73,9 +110,16 @@ export function startSpot(random) {
 
       if (hk > 0 && hk < 40) ok++;
     }
-    if (ok >= 7) return [x, y];
-    if (best === null && ok >= 5) best = [x, y];
+    if (ok < 5) continue;
+
+    //and some relief in sight - a hillside, a scarp: the country of a
+    //town is all a player sees of the world's slopes at first
+    var up = ok >= 7 ? steepIn(earth, x, y) : 0;
+
+    if (up >= RELIEF) return [x, y];
+    if (ok >= 7 && flat === null) flat = [x, y];
+    if (best === null) best = [x, y];
   }
 
-  return best || [32768, 27000];
+  return flat || best || [32768, 27000];
 }

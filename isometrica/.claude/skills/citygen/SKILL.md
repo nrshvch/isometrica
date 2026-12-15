@@ -15,7 +15,8 @@ All in `isometrica/src/citygen/` unless a path says otherwise:
 - `index.js` - entry, `SIZES`, pipeline; the seeded RNG is `shared/random`,
   `fork(n)` per stage
 - `ground.js` - world terrain + earthworks, `Ground(flat)`; `plan.js` - the
-  planning grid (window round the site); `site.js` - site search
+  planning grid (window round the site); `site.js` - site search (out to
+  900, 3000, 9000 tiles of `near`; `spread` tried first, if given)
 - `streets.js` - city/Peepsopolis streets, boulevards, roundabouts, square;
   `village.js` - small-town layouts and build-up; `hamlet.js` - the tiny
   town's (Peepsville's size)

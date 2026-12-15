@@ -182,3 +182,8 @@ environment to every host.
   (shared/detmath, V8's sort emulated); core terrain on its ground, own
   tile corners; steep slopes and rock walls painted (shared/gen/slopes);
   generated towns at startSpot; Peepsville/Peepstown removed; preview.
+- 2026-12-15 - "no slopes in the game": the game draws Terragen's slopes
+  and walls as the sheets do; towns started on the flattest land for 900
+  tiles round (h 2..30, citygen's spread), none 2+ steps in sight. Now
+  startSpot wants 8+ steep stretches within 48 tiles, the town within 40;
+  steep ground over ~2.2 a tile bare rock. Trees still on the steep.
