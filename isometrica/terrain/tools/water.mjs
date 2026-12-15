@@ -45,7 +45,7 @@ export function waterOf(src, x0, y0, n, o = {}) {
 
       var q = src.channel(x, y, MIN);
 
-      if (q.d <= 0.7 + halfWidth(q.flow)) {
+      if (q.d <= 0.7 + halfWidth(q.flow) && !(src.dry && src.dry(x, y))) {
         kind[c] = 1;
         level[c] = G[c];
         flow[c] = q.flow;

@@ -284,6 +284,8 @@ export default {
       (W.macro.sample(W.belt, x, y) > 0.25 && troughRiver(W.seed, x, y, M))) &&
     !onMesa(x, y),
   channel,
+  //where no stream runs: a mesa's caprock, above the courses
+  dry: onMesa,
 };
 
 function onMesa(x, y) {
