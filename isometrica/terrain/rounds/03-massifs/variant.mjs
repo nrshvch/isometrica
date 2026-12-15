@@ -20,7 +20,11 @@ var W = makeWorld({
   O = {
     shore: 4,
     coastWarp: 160,
+    coves: true,
+    shoreVary: true,
+    cliffFrom: +(globalThis.process?.env.CLIFF ?? 0.12),
     bigWarp: +(globalThis.process?.env.BIGWARP ?? 800),
+    valleys: +(globalThis.process?.env.VALLEYS ?? 5),
     shoreSlope: +(process.env.SHORE ?? 2),
     islands: 90,
     escarpFrom: 0.25,

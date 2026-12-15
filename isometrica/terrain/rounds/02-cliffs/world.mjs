@@ -300,12 +300,14 @@ export function heightOf(W, o, x, y) {
       x +
       gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
       cw * fbm(seed + 91, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2),
+      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2) +
+      (o.coves ? 0.22 * cw * fbm(seed + 97, x / 45, y / 45, 2) : 0),
     by =
       y +
       gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
       cw * fbm(seed + 92, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2),
+      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2) +
+      (o.coves ? 0.22 * cw * fbm(seed + 98, x / 45, y / 45, 2) : 0),
     b = macro.sample(W.h, bx, by),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y))),
@@ -315,12 +317,58 @@ export function heightOf(W, o, x, y) {
     //hills and mountains ease down to the shore, so no seawall where they
     //meet it (round 04: o.shore, how high the land base is where they are
     //whole; 0 = off)
-    sf = o.shore ? smoothstep(0, o.shore, b) : 1;
+    //o.shoreVary (round 04): the ease steeper or broader along the coast -
+    //narrow beaches under bluffs, wide ones on flats
+    sf = o.shore
+      ? smoothstep(
+          0,
+          o.shore *
+            (o.shoreVary
+              ? 0.35 +
+                1.3 * smoothstep(-0.3, 0.3, fbm(seed + 99, x / 500, y / 500, 2))
+              : 1),
+          b,
+        )
+      : 1;
 
   if (b > 0) {
     var amp = 0.5 + 15 * Math.pow(hl * (1 - 0.6 * wet), 1.6);
 
     h += sf * amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+
+    //river valleys in the low country (round 04, o.valleys steps): the
+    //zero lines of a warped noise, a winding network; a flat floor, sides
+    //that ease out, deeper where the macro drainage is wetter; never under
+    //a massif (its own troughs) nor below the sea
+    if (o.valleys) {
+      var vs = o.valleyScale ?? 1100,
+        vn =
+          fbm(
+            seed + 201,
+            (x + 180 * fbm(seed + 203, x / 400, y / 400, 2)) / vs,
+            (y + 180 * fbm(seed + 204, x / 400, y / 400, 2)) / vs,
+            3,
+          ) +
+          0.12 * fbm(seed + 205, x / 140, y / 140, 2),
+        wide = 0.018 + 0.02 * wet,
+        cut = 1 - smoothstep(wide, wide * 4.5, Math.abs(vn)),
+        dep = o.valleys * (0.6 + 0.4 * wet) * (1 - smoothstep(0.05, 0.3, m));
+
+      //side valleys: a finer network, half as deep, narrower
+      var vn2 =
+          fbm(
+            seed + 207,
+            (x + 90 * fbm(seed + 208, x / 200, y / 200, 2)) / (vs * 0.4),
+            (y + 90 * fbm(seed + 209, x / 200, y / 200, 2)) / (vs * 0.4),
+            3,
+          ) +
+          0.1 * fbm(seed + 210, x / 80, y / 80, 2),
+        w2 = wide * 0.7,
+        cut2 = 0.65 * (1 - smoothstep(w2, w2 * 4.5, Math.abs(vn2)));
+
+      cut = Math.max(cut, cut2);
+      if (cut > 0 && dep > 0) h = Math.max(Math.min(h, 1), h - sf * dep * cut);
+    }
   }
 
   //massifs: distinct peaks (mapgen4's way: distances to scattered

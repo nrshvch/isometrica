@@ -66,3 +66,11 @@ Short, one finding each, with the round or verdict it came from.
   MAX 3) take 1-2 step walls on a range from 3,396 to 224 and keep the
   tall ones; massifs capped at 2 steps a tile from the sea end the blocky
   coastal faces (shoreSlope, from b / |grad b|).
+- Round 04: lowland rings become river terraces when the land drains: a
+  winding network (zero lines of a warped noise, two scales) cut 2-6 steps
+  with flat floors turns the 1-step edges to run along the valleys (the
+  reviewer's mechanism; gentle-lowland.png).
+- Round 04: per-tile classes (snow, rock) draw stair edges on diagonals;
+  blending over a band of height and slope with a little noise reads as
+  snow lying, not pixels. Relaxing small walls to max - 0.8 (not 0.5)
+  keeps rounding from bringing back 1-step notches.

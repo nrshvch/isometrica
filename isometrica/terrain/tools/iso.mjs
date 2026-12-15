@@ -133,7 +133,13 @@ function draw(height, Climate) {
   if (o.minwall) {
     var land = g.map((h) => (h > 0 ? 1 : 0));
 
-    relaxSmall(g, n, o.max - 0.5, o.minwall);
+    relaxSmall(
+      g,
+      n,
+      o.max - (o.relaxGap ?? 0.8),
+      o.minwall,
+      o.relaxIters ?? 24,
+    );
     //the sea's edge stays where it was
     for (q = 0; q < g.length; q++)
       g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
@@ -239,7 +245,12 @@ function draw(height, Climate) {
       RH[j * n + i] = sh / cnt;
     }
 
-  var rockAt = o.max >= 3 ? 2.2 : 1.6,
+  var snowT,
+    smoothstepT = (t) => {
+      t = Math.max(0, Math.min(1, t));
+      return t * t * (3 - 2 * t);
+    },
+    rockAt = o.max >= 3 ? 2.2 : 1.6,
     rh = (i, j) =>
       RH[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))],
     //the snow line as snow lies: lower on the shaded side (light from the
@@ -277,23 +288,51 @@ function draw(height, Climate) {
       if (wet)
         col = Math.min(T[k], T[k + 3]) < -1 ? [40, 90, 160] : [60, 120, 180];
       else if (
-        RH[j * n + i] >
-          snowLine *
-            (1 + snowShift(i, j) + 0.06 * (vnoise(x0 + i, y0 + j, 9) - 0.5)) &&
-        RS[j * n + i] < rockAt + 0.4
+        (snowT = Math.min(
+          //by height: under the line, a dusting; over it, snow
+          (RH[j * n + i] -
+            snowLine *
+              (1 +
+                snowShift(i, j) +
+                0.06 * (vnoise(x0 + i, y0 + j, 9) - 0.5))) /
+            (snowLine * 0.05),
+          //by slope: it slides off the steep rock
+          (rockAt + 0.5 - RS[j * n + i]) / 0.3,
+        )) > -1
       )
-        col = [240, 242, 248];
-      else if (RS[j * n + i] >= rockAt || RH[j * n + i] > snowLine * 0.9)
-        col = ROCK;
+        //snow, and a dusting over rock at its edges: no stair edge
+        col =
+          snowT >= 1
+            ? [240, 242, 248]
+            : ROCK.map(
+                (v, q) =>
+                  v +
+                  ([240, 242, 248][q] - v) *
+                    smoothstepT(
+                      (snowT + 1) / 2 +
+                        0.25 * (vnoise(x0 + i, y0 + j, 2) - 0.5),
+                    ),
+              );
+      else if (RH[j * n + i] > snowLine * 0.9) col = ROCK;
       else if (Math.min(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 1)
         col = [214, 200, 150];
-      else
+      else {
         col =
           zone.id === "desert" || zone.id === "savannah"
             ? [200, 170, 110]
             : zone.id === "arctic" || zone.id === "polar"
               ? [226, 232, 238]
               : [96, 150, 70];
+
+        //rock where steep, eased in over a band of slope: no stair edge
+        var rk = smoothstepT(
+          (RS[j * n + i] - rockAt) / 0.5 +
+            0.5 +
+            0.5 * (vnoise(x0 + i, y0 + j, 3) - 0.5),
+        );
+
+        if (rk > 0) col = col.map((v, q) => v + (ROCK[q] - v) * rk);
+      }
 
       if (wet) lit = 1;
 

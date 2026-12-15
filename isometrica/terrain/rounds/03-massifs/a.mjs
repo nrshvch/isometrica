@@ -24,8 +24,12 @@ var W = makeWorld({
   O = {
     shore: 4,
     coastWarp: 160,
+    coves: true,
+    shoreVary: true,
+    cliffFrom: 0.12,
     bigWarp: 800,
     shoreSlope: 2,
+    valleys: 5,
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,

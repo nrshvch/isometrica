@@ -46,10 +46,15 @@ grow 0.2 apart from land 0.24: 30% of the disc, largest 60%); sides bent at
 lying by shade and hollows (iso); no needles/pits; sea cliffs that wander;
 the shore eased, coves; archipelagos; escarpments rarer and uneven;
 meandering gullies and walls; iso at MAX 3 with walls under 4 relaxed;
-massifs no steeper than 2 a tile from the sea (shoreSlope). Gate 1 of
-round 04: 3/3.5/4.5/3, not ready. Open: belts 30 (22 averaged; target
+massifs no steeper than 2 a tile from the sea (shoreSlope). Gates 1-2 of
+round 04: 3/3.5/4.5/3, 3.5/3.5/4.5/3.5. Since gate 2: river valleys in
+the low country (o.valleys, two networks), coves at 45 tiles, beaches
+that vary (shoreVary), sea cliffs more often (cliffFrom 0.12); iso relax
+0.8/24 iterations (1-2 walls 582 -> 209 on the arctic coast), snow and
+rock eased in at their edges. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
-Sheets: world-r04-islands, gentle-range, gentle-coast.
+Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
+gentle-cliffs.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
@@ -70,3 +75,5 @@ environment to every host.
   4 as iso's defaults, shoreSlope; to the gate.
 - 2026-12-15 - round 04 gate 1: 3/3.5/4.5/3; fixed world shape (land
   30% of the disc, largest 60%), snow, mesas; knolls tried and dropped.
+- 2026-12-15 - round 04 gate 2: 3.5/3.5/4.5/3.5; valleys, coasts, relax,
+  soft snow and rock edges; to gate 3.
