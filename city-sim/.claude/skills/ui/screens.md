@@ -106,7 +106,9 @@ with clearing included, its own kind among them for another look.
   `?engine=`, which wins while it is there.
 - `WorldMap.jsx` (the HUD's map button, debugging): the world from above,
   north up, as far as asked (65536 tiles down to a few hundred), coarse on
-  purpose (a pixel is a tile or two's height, coloured by the climate zone),
+  purpose (a pixel is a tile or two's height, coloured by the climate zone;
+  on Terragen's ground by a height ramp to 75 steps, shaded from the north-
+  west by its neighbours, as the terrain program's world pictures),
   its pixels fixed to the world's grid so a drag keeps what is still shown
   and works out only what comes in (a zoom shows the old ones scaled till
   then), 4 ms of it a frame; the heights rough (Terrain#getRoughHeight:

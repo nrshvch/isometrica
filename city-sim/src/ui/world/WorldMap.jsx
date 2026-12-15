@@ -185,6 +185,86 @@ function colour(h, zone, out, o) {
   out[o + 3] = 255;
 }
 
+//Terragen's land by height, a ramp tinted by the zone, as the terrain
+//program's world pictures go (isometrica terrain/tools/measure.mjs): its
+//mountains are tens of steps high, past the noise's ramp (colour)
+var RAMP = [
+  [0, [120, 170, 90]],
+  [4, [170, 190, 110]],
+  [10, [190, 160, 110]],
+  [20, [150, 120, 100]],
+  [35, [128, 122, 118]],
+  [55, [190, 190, 194]],
+  [75, [245, 246, 250]],
+];
+
+//the zones' tints over the ramp, and how much of them
+var COLD = [240, 244, 250],
+  DRY = [220, 190, 130];
+
+/**
+ * The colour of Terragen's ground that high into out at o, shaded as lit
+ * from the north-west by how it rises from the pixels to the west and
+ * north of it (west, north: their heights, NaN where not worked out yet),
+ * step tiles apart; the sea and ice as colour has them.
+ */
+function relief(h, zone, west, north, step, out, o) {
+  if (h <= 0) {
+    colour(h, zone, out, o);
+    return;
+  }
+
+  var c = RAMP[RAMP.length - 1][1],
+    tint = null,
+    t = 0,
+    lo,
+    hi,
+    q;
+
+  for (q = 1; q < RAMP.length; q++)
+    if (h <= RAMP[q][0]) {
+      lo = RAMP[q - 1];
+      hi = RAMP[q];
+      t = (h - lo[0]) / (hi[0] - lo[0]);
+      c = [
+        lo[1][0] + (hi[1][0] - lo[1][0]) * t,
+        lo[1][1] + (hi[1][1] - lo[1][1]) * t,
+        lo[1][2] + (hi[1][2] - lo[1][2]) * t,
+      ];
+      break;
+    }
+
+  if (zone.id === "arctic" || zone.id === "polar") {
+    tint = COLD;
+    t = 0.35;
+  } else if (zone.id === "desert" || zone.id === "savannah") {
+    tint = DRY;
+    t = 0.5;
+  }
+  if (tint !== null)
+    c = [
+      c[0] + (tint[0] - c[0]) * t,
+      c[1] + (tint[1] - c[1]) * t,
+      c[2] + (tint[2] - c[2]) * t,
+    ];
+
+  //a tile about 3.5 steps wide; zoomed out, the relief exaggerated (up
+  //to 12 times) to show at all
+  var run = (3.5 * step) / Math.min(12, Math.max(1, step)),
+    gx = west === west ? (h - Math.max(0, west)) / run : 0,
+    gy = north === north ? (h - Math.max(0, north)) / run : 0,
+    lit = (gx + gy) / Math.SQRT2,
+    shade = Math.max(
+      0.35,
+      Math.min(1.3, 1 - (1.6 * lit) / Math.sqrt(1 + gx * gx + gy * gy)),
+    );
+
+  out[o] = Math.min(255, c[0] * shade);
+  out[o + 1] = Math.min(255, c[1] * shade);
+  out[o + 2] = Math.min(255, c[2] * shade);
+  out[o + 3] = 255;
+}
+
 //rgb as a pixel of an ImageData's Uint32Array (little-endian: abgr)
 function pixel(c) {
   return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
@@ -231,6 +311,9 @@ function Ground() {
     //what was there, moved
     was: new Uint32Array(N * N),
     wasDone: new Uint8Array(N * N),
+    //each pixel's height as sampled, for the next ones' shading (relief)
+    hts: new Float32Array(N * N),
+    wasHts: new Float32Array(N * N),
     marks: marks,
     mctx: mctx,
     mimage: mimage,
@@ -255,6 +338,7 @@ function place(g, zoom, gx, gy) {
 
   was.set(px);
   wasDone.set(done);
+  g.wasHts.set(g.hts);
 
   if (g.zoom === zoom) {
     var dx = gx - g.gx,
@@ -268,6 +352,7 @@ function place(g, zoom, gx, gy) {
         if (sj >= 0 && sj < N && si >= 0 && si < N) {
           px[k] = was[sj * N + si];
           done[k] = wasDone[sj * N + si];
+          g.hts[k] = g.wasHts[sj * N + si];
         } else {
           px[k] = 0;
           done[k] = 0;
@@ -573,8 +658,8 @@ export default function WorldMap() {
         //sample of every so many tiles is all but noise - an average of a
         //few shows whether it is mostly land or mostly sea there.
         //Terragen's Earth has its shape at every scale: one is enough
-        n =
-          Terrain.ground() !== null ? 1 : step >= 128 ? 3 : step >= 32 ? 2 : 1,
+        terragen = Terrain.ground() !== null,
+        n = terragen ? 1 : step >= 128 ? 3 : step >= 32 ? 2 : 1,
         buildings = client && client.core ? client.core.buildings : null,
         k = 0,
         frame;
@@ -600,7 +685,9 @@ export default function WorldMap() {
           j,
           a,
           b,
-          sum;
+          sum,
+          zone,
+          h;
 
         for (; k < N * N; k++) {
           //the clock read every 64 pixels
@@ -615,15 +702,22 @@ export default function WorldMap() {
                 Math.floor((g.gx + i + (a + 0.5) / n) * step),
                 Math.floor((g.gy - 1 - j + 1 - (b + 0.5) / n) * step),
               );
-          colour(
-            sum / (n * n),
-            Climate.zoneAt(
-              Math.floor((g.gx + i + 0.5) * step),
-              Math.floor((g.gy - 1 - j + 0.5) * step),
-            ),
-            data,
-            k * 4,
+          zone = Climate.zoneAt(
+            Math.floor((g.gx + i + 0.5) * step),
+            Math.floor((g.gy - 1 - j + 0.5) * step),
           );
+          h = g.hts[k] = sum / (n * n);
+          if (terragen)
+            relief(
+              h,
+              zone,
+              i > 0 && done[k - 1] ? g.hts[k - 1] : NaN,
+              j > 0 && done[k - N] ? g.hts[k - N] : NaN,
+              step,
+              data,
+              k * 4,
+            );
+          else colour(h, zone, data, k * 4);
           done[k] = 1;
           if (from < 0) from = j;
           to = j;
