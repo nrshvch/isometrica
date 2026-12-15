@@ -130,3 +130,8 @@ Short, one finding each, with the round or verdict it came from.
   45-tile variation acting inland, not from the escarpment. Shape a coast
   feature at the shore; inland let it only fade. Highs taken from the
   drainage (distance to the rills) make spurs; noise highs make domes.
+- Round 04: detail on gentle ground reads best as noise under the step,
+  added before rounding (the contours' edges ragged), not as lumps added
+  after: lumps of a step read as a pattern at once. A scan for a landform
+  must apply every gate the generator does (mesas: the massif's `away`):
+  the only mesa country lay under a massif, so the world had none.

@@ -10,7 +10,7 @@ import {
   routeHeight,
   valleyReach,
 } from "../02-cliffs/world.mjs";
-import { massif, troughRiver, DEFAULTS } from "./massif.mjs";
+import { massif, troughRiver, troughAt, DEFAULTS } from "./massif.mjs";
 import { smoothstep, fbm } from "../01-world-shape/lib.mjs";
 import { gullies } from "./gullies.mjs";
 import { makeDrainage } from "./drainage.mjs";
@@ -58,6 +58,8 @@ var W = makeWorld({
     escarpFrom: 0.25,
     escarpVary: true,
     mesaWithin: 6000,
+    mesaFrom: -0.15,
+    mesaInland: 600,
     //hill country (round 04): a smooth swell at 600 tiles with gullies
     //running down it (the erosion filter): valleys that branch, no grain
     hills: (x, y, amp) => {
@@ -119,36 +121,49 @@ O.drain = (x, y) => {
   return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
 };
 
-//the ground's grain (round 04): lumps of a step or two over the plains,
-//as the game's ground has now, more on mountain slopes - never at the
-//shore or a river, never below the land's first step
+//the ground's detail (round 04, the owner's notes): no lumps - the
+//steps' edges dithered, so contours run ragged instead of as clean
+//terraces (heightOf's quant); rock texture on the massifs only
+O.dither = (x, y) =>
+  0.42 * fbm(W.seed + 311, x / 5, y / 5, 2) +
+  0.18 * fbm(W.seed + 313, x / 1.7, y / 1.7, 1);
+
 function grain(x, y, h) {
   if (h < 1) return h;
 
-  var s = W.seed,
-    m = Math.max(0, Math.min(1, W.macro.sample(W.belt, x, y))),
-    D = O.drain(x, y),
-    //off the water and its bank only: the floodplain gets it too
-    bank = 1 + 1.6 * Math.log2(1 + D.fm / 40),
-    near =
-      smoothstep(4, 14, W.macro.sample(W.coast, x, y)) *
-      smoothstep(bank + 1, bank + 5, D.dm),
-    rock = smoothstep(0.05, 0.4, m),
-    //in patches (~300 tiles): stretches lumpy, stretches smooth - no
-    //even pattern over the land
-    patch =
-      0.25 + 1.1 * smoothstep(-0.35, 0.35, fbm(s + 307, x / 300, y / 300, 2)),
+  var m = Math.max(0, Math.min(1, W.macro.sample(W.belt, x, y))),
     g =
-      (1.8 * patch + 1.4 * rock) * fbm(s + 301, x / 24, y / 24, 2) +
-      0.5 * patch * fbm(s + 305, x / 11, y / 11, 1) +
-      1.6 * smoothstep(0.1, 0.5, m) * fbm(s + 303, x / 6, y / 6, 2);
+      1.4 * smoothstep(0.05, 0.4, m) * fbm(W.seed + 301, x / 24, y / 24, 2) +
+      1.6 * smoothstep(0.1, 0.5, m) * fbm(W.seed + 303, x / 6, y / 6, 2);
 
-  //on floors at the land's first steps it can't dig: hummocks instead
-  var up = h <= 1 ? 1 : h <= 2 ? 0.5 : 0;
+  return g ? Math.max(1, Math.round(h + g)) : h;
+}
 
-  g = g * (1 - up) + Math.abs(g) * up;
+//fjords (round 04): where a massif meets the sea, its troughs drowned -
+//the floor under the sea for up to ~1,500 tiles inland, rising to the
+//valley at its head, the mountain's sides left standing over it
+function fjord(x, y, h) {
+  var m = W.macro.sample(W.belt, x, y);
 
-  return Math.max(1, Math.round(h + near * g));
+  if (m < 0.12 || h <= 0) return h;
+
+  var inland = W.macro.sample(W.coast, x, y),
+    L =
+      900 +
+      600 * smoothstep(-0.3, 0.3, fbm(W.seed + 321, x / 2000, y / 2000, 2));
+
+  if (inland > L) return h;
+
+  var tn = troughAt(W.seed, x, y, M),
+    floor = 1 - smoothstep(M.trough * 0.7, M.trough * 1.6, tn),
+    on = floor * smoothstep(0.12, 0.3, m);
+
+  if (on <= 0) return h;
+
+  //the water's level along it: deep at the mouth, the head at the valley
+  var T = -4 + 10 * smoothstep(0.55 * L, L, inland);
+
+  return h > T ? Math.round(h - on * (h - T)) : h;
 }
 
 export default {
@@ -156,7 +171,7 @@ export default {
   replicates:
     "plates + stream power; ridges, troughs, gullies (erosion filter)",
   built: W.built,
-  height: (x, y) => grain(x, y, heightOf(W, O, x, y)),
+  height: (x, y) => fjord(x, y, grain(x, y, heightOf(W, O, x, y))),
   //rivers on the low ground's valleys, and down the massifs' troughs
   water: (x, y) =>
     riverAt(W, O, x, y) ||

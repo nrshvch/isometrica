@@ -509,7 +509,7 @@ export function heightOf(W, o, x, y) {
       if (isl > 0) {
         var ih = 1 + isl * o.islands * arch;
 
-        return Math.round(Math.max(h, ih));
+        return quant(o, x, y, Math.max(h, ih));
       }
     }
   }
@@ -532,8 +532,12 @@ export function heightOf(W, o, x, y) {
   //only in dry country - deep inland, off the rivers (round 04: none on
   //green plains) - sparse, of three sizes: buttes, mesas, tablelands
   var mr =
-    smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2)) *
-    smoothstep(1500, 4000, inland) *
+    smoothstep(
+      o.mesaFrom ?? 0.1,
+      (o.mesaFrom ?? 0.1) + 0.2,
+      fbm(seed + 75, x / 9000, y / 9000, 2),
+    ) *
+    smoothstep(o.mesaInland ?? 1500, (o.mesaInland ?? 1500) + 2500, inland) *
     (1 - wet) *
     //o.mesaWithin (round 04): none in the cold beyond this radius, where
     //dry means frozen, not desert
@@ -659,10 +663,10 @@ export function heightOf(W, o, x, y) {
   if (b > 0 && inner > 0) {
     var hi = h + inner * away;
 
-    return Math.round(hi + (hi > 0 ? (lift - inner) * away : 0));
+    return quant(o, x, y, hi + (hi > 0 ? (lift - inner) * away : 0));
   }
 
-  return Math.round(h + (h > 0 ? lift * away : 0));
+  return quant(o, x, y, h + (h > 0 ? lift * away : 0));
 }
 
 //which landforms act at x, y (for finding them: concept sheets, review)
@@ -751,6 +755,15 @@ function valleyDist(W, o, x, y, wet) {
 //as heightOf reads it, the slow swell, the hills' and the mountains' bulk
 //an escarpment's lift at x, y (heightOf's, and routeHeight's so the water
 //knows the plateau); inland the tiles to the coast
+//a height to its step (round 04): o.dither(x, y), under a step, moves
+//where each step's edge falls - contours ragged, the ground no lumpier;
+//not at the shore, which stays where the sea puts it
+function quant(o, x, y, v) {
+  if (o.dither && v > 1.5) v += o.dither(x, y) * smoothstep(1.5, 3, v);
+
+  return Math.round(v);
+}
+
 function escarpLift(W, o, x, y, inland) {
   var seed = W.seed;
 

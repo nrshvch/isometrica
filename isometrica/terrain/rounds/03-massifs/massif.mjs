@@ -189,6 +189,15 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
 
 //the river down a trough's floor (round 04): where massif() cuts its
 //channel - drawn as water
+//how far into a trough (round 04): its noise, 0 on the valley's line
+export function troughAt(seed, x, y, o = DEFAULTS) {
+  return Math.abs(
+    fbm(seed + 11, x / 1600, y / 1600, 3) +
+      0.15 * fbm(seed + 12, x / 300, y / 300, 2) +
+      (o.meander ? 0.05 * fbm(seed + 19, x / 110, y / 110, 3) : 0),
+  );
+}
+
 export function troughRiver(seed, x, y, o = DEFAULTS) {
   if (!o.trough || !o.river) return false;
 

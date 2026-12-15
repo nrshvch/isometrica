@@ -90,10 +90,13 @@ not 700 (fronts, not lobes); a sea cliff's minimum height and its 45-tile
 variation at the shore only, its tilt after them - no ring or knolls
 behind it. Owner, 2026-12-15: the look OK, the world map very nice; wants
 detail - plains with a bit of noise as in the game now, mountain slopes
-less clean. Since: a grain (a.mjs grain) - lumps of 1-2 steps at 11-24
-tiles in patches (~300 tiles, lumpy and smooth), rock texture at 6 tiles
-on the massifs, hummocks on the lowest floors; none at the
-shore or on a river's bank. The lighting decision still the owner's. Open: belts 30 (22 averaged; target
+less clean; then: the grain's pattern showed, and rather than bumps, noise
+on the steps' edges. Since: the steps' edges dithered (o.dither in
+heightOf's quant: contours ragged, no lumps), rock texture on the massifs
+only. The owner asked to see mesas and fjords: mesas widened (mesaFrom,
+mesaInland - before, the only mesa country lay under a massif), fjords
+added (a.mjs fjord: a massif's troughs drowned up to ~1,500 tiles in);
+gentle-mesas, gentle-fjord, gentle-fjord-arctic. The lighting decision still the owner's. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
