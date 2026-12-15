@@ -245,6 +245,36 @@ function draw(height, Climate, river) {
       RH[j * n + i] = sh / cnt;
     }
 
+  //tiles from the sea (round 04): sand only on a shore, never a whole
+  //flat at step 1 inland
+  var seaD = new Float32Array(n * n).fill(1e9),
+    bq = [];
+
+  for (q = 0; q < n * n; q++)
+    if (Math.max(T[q * 4], T[q * 4 + 1], T[q * 4 + 2], T[q * 4 + 3]) <= 0) {
+      seaD[q] = 0;
+      bq.push(q);
+    }
+  for (var bh = 0; bh < bq.length; bh++) {
+    var bc = bq[bh],
+      bi = bc % n,
+      bj = (bc - bi) / n;
+
+    for (var bd = 0; bd < 4; bd++) {
+      var ni = bi + [1, -1, 0, 0][bd],
+        nj = bj + [0, 0, 1, -1][bd];
+
+      if (ni < 0 || nj < 0 || ni >= n || nj >= n) continue;
+
+      var nq = nj * n + ni;
+
+      if (seaD[nq] > seaD[bc] + 1) {
+        seaD[nq] = seaD[bc] + 1;
+        bq.push(nq);
+      }
+    }
+  }
+
   var snowT,
     smoothstepT = (t) => {
       t = Math.max(0, Math.min(1, t));
@@ -319,7 +349,10 @@ function draw(height, Climate, river) {
                     ),
               );
       else if (RH[j * n + i] > snowLine * 0.9) col = ROCK;
-      else if (Math.min(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 1)
+      else if (
+        Math.min(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 1 &&
+        seaD[j * n + i] <= 3 + 4 * vnoise(x0 + i, y0 + j, 7)
+      )
         col = [214, 200, 150];
       else {
         col =

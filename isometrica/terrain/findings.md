@@ -94,3 +94,12 @@ Short, one finding each, with the round or verdict it came from.
   widen downstream and run to the sea - the noise networks' loops gone.
   Built at import (~5 s); a point asks for its nearest channel segment
   (7x7 cells), meandered by a 22-tile warp.
+- Round 04: drainage's own artefacts, each a giveaway: diagonal links
+  that cross (an X of rivers), straight channels off flats routed in heap
+  order (random tie-breaks and a stronger routing jitter), segments drawn
+  straight (Catmull-Rom through the centres), mouths across a bay (ended
+  half way to the sea cell), and a seam where the query's window moves
+  (reach past the widest profile).
+- Round 04: a hard "8 steps or none" on the sea-cliff lift walls in the
+  lifted ground inland too (pads); eased over the lift's own size it
+  keeps the bluffs and loses the pads.

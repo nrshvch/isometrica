@@ -556,7 +556,14 @@ export function heightOf(W, o, x, y) {
   if (cl > 0 && inland < 2000) {
     var sea0 = lift;
 
-    var cove = smoothstep(0.02, 0.12, fbm(seed + 63, x / 300, y / 300, 2));
+    //o.cliffVary (round 04): coves more often, the bluff's height
+    //changing every hundred tiles or so, not one even wall
+    var cv = o.cliffVary ? 0.08 : 0,
+      cove = smoothstep(
+        0.02 + cv,
+        0.12 + cv,
+        fbm(seed + 63, x / 300, y / 300, 2),
+      );
 
     //its height wanders along the coast, and drops to nothing for
     //stretches - beaches, harbour mouths (round 04)
@@ -565,10 +572,18 @@ export function heightOf(W, o, x, y) {
       cove *
       smoothstep(-0.05, 0.2, fbm(seed + 67, x / 600, y / 600, 2)) *
       (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
-      (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1);
+      (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
+      (o.cliffVary
+        ? 0.5 + 0.5 * smoothstep(-0.3, 0.3, fbm(seed + 69, x / 90, y / 90, 2))
+        : 1);
     //o.cliffMin (round 04): a bluff of that many steps or none, never a
     //row of 1-2 step walls along the shore
-    if (o.cliffMin && lift - sea0 < o.cliffMin) lift = sea0;
+    //- eased over the lift's own size, so where it fades inland it fades,
+    //not a wall round its edge
+    if (o.cliffMin)
+      lift =
+        sea0 +
+        (lift - sea0) * smoothstep(o.cliffMin * 0.6, o.cliffMin, lift - sea0);
   }
 
   return Math.round(h + (h > 0 ? lift * away : 0));
@@ -627,7 +642,7 @@ function valleyDist(W, o, x, y, wet) {
       floor = 4 + 7 * L;
 
     return {
-      d1: smoothstep(floor, floor + 45 + 35 * L, q.dm),
+      d1: smoothstep(floor, Math.min(280, floor + 45 + 35 * L), q.dm),
       d2: smoothstep(3, 45, q.ds),
       L,
       dm: q.dm,

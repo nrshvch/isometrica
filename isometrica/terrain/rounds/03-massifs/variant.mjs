@@ -29,7 +29,7 @@ var W = makeWorld({
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
-    mesaWithin: 17000,
+    mesaWithin: 6000,
     massif: (x, y, m, wet) =>
       massif(W.seed, x, y, smoothstep(0.15, 0.6, m), D) * (1 - 0.4 * wet),
   };

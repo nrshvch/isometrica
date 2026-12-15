@@ -23,6 +23,7 @@ export var DEFAULTS = {
   patch: 0, //tiles: gullies strong in patches this size, faint between (0 = even)
   wallPatch: 0, //tiles: the trough's wall in stretches this long (0 = unbroken)
   meander: 0, //tiles: the gullies' and the wall's lines wander this far
+  wallFrom: 0, //steps: no trough wall under a mountain lower than this
 };
 
 function smoother(u) {
@@ -71,6 +72,10 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
     //8+ steps itself - else the side stays a slope
     k *= smoother(Math.min(1, Math.max(0, (h * 0.7 - o.wall - 40) / 30)));
     if (h * 0.25 < 8) k = 0;
+    //o.wallFrom (round 04): no wall on foothills lower than this - a row
+    //of short walls there reads as teeth
+    if (o.wallFrom)
+      k *= smoother(Math.min(1, Math.max(0, (h - o.wallFrom) / 30)));
     //in stretches along the valley, a slope between them (round 04)
     if (o.wallPatch)
       k *= smoother(

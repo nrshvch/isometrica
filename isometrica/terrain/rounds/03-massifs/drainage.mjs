@@ -69,11 +69,19 @@ export function makeDrainage(o) {
       var q = qy * n + qx;
 
       if (seen[q]) continue;
+      //no X: a diagonal link never crosses one already made
+      if (d >= 4) {
+        var a1 = iy * n + qx,
+          a2 = qy * n + ix;
+
+        if (to[a1] === a2 || to[a2] === a1) continue;
+      }
       seen[q] = 1;
       to[q] = c;
       //filled: never lower than where it drains to (pits become lakes'
-      //floors, drained over their lip)
-      heap.push(q, Math.max(hgt[q], hc + 1e-4));
+      //floors, drained over their lip); on the flats a random rise, so the
+      //channels wander instead of running straight from the lip
+      heap.push(q, Math.max(hgt[q], hc + 1e-3 * (1 + 9 * rand(q))));
     }
   }
 
@@ -83,6 +91,67 @@ export function makeDrainage(o) {
     if (hgt[c] <= 0) continue;
     flow[c] += 1;
     if (to[c] >= 0) flow[to[c]] += flow[c];
+  }
+
+  //each cell's main donor (the upstream cell of most flow): channels drawn
+  //as curves through the cells' centres
+  var from = new Int32Array(N).fill(-1);
+
+  for (i = 0; i < N; i++) {
+    var r = to[i];
+
+    if (r >= 0 && (from[r] < 0 || flow[i] > flow[from[r]])) from[r] = i;
+  }
+
+  function cxy(c2) {
+    return [((c2 % n) + 0.5) * o.cell, (((c2 / n) | 0) + 0.5) * o.cell];
+  }
+
+  //distance from (x, y) to the Catmull-Rom curve p1 -> p2 (p0, p3 its
+  //neighbours), up to t of the way; and how far along the nearest point is
+  function curveDist(x, y, p0, p1, p2, p3, tMax) {
+    var best = Infinity,
+      bt = 0,
+      px = p1[0],
+      py = p1[1],
+      S = 6;
+
+    for (var s = 1; s <= S; s++) {
+      var t = (s / S) * tMax,
+        t2 = t * t,
+        t3 = t2 * t,
+        qx =
+          0.5 *
+          (2 * p1[0] +
+            (p2[0] - p0[0]) * t +
+            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+            (3 * p1[0] - p0[0] - 3 * p2[0] + p3[0]) * t3),
+        qy =
+          0.5 *
+          (2 * p1[1] +
+            (p2[1] - p0[1]) * t +
+            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+            (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * t3),
+        vx = qx - px,
+        vy = qy - py,
+        u = Math.max(
+          0,
+          Math.min(
+            1,
+            ((x - px) * vx + (y - py) * vy) / Math.max(1e-9, vx * vx + vy * vy),
+          ),
+        ),
+        dd = Math.hypot(x - px - u * vx, y - py - u * vy);
+
+      if (dd < best) {
+        best = dd;
+        bt = ((s - 1 + u) / S) * tMax;
+      }
+      px = qx;
+      py = qy;
+    }
+
+    return [best, bt];
   }
 
   /**
@@ -118,10 +187,25 @@ export function makeDrainage(o) {
           ),
           dd = Math.hypot(x - ax - t * vx, y - ay - t * vy);
 
-        if (dd < best) {
-          best = dd;
-          //the flow grows along the segment, toward the receiver's
-          bf = flow[a] + t * Math.max(0, flow[b] - flow[a]);
+        //near enough to matter: the curve instead of the straight line;
+        //a mouth (into the sea) drawn only to the coast, half way
+        if (dd < best + o.cell * 0.5) {
+          var mouth = hgt[b] <= 0,
+            cv = curveDist(
+              x,
+              y,
+              from[a] >= 0 ? cxy(from[a]) : [2 * ax - bx, 2 * ay - by],
+              [ax, ay],
+              [bx, by],
+              to[b] >= 0 ? cxy(to[b]) : [2 * bx - ax, 2 * by - ay],
+              mouth ? 0.55 : 1,
+            );
+
+          if (cv[0] < best) {
+            best = cv[0];
+            //the flow grows along the segment, toward the receiver's
+            bf = flow[a] + cv[1] * Math.max(0, flow[b] - flow[a]);
+          }
         }
       }
     }
@@ -130,6 +214,14 @@ export function makeDrainage(o) {
   }
 
   return { n, cell: o.cell, flow, to, query };
+}
+
+//0..1 from a cell's index, the same each run
+function rand(i) {
+  var h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b);
+
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 //a binary min-heap of cell indices by key

@@ -58,10 +58,13 @@ hill country), sea cliffs 8+ steps or none (cliffMin). Since gate 4: hill countr
 the erosion filter over a smooth swell (o.hills in a.mjs), the shore's
 step eased (smoothShore), iso relaxes walls under 5. Since gate 5: drainage routed on a 64-tile grid
 (drainage.mjs, o.drain): valleys and rivers from the distance to routed
-channels, rivers wider with flow. Open: belts 30 (22 averaged; target
+channels, rivers wider with flow. Since gate 6: rivers as trees (no X, wandering
+flats, curves, mouths at the coast), foothills without walls (wallFrom
+90), hill gullies that wander, bluffs varied and eased, sand only on
+shores, mesas only in the warm middle (mesaWithin 6000). Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
-gentle-cliffs, gentle-hills, gentle-downs.
+gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
@@ -90,3 +93,5 @@ environment to every host.
   smooth shores, bluffs 8+; to gate 5.
 - 2026-12-15 - round 04 gate 5: 3.5 (nearly 4)/3.5/4.5/3.5; routed
   drainage; to gate 6.
+- 2026-12-15 - round 04 gate 6: 3.5/3.5/4.5/3.5; rivers as trees, wall
+  rows, comb, sand; to gate 7.

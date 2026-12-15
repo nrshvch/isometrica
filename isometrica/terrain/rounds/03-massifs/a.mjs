@@ -15,7 +15,7 @@ import { gullies } from "./gullies.mjs";
 import { makeDrainage } from "./drainage.mjs";
 
 //gullies and walls that wander (round 04)
-var M = { ...DEFAULTS, meander: 25 };
+var M = { ...DEFAULTS, meander: 25, wallFrom: 90 };
 
 //continents kept apart, of more even sizes (round 04)
 var W = makeWorld({
@@ -41,10 +41,11 @@ var W = makeWorld({
     valleys: 5,
     downs: 20,
     cliffMin: 8,
+    cliffVary: true,
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
-    mesaWithin: 17000,
+    mesaWithin: 6000,
     //hill country (round 04): a smooth swell at 600 tiles with gullies
     //running down it (the erosion filter): valleys that branch, no grain
     hills: (x, y, amp) => {
@@ -56,16 +57,24 @@ var W = makeWorld({
 
       return (
         amp * (1 + 2.4 * s) +
-        gullies(W.seed + 301, x, y, gx, gy, {
-          size: 260,
-          amp: amp * 0.6,
-          octaves: 3,
-          gain: 0.5,
-          slope: 1,
-          norm: 0.7,
-          round: 0.5,
-          fade: Math.max(-1, Math.min(1, s * 3)),
-        })
+        //wandering, so a broad flank's gullies don't run as a comb
+        gullies(
+          W.seed + 301,
+          x + 35 * fbm(W.seed + 303, x / 110, y / 110, 2),
+          y + 35 * fbm(W.seed + 304, x / 110, y / 110, 2),
+          gx,
+          gy,
+          {
+            size: 260,
+            amp: amp * 0.6,
+            octaves: 3,
+            gain: 0.5,
+            slope: 1,
+            norm: 0.7,
+            round: 0.5,
+            fade: Math.max(-1, Math.min(1, s * 3)),
+          },
+        )
       );
     },
     massif: (x, y, m, wet) =>
@@ -80,13 +89,17 @@ var DR = makeDrainage({
   size: 65536,
   cell: 64,
   height: (x, y) => routeHeight(W, O, x, y),
-  jitter: (x, y) => 0.6 * fbm(W.seed + 221, x / 300, y / 300, 2),
+  jitter: (x, y) =>
+    2.5 * fbm(W.seed + 221, x / 260, y / 260, 2) +
+    1.2 * fbm(W.seed + 222, x / 110, y / 110, 2),
 });
 
 O.drain = (x, y) => {
-  var wx = x + 22 * fbm(W.seed + 223, x / 90, y / 90, 2),
-    wy = y + 22 * fbm(W.seed + 224, x / 90, y / 90, 2),
-    a = DR.query(wx, wy, 40, 3),
+  var wx = x + 34 * fbm(W.seed + 223, x / 120, y / 120, 2),
+    wy = y + 34 * fbm(W.seed + 224, x / 120, y / 120, 2),
+    //reach 5 cells (320 tiles): past the widest valley's profile, so no
+    //seam where the search window moves on
+    a = DR.query(wx, wy, 40, 5),
     b = DR.query(wx, wy, 6, 2);
 
   return { dm: a.d, fm: a.flow, ds: b.d };
