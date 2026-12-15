@@ -1,6 +1,7 @@
 /**
- * How warm the world is where: hot in the middle, frozen at the rim, five
- * zones (ZONES) by TEMPERATURE, LAPSE and BLEND. Never saved.
+ * How warm the world is where: hot in the middle, frozen at the rim, colder
+ * the higher (setHeight, HEIGHT_LAPSE), five zones (ZONES) by TEMPERATURE,
+ * LAPSE and BLEND. Never saved.
  * See isometrica/.claude/skills/generators/ground.md (Climate).
  */
 import Simplex from "simplex-noise";
@@ -19,6 +20,27 @@ var TEMPERATURE = 33;
 
 //how much colder it is for every tile further out, °C
 var LAPSE = 1 / 400;
+
+//how much colder it is higher up: a step of the ground is ~2 m by the towns
+//and worth more higher up, the relief squeezed over the valleys (terrain
+//CONCEPT Scale) - STEP_M + STEP_GROW * h metres the step at h steps, the
+//highest massifs, ~220 steps, standing for ~7 km - at 6.5 °C a km, as on
+//the real Earth: snow on their tops even in the hot middle
+var STEP_M = 2,
+  STEP_GROW = 0.28,
+  HEIGHT_LAPSE = 0.0065;
+
+//the height (setHeight) asked every CELL tiles and kept, a WINDOW of cells
+//each way wrapped round (as core/terrain keeps the noise's), bilinear in
+//between: smooth, and one ask of the Earth for CELL * CELL tiles
+var CELL = 8,
+  WINDOW_BITS = 8,
+  WINDOW_MASK = (1 << WINDOW_BITS) - 1,
+  cellKey = new Int32Array(1 << (2 * WINDOW_BITS)).fill(-1),
+  cellHeight = new Float32Array(1 << (2 * WINDOW_BITS)),
+  //how high grid point x, y is, steps (setHeight) - or null: flat, as the
+  //plain noise's world is taken
+  heightOf = null;
 
 //how far, °C, either side of where one zone gives way to the next their tiles
 //are mixed - under half of the narrowest zone, the savannah's, for every
@@ -91,17 +113,67 @@ function hash(x, y, salt) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+//the height kept at cell cx, cy, steps
+function cell(cx, cy) {
+  var slot = ((cy & WINDOW_MASK) << WINDOW_BITS) | (cx & WINDOW_MASK),
+    key = (cy << 13) | cx;
+
+  if (cellKey[slot] !== key) {
+    cellKey[slot] = key;
+    cellHeight[slot] = Math.max(0, heightOf(cx * CELL, cy * CELL));
+  }
+
+  return cellHeight[slot];
+}
+
+/**
+ * How high tile x, y is, as the climate takes it, steps over the sea: the
+ * ground's (setHeight) smoothed over CELL tiles, 0 at sea and in a flat
+ * world.
+ *
+ * @returns {number}
+ */
+function heightAt(x, y) {
+  if (heightOf === null) return 0;
+
+  var cx = Math.floor(x / CELL),
+    cy = Math.floor(y / CELL),
+    fx = (x - cx * CELL) / CELL,
+    fy = (y - cy * CELL) / CELL,
+    a = cell(cx, cy),
+    b = cell(cx + 1, cy),
+    c = cell(cx, cy + 1),
+    d = cell(cx + 1, cy + 1);
+
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+}
+
+/**
+ * How many metres over the sea h steps of ground stand for (STEP_M,
+ * STEP_GROW).
+ *
+ * @returns {number}
+ */
+function metres(h) {
+  return h <= 0 ? 0 : h * (STEP_M + 0.5 * STEP_GROW * h);
+}
+
 /**
  * How warm it is at tile x, y, °C: the further out from the middle the
  * colder, and a couple of degrees either way over a few thousand tiles, and a
- * little over a few hundred - smooth, the same for tiles next to each other.
+ * little over a few hundred - smooth, the same for tiles next to each other;
+ * and colder by HEIGHT_LAPSE the higher, at h steps or the ground's height
+ * there (heightAt).
  *
  * @param x {number}
  * @param y {number}
+ * @param [h] {number} steps
  * @returns {number}
  */
-function heat(x, y) {
-  if (heatOf !== null) return heatOf(x, y);
+function heat(x, y, h) {
+  var cool = metres(h === undefined ? heightAt(x, y) : h) * HEIGHT_LAPSE;
+
+  if (heatOf !== null) return heatOf(x, y) - cool;
 
   var dx = x + 0.5 - CENTER[0],
     dy = y + 0.5 - CENTER[1];
@@ -110,7 +182,8 @@ function heat(x, y) {
     temperature -
     Math.sqrt(dx * dx + dy * dy) * LAPSE +
     3 * simplex.noise2D(x / 3000 + 71.3, y / 3000 - 19.7) +
-    0.8 * simplex.noise2D(x / 300 - 402.1, y / 300 + 88.6)
+    0.8 * simplex.noise2D(x / 300 - 402.1, y / 300 + 88.6) -
+    cool
   );
 }
 
@@ -202,12 +275,13 @@ var NORTH_HARDEST = -45;
 /**
  * How cold tile x, y is between two temperatures, °C: 0 where it is as warm
  * as warm or warmer, 1 as cold as cold or colder, in a straight line between
- * - for what grows with the cold over its own stretch of it.
+ * - for what grows with the cold over its own stretch of it. At h steps, or
+ * the ground's height (heat).
  *
  * @returns {number}
  */
-function coldAt(x, y, warm, cold) {
-  var t = (warm - heat(x, y)) / (warm - cold);
+function coldAt(x, y, warm, cold, h) {
+  var t = (warm - heat(x, y, h)) / (warm - cold);
 
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
@@ -215,12 +289,22 @@ function coldAt(x, y, warm, cold) {
 /**
  * How far north tile x, y is, 0..1: 0 in the warm, up to where the arctic
  * starts, 1 where the north is at its hardest (NORTH_HARDEST) and out from
- * there - the one measure the north's light, weather and sound go by
+ * there - at the sea, whatever the height: the north's light goes by it
  * (isometrica/.claude/skills/rendering/weather.md, The north).
  *
  * @returns {number}
  */
 function northAt(x, y) {
+  return coldAt(x, y, SNOW_LINE.from, NORTH_HARDEST, 0);
+}
+
+/**
+ * northAt's measure with the height counted: as cold as that far north - the
+ * north's wind goes by it, on a cold mountain as in the north.
+ *
+ * @returns {number}
+ */
+function chillAt(x, y) {
   return coldAt(x, y, SNOW_LINE.from, NORTH_HARDEST);
 }
 
@@ -266,6 +350,20 @@ function getTemperature() {
 }
 
 /**
+ * Has how high grid point x, y is, steps, worked out by fn from now on - the
+ * world's ground (core/terrain useGround: Terragen's) - for the heights to
+ * cool it (heat); flat again, given nothing, as the plain noise's world is
+ * taken, its few steps no colder.
+ *
+ * @param [fn] {function(number, number): number}
+ */
+function setHeight(fn) {
+  heightOf = fn || null;
+  cellKey.fill(-1);
+  kept.clear();
+}
+
+/**
  * Has how warm tile x, y is, °C, worked out by fn from now on, in place of
  * how far it is from the middle of the world - for a page of the lab to lay
  * the climate out over a patch of its own (lab/climate), or to keep its
@@ -286,16 +384,21 @@ export default {
   LAPSE: LAPSE,
   BLEND: BLEND,
   ZONES: ZONES,
+  HEIGHT_LAPSE: HEIGHT_LAPSE,
   heat: heat,
+  heightAt: heightAt,
+  metres: metres,
   zoneAt: zoneAt,
   groundAt: groundAt,
   frozenAt: frozenAt,
   snowAt: snowAt,
   coldAt: coldAt,
   northAt: northAt,
+  chillAt: chillAt,
   NORTH_HARDEST: NORTH_HARDEST,
   radius: radius,
   setTemperature: setTemperature,
   getTemperature: getTemperature,
   setHeat: setHeat,
+  setHeight: setHeight,
 };

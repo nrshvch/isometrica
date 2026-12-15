@@ -25,9 +25,22 @@ ringed in five zones (ZONES), out from the middle:
   the other's edges - no line along the tiles anywhere.
 - Never saved: worked out from where a tile is. A new zone is a row of
   ZONES, its ground a terrain tileset.
-- How far north a tile is, 0..1 (northAt: -13° to NORTH_HARDEST, -45°), and
-  how cold between any two temperatures (coldAt) - what the north's light,
-  sky and sound go by (rendering skill, weather.md The north).
+- Colder the higher: Terragen's ground (core/terrain useGround) hands its
+  heights in (setHeight; `heightAt`, smoothed over CELL, 8 tiles, kept in a
+  wrapped window), and `heat(x, y, h)` loses 6.5 °C a km (HEIGHT_LAPSE) of
+  `metres(h)`: a step ~2 m by the sea and 0.28 m more each step up (the
+  relief squeezed over the valleys) - 30 steps 1 °C, 100 steps 10 °C, 150
+  steps 22 °C, 220 steps (the highest massifs, ~7 km) 47 °C. So every zone,
+  and all that goes by heat, follows the height with nothing more: the snow
+  zone (its ground, frozen water, firs, the cold's sounds) on the tops - in
+  the green above ~180 steps where it is 21 °C below, lower where colder;
+  even the hot middle's highest are white. The plain noise's world sets no
+  height: its few steps are no colder, all of it as before.
+- How far north a tile is, 0..1 (northAt: -13° to NORTH_HARDEST, -45°; at
+  the sea, height left out - the light's), the same with the height counted
+  (chillAt), and how cold between any two temperatures (coldAt, at the
+  ground's height) - what the north's light, sky, wind and sound go by
+  (rendering skill, weather.md The north).
 
 ## Woods, trees, stones
 

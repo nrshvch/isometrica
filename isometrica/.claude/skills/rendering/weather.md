@@ -23,7 +23,13 @@ One measure of how far north the city on the screen is, `core/climate`
 northAt (0 where the green gives way to the arctic, -13 °C, 1 at
 NORTH_HARDEST, -45 °C, and out to the rim), taken under the middle of the
 screen each frame (`lighting.js` begin, `northNow`; the lab's
-`Lighting.north`). What gets worse going north goes by it, each over its
+`Lighting.north`) - the day and the overcast by it, at the sea. The rest
+goes by the cold where the camera looks, its height counted (the climate
+colder higher up, generators skill ground.md Climate): the snow lying, the
+snow falling, the blizzard and the north's wind (`chillNow`, chillAt) - a
+cold mountain has the north's weather. `under` finds the ground under a
+point of the screen at the climate's height there (two goes), not at the
+sea. What gets worse going north goes by it, each over its
 own stretch (`Climate.coldAt` for one in °C):
 
 - The day (`sun`): the sun lower at noon by POLAR_NOON's share of the way
@@ -50,7 +56,7 @@ own stretch (`Climate.coldAt` for one in °C):
        snows, as the rain).
 - The blizzard (`blizzardAt`, over the whistling's stretch, -27 to -45 °C,
   shared/gen/whistle POLAR): the wind up (NORTH_WIND, from where the snow
-  starts; the smoke and clouds go with it), the snow drifting SNOW_DRIFT
+  starts, `chillNow`; the smoke and clouds go with it), the snow drifting SNOW_DRIFT
   times its going, thicker in a gust, the flakes streaks, snow blown along
   the ground; a whiteout (WHITEOUT: fog pale by day, all but black at
   night), the lamps glowing in it.
@@ -97,7 +103,10 @@ together, so it changes smoothly. A function of the world's clock
 (`time.now`, a date: the same wind for everyone at the same moment; holds
 while paused).
 The weather sets how hard (`Wind.factor`): hardly a breath in fog, a little
-when clear, a gale in a storm.
+when clear, a gale in a storm; harder the higher the ground under the middle
+of the screen (`highNow`, lighting HIGH_WIND: twice as hard from 5 km of the
+climate's metres up, ~170 steps), and the north's floor in the cold (The
+north).
 
 ## The sea
 

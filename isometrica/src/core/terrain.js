@@ -7,6 +7,7 @@ import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeTile } from "../terragen/shape.js";
 import { MAX as TERRAGEN_MAX } from "../terragen/ground.js";
+import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
 
 namespace("Isometrica.Core").Terrain = Terrain;
@@ -290,6 +291,8 @@ Terrain.SlopeType = SlopeType;
  */
 Terrain.useGround = function (g) {
   ground = g || null;
+  //its heights cool the climate (core/climate setHeight); the noise's do not
+  Climate.setHeight(ground === null ? null : ground.roughHeight);
 };
 
 Terrain.ground = function () {

@@ -78,6 +78,14 @@ var blizzardNow = 0,
 //lying, and how much harder in a blizzard
 var NORTH_WIND = [1, 2.5];
 
+//how much harder the wind blows high up: by [0] more, all of it from [1]
+//metres (core/climate metres) - the ground's height under the middle of the
+//screen (highNow); and how cold it is there, the height counted
+//(core/climate chillAt): the north's wind from where the snow starts
+var HIGH_WIND = [1, 5000],
+  highNow = 0,
+  chillNow = 0;
+
 //how many times faster than the wind's own going the snow drifts with it
 //on the screen, and how far the flakes have drifted (engine render/shaders
 //litFS flakes)
@@ -387,6 +395,17 @@ Lighting.prototype.begin = function (viewport, M) {
         : under(M, viewport.width / 2, viewport.height / 2, Climate.northAt);
   //the hour the city is drawn at - the clock's, or ten in the morning
   hourNow = this.shownHour();
+  highNow = this.plain
+    ? 0
+    : Climate.metres(
+        under(M, viewport.width / 2, viewport.height / 2, Climate.heightAt),
+      );
+  chillNow =
+    northOverride !== null
+      ? northOverride
+      : this.plain
+        ? 0
+        : under(M, viewport.width / 2, viewport.height / 2, Climate.chillAt);
   blizzardNow =
     blizzardOverride !== null
       ? blizzardOverride
@@ -1753,17 +1772,29 @@ function snowSky(viewport, M) {
 }
 
 //what the climate has (fn: core/climate snowAt, northAt) on the ground at
-//sx, sy on the screen (M: the world onto it)
+//sx, sy on the screen (M: the world onto it) - the ground found at the sea
+//first, then again as high as the climate has it there (heightAt)
 function under(M, sx, sy, fn) {
   var det = M[0] * M[9] - M[8] * M[1];
 
   if (det === 0) return 0;
 
-  var dx = sx - M[12],
-    dy = sy - M[13],
-    size = ClientConfig.tileSize,
-    x = (dx * M[9] - M[8] * dy) / det,
+  var size = ClientConfig.tileSize,
+    lift = 0,
+    x,
+    z;
+
+  for (var k = 0; k < 2; k++) {
+    var dx = sx - M[12] - M[4] * lift,
+      dy = sy - M[13] - M[5] * lift;
+
+    x = (dx * M[9] - M[8] * dy) / det;
     z = (M[0] * dy - M[1] * dx) / det;
+    lift =
+      Climate.heightAt(Math.floor(x / size), Math.floor(z / size)) *
+      ClientConfig.tileZStep;
+    if (lift === 0) break;
+  }
 
   return fn(Math.floor(x / size), Math.floor(z / size));
 }
@@ -1802,7 +1833,9 @@ function northern(w, north, blizzard, now) {
   //lies), harder in a blizzard; and the wind up with it
   w.falling = fallingOverride !== null ? fallingOverride : snowfall(now);
   w.blizzard = blizzard;
-  if (north > 0)
+  //windier the higher (HIGH_WIND), and in the cold as in the north
+  w.wind *= 1 + HIGH_WIND[0] * smooth(highNow / HIGH_WIND[1]);
+  if (chillNow > 0)
     w.wind = Math.max(w.wind, NORTH_WIND[0] + NORTH_WIND[1] * blizzard);
   return w;
 }
