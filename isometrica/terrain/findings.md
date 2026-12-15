@@ -88,3 +88,9 @@ Short, one finding each, with the round or verdict it came from.
   ease two thirds done at the water: a 3-4 step rim along every beach.
   Eased in (smoothShore), the shore climbs from the sand; sea cliffs at 8+
   steps or none read as headlands (gentle-cliffs.png).
+- Round 04: water routed once over the land's broad shape (a priority
+  flood on a 64-tile grid from the sea, flow summed downstream;
+  drainage.mjs) gives valleys that branch like trees and rivers that
+  widen downstream and run to the sea - the noise networks' loops gone.
+  Built at import (~5 s); a point asks for its nearest channel segment
+  (7x7 cells), meandered by a 22-tile warp.

@@ -293,24 +293,8 @@ export function makeWorld(o = {}) {
 
 export function heightOf(W, o, x, y) {
   var { macro, seed } = W,
-    //coves and headlands: the land's base read a little off (o.coastWarp
-    //tiles, at 350 and 110 tiles' scale; round 04)
-    cw = o.coastWarp || 0,
-    //o.bigWarp (round 04): the continents' sides bent at 2,500 tiles, so
-    //none runs straight for thousands
-    gw = o.bigWarp || 0,
-    bx =
-      x +
-      gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
-      cw * fbm(seed + 91, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2) +
-      (o.coves ? 0.22 * cw * fbm(seed + 97, x / 45, y / 45, 2) : 0),
-    by =
-      y +
-      gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
-      cw * fbm(seed + 92, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2) +
-      (o.coves ? 0.22 * cw * fbm(seed + 98, x / 45, y / 45, 2) : 0),
+    //coves and headlands: the land's base read a little off (warpB)
+    [bx, by] = warpB(W, o, x, y),
     b = macro.sample(W.h, bx, by),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y))),
@@ -354,10 +338,13 @@ export function heightOf(W, o, x, y) {
     //rising away from them to divides, a few steps on plains, up to
     //o.downs on rolling downs; never under a massif nor below the sea
     if (o.valleys) {
-      var V = valleyField(W, x, y, wet),
-        dep = o.valleys * (0.6 + 0.4 * wet) * (1 - smoothstep(0.05, 0.3, m)),
-        d1 = smoothstep(V.wide, V.wide * 9, Math.abs(V.vn)),
-        d2 = smoothstep(V.w2, V.w2 * 9, Math.abs(V.vn2)),
+      var VD = valleyDist(W, o, x, y, wet),
+        d1 = VD.d1,
+        d2 = VD.d2,
+        dep =
+          o.valleys *
+          (o.drain ? 0.5 + 0.5 * Math.min(1, VD.L / 3) : 0.6 + 0.4 * wet) *
+          (1 - smoothstep(0.05, 0.3, m)),
         R =
           dep +
           (o.downs ?? 0) *
@@ -629,6 +616,76 @@ function valleyField(W, x, y, wet) {
   };
 }
 
+//how far from the valleys (round 04): d1 from a main valley's floor, d2
+//from a side valley's, 0 on the floor .. 1 out of it; L how big the main
+//river is (log2 of its flow over o.riverFlow); from o.drain (routed water,
+//rounds/03-massifs/drainage.mjs) when given, else the noise networks
+function valleyDist(W, o, x, y, wet) {
+  if (o.drain) {
+    var q = o.drain(x, y),
+      L = Math.log2(1 + q.fm / (o.riverFlow ?? 40)),
+      floor = 4 + 7 * L;
+
+    return {
+      d1: smoothstep(floor, floor + 45 + 35 * L, q.dm),
+      d2: smoothstep(3, 45, q.ds),
+      L,
+      dm: q.dm,
+    };
+  }
+
+  var V = valleyField(W, x, y, wet);
+
+  return {
+    d1: smoothstep(V.wide, V.wide * 9, Math.abs(V.vn)),
+    d2: smoothstep(V.w2, V.w2 * 9, Math.abs(V.vn2)),
+    L: 0,
+    vn: V.vn,
+    wide: V.wide,
+  };
+}
+
+//the land's broad shape, for routing water over it (round 04): the base
+//as heightOf reads it, the slow swell, the hills' and the mountains' bulk
+export function routeHeight(W, o, x, y) {
+  var { macro, seed } = W,
+    [bx, by] = warpB(W, o, x, y),
+    b = macro.sample(W.h, bx, by),
+    m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
+    hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y)));
+
+  if (b <= 0) return b;
+
+  return (
+    b +
+    fbm(seed + 11, x / 700, y / 700, 4) * 1.5 +
+    15 * Math.pow(hl, 1.6) * (1 + 2.4 * fbm(seed + 17, x / 600, y / 600, 3)) +
+    120 * m
+  );
+}
+
+//where heightOf reads the land's base: o.coastWarp tiles at 350 and 110
+//tiles' scale, o.coves at 45, o.bigWarp at 2,500 so no continent's side
+//runs straight for thousands (round 04)
+function warpB(W, o, x, y) {
+  var seed = W.seed,
+    cw = o.coastWarp || 0,
+    gw = o.bigWarp || 0;
+
+  return [
+    x +
+      gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
+      cw * fbm(seed + 91, x / 350, y / 350, 3) +
+      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2) +
+      (o.coves ? 0.22 * cw * fbm(seed + 97, x / 45, y / 45, 2) : 0),
+    y +
+      gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
+      cw * fbm(seed + 92, x / 350, y / 350, 3) +
+      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2) +
+      (o.coves ? 0.22 * cw * fbm(seed + 98, x / 45, y / 45, 2) : 0),
+  ];
+}
+
 //a river's water on a main valley's floor (round 04): drawn as water at
 //the floor's height; none in the mountains, none at sea
 export function riverAt(W, o, x, y) {
@@ -639,7 +696,9 @@ export function riverAt(W, o, x, y) {
 
   if (m > 0.1) return false;
 
-  var V = valleyField(W, x, y, wet);
+  var D = valleyDist(W, o, x, y, wet);
 
-  return Math.abs(V.vn) < V.wide * (0.25 + 0.25 * wet);
+  if (o.drain) return D.L >= 1 && D.dm < 1 + 1.6 * D.L;
+
+  return Math.abs(D.vn) < D.wide * (0.25 + 0.25 * wet);
 }

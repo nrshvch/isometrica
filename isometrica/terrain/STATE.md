@@ -56,10 +56,12 @@ valleys (riverAt, iso's water), the low country rising from its valleys
 to divides (up to o.downs 20 on rolling downs; the isotropic swell only in
 hill country), sea cliffs 8+ steps or none (cliffMin). Since gate 4: hill country from
 the erosion filter over a smooth swell (o.hills in a.mjs), the shore's
-step eased (smoothShore), iso relaxes walls under 5. Open: belts 30 (22 averaged; target
+step eased (smoothShore), iso relaxes walls under 5. Since gate 5: drainage routed on a 64-tile grid
+(drainage.mjs, o.drain): valleys and rivers from the distance to routed
+channels, rivers wider with flow. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
-gentle-cliffs, gentle-hills.
+gentle-cliffs, gentle-hills, gentle-downs.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
@@ -86,3 +88,5 @@ environment to every host.
   drainage-shaped low country, cliffMin; to gate 4.
 - 2026-12-15 - round 04 gate 4: 3.5/3.5/4.5/3.5; eroded hill country,
   smooth shores, bluffs 8+; to gate 5.
+- 2026-12-15 - round 04 gate 5: 3.5 (nearly 4)/3.5/4.5/3.5; routed
+  drainage; to gate 6.

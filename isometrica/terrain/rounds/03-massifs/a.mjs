@@ -7,10 +7,12 @@ import {
   heightOf,
   landforms,
   riverAt,
+  routeHeight,
 } from "../02-cliffs/world.mjs";
 import { massif, DEFAULTS } from "./massif.mjs";
 import { smoothstep, fbm } from "../01-world-shape/lib.mjs";
 import { gullies } from "./gullies.mjs";
+import { makeDrainage } from "./drainage.mjs";
 
 //gullies and walls that wander (round 04)
 var M = { ...DEFAULTS, meander: 25 };
@@ -70,6 +72,25 @@ var W = makeWorld({
       //ranges on the belts' cores only: chains, not plateaus
       massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M) * (1 - 0.4 * wet),
   };
+
+//water routed over the land's broad shape, once (round 04): valleys and
+//rivers that branch like trees and run to the sea; the channels meander
+//off the grid's straight segments
+var DR = makeDrainage({
+  size: 65536,
+  cell: 64,
+  height: (x, y) => routeHeight(W, O, x, y),
+  jitter: (x, y) => 0.6 * fbm(W.seed + 221, x / 300, y / 300, 2),
+});
+
+O.drain = (x, y) => {
+  var wx = x + 22 * fbm(W.seed + 223, x / 90, y / 90, 2),
+    wy = y + 22 * fbm(W.seed + 224, x / 90, y / 90, 2),
+    a = DR.query(wx, wy, 40, 3),
+    b = DR.query(wx, wy, 6, 2);
+
+  return { dm: a.d, fm: a.flow, ds: b.d };
+};
 
 export default {
   name: "A - round 02's world, round 03's massifs",
