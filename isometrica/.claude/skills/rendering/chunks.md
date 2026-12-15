@@ -36,6 +36,20 @@ its way somewhere.
   takes the camera through the world's origin for a moment
   (`camerascript.js` turn); no frame sees that. `start` works it out once at
   once, so `chunkman.init` finds the chunks round where the camera starts.
+- **Terragen's ground ahead** (`client/groundahead.js`): its heights come
+  a block of 64 x 64 tiles at a time (`terragen/ground`, tens of ms each),
+  and a chunk drawn where no block is kept would work it out in the frame.
+  Each look hands the box (plus RELIEF_MARGIN, its relief) and a block more
+  round it to the ground's worker (`terragen/ground.worker.js`, its own
+  Earth made as the page makes its, `terragen/index`): the nearest missing
+  block first, two at a time, handed in with `put`. One needed before it
+  comes is worked out in the page as before - the same to the bit
+  (`world:compare` IDENTICAL). A pan in the built game (240 frames, the
+  machine loaded): blocks worked out in the page 17 → 9 (19 of 28 came
+  from the worker), the ticks 4.4 → 2.7 s, p95 168 → 49 ms, worst 468 →
+  199 ms. A point once its block is
+  kept: the last block asked remembered, the kept ones reordered only when
+  the asking moves to another (52 → 4 ns a point in node).
 - **Held** (`hold`, while the smooth turn takes its pictures): no update at
   all; the next frame after catches up.
 - `chunkman` turns `tileLoad`/`tileRemove` into `chunkLoad`/`chunkRemove` for

@@ -19,9 +19,18 @@ var made = null;
  */
 export function useTerragen() {
   if (made === null) {
-    var earth = makeEarth();
+    //in a page, the ground's worker (ground.worker.js) makes its own Earth
+    //meanwhile, to work blocks out ahead of the camera (client/groundahead)
+    var worker =
+        typeof Worker === "undefined"
+          ? null
+          : new Worker(new URL("./ground.worker.js", import.meta.url), {
+              type: "module",
+            }),
+      earth = makeEarth();
 
     made = { earth: earth, ground: makeGround(earth) };
+    made.ground.worker = worker;
   }
   Terrain.useGround(made.ground);
 

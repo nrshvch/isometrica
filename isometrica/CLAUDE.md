@@ -65,7 +65,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
-  chunks are drawn: the camera's rings, shared/interest), `frames.js`
+  chunks are drawn: the camera's rings, shared/interest), `groundahead.js`
+  (Terragen's ground blocks worked out ahead on a worker), `frames.js`
   (frames asked of the engine's loop; skill `rendering`, camera.md),
   `engineflags.js` (the engine's switches a game starts with: exactly
   `?engine=`'s, else the engine's defaults as a debug panel flipped them).

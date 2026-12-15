@@ -40,8 +40,9 @@ lines: history goes to the run log, one line a run.
 
 Round 06: Terragen in city-sim, on a preview for the owner to try; the
 gaps found there are the next work (rivers and lakes in the game, flowing
-water, snow and rock by altitude, trees off steep ground, ground blocks
-off the main thread). What follows is round 04's account.
+water, snow and rock by altitude, trees off steep ground). Ground blocks
+are worked out ahead of the camera on a worker now (isometrica skill
+`rendering`, chunks.md). What follows is round 04's account.
 
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
 and massif.mjs; variant.mjs a bench, its options from env). Done: trough
