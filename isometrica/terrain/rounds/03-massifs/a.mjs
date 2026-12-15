@@ -124,9 +124,12 @@ O.drain = (x, y) => {
 //the ground's detail (round 04, the owner's notes): no lumps - the
 //steps' edges dithered, so contours run ragged instead of as clean
 //terraces (heightOf's quant); rock texture on the massifs only
+//DITHER=amp,tiles,amp2,tiles2 for comparing scales (dither-scales.png)
+var DI = (process.env.DITHER || "0.42,5,0.18,1.7").split(",").map(Number);
+
 O.dither = (x, y) =>
-  0.42 * fbm(W.seed + 311, x / 5, y / 5, 2) +
-  0.18 * fbm(W.seed + 313, x / 1.7, y / 1.7, 1);
+  DI[0] * fbm(W.seed + 311, x / DI[1], y / DI[1], 2) +
+  DI[2] * fbm(W.seed + 313, x / DI[3], y / DI[3], 1);
 
 function grain(x, y, h) {
   if (h < 1) return h;
@@ -155,15 +158,34 @@ function fjord(x, y, h) {
   if (inland > L) return h;
 
   var tn = troughAt(W.seed, x, y, M),
-    floor = 1 - smoothstep(M.trough * 0.7, M.trough * 1.6, tn),
-    on = floor * smoothstep(0.12, 0.3, m);
+    e = M.trough * 1.1,
+    mk = smoothstep(0.12, 0.3, m);
 
-  if (on <= 0) return h;
+  //beyond the wall's foot: the mountain as it is
+  if (tn > e * 1.45 || mk <= 0) return h;
 
   //the water's level along it: deep at the mouth, the head at the valley
-  var T = -4 + 10 * smoothstep(0.55 * L, L, inland);
+  var head = smoothstep(0.55 * L, L, inland),
+    T = -4 + 10 * head;
 
-  return h > T ? Math.round(h - on * (h - T)) : h;
+  //the floor drowned, its edge sharp
+  if (tn < e) {
+    var on = mk * (1 - smoothstep(e * 0.92, e, tn));
+
+    return h > T ? Math.round(h - on * (h - T)) : h;
+  }
+
+  //the fjord's wall: rock straight out of the water, 18-30 steps, then
+  //the mountain's side above it; low at the head, where the valley begins
+  var Wh =
+    mk *
+    (1 - head) *
+    (18 + 12 * smoothstep(-0.3, 0.3, fbm(W.seed + 323, x / 300, y / 300, 2)));
+
+  return Math.max(
+    h,
+    Math.round(T + Wh * (1 - smoothstep(e * 1.15, e * 1.45, tn))),
+  );
 }
 
 export default {
