@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { shapeGrid, breakSlopes, relaxSmall, clampNeedles } from "./shape.mjs";
-import { waterOf } from "./water.mjs";
+import { waterOf, halfWidth } from "./water.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -80,12 +80,14 @@ try {
     height = (x, y) => t.getGridPointHeight(x, y);
   }
 
-  draw(height, Climate, src && src.water);
+  draw(height, Climate, src);
 } finally {
   await server.close();
 }
 
-function draw(height, Climate, river) {
+function draw(height, Climate, src) {
+  var river = src && src.water;
+
   var n = o.tiles,
     x0 = Math.round(o.at[0] - n / 2),
     y0 = Math.round(o.at[1] - n / 2),
@@ -157,10 +159,20 @@ function draw(height, Climate, river) {
     dry = { desert: 6, savannah: 3, steppe: 2 }[
       (o.zone ? { id: o.zone } : Climate.zoneAt(o.at[0], o.at[1])).id
     ],
+    MINF = dry || 1,
     Wt = o.water
-      ? waterOf(height, x0, y0, n, {
-          stream: 150 * (dry || 1),
-          river: 6000 * Math.sqrt(dry || 1),
+      ? waterOf(src, x0, y0, n, {
+          minFlow: MINF,
+          G: Float32Array.from(
+            { length: n * n },
+            (_, q) =>
+              Math.max(
+                0,
+                T[q * 4] + T[q * 4 + 1] + T[q * 4 + 2] + T[q * 4 + 3],
+              ) / 4,
+          ),
+          minCorner: (i, j) =>
+            Math.min(...T.slice((j * n + i) * 4, (j * n + i) * 4 + 4)),
         })
       : null,
     TF = Float32Array.from(T);
@@ -175,7 +187,7 @@ function draw(height, Climate, river) {
       for (var wi = 0; wi < n; wi++) {
         var wq = wj * n + wi;
 
-        if (Wt.kind[wq] < 2) continue;
+        if (Wt.kind[wq] !== 2) continue;
         for (var wk = 0; wk < 4; wk++) {
           var ci = (wj + (wk >> 1)) * (n + 1) + wi + (wk & 1);
 
@@ -190,30 +202,15 @@ function draw(height, Climate, river) {
         wq = wj * n + wi;
         for (wk = 0; wk < 4; wk++) {
           ci = (wj + (wk >> 1)) * (n + 1) + wi + (wk & 1);
-          if (cn[ci])
-            TF[wq * 4 + wk] =
-              Wt.kind[wq] === 3 ? Wt.level[wq] : cs[ci] / cn[ci];
+          if (cn[ci] && Wt.kind[wq] !== 3) TF[wq * 4 + wk] = cs[ci] / cn[ci];
         }
       }
   }
 
   var corner = (i, j, k) => Math.max(0, TF[(j * n + i) * 4 + k]),
-    //a wall is a fall where a stream drops off it: between a fall's top
-    //tile and its down tile, or a down tile's side (a diagonal step)
-    fallTo = new Map(
-      Wt ? [...Wt.falls].map((f) => f.split(">").map(Number)) : [],
-    ),
-    next = (a, b) => {
-      var d = fallTo.get(a);
-
-      if (d === undefined) return false;
-      if (d === b) return true;
-      var di = (d % n) - (b % n),
-        dj = Math.floor(d / n) - Math.floor(b / n);
-
-      return Math.abs(di) + Math.abs(dj) === 1;
-    },
-    isFall = (a, b) => Wt && (next(a, b) || next(b, a)),
+    //a wall is a fall where a stream or river steps down it
+    isFall = (a, b) =>
+      Wt && (Wt.falls.has(a + ">" + b) || Wt.falls.has(b + ">" + a)),
     WATERFALL = [200, 225, 245],
     walls = 0,
     falls = 0,
@@ -390,7 +387,7 @@ function draw(height, Climate, river) {
         wk2 = Wt ? Wt.kind[j * n + i] : 0,
         wet =
           sea ||
-          wk2 >= 2 ||
+          wk2 === 2 ||
           (river ? river(x0 + i + 0.5, y0 + j + 0.5) : false),
         gx = (b + d - a - c) / 2,
         gy = (c + d - a - b) / 2,
@@ -476,54 +473,36 @@ function draw(height, Climate, river) {
       tri(img, W, H, pts[0], pts[1], pts[2], col, lit);
       tri(img, W, H, pts[0], pts[2], pts[3], col, lit);
 
-      //a stream: a strip across the tile, from its middle to the edges
-      //toward the tile it runs into and the ones running into it
+      //a stream: the channel's course across the tile, 4 x 4 bits of it
       if (wk2 === 1) {
         var zAt = (u, v) =>
             a * (1 - u) * (1 - v) +
             b * u * (1 - v) +
             c * (1 - u) * v +
             d * u * v,
-          sw = 0.12 + 0.12 * Math.min(1, Math.log10(Wt.acc[j * n + i] / 150)),
-          ends = [],
-          dq = Wt.down[j * n + i];
+          shw = halfWidth(Wt.flow[j * n + i]),
+          steep = Math.max(a, b, c, d) - Math.min(a, b, c, d) >= 2,
+          scol = steep ? [175, 205, 230] : [70, 135, 195],
+          P = (u, v) => [sx(i + u, j + v), sy(i + u, j + v, zAt(u, v) + 0.05)];
 
-        if (dq >= 0) ends.push([(dq % n) - i, (dq - (dq % n)) / n - j]);
-        for (var sd = 0; sd < 8; sd++) {
-          var su = i + [1, -1, 0, 0, 1, 1, -1, -1][sd],
-            sv2 = j + [0, 0, 1, -1, 1, -1, 1, -1][sd];
+        for (var sv = 0; sv < 4; sv++)
+          for (var su = 0; su < 4; su++)
+            if (
+              src.channel(
+                x0 + i + (su + 0.5) / 4,
+                y0 + j + (sv + 0.5) / 4,
+                MINF,
+              ).d <=
+              shw + 0.125
+            ) {
+              var q1 = P(su / 4, sv / 4),
+                q2 = P((su + 1) / 4, sv / 4),
+                q3 = P((su + 1) / 4, (sv + 1) / 4),
+                q4 = P(su / 4, (sv + 1) / 4);
 
-          if (su < 0 || sv2 < 0 || su >= n || sv2 >= n) continue;
-          var sq = sv2 * n + su;
-
-          if (Wt.kind[sq] && Wt.down[sq] === j * n + i)
-            ends.push([su - i, sv2 - j]);
-        }
-        for (var [ex, ey] of ends) {
-          var u1 = 0.5 + 0.5 * ex,
-            v1 = 0.5 + 0.5 * ey,
-            L2 = Math.hypot(ex, ey),
-            px2 = (-ey / L2) * sw,
-            py2 = (ex / L2) * sw,
-            P = (u, v) => [
-              sx(i + u, j + v),
-              sy(
-                i + u,
-                j + v,
-                zAt(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))) +
-                  0.05,
-              ),
-            ],
-            q1 = P(0.5 + px2, 0.5 + py2),
-            q2 = P(0.5 - px2, 0.5 - py2),
-            q3 = P(u1 - px2, v1 - py2),
-            q4 = P(u1 + px2, v1 + py2),
-            steep = Math.abs(zAt(0.5, 0.5) - zAt(u1, v1)) >= 0.5,
-            scol = steep ? [175, 205, 230] : [70, 135, 195];
-
-          tri(img, W, H, q1, q2, q3, scol, 1);
-          tri(img, W, H, q1, q3, q4, scol, 1);
-        }
+              tri(img, W, H, q1, q2, q3, scol, 1);
+              tri(img, W, H, q1, q3, q4, scol, 1);
+            }
       }
 
       //the wall facing +i (lit) and the one facing +j (in shade)
@@ -549,6 +528,49 @@ function draw(height, Climate, river) {
           0.7,
           isFall(j * n + i, (j + 1) * n + i),
         );
+
+      //a lake: its water at its level over the ground under it, the shore
+      //along the contour (each of the tile's two triangles clipped)
+      if (wk2 === 3) {
+        var lv = Wt.level[j * n + i];
+
+        for (var tr of [
+          [
+            [0, 0, a],
+            [1, 0, b],
+            [1, 1, d],
+          ],
+          [
+            [0, 0, a],
+            [1, 1, d],
+            [0, 1, c],
+          ],
+        ]) {
+          var poly = [];
+
+          for (var e = 0; e < 3; e++) {
+            var p0 = tr[e],
+              p1 = tr[(e + 1) % 3];
+
+            if (p0[2] < lv) poly.push(p0);
+            if (p0[2] < lv !== p1[2] < lv) {
+              var f = (lv - p0[2]) / (p1[2] - p0[2]);
+
+              poly.push([
+                p0[0] + f * (p1[0] - p0[0]),
+                p0[1] + f * (p1[1] - p0[1]),
+              ]);
+            }
+          }
+          var pp = poly.map(([u, v]) => [
+            sx(i + u, j + v),
+            sy(i + u, j + v, lv),
+          ]);
+
+          for (e = 1; e + 1 < pp.length; e++)
+            tri(img, W, H, pp[0], pp[e], pp[e + 1], [50, 105, 165], 1);
+        }
+      }
     }
 
   var png = new PNG({ width: W, height: H });

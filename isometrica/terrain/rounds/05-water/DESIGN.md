@@ -16,15 +16,19 @@
   fields + drainage on a 64-tile grid, ~9 s, ~110 MB in node), ~28 us a
   tile; shape.mjs's relax/clamp need a margin round a chunk.
 
-## First concept (tools/water.mjs, iso --water 1)
+## Concept (gate 16: tools/water.mjs, iso --water 1)
 
-- A priority flood on the window plus a margin of n/2, routed over the
-  ground with 0.7-step jitter so streams wander; flow accumulation.
-- Lakes: filled pits of 15+ cells at their spill level; a basin deeper
-  than 6 steps or wider than 3000 cells is a tarn (3 steps over its floor).
-  Shore corners take the water's level, so banks slope into it (no walls).
-- Streams at 150 cells (x6 desert, x3 savannah, x2 steppe), rivers at
-  6000 (x the root): a river's level only falls, 1 step over 3 tiles at
-  most, carved 1.5 steps; a drop of 2+ is a fall, drawn on the wall face.
-- Sheets: water-massif (36000,30000), water-fjord (30360,19144),
-  water-fjord-arctic (31912,15224), water-mesas (35950,33150); 200 tiles.
+- One water system for the world, the same for every chunk (two windows
+  100 tiles apart: 726 wet tiles shared, 0 differ):
+  - Streams follow the drainage's channels (src.channel: drainage.mjs routed
+    once on 64-tile cells, curved, warped at 120 and 40 tiles), a stream
+    where a channel of 1 cell's flow passes (x6 desert, x3 savannah, x2
+    steppe), wider as it gathers; drawn as their course, 4 x 4 a tile.
+  - Rivers: src.water (the valleys' and the troughs'; none on a mesa).
+  - Falls: a course stepping down 2+ steps to its next tile.
+  - Lakes: fixed blocks of 256 tiles (a margin of 128) at 2 tiles a cell,
+    a priority flood; only basins 3+ steps deep, 80+ tiles, within 12
+    tiles of a stream's course hold water, half a step under the spill
+    (6.5 over the floor at most); the shore along the contour.
+- Sheets: water-massif (36000,30000), water-fjord (30780,18290, both
+  shores high), water-mesas (35950,33150); 200-220 tiles.

@@ -120,6 +120,21 @@ O.drain = (x, y) => {
   return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
 };
 
+//the nearest channel of `min` cells' flow, warped as O.drain's: the
+//streams' courses, the same for every chunk (round 05)
+//with a finer meander (10 tiles at ~40) so a stream never runs straight
+var channel = (x, y, min) =>
+  DR.query(
+    x +
+      34 * fbm(W.seed + 223, x / 120, y / 120, 2) +
+      10 * fbm(W.seed + 225, x / 40, y / 40, 2),
+    y +
+      34 * fbm(W.seed + 224, x / 120, y / 120, 2) +
+      10 * fbm(W.seed + 226, x / 40, y / 40, 2),
+    min,
+    1,
+  );
+
 //the ground's detail (round 04, the owner's notes): no lumps - the
 //steps' edges dithered, so contours run ragged instead of as clean
 //terraces (heightOf's quant); rock texture on the massifs only
@@ -171,10 +186,13 @@ function fjord(x, y, h) {
   var head = smoothstep(0.55 * L, L, inland),
     T = -4 + (h + 4) * head;
 
-  //a low bank (under 8 steps over the water) eased into a slope at the
-  //edge, no ledge; else the edge is a hard switch - the wall
-  if (tn > e * 0.8 && h - T < 8)
-    return Math.round(T + (h - T) * smoothstep(e * 0.8, e, tn));
+  //the side's profile by how high it stands (gate 15): a mountain's
+  //side over 60 steps a sheer wall; a lower or plateau side eased into a
+  //steep slope over up to half the floor's width - no slab on a plate
+  var hi = smoothstep(25, 60, h - T),
+    s1 = e * (0.97 - 0.5 * (1 - hi));
+
+  if (tn > s1) return Math.round(T + (h - T) * smoothstep(s1, e, tn));
 
   return Math.round(Math.min(h, T));
 }
@@ -199,41 +217,50 @@ function mesas(x, y, h) {
 
   if (mr <= 0.05) return h;
 
-  var wx = x + 120 * fbm(s0 + 331, x / 250, y / 250, 2),
-    wy = y + 120 * fbm(s0 + 332, x / 250, y / 250, 2),
-    c =
-      fbm(s0 + 333, wx / 400, wy / 400, 3) +
-      0.25 * fbm(s0 + 334, wx / 120, wy / 120, 2),
-    //the side streams cut canyons into it
-    cut = 1 - smoothstep(4, 14, O.drain(x, y).ds),
-    sv = c - (0.55 - 0.2 * mr) - 0.4 * cut;
+  //the caprock's edge function at a point: warped noise, minus the
+  //side streams' canyons (warped at ~150 tiles, notched) and the main
+  //rivers' valleys, so no edge runs ruler-straight and no mesa sits on a
+  //river
+  var edge = (px, py) => {
+      var wx = px + 120 * fbm(s0 + 331, px / 250, py / 250, 2),
+        wy = py + 120 * fbm(s0 + 332, px / 250, py / 250, 2),
+        q = O.drain(
+          px + 45 * fbm(s0 + 336, px / 150, py / 150, 2),
+          py + 45 * fbm(s0 + 337, px / 150, py / 150, 2),
+        );
+
+      return (
+        fbm(s0 + 333, wx / 400, wy / 400, 3) +
+        0.25 * fbm(s0 + 334, wx / 120, wy / 120, 2) -
+        (0.55 - 0.2 * mr) -
+        0.4 * (1 - smoothstep(4, 14, q.ds)) -
+        0.6 * (1 - smoothstep(12, 40, q.dm)) -
+        0.18 * Math.abs(fbm(s0 + 338, px / 45, py / 45, 2))
+      );
+    },
+    sv = edge(x, y);
 
   if (sv < -0.04) return h;
+
+  //the caprock 3 tiles round: a top needs it on all four sides (no
+  //spire or fin under ~6 tiles wide); the talus needs it within 5
+  var near = -1,
+    narrow = Infinity;
+
+  for (var d = 0; d < 4; d++) {
+    var dx = [1, -1, 0, 0][d],
+      dy = [0, 0, 1, -1][d];
+
+    near = Math.max(near, edge(x + 5 * dx, y + 5 * dy));
+    if (sv >= 0) narrow = Math.min(narrow, edge(x + 3 * dx, y + 3 * dy));
+  }
 
   var base = routeHeight(W, O, x, y),
     P = 16 + 12 * smoothstep(-0.3, 0.3, fbm(s0 + 335, x / 1500, y / 1500, 2)),
     top = Math.round(base + P + (sv > 0.12 ? 6 : 0));
 
   //the top flat; below the wall, talus down to the plain
-  if (sv >= 0) return Math.max(h, top);
-
-  //talus only under a caprock within a few tiles: no lens of skirt alone
-  var near = -1;
-
-  for (var d = 0; d < 4; d++) {
-    var qx = x + [5, -5, 0, 0][d],
-      qy = y + [0, 0, 5, -5][d],
-      qwx = qx + 120 * fbm(s0 + 331, qx / 250, qy / 250, 2),
-      qwy = qy + 120 * fbm(s0 + 332, qx / 250, qy / 250, 2);
-
-    near = Math.max(
-      near,
-      fbm(s0 + 333, qwx / 400, qwy / 400, 3) +
-        0.25 * fbm(s0 + 334, qwx / 120, qwy / 120, 2) -
-        (0.55 - 0.2 * mr) -
-        0.4 * cut,
-    );
-  }
+  if (sv >= 0 && narrow >= 0) return Math.max(h, top);
 
   return Math.max(
     h,
@@ -251,9 +278,18 @@ export default {
   built: W.built,
   height: (x, y) => fjord(x, y, mesas(x, y, grain(x, y, heightOf(W, O, x, y)))),
   //rivers on the low ground's valleys, and down the massifs' troughs
+  //(not over a mesa's caprock, which stands above the valley's floor)
   water: (x, y) =>
-    riverAt(W, O, x, y) ||
-    (W.macro.sample(W.belt, x, y) > 0.25 && troughRiver(W.seed, x, y, M)),
+    (riverAt(W, O, x, y) ||
+      (W.macro.sample(W.belt, x, y) > 0.25 && troughRiver(W.seed, x, y, M))) &&
+    !onMesa(x, y),
+  channel,
 };
+
+function onMesa(x, y) {
+  var h = heightOf(W, O, x, y);
+
+  return mesas(x, y, h) > h + 2;
+}
 
 export var probe = (x, y) => landforms(W, x, y);
