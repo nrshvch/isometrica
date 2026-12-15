@@ -104,7 +104,8 @@ rivers and lakes come with it, not before.
    big lakes, wide river mouths), tested on waterLevel, not on 0.
 4. **Drawing.** Lakes on the flat water tiles there are. Rivers on the
    one-step edge slopes along the flow only (2211, 1122, 2112, 1221):
-   four new pictures, water_shallow with ripples down the slope; no new
+   four new pictures, water_shallow with ripples down the slope, and a
+   cascade picture for the rare fall; no new
    tile shapes, no corner slopes under water. The sea's 0 in the client
    (the turner, lighting's water, the shore pictures) checked for water at
    a level.
@@ -119,8 +120,10 @@ rivers and lakes come with it, not before.
    plain bridge; traffic routes over them.
 6. **Order.** (a) The height model into the game (round 06's own work);
    (b) waterAt, the water API and its audit, fords and the plain bridge,
-   together;
-   (c) the sloped water pictures; (d) bridges.
+   the sloped water and cascade pictures, together - rivers never in the
+   world without their pictures; (c) designed bridges and rail over
+   rivers. Until (c), rail stops at a river: a known limit, the owner's
+   to weigh.
    Open: the owner's choice of fords and a plain bridge as the first
    crossings; ice on lakes
    in the north (as the sea's: ice closes over open water).
