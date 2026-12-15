@@ -343,7 +343,16 @@ export function heightOf(W, o, x, y) {
         d2 = VD.d2,
         dep =
           o.valleys *
-          (o.drain ? 0.5 + 0.5 * Math.min(1, VD.L / 3) : 0.6 + 0.4 * wet) *
+          //the channel's own size only near it: at the divide, where the
+          //nearest channel changes, every valley's the same - no seam
+          (o.drain
+            ? 0.5 +
+              0.5 *
+                Math.min(
+                  1,
+                  (VD.L * Math.pow(1 - d1, 3) + 1 - Math.pow(1 - d1, 3)) / 3,
+                )
+            : 0.6 + 0.4 * wet) *
           (1 - smoothstep(0.05, 0.3, m)),
         downs = smoothstep(-0.15, 0.35, fbm(seed + 211, x / 5000, y / 5000, 3)),
         R = dep + (o.downs ?? 0) * downs,
@@ -376,6 +385,23 @@ export function heightOf(W, o, x, y) {
 
       h = Math.max(Math.min(h, 1), h - sf * (dep + rill) + sf * (rise + knob));
     }
+  }
+
+  //o.benches (round 04): gentle country's slope gathered into drops of
+  //o.benches steps over a few tiles, flatter ground between - no rows of
+  //single sloped tiles; where the drops fall wanders, so no rings
+  if (o.benches && b > 0 && h > 2) {
+    var P = o.benches,
+      ph = 1.5 * fbm(seed + 231, x / 140, y / 140, 3),
+      t = h / P + ph,
+      fl = Math.floor(t),
+      bk = (fl + smoothstep(0.3, 0.7, t - fl) - ph) * P;
+
+    h +=
+      (bk - h) *
+      (o.benchK ?? 0.7) *
+      (1 - smoothstep(0.05, 0.3, m)) *
+      smoothstep(2, 2 + P, h);
   }
 
   //massifs: distinct peaks (mapgen4's way: distances to scattered
@@ -652,6 +678,17 @@ function valleyField(W, x, y, wet) {
   };
 }
 
+//how far across a routed river's valley a point d tiles from it is: 0 at
+//its floor's edge, 1 where it has risen to the land round it - bigger
+//rivers, wider floors and valleys (round 04); o.drain's rank, so where two
+//valleys meet the one reaching furthest counts, and they agree
+export function valleyReach(o, d, flow) {
+  var L = Math.log2(1 + flow / (o.riverFlow ?? 40)),
+    floor = 4 + 7 * L;
+
+  return (d - floor) / (Math.min(280, floor + 45 + 35 * L) - floor);
+}
+
 //how far from the valleys (round 04): d1 from a main valley's floor, d2
 //from a side valley's, 0 on the floor .. 1 out of it; L how big the main
 //river is (log2 of its flow over o.riverFlow); from o.drain (routed water,
@@ -659,11 +696,10 @@ function valleyField(W, x, y, wet) {
 function valleyDist(W, o, x, y, wet) {
   if (o.drain) {
     var q = o.drain(x, y),
-      L = Math.log2(1 + q.fm / (o.riverFlow ?? 40)),
-      floor = 4 + 7 * L;
+      L = Math.log2(1 + q.fm / (o.riverFlow ?? 40));
 
     return {
-      d1: smoothstep(floor, Math.min(280, floor + 45 + 35 * L), q.dm),
+      d1: smoothstep(0, 1, valleyReach(o, q.dm, q.fm)),
       d2: smoothstep(3, 45, q.ds),
       L,
       dm: q.dm,
@@ -693,12 +729,30 @@ export function routeHeight(W, o, x, y) {
 
   if (b <= 0) return b;
 
-  return (
-    b +
-    fbm(seed + 11, x / 700, y / 700, 4) * 1.5 +
-    15 * Math.pow(hl, 1.6) * (1 + 2.4 * fbm(seed + 17, x / 600, y / 600, 3)) +
-    120 * m
-  );
+  //the sea where heightOf has it (round 04): the base and its noise, the
+  //hills eased in from the shore - else rivers run across inlets
+  var h0 = b + fbm(seed + 11, x / 700, y / 700, 4) * 1.5;
+
+  if (h0 <= 0) return h0;
+
+  var sf = o.shore ? smoothstep(0, o.shore, b) : 1,
+    swell =
+      15 * Math.pow(hl, 1.6) * (1 + 2.4 * fbm(seed + 17, x / 600, y / 600, 3));
+
+  //hill country as heightOf has it (o.hills): its gullies drown into
+  //inlets, and the water must know
+  if (o.hills) {
+    var wet = smoothstep(5, 11, macro.sample(W.wet, x, y)),
+      amp = 0.5 + 15 * Math.pow(hl * (1 - 0.6 * wet), 1.6),
+      hillK = o.valleys ? smoothstep(0.25, 0.6, hl) : 1,
+      hh = h0 + sf * hillK * o.hills(x, y, amp);
+
+    if (hh <= 0) return hh;
+
+    return hh + sf * ((1 - hillK) * swell + 120 * m);
+  }
+
+  return h0 + sf * (swell + 120 * m);
 }
 
 //where heightOf reads the land's base: o.coastWarp tiles at 350 and 110

@@ -108,3 +108,11 @@ Short, one finding each, with the round or verdict it came from.
   apart) - spurs and hollows of a few steps at ~50 tiles between them do.
   A "gorge" in the foothills was a trough's rock wall on a low mountain,
   not erosion: walls only from 130 steps up read as fjords, not worms.
+- Round 04: walls in a gentle range came from gullies, not the troughs:
+  on flanks near 3 a tile, gullies 16 steps deep break the face into
+  per-tile teeth; at 8 there are none. A rule easing walls shorter than a
+  run (tried) does nothing: on steep ground every wall joins one group.
+- Water routed on a coarse grid must see the coast the heights have, or
+  rivers cross inlets as canals; and a valley's profile must be picked by
+  its reach, not by the nearest channel, or a big river's wide valley
+  takes over in a step where the two meet.

@@ -155,13 +155,17 @@ export function makeDrainage(o) {
   }
 
   /**
-   * @returns {d: tiles to the nearest channel of >= min cells' flow (Infinity
+   * @param rank (d, flow) => which channel counts (least wins), rising with
+   *        d and falling with flow - say a valley's reach, so where two
+   *        valleys meet they agree; default the nearest
+   * @returns {d: tiles to that channel of >= min cells' flow (Infinity
    *          if none within reach), flow: its flow at the near end}
    */
-  function query(x, y, min, reach = 3) {
+  function query(x, y, min, reach = 3, rank = null) {
     var cx = Math.floor(x / o.cell),
       cy = Math.floor(y / o.cell),
       best = Infinity,
+      br = Infinity,
       bf = 0;
 
     for (var j = cy - reach; j <= cy + reach; j++) {
@@ -188,8 +192,13 @@ export function makeDrainage(o) {
           dd = Math.hypot(x - ax - t * vx, y - ay - t * vy);
 
         //near enough to matter: the curve instead of the straight line;
-        //a mouth (into the sea) drawn only to the coast, half way
-        if (dd < best + o.cell * 0.5) {
+        //a mouth (into the sea) drawn only to the coast, o.mouth of the way
+        if (
+          rank
+            ? rank(Math.max(0, dd - o.cell * 0.5), Math.max(flow[a], flow[b])) <
+              br
+            : dd < best + o.cell * 0.5
+        ) {
           var mouth = hgt[b] <= 0,
             cv = curveDist(
               x,
@@ -198,13 +207,17 @@ export function makeDrainage(o) {
               [ax, ay],
               [bx, by],
               to[b] >= 0 ? cxy(to[b]) : [2 * bx - ax, 2 * by - ay],
-              mouth ? 0.55 : 1,
+              mouth ? (o.mouth ?? 0.55) : 1,
             );
 
-          if (cv[0] < best) {
+          //the flow grows along the segment, toward the receiver's
+          var cf = flow[a] + cv[1] * Math.max(0, flow[b] - flow[a]),
+            cr = rank ? rank(cv[0], cf) : cv[0];
+
+          if (cr < br) {
+            br = cr;
             best = cv[0];
-            //the flow grows along the segment, toward the receiver's
-            bf = flow[a] + cv[1] * Math.max(0, flow[b] - flow[a]);
+            bf = cf;
           }
         }
       }

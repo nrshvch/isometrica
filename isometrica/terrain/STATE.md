@@ -66,11 +66,16 @@ cut as V's down the smallest routed channels (o.rills 3.5), spurs and
 hollows at 50 tiles between them (o.knobs 5), rivers into the foothills
 (belt 0.3) and down the troughs' floors, bluffs varied at 45 tiles and
 dropping to a beach at river mouths, no trough wall or deep gully on a
-foothill (wallFrom 130, gullyFrom 140). Open: belts 30 (22 averaged; target
+foothill (wallFrom 130, gullyFrom 140). Since gate 8: mountain
+gullies half as deep (8 steps: no toothed blocks on steep flanks), gentle
+slopes gathered into 3-step drops with flats between (o.benches), water
+routed over the coast heightOf has (rivers into the drowned gullies'
+inlets, no canals across headlands; o.mouth 0.85), valleys ranked by
+reach where two meet (no seam where the nearest river changes). Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
-gentle-foothills.
+gentle-foothills, gentle-massif.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.

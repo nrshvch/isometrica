@@ -8,6 +8,7 @@ import {
   landforms,
   riverAt,
   routeHeight,
+  valleyReach,
 } from "../02-cliffs/world.mjs";
 import { massif, troughRiver, DEFAULTS } from "./massif.mjs";
 import { smoothstep, fbm } from "../01-world-shape/lib.mjs";
@@ -15,7 +16,13 @@ import { gullies } from "./gullies.mjs";
 import { makeDrainage } from "./drainage.mjs";
 
 //gullies and walls that wander (round 04)
-var M = { ...DEFAULTS, meander: 25, wallFrom: 130, gullyFrom: 140 };
+var M = {
+  ...DEFAULTS,
+  gully: { ...DEFAULTS.gully, amp: 8 },
+  meander: 25,
+  wallFrom: 130,
+  gullyFrom: 140,
+};
 
 //continents kept apart, of more even sizes (round 04)
 var W = makeWorld({
@@ -41,6 +48,7 @@ var W = makeWorld({
     valleys: 5,
     rills: 3.5,
     knobs: 5,
+    benches: 3,
     downs: 20,
     cliffMin: 8,
     cliffVary: true,
@@ -90,6 +98,7 @@ var W = makeWorld({
 var DR = makeDrainage({
   size: 65536,
   cell: 64,
+  mouth: 0.85,
   height: (x, y) => routeHeight(W, O, x, y),
   jitter: (x, y) =>
     2.5 * fbm(W.seed + 221, x / 260, y / 260, 2) +
@@ -101,7 +110,7 @@ O.drain = (x, y) => {
     wy = y + 34 * fbm(W.seed + 224, x / 120, y / 120, 2),
     //reach 5 cells (320 tiles): past the widest valley's profile, so no
     //seam where the search window moves on
-    a = DR.query(wx, wy, 40, 5),
+    a = DR.query(wx, wy, 40, 5, (d, f) => valleyReach(O, d, f)),
     b = DR.query(wx, wy, 6, 2),
     c = DR.query(wx, wy, 2, 1);
 
