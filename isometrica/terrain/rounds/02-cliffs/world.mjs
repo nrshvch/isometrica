@@ -599,8 +599,8 @@ export function heightOf(W, o, x, y) {
     //changing every hundred tiles or so, not one even wall
     var cv = o.cliffVary ? 0.08 : 0,
       cove = smoothstep(
-        0.02 + cv,
-        0.12 + cv,
+        (o.cliffTilt ? -0.1 : 0.02) + cv,
+        (o.cliffTilt ? 0.25 : 0.12) + cv,
         fbm(seed + 63, x / 300, y / 300, 2),
       );
 
@@ -609,10 +609,17 @@ export function heightOf(W, o, x, y) {
     lift +=
       cl *
       cove *
-      smoothstep(-0.05, 0.2, fbm(seed + 67, x / 600, y / 600, 2)) *
+      smoothstep(
+        o.cliffTilt ? -0.3 : -0.05,
+        o.cliffTilt ? 0.35 : 0.2,
+        fbm(seed + 67, x / 600, y / 600, 2),
+      ) *
       ((o.cliffLow ?? 6) +
         24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
       (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
+      //o.cliffTilt (round 04): full at the cliff, the land behind easing
+      //down inland over this many tiles - a scarp on the sea side only
+      (o.cliffTilt ? 1 - 0.9 * smoothstep(0, o.cliffTilt, inland) : 1) *
       (o.cliffVary
         ? (0.45 +
             0.55 * smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2))) *

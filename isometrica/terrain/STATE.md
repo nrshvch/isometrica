@@ -79,11 +79,15 @@ inlet with a 13-step bluff round it (the water routed the same); sea
 bluffs vary more at 45 tiles; gentle-cliffs back at 33920,28096. Since gate 10: sea
 cliffs Dover or none (cliffMin 12, cliffLow 12, cliffFrom 0.02 - more
 cliffed coast, all of it tall), mountain gullies 7 (no 6+ walls on the
-massif), the spurs and the valleys' rise without fine octaves. Open: belts 30 (22 averaged; target
+massif), the spurs and the valleys' rise without fine octaves. Since gate 11:
+sea cliffs one long face, the land behind easing down inland (cliffTilt
+150, the cliff's switches eased); a renderer option for the owner, one-
+or three-corner tiles lit at half (lighting-corner.png: today | half) -
+the game's ground lighting, not changed without the owner. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
-gentle-foothills, gentle-massif.
+gentle-foothills, gentle-massif, gentle-river.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.

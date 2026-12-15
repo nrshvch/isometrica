@@ -314,7 +314,16 @@ function draw(height, Climate, river) {
         gx = (b + d - a - c) / 2,
         gy = (c + d - a - b) / 2,
         nz = 3.5 / Math.hypot(gx, gy, 3.5),
-        lit = Math.max(0.25, Math.min(1.25, 0.95 + (gx + gy) * -0.18 * nz)),
+        //--corner f: a tile with one or three corners raised lit f as
+        //strongly as a whole slope (a renderer option to judge; the game
+        //lights them fully)
+        odd =
+          o.corner !== undefined &&
+          [a, b, c, d].filter((z) => z > Math.min(a, b, c, d)).length % 2,
+        lit = Math.max(
+          0.25,
+          Math.min(1.25, 0.95 + (gx + gy) * -0.18 * nz * (odd ? o.corner : 1)),
+        ),
         col;
 
       if (wet)

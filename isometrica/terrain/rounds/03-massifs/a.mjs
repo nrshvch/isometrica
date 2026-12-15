@@ -52,6 +52,7 @@ var W = makeWorld({
     downs: 20,
     cliffMin: 12,
     cliffLow: 12,
+    cliffTilt: 150,
     cliffVary: true,
     islands: 90,
     escarpFrom: 0.25,
