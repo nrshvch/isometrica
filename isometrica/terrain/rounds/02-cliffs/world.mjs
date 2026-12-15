@@ -409,14 +409,26 @@ export function heightOf(W, o, x, y) {
 
   //escarpments (the Drakensberg): in some regions a plateau's edge stands
   //back from the coast and runs along it, the plateau P steps up
-  var er = smoothstep(0.05, 0.25, fbm(seed + 71, x / 9000, y / 9000, 2));
+  //o.escarpFrom makes them rarer (round 04), o.escarpVary their height
+  //uneven and their edge scalloped
+  var e0 = o.escarpFrom ?? 0.05,
+    er = smoothstep(e0, e0 + 0.2, fbm(seed + 71, x / 9000, y / 9000, 2));
 
   if (er > 0) {
     var D =
         (o.escarpBack ?? 1600) + 700 * fbm(seed + 72, x / 3000, y / 3000, 3),
-      at = inland + 60 * fbm(seed + 73, x / 200, y / 200, 3);
+      at =
+        inland +
+        60 * fbm(seed + 73, x / 200, y / 200, 3) +
+        (o.escarpVary ? 300 * fbm(seed + 76, x / 700, y / 700, 3) : 0),
+      vary = o.escarpVary
+        ? (0.45 +
+            0.55 *
+              smoothstep(-0.3, 0.3, fbm(seed + 74, x / 2500, y / 2500, 3))) *
+          (0.7 + 0.3 * smoothstep(D, D + 1500, at))
+        : 1;
 
-    lift += er * (o.escarp ?? 30) * smoothstep(D - 2, D + 2, at);
+    lift += er * (o.escarp ?? 30) * vary * smoothstep(D - 2, D + 2, at);
   }
 
   //mesas and buttes (Monument Valley): a field of flat tops of many sizes,
