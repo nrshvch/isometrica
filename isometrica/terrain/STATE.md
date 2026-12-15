@@ -110,6 +110,8 @@ environment to every host.
 
 ## Run log
 
+- 2026-12-15: rivers measured: no neighbouring river tiles 2+ steps apart (hills 399 tiles: 464 level / 238 one step; desert 944: 1558 / 149) - they fall smoothly, no waterfalls (those were the streams'). Lake beds set under the level: no hatch at the shores.
+
 - 2026-12-15: the owner left the streams out (they read as climbing, across the slope); kept wide rivers, lakes, mountain lakes. Sheets re-rendered without streams; the reviewer now measures anything drawn along the ground (findings). Next: lake polish (flat floors, no hatch), then the game's rivers and lakes design.
 
 - 2026-12-15: gate 18 4/4.5/4.5/4 (streams in the creases) - presented; a meander where no crease steers. Open polish: lake floors flattened (hatch at shores), the stream at the back mesa's foot. Next, its own design gate: the game's water (stream strips like roads, falls, lakes) in src/shared/gen/terrain.js.
