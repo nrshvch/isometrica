@@ -71,7 +71,12 @@ gullies half as deep (8 steps: no toothed blocks on steep flanks), gentle
 slopes gathered into 3-step drops with flats between (o.benches), water
 routed over the coast heightOf has (rivers into the drowned gullies'
 inlets, no canals across headlands; o.mouth 0.85), valleys ranked by
-reach where two meet (no seam where the nearest river changes). Open: belts 30 (22 averaged; target
+reach where two meet (no seam where the nearest river changes). Since gate 9:
+benches only in patches of hill country (~400 tiles, drops of 2-5 steps,
+none on downs, cut by the rills); an escarpment's plateau lifts all its
+land, so a gully dipping under the sea there is a valley, not a drowned
+inlet with a 13-step bluff round it (the water routed the same); sea
+bluffs vary more at 45 tiles; gentle-cliffs back at 33920,28096. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,

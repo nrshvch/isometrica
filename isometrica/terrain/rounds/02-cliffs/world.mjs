@@ -387,21 +387,29 @@ export function heightOf(W, o, x, y) {
     }
   }
 
-  //o.benches (round 04): gentle country's slope gathered into drops of
-  //o.benches steps over a few tiles, flatter ground between - no rows of
-  //single sloped tiles; where the drops fall wanders, so no rings
+  //o.benches (round 04): in some hill country (patches ~400 tiles, a
+  //third of it), the slope gathered into drops of 2-5 steps with flatter
+  //treads between; where the drops fall wanders, the rills cut through
+  //them, none on the downs - a landform, not a rule
   if (o.benches && b > 0 && h > 2) {
-    var P = o.benches,
-      bph = 1.5 * fbm(seed + 231, x / 140, y / 140, 3),
-      bt = h / P + bph,
-      fl = Math.floor(bt),
-      bk = (fl + smoothstep(0.3, 0.7, bt - fl) - bph) * P;
+    var bw =
+      smoothstep(0.1, 0.4, fbm(seed + 233, x / 400, y / 400, 2)) *
+      (1 - (o.valleys ? downs : 0)) *
+      (o.drain && VD ? Math.min(1, VD.dc / 40) : 1) *
+      (1 - smoothstep(0.05, 0.3, m));
 
-    h +=
-      (bk - h) *
-      (o.benchK ?? 0.7) *
-      (1 - smoothstep(0.05, 0.3, m)) *
-      smoothstep(2, 2 + P, h);
+    if (bw > 0) {
+      var P =
+          o.benches *
+          (0.65 +
+            0.7 * smoothstep(-0.3, 0.3, fbm(seed + 235, x / 900, y / 900, 2))),
+        bph = 1.5 * fbm(seed + 231, x / 140, y / 140, 3),
+        bt = h / P + bph,
+        fl = Math.floor(bt),
+        bk = (fl + smoothstep(0.3, 0.7, bt - fl) - bph) * P;
+
+      h += (bk - h) * (o.benchK ?? 0.7) * bw * smoothstep(2, 2 + P, h);
+    }
   }
 
   //massifs: distinct peaks (mapgen4's way: distances to scattered
@@ -515,25 +523,7 @@ export function heightOf(W, o, x, y) {
   //back from the coast and runs along it, the plateau P steps up
   //o.escarpFrom makes them rarer (round 04), o.escarpVary their height
   //uneven and their edge scalloped
-  var e0 = o.escarpFrom ?? 0.05,
-    er = smoothstep(e0, e0 + 0.2, fbm(seed + 71, x / 9000, y / 9000, 2));
-
-  if (er > 0) {
-    var D =
-        (o.escarpBack ?? 1600) + 700 * fbm(seed + 72, x / 3000, y / 3000, 3),
-      at =
-        inland +
-        60 * fbm(seed + 73, x / 200, y / 200, 3) +
-        (o.escarpVary ? 300 * fbm(seed + 76, x / 700, y / 700, 3) : 0),
-      vary = o.escarpVary
-        ? (0.45 +
-            0.55 *
-              smoothstep(-0.3, 0.3, fbm(seed + 74, x / 2500, y / 2500, 3))) *
-          (0.7 + 0.3 * smoothstep(D, D + 1500, at))
-        : 1;
-
-    lift += er * (o.escarp ?? 30) * vary * smoothstep(D - 2, D + 2, at);
-  }
+  lift += escarpLift(W, o, x, y, inland);
 
   //mesas and buttes (Monument Valley): a field of flat tops of many sizes,
   //sheer all round
@@ -597,6 +587,11 @@ export function heightOf(W, o, x, y) {
     fbm(seed + 61, x / 4000, y / 4000, 3),
   );
 
+  //escarpments' and mesas' lift: on all the base's land, so a gully that
+  //dips under the sea there is a valley on the plateau, not a drowned
+  //inlet with a bluff round it (round 04)
+  var inner = lift;
+
   if (cl > 0 && inland < 2000) {
     var sea0 = lift;
 
@@ -618,8 +613,8 @@ export function heightOf(W, o, x, y) {
       (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
       (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
       (o.cliffVary
-        ? (0.35 +
-            0.65 * smoothstep(-0.3, 0.3, fbm(seed + 69, x / 45, y / 45, 2))) *
+        ? (0.15 +
+            0.85 * smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2))) *
           //down to a beach where a river reaches the sea
           (o.drain ? smoothstep(8, 50, o.drain(x, y).dm) : 1)
         : 1);
@@ -631,6 +626,12 @@ export function heightOf(W, o, x, y) {
       lift =
         sea0 +
         (lift - sea0) * smoothstep(o.cliffMin * 0.6, o.cliffMin, lift - sea0);
+  }
+
+  if (b > 0 && inner > 0) {
+    var hi = h + inner * away;
+
+    return Math.round(hi + (hi > 0 ? (lift - inner) * away : 0));
   }
 
   return Math.round(h + (h > 0 ? lift * away : 0));
@@ -720,6 +721,34 @@ function valleyDist(W, o, x, y, wet) {
 
 //the land's broad shape, for routing water over it (round 04): the base
 //as heightOf reads it, the slow swell, the hills' and the mountains' bulk
+//an escarpment's lift at x, y (heightOf's, and routeHeight's so the water
+//knows the plateau); inland the tiles to the coast
+function escarpLift(W, o, x, y, inland) {
+  var seed = W.seed;
+
+  var e0 = o.escarpFrom ?? 0.05,
+    er = smoothstep(e0, e0 + 0.2, fbm(seed + 71, x / 9000, y / 9000, 2));
+
+  if (er > 0) {
+    var D =
+        (o.escarpBack ?? 1600) + 700 * fbm(seed + 72, x / 3000, y / 3000, 3),
+      at =
+        inland +
+        60 * fbm(seed + 73, x / 200, y / 200, 3) +
+        (o.escarpVary ? 300 * fbm(seed + 76, x / 700, y / 700, 3) : 0),
+      vary = o.escarpVary
+        ? (0.45 +
+            0.55 *
+              smoothstep(-0.3, 0.3, fbm(seed + 74, x / 2500, y / 2500, 3))) *
+          (0.7 + 0.3 * smoothstep(D, D + 1500, at))
+        : 1;
+
+    return er * (o.escarp ?? 30) * vary * smoothstep(D - 2, D + 2, at);
+  }
+
+  return 0;
+}
+
 export function routeHeight(W, o, x, y) {
   var { macro, seed } = W,
     [bx, by] = warpB(W, o, x, y),
@@ -747,7 +776,13 @@ export function routeHeight(W, o, x, y) {
       hillK = o.valleys ? smoothstep(0.25, 0.6, hl) : 1,
       hh = h0 + sf * hillK * o.hills(x, y, amp);
 
-    if (hh <= 0) return hh;
+    //a gully under the sea on an escarpment's plateau is a valley on it
+    if (hh <= 0) {
+      var el = escarpLift(W, o, x, y, macro.sample(W.coast, x, y));
+
+      if (hh + el <= 0) return hh;
+      hh += el;
+    }
 
     return hh + sf * ((1 - hillK) * swell + 120 * m);
   }

@@ -116,3 +116,6 @@ Short, one finding each, with the round or verdict it came from.
   rivers cross inlets as canals; and a valley's profile must be picked by
   its reach, not by the nearest channel, or a big river's wide valley
   takes over in a step where the two meet.
+- Round 04: a lift added only where the ground is above the sea draws a
+  bluff round every hollow that dips under it - right for sea cliffs, wrong
+  for a plateau's: an escarpment lifts all its land.
