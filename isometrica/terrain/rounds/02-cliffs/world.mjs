@@ -289,17 +289,32 @@ export function makeWorld(o = {}) {
 
 export function heightOf(W, o, x, y) {
   var { macro, seed } = W,
-    b = macro.sample(W.h, x, y),
+    //coves and headlands: the land's base read a little off (o.coastWarp
+    //tiles, at 350 and 110 tiles' scale; round 04)
+    cw = o.coastWarp || 0,
+    b = macro.sample(
+      W.h,
+      x +
+        cw * fbm(seed + 91, x / 350, y / 350, 3) +
+        0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2),
+      y +
+        cw * fbm(seed + 92, x / 350, y / 350, 3) +
+        0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2),
+    ),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y))),
     wet = smoothstep(5, 11, macro.sample(W.wet, x, y)),
     peak = o.peak ?? 190,
-    h = b + fbm(seed + 11, x / 700, y / 700, 4) * 1.5;
+    h = b + fbm(seed + 11, x / 700, y / 700, 4) * 1.5,
+    //hills and mountains ease down to the shore, so no seawall where they
+    //meet it (round 04: o.shore, how high the land base is where they are
+    //whole; 0 = off)
+    sf = o.shore ? smoothstep(0, o.shore, b) : 1;
 
   if (b > 0) {
     var amp = 0.5 + 15 * Math.pow(hl * (1 - 0.6 * wet), 1.6);
 
-    h += amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+    h += sf * amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
   }
 
   //massifs: distinct peaks (mapgen4's way: distances to scattered
@@ -308,7 +323,7 @@ export function heightOf(W, o, x, y) {
   //meet. Their upper flanks break in rock bands: walls of 15-30 steps
   //(the height model draws them), the lower slopes eased.
   //round 03: another generator's mountains (rounds/03-massifs)
-  if (o.massif && m > 0.01) h += o.massif(x, y, m, wet);
+  if (o.massif && m > 0.01) h += sf * o.massif(x, y, m, wet);
   else if (m > 0.01) {
     var th =
         Math.atan2(macro.sample(W.axs, x, y), macro.sample(W.axc, x, y)) / 2,

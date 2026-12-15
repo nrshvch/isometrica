@@ -17,6 +17,8 @@ var W = makeWorld({
     beltLift: 10,
   }),
   O = {
+    shore: 4,
+    coastWarp: 160,
     massif: (x, y, m, wet) =>
       //ranges on the belts' cores only: chains, not plateaus
       massif(W.seed, x, y, smoothstep(0.15, 0.6, m), DEFAULTS) *

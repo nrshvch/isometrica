@@ -38,13 +38,16 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 04: the gentle massifs (LEDGER V5). Done: walls only with 40+
-steps of mountain over them (no ribbons in meadow), a 2.5-step channel
-down each trough (a riverbed; water above sea level waits for rivers,
-BACKLOG 6) - `gentle-r1.png`. Left: floors' 1-step doodles, lakes; then
-the world under them (land ~30%, no one continent of 78%, 3-6
-belts, the mesa island, level sea cliffs). Reviewer on Fable at the gate,
-told V5. Open: the warm middle (now always land).
+Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
+
+- massif.mjs). Done: trough walls only under a mountain; riverbeds; five
+  continents (cratons placed, `apart`), mesas only in dry country, snow by
+  climate (iso --snow 150), no needles/pits (shape.mjs clampNeedles), sea
+  cliffs that wander and stop, hills and mountains eased to the shore (no
+  seawall), coves and headlands (coastWarp). Reviewer (Fable) 3.5/3.5/4.5/
+  3.5 before the last four. Left: islands and archipelagos (landmasses 71,
+  top 5 98%), combed flanks and 1-step ribs on rock slopes, one plateau
+  blob per continent, 34 belts, land 25% of the disc; then the gate.
 
 ## Research hosts (cloud sessions)
 
