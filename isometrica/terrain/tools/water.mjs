@@ -211,29 +211,6 @@ function lakeBlock(src, bx, by, minFlow) {
 var DI = [1, -1, 0, 0, 1, 1, -1, -1],
   DJ = [0, 0, 1, -1, 1, -1, 1, -1];
 
-//value noise in 0..1 over a lattice `size` tiles apart
-function vnoise(x, y, size) {
-  var u = x / size,
-    v = y / size,
-    i = Math.floor(u),
-    j = Math.floor(v),
-    fu = u - i,
-    fv = v - j,
-    r = (a, b) => {
-      var h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263);
-
-      h = Math.imul(h ^ (h >>> 13), 1274126177);
-      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-    };
-
-  fu = fu * fu * (3 - 2 * fu);
-  fv = fv * fv * (3 - 2 * fv);
-  return (
-    (r(i, j) * (1 - fu) + r(i + 1, j) * fu) * (1 - fv) +
-    (r(i, j + 1) * (1 - fu) + r(i + 1, j + 1) * fu) * fv
-  );
-}
-
 //a binary min-heap of indices by key
 class Heap {
   constructor(cap) {
