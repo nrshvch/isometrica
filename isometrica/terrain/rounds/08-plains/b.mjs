@@ -1,16 +1,16 @@
 /**
- * Round 08, option B - "Open plains" (the East European plain, the Kazakh
- * steppe, the Urals): each continent keeps its one greatest young belt
- * whole - a Himalaya or an Alps, wherever it runs - its other belts worn
- * to low old ranges (foothills, no massif); upland patches here and there;
- * the lowlands open and nearly flat (downs 2, knobs 1).
+ * Round 08, option B - "One range and uplands" (Eurasia: the Himalaya or
+ * the Alps, the Urals, the Central Russian and Volga uplands between the
+ * plains): each continent keeps its one greatest young belt whole,
+ * wherever it runs - inland or by a coast - its other belts worn to low
+ * old ridges; hill country in coherent upland regions, plains between.
  */
 import { makeEarth } from "./earth.mjs";
-import { reshape, parts, PLAINS } from "./lib.mjs";
+import { reshape, parts, PLAINS, WORN } from "./lib.mjs";
 import { fbm, smoothstep } from "../../../src/terragen/lib.js";
 
 var earth = makeEarth({
-  O: { ...PLAINS, downs: 2, knobs: 1, riverFlow: 3 },
+  O: PLAINS,
   post: (W) => {
     var B = parts(W, W.belt, 0.12),
       //continents split at their low necks (land over 4 steps)
@@ -34,13 +34,14 @@ var earth = makeEarth({
 
     reshape(
       W,
-      W.belt.map((v, i) => (keep.has(B.lab[i]) ? v : v * 0.15)),
+      W.belt.map((v, i) => (keep.has(B.lab[i]) ? v : v * WORN)),
       {
-        //uplands in patches (~a fifth of the land), lower elsewhere
+        //upland regions (gate 1): hill country in coherent patches of a few
+        //thousand tiles (~a quarter of the land), plains between
         hills: (x, y) =>
-          0.15 *
+          0.1 *
             smoothstep(-0.25, 0.3, fbm(W.seed + 21, x / 7000, y / 7000, 4)) +
-          0.5 * smoothstep(0.2, 0.45, fbm(W.seed + 25, x / 4000, y / 4000, 3)),
+          0.75 * smoothstep(0.15, 0.4, fbm(W.seed + 25, x / 6000, y / 6000, 3)),
       },
     );
   },
@@ -48,8 +49,8 @@ var earth = makeEarth({
 
 export default {
   ...earth,
-  name: "B - open plains",
+  name: "B - one range and uplands",
   replicates:
-    "the East European plain and the Urals; one collision belt a continent",
+    "Eurasia: one collision belt a continent, the Urals, the Russian uplands",
 };
 export var probe = earth.probe;

@@ -34,8 +34,13 @@ export function reshape(W, belt, o = {}) {
 }
 
 //the plains' own detail, for every option: rolling downs a third as high
-//(6 steps, the game's 20), knobs at 2 (5) - the low country stays plains
-export var PLAINS = { downs: 6, knobs: 2 };
+//(6 steps, the game's 20), knobs at 2 (5) - the low country stays plains;
+//rivers reach 12 (the game's 40; 3-5 drew 20-tile slabs over 5-7% of land)
+export var PLAINS = { downs: 6, knobs: 2, riverFlow: 12 };
+
+//a belt worn down (gate 1): kept at this share, so its massif stands as
+//low old ridges along the belt's axis (27-67 steps; the Urals), not a plain
+export var WORN = 0.32;
 
 //connected parts of a macro field over `min` (4-neighbours): a label per
 //cell (-1 none) and each part's size and peak, largest first by `score`

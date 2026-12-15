@@ -157,3 +157,15 @@ Short, one finding each, with the round or verdict it came from.
   wants land all round at 120 tiles) and draws only the sea: median 449
   tiles to the sea, water on the first screen (~45 tiles at zoom 0.5) at
   10% of starts (`tools/startwater.mjs`).
+- Round 08: the game's land measured 14/20/27/39% flat/rolling/hilly/
+  mountain (32-tile cells) - the brief's "Himalayas everywhere". Two
+  sources, about equal: belts and the hill field (convergent edges
+  between a continent's own plates, everywhere inside it; hills from a
+  7,000-tile fbm over half the land), and the low country's own detail
+  (downs 20, knobs 5: with no belt and no hills still 15% mountain, 26%
+  hilly). Plains need both cut. A belt scaled to 0.15 leaves a flat
+  plain where a massif stood; at 0.32 it stands as low old ridges (the
+  Urals). The rivers' reach (riverFlow) also sets their width: 3-5 drew
+  20-tile slabs over 5-7% of the land - more water must come from thin
+  streams, not a lower riverFlow. Macro-map edits (opt.post) cannot bend
+  a line finer than its 128-tile cells. `tools/relief.mjs` maps it.

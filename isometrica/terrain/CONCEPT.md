@@ -73,17 +73,17 @@ a lot of water - yet a world still good to scroll across: no ocean so
 wide it is dull to cross; Earth's in brackets, _inferred_ until round 01's
 research):
 
-| Measure (`terrain:measure`)                      | Today      | Target                 |
-| ------------------------------------------------ | ---------- | ---------------------- |
-| land share                                       | 39%        | ~30% [29%]             |
-| largest landmass, share of land                  | <1%        | 40-60% [~57%]          |
-| top 5 landmasses, share of land                  | 1%         | 80-90% [~90%]          |
-| regions' land share sd                           | 0.003      | > 0.2                  |
-| landmasses >= 1,000 cells (64² t.)               | 0          | 5-8, as continents     |
-| mountain belts > 1,000 tiles long                | 0          | 3-6                    |
-| relief: flat / rolling / hilly / mountain (land) | 3/74/24/0% | ~35/30/20/15%          |
-| highest point, steps                             | 11         | no cap: tried and seen |
-| widest open ocean, tiles                         | -          | round 01 to propose    |
+| Measure (`terrain:measure`)                      | Today                   | Target                                                               |
+| ------------------------------------------------ | ----------------------- | -------------------------------------------------------------------- |
+| land share                                       | 39%                     | ~30% [29%]                                                           |
+| largest landmass, share of land                  | <1%                     | 40-60% [~57%]                                                        |
+| top 5 landmasses, share of land                  | 1%                      | 80-90% [~90%]                                                        |
+| regions' land share sd                           | 0.003                   | > 0.2                                                                |
+| landmasses >= 1,000 cells (64² t.)               | 0                       | 5-8, as continents                                                   |
+| mountain belts > 1,000 tiles long                | 0                       | 3-6                                                                  |
+| relief: flat / rolling / hilly / mountain (land) | 14/20/27/39% (round 08) | ~35/30/20/15%; plains (f+r) 55-70% a continent (knowledge/plains.md) |
+| highest point, steps                             | 11                      | no cap: tried and seen                                               |
+| widest open ocean, tiles                         | -                       | round 01 to propose                                                  |
 
 Heights have no cap by design (the real world has extremes). How high
 looks right is found by trying: the reviewer sees tall land at the

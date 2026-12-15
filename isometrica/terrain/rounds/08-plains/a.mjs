@@ -6,17 +6,17 @@
  * the coasts and the ranges, the interiors plains.
  */
 import { makeEarth } from "./earth.mjs";
-import { reshape, PLAINS } from "./lib.mjs";
+import { reshape, PLAINS, WORN } from "./lib.mjs";
 import { fbm, smoothstep } from "../../../src/terragen/lib.js";
 
 var earth = makeEarth({
-  O: { ...PLAINS, riverFlow: 5 },
+  O: PLAINS,
   post: (W) => {
     var rim = (i) => 1 - smoothstep(1500, 3500, W.coast[i]);
 
     reshape(
       W,
-      W.belt.map((v, i) => v * (0.15 + 0.85 * rim(i))),
+      W.belt.map((v, i) => v * (WORN + (1 - WORN) * rim(i))),
       {
         hills: (x, y, i) =>
           smoothstep(-0.25, 0.3, fbm(W.seed + 21, x / 7000, y / 7000, 4)) *
