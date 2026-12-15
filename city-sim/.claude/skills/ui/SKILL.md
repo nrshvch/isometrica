@@ -41,9 +41,9 @@ traffic...) - change those there, not here.
   - `icons/` - generated, do not edit (denied for reading).
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls
   useTerragen before the core starts; a new player gets a generated town at
-  its startSpot (low land with slopes in sight), put within START_SPREAD
-  (40) tiles of it if it fits there (citygen `spread`); generated cities
-  start near one too.
+  its startSpot (any dry land: plain, hills, a mountain, the north), grown
+  right there to fit the land (citygen growth.md; START_SPREAD, 40 tiles,
+  only to find dry land); generated cities start at one too.
 - `worker/` - the Cloudflare Worker: the build, and `/api/cities/<id>`
   (`saves.js`); in the "shares" environment `/api/worlds` too (`world.js`,
   `shares.js`: server.md).

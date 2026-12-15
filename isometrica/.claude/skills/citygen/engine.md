@@ -7,10 +7,12 @@
   to never terminate on a footprint spanning y 32767 -> 32768), but other
   `tile + Terrain.dy` sums still do not wrap, so keys can miss across the
   row. `site.js clearOfSeam` keeps the whole window plus margin on one side.
-- Terrain heights are deterministic noise (`core/terrain calcZ`), integers;
-  `<= 0` corners = water. Overrides go in `gridPoints`, saved as
-  `terrain.points`. `Ground.level` mirrors `planLevel`: neighbours within one
-  step, refuses to flip land/water, caps drag at 400 points.
+- Terrain heights are the noise's (`core/terrain calcZ`) or Terragen's
+  (`Terrain.useGround`), integers; `<= 0` corners = water. Overrides go in
+  `gridPoints`, saved as `terrain.points`. `Ground.level` / `Ground.shape`
+  mirror `planLevel`: neighbours dragged within `leeway` (one step on the
+  noise, `max(MAX_SLOPE, as it was)` on Terragen), refuse to flip
+  land/water or move a locked point, cap drag at 400 points.
 
 ## Buildings
 

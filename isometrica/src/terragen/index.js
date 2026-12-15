@@ -5,7 +5,6 @@
  */
 import D from "shared/detmath";
 import Terrain from "../core/terrain.js";
-import Climate from "../core/climate.js";
 import { makeEarth } from "./earth.js";
 import { makeGround } from "./ground.js";
 
@@ -48,89 +47,44 @@ export function useTerragen() {
   return made;
 }
 
-//how far round a new city the ground is looked at for relief, in tiles (a
-//screen or so), and how many stretches of it, LOOK tiles long, must rise
-//two steps a tile or more (startSpot)
-var VIEW = 48,
-  LOOK = 2,
-  RELIEF = 8;
-
-//how many LOOK-tile stretches in the VIEW-tile square round x, y rise two
-//steps a tile or more - the Earth's own heights, on a LOOK-tile lattice
-function steepIn(earth, x, y) {
-  var n = VIEW / LOOK + 1,
-    h = new Float32Array(n * n),
-    out = 0,
-    i,
-    j;
-
-  for (j = 0; j < n; j++)
-    for (i = 0; i < n; i++)
-      h[j * n + i] = earth.height(
-        x - VIEW / 2 + i * LOOK,
-        y - VIEW / 2 + j * LOOK,
-      );
-
-  for (j = 0; j < n; j++)
-    for (i = 0; i < n; i++) {
-      if (h[j * n + i] <= 0) continue;
-      if (i + 1 < n && Math.abs(h[j * n + i + 1] - h[j * n + i]) >= 2 * LOOK)
-        out++;
-      if (j + 1 < n && Math.abs(h[(j + 1) * n + i] - h[j * n + i]) >= 2 * LOOK)
-        out++;
-    }
-
-  return out;
-}
-
 /**
- * A spot for a new city: low land in the green zone, off the massifs, with
- * a hill or a scarp in sight - tries random spots out from the middle of
- * the world (random() 0..1), the first that will do; else one in the low
- * country without.
+ * A spot for a new city: anywhere on dry land - the plains, the hills, a
+ * mountain top or its side, the green south or the snowy north; the city
+ * grows to fit what is there (citygen growth.md). Only not on a sliver
+ * between two seas. Tries random spots out from the middle of the world
+ * (random() 0..1), the first that will do.
  *
  * @returns {number[]} x, y tiles
  */
 export function startSpot(random) {
   var earth = useTerragen().earth,
-    best = null,
-    flat = null;
+    best = null;
 
   for (var i = 0; i < 4000; i++) {
     var a = random() * Math.PI * 2,
-      r = 4500 + random() * 16000,
+      r = 1500 + random() * 24000,
       x = Math.round(32768 + D.cos(a) * r),
       //the half under y 32768 only, for now: past it a tile's index,
       //(y << 16) ^ x, is under 0, and the game's tile sentinels are -1
-      y = Math.round(32768 - Math.abs(D.sin(a)) * r),
-      h = earth.height(x, y);
+      y = Math.round(32768 - Math.abs(D.sin(a)) * r);
 
-    if (y > 30768) continue;
+    if (y > 30768 || earth.height(x, y) < 2) continue;
 
-    if (h < 2 || h > 30) continue;
-    if (Climate.zoneAt(x, y).id !== "temperate") continue;
-
-    //the land round it low and dry too: not a sliver between two seas
+    //the land round it dry too
     var ok = 0;
 
-    for (var k = 0; k < 8; k++) {
-      var hk = earth.height(
-        x + Math.round(D.cos((k * Math.PI) / 4) * 120),
-        y + Math.round(D.sin((k * Math.PI) / 4) * 120),
-      );
+    for (var k = 0; k < 8; k++)
+      if (
+        earth.height(
+          x + Math.round(D.cos((k * Math.PI) / 4) * 60),
+          y + Math.round(D.sin((k * Math.PI) / 4) * 60),
+        ) > 0
+      )
+        ok++;
 
-      if (hk > 0 && hk < 40) ok++;
-    }
-    if (ok < 5) continue;
-
-    //and some relief in sight - a hillside, a scarp: the country of a
-    //town is all a player sees of the world's slopes at first
-    var up = ok >= 7 ? steepIn(earth, x, y) : 0;
-
-    if (up >= RELIEF) return [x, y];
-    if (ok >= 7 && flat === null) flat = [x, y];
+    if (ok >= 6) return [x, y];
     if (best === null) best = [x, y];
   }
 
-  return flat || best || [32768, 27000];
+  return best || [32768, 27000];
 }

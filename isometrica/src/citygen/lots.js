@@ -8,7 +8,7 @@ import { codesOf, widthsOf, info } from "./catalogue";
 import * as RoadRules from "../core/roadrules";
 
 //rotation of a building whose street is on side s (engine.md: buildings)
-var FACING = [1, 0, 3, 2];
+export var FACING = [1, 0, 3, 2];
 
 //what each zone is built of; <zone>High along main roads
 export var PALETTES = {
@@ -39,7 +39,7 @@ export function tryPlace(plan, code, x, y, w, d, s, extra) {
   return plan.build(code, x, y, ex, ey, FACING[s], extra);
 }
 
-function fronted(plan, x, y, ex, ey, s, least) {
+export function fronted(plan, x, y, ex, ey, s, least) {
   var i, r;
 
   for (i = 0; i < (s === 0 || s === 2 ? ey : ex); i++) {

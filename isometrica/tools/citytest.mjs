@@ -3,7 +3,10 @@
  * on any failure.
  *
  *   node tools/citytest.mjs [--size=tiny,town,city,metropolis] [--seed=N]
- *                           [--seeds=N] [--at=x,y] [--map]
+ *                           [--seeds=N] [--at=x,y] [--map] [--terragen]
+ *
+ * --terragen: on Terragen's Earth, the grown sizes at spots of each
+ * character (TERRAGEN_SPOTS: plain, hillside, hilltop, valley, north).
  *
  * See isometrica/.claude/skills/citygen.
  */
@@ -27,7 +30,18 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   seeds = +flag("seeds", 1),
   sizes = flag("size", ""),
   at = flag("at", "31979,27187").split(",").map(Number),
-  showMap = args.indexOf("--map") !== -1;
+  showMap = args.indexOf("--map") !== -1,
+  terragen = args.indexOf("--terragen") !== -1;
+
+//a spot of each character on the Earth as it is (grow.js lie.js)
+var TERRAGEN_SPOTS = [
+  [25704, 24567],
+  [31128, 24101],
+  [22427, 20980],
+  [37001, 29443],
+  [30782, 19769],
+  [14240, 27459],
+];
 
 var server = await createServer({
   root: path.join(here, ".."),
@@ -53,16 +67,26 @@ try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
     Check = await server.ssrLoadModule("/lab/cities/check.js");
 
-  var all = sizes ? sizes.split(",") : Object.keys(Gen.SIZES),
+  var all = sizes
+      ? sizes.split(",")
+      : Object.keys(Gen.SIZES).filter(function (size) {
+          return !terragen || Gen.SIZES[size].grow;
+        }),
     runs = [];
 
+  if (terragen)
+    (await server.ssrLoadModule("/src/terragen/index.js")).useTerragen();
+
   all.forEach(function (size) {
-    for (var k = 0; k < seeds; k++) runs.push({ size: size, seed: seed + k });
+    for (var k = 0; k < seeds; k++)
+      (terragen ? TERRAGEN_SPOTS : [at]).forEach(function (near) {
+        runs.push({ size: size, seed: seed + k, near: near });
+      });
   });
 
   for (var run of runs) {
     var started = performance.now(),
-      out = Gen.default({ size: run.size, seed: run.seed, near: at }),
+      out = Gen.default({ size: run.size, seed: run.seed, near: run.near }),
       took = performance.now() - started,
       report = Check.check(out);
 

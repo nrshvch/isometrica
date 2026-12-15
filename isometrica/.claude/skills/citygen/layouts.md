@@ -33,6 +33,8 @@
 
 ## Tiny town (`tiny`, `village` + `hamlet`: 7-15 buildings, 20-70 people)
 
+Grown (growth.md) unless a layout below is asked for.
+
 Peepsville's size (`city-sim/src/initialcity.js`: a gravel crossroads paved
 where it meets, church, farmers' market, corner shop, four farmsteads, a
 tower). `hamlet.js`, u/v as the small town (`village.js frameOf`, `lay`).
@@ -52,6 +54,8 @@ villageBeds` (balance's rule, so nothing is swapped), and 55% a farm (2x2,
 its side. No blocks: trees stay between the houses.
 
 ## Small town (`town`, `village: true`: 60-100 buildings, 400-900 people)
+
+Grown (growth.md) unless a layout below is asked for.
 
 `village.js`, u along the main road, v across (long axis of the site).
 Layouts (`LAYOUTS`, or forced via `generate({layout})`): street (+ back lane

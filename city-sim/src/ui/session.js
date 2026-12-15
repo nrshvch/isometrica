@@ -77,8 +77,7 @@ function fromInitial(id) {
         size: "town",
         seed: Math.floor(Math.random() * 4294967296),
         near: startSpot(),
-        //where startSpot found the slopes in sight, not the flattest
-        //land for 900 tiles round
+        //grown right where startSpot put it, to fit the land there
         spread: START_SPREAD,
       }).save;
     } catch (e) {
@@ -96,11 +95,11 @@ function nothingToComeBackTo(id) {
   return !(id && store.has(id)) && !(active && store.has(active));
 }
 
-//how near its startSpot a new player's town is put, if it fits there
+//how far from its startSpot a new player's town may move to find dry land
 var START_SPREAD = 40;
 
-//where a new city goes: low green land somewhere on Terragen's Earth
-//(isometrica terragen startSpot)
+//where a new city goes: any dry land on Terragen's Earth - plain, hill,
+//mountain, south or north (isometrica terragen startSpot)
 function startSpot() {
   return terragen.startSpot(Math.random);
 }

@@ -14,6 +14,9 @@ import { layHamlet, buildHamlet } from "./hamlet";
 import water from "./water";
 import balance from "./balance";
 import nameOf from "./names";
+import growTown from "./grow";
+import { LAYOUTS as HAMLET_LAYOUTS } from "./hamlet";
+import { LAYOUTS as VILLAGE_LAYOUTS } from "./village";
 import saveOf from "./save";
 
 export var SIZES = {
@@ -25,6 +28,7 @@ export var SIZES = {
     money: 50000,
     village: true,
     hamlet: true,
+    grow: true,
   },
   //a small town (village.js)
   town: {
@@ -33,6 +37,7 @@ export var SIZES = {
     margin: 2,
     money: 150000,
     village: true,
+    grow: true,
   },
   //Peepstown's size
   city: {
@@ -62,20 +67,54 @@ export var SIZES = {
   },
 };
 
+//the dry tile nearest near, within spread (40), clear of the y seam: the
+//town grows on whatever land is there (growth.md)
+function siteAt(ground, near, size, spread) {
+  var R = Math.max(size.rx, size.ry),
+    x0 = Math.round(near[0]),
+    y0 = Math.round(near[1]),
+    most = spread || 40,
+    half = Math.ceil(R * size.margin) + 4;
+
+  if (y0 + half >= SEAM && y0 - half < SEAM)
+    y0 = y0 < SEAM ? SEAM - half - 1 : SEAM + half;
+
+  for (var r = 0; r <= most; r++)
+    for (var y = y0 - r; y <= y0 + r; y++)
+      for (var x = x0 - r; x <= x0 + r; x++)
+        if (
+          Math.max(Math.abs(x - x0), Math.abs(y - y0)) === r &&
+          !ground.isWater(x, y) &&
+          (y + half < SEAM || y - half >= SEAM)
+        )
+          return { x: x, y: y, rx: R, ry: R, coastal: false };
+
+  return { x: x0, y: y0, rx: R, ry: R, coastal: false };
+}
+
+var SEAM = 32768;
+
 export default function generate(options) {
   var size = SIZES[options.size] || SIZES.city,
     random = Random(options.seed),
     flat = typeof options.flat === "number",
     ground = new Ground(flat ? options.flat : undefined),
-    site = flat
-      ? {
-          x: Math.round(options.near[0]),
-          y: Math.round(options.near[1]),
-          rx: size.rx,
-          ry: size.ry,
-          coastal: false,
-        }
-      : pickSite(ground, random.fork(1), options.near, size, options.spread),
+    //grown where it is asked, the land as it lies (growth.md) - unless a
+    //laid-out layout of the old tiny or small town is asked for
+    grown =
+      size.grow &&
+      !(size.hamlet ? HAMLET_LAYOUTS : VILLAGE_LAYOUTS)[options.layout],
+    site = grown
+      ? siteAt(ground, options.near, size, options.spread)
+      : flat
+        ? {
+            x: Math.round(options.near[0]),
+            y: Math.round(options.near[1]),
+            rx: size.rx,
+            ry: size.ry,
+            coastal: false,
+          }
+        : pickSite(ground, random.fork(1), options.near, size, options.spread),
     plan = new Plan(ground, site, size.margin),
     streets = random.fork(2),
     built,
@@ -83,8 +122,11 @@ export default function generate(options) {
 
   plan.size = size;
 
-  //tiny town, small town, or a city
-  if (size.hamlet) {
+  //grown, tiny town, small town, or a city
+  if (grown) {
+    built = growTown(plan, random.fork(2), size.hamlet ? "tiny" : "town");
+    at = built.at;
+  } else if (size.hamlet) {
     plan.village = layHamlet(plan, streets, options.layout);
     plan.graded = grade(plan);
     built = buildHamlet(plan, random.fork(3), plan.village);

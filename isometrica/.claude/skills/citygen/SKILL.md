@@ -12,9 +12,11 @@ game opens a new city on. Pure core/data code: no client, runs headless.
 
 All in `isometrica/src/citygen/` unless a path says otherwise:
 
-- `index.js` - entry, `SIZES`, pipeline; the seeded RNG is `shared/random`,
-  `fork(n)` per stage
-- `ground.js` - world terrain + earthworks, `Ground(flat)`; `plan.js` - the
+- `index.js` - entry, `SIZES`, pipeline, `siteAt` (grown sizes); the seeded
+  RNG is `shared/random`, `fork(n)` per stage
+- `lie.js` + `grow.js` - the tiny and small town grown a step at a time on
+  the land as it lies ([growth.md](growth.md))
+- `ground.js` - world terrain + earthworks (`level`, `shape`), `Ground(flat)`; `plan.js` - the
   planning grid (window round the site); `site.js` - site search (out to
   900, 3000, 9000 tiles of `near`; `spread` tried first, if given)
 - `streets.js` - city/Peepsopolis streets, boulevards, roundabouts, square;
@@ -34,7 +36,8 @@ All in `isometrica/src/citygen/` unless a path says otherwise:
 
 ## Pipeline (`generate`)
 
-Site (skipped with `flat`), streets (`layStreets` + boulevards + roundabouts +
+Grown sizes (tiny, town): `siteAt`, `growTown` (growth.md), `water`,
+`balance`, name, `saveOf`. The others: site (skipped with `flat`), streets (`layStreets` + boulevards + roundabouts +
 square, or `layVillage`, or `layHamlet`), `grade`, `buildUp` /
 `buildVillage` / `buildHamlet`, `water`, `balance`, name, `saveOf`.
 
@@ -50,11 +53,14 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
   (`client/worth wantOf`). Aim for no `noWorkers`/`noJobs` either.
 - Only offered buildings (`catalogue.js` skips hidden/deprecated).
 - Nothing crosses the y 32767/32768 seam (see engine.md).
+- `--terragen`: the grown sizes pass on Terragen's Earth too (growth.md).
 
 ## Testing
 
-- `npm run test:cities` (root or isometrica): 12 seeds x every size, real core.
-  Flags: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
+- `npm run test:cities` (root or isometrica): 12 seeds x every size, real
+  core, then 3 seeds of the grown sizes at Terragen spots (`--terragen`).
+  Flags: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map
+--terragen`.
   `--map` letters: `#` asphalt `%` cobble `:` gravel, arrows one-way, `~`
   water, `+` kept; buildings by kind (`check.js LETTERS`), anchor in caps.
 - Lab bench: `npm run dev -w isometrica` -> `/cities.html#size=city&seed=7`;
@@ -66,5 +72,7 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
 
 - [engine.md](engine.md) - engine facts the generator relies on (tiles, seam,
   facing, surfaces, one-way rules, water reach, jobs, save format, bench perf).
+- [growth.md](growth.md) - the grown towns: the lie of the land, the
+  character, the growth loop, cut and fill.
 - [layouts.md](layouts.md) - what each size lays out and builds, zones,
   palettes, and how to add or tune a size.

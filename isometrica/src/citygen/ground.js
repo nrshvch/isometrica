@@ -162,15 +162,47 @@ function around(x, y) {
   ];
 }
 
+//how far apart two grid points next to each other may be left by earthworks
+//that move one of them: a step on the noise's ground (core/terrain
+//planLevel), on Terragen's as steep as a slope goes or as it was
+Ground.prototype.leeway = function (was) {
+  if (this.flat !== undefined || Terrain.ground() === null) return 1;
+
+  return Math.max(Terrain.MAX_SLOPE, was);
+};
+
 //flat at h, neighbours dragged a step at a time (core/terrain planLevel);
 //false if too much moves or land and water would swap
 Ground.prototype.level = function (tiles, h) {
+  var points = [],
+    seen = Object.create(null);
+
+  for (var i = 0; i < tiles.length; i++)
+    for (var j = 0; j < 4; j++) {
+      var px = tiles[i][0] + (j & 1),
+        py = tiles[i][1] + (j >> 1),
+        k = Terrain.convertToIndex(px, py);
+
+      if (seen[k]) continue;
+      seen[k] = true;
+      points.push([px, py, h]);
+    }
+
+  return this.shape(points, null) !== null;
+};
+
+/**
+ * Grid points x, y to heights h ([[x, y, h]...]), the points round them
+ * dragged along as little as keeps them within leeway; null, and nothing
+ * moved, if too much would move, land and water would swap, or a point
+ * locked(x, y) would have to move. Else the points that moved, [[x, y, h]].
+ */
+Ground.prototype.shape = function (points, locked) {
   var plan = Object.create(null),
     queue = [],
     count = 0,
     self = this,
-    i,
-    j;
+    i;
 
   function get(x, y) {
     var k = Terrain.convertToIndex(x, y);
@@ -186,42 +218,44 @@ Ground.prototype.level = function (tiles, h) {
     queue.push([x, y]);
   }
 
-  for (i = 0; i < tiles.length; i++)
-    for (j = 0; j < 4; j++) {
-      var px = tiles[i][0] + (j & 1),
-        py = tiles[i][1] + (j >> 1);
-
-      if (get(px, py) !== h) set(px, py, h);
-    }
+  for (i = 0; i < points.length; i++)
+    if (get(points[i][0], points[i][1]) !== points[i][2])
+      set(points[i][0], points[i][1], points[i][2]);
 
   while (queue.length > 0) {
     var p = queue.pop(),
       at = get(p[0], p[1]),
+      was = this.height(p[0], p[1]),
       nbs = around(p[0], p[1]);
 
     for (i = 0; i < nbs.length; i++) {
-      var n = get(nbs[i][0], nbs[i][1]);
+      var n = get(nbs[i][0], nbs[i][1]),
+        lim = this.leeway(Math.abs(was - this.height(nbs[i][0], nbs[i][1])));
 
-      if (n < at - 1) set(nbs[i][0], nbs[i][1], at - 1);
-      else if (n > at + 1) set(nbs[i][0], nbs[i][1], at + 1);
+      if (n < at - lim) set(nbs[i][0], nbs[i][1], at - lim);
+      else if (n > at + lim) set(nbs[i][0], nbs[i][1], at + lim);
       else continue;
 
-      if (count > MAX_DRAG) return false;
+      if (count > MAX_DRAG) return null;
     }
   }
 
-  for (var k in plan) {
-    var was = this.height(plan[k].x, plan[k].y);
+  var out = [];
 
-    if (was > 0 !== plan[k].h > 0) return false;
+  for (var k in plan) {
+    var old = this.height(plan[k].x, plan[k].y);
+
+    if (old > 0 !== plan[k].h > 0) return null;
+    if (locked && locked(plan[k].x, plan[k].y)) return null;
   }
 
   for (k in plan) {
     this.terrain.gridPoints[k] = plan[k].h;
     this.moved[k] = plan[k].h;
+    out.push([plan[k].x, plan[k].y, plan[k].h]);
   }
 
-  return true;
+  return out;
 };
 
 //the moved points, as Terrain#save keeps them
