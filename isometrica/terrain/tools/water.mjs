@@ -212,7 +212,18 @@ export function waterOf(src, x0, y0, n, o = {}) {
             best = t;
           }
         }
-        return [p[0] + 0.7 * nx * best, p[1] + 0.7 * ny * best, p[2]];
+        //where no crease steers it, a gentle meander (+-0.7 tile at ~20)
+        //instead of the grid's straight diagonal
+        var wob =
+          1.4 *
+          (vnoise(x0 - PAD + p[0], y0 - PAD + p[1], 20) - 0.5) *
+          (1 - Math.min(1, Math.abs(best)));
+
+        return [
+          p[0] + nx * (0.7 * best + wob),
+          p[1] + ny * (0.7 * best + wob),
+          p[2],
+        ];
       });
 
   for (c = 0; c < W2 * W2; c++) {
