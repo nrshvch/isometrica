@@ -15,3 +15,16 @@
 - The generator is point-evaluable after a coarse global setup (macro
   fields + drainage on a 64-tile grid, ~9 s, ~110 MB in node), ~28 us a
   tile; shape.mjs's relax/clamp need a margin round a chunk.
+
+## First concept (tools/water.mjs, iso --water 1)
+
+- A priority flood on the window plus a margin of n/2, routed over the
+  ground with 0.7-step jitter so streams wander; flow accumulation.
+- Lakes: filled pits of 15+ cells at their spill level; a basin deeper
+  than 6 steps or wider than 3000 cells is a tarn (3 steps over its floor).
+  Shore corners take the water's level, so banks slope into it (no walls).
+- Streams at 150 cells (x6 desert, x3 savannah, x2 steppe), rivers at
+  6000 (x the root): a river's level only falls, 1 step over 3 tiles at
+  most, carved 1.5 steps; a drop of 2+ is a fall, drawn on the wall face.
+- Sheets: water-massif (36000,30000), water-fjord (30360,19144),
+  water-fjord-arctic (31912,15224), water-mesas (35950,33150); 200 tiles.

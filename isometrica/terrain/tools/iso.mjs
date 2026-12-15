@@ -6,13 +6,15 @@
  * Usage (from isometrica/):
  *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
  *        [--tw 12] [--png out.png] [--snow 150] [--zone green]
- *        [--band 16 --keep 1.6] [--max 3] [--minwall 5]
+ *        [--band 16 --keep 1.6] [--max 3] [--minwall 5] [--water 1]
  *
  * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
  * pixels (the game's 64; a step is tw * 9.238 / 64). Lit from the
  * north-west; grass, rock where steep, snow above --snow steps (falling
  * toward the climate's cold), sand by the sea, water at 0; --zone sets the
- * climate (a real place laid at the warm middle: green).
+ * climate (a real place laid at the warm middle: green). --water 1: inland
+ * water (round 05, tools/water.mjs) - lakes and rivers as water at their
+ * levels, streams as strips, falls as wall faces of water.
  */
 import { createServer } from "vite";
 import { createRequire } from "node:module";
@@ -20,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { shapeGrid, breakSlopes, relaxSmall, clampNeedles } from "./shape.mjs";
+import { waterOf } from "./water.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -150,8 +153,70 @@ function draw(height, Climate, river) {
 
   //the height model: each tile its own corners, walls where they disagree
   var T = shapeGrid(g, n, o.max),
-    corner = (i, j, k) => Math.max(0, T[(j * n + i) * 4 + k]),
+    //dry country gathers a stream from a wider catchment
+    dry = { desert: 6, savannah: 3, steppe: 2 }[
+      (o.zone ? { id: o.zone } : Climate.zoneAt(o.at[0], o.at[1])).id
+    ],
+    Wt = o.water
+      ? waterOf(height, x0, y0, n, {
+          stream: 150 * (dry || 1),
+          river: 6000 * Math.sqrt(dry || 1),
+        })
+      : null,
+    TF = Float32Array.from(T);
+
+  //lakes and rivers: the tile's corners at the water's level, a corner the
+  //mean of the water tiles round it - the surface slopes, never steps
+  if (Wt) {
+    var cs = new Float32Array((n + 1) * (n + 1)),
+      cn = new Float32Array((n + 1) * (n + 1));
+
+    for (var wj = 0; wj < n; wj++)
+      for (var wi = 0; wi < n; wi++) {
+        var wq = wj * n + wi;
+
+        if (Wt.kind[wq] < 2) continue;
+        for (var wk = 0; wk < 4; wk++) {
+          var ci = (wj + (wk >> 1)) * (n + 1) + wi + (wk & 1);
+
+          cs[ci] += Wt.level[wq];
+          cn[ci]++;
+        }
+      }
+    //every tile's corner at the water's level where water touches it: the
+    //banks slope into the water, no rim of walls
+    for (wj = 0; wj < n; wj++)
+      for (wi = 0; wi < n; wi++) {
+        wq = wj * n + wi;
+        for (wk = 0; wk < 4; wk++) {
+          ci = (wj + (wk >> 1)) * (n + 1) + wi + (wk & 1);
+          if (cn[ci])
+            TF[wq * 4 + wk] =
+              Wt.kind[wq] === 3 ? Wt.level[wq] : cs[ci] / cn[ci];
+        }
+      }
+  }
+
+  var corner = (i, j, k) => Math.max(0, TF[(j * n + i) * 4 + k]),
+    //a wall is a fall where a stream drops off it: between a fall's top
+    //tile and its down tile, or a down tile's side (a diagonal step)
+    fallTo = new Map(
+      Wt ? [...Wt.falls].map((f) => f.split(">").map(Number)) : [],
+    ),
+    next = (a, b) => {
+      var d = fallTo.get(a);
+
+      if (d === undefined) return false;
+      if (d === b) return true;
+      var di = (d % n) - (b % n),
+        dj = Math.floor(d / n) - Math.floor(b / n);
+
+      return Math.abs(di) + Math.abs(dj) === 1;
+    },
+    isFall = (a, b) => Wt && (next(a, b) || next(b, a)),
+    WATERFALL = [200, 225, 245],
     walls = 0,
+    falls = 0,
     hist = [0, 0, 0]; //walls 1-2, 3-5, 6+ steps high
 
   //screen: x right-down, y left-down (the game's default side), z up
@@ -176,8 +241,20 @@ function draw(height, Climate, river) {
 
   //a wall's face from the tile's front edge (p0, p1 at z0, z1) down to the
   //neighbour's (z2, z3): rock, a darker line every 2 steps (strata)
-  function wall(p0, p1, z0, z1, z2, z3, lit) {
+  function wall(p0, p1, z0, z1, z2, z3, lit, fall) {
     if (z0 <= z2 && z1 <= z3) return;
+    if (fall) {
+      //a waterfall: the face drawn as falling water, streaks of foam
+      var fA = [sx(...p0), sy(...p0, z0)],
+        fB = [sx(...p1), sy(...p1, z1)],
+        fC = [sx(...p1), sy(...p1, Math.min(z1, z3))],
+        fD = [sx(...p0), sy(...p0, Math.min(z0, z2))];
+
+      tri(img, W, H, fA, fB, fC, WATERFALL, 1);
+      tri(img, W, H, fA, fC, fD, WATERFALL, 1);
+      falls++;
+      return;
+    }
     walls++;
     var wh = Math.max(z0 - z2, z1 - z3);
     hist[wh <= 2 ? 0 : wh <= 5 ? 1 : 2]++;
@@ -310,7 +387,11 @@ function draw(height, Climate, river) {
         k = (j * n + i) * 4,
         sea = Math.max(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 0,
         //a river's water on a valley floor, at its height (round 04)
-        wet = sea || (river ? river(x0 + i + 0.5, y0 + j + 0.5) : false),
+        wk2 = Wt ? Wt.kind[j * n + i] : 0,
+        wet =
+          sea ||
+          wk2 >= 2 ||
+          (river ? river(x0 + i + 0.5, y0 + j + 0.5) : false),
         gx = (b + d - a - c) / 2,
         gy = (c + d - a - b) / 2,
         nz = 3.5 / Math.hypot(gx, gy, 3.5),
@@ -328,9 +409,11 @@ function draw(height, Climate, river) {
 
       if (wet)
         col =
-          !sea || Math.min(T[k], T[k + 3]) >= -1
-            ? [60, 120, 180]
-            : [40, 90, 160];
+          wk2 === 3
+            ? [50, 105, 165]
+            : !sea || Math.min(T[k], T[k + 3]) >= -1
+              ? [60, 120, 180]
+              : [40, 90, 160];
       else if (
         (snowT = Math.min(
           //by height: under the line, a dusting; over it, snow
@@ -393,6 +476,56 @@ function draw(height, Climate, river) {
       tri(img, W, H, pts[0], pts[1], pts[2], col, lit);
       tri(img, W, H, pts[0], pts[2], pts[3], col, lit);
 
+      //a stream: a strip across the tile, from its middle to the edges
+      //toward the tile it runs into and the ones running into it
+      if (wk2 === 1) {
+        var zAt = (u, v) =>
+            a * (1 - u) * (1 - v) +
+            b * u * (1 - v) +
+            c * (1 - u) * v +
+            d * u * v,
+          sw = 0.12 + 0.12 * Math.min(1, Math.log10(Wt.acc[j * n + i] / 150)),
+          ends = [],
+          dq = Wt.down[j * n + i];
+
+        if (dq >= 0) ends.push([(dq % n) - i, (dq - (dq % n)) / n - j]);
+        for (var sd = 0; sd < 8; sd++) {
+          var su = i + [1, -1, 0, 0, 1, 1, -1, -1][sd],
+            sv2 = j + [0, 0, 1, -1, 1, -1, 1, -1][sd];
+
+          if (su < 0 || sv2 < 0 || su >= n || sv2 >= n) continue;
+          var sq = sv2 * n + su;
+
+          if (Wt.kind[sq] && Wt.down[sq] === j * n + i)
+            ends.push([su - i, sv2 - j]);
+        }
+        for (var [ex, ey] of ends) {
+          var u1 = 0.5 + 0.5 * ex,
+            v1 = 0.5 + 0.5 * ey,
+            L2 = Math.hypot(ex, ey),
+            px2 = (-ey / L2) * sw,
+            py2 = (ex / L2) * sw,
+            P = (u, v) => [
+              sx(i + u, j + v),
+              sy(
+                i + u,
+                j + v,
+                zAt(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))) +
+                  0.05,
+              ),
+            ],
+            q1 = P(0.5 + px2, 0.5 + py2),
+            q2 = P(0.5 - px2, 0.5 - py2),
+            q3 = P(u1 - px2, v1 - py2),
+            q4 = P(u1 + px2, v1 + py2),
+            steep = Math.abs(zAt(0.5, 0.5) - zAt(u1, v1)) >= 0.5,
+            scol = steep ? [175, 205, 230] : [70, 135, 195];
+
+          tri(img, W, H, q1, q2, q3, scol, 1);
+          tri(img, W, H, q1, q3, q4, scol, 1);
+        }
+      }
+
       //the wall facing +i (lit) and the one facing +j (in shade)
       if (i < n - 1)
         wall(
@@ -403,6 +536,7 @@ function draw(height, Climate, river) {
           corner(i + 1, j, 0),
           corner(i + 1, j, 2),
           1.05,
+          isFall(j * n + i, j * n + i + 1),
         );
       if (j < n - 1)
         wall(
@@ -413,6 +547,7 @@ function draw(height, Climate, river) {
           corner(i, j + 1, 0),
           corner(i, j + 1, 1),
           0.7,
+          isFall(j * n + i, (j + 1) * n + i),
         );
     }
 
@@ -431,7 +566,18 @@ function draw(height, Climate, river) {
       hi +
       ", " +
       walls +
-      " wall faces, steps 0/1/2/3+ " +
+      " wall faces, " +
+      (Wt
+        ? falls +
+          " fall faces, " +
+          Wt.lakes +
+          " lakes, " +
+          Wt.kind.filter((v) => v === 1).length +
+          " stream / " +
+          Wt.kind.filter((v) => v === 2).length +
+          " river tiles, "
+        : "") +
+      "steps 0/1/2/3+ " +
       eh.map((v) => Math.round((v / ((n + 1) * n)) * 100) + "%").join("/") +
       " (1-2/3-5/6+: " +
       hist.join("/") +

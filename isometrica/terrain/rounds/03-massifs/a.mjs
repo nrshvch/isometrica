@@ -58,8 +58,7 @@ var W = makeWorld({
     escarpFrom: 0.25,
     escarpVary: true,
     mesaWithin: 6000,
-    mesaFrom: -0.15,
-    mesaInland: 600,
+    mesa: 0, //round 02's discs off: mesas() below (gate 14)
     //hill country (round 04): a smooth swell at 600 tiles with gullies
     //running down it (the erosion filter): valleys that branch, no grain
     hills: (x, y, amp) => {
@@ -146,11 +145,13 @@ function grain(x, y, h) {
 
 //fjords (round 04): where a massif meets the sea, its troughs drowned -
 //the floor under the sea for up to ~1,500 tiles inland, rising to the
-//valley at its head, the mountain's sides left standing over it
+//valley at its head; the wall is the mountain itself cut, never built up:
+//the drop from its side at the floor's edge down to the water (gate 14)
 function fjord(x, y, h) {
   var m = W.macro.sample(W.belt, x, y);
 
-  if (m < 0.12 || h <= 0) return h;
+  //only under real mountains: their sides high at the floor's edge
+  if (m < 0.3 || h <= 0) return h;
 
   var inland = W.macro.sample(W.coast, x, y),
     L =
@@ -160,33 +161,86 @@ function fjord(x, y, h) {
   if (inland > L) return h;
 
   var tn = troughAt(W.seed, x, y, M),
-    e = M.trough * 1.1,
-    mk = smoothstep(0.12, 0.3, m);
+    e = M.trough * 2;
 
-  //beyond the wall's foot: the mountain as it is
-  if (tn > e * 1.45 || mk <= 0) return h;
+  //beyond the floor's edge: the mountain as it is
+  if (tn >= e || h <= -4) return h;
 
-  //the water's level along it: deep at the mouth, the head at the valley
+  //the water's level: deep at the mouth; toward the head the floor comes
+  //up to the valley's own
   var head = smoothstep(0.55 * L, L, inland),
-    T = -4 + 10 * head;
+    T = -4 + (h + 4) * head;
 
-  //the floor drowned, its edge sharp
-  if (tn < e) {
-    var on = mk * (1 - smoothstep(e * 0.92, e, tn));
+  //a low bank (under 8 steps over the water) eased into a slope at the
+  //edge, no ledge; else the edge is a hard switch - the wall
+  if (tn > e * 0.8 && h - T < 8)
+    return Math.round(T + (h - T) * smoothstep(e * 0.8, e, tn));
 
-    return h > T ? Math.round(h - on * (h - T)) : h;
+  return Math.round(Math.min(h, T));
+}
+
+//mesas (gate 14): caprock, not discs - an outline from warped noise at
+//~400 tiles, notched by the side streams' canyons, buttes left standing
+//off it; the top flat, one wall of 10-18 steps over a talus slope, a
+//second tier on the biggest - in dry country deep inland, off the massifs
+function mesas(x, y, h) {
+  if (h <= 1) return h;
+
+  var s0 = W.seed,
+    m = W.macro.sample(W.belt, x, y),
+    inland = W.macro.sample(W.coast, x, y),
+    wet = smoothstep(5, 11, W.macro.sample(W.wet, x, y)),
+    mr =
+      smoothstep(-0.15, 0.05, fbm(s0 + 75, x / 9000, y / 9000, 2)) *
+      smoothstep(600, 3100, inland) *
+      (1 - wet) *
+      (1 - smoothstep(4000, 6000, Math.hypot(x - 32768, y - 32768))) *
+      (1 - smoothstep(0.05, 0.2, m));
+
+  if (mr <= 0.05) return h;
+
+  var wx = x + 120 * fbm(s0 + 331, x / 250, y / 250, 2),
+    wy = y + 120 * fbm(s0 + 332, x / 250, y / 250, 2),
+    c =
+      fbm(s0 + 333, wx / 400, wy / 400, 3) +
+      0.25 * fbm(s0 + 334, wx / 120, wy / 120, 2),
+    //the side streams cut canyons into it
+    cut = 1 - smoothstep(4, 14, O.drain(x, y).ds),
+    sv = c - (0.55 - 0.2 * mr) - 0.4 * cut;
+
+  if (sv < -0.04) return h;
+
+  var base = routeHeight(W, O, x, y),
+    P = 16 + 12 * smoothstep(-0.3, 0.3, fbm(s0 + 335, x / 1500, y / 1500, 2)),
+    top = Math.round(base + P + (sv > 0.12 ? 6 : 0));
+
+  //the top flat; below the wall, talus down to the plain
+  if (sv >= 0) return Math.max(h, top);
+
+  //talus only under a caprock within a few tiles: no lens of skirt alone
+  var near = -1;
+
+  for (var d = 0; d < 4; d++) {
+    var qx = x + [5, -5, 0, 0][d],
+      qy = y + [0, 0, 5, -5][d],
+      qwx = qx + 120 * fbm(s0 + 331, qx / 250, qy / 250, 2),
+      qwy = qy + 120 * fbm(s0 + 332, qx / 250, qy / 250, 2);
+
+    near = Math.max(
+      near,
+      fbm(s0 + 333, qwx / 400, qwy / 400, 3) +
+        0.25 * fbm(s0 + 334, qwx / 120, qwy / 120, 2) -
+        (0.55 - 0.2 * mr) -
+        0.4 * cut,
+    );
   }
-
-  //the fjord's wall: rock straight out of the water, 18-30 steps, then
-  //the mountain's side above it; low at the head, where the valley begins
-  var Wh =
-    mk *
-    (1 - head) *
-    (18 + 12 * smoothstep(-0.3, 0.3, fbm(W.seed + 323, x / 300, y / 300, 2)));
 
   return Math.max(
     h,
-    Math.round(T + Wh * (1 - smoothstep(e * 1.15, e * 1.45, tn))),
+    Math.round(
+      base +
+        0.35 * P * smoothstep(-0.04, 0, sv) * smoothstep(-0.02, 0.02, near),
+    ),
   );
 }
 
@@ -195,7 +249,7 @@ export default {
   replicates:
     "plates + stream power; ridges, troughs, gullies (erosion filter)",
   built: W.built,
-  height: (x, y) => fjord(x, y, grain(x, y, heightOf(W, O, x, y))),
+  height: (x, y) => fjord(x, y, mesas(x, y, grain(x, y, heightOf(W, O, x, y)))),
   //rivers on the low ground's valleys, and down the massifs' troughs
   water: (x, y) =>
     riverAt(W, O, x, y) ||

@@ -110,6 +110,8 @@ environment to every host.
 
 ## Run log
 
+- 2026-12-15: gate 14 fixes - fjord walls cut into the ground (1-2 walls 256->25, arctic 196->10), mesas as caprock noise with talus (no discs, no lens mounds); round 05 first concept: tools/water.mjs (lakes, tarns, streams, rivers, falls off walls), sheets in rounds/05-water. Gate 15 sent.
+
 - 2026-12-14 - setup: skill, reviewer and researcher agents, CONCEPT.md,
   `tools/measure.mjs`; round 00 baseline (`knowledge/current.md`).
 - 2026-12-14 - round 01 verdict: mediocre - cliffs missing, continents
