@@ -39,19 +39,18 @@ lines: history goes to the run log, one line a run.
 ## Next step
 
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
+and massif.mjs; variant.mjs a bench with massif options from env). Done:
+trough walls only under a mountain; riverbeds; five continents; mesas only
+in dry country; snow by climate; no needles/pits (clampNeedles); sea cliffs
+that wander; the shore eased (no seawall), coves (coastWarp); archipelagos
+(o.islands, 483 landmasses); escarpments rarer and uneven; gullies and
+walls that wander (meander); iso at MAX 3 with walls under 4 relaxed
+(--minwall 4: 1-2 step walls 1519 -> 225 on the range); mountains no
+steeper than 2 a tile from the sea (o.shoreSlope). Sheets: gentle-range,
+gentle-bay, world-r04-islands. Next: the reviewer's gate (Fable); left
+from its list: belts 31 (target 3-6), largest landmass 65%, land 25% of
+the disc, a light comb on long snowy flanks.
 
-- massif.mjs). Done: trough walls only under a mountain; riverbeds; five
-  continents (cratons placed, `apart`), mesas only in dry country, snow by
-  climate (iso --snow 150), no needles/pits (shape.mjs clampNeedles), sea
-  cliffs that wander and stop, hills and mountains eased to the shore (no
-  seawall), coves and headlands (coastWarp). Reviewer (Fable) 3.5/3.5/4.5/
-  3.5 before the last four. Left: islands and archipelagos (landmasses 71,
-  top 5 98%), combed flanks and 1-step ribs on rock slopes, one plateau
-  blob per continent, 34 belts, land 25% of the disc; then the gate.
-
-## Research hosts (cloud sessions)
-
-Blocked hosts: ask the owner with update_environment (a button to approve).
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
 
@@ -67,3 +66,5 @@ environment to every host.
   playtest, B fixed, C dropped; `tools/iso.mjs` concept sheets.
 - 2026-12-14 - round 03: scale, 3-step slopes (V4), massif.mjs and
   gullies.mjs; 3 iterations, reviewer 3.5; shown: rugged vs gentle.
+- 2026-12-15 - round 04: islands, escarpments, meander, MAX 3 + minwall
+  4 as iso's defaults, shoreSlope; to the gate.

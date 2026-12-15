@@ -20,6 +20,9 @@ export var DEFAULTS = {
   gully: { size: 160, amp: 16, octaves: 4, gain: 0.5, slope: 1.2 },
   norm: 0.7,
   round: 0.5,
+  patch: 0, //tiles: gullies strong in patches this size, faint between (0 = even)
+  wallPatch: 0, //tiles: the trough's wall in stretches this long (0 = unbroken)
+  meander: 0, //tiles: the gullies' and the wall's lines wander this far
 };
 
 function smoother(u) {
@@ -44,7 +47,8 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
   if (o.trough) {
     var tn = Math.abs(
       fbm(seed + 11, x / 1600, y / 1600, 3) +
-        0.15 * fbm(seed + 12, x / 300, y / 300, 2),
+        0.15 * fbm(seed + 12, x / 300, y / 300, 2) +
+        (o.meander ? 0.05 * fbm(seed + 19, x / 110, y / 110, 3) : 0),
     );
 
     var v = Math.min(
@@ -67,6 +71,17 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
     //8+ steps itself - else the side stays a slope
     k *= smoother(Math.min(1, Math.max(0, (h * 0.7 - o.wall - 40) / 30)));
     if (h * 0.25 < 8) k = 0;
+    //in stretches along the valley, a slope between them (round 04)
+    if (o.wallPatch)
+      k *= smoother(
+        Math.min(
+          1,
+          Math.max(
+            0,
+            0.5 + 2.5 * fbm(seed + 15, x / o.wallPatch, y / o.wallPatch, 2),
+          ),
+        ),
+      );
 
     if (k > 0) {
       var vw = 0.35 + 0.08 * fbm(seed + 14, x / 40, y / 40, 2),
@@ -131,16 +146,37 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
         ? 1
         : b.wallAt < 0
           ? (-0.04 - b.wallAt) / -0.04
-          : Math.max(0, (b.wallAt - 0.16) / 0.04));
+          : Math.max(0, (b.wallAt - 0.16) / 0.04)) *
+      //patchy: whole stretches of flank smooth, so no comb (round 04)
+      (o.patch
+        ? 0.25 +
+          0.75 *
+            smoother(
+              Math.min(
+                1,
+                Math.max(
+                  0,
+                  0.5 + 2 * fbm(seed + 16, x / o.patch, y / o.patch, 3),
+                ),
+              ),
+            )
+        : 1);
 
   return (
     h +
     w *
-      gullies(seed + 9, x, y, gx, gy, {
-        ...o.gully,
-        norm: o.norm,
-        round: o.round,
-        fade: Math.min(1, (b.smooth / Math.max(1, peak)) * 2 - 1),
-      })
+      gullies(
+        seed + 9,
+        x + (o.meander || 0) * fbm(seed + 17, x / 90, y / 90, 2),
+        y + (o.meander || 0) * fbm(seed + 18, x / 90 + 7.3, y / 90, 2),
+        gx,
+        gy,
+        {
+          ...o.gully,
+          norm: o.norm,
+          round: o.round,
+          fade: Math.min(1, (b.smooth / Math.max(1, peak)) * 2 - 1),
+        },
+      )
   );
 }

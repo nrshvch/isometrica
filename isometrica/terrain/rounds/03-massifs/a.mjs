@@ -6,6 +6,9 @@ import { makeWorld, heightOf, landforms } from "../02-cliffs/world.mjs";
 import { massif, DEFAULTS } from "./massif.mjs";
 import { smoothstep } from "../01-world-shape/lib.mjs";
 
+//gullies and walls that wander (round 04)
+var M = { ...DEFAULTS, meander: 25 };
+
 //continents kept apart, of more even sizes (round 04)
 var W = makeWorld({
     apart: true,
@@ -19,13 +22,13 @@ var W = makeWorld({
   O = {
     shore: 4,
     coastWarp: 160,
+    shoreSlope: 2,
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
     massif: (x, y, m, wet) =>
       //ranges on the belts' cores only: chains, not plateaus
-      massif(W.seed, x, y, smoothstep(0.15, 0.6, m), DEFAULTS) *
-      (1 - 0.4 * wet),
+      massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M) * (1 - 0.4 * wet),
   };
 
 export default {

@@ -292,15 +292,15 @@ export function heightOf(W, o, x, y) {
     //coves and headlands: the land's base read a little off (o.coastWarp
     //tiles, at 350 and 110 tiles' scale; round 04)
     cw = o.coastWarp || 0,
-    b = macro.sample(
-      W.h,
+    bx =
       x +
-        cw * fbm(seed + 91, x / 350, y / 350, 3) +
-        0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2),
+      cw * fbm(seed + 91, x / 350, y / 350, 3) +
+      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2),
+    by =
       y +
-        cw * fbm(seed + 92, x / 350, y / 350, 3) +
-        0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2),
-    ),
+      cw * fbm(seed + 92, x / 350, y / 350, 3) +
+      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2),
+    b = macro.sample(W.h, bx, by),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y))),
     wet = smoothstep(5, 11, macro.sample(W.wet, x, y)),
@@ -323,8 +323,25 @@ export function heightOf(W, o, x, y) {
   //meet. Their upper flanks break in rock bands: walls of 15-30 steps
   //(the height model draws them), the lower slopes eased.
   //round 03: another generator's mountains (rounds/03-massifs)
-  if (o.massif && m > 0.01) h += sf * o.massif(x, y, m, wet);
-  else if (m > 0.01) {
+  if (o.massif && m > 0.01) {
+    var ms = sf * o.massif(x, y, m, wet);
+
+    //o.shoreSlope (round 04): no steeper than this many steps a tile from
+    //the sea, the shore's distance read off the base's slope (b / |grad b|)
+    if (o.shoreSlope && b > 0) {
+      var gb =
+          Math.hypot(
+            macro.sample(W.h, bx + 32, by) - macro.sample(W.h, bx - 32, by),
+            macro.sample(W.h, bx, by + 32) - macro.sample(W.h, bx, by - 32),
+          ) / 64,
+        cap = (o.shoreSlope * b) / Math.max(gb, 1e-3);
+
+      //a soft min: the cap bends the mountain down, not a flat top
+      if (ms > 0)
+        ms = (ms * cap) / Math.pow(Math.pow(ms, 4) + Math.pow(cap, 4), 0.25);
+    }
+    h += ms;
+  } else if (m > 0.01) {
     var th =
         Math.atan2(macro.sample(W.axs, x, y), macro.sample(W.axc, x, y)) / 2,
       tx = Math.cos(th),

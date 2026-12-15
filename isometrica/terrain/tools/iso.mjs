@@ -6,7 +6,7 @@
  * Usage (from isometrica/):
  *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
  *        [--tw 12] [--png out.png] [--snow 150] [--zone green]
- *        [--band 16 --keep 1.6]
+ *        [--band 16 --keep 1.6] [--max 3] [--minwall 4]
  *
  * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
  * pixels (the game's 64; a step is tw * 9.238 / 64). Lit from the
@@ -27,7 +27,18 @@ var require = createRequire(import.meta.url),
 
 globalThis.window = globalThis;
 
-var o = { source: null, at: null, tiles: 128, tw: 12, png: null, snow: 150 };
+//round 03's height model: slopes up to 3 a tile; round 04: walls under 4
+//steps relaxed into slopes (--max 2 --minwall 0 for the old look)
+var o = {
+  source: null,
+  at: null,
+  tiles: 128,
+  tw: 12,
+  png: null,
+  snow: 150,
+  max: 3,
+  minwall: 4,
+};
 
 for (var i = 2; i < process.argv.length; i++) {
   var a = process.argv[i],
@@ -122,7 +133,7 @@ function draw(height, Climate) {
   if (o.minwall) {
     var land = g.map((h) => (h > 0 ? 1 : 0));
 
-    relaxSmall(g, n, (o.max || 2) - 0.5, o.minwall);
+    relaxSmall(g, n, o.max - 0.5, o.minwall);
     //the sea's edge stays where it was
     for (q = 0; q < g.length; q++)
       g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
@@ -132,7 +143,7 @@ function draw(height, Climate) {
   clampNeedles(g, n, 3);
 
   //the height model: each tile its own corners, walls where they disagree
-  var T = shapeGrid(g, n, o.max || 2),
+  var T = shapeGrid(g, n, o.max),
     corner = (i, j, k) => Math.max(0, T[(j * n + i) * 4 + k]),
     walls = 0,
     hist = [0, 0, 0]; //walls 1-2, 3-5, 6+ steps high
@@ -228,7 +239,7 @@ function draw(height, Climate) {
       RH[j * n + i] = sh / cnt;
     }
 
-  var rockAt = (o.max || 2) >= 3 ? 2.2 : 1.6;
+  var rockAt = o.max >= 3 ? 2.2 : 1.6;
 
   //back to front: rows of i + j; a tile, then its two front walls
   for (var s = 0; s <= 2 * (n - 1); s++)
