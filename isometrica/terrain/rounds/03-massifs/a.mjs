@@ -14,7 +14,9 @@ var W = makeWorld({
     apart: true,
     even: true,
     continents: 5,
-    land: 0.2,
+    land: 0.24,
+    grow: 0.2,
+    gap: 14,
     cratonsWithin: 21000,
     cratonsApart: 8500,
     beltLift: 10,
@@ -22,10 +24,12 @@ var W = makeWorld({
   O = {
     shore: 4,
     coastWarp: 160,
+    bigWarp: 800,
     shoreSlope: 2,
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
+    mesaWithin: 17000,
     massif: (x, y, m, wet) =>
       //ranges on the belts' cores only: chains, not plateaus
       massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M) * (1 - 0.4 * wet),

@@ -53,3 +53,16 @@ Short, one finding each, with the round or verdict it came from.
   the real Alps read like a relief model (`max2-max3.png`). Shapes: 85 ->
   231 a tile shape set; painted, so cheap. Gully creases rounded
   (gullies.mjs round, norm) - sharp ones read as knife cuts (owner).
+- Round 04: gentle lowland cut to whole steps draws its 1-step edges as
+  contour rings (a 2% grade at 10 m tiles and 2 m steps: an edge every ~10
+  tiles). Knolls of 2-5 steps at 35-70 tiles only shuffle the rings; it is
+  the honest look of rolling ground in steps (TTD's too). Left for the
+  owner's eye rather than paid for in town land.
+- Round 04: the land share and the plate clusters' size are separate
+  knobs (`land` the sea level, `grow` the clusters): raising one budget
+  for both merged the continents (largest 65 -> 94%). A wider gap between
+  clusters (14 cells) keeps them apart at 30% of the disc.
+- Round 04: walls under 4 steps relaxed into slopes (iso --minwall 4, at
+  MAX 3) take 1-2 step walls on a range from 3,396 to 224 and keep the
+  tall ones; massifs capped at 2 steps a tile from the sea end the blocky
+  coastal faces (shoreSlope, from b / |grad b|).

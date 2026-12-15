@@ -39,17 +39,17 @@ lines: history goes to the run log, one line a run.
 ## Next step
 
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
-and massif.mjs; variant.mjs a bench with massif options from env). Done:
-trough walls only under a mountain; riverbeds; five continents; mesas only
-in dry country; snow by climate; no needles/pits (clampNeedles); sea cliffs
-that wander; the shore eased (no seawall), coves (coastWarp); archipelagos
-(o.islands, 483 landmasses); escarpments rarer and uneven; gullies and
-walls that wander (meander); iso at MAX 3 with walls under 4 relaxed
-(--minwall 4: 1-2 step walls 1519 -> 225 on the range); mountains no
-steeper than 2 a tile from the sea (o.shoreSlope). Sheets: gentle-range,
-gentle-bay, world-r04-islands. Next: the reviewer's gate (Fable); left
-from its list: belts 31 (target 3-6), largest landmass 65%, land 25% of
-the disc, a light comb on long snowy flanks.
+and massif.mjs; variant.mjs a bench, its options from env). Done: trough
+walls only under a mountain; riverbeds; five continents kept apart (gap 14,
+grow 0.2 apart from land 0.24: 30% of the disc, largest 60%); sides bent at
+2,500 tiles (bigWarp); mesas only in warm dry country; snow by climate,
+lying by shade and hollows (iso); no needles/pits; sea cliffs that wander;
+the shore eased, coves; archipelagos; escarpments rarer and uneven;
+meandering gullies and walls; iso at MAX 3 with walls under 4 relaxed;
+massifs no steeper than 2 a tile from the sea (shoreSlope). Gate 1 of
+round 04: 3/3.5/4.5/3, not ready. Open: belts 30 (22 averaged; target
+3-6), lowland contour rings (see findings), a light comb on long flanks.
+Sheets: world-r04-islands, gentle-range, gentle-coast.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.
@@ -68,3 +68,5 @@ environment to every host.
   gullies.mjs; 3 iterations, reviewer 3.5; shown: rugged vs gentle.
 - 2026-12-15 - round 04: islands, escarpments, meander, MAX 3 + minwall
   4 as iso's defaults, shoreSlope; to the gate.
+- 2026-12-15 - round 04 gate 1: 3/3.5/4.5/3; fixed world shape (land
+  30% of the disc, largest 60%), snow, mesas; knolls tried and dropped.

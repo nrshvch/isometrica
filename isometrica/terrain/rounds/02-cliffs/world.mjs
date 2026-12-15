@@ -73,7 +73,8 @@ export function makeWorld(o = {}) {
       o.even ? 0.7 + 0.6 * rand() : c === 0 ? 1.6 : 0.4 + rand(),
     ),
     sum = shares.reduce((p, q) => p + q, 0),
-    budget = land * N * 1.15,
+    //o.grow: the clusters' share, apart from the sea level's (round 04)
+    budget = (o.grow ?? land) * N * 1.15,
     owner = new Int8Array(count).fill(-1);
 
   for (var c = 0; c < K && near.length; c++) {
@@ -292,12 +293,17 @@ export function heightOf(W, o, x, y) {
     //coves and headlands: the land's base read a little off (o.coastWarp
     //tiles, at 350 and 110 tiles' scale; round 04)
     cw = o.coastWarp || 0,
+    //o.bigWarp (round 04): the continents' sides bent at 2,500 tiles, so
+    //none runs straight for thousands
+    gw = o.bigWarp || 0,
     bx =
       x +
+      gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
       cw * fbm(seed + 91, x / 350, y / 350, 3) +
       0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2),
     by =
       y +
+      gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
       cw * fbm(seed + 92, x / 350, y / 350, 3) +
       0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2),
     b = macro.sample(W.h, bx, by),
@@ -455,7 +461,17 @@ export function heightOf(W, o, x, y) {
   var mr =
     smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2)) *
     smoothstep(1500, 4000, inland) *
-    (1 - wet);
+    (1 - wet) *
+    //o.mesaWithin (round 04): none in the cold beyond this radius, where
+    //dry means frozen, not desert
+    (o.mesaWithin
+      ? 1 -
+        smoothstep(
+          o.mesaWithin - 2000,
+          o.mesaWithin,
+          Math.hypot(x - 32768, y - 32768),
+        )
+      : 1);
 
   if (mr > 0) {
     var best = 0;

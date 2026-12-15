@@ -10,7 +10,9 @@ var W = makeWorld({
     apart: true,
     even: true,
     continents: 5,
-    land: 0.2,
+    land: +(globalThis.process?.env.LAND ?? 0.24),
+    grow: +(globalThis.process?.env.GROW ?? 0.2),
+    gap: +(globalThis.process?.env.GAP ?? 6),
     cratonsWithin: 21000,
     cratonsApart: 8500,
     beltLift: 10,
@@ -18,10 +20,12 @@ var W = makeWorld({
   O = {
     shore: 4,
     coastWarp: 160,
+    bigWarp: +(globalThis.process?.env.BIGWARP ?? 800),
     shoreSlope: +(process.env.SHORE ?? 2),
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
+    mesaWithin: 17000,
     massif: (x, y, m, wet) =>
       massif(W.seed, x, y, smoothstep(0.15, 0.6, m), D) * (1 - 0.4 * wet),
   };

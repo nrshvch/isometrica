@@ -239,7 +239,23 @@ function draw(height, Climate) {
       RH[j * n + i] = sh / cnt;
     }
 
-  var rockAt = o.max >= 3 ? 2.2 : 1.6;
+  var rockAt = o.max >= 3 ? 2.2 : 1.6,
+    rh = (i, j) =>
+      RH[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))],
+    //the snow line as snow lies: lower on the shaded side (light from the
+    //north-west) and in hollows and gullies, higher on ridges (round 04)
+    snowShift = (i, j) => {
+      var gx = (rh(i + 3, j) - rh(i - 3, j)) / 6,
+        gy = (rh(i, j + 3) - rh(i, j - 3)) / 6,
+        lap =
+          (rh(i + 4, j) + rh(i - 4, j) + rh(i, j + 4) + rh(i, j - 4)) / 4 -
+          rh(i, j);
+
+      return (
+        -0.07 * Math.max(-1, Math.min(1, (gx + gy) / 3)) -
+        0.05 * Math.max(-1, Math.min(1, lap / 3))
+      );
+    };
 
   //back to front: rows of i + j; a tile, then its two front walls
   for (var s = 0; s <= 2 * (n - 1); s++)
@@ -263,9 +279,7 @@ function draw(height, Climate) {
       else if (
         RH[j * n + i] >
           snowLine *
-            (1 +
-              0.08 * Math.sin((x0 + i) / 23 + Math.sin((y0 + j) / 37) * 2) +
-              0.05 * Math.sin((y0 + j) / 11 + (x0 + i) / 29)) &&
+            (1 + snowShift(i, j) + 0.06 * (vnoise(x0 + i, y0 + j, 9) - 0.5)) &&
         RS[j * n + i] < rockAt + 0.4
       )
         col = [240, 242, 248];
@@ -372,4 +386,27 @@ function tri(img, W, H, p, q, r, col, lit) {
       img[k + 2] = Math.min(255, col[2] * lit);
     }
   }
+}
+
+//value noise in 0..1 over a lattice `size` tiles apart, smooth between
+function vnoise(x, y, size) {
+  var u = x / size,
+    v = y / size,
+    i = Math.floor(u),
+    j = Math.floor(v),
+    fu = u - i,
+    fv = v - j,
+    r = (a, b) => {
+      var h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263);
+
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+
+  fu = fu * fu * (3 - 2 * fu);
+  fv = fv * fv * (3 - 2 * fv);
+  return (
+    (r(i, j) * (1 - fu) + r(i + 1, j) * fu) * (1 - fv) +
+    (r(i, j + 1) * (1 - fu) + r(i + 1, j + 1) * fu) * fv
+  );
 }

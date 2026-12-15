@@ -177,16 +177,43 @@ function measureWorld(a, px) {
       (b) => sizes.filter((n) => n >= b).length,
     ),
     regionLandSd: sd,
-    belts: belts(a, px, hi),
+    belts: belts(a, px, Math.max(12, Math.round(hi / 3))),
+    //the same over heights averaged 5x5 cells: a range cut by its valleys
+    //(and the samples) still one belt (round 04)
+    beltsSmooth: belts(box(a, px, 2), px, Math.max(12, Math.round(hi / 3))),
     widestOceanTiles: Math.round(widestOcean(a, px) * cell),
   };
 }
 
+//a box average, r cells each way (sea and land alike)
+function box(a, px, r) {
+  var out = new Float32Array(a.length);
+
+  for (var y = 0; y < px; y++)
+    for (var x = 0; x < px; x++) {
+      var s = 0,
+        n = 0;
+
+      for (var dy = -r; dy <= r; dy++)
+        for (var dx = -r; dx <= r; dx++) {
+          var u = x + dx,
+            v = y + dy;
+
+          if (u < 0 || v < 0 || u >= px || v >= px || a[v * px + u] === OUT)
+            continue;
+          s += a[v * px + u];
+          n++;
+        }
+      out[y * px + x] = n ? s / n : 0;
+    }
+
+  return out;
+}
+
 //mountain belts: connected cells at least a third of the highest point
 //(and 12 steps), as long as their longer side; those over 1,000 tiles
-function belts(a, px, hi) {
-  var t = Math.max(12, Math.round(hi / 3)),
-    m = new Int16Array(a.length),
+function belts(a, px, t) {
+  var m = new Int16Array(a.length),
     cell = 65536 / px,
     seen = new Uint8Array(a.length),
     stack = [],
@@ -581,7 +608,11 @@ function report(m) {
       w.belts.over1000 +
       ", longest " +
       w.belts.longest +
-      " tiles; widest open water " +
+      " tiles (averaged over 320 tiles: " +
+      w.beltsSmooth.over1000 +
+      ", longest " +
+      w.beltsSmooth.longest +
+      "); widest open water " +
       w.widestOceanTiles +
       " tiles",
   );
