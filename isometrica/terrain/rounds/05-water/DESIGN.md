@@ -62,27 +62,52 @@ rivers and lakes come with it, not before.
    same for every chunk, region and share:
    - rivers: the point function the sheets draw (riverAt, the troughs'),
      their level the valley floor's;
-   - lakes: worked out on fixed blocks of 256 tiles (as the sheets), at
-     2 tiles a cell for the game (~2 s a block in node today, 4x less
-     than the sheets' tile cells): on the painting worker or the region's
-     server, once, kept with the region's ground; a save never holds it.
+   - lakes: worked out on fixed blocks of 256 tiles with a margin of 128
+     (as the sheets), at 2 tiles a cell for the game. A lake is the block's
+     whose core holds its floor, so one block alone decides it; a lake
+     whose water would reach the block's outer edge takes the highest
+     level that stays inside (bounded, never cut). Lakes wider than the
+     margin come later from the world's 64-tile drainage, if wanted.
+   - where: on the region's server, sent with the ground (shares and
+     clients then agree to the bit whatever the arithmetic); in a single
+     player game, the painting worker. Never saved. The flood is integer
+     and comparison work over the height; it is as deterministic as the
+     height itself. Cost (~2 s a block in node) measured for a whole
+     region, in the browser, before (b).
 2. **The ground under water.** A water tile's corners are the water's
-   surface, not its bed: a lake flat at its level; a river's surface
-   sloping at most 1 step a tile and on average 1 step over 3 (the owner's
-   rule; measured: no river link of 2+ steps). The bed is never drawn, so
-   no walls under water; the banks' corners meet the water at its level.
-3. **Its type.** getTerrainType: water where the four corners are under 0
-   (the sea) or the tile is a river's or a lake's; shore where it touches
-   one. Everything that asks "is it water" (building, roads, traffic,
-   citygen, responders) keeps asking the same question.
-4. **Drawing.** Lakes on the flat water tiles there are. Rivers need water
-   on the gentle slopes (one step: the 2x2x1 shapes, 2112, 2122, 2211, ...):
-   painted like water_shallow with the flow's ripples along the slope;
-   no new tile shapes. Deep water only in big lakes, as at sea.
-5. **What it changes for play.** No building on water (as now); roads and
-   rails cross a river by a bridge - a new piece, its own design later;
-   until then a river is a barrier like an inlet of the sea.
+   surface, not its bed - but corners are shared, so the surface is
+   min(the level, the ground) at a corner shared with land: water never
+   rises over a bank, no levees, no road's ground moved. Lakes flat. A
+   river's surface is level across the flow and slopes only along it, at
+   most 1 step a tile and on average 1 over 3 (the owner's rule; measured:
+   no river link of 2+ steps). A river runs in the four axis directions -
+   a diagonal course as a staircase of tiles - and slopes only on tiles
+   where it runs straight; a bend or a junction is flat.
+3. **One question: is it water.** Terrain gets `isWater(tile)` and
+   `waterLevel(tile)` (the sea's 0 or the river's or lake's level), and
+   every reader that tests the height against 0 moves onto them:
+   Surface.fits (surface.js:76), ambient's rocks (ambient.js:191),
+   waterDepth and the ice edge (client/terrain.js:76-90, 248, from the
+   level, not 0), and an audit of the TerrainType.water/.shore readers
+   (building, buildings, city, works, buildman, buildingview, roadview,
+   areaselector, soundman's sea count - a lake isn't the sea's sound,
+   citygen's ground). Harbours: on any water wide and deep enough (the sea,
+   big lakes, wide river mouths), tested on waterLevel, not on 0.
+4. **Drawing.** Lakes on the flat water tiles there are. Rivers on the
+   one-step edge slopes along the flow only (2211, 1122, 2112, 1221):
+   four new pictures, water_shallow with ripples down the slope; no new
+   tile shapes, no corner slopes under water. The sea's 0 in the client
+   (the turner, lighting's water, the shore pictures) checked for water at
+   a level.
+5. **Crossing.** Rivers run through the lowlands where towns go: a river
+   with no crossing would cut a region's roads for good. So crossings ship
+   with rivers, not after them - fords first: a road may cross a river
+   where it is 1-2 tiles wide and flat, on a ford tile (shallow water, the
+   road's look over it, slow); bridges over wider ones are their own
+   design after. Citygen takes a river as a site's edge and links banks by
+   fords; traffic routes through them.
 6. **Order.** (a) The height model into the game (round 06's own work);
-   (b) waterAt and getTerrainType; (c) the sloped water tiles; (d) bridges.
-   Open: lakes' cost at a region's first load; ice on lakes in the north
-   (as the sea's: ice closes over open water).
+   (b) waterAt, the water API and its audit, and fords, together;
+   (c) the sloped water pictures; (d) bridges.
+   Open: the owner's choice of fords as the first crossing; ice on lakes
+   in the north (as the sea's: ice closes over open water).
