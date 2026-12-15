@@ -3,6 +3,8 @@ import * as glMatrix from "gl-matrix";
 import Events from "events";
 import View from "../view";
 import Config from "../config";
+import Terrain from "../../core/terrain";
+import Frames from "../frames";
 
 var events = {
   inputMove: 0,
@@ -267,6 +269,13 @@ CameraScript.prototype.awake = function () {
 //null till it is first put
 CameraScript.prototype._at = null;
 CameraScript.prototype._put = null;
+//the lift it is easing to, and the ground's level (groundLevel, steps;
+//null off Terragen's ground) as the haze has it, easing to _levelTo
+//(rise); whether it is easing
+CameraScript.prototype._liftTo = null;
+CameraScript.prototype.level = null;
+CameraScript.prototype._levelTo = null;
+CameraScript.prototype._easing = false;
 
 var placeBuffer = [0, 0, 0];
 
@@ -302,8 +311,9 @@ function where(self) {
  */
 //how high the camera rides over x, z: the ground's height there, smoothed
 //over LIFT_SPAN tiles each way, so the land under the middle of the screen
-//is where it is drawn whatever its height (Terragen's mountains) and a pan
-//over a cliff does not jump
+//is where it is drawn whatever its height (Terragen's mountains). A pan
+//eases the camera there (rise), the picture never jumps (skill rendering,
+//camera.md, Riding the ground)
 var LIFT_SPAN = 16;
 
 function groundLift(x, z) {
@@ -324,6 +334,103 @@ function groundLift(x, z) {
       );
 
   return (sum / 9) * Config.tileZStep;
+}
+
+//how high the ground under the camera is, steps: of the tile under it and
+//those round it, LEVEL_SPAN tiles off - the haze's level (Lighting begin);
+//on Terragen's ground only, none on the noise's
+var LEVEL_SPAN = 2;
+
+function groundLevel(x, z) {
+  var core = typeof vkaria !== "undefined" && vkaria.core,
+    terrain = core && core.world ? core.world.terrain : null;
+
+  if (!terrain || Terrain.ground() === null) return null;
+
+  var tx = Math.round(x / Config.tileSize),
+    tz = Math.round(z / Config.tileSize),
+    sum = 0;
+
+  for (var j = -1; j <= 1; j++)
+    for (var i = -1; i <= 1; i++)
+      sum += Math.max(
+        0,
+        terrain.getGridPointHeight(tx + i * LEVEL_SPAN, tz + j * LEVEL_SPAN),
+      );
+
+  return sum / 9;
+}
+
+//how long the camera takes to rise or sink most of the way (1 - 1/e) to a
+//new lift, ms, and the haze's level to a new one: the level slower, its
+//haze fading rather than snapping; and near enough to stop, world units
+var LIFT_EASE = 140,
+  LEVEL_EASE = 400,
+  SETTLED = 0.05;
+
+/**
+ * The lift for a camera going to x, z - eased to (ease) from where it is
+ * rather than jumped to: panned off a valley onto a cliff, the smoothed
+ * ground under it changes by a share of the cliff from one tile to the
+ * next. Its level too.
+ *
+ * @returns {number} the height to put it at now
+ */
+function rise(self, x, z) {
+  self._liftTo = groundLift(x, z);
+  self._levelTo = groundLevel(x, z);
+  ease(self);
+
+  return self._at === null ? self._liftTo : self._at[1];
+}
+
+//put right there, lift and level, nothing to ease (moveTo, lookAt)
+function settle(self, x, z) {
+  self._liftTo = groundLift(x, z);
+  self._levelTo = groundLevel(x, z);
+  self.level = self._levelTo;
+
+  return self._liftTo;
+}
+
+//a step of the way to the lift and the level a frame, till they are there
+function ease(self) {
+  if (self._easing) return;
+
+  self._easing = true;
+
+  var last = null;
+
+  function step(now) {
+    var dt = last === null ? 16 : Math.min(100, now - last),
+      going = false,
+      pos = where(self),
+      d = self._liftTo - pos[1];
+
+    last = now;
+
+    if (Math.abs(d) > SETTLED) {
+      place(self, pos[0], pos[1] + d * (1 - Math.exp(-dt / LIFT_EASE)), pos[2]);
+      going = true;
+    } else if (d !== 0) place(self, pos[0], self._liftTo, pos[2]);
+
+    var to = self._levelTo;
+
+    if (to === null || self.level === null) self.level = to;
+    else if (Math.abs(to - self.level) > SETTLED / Config.tileZStep) {
+      self.level += (to - self.level) * (1 - Math.exp(-dt / LEVEL_EASE));
+      Frames.ask("level");
+      going = true;
+    } else if (self.level !== to) {
+      self.level = to;
+      Frames.ask("level");
+    }
+
+    if (going) requestAnimationFrame(step);
+    else self._easing = false;
+  }
+
+  requestAnimationFrame(step);
 }
 
 function place(self, x, y, z) {
@@ -438,7 +545,7 @@ CameraScript.prototype.moveTo = function (transform) {
   var pos = transform.getPosition();
 
   this._glide = null;
-  place(this, pos[0], groundLift(pos[0], pos[2]), pos[2]);
+  place(this, pos[0], settle(this, pos[0], pos[2]), pos[2]);
 };
 
 CameraScript.prototype.pan = function (x, y) {
@@ -453,7 +560,7 @@ CameraScript.prototype.pan = function (x, y) {
   place(
     this,
     at[0] + d[0],
-    groundLift(at[0] + d[0], at[2] + d[1]),
+    rise(this, at[0] + d[0], at[2] + d[1]),
     at[2] + d[1],
   );
 };
@@ -522,7 +629,7 @@ CameraScript.prototype.glideTo = function (x, z) {
     place(
       self,
       x + dx * left,
-      groundLift(x + dx * left, z + dz * left),
+      rise(self, x + dx * left, z + dz * left),
       z + dz * left,
     );
 
@@ -547,7 +654,7 @@ CameraScript.prototype.lookAt = function (x, z, up) {
   var follow = this.follow;
 
   this._glide = null;
-  place(this, x, groundLift(x, z), z);
+  place(this, x, settle(this, x, z), z);
 
   if (up) {
     this.follow = false;

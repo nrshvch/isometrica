@@ -148,6 +148,7 @@ function DeferredRenderer(pageSize, maxPages, look) {
   this.M = null;
   this.origin = [0, 0];
   this.litOrigin = [0, 0];
+  this.level = [0, 0];
   //what is kept in sight (seeThrough): the squares it was drawn as in the
   //layer being drawn, with the colour it shows through in
   this.sight = {
@@ -339,12 +340,19 @@ DeferredRenderer.prototype.upload = function (page, x, y, w, h, pixels) {
 //straight above (render/cameras PROJECTIONS) - the world picks it a frame
 DeferredRenderer.prototype.projection = PROJECTIONS.side;
 
+//the haze by height this frame: on (1) or not, and the camera's ground
+//(begin's level) - for the sprites' uniform heightFog
+DeferredRenderer.prototype.level = null;
+
 /**
  * @param M {number[]} the world onto the screen (engine Canvas2dRenderer)
  * @param camera {string} which of the cameras ("side", "top"; render/cameras
  *        PROJECTIONS) the world is looked at through
  * @param bare {boolean} only the city drawn, nothing over it (readHeights)
  * @param overlay {boolean} what is drawn as lines, shapes and words drawn
+ * @param [level] {number} how high the ground the camera stands on is, a
+ *        pixel a unit (as elev): what stands well below or above it hazed
+ *        (lit.md, Haze by height); none, no haze
  */
 DeferredRenderer.prototype.begin = function (
   viewport,
@@ -355,8 +363,11 @@ DeferredRenderer.prototype.begin = function (
   margin,
   bare,
   overlay,
+  level,
 ) {
   this.projection = PROJECTIONS[camera];
+  this.level[0] = typeof level === "number" ? 1 : 0;
+  this.level[1] = this.level[0] === 1 ? level : 0;
   this.M = M;
   this.lamps.count = 0;
   this.bare = bare;
@@ -812,6 +823,8 @@ function spriteUniforms(view, pass) {
   if (loc !== null) gl.uniform1i(loc, pass.data.billboard ? 1 : 0);
   loc = core.uniform(p, "means");
   if (loc !== null) gl.uniform1i(loc, view.means);
+  loc = core.uniform(p, "heightFog");
+  if (loc !== null) gl.uniform2f(loc, view.level[0], view.level[1]);
 }
 
 //the map of the ground's: the frame with the margin round it

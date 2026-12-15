@@ -277,7 +277,7 @@ function Lighting(root, cache) {
   //what of the light is drawn at all - all of it but in a debug panel, to
   //see what the GPU takes for each: the shadows, the lamps, and the lines,
   //shapes and words drawn over the city
-  this.passes = { shadows: true, lamps: true, overlay: true };
+  this.passes = { shadows: true, lamps: true, overlay: true, haze: true };
 }
 
 /**
@@ -441,8 +441,23 @@ Lighting.prototype.begin = function (viewport, M) {
     this.view.shadowMargin,
     this.calm,
     this.passes.overlay,
+    levelOf(this, viewport, M),
   );
 };
+
+//how high the ground under the camera is, a pixel a unit, as it eases
+//there (components/camerascript level) - for the haze by height (engine
+//rendering lit.md); none off Terragen's ground, plain, from above or
+//switched off (passes.haze)
+function levelOf(self, viewport, M) {
+  var script = viewport.camera ? viewport.camera.cameraScript : null,
+    level = script ? script.level : null;
+
+  if (level === null || level === undefined) return null;
+  if (self.plain || self.top || !self.passes.haze) return null;
+
+  return upOf(M) * level * ClientConfig.tileZStep;
+}
 
 //what of the light goes on changing by the clock, each at the rate that
 //moves it a pixel a frame (client/frames moves): the sun by the hour while

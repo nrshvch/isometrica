@@ -31,6 +31,15 @@ export var LOOK = {
   fogLow: 12,
   fogHigh: 60,
   fogDense: 0.045,
+  //the haze by height (begin's level; lit.md, Haze by height), a pixel a
+  //unit up: clear within heightClear of the camera's ground; below it, up
+  //to heightBelow of the haze heightDeep down; above, up to heightAbove of
+  //it heightHigh up
+  heightClear: 32,
+  heightBelow: 0.6,
+  heightDeep: 560,
+  heightAbove: 0.3,
+  heightHigh: 360,
   //how long the clouds take to change, s - the big of them, what is on them,
   //and their edges - about as long as it takes for one to be another shape;
   //and where in the noise they make the sky clears, with no cloud at all
@@ -86,6 +95,10 @@ export var LOOK = {
   driftHigh: 7,
 };
 
+//how high a step of the haze's level is, a pixel a unit: as high as a
+//step of a world's ground, about (lit.md, Haze by height)
+var LEVEL_STEP = 8;
+
 //a number as GLSL has a float: 12 as 12.0
 function f(x) {
   return Number.isInteger(x) ? x + ".0" : String(x);
@@ -125,6 +138,10 @@ uniform vec2 size;
 //where the world's origin is on the screen, for a dithered picture's
 //pattern to stay put as the lamps' light does
 uniform vec2 origin;
+//the haze by height: on or not, and how high the camera's ground is, a
+//pixel a unit (begin's level)
+uniform vec2 heightFog;
+const float LEVEL_STEP = ${f(LEVEL_STEP)};
 
 flat in vec4 vRect;
 flat in float vAlpha;
@@ -151,6 +168,13 @@ ${FETCH}${UNIT}${MEAN}
 //which pixel of the square this is, from its top left
 ivec2 local() {
   return ivec2(int(gl_FragCoord.x * unit), int(size.y - gl_FragCoord.y * unit)) - ivec2(vRect.xy);
+}
+
+//how high the ground it stands on is from the camera's, in LEVEL_STEPs
+//round 128, in the green of covered (lit.md, Haze by height) - 0 for none
+float levelCode() {
+  if (heightFog.x < 0.5) return 0.0;
+  return (1.0 + clamp(floor((vElev - heightFog.y) / LEVEL_STEP + 127.5), 0.0, 254.0)) / 255.0;
 }
 
 //one of its pictures, at, as it is drawn: not at all, in black where the
@@ -231,10 +255,10 @@ void main() {
         ? vec4(0.0)
         : vec4(out0.rgb, shape);
     out4 = !billboard
-      ? vec4(0.0, 0.0, 0.0, step(0.5, shape))
+      ? vec4(0.0, levelCode(), 0.0, step(0.5, shape))
       : solid
         ? vec4(0.0)
-        : vec4(1.0, 0.0, 0.0, shape);
+        : vec4(1.0, levelCode(), 0.0, shape);
     out2 = whole(
       vSrc2.w > 0.5 && vSrc2.w < 1.5 && vOver > 0.0
         ? vec4(min(vOver, 255.0) / 255.0, 0.0, 0.0, shape)
@@ -578,6 +602,15 @@ const float FOG_NEAR = ${f(look.fogNear)};
 const float FOG_LOW = ${f(look.fogLow)};
 const float FOG_HIGH = ${f(look.fogHigh)};
 const float FOG_DENSE = ${f(look.fogDense)};
+//the haze by height: clear within HEIGHT_CLEAR of the camera's ground, as
+//much as HEIGHT_BELOW of it HEIGHT_DEEP below, HEIGHT_ABOVE HEIGHT_HIGH
+//above; the level in steps (levelCode)
+const float HEIGHT_CLEAR = ${f(look.heightClear)};
+const float HEIGHT_BELOW = ${f(look.heightBelow)};
+const float HEIGHT_DEEP = ${f(look.heightDeep)};
+const float HEIGHT_ABOVE = ${f(look.heightAbove)};
+const float HEIGHT_HIGH = ${f(look.heightHigh)};
+const float LEVEL_STEP = ${f(LEVEL_STEP)};
 //snow: how much a face has to look up for any to lie on it, from how flat on
 //all of it there is; its colour, and on a road packed
 const float SNOW_UP = ${f(look.snowUp)};
@@ -1024,6 +1057,34 @@ void main() {
     if (f > 0.0) {
       vec3 air = fogColor + sunLight * 0.22;
       c = mix(c, air, f) + (near * haze * 1.3 + shone * 0.6) * f;
+    }
+  }
+
+  //the haze by height: with no perspective, the valley far below a cliff
+  //top looks as near as the cliff, and a cliff top over the eye as near as
+  //the ground at its foot - what stands well below the camera's ground
+  //fades into the air, as a valley seen from a height does, and what stands
+  //well above it a little. The air is the sky's light (the fog's colour in
+  //a fog), grey on a grey day, dark at night, the lights below showing
+  //through. By how high the ground a picture stands on is (levelCode), in
+  //24ths, dithered (lit.md, Haze by height)
+  if (overs) {
+    float code = texelFetch(covered, px, 0).g * 255.0;
+
+    if (code > 0.5) {
+      float d = (floor(code + 0.5) - 128.0) * LEVEL_STEP;
+      float f = HEIGHT_BELOW * smoothstep(HEIGHT_CLEAR, HEIGHT_DEEP, -d) +
+        HEIGHT_ABOVE * smoothstep(HEIGHT_CLEAR, HEIGHT_HIGH, d);
+
+      f = floor(f * 24.0 + b) / 24.0;
+
+      if (f > 0.0) {
+        vec3 air = mix(vec3(0.72, 0.8, 0.92) * (ambient + sunLight * 0.55),
+          fogColor + sunLight * 0.22, min(fog * 2.0, 1.0));
+
+        air = mix(air, vec3(dot(air, vec3(0.3, 0.55, 0.15))), grey);
+        c = mix(c, air, f) + shone * f * 0.5;
+      }
     }
   }
 

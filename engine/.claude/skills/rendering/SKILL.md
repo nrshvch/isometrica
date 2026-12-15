@@ -31,8 +31,9 @@ picture's pixels) is the world's (isometrica's skill `rendering`).
 
 ## A frame
 
-`begin(viewport, M, camera, night, shadows, margin, bare, overlay)` - the
-camera by name, the targets made again if `GLFrame#fit` says, cleared; the
+`begin(viewport, M, camera, night, shadows, margin, bare, overlay, level)` -
+the camera by name (level: the ground the camera stands on, for the haze
+by height, lit.md), the targets made again if `GLFrame#fit` says, cleared; the
 means (MEAN, by octaves at u ≥ 2) and the origin (from M) worked out. Then
 a layer at a time: `layer()`, `add` + the world's 16 floats + `keep` per
 picture (`particle` for puffs, after the rest), `keepSight` for what is
@@ -61,7 +62,7 @@ side camera.
 ## The look
 
 `new DeferredRenderer(pageSize, maxPages, look)`: `look` over `LOOK` -
-lamps' thirds (mostSteps, dayDim), fog, clouds (cloudLight: their shade), the shadow march (steps,
+lamps' thirds (mostSteps, dayDim), fog, the haze by height (height*), clouds (cloudLight: their shade), the shadow march (steps,
 bias, out, step), snow (snowUp, snowFlat, snowColor, snowPacked,
 snowBank, snowBump, snowLeaves), snow falling (fallLayers, fallTop,
 fallSpeed, fallCell, fallDense, fallSway, fallExposure, driftHigh). Put into the shaders' text as constants when they are
