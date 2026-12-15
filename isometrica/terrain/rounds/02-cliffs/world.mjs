@@ -361,7 +361,7 @@ export function heightOf(W, o, x, y) {
           (1 - hillK) *
           Math.pow(d1, 0.8) *
           (0.55 + 0.45 * d2) *
-          (1 + 0.15 * fbm(seed + 213, x / 60, y / 60, 2));
+          (1 + 0.15 * fbm(seed + 213, x / 60, y / 60, 1));
 
       //o.rills (round 04): the smallest routed channels cut as V's, 1-3
       //steps, deeper in hills and downs - contours crenellate, no ovals
@@ -380,7 +380,7 @@ export function heightOf(W, o, x, y) {
         ? o.knobs *
           (0.3 + 0.7 * Math.max(hillK, downs)) *
           (1 - smoothstep(0.05, 0.3, m)) *
-          fbm(seed + 215, x / 50, y / 50, 3, 0.5)
+          fbm(seed + 215, x / 60, y / 60, 1)
         : 0;
 
       h = Math.max(Math.min(h, 1), h - sf * (dep + rill) + sf * (rise + knob));
@@ -610,11 +610,12 @@ export function heightOf(W, o, x, y) {
       cl *
       cove *
       smoothstep(-0.05, 0.2, fbm(seed + 67, x / 600, y / 600, 2)) *
-      (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
+      ((o.cliffLow ?? 6) +
+        24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
       (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
       (o.cliffVary
-        ? (0.15 +
-            0.85 * smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2))) *
+        ? (0.45 +
+            0.55 * smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2))) *
           //down to a beach where a river reaches the sea
           (o.drain ? smoothstep(8, 50, o.drain(x, y).dm) : 1)
         : 1);
@@ -625,7 +626,12 @@ export function heightOf(W, o, x, y) {
     if (o.cliffMin)
       lift =
         sea0 +
-        (lift - sea0) * smoothstep(o.cliffMin * 0.6, o.cliffMin, lift - sea0);
+        (lift - sea0) *
+          smoothstep(
+            o.cliffMin * (o.cliffVary ? 0.8 : 0.6),
+            o.cliffMin,
+            lift - sea0,
+          );
   }
 
   if (b > 0 && inner > 0) {

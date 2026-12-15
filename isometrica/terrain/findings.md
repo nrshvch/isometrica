@@ -119,3 +119,8 @@ Short, one finding each, with the round or verdict it came from.
 - Round 04: a lift added only where the ground is above the sea draws a
   bluff round every hollow that dips under it - right for sea cliffs, wrong
   for a plateau's: an escarpment lifts all its land.
+- Round 04: a 1-step contour running diagonally across the tiles draws as
+  a dotted chain - tiles with one corner raised, each lit as its own
+  diamond. That is the per-tile corner model, not noise; fewer octaves
+  don't change it. A low sea cliff (3-8 steps) along a diagonal shore
+  draws as per-tile teeth; a tall one (12+) reads as a face.

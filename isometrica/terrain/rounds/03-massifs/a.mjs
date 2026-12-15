@@ -18,7 +18,7 @@ import { makeDrainage } from "./drainage.mjs";
 //gullies and walls that wander (round 04)
 var M = {
   ...DEFAULTS,
-  gully: { ...DEFAULTS.gully, amp: 8 },
+  gully: { ...DEFAULTS.gully, amp: 7 },
   meander: 25,
   wallFrom: 130,
   gullyFrom: 140,
@@ -42,7 +42,7 @@ var W = makeWorld({
     coastWarp: 160,
     coves: true,
     shoreVary: true,
-    cliffFrom: 0.12,
+    cliffFrom: 0.02,
     bigWarp: 800,
     shoreSlope: 2,
     valleys: 5,
@@ -50,7 +50,8 @@ var W = makeWorld({
     knobs: 5,
     benches: 3,
     downs: 20,
-    cliffMin: 8,
+    cliffMin: 12,
+    cliffLow: 12,
     cliffVary: true,
     islands: 90,
     escarpFrom: 0.25,
