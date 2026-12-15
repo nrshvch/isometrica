@@ -127,11 +127,26 @@ function grain(x, y, h) {
 
   var s = W.seed,
     m = Math.max(0, Math.min(1, W.macro.sample(W.belt, x, y))),
-    near = smoothstep(1, 4, h) * smoothstep(6, 20, O.drain(x, y).dm),
+    D = O.drain(x, y),
+    //off the water and its bank only: the floodplain gets it too
+    bank = 1 + 1.6 * Math.log2(1 + D.fm / 40),
+    near =
+      smoothstep(4, 14, W.macro.sample(W.coast, x, y)) *
+      smoothstep(bank + 1, bank + 5, D.dm),
+    rock = smoothstep(0.05, 0.4, m),
+    //in patches (~300 tiles): stretches lumpy, stretches smooth - no
+    //even pattern over the land
+    patch =
+      0.25 + 1.1 * smoothstep(-0.35, 0.35, fbm(s + 307, x / 300, y / 300, 2)),
     g =
-      (1.7 + 1.4 * smoothstep(0.05, 0.4, m)) * fbm(s + 301, x / 14, y / 14, 2) +
-      0.7 * fbm(s + 305, x / 7, y / 7, 1) +
+      (1.8 * patch + 1.4 * rock) * fbm(s + 301, x / 24, y / 24, 2) +
+      0.5 * patch * fbm(s + 305, x / 11, y / 11, 1) +
       1.6 * smoothstep(0.1, 0.5, m) * fbm(s + 303, x / 6, y / 6, 2);
+
+  //on floors at the land's first steps it can't dig: hummocks instead
+  var up = h <= 1 ? 1 : h <= 2 ? 0.5 : 0;
+
+  g = g * (1 - up) + Math.abs(g) * up;
 
   return Math.max(1, Math.round(h + near * g));
 }
