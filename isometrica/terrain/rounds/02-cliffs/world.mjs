@@ -345,10 +345,8 @@ export function heightOf(W, o, x, y) {
           o.valleys *
           (o.drain ? 0.5 + 0.5 * Math.min(1, VD.L / 3) : 0.6 + 0.4 * wet) *
           (1 - smoothstep(0.05, 0.3, m)),
-        R =
-          dep +
-          (o.downs ?? 0) *
-            smoothstep(-0.15, 0.35, fbm(seed + 211, x / 5000, y / 5000, 3)),
+        downs = smoothstep(-0.15, 0.35, fbm(seed + 211, x / 5000, y / 5000, 3)),
+        R = dep + (o.downs ?? 0) * downs,
         rise =
           R *
           (1 - hillK) *
@@ -356,7 +354,27 @@ export function heightOf(W, o, x, y) {
           (0.55 + 0.45 * d2) *
           (1 + 0.15 * fbm(seed + 213, x / 60, y / 60, 2));
 
-      h = Math.max(Math.min(h, 1), h - sf * dep + sf * rise);
+      //o.rills (round 04): the smallest routed channels cut as V's, 1-3
+      //steps, deeper in hills and downs - contours crenellate, no ovals
+      var rill = 0;
+
+      if (o.rills && VD.dc !== undefined)
+        rill =
+          o.rills *
+          (0.35 + 0.65 * Math.max(hillK, downs)) *
+          (1 - smoothstep(0.05, 0.3, m)) *
+          Math.pow(1 - Math.min(1, VD.dc / 28), 1.5);
+
+      //o.knobs (round 04): spurs and hollows at 40-60 tiles between the
+      //rills, so smooth country's contours wander instead of ringing
+      var knob = o.knobs
+        ? o.knobs *
+          (0.3 + 0.7 * Math.max(hillK, downs)) *
+          (1 - smoothstep(0.05, 0.3, m)) *
+          fbm(seed + 215, x / 50, y / 50, 3, 0.5)
+        : 0;
+
+      h = Math.max(Math.min(h, 1), h - sf * (dep + rill) + sf * (rise + knob));
     }
   }
 
@@ -574,7 +592,10 @@ export function heightOf(W, o, x, y) {
       (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
       (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
       (o.cliffVary
-        ? 0.5 + 0.5 * smoothstep(-0.3, 0.3, fbm(seed + 69, x / 90, y / 90, 2))
+        ? (0.35 +
+            0.65 * smoothstep(-0.3, 0.3, fbm(seed + 69, x / 45, y / 45, 2))) *
+          //down to a beach where a river reaches the sea
+          (o.drain ? smoothstep(8, 50, o.drain(x, y).dm) : 1)
         : 1);
     //o.cliffMin (round 04): a bluff of that many steps or none, never a
     //row of 1-2 step walls along the shore
@@ -646,6 +667,7 @@ function valleyDist(W, o, x, y, wet) {
       d2: smoothstep(3, 45, q.ds),
       L,
       dm: q.dm,
+      dc: q.dc,
     };
   }
 
@@ -709,7 +731,8 @@ export function riverAt(W, o, x, y) {
   var m = W.macro.sample(W.belt, x, y),
     wet = smoothstep(5, 11, W.macro.sample(W.wet, x, y));
 
-  if (m > 0.1) return false;
+  //into the foothills as far as the valleys are cut (round 04)
+  if (m > (o.drain ? 0.3 : 0.1)) return false;
 
   var D = valleyDist(W, o, x, y, wet);
 

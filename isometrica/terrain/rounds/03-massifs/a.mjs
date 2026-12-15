@@ -9,13 +9,13 @@ import {
   riverAt,
   routeHeight,
 } from "../02-cliffs/world.mjs";
-import { massif, DEFAULTS } from "./massif.mjs";
+import { massif, troughRiver, DEFAULTS } from "./massif.mjs";
 import { smoothstep, fbm } from "../01-world-shape/lib.mjs";
 import { gullies } from "./gullies.mjs";
 import { makeDrainage } from "./drainage.mjs";
 
 //gullies and walls that wander (round 04)
-var M = { ...DEFAULTS, meander: 25, wallFrom: 90 };
+var M = { ...DEFAULTS, meander: 25, wallFrom: 130, gullyFrom: 140 };
 
 //continents kept apart, of more even sizes (round 04)
 var W = makeWorld({
@@ -39,6 +39,8 @@ var W = makeWorld({
     bigWarp: 800,
     shoreSlope: 2,
     valleys: 5,
+    rills: 3.5,
+    knobs: 5,
     downs: 20,
     cliffMin: 8,
     cliffVary: true,
@@ -100,9 +102,10 @@ O.drain = (x, y) => {
     //reach 5 cells (320 tiles): past the widest valley's profile, so no
     //seam where the search window moves on
     a = DR.query(wx, wy, 40, 5),
-    b = DR.query(wx, wy, 6, 2);
+    b = DR.query(wx, wy, 6, 2),
+    c = DR.query(wx, wy, 2, 1);
 
-  return { dm: a.d, fm: a.flow, ds: b.d };
+  return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
 };
 
 export default {
@@ -111,7 +114,10 @@ export default {
     "plates + stream power; ridges, troughs, gullies (erosion filter)",
   built: W.built,
   height: (x, y) => heightOf(W, O, x, y),
-  water: (x, y) => riverAt(W, O, x, y),
+  //rivers on the low ground's valleys, and down the massifs' troughs
+  water: (x, y) =>
+    riverAt(W, O, x, y) ||
+    (W.macro.sample(W.belt, x, y) > 0.25 && troughRiver(W.seed, x, y, M)),
 };
 
 export var probe = (x, y) => landforms(W, x, y);

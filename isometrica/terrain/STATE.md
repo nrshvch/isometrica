@@ -61,10 +61,16 @@ step eased (smoothShore), iso relaxes walls under 5. Since gate 5: drainage rout
 channels, rivers wider with flow. Since gate 6: rivers as trees (no X, wandering
 flats, curves, mouths at the coast), foothills without walls (wallFrom
 90), hill gullies that wander, bluffs varied and eased, sand only on
-shores, mesas only in the warm middle (mesaWithin 6000). Open: belts 30 (22 averaged; target
+shores, mesas only in the warm middle (mesaWithin 6000). Since gate 7: rills
+cut as V's down the smallest routed channels (o.rills 3.5), spurs and
+hollows at 50 tiles between them (o.knobs 5), rivers into the foothills
+(belt 0.3) and down the troughs' floors, bluffs varied at 45 tiles and
+dropping to a beach at river mouths, no trough wall or deep gully on a
+foothill (wallFrom 130, gullyFrom 140). Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
-gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth.
+gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
+gentle-foothills.
 
 The round 01-02 list was allowed 2026-12-14; then the owner opened the
 environment to every host.

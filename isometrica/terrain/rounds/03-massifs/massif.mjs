@@ -24,6 +24,7 @@ export var DEFAULTS = {
   wallPatch: 0, //tiles: the trough's wall in stretches this long (0 = unbroken)
   meander: 0, //tiles: the gullies' and the wall's lines wander this far
   wallFrom: 0, //steps: no trough wall under a mountain lower than this
+  gullyFrom: 40, //steps: the gullies whole from this high up the mountain
 };
 
 function smoother(u) {
@@ -145,7 +146,7 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
     //gullies fade in up the mountain's foot, keep off the trough's wall
     //and its bench, and never make a slope past 3 a tile
     w =
-      Math.min(1, h / 40) *
+      Math.min(1, h / (o.gullyFrom || 40)) *
       Math.min(1, 3 / Math.max(1e-6, Math.hypot(gx, gy))) *
       (b.wallAt < -0.04 || b.wallAt > 0.2
         ? 1
@@ -184,4 +185,18 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
         },
       )
   );
+}
+
+//the river down a trough's floor (round 04): where massif() cuts its
+//channel - drawn as water
+export function troughRiver(seed, x, y, o = DEFAULTS) {
+  if (!o.trough || !o.river) return false;
+
+  var tn = Math.abs(
+    fbm(seed + 11, x / 1600, y / 1600, 3) +
+      0.15 * fbm(seed + 12, x / 300, y / 300, 2) +
+      (o.meander ? 0.05 * fbm(seed + 19, x / 110, y / 110, 3) : 0),
+  );
+
+  return tn < o.trough * 0.3 * 0.55;
 }

@@ -103,3 +103,8 @@ Short, one finding each, with the round or verdict it came from.
 - Round 04: a hard "8 steps or none" on the sea-cliff lift walls in the
   lifted ground inland too (pads); eased over the lift's own size it
   keeps the bluffs and loses the pads.
+- Round 04: smooth country stepped in tiles draws its contours as rings;
+  V's down the smallest routed channels alone don't break them (64+ tiles
+  apart) - spurs and hollows of a few steps at ~50 tiles between them do.
+  A "gorge" in the foothills was a trough's rock wall on a low mountain,
+  not erosion: walls only from 130 steps up read as fjords, not worms.
