@@ -314,6 +314,24 @@ How one is made, in order (`citygen/index.js`):
    anywhere else; a small town a village's name, Little this as often as
    not.
 
+### Grown towns
+
+**Done** for the tiny and the small town (`citygen/grow.js`, `lie.js`): the
+town is grown right where it is started - a plain, a hillside, a hilltop, a
+valley, the snowy north - not moved to flat land. It first reads the land
+round it: how steep, which way it falls, where the tops and valley floors
+and the flat benches on the slopes are, the water, the cold. Then it builds
+the way a player would, a step at a time: a main street the way the ground
+changes least, the church and the shops by it, houses on the best lots
+along the roads - near the middle, by the others, on the top of a hill, by
+the water - and a new road whenever the lots run short. On the plain the
+roads run straight and the side streets come off a block apart; on a hill
+they follow the slope round and climb it a step at a time. Roads and houses
+are dug into the slope, cut and filled a step or two: terraces, not a
+hillside flattened. In the north the town huddles closer and has no farms.
+The laid-out hamlet and village below are still made when their layout is
+asked for.
+
 ### A tiny town
 
 **Done.** A hamlet the size of Peepsville, the city a new player starts on
