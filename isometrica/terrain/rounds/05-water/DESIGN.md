@@ -60,8 +60,10 @@ rivers and lakes come with it, not before.
 1. **What the world says.** `waterAt(x, y)` -> none / river / lake, and
    the water's level, beside the height - a function of the world, the
    same for every chunk, region and share:
-   - rivers: the point function the sheets draw (riverAt, the troughs'),
-     their level the valley floor's;
+   - rivers: the point function the sheets draw (riverAt, the troughs')
+     says where; the direction a tile flows (one of four axes) comes from
+     the drainage's segment it lies on (drainage.mjs), not from riverAt;
+     the level is the river's own (2.);
    - lakes: worked out on fixed blocks of 256 tiles with a margin of 128
      (as the sheets), at 2 tiles a cell for the game. A lake is the block's
      whose core holds its floor, so one block alone decides it; a lake
@@ -75,14 +77,21 @@ rivers and lakes come with it, not before.
      height itself. Cost (~2 s a block in node) measured for a whole
      region, in the browser, before (b).
 2. **The ground under water.** A water tile's corners are the water's
-   surface, not its bed - but corners are shared, so the surface is
-   min(the level, the ground) at a corner shared with land: water never
-   rises over a bank, no levees, no road's ground moved. Lakes flat. A
-   river's surface is level across the flow and slopes only along it, at
-   most 1 step a tile and on average 1 over 3 (the owner's rule; measured:
-   no river link of 2+ steps). A river runs in the four axis directions -
-   a diagonal course as a staircase of tiles - and slopes only on tiles
-   where it runs straight; a bend or a junction is flat.
+   surface, not its bed. The river's level is taken from its banks: across
+   a section of the channel (the tiles side by side across the flow), the
+   lowest bank corner; then made monotone downstream and limited to a fall
+   of 1 step a tile. So the water is level across the flow by construction
+   and never over a bank (no levees, no road's ground moved); where the
+   floor is above that level the bed is carved down to it. Lakes flat at
+   their level. A river runs in the four axis directions - a diagonal
+   course as a staircase of tiles - and slopes only where it runs
+   straight; a bend or a junction is flat.
+   Measured (river tiles side by side, rounded ground, 200-tile windows):
+   lowlands and desert no pair 2+ apart; hills at 39000,31500 4 of 2,944; the uplands at
+   33000,33000 (levels 26-49) 84 of 12,103 (0.7 %). There the floor falls
+   faster than 1 a tile: the level holds and the bed is carved, unless the
+   drop runs on for 3+ tiles - then it is a fall (one tile, a cascade
+   picture), rare and where the ground is steep: the rivers' only steps.
 3. **One question: is it water.** Terrain gets `isWater(tile)` and
    `waterLevel(tile)` (the sea's 0 or the river's or lake's level), and
    every reader that tests the height against 0 moves onto them:
@@ -99,15 +108,19 @@ rivers and lakes come with it, not before.
    tile shapes, no corner slopes under water. The sea's 0 in the client
    (the turner, lighting's water, the shore pictures) checked for water at
    a level.
-5. **Crossing.** Rivers run through the lowlands where towns go: a river
-   with no crossing would cut a region's roads for good. So crossings ship
-   with rivers, not after them - fords first: a road may cross a river
-   where it is 1-2 tiles wide and flat, on a ford tile (shallow water, the
-   road's look over it, slow); bridges over wider ones are their own
-   design after. Citygen takes a river as a site's edge and links banks by
-   fords; traffic routes through them.
+5. **Crossing.** Rivers run through the lowlands where towns go (drawn
+   1 + 1.6 L tiles wide, 5-15 on the lowland sheets): a river with no
+   crossing would cut a region's roads for good. So crossings ship with
+   rivers: fords where a river is up to 6 tiles wide, flat and shallow
+   (roads only, slow, the road's look over the water), and one plain road
+   bridge - a flat deck at the banks' level, 3-12 tiles - for the wider
+   ones. Designed bridges, rail and long spans are their own design after.
+   Citygen takes a river as a site's edge and links banks by a ford or the
+   plain bridge; traffic routes over them.
 6. **Order.** (a) The height model into the game (round 06's own work);
-   (b) waterAt, the water API and its audit, and fords, together;
+   (b) waterAt, the water API and its audit, fords and the plain bridge,
+   together;
    (c) the sloped water pictures; (d) bridges.
-   Open: the owner's choice of fords as the first crossing; ice on lakes
+   Open: the owner's choice of fords and a plain bridge as the first
+   crossings; ice on lakes
    in the north (as the sea's: ice closes over open water).
