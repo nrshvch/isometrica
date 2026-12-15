@@ -378,6 +378,28 @@ export function heightOf(W, o, x, y) {
     h += m * 10 + mh;
   }
 
+  //archipelagos (round 04, o.islands): in some stretches of shallow sea,
+  //islands of many sizes - a hilly one, a low cay
+  if (b <= 0 && o.islands && b > -18) {
+    var arch =
+      smoothstep(0.22, 0.4, fbm(seed + 101, x / 6000, y / 6000, 2)) *
+      smoothstep(-18, -8, b);
+
+    if (arch > 0) {
+      var isl =
+        fbm(seed + 103, x / 900, y / 900, 4) +
+        0.3 * fbm(seed + 105, x / 160, y / 160, 2) -
+        0.4 +
+        0.15 * arch;
+
+      if (isl > 0) {
+        var ih = 1 + isl * o.islands * arch;
+
+        return Math.round(Math.max(h, ih));
+      }
+    }
+  }
+
   if (b <= 0) return Math.round(h);
 
   //cliffs where the geology puts them, away from the massifs
