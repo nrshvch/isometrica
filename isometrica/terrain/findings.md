@@ -79,3 +79,12 @@ Short, one finding each, with the round or verdict it came from.
   Rivers drawn as water and land rising from them read right (gentle-
   lowland); true dendritic drainage needs flow routing or the erosion
   filter on the low country - the next step if the loops stay visible.
+- Round 04: hill country from an isotropic multi-octave swell is a moiré
+  hash of 1-step edges; a smooth swell (600 tiles, 4 octaves) with the
+  erosion filter's gullies running down it - steered by its gradient in
+  0.12-steps-a-tile units, since hills are gentler than the filter's 0.3
+  threshold - gives ridges and branching valleys (gentle-hills.png).
+- Round 04: the low-land step (base 0 -> 1 at the coast) made the shore's
+  ease two thirds done at the water: a 3-4 step rim along every beach.
+  Eased in (smoothShore), the shore climbs from the sand; sea cliffs at 8+
+  steps or none read as headlands (gentle-cliffs.png).

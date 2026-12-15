@@ -227,7 +227,10 @@ export function makeWorld(o = {}) {
   for (i = 0; i < N; i++) {
     base[i] -= sea;
     //low land: most of it a few steps up, as Earth's (hypsometry)
-    if (base[i] > 0) base[i] = 1 + base[i] * 0.25;
+    //o.smoothShore (round 04): the step up to 1 eased in, so the shore's
+    //ease (o.shore) starts at the water, not two thirds done
+    if (base[i] > 0)
+      base[i] = (o.smoothShore ? Math.min(1, base[i]) : 1) + base[i] * 0.25;
     else belt[i] *= 0.3;
   }
 
@@ -338,8 +341,13 @@ export function heightOf(W, o, x, y) {
     //isotropic swell kept for hill country only
     var hillK = o.valleys ? smoothstep(0.25, 0.6, hl) : 1;
 
+    //o.hills (round 04): another generator's hill country, as o.massif
     h +=
-      sf * amp * hillK * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+      sf *
+      hillK *
+      (o.hills
+        ? o.hills(x, y, amp)
+        : amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55)));
 
     //river valleys and the ground between them (round 04, o.valleys steps
     //deep): two winding networks (valleyField); flat floors, the land

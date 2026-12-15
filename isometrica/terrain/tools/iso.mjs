@@ -6,7 +6,7 @@
  * Usage (from isometrica/):
  *   node terrain/tools/iso.mjs --source <module> --at x,y [--tiles 128]
  *        [--tw 12] [--png out.png] [--snow 150] [--zone green]
- *        [--band 16 --keep 1.6] [--max 3] [--minwall 4]
+ *        [--band 16 --keep 1.6] [--max 3] [--minwall 5]
  *
  * --at the centre in tiles; --tiles how many a side; --tw a tile's width in
  * pixels (the game's 64; a step is tw * 9.238 / 64). Lit from the
@@ -27,7 +27,7 @@ var require = createRequire(import.meta.url),
 
 globalThis.window = globalThis;
 
-//round 03's height model: slopes up to 3 a tile; round 04: walls under 4
+//round 03's height model: slopes up to 3 a tile; round 04: walls under 5
 //steps relaxed into slopes (--max 2 --minwall 0 for the old look)
 var o = {
   source: null,
@@ -37,7 +37,7 @@ var o = {
   png: null,
   snow: 150,
   max: 3,
-  minwall: 4,
+  minwall: 5,
 };
 
 for (var i = 2; i < process.argv.length; i++) {
