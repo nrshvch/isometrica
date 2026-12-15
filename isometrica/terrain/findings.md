@@ -124,3 +124,9 @@ Short, one finding each, with the round or verdict it came from.
   diamond. That is the per-tile corner model, not noise; fewer octaves
   don't change it. A low sea cliff (3-8 steps) along a diagonal shore
   draws as per-tile teeth; a tall one (12+) reads as a face.
+- Round 04: a land-shape term that varies in 2D (a noise gate, a snap to
+  a minimum height) closes rings wherever it fades inland: a sea cliff's
+  ring and knolls behind it came from cliffMin's snap and the bluff's
+  45-tile variation acting inland, not from the escarpment. Shape a coast
+  feature at the shore; inland let it only fade. Highs taken from the
+  drainage (distance to the rills) make spurs; noise highs make domes.

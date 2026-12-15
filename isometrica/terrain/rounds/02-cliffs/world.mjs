@@ -374,14 +374,16 @@ export function heightOf(W, o, x, y) {
           (1 - smoothstep(0.05, 0.3, m)) *
           Math.pow(1 - Math.min(1, VD.dc / 28), 1.5);
 
-      //o.knobs (round 04): spurs and hollows at 40-60 tiles between the
-      //rills, so smooth country's contours wander instead of ringing
-      var knob = o.knobs
-        ? o.knobs *
-          (0.3 + 0.7 * Math.max(hillK, downs)) *
-          (1 - smoothstep(0.05, 0.3, m)) *
-          fbm(seed + 215, x / 60, y / 60, 1)
-        : 0;
+      //o.knobs (round 04): spurs between the rills, hollows along them -
+      //highs follow the drainage, so contours wander without ringing
+      var knob =
+        o.knobs && VD.dc !== undefined
+          ? o.knobs *
+            (0.3 + 0.7 * Math.max(hillK, downs)) *
+            (1 - smoothstep(0.05, 0.3, m)) *
+            (2 * smoothstep(3, 30, VD.dc) - 1) *
+            (0.6 + 0.4 * fbm(seed + 215, x / 150, y / 150, 1))
+          : 0;
 
       h = Math.max(Math.min(h, 1), h - sf * (dep + rill) + sf * (rise + knob));
     }
@@ -617,12 +619,14 @@ export function heightOf(W, o, x, y) {
       ((o.cliffLow ?? 6) +
         24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
       (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1) *
-      //o.cliffTilt (round 04): full at the cliff, the land behind easing
-      //down inland over this many tiles - a scarp on the sea side only
-      (o.cliffTilt ? 1 - 0.9 * smoothstep(0, o.cliffTilt, inland) : 1) *
       (o.cliffVary
-        ? (0.45 +
-            0.55 * smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2))) *
+        ? //the bluff's own height, at the shore only: inland it would
+          //raise knolls behind the cliff
+          (1 -
+            0.55 *
+              (1 - smoothstep(0, 40, inland)) *
+              (1 -
+                smoothstep(-0.25, 0.25, fbm(seed + 69, x / 45, y / 45, 2)))) *
           //down to a beach where a river reaches the sea
           (o.drain ? smoothstep(8, 50, o.drain(x, y).dm) : 1)
         : 1);
@@ -635,10 +639,21 @@ export function heightOf(W, o, x, y) {
         sea0 +
         (lift - sea0) *
           smoothstep(
-            o.cliffMin * (o.cliffVary ? 0.8 : 0.6),
+            //at the shore only: inland, where the gates fade, the lift
+            //fades with them instead of snapping to a wall
+            o.cliffMin *
+              (o.cliffVary ? 0.8 : 0.6) *
+              (1 - smoothstep(10, 60, inland)),
             o.cliffMin,
             lift - sea0,
           );
+
+    //o.cliffTilt (round 04): full at the cliff, the land behind easing
+    //down inland over this many tiles - a scarp on the sea side only;
+    //after cliffMin, which is the bluff's height, so no ring inland
+    if (o.cliffTilt)
+      lift =
+        sea0 + (lift - sea0) * (1 - 0.9 * smoothstep(0, o.cliffTilt, inland));
   }
 
   if (b > 0 && inner > 0) {
@@ -747,8 +762,8 @@ function escarpLift(W, o, x, y, inland) {
         (o.escarpBack ?? 1600) + 700 * fbm(seed + 72, x / 3000, y / 3000, 3),
       at =
         inland +
-        60 * fbm(seed + 73, x / 200, y / 200, 3) +
-        (o.escarpVary ? 300 * fbm(seed + 76, x / 700, y / 700, 3) : 0),
+        35 * fbm(seed + 73, x / 260, y / 260, 2) +
+        (o.escarpVary ? 300 * fbm(seed + 76, x / 2200, y / 2200, 2) : 0),
       vary = o.escarpVary
         ? (0.45 +
             0.55 *

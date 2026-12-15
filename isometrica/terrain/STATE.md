@@ -83,7 +83,12 @@ massif), the spurs and the valleys' rise without fine octaves. Since gate 11:
 sea cliffs one long face, the land behind easing down inland (cliffTilt
 150, the cliff's switches eased); a renderer option for the owner, one-
 or three-corner tiles lit at half (lighting-corner.png: today | half) -
-the game's ground lighting, not changed without the owner. Open: belts 30 (22 averaged; target
+the game's ground lighting, not changed without the owner. Since gate 12:
+hill country's knobs follow the drainage (spurs between the rills,
+hollows along them - no domes); the escarpment's edge bent at 2200 tiles,
+not 700 (fronts, not lobes); a sea cliff's minimum height and its 45-tile
+variation at the shore only, its tilt after them - no ring or knolls
+behind it. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
