@@ -45,8 +45,6 @@ folded into round 08: the continents' count stays open (asked again).
 Also open: rivers and lakes drawn in the game (flowing look), trees off
 steep ground.
 
-Hosts: the environment allows every host (2026-12-14).
-
 ## Run log
 
 - 2026-12-14: setup (skill, agents, CONCEPT, measure); rounds 00-03:
@@ -55,9 +53,7 @@ Hosts: the environment allows every host (2026-12-14).
 - 2026-12-15: round 04 gates 1-13 (up to 4/4/4.5/4): world shape,
   coasts, rivers, hill country, dither; the owner: the look OK, the world
   very nice. Round 05: water design 4/4/4/4; streams out (owner).
-- 2026-12-15: round 06 - Terragen in city-sim (detmath, core terrain on
-  its ground, generated towns, slopes and walls painted).
-- 2026-12-15: round 07 - findable water: sea median 449 tiles from a
+- 2026-12-15: round 06 - Terragen in city-sim. Round 07 - findable water: sea median 449 tiles from a
   start, 10% see water on the first screen; options A-D, streams carved
   into creases (2% rising, 93% in a crease); sent to the owner.
 - 2026-12-15: round 08 - plains. The game measured 14/20/27/39% flat/

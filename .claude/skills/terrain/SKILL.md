@@ -126,7 +126,8 @@ checked) or _seen_ (the owner's verdict). Blocked hosts: STATE.md keeps them.
 ## 4. Review - the designer who playtests
 
 Run it on Fable (`model: "fable"`) at the gate before the owner and for
-design reviews - judgment is where quality is won; researchers stay on
+design reviews (at its usage limit, on the session's model, said in
+OPTIONS.md) - judgment is where quality is won; researchers stay on
 their own model. Measure real places first (`tools/real.mjs`) so it
 judges against the Earth, not taste.
 
@@ -202,4 +203,5 @@ shaping pass), `tools/find.mjs` (a spot per landform), `tools/iso.mjs` (a stretc
 the game's isometric proportions: the concept sheets; with `--water 1
 --streams 1` it prints the courses' measures - rising links, filled
 ground, in a crease), `tools/startwater.mjs` (how far starts and land
-are from water), `out/` (not committed).
+are from water), `tools/relief.mjs` (a map of relief classes and
+their shares per continent: how mountainous the world is), `out/` (not committed).
