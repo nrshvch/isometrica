@@ -153,3 +153,7 @@ environment to every host.
 - 2026-12-15 - round 04 gates 7-13: up to 4/4/4.5/4 with the corner
   lighting; shown to the owner: the look OK, the world very nice, more
   grain wanted on plains and slopes - added.
+- 2026-12-15 - round 05: streams out (owner); rivers and lakes kept. Design
+  "In the game" (05-water/DESIGN.md) through 3 reviewer passes to 4/4/4/4:
+  one water API, levels from the banks, fords and a plain bridge with
+  rivers, rare upland falls. Waiting on the owner.
