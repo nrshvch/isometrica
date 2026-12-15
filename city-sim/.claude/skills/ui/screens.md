@@ -111,7 +111,9 @@ with clearing included, its own kind among them for another look.
   west by its neighbours, as the terrain program's world pictures),
   its pixels fixed to the world's grid so a drag keeps what is still shown
   and works out only what comes in (a zoom shows the old ones scaled till
-  then), 4 ms of it a frame; the heights rough (Terrain#getRoughHeight:
+  then), coarse to fine (a sample every 16 pixels, its block filled, then
+  8, 4, 2, 1 - the whole map at once, then sharper), 8 ms of it a frame;
+  the heights rough (Terrain#getRoughHeight:
   on Terragen's ground the Earth unshaped, no block of it worked out - a
   block a sample hung the game); every road and building fills the pixels
   it stands on, at least one (the core's buildings by region, marked again
