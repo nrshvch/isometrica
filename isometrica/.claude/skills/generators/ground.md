@@ -79,6 +79,14 @@ ringed in five zones (ZONES), out from the middle:
   elsewhere, reaching exactly edge.depth at the edge's corners so any two
   pieces meet). PRECEDENCE settles which of two spills over the other; the
   manifest spells the pairs out.
+- Terragen's ground (`src/terragen`, core/terrain useGround) adds the steep
+  slopes, up to 3 steps an edge (`shared/gen/slopes`: STEEP, names with
+  a..d for -3..-6), drawn from refOf steps over the W corner and as tall
+  as they need; the ground alone on them, no spills nor shores. Where an
+  edge rises more, a wall of rock ("rock", "sandrock" in desert and
+  savannah) hangs down the tile's front edges, in pieces (wallPieces,
+  `<set>/wall/<side>_<dt>_<db>_<hl>_<v>`) put into the tile's picture
+  (client/terrain wallParts).
 - Water meets land as a shore tile per slope: water a little up the lowest
   part, wet sand, sand, then the ground, ragged lines - by height, so a
   shore runs on unbroken. Shallows' shore, deep water's own, ice's with

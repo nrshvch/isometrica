@@ -130,7 +130,9 @@ View.corner = function (k) {
 View.cornerHeight = function (terrain, x, y, k) {
   var c = View.corner(k);
 
-  return terrain.getGridPointHeight(x + c[0], y + c[1]);
+  //the tile's own corner (core/terrain tileCorners): beside a wall it is
+  //not the grid point's
+  return terrain.cornerHeight(x, y, c[0] + 2 * c[1]);
 };
 
 /**

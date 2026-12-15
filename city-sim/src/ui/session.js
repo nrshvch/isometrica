@@ -66,11 +66,43 @@ function fromInitial(id) {
       return false;
     }
 
-  return big && bigCity !== null ? bigCity : initial;
+  if (big && bigCity !== null) return bigCity;
+  if (initial) return initial;
+
+  //a brand new player, nothing of theirs to come back to: a small town
+  //generated on Terragen's land to start on
+  if (generator !== null && core !== null && nothingToComeBackTo(id))
+    try {
+      return generator.default({
+        size: "town",
+        seed: Math.floor(Math.random() * 4294967296),
+        near: startSpot(),
+      }).save;
+    } catch (e) {
+      console.error("Could not generate a first city", e);
+    }
+
+  return false;
+}
+
+//whether neither the city asked for nor the one played last is in storage
+function nothingToComeBackTo(id) {
+  var store = core.persistence.store(),
+    active = store.activeCityId();
+
+  return !(id && store.has(id)) && !(active && store.has(active));
+}
+
+//where a new city goes: low green land somewhere on Terragen's Earth
+//(isometrica terragen startSpot)
+function startSpot() {
+  return terragen.startSpot(Math.random);
 }
 
 var core = null,
   client = null,
+  //Terragen, the world's terrain (isometrica terragen)
+  terragen = null,
   router = null,
   starting = null,
   //the big city to start over on, once loaded (Game.bigCity)
@@ -251,7 +283,8 @@ function load() {
     Game.client ? Game.client() : null,
     Game.initialCity ? Game.initialCity() : null,
     Game.bigCity ? Game.bigCity() : null,
-    generating !== null && Game.generator ? Game.generator() : null,
+    Game.generator ? Game.generator() : null,
+    import("isometrica/terragen/index"),
   ]).then(function (modules) {
     var Vkaria = modules[0].default.Vkaria,
       Host = modules[0].default.Host,
@@ -259,6 +292,10 @@ function load() {
 
     bigCity = modules[4] ? modules[4].default : null;
     generator = modules[5] || null;
+    terragen = modules[6];
+    //the world's ground Terragen's Earth, made once (a few seconds), before
+    //anything of the world asks how high it is
+    terragen.useTerragen();
 
     var options = {
       tick: Game.tick,
@@ -487,15 +524,14 @@ function startFreshCity(initial) {
   //within a square ClientConfig.citySpreadTiles wide around it - cityman
   //picks it up after the reload and opens the camera there
   else if (client !== null && client.camera) {
-    var pos = client.camera.transform.getPosition(),
-      span = ClientConfig.citySpreadTiles * ClientConfig.tileSize;
+    var at = startSpot();
 
     try {
       window.sessionStorage.setItem(
         START_AT_KEY,
         JSON.stringify({
-          x: pos[0] + (Math.random() - 0.5) * span,
-          z: pos[2] + (Math.random() - 0.5) * span,
+          x: at[0] * ClientConfig.tileSize,
+          z: at[1] * ClientConfig.tileSize,
         }),
       );
     } catch {
@@ -518,17 +554,7 @@ function startFreshCity(initial) {
  */
 function startGeneratedCity(size) {
   var id = core === null ? null : core.persistence.newCityId(),
-    near = [32768, 27000];
-
-  if (client !== null && client.camera) {
-    var pos = client.camera.transform.getPosition(),
-      span = ClientConfig.citySpreadTiles;
-
-    near = [
-      Math.round(pos[0] / ClientConfig.tileSize + (Math.random() - 0.5) * span),
-      Math.round(pos[2] / ClientConfig.tileSize + (Math.random() - 0.5) * span),
-    ];
-  }
+    near = startSpot();
 
   try {
     window.sessionStorage.setItem(

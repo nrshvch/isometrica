@@ -300,6 +300,32 @@ function where(self) {
  * with nothing between them. Where it was put is kept as where it is (where)
  * - panned a fraction of a pixel at a time, it still gets there.
  */
+//how high the camera rides over x, z: the ground's height there, smoothed
+//over LIFT_SPAN tiles each way, so the land under the middle of the screen
+//is where it is drawn whatever its height (Terragen's mountains) and a pan
+//over a cliff does not jump
+var LIFT_SPAN = 16;
+
+function groundLift(x, z) {
+  var core = typeof vkaria !== "undefined" && vkaria.core,
+    terrain = core && core.world ? core.world.terrain : null;
+
+  if (!terrain) return 0;
+
+  var tx = Math.round(x / Config.tileSize),
+    tz = Math.round(z / Config.tileSize),
+    sum = 0;
+
+  for (var j = -1; j <= 1; j++)
+    for (var i = -1; i <= 1; i++)
+      sum += Math.max(
+        0,
+        terrain.getGridPointHeight(tx + i * LIFT_SPAN, tz + j * LIFT_SPAN),
+      );
+
+  return (sum / 9) * Config.tileZStep;
+}
+
 function place(self, x, y, z) {
   var transform = self.gameObject.transform,
     camera = self.gameObject.camera,
@@ -412,7 +438,7 @@ CameraScript.prototype.moveTo = function (transform) {
   var pos = transform.getPosition();
 
   this._glide = null;
-  place(this, pos[0], 0, pos[2]);
+  place(this, pos[0], groundLift(pos[0], pos[2]), pos[2]);
 };
 
 CameraScript.prototype.pan = function (x, y) {
@@ -424,7 +450,12 @@ CameraScript.prototype.pan = function (x, y) {
   var d = this.panShift(x, y),
     at = where(this);
 
-  place(this, at[0] + d[0], at[1], at[2] + d[1]);
+  place(
+    this,
+    at[0] + d[0],
+    groundLift(at[0] + d[0], at[2] + d[1]),
+    at[2] + d[1],
+  );
 };
 
 /**
@@ -488,7 +519,12 @@ CameraScript.prototype.glideTo = function (x, z) {
       //fast to start with, and slowing down on the way in
       left = Math.pow(1 - t, 3);
 
-    place(self, x + dx * left, 0, z + dz * left);
+    place(
+      self,
+      x + dx * left,
+      groundLift(x + dx * left, z + dz * left),
+      z + dz * left,
+    );
 
     if (t < 1) requestAnimationFrame(step);
     else self._glide = null;
@@ -511,7 +547,7 @@ CameraScript.prototype.lookAt = function (x, z, up) {
   var follow = this.follow;
 
   this._glide = null;
-  place(this, x, 0, z);
+  place(this, x, groundLift(x, z), z);
 
   if (up) {
     this.follow = false;

@@ -597,7 +597,7 @@ function route(start, from, end, next, shut) {
     closed.add(key);
 
     var tile = Math.floor(key / 5),
-      came = key % 5,
+      came = key - tile * 5,
       din = came === 4 ? null : DIRS[came];
 
     if (tile === end) {

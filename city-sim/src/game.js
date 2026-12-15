@@ -15,7 +15,7 @@ export default {
   catchUp: true,
   //what its cities are saved under in localStorage - a new generation drops
   //the saves of before
-  saves: "city-sim.v1",
+  saves: "city-sim.v2",
   //and where they are kept on the server, the game's own Worker
   //(worker/saves) - for the city to open anywhere by its address
   api: "/api",
@@ -23,17 +23,9 @@ export default {
   //one shared from the HUD (ui/world/Hud)
   url: "https://peeps.land",
 
-  //the city a brand new player starts on - its own, not the one the
-  //delivery game starts on (isometrica data/initialcity)
-  initialCity: function () {
-    return import("./initialcity");
-  },
-
-  //and the big one, Peepstown - the delivery game's - to start over on from
-  //the menu as well
-  bigCity: function () {
-    return import("./peepstown");
-  },
+  //no hand-made city to start on: the world is Terragen's (isometrica
+  //terragen), and a new player starts on a town generated on its land
+  //(ui/session)
 
   //and a city generated afresh, built up, somewhere new - out of a seed
   //(citygen), loaded only when one is to be started on

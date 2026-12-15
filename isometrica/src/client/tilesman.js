@@ -187,6 +187,9 @@ Tilesman.prototype.start = function () {
   this.update(performance.now());
 };
 
+//tiles more round what the camera sees, where the ground is Terragen's
+var RELIEF_MARGIN = 24;
+
 var box = new Float64Array(4),
   position = new Float32Array(3);
 
@@ -207,6 +210,13 @@ function footprint(camera, out) {
   } else {
     hx = hz =
       (corner[0] / TILE_WIDTH + corner[1] / (TILE_WIDTH / 2)) * Config.tileSize;
+  }
+
+  //the land higher or lower than where the camera rides (camerascript
+  //groundLift) is drawn off its spot: a margin for Terragen's relief
+  if (Core.Terrain.ground() !== null) {
+    hx += RELIEF_MARGIN * Config.tileSize;
+    hz += RELIEF_MARGIN * Config.tileSize;
   }
 
   out[0] = p[0] - hx;

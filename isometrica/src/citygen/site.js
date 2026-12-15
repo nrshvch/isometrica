@@ -39,14 +39,14 @@ function survey(ground, cx, cy, rx, ry) {
 
       if (d > 1.6 * 1.6) continue;
 
-      var wet = ground.isWater(x, y);
+      var wet = ground.roughWater(x, y);
 
       if (d <= 1.1 * 1.1) {
         total++;
 
         if (wet) water++;
         else {
-          g = ground.corners(x, y);
+          g = ground.roughCorners(x, y);
           lo = Math.min(g[0], g[1], g[2], g[3]);
           hi = Math.max(g[0], g[1], g[2], g[3]);
 
@@ -59,7 +59,7 @@ function survey(ground, cx, cy, rx, ry) {
 
         if (d <= 0.3 * 0.3) {
           middle++;
-          if (!wet && ground.fits(x, y, 1, 1)) middleLand++;
+          if (!wet && ground.roughFits(x, y)) middleLand++;
         }
       } else {
         ring++;

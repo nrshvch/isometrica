@@ -52,7 +52,7 @@ What the player can do:
     roofless shell or fallen in, by what it is built of.
   - A building with little health left may catch fire or come down by
     itself.
-- Start a new city on empty land, on Peepsville or Peepstown, or on one
+- Start a new city on empty land, or on one
   generated afresh - a tiny town, a small town, a city, or Peepsopolis
   ([generated cities](docs/cities.md#generated-cities)).
 - The city goes on while the game is closed, up to a game day of it, and

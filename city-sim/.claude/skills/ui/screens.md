@@ -17,7 +17,7 @@ and the weather; the view from above; zoom in and out; the menu - sounds, the
 day and night going by, the grid over the ground (kept off if switched off),
 the city's address at https://peeps.land shared or copied, the game put on
 the home screen where the browser can (`install.js`), a new city (on empty
-land; Peepsville, `initialcity.js`; Peepstown, `peepstown.js`; or generated
+land, or generated
 afresh: "New tiny town", "New random town", "New random city", "New
 Peepsopolis" -
 isometrica's citygen, `session.js` startGenerated, see

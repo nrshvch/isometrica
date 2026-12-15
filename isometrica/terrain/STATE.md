@@ -38,6 +38,11 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
+Round 06: Terragen in city-sim, on a preview for the owner to try; the
+gaps found there are the next work (rivers and lakes in the game, flowing
+water, snow and rock by altitude, trees off steep ground, ground blocks
+off the main thread). What follows is round 04's account.
+
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
 and massif.mjs; variant.mjs a bench, its options from env). Done: trough
 walls only under a mountain; riverbeds; five continents kept apart (gap 14,
@@ -157,3 +162,9 @@ environment to every host.
   "In the game" (05-water/DESIGN.md) through 3 reviewer passes to 4/4/4/4:
   one water API, levels from the banks, fords and a plain bridge with
   rivers, rare upland falls. Waiting on the owner.
+- 2026-12-15 - round 06: Terragen in city-sim (owner: integrate, rivers
+  later with a flowing look). The generator is now `src/terragen/` (the
+  rounds' files re-export it), the same numbers in every engine
+  (shared/detmath, V8's sort emulated); core terrain on its ground, own
+  tile corners; steep slopes and rock walls painted (shared/gen/slopes);
+  generated towns at startSpot; Peepsville/Peepstown removed; preview.

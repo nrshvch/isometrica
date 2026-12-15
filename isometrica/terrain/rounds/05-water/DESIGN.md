@@ -22,6 +22,12 @@ Streams left out: they read as climbing and running across the slope.
 Kept: wide rivers (src.water), lakes on valley floors and mountain lakes.
 `iso --streams 1` still draws them, for reference.
 
+After the review (owner, 2026-12-15): rivers flow, so their water is not
+the sea's shimmering ripples but a streaming animation down the river's
+course; a step down in a river is a rocky step, a small waterfall, drawn
+streaming too. Bridges and rail are set aside, for later. Next: Terragen
+into city-sim (round 06).
+
 ## Concept (gate 17: tools/water.mjs, iso --water 1)
 
 - The owner (gate 16): streams on the coarse drainage looked like
