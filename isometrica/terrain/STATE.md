@@ -31,12 +31,14 @@ account to its folder (round 04's: rounds/03-massifs/ACCOUNT.md).
 
 ## Next step
 
-Round 08 (rounds/08-plains/OPTIONS.md) waits on the owner: plains-
-dominated continents - A mountain rims, B open plains, C tablelands -
-each with its water (rivers' reach 5 / 3 / 8). On the pick: into
+Round 08 (rounds/08-plains/OPTIONS.md, contact.png) waits on the
+owner: plains-dominated continents - A mountain rims (one cordillera a
+continent), B one range and uplands, C tablelands; all riverFlow 12,
+worn belts as old ridges (gate 2: 3/3, 3/3, 3/3-4). On the pick: into
 `src/terragen` (world.js's belts and hills; heightOf's downs and knobs),
-perf (earth.height ~99% of a block's cost: keep it cheap, detmath),
-then the streams on a world-anchored catchment (round 07's open work:
+perf (earth.height ~99% of a block's cost: keep it cheap, detmath);
+plains' own landforms (coherent sheets, incised valleys); the kept
+ranges' crests (walls, cols: today a smooth dome, the game's too); then the streams on a world-anchored catchment (round 07's open work:
 every course ending in water, no straight runs) and lakes on the plains.
 Round 07's choice (D: 7 continents, riverFlow 5, starts by water) is
 folded into round 08: the continents' count stays open (asked again).
@@ -61,4 +63,5 @@ Hosts: the environment allows every host (2026-12-14).
 - 2026-12-15: round 08 - plains. The game measured 14/20/27/39% flat/
   rolling/hilly/mountain (Earth ~60% flat); tools/relief.mjs (class map,
   per landmass); research knowledge/plains.md; options A-C at 29-39%
-  flat, 9-14% mountain; reviewer gate; sent to the owner.
+  flat, 11-14% mountain; gates 1-2 (Fable hit its limit at gate 2); A
+  rebuilt as true rims; sent to the owner.
