@@ -759,6 +759,8 @@ function valleyDist(W, o, x, y, wet) {
 //where each step's edge falls - contours ragged, the ground no lumpier;
 //not at the shore, which stays where the sea puts it
 function quant(o, x, y, v) {
+  //o.raw: the height unrounded, for routing water over (round 05)
+  if (o.raw) return v;
   if (o.dither && v > 1.5) v += o.dither(x, y) * smoothstep(1.5, 3, v);
 
   return Math.round(v);

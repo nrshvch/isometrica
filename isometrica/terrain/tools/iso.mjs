@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { shapeGrid, breakSlopes, relaxSmall, clampNeedles } from "./shape.mjs";
-import { waterOf, halfWidth } from "./water.mjs";
+import { waterOf } from "./water.mjs";
 
 var require = createRequire(import.meta.url),
   PNG = require("pngjs").PNG,
@@ -162,7 +162,7 @@ function draw(height, Climate, src) {
     MINF = dry || 1,
     Wt = o.water
       ? waterOf(src, x0, y0, n, {
-          minFlow: MINF,
+          minAcc: 150 * MINF,
           G: Float32Array.from(
             { length: n * n },
             (_, q) =>
@@ -175,7 +175,21 @@ function draw(height, Climate, src) {
             Math.min(...T.slice((j * n + i) * 4, (j * n + i) * 4 + 4)),
         })
       : null,
-    TF = Float32Array.from(T);
+    TF = Float32Array.from(T),
+    //the streams' pieces by the tile their middle lies on
+    segAt = new Map();
+
+  if (Wt)
+    for (var sg of Wt.segs) {
+      var mi = Math.floor((sg[0] + sg[2]) / 2),
+        mj = Math.floor((sg[1] + sg[3]) / 2);
+
+      if (mi < 0 || mj < 0 || mi >= n || mj >= n) continue;
+      var sk = mj * n + mi;
+
+      if (!segAt.has(sk)) segAt.set(sk, []);
+      segAt.get(sk).push(sg);
+    }
 
   //lakes and rivers: the tile's corners at the water's level, a corner the
   //mean of the water tiles round it - the surface slopes, never steps
@@ -473,36 +487,40 @@ function draw(height, Climate, src) {
       tri(img, W, H, pts[0], pts[1], pts[2], col, lit);
       tri(img, W, H, pts[0], pts[2], pts[3], col, lit);
 
-      //a stream: the channel's course across the tile, 4 x 4 bits of it
-      if (wk2 === 1) {
-        var zAt = (u, v) =>
-            a * (1 - u) * (1 - v) +
-            b * u * (1 - v) +
-            c * (1 - u) * v +
-            d * u * v,
-          shw = halfWidth(Wt.flow[j * n + i]),
-          steep = Math.max(a, b, c, d) - Math.min(a, b, c, d) >= 2,
-          scol = steep ? [175, 205, 230] : [70, 135, 195],
-          P = (u, v) => [sx(i + u, j + v), sy(i + u, j + v, zAt(u, v) + 0.05)];
+      //a stream: its curve's pieces lying on this tile, on the ground
+      var mine = Wt && wk2 !== 2 && wk2 !== 3 && !sea && segAt.get(j * n + i);
 
-        for (var sv = 0; sv < 4; sv++)
-          for (var su = 0; su < 4; su++)
-            if (
-              src.channel(
-                x0 + i + (su + 0.5) / 4,
-                y0 + j + (sv + 0.5) / 4,
-                MINF,
-              ).d <=
-              shw + 0.125
-            ) {
-              var q1 = P(su / 4, sv / 4),
-                q2 = P((su + 1) / 4, sv / 4),
-                q3 = P((su + 1) / 4, (sv + 1) / 4),
-                q4 = P(su / 4, (sv + 1) / 4);
+      if (mine) {
+        var zAt = (u, v) => {
+            u = Math.min(1, Math.max(0, u));
+            v = Math.min(1, Math.max(0, v));
+            return (
+              a * (1 - u) * (1 - v) +
+              b * u * (1 - v) +
+              c * (1 - u) * v +
+              d * u * v +
+              0.05
+            );
+          },
+          scol = [70, 135, 195],
+          P = (u, v) => [sx(i + u, j + v), sy(i + u, j + v, zAt(u, v))];
 
-              tri(img, W, H, q1, q2, q3, scol, 1);
-              tri(img, W, H, q1, q3, q4, scol, 1);
-            }
+        for (var [ax1, ay1, ax2, ay2, sw] of mine) {
+          var L2 = Math.hypot(ax2 - ax1, ay2 - ay1) || 1,
+            nx = (-(ay2 - ay1) / L2) * sw,
+            ny = ((ax2 - ax1) / L2) * sw,
+            u1 = ax1 - i,
+            v1 = ay1 - j,
+            u2 = ax2 - i,
+            v2 = ay2 - j,
+            q1 = P(u1 + nx, v1 + ny),
+            q2 = P(u1 - nx, v1 - ny),
+            q3 = P(u2 - nx, v2 - ny),
+            q4 = P(u2 + nx, v2 + ny);
+
+          tri(img, W, H, q1, q2, q3, scol, 1);
+          tri(img, W, H, q1, q3, q4, scol, 1);
+        }
       }
 
       //the wall facing +i (lit) and the one facing +j (in shade)

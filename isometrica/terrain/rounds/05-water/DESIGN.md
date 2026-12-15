@@ -16,19 +16,25 @@
   fields + drainage on a 64-tile grid, ~9 s, ~110 MB in node), ~28 us a
   tile; shape.mjs's relax/clamp need a margin round a chunk.
 
-## Concept (gate 16: tools/water.mjs, iso --water 1)
+## Concept (gate 17: tools/water.mjs, iso --water 1)
 
-- One water system for the world, the same for every chunk (two windows
-  100 tiles apart: 726 wet tiles shared, 0 differ):
-  - Streams follow the drainage's channels (src.channel: drainage.mjs routed
-    once on 64-tile cells, curved, warped at 120 and 40 tiles), a stream
-    where a channel of 1 cell's flow passes (x6 desert, x3 savannah, x2
-    steppe), wider as it gathers; drawn as their course, 4 x 4 a tile.
-  - Rivers: src.water (the valleys' and the troughs'; none on a mesa).
-  - Falls: a course stepping down 2+ steps to its next tile.
-  - Lakes: fixed blocks of 256 tiles (a margin of 128) at 2 tiles a cell,
-    a priority flood; only basins 3+ steps deep, 80+ tiles, within 12
-    tiles of a stream's course hold water, half a step under the spill
-    (6.5 over the floor at most); the shore along the contour.
-- Sheets: water-massif (36000,30000), water-fjord (30780,18290, both
-  shores high), water-mesas (35950,33150); 200-220 tiles.
+- The owner (gate 16): streams on the coarse drainage looked like
+  polylines drawn over the mountain, not in its creases. Now the water is
+  routed over the ground itself:
+  - Fixed blocks of the world (256 tiles, a margin of 128) over the
+    unrounded ground (src.raw: no step, dither or grain; gullies kept),
+    roughened +-0.4 step at 9 and 4 tiles so flats meander; a priority
+    flood (pits filled with a tiny rise), each tile to its steepest lower
+    neighbour, flow summed. Two windows 100 tiles apart agree (556 wet
+    tiles shared, 0 differ).
+  - Streams: 150 tiles gathered (x6 desert, x3 savannah, x2 steppe), none
+    on a mesa top; drawn as a curve through the tiles' middles, wider as
+    they gather. Rivers: src.water.
+  - Falls: a link down 2+ steps, drawn on each wall it crosses.
+  - Lakes: filled pits 4+ steps deep, 150+ tiles, a stream through them,
+    half a step under the spill; the shore along the contour.
+- Cost: ~8 s a block in node (the ground at 262k tiles); a game would
+  route a chunk's block once, on the painting worker.
+- Sheets: water-massif (36000,30000) and its close-up water-massif-close
+  (36060,29960, 90 tiles), water-fjord (30780,18290), water-mesas
+  (35950,33150).

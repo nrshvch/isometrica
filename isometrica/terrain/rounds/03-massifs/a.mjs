@@ -286,6 +286,15 @@ export default {
   channel,
   //where no stream runs: a mesa's caprock, above the courses
   dry: onMesa,
+  //the ground unrounded (no step, no dither, no grain): what water runs
+  //down, its gullies included
+  raw: (x, y) => {
+    O.raw = true;
+    var v = fjord(x, y, mesas(x, y, heightOf(W, O, x, y)));
+
+    O.raw = false;
+    return v;
+  },
 };
 
 function onMesa(x, y) {

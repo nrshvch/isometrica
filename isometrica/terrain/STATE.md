@@ -110,6 +110,8 @@ environment to every host.
 
 ## Run log
 
+- 2026-12-15: the owner: mountain streams looked like polylines over the mountain, not in its creases. Water now routed over the ground itself (fixed blocks, unrounded ground with its gullies, roughened flats), curves through tile middles; windows still agree. Gate 17 sent.
+
 - 2026-12-15: gate 16 4/4.5/4.5/4 - presented to the owner (water-massif, water-fjord, water-mesas; gentle-fjord-arctic held). Polish open: fjord's 1-2 step ledges and one fin, wall height varied at ~200 tiles; lake shores on a smoothed ground; a check that no course climbs.
 
 - 2026-12-15: gate 15 3.5/4.5/4/3.5. Fixes: water one system (streams on drainage channels, lakes on fixed blocks, breached unless deep and on a course; windows agree), mesas lobed and notched, no spires, none over rivers; fjord sides under 60 steps eased to slopes, the fjord sheet moved to 30780,18290 (both shores high). Gate 16 sent.
