@@ -51,7 +51,10 @@ round 04: 3/3.5/4.5/3, 3.5/3.5/4.5/3.5. Since gate 2: river valleys in
 the low country (o.valleys, two networks), coves at 45 tiles, beaches
 that vary (shoreVary), sea cliffs more often (cliffFrom 0.12); iso relax
 0.8/24 iterations (1-2 walls 582 -> 209 on the arctic coast), snow and
-rock eased in at their edges. Open: belts 30 (22 averaged; target
+rock eased in at their edges. Since gate 3: rivers drawn as water on the main
+valleys (riverAt, iso's water), the low country rising from its valleys
+to divides (up to o.downs 20 on rolling downs; the isotropic swell only in
+hill country), sea cliffs 4+ steps or none (cliffMin). Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs.
@@ -77,3 +80,5 @@ environment to every host.
   30% of the disc, largest 60%), snow, mesas; knolls tried and dropped.
 - 2026-12-15 - round 04 gate 2: 3.5/3.5/4.5/3.5; valleys, coasts, relax,
   soft snow and rock edges; to gate 3.
+- 2026-12-15 - round 04 gate 3: 3.5/3.5/4.5/3.5; rivers as water,
+  drainage-shaped low country, cliffMin; to gate 4.

@@ -334,40 +334,34 @@ export function heightOf(W, o, x, y) {
   if (b > 0) {
     var amp = 0.5 + 15 * Math.pow(hl * (1 - 0.6 * wet), 1.6);
 
-    h += sf * amp * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+    //o.valleys (round 04): the low country shaped by its drainage - the
+    //isotropic swell kept for hill country only
+    var hillK = o.valleys ? smoothstep(0.25, 0.6, hl) : 1;
 
-    //river valleys in the low country (round 04, o.valleys steps): the
-    //zero lines of a warped noise, a winding network; a flat floor, sides
-    //that ease out, deeper where the macro drainage is wetter; never under
-    //a massif (its own troughs) nor below the sea
+    h +=
+      sf * amp * hillK * (1 + 2.4 * fbm(seed + 17, x / 220, y / 220, 5, 0.55));
+
+    //river valleys and the ground between them (round 04, o.valleys steps
+    //deep): two winding networks (valleyField); flat floors, the land
+    //rising away from them to divides, a few steps on plains, up to
+    //o.downs on rolling downs; never under a massif nor below the sea
     if (o.valleys) {
-      var vs = o.valleyScale ?? 1100,
-        vn =
-          fbm(
-            seed + 201,
-            (x + 180 * fbm(seed + 203, x / 400, y / 400, 2)) / vs,
-            (y + 180 * fbm(seed + 204, x / 400, y / 400, 2)) / vs,
-            3,
-          ) +
-          0.12 * fbm(seed + 205, x / 140, y / 140, 2),
-        wide = 0.018 + 0.02 * wet,
-        cut = 1 - smoothstep(wide, wide * 4.5, Math.abs(vn)),
-        dep = o.valleys * (0.6 + 0.4 * wet) * (1 - smoothstep(0.05, 0.3, m));
+      var V = valleyField(W, x, y, wet),
+        dep = o.valleys * (0.6 + 0.4 * wet) * (1 - smoothstep(0.05, 0.3, m)),
+        d1 = smoothstep(V.wide, V.wide * 9, Math.abs(V.vn)),
+        d2 = smoothstep(V.w2, V.w2 * 9, Math.abs(V.vn2)),
+        R =
+          dep +
+          (o.downs ?? 0) *
+            smoothstep(-0.15, 0.35, fbm(seed + 211, x / 5000, y / 5000, 3)),
+        rise =
+          R *
+          (1 - hillK) *
+          Math.pow(d1, 0.8) *
+          (0.55 + 0.45 * d2) *
+          (1 + 0.15 * fbm(seed + 213, x / 60, y / 60, 2));
 
-      //side valleys: a finer network, half as deep, narrower
-      var vn2 =
-          fbm(
-            seed + 207,
-            (x + 90 * fbm(seed + 208, x / 200, y / 200, 2)) / (vs * 0.4),
-            (y + 90 * fbm(seed + 209, x / 200, y / 200, 2)) / (vs * 0.4),
-            3,
-          ) +
-          0.1 * fbm(seed + 210, x / 80, y / 80, 2),
-        w2 = wide * 0.7,
-        cut2 = 0.65 * (1 - smoothstep(w2, w2 * 4.5, Math.abs(vn2)));
-
-      cut = Math.max(cut, cut2);
-      if (cut > 0 && dep > 0) h = Math.max(Math.min(h, 1), h - sf * dep * cut);
+      h = Math.max(Math.min(h, 1), h - sf * dep + sf * rise);
     }
   }
 
@@ -527,17 +521,17 @@ export function heightOf(W, o, x, y) {
     for (var sc = 0; sc < 3; sc++) {
       var B = [70, 170, 420][sc],
         keep = [0.3, 0.22, 0.15][sc],
-        bx = Math.floor(x / B),
-        by = Math.floor(y / B);
+        mbx = Math.floor(x / B),
+        mby = Math.floor(y / B);
 
       for (j = -1; j <= 1; j++)
         for (i = -1; i <= 1; i++) {
-          var hb = hash(seed + 79 + sc * 13, bx + i, by + j);
+          var hb = hash(seed + 79 + sc * 13, mbx + i, mby + j);
 
           if ((hb & 0xff) / 256 > keep) continue;
 
-          var cxp = (bx + i + 0.2 + 0.6 * (((hb >>> 8) & 0xff) / 256)) * B,
-            cyp = (by + j + 0.2 + 0.6 * (((hb >>> 16) & 0xff) / 256)) * B,
+          var cxp = (mbx + i + 0.2 + 0.6 * (((hb >>> 8) & 0xff) / 256)) * B,
+            cyp = (mby + j + 0.2 + 0.6 * (((hb >>> 16) & 0xff) / 256)) * B,
             rad = B * (0.1 + 0.28 * ((hb >>> 24) / 256)),
             //outlines warped at the mesa's own scale: lobes, not discs
             dr =
@@ -565,6 +559,8 @@ export function heightOf(W, o, x, y) {
   );
 
   if (cl > 0 && inland < 2000) {
+    var sea0 = lift;
+
     var cove = smoothstep(0.02, 0.12, fbm(seed + 63, x / 300, y / 300, 2));
 
     //its height wanders along the coast, and drops to nothing for
@@ -573,7 +569,11 @@ export function heightOf(W, o, x, y) {
       cl *
       cove *
       smoothstep(-0.05, 0.2, fbm(seed + 67, x / 600, y / 600, 2)) *
-      (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2)));
+      (6 + 24 * smoothstep(-0.3, 0.3, fbm(seed + 65, x / 250, y / 250, 2))) *
+      (o.cliffMin ? 1 - smoothstep(1200, 2000, inland) : 1);
+    //o.cliffMin (round 04): a bluff of that many steps or none, never a
+    //row of 1-2 step walls along the shore
+    if (o.cliffMin && lift - sea0 < o.cliffMin) lift = sea0;
   }
 
   return Math.round(h + (h > 0 ? lift * away : 0));
@@ -589,4 +589,49 @@ export function landforms(W, x, y) {
     mesa: fbm(s + 75, x / 9000, y / 9000, 2),
     cliff: fbm(s + 61, x / 4000, y / 4000, 3),
   };
+}
+
+//the low country's drainage (round 04): two winding networks, the zero
+//lines of warped noise at ~1,100 and ~440 tiles; wide/w2 how wide a floor
+//is in its noise, wider where the macro drainage is wetter
+function valleyField(W, x, y, wet) {
+  var seed = W.seed,
+    vs = 1100,
+    wide = 0.018 + 0.02 * wet;
+
+  return {
+    vn:
+      fbm(
+        seed + 201,
+        (x + 180 * fbm(seed + 203, x / 400, y / 400, 2)) / vs,
+        (y + 180 * fbm(seed + 204, x / 400, y / 400, 2)) / vs,
+        3,
+      ) +
+      0.12 * fbm(seed + 205, x / 140, y / 140, 2),
+    vn2:
+      fbm(
+        seed + 207,
+        (x + 90 * fbm(seed + 208, x / 200, y / 200, 2)) / (vs * 0.4),
+        (y + 90 * fbm(seed + 209, x / 200, y / 200, 2)) / (vs * 0.4),
+        3,
+      ) +
+      0.1 * fbm(seed + 210, x / 80, y / 80, 2),
+    wide,
+    w2: wide * 0.7,
+  };
+}
+
+//a river's water on a main valley's floor (round 04): drawn as water at
+//the floor's height; none in the mountains, none at sea
+export function riverAt(W, o, x, y) {
+  if (!o.valleys) return false;
+
+  var m = W.macro.sample(W.belt, x, y),
+    wet = smoothstep(5, 11, W.macro.sample(W.wet, x, y));
+
+  if (m > 0.1) return false;
+
+  var V = valleyField(W, x, y, wet);
+
+  return Math.abs(V.vn) < V.wide * (0.25 + 0.25 * wet);
 }

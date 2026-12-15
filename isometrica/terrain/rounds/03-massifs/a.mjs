@@ -2,7 +2,12 @@
  * Round 03, option A: round 02's world (grouped continents, coasts,
  * escarpments, mesas) with its mountains from massif.mjs.
  */
-import { makeWorld, heightOf, landforms } from "../02-cliffs/world.mjs";
+import {
+  makeWorld,
+  heightOf,
+  landforms,
+  riverAt,
+} from "../02-cliffs/world.mjs";
 import { massif, DEFAULTS } from "./massif.mjs";
 import { smoothstep } from "../01-world-shape/lib.mjs";
 
@@ -30,6 +35,8 @@ var W = makeWorld({
     bigWarp: 800,
     shoreSlope: 2,
     valleys: 5,
+    downs: 20,
+    cliffMin: 4,
     islands: 90,
     escarpFrom: 0.25,
     escarpVary: true,
@@ -45,6 +52,7 @@ export default {
     "plates + stream power; ridges, troughs, gullies (erosion filter)",
   built: W.built,
   height: (x, y) => heightOf(W, O, x, y),
+  water: (x, y) => riverAt(W, O, x, y),
 };
 
 export var probe = (x, y) => landforms(W, x, y);

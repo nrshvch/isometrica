@@ -74,3 +74,8 @@ Short, one finding each, with the round or verdict it came from.
   blending over a band of height and slope with a little noise reads as
   snow lying, not pixels. Relaxing small walls to max - 0.8 (not 0.5)
   keeps rounding from bringing back 1-step notches.
+- Round 04: the zero lines of noise make valley networks of loops, not
+  trees: far from a main river the side network rings its hills (g4-c).
+  Rivers drawn as water and land rising from them read right (gentle-
+  lowland); true dendritic drainage needs flow routing or the erosion
+  filter on the low country - the next step if the loops stay visible.

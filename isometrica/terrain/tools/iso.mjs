@@ -77,12 +77,12 @@ try {
     height = (x, y) => t.getGridPointHeight(x, y);
   }
 
-  draw(height, Climate);
+  draw(height, Climate, src && src.water);
 } finally {
   await server.close();
 }
 
-function draw(height, Climate) {
+function draw(height, Climate, river) {
   var n = o.tiles,
     x0 = Math.round(o.at[0] - n / 2),
     y0 = Math.round(o.at[1] - n / 2),
@@ -278,7 +278,9 @@ function draw(height, Climate) {
         c = corner(i, j, 2),
         d = corner(i, j, 3),
         k = (j * n + i) * 4,
-        wet = Math.max(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 0,
+        sea = Math.max(T[k], T[k + 1], T[k + 2], T[k + 3]) <= 0,
+        //a river's water on a valley floor, at its height (round 04)
+        wet = sea || (river ? river(x0 + i + 0.5, y0 + j + 0.5) : false),
         gx = (b + d - a - c) / 2,
         gy = (c + d - a - b) / 2,
         nz = 3.5 / Math.hypot(gx, gy, 3.5),
@@ -286,7 +288,10 @@ function draw(height, Climate) {
         col;
 
       if (wet)
-        col = Math.min(T[k], T[k + 3]) < -1 ? [40, 90, 160] : [60, 120, 180];
+        col =
+          !sea || Math.min(T[k], T[k + 3]) >= -1
+            ? [60, 120, 180]
+            : [40, 90, 160];
       else if (
         (snowT = Math.min(
           //by height: under the line, a dusting; over it, snow
