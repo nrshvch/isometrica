@@ -119,12 +119,29 @@ O.drain = (x, y) => {
   return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
 };
 
+//the ground's grain (round 04): lumps of a step or two over the plains,
+//as the game's ground has now, more on mountain slopes - never at the
+//shore or a river, never below the land's first step
+function grain(x, y, h) {
+  if (h < 1) return h;
+
+  var s = W.seed,
+    m = Math.max(0, Math.min(1, W.macro.sample(W.belt, x, y))),
+    near = smoothstep(1, 4, h) * smoothstep(6, 20, O.drain(x, y).dm),
+    g =
+      (1.7 + 1.4 * smoothstep(0.05, 0.4, m)) * fbm(s + 301, x / 14, y / 14, 2) +
+      0.7 * fbm(s + 305, x / 7, y / 7, 1) +
+      1.6 * smoothstep(0.1, 0.5, m) * fbm(s + 303, x / 6, y / 6, 2);
+
+  return Math.max(1, Math.round(h + near * g));
+}
+
 export default {
   name: "A - round 02's world, round 03's massifs",
   replicates:
     "plates + stream power; ridges, troughs, gullies (erosion filter)",
   built: W.built,
-  height: (x, y) => heightOf(W, O, x, y),
+  height: (x, y) => grain(x, y, heightOf(W, O, x, y)),
   //rivers on the low ground's valleys, and down the massifs' troughs
   water: (x, y) =>
     riverAt(W, O, x, y) ||

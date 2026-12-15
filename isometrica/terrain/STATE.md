@@ -88,7 +88,11 @@ hill country's knobs follow the drainage (spurs between the rills,
 hollows along them - no domes); the escarpment's edge bent at 2200 tiles,
 not 700 (fronts, not lobes); a sea cliff's minimum height and its 45-tile
 variation at the shore only, its tilt after them - no ring or knolls
-behind it. Open: belts 30 (22 averaged; target
+behind it. Owner, 2026-12-15: the look OK, the world map very nice; wants
+detail - plains with a bit of noise as in the game now, mountain slopes
+less clean. Since: a grain (a.mjs grain) - lumps of 1-2 steps at 7-14
+tiles on all land, rock texture at 6 tiles on the massifs; none at the
+shore or by rivers. The lighting decision still the owner's. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
@@ -123,3 +127,6 @@ environment to every host.
   drainage; to gate 6.
 - 2026-12-15 - round 04 gate 6: 3.5/3.5/4.5/3.5; rivers as trees, wall
   rows, comb, sand; to gate 7.
+- 2026-12-15 - round 04 gates 7-13: up to 4/4/4.5/4 with the corner
+  lighting; shown to the owner: the look OK, the world very nice, more
+  grain wanted on plains and slopes - added.
