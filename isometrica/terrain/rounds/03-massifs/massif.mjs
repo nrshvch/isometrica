@@ -13,6 +13,7 @@ export var DEFAULTS = {
   spacing: 600, //tiles: the ridges' scale
   trough: 0.04, //how wide a trough's floor is (in its noise; 0 = none)
   troughSide: 3.5, //its sides, as many floors wide
+  river: 2.5, //steps: the channel down a trough's floor
   wall: 22, //steps: the rock wall along a trough's side (0 = a smooth side)
   spur: 180, //tiles: a second ridge field, the spurs and side valleys
   spurWeight: 0.35,
@@ -62,10 +63,15 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
       smoother(Math.min(1, Math.max(0, (t - 0.4) / 0.2))) *
       smoother(Math.min(1, Math.max(0, (h - 30) / 30)));
 
+    //a wall only with a mountain over it: 40+ steps above its top, and
+    //8+ steps itself - else the side stays a slope
+    k *= smoother(Math.min(1, Math.max(0, (h * 0.7 - o.wall - 40) / 30)));
+    if (h * 0.25 < 8) k = 0;
+
     if (k > 0) {
       var vw = 0.35 + 0.08 * fbm(seed + 14, x / 40, y / 40, 2),
         bench = 0.12,
-        J = Math.min(o.wall, h * 0.3),
+        J = Math.min(o.wall, h * 0.25),
         foot = h * 0.3,
         side =
           v < vw
@@ -87,6 +93,13 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
       h = h * u + (side - h * u) * (k / o.wall);
       wallAt = (v - vw) * (k / o.wall);
     } else h *= u;
+  }
+
+  //a river down the trough's middle: a channel 2-3 steps deep
+  if (o.trough && o.river) {
+    var c = Math.min(1, tn / (o.trough * 0.3));
+
+    h -= o.river * (1 - c * c);
   }
 
   return { h, u, smooth, wallAt };

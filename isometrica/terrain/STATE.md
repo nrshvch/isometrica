@@ -38,10 +38,11 @@ lines: history goes to the run log, one line a run.
 
 ## Next step
 
-Round 04: the gentle massifs (iteration 3, LEDGER V5) finished - walls
-only where a mountain stands over them (no loose ribbons in meadow), no
-1-step contour doodles on floors, floors with a river channel and lakes;
-then the world under them (land ~30%, no one continent of 78%, 3-6
+Round 04: the gentle massifs (LEDGER V5). Done: walls only with 40+
+steps of mountain over them (no ribbons in meadow), a 2.5-step channel
+down each trough (a riverbed; water above sea level waits for rivers,
+BACKLOG 6) - `gentle-r1.png`. Left: floors' 1-step doodles, lakes; then
+the world under them (land ~30%, no one continent of 78%, 3-6
 belts, the mesa island, level sea cliffs). Reviewer on Fable at the gate,
 told V5. Open: the warm middle (now always land).
 
