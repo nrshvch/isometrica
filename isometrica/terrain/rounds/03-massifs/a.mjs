@@ -125,7 +125,7 @@ O.drain = (x, y) => {
 //steps' edges dithered, so contours run ragged instead of as clean
 //terraces (heightOf's quant); rock texture on the massifs only
 //DITHER=amp,tiles,amp2,tiles2 for comparing scales (dither-scales.png)
-var DI = (globalThis.process?.env.DITHER || "0.42,5,0.18,1.7")
+var DI = (globalThis.process?.env.DITHER || "0.45,12,0.15,3")
   .split(",")
   .map(Number);
 

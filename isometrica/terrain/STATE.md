@@ -98,7 +98,8 @@ mesaInland - before, the only mesa country lay under a massif), fjords
 added (a.mjs fjord: a massif's troughs drowned up to ~1,500 tiles in);
 gentle-mesas, gentle-fjord, gentle-fjord-arctic. Then: fjords walled -
 rock 18-30 steps straight from the water, the mountain above; the dither's
-scale to pick (dither-scales.png, A 2-3 / B 5 / C 12 / D 25 tiles). The lighting decision still the owner's. Open: belts 30 (22 averaged; target
+scale: the owner picked C, 12 tiles (dither-scales.png). Open next: inland
+water - lakes, mountain rivers, waterfalls (round 05, proposed). The lighting decision still the owner's. Open: belts 30 (22 averaged; target
 3-6), lowland contour rings (see findings), a light comb on long flanks.
 Sheets: world-r04-islands, gentle-range, gentle-coast, gentle-lowland,
 gentle-cliffs, gentle-hills, gentle-downs, gentle-mouth,
