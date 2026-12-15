@@ -68,7 +68,7 @@ export function makeWorld(o = {}) {
     near = [...Array(count).keys()].filter((k) => dist(k) < 15000),
     K = o.continents ?? 3 + Math.floor(rand() * 2),
     shares = Array.from({ length: K }, (_, c) =>
-      c === 0 ? 1.6 : 0.4 + rand(),
+      o.even ? 0.7 + 0.6 * rand() : c === 0 ? 1.6 : 0.4 + rand(),
     ),
     sum = shares.reduce((p, q) => p + q, 0),
     budget = land * N * 1.15,
@@ -107,7 +107,8 @@ export function makeWorld(o = {}) {
         owner[nxt] >= 0 ||
         dist(nxt) > 24000 ||
         [...adj[nxt]].some(
-          (n) => owner[n] >= 0 && owner[n] !== c && c + owner[n] > 1,
+          (n) =>
+            owner[n] >= 0 && owner[n] !== c && (o.apart || c + owner[n] > 1),
         )
       )
         continue;

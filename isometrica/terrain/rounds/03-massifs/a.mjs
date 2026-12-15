@@ -4,11 +4,14 @@
  */
 import { makeWorld, heightOf, landforms } from "../02-cliffs/world.mjs";
 import { massif, DEFAULTS } from "./massif.mjs";
+import { smoothstep } from "../01-world-shape/lib.mjs";
 
-var W = makeWorld({}),
+//continents kept apart, of more even sizes (round 04)
+var W = makeWorld({ apart: true, even: true, continents: 5, land: 0.2 }),
   O = {
     massif: (x, y, m, wet) =>
-      massif(W.seed, x, y, Math.min(1, Math.pow(m, 0.6)), DEFAULTS) *
+      //ranges on the belts' cores only: chains, not plateaus
+      massif(W.seed, x, y, smoothstep(0.25, 0.85, m), DEFAULTS) *
       (1 - 0.4 * wet),
   };
 

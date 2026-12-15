@@ -548,6 +548,9 @@ function report(m) {
   console.log(
     "world  land " +
       pct(w.land) +
+      " (" +
+      pct(w.land / (Math.PI / 4)) +
+      " of the disc)" +
       ", heights " +
       w.min +
       ".." +
