@@ -6,6 +6,8 @@
  * drifts apart). Within ~1e-15 of Math's.
  *
  *   import D from "shared/detmath"; D.sin(x)
+ *   D.expMany(x, out, n), D.sinCosMany(x, s, c, n) - the same numbers for
+ *   arrays, faster (the series side by side)
  */
 
 var PI = 3.141592653589793,
@@ -62,22 +64,27 @@ function cosPoly(r) {
   );
 }
 
-//x brought into [-pi/4, pi/4] and which quarter turn it was in
+//x brought into [-pi/4, pi/4] (rq[0]) and which quarter turn it was in
+//(rq[1])
+var rq = [0, 0];
+
 function reduce(x) {
   var k = Math.round(x / TAU),
     r = x - k * TAU_HI - k * TAU_LO,
     q = Math.round(r / HALF_PI);
 
-  return [r - q * HALF_PI, ((q % 4) + 4) % 4];
+  rq[0] = r - q * HALF_PI;
+  rq[1] = ((q % 4) + 4) % 4;
 }
 
 function sin(x) {
   if (!isFinite(x)) return NaN;
 
-  var t = reduce(x),
-    r = t[0];
+  reduce(x);
 
-  switch (t[1]) {
+  var r = rq[0];
+
+  switch (rq[1]) {
     case 0:
       return sinPoly(r);
     case 1:
@@ -92,10 +99,11 @@ function sin(x) {
 function cos(x) {
   if (!isFinite(x)) return NaN;
 
-  var t = reduce(x),
-    r = t[0];
+  reduce(x);
 
-  switch (t[1]) {
+  var r = rq[0];
+
+  switch (rq[1]) {
     case 0:
       return cosPoly(r);
     case 1:
@@ -107,14 +115,23 @@ function cos(x) {
   }
 }
 
-//2 to the integer k, exactly
-function pow2(k) {
+//2 to the integer k, exactly: halved or doubled k times, kept for the
+//k exp asks (+-600)
+function pow2Slow(k) {
   var out = 1,
     b = k < 0 ? 0.5 : 2;
 
   for (k = Math.abs(k); k > 0; k--) out *= b;
 
   return out;
+}
+
+var POW2 = new Float64Array(1201);
+
+for (var k2 = -600; k2 <= 600; k2++) POW2[k2 + 600] = pow2Slow(k2);
+
+function pow2(k) {
+  return k >= -600 && k <= 600 ? POW2[k + 600] : pow2Slow(k);
 }
 
 function exp(x) {
@@ -137,6 +154,91 @@ function exp(x) {
   var h = k >> 1;
 
   return s * pow2(h) * pow2(k - h);
+}
+
+//exp of x[0..n) into out, each the same number exp gives - the series
+//worked out for all of them a term at a time, so they run side by side
+//instead of one after another (n up to 64 at a time)
+var MK = new Float64Array(64),
+  MR = new Float64Array(64),
+  MT = new Float64Array(64),
+  MS = new Float64Array(64);
+
+function expMany(x, out, n) {
+  for (var at = 0; at < n; at += 64) {
+    var m = Math.min(64, n - at),
+      c,
+      v,
+      k;
+
+    for (c = 0; c < m; c++) {
+      v = x[at + c];
+      k = Math.round(v / LN2);
+      MK[c] = k;
+      MR[c] = v - k * LN2_HI - k * LN2_LO;
+      MT[c] = 1;
+      MS[c] = 1;
+    }
+    for (var i = 1; i <= 14; i++)
+      for (c = 0; c < m; c++) {
+        var t = (MT[c] * MR[c]) / i;
+
+        MT[c] = t;
+        MS[c] += t;
+      }
+    for (c = 0; c < m; c++) {
+      v = x[at + c];
+      k = MK[c];
+
+      var h = k >> 1;
+
+      out[at + c] =
+        v !== v
+          ? NaN
+          : v > 709.7
+            ? Infinity
+            : v < -745
+              ? 0
+              : MS[c] * pow2(h) * pow2(k - h);
+    }
+  }
+}
+
+//sin and cos of x[0..n) into s and c, each the same number sin and cos
+//give: the turn taken off once for both
+function sinCosMany(x, s, c, n) {
+  for (var i = 0; i < n; i++) {
+    var v = x[i];
+
+    if (!isFinite(v)) {
+      s[i] = NaN;
+      c[i] = NaN;
+      continue;
+    }
+    reduce(v);
+
+    var r = rq[0],
+      sp = sinPoly(r),
+      cp = cosPoly(r);
+
+    switch (rq[1]) {
+      case 0:
+        s[i] = sp;
+        c[i] = cp;
+        break;
+      case 1:
+        s[i] = cp;
+        c[i] = -sp;
+        break;
+      case 2:
+        s[i] = -sp;
+        c[i] = -cp;
+        break;
+      default:
+        s[i] = -cp;
+        c[i] = sp;
+    }
+  }
 }
 
 function log(x) {
@@ -258,6 +360,8 @@ export default {
   sin: sin,
   cos: cos,
   exp: exp,
+  expMany: expMany,
+  sinCosMany: sinCosMany,
   log: log,
   log2: log2,
   pow: pow,

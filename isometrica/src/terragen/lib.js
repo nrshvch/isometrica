@@ -38,19 +38,19 @@ export function rng(seed) {
 }
 
 //the gradients' directions, 65,536 round the circle, worked out once: a
-//table instead of a cos and a sin every corner (most of the noise's cost)
-var GX = new Float64Array(65536),
-  GY = new Float64Array(65536);
+//table instead of a cos and a sin every corner (most of the noise's cost);
+//x and y side by side, one cache line for both
+var G = new Float64Array(131072);
 
 for (var g = 0; g < 65536; g++) {
-  GX[g] = D.cos(((g + 0.5) / 65536) * Math.PI * 2);
-  GY[g] = D.sin(((g + 0.5) / 65536) * Math.PI * 2);
+  G[2 * g] = D.cos(((g + 0.5) / 65536) * Math.PI * 2);
+  G[2 * g + 1] = D.sin(((g + 0.5) / 65536) * Math.PI * 2);
 }
 
 function grad(seed, ix, iy, dx, dy) {
-  var a = hash(seed, ix, iy) >>> 16;
+  var a = (hash(seed, ix, iy) >>> 16) << 1;
 
-  return GX[a] * dx + GY[a] * dy;
+  return G[a] * dx + G[a + 1] * dy;
 }
 
 function fade(t) {
@@ -146,8 +146,12 @@ function cubic(p0, p1, p2, p3, t) {
   );
 }
 
-//Catmull-Rom between cell centres: no creases along the cells
+//Catmull-Rom between cell centres: no creases along the cells; the last
+//point asked kept on a channel that will change no more (atX set: makeWorld
+//sets it once made - a height asks a channel at one point several times)
 Macro.prototype.sample = function (ch, x, y) {
+  if (ch.atX === x && ch.atY === y) return ch.atV;
+
   var n = this.n,
     fx = x / this.cell - 0.5,
     fy = y / this.cell - 0.5,
@@ -155,20 +159,28 @@ Macro.prototype.sample = function (ch, x, y) {
     iy = Math.floor(fy),
     tx = fx - ix,
     ty = fy - iy,
-    rows = [0, 0, 0, 0];
+    x0 = Math.min(n - 1, Math.max(0, ix - 1)),
+    x1 = Math.min(n - 1, Math.max(0, ix)),
+    x2 = Math.min(n - 1, Math.max(0, ix + 1)),
+    x3 = Math.min(n - 1, Math.max(0, ix + 2)),
+    r0 = row(ch, Math.min(n - 1, Math.max(0, iy - 1)) * n, x0, x1, x2, x3, tx),
+    r1 = row(ch, Math.min(n - 1, Math.max(0, iy)) * n, x0, x1, x2, x3, tx),
+    r2 = row(ch, Math.min(n - 1, Math.max(0, iy + 1)) * n, x0, x1, x2, x3, tx),
+    r3 = row(ch, Math.min(n - 1, Math.max(0, iy + 2)) * n, x0, x1, x2, x3, tx),
+    v = cubic(r0, r1, r2, r3, ty);
 
-  for (var j = -1; j <= 2; j++) {
-    var yy = Math.min(n - 1, Math.max(0, iy + j)) * n,
-      v = [0, 0, 0, 0];
-
-    for (var i = -1; i <= 2; i++)
-      v[i + 1] = ch[yy + Math.min(n - 1, Math.max(0, ix + i))];
-
-    rows[j + 1] = cubic(v[0], v[1], v[2], v[3], tx);
+  if (ch.atX !== undefined) {
+    ch.atX = x;
+    ch.atY = y;
+    ch.atV = v;
   }
 
-  return cubic(rows[0], rows[1], rows[2], rows[3], ty);
+  return v;
 };
+
+function row(ch, yy, x0, x1, x2, x3, tx) {
+  return cubic(ch[yy + x0], ch[yy + x1], ch[yy + x2], ch[yy + x3], tx);
+}
 
 //the value below which `share` of the cells lie
 export function quantile(ch, share) {

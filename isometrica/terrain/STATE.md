@@ -47,8 +47,9 @@ route them on a world-anchored catchment, every course ending in water,
 no straight runs; the reviewer's targets in OPTIONS.md; then gate 2. Also
 open from round 06: rivers and lakes in the game (flowing look), trees
 off steep ground. Done since: snow and cold by altitude (core/climate),
-haze by height, ground blocks ahead of the camera on a worker (isometrica
-skill `rendering`, chunks.md). What follows is round 04's account.
+haze by height, ground blocks ahead of the camera on two workers, a block
+2-4x cheaper to the bit (`terrain:blocks` pins it; isometrica skill
+`rendering`, chunks.md). What follows is round 04's account.
 
 Round 04 (gentle, V5), in rounds/03-massifs/ (a.mjs on 02-cliffs/world.mjs
 and massif.mjs; variant.mjs a bench, its options from env). Done: trough

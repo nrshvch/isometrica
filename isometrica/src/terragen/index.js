@@ -19,18 +19,29 @@ var made = null;
  */
 export function useTerragen() {
   if (made === null) {
-    //in a page, the ground's worker (ground.worker.js) makes its own Earth
-    //meanwhile, to work blocks out ahead of the camera (client/groundahead)
-    var worker =
-        typeof Worker === "undefined"
-          ? null
-          : new Worker(new URL("./ground.worker.js", import.meta.url), {
-              type: "module",
-            }),
-      earth = makeEarth();
+    var earth = makeEarth();
 
     made = { earth: earth, ground: makeGround(earth) };
-    made.ground.worker = worker;
+    //in a page, the ground's workers (ground.worker.js), each handed the
+    //Earth's broad shape as made here, to work blocks out ahead of the
+    //camera (client/groundahead): two where there are cores to spare
+    made.ground.workers = [];
+    if (typeof Worker !== "undefined") {
+      var data = earth.data(),
+        count = (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1;
+
+      for (var i = 0; i < count; i++) {
+        var worker = new Worker(
+          new URL("./ground.worker.js", import.meta.url),
+          {
+            type: "module",
+          },
+        );
+
+        worker.postMessage({ earth: data });
+        made.ground.workers.push(worker);
+      }
+    }
   }
   Terrain.useGround(made.ground);
 

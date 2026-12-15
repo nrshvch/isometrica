@@ -66,7 +66,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
   chunks are drawn: the camera's rings, shared/interest), `groundahead.js`
-  (Terragen's ground blocks worked out ahead on a worker), `frames.js`
+  (Terragen's ground blocks worked out ahead on workers), `frames.js`
   (frames asked of the engine's loop; skill `rendering`, camera.md),
   `engineflags.js` (the engine's switches a game starts with: exactly
   `?engine=`'s, else the engine's defaults as a debug panel flipped them).
@@ -131,6 +131,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   headless): the sound-design program's tools (`sound-design/tools/`).
 - `npm run terrain:measure` - a world's shape in pictures and numbers:
   the terrain program's tool (`terrain/tools/`; root skill `terrain`).
+- `npm run terrain:blocks` - Terragen's ground blocks timed, their digest
+  pinned (`terrain/tools/blocks.json`; exits 1 if the ground changed).
 
 ## Skills (`.claude/skills/`)
 

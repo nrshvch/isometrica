@@ -7,6 +7,7 @@
  * and isometrica/terrain/ (CONCEPT.md, rounds/).
  */
 import D from "shared/detmath";
+import GridCache from "shared/gridcache";
 import {
   makeWorld,
   heightOf,
@@ -14,13 +15,25 @@ import {
   riverAt,
   routeHeight,
   valleyReach,
+  reachOf,
+  worldData,
 } from "./world.js";
-import { massif, troughRiver, troughAt, DEFAULTS } from "./massif.js";
+import {
+  massif,
+  massifCrest,
+  troughRiver,
+  troughAt,
+  DEFAULTS,
+} from "./massif.js";
 import { smoothstep, fbm } from "./lib.js";
 import { gullies } from "./gullies.js";
 import { makeDrainage } from "./drainage.js";
 
-export function makeEarth() {
+/**
+ * @param [data] {Object} - another Earth's data() (posted from another
+ *        thread): its broad shape taken as it is, not worked out again
+ */
+export function makeEarth(data) {
   //gullies and walls that wander (round 04)
   var M = {
     ...DEFAULTS,
@@ -29,6 +42,18 @@ export function makeEarth() {
     wallFrom: 130,
     gullyFrom: 140,
   };
+
+  //what a point's neighbours ask again (the hills' and the mountains'
+  //slopes, a block's margin): kept by point (shared/gridcache), the same
+  //numbers worked out once
+  var keep = (fn) => GridCache(fn, { page: 64, pages: 16 }),
+    swell = keep((u, v) => fbm(W.seed + 17, u / 600, v / 600, 4, 0.5)),
+    crest = keep((x, y) => massifCrest(W.seed, x, y, M)),
+    trough = keep((x, y) => troughAt(W.seed, x, y, M)),
+    AT = {
+      crest: (s, x, y) => crest.get(x, y),
+      trough: (s, x, y) => trough.get(x, y),
+    };
 
   //continents kept apart, of more even sizes (round 04)
   var W = makeWorld({
@@ -42,6 +67,7 @@ export function makeEarth() {
       cratonsWithin: 21000,
       cratonsApart: 8500,
       beltLift: 10,
+      data: data && data.world,
     }),
     O = {
       shore: 4,
@@ -68,7 +94,7 @@ export function makeEarth() {
       //hill country (round 04): a smooth swell at 600 tiles with gullies
       //running down it (the erosion filter): valleys that branch, no grain
       hills: (x, y, amp) => {
-        var f = (u, v) => fbm(W.seed + 17, u / 600, v / 600, 4, 0.5),
+        var f = swell.get,
           s = f(x, y),
           k = (2.4 * amp) / 16 / 0.12, //slope, in 0.12-steps-a-tile units
           gx = (f(x + 8, y) - f(x - 8, y)) * k,
@@ -98,7 +124,7 @@ export function makeEarth() {
       },
       massif: (x, y, m, wet) =>
         //ranges on the belts' cores only: chains, not plateaus
-        massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M) * (1 - 0.4 * wet),
+        massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M, AT) * (1 - 0.4 * wet),
     };
 
   //water routed over the land's broad shape, once (round 04): valleys and
@@ -108,22 +134,51 @@ export function makeEarth() {
     size: 65536,
     cell: 64,
     mouth: 0.85,
+    data: data && data.drain,
     height: (x, y) => routeHeight(W, O, x, y),
     jitter: (x, y) =>
       2.5 * fbm(W.seed + 221, x / 260, y / 260, 2) +
       1.2 * fbm(W.seed + 222, x / 110, y / 110, 2),
   });
 
+  //valleyReach with the log of a whole flow (a cell's) kept: once a flow,
+  //not once a cell a point
+  var RF = new Float64Array(4096).fill(-1),
+    RL = new Float64Array(4096),
+    reach = (d, f) => {
+      if ((f | 0) !== f) return valleyReach(O, d, f);
+
+      var k = f & 4095;
+
+      if (RF[k] !== f) {
+        RF[k] = f;
+        RL[k] = D.log2(1 + f / (O.riverFlow ?? 40));
+      }
+
+      return reachOf(d, RL[k]);
+    };
+
+  //the last point's kept: a height asks it twice on a cliffed coast
+  var drainX = NaN,
+    drainY = NaN,
+    drained = null;
+
   O.drain = (x, y) => {
+    if (x === drainX && y === drainY) return drained;
+
     var wx = x + 34 * fbm(W.seed + 223, x / 120, y / 120, 2),
       wy = y + 34 * fbm(W.seed + 224, x / 120, y / 120, 2),
       //reach 5 cells (320 tiles): past the widest valley's profile, so no
       //seam where the search window moves on
-      a = DR.query(wx, wy, 40, 5, (d, f) => valleyReach(O, d, f)),
+      a = DR.query(wx, wy, 40, 5, reach),
       b = DR.query(wx, wy, 6, 2),
       c = DR.query(wx, wy, 2, 1);
 
-    return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
+    drainX = x;
+    drainY = y;
+    drained = { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
+
+    return drained;
   };
 
   //the nearest channel of `min` cells' flow, warped as O.drain's: the
@@ -181,7 +236,7 @@ export function makeEarth() {
 
     if (inland > L) return h;
 
-    var tn = troughAt(W.seed, x, y, M),
+    var tn = trough.get(x, y),
       e = M.trough * 2;
 
     //beyond the floor's edge: the mountain as it is
@@ -282,6 +337,8 @@ export function makeEarth() {
     replicates:
       "plates + stream power; ridges, troughs, gullies (erosion filter)",
     built: W.built,
+    //the broad shape as plain arrays, for another thread's makeEarth
+    data: () => ({ world: worldData(W), drain: DR.data }),
     height: (x, y) =>
       fjord(x, y, mesas(x, y, grain(x, y, heightOf(W, O, x, y)))),
     //rivers on the low ground's valleys, and down the massifs' troughs

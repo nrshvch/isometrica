@@ -10,7 +10,12 @@
 import D from "shared/detmath";
 import { hash } from "./lib.js";
 
-var TAU = Math.PI * 2;
+var TAU = Math.PI * 2,
+  WA = new Float64Array(16),
+  WE = new Float64Array(16),
+  PH = new Float64Array(16),
+  SN = new Float64Array(16),
+  CS = new Float64Array(16);
 
 function easeOut(t) {
   var v = 1 - Math.min(1, Math.max(0, t));
@@ -59,20 +64,28 @@ export function gullies(seed, x, y, gx, gy, o) {
       ss = 0,
       sw = 0;
 
-    for (var j = -1; j <= 2; j++)
-      for (var i = -1; i <= 2; i++) {
+    //the 16 cells' weights and phases, their exp, cos and sin worked out
+    //side by side (detmath's many), summed in the same order
+    for (var j = -1, cell = 0; j <= 2; j++)
+      for (var i = -1; i <= 2; i++, cell++) {
         var r = hash(seed + oct * 7919, ix + i, iy + j),
           px = ix + i + (r & 1023) / 1024,
           py = iy + j + ((r >>> 10) & 1023) / 1024,
           ex = cx - px,
-          ey = cy - py,
-          w = D.exp(-(ex * ex + ey * ey) * 1.6),
-          ph = (ex * dx + ey * dy) * TAU;
+          ey = cy - py;
 
-        sc += w * D.cos(ph);
-        ss += w * D.sin(ph);
-        sw += w;
+        WA[cell] = -(ex * ex + ey * ey) * 1.6;
+        PH[cell] = (ex * dx + ey * dy) * TAU;
       }
+    D.expMany(WA, WE, 16);
+    D.sinCosMany(PH, SN, CS, 16);
+    for (cell = 0; cell < 16; cell++) {
+      var w = WE[cell];
+
+      sc += w * CS[cell];
+      ss += w * SN[cell];
+      sw += w;
+    }
 
     var c = sc / sw,
       s = ss / sw,

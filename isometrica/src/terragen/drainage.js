@@ -12,7 +12,6 @@
  *
  * Generic: knows a height function and nothing of the world.
  */
-import D from "shared/detmath";
 
 /**
  * @param o {size: tiles a side, cell: tiles a cell, height: (x, y) =>
@@ -21,7 +20,229 @@ import D from "shared/detmath";
  */
 export function makeDrainage(o) {
   var n = Math.round(o.size / o.cell),
-    N = n * n,
+    //routed here, or routed before (another thread's, its data posted)
+    d = o.data || route(o, n),
+    hgt = d.hgt,
+    to = d.to,
+    flow = d.flow,
+    from = d.from;
+
+  //each channel segment's geometry, worked out once a cell and kept (the
+  //cells round the last few places asked: 64 x 64 of them, by position):
+  //the straight segment a -> b, and the Catmull-Rom curve through the
+  //cells' centres (from[a], a, b, to[b]) as S straight pieces, up to tMax
+  //of the way (a mouth only to the coast) - per piece its start, direction
+  //and squared length, the same numbers query worked out a point at a time
+  var S = 6,
+    SEG = 6 + 5 * S,
+    keyOf = new Int32Array(4096).fill(-1),
+    geo = new Float64Array(4096 * SEG);
+
+  function cellGeo(a, b) {
+    var slot = ((((a / n) | 0) & 63) << 6) | ((a % n) & 63),
+      g = slot * SEG;
+
+    if (keyOf[slot] === a) return g;
+    keyOf[slot] = a;
+
+    var ax = ((a % n) + 0.5) * o.cell,
+      ay = (((a / n) | 0) + 0.5) * o.cell,
+      bx = ((b % n) + 0.5) * o.cell,
+      by = (((b / n) | 0) + 0.5) * o.cell,
+      f = from[a],
+      t3c = to[b],
+      p0x = f >= 0 ? ((f % n) + 0.5) * o.cell : 2 * ax - bx,
+      p0y = f >= 0 ? (((f / n) | 0) + 0.5) * o.cell : 2 * ay - by,
+      p3x = t3c >= 0 ? ((t3c % n) + 0.5) * o.cell : 2 * bx - ax,
+      p3y = t3c >= 0 ? (((t3c / n) | 0) + 0.5) * o.cell : 2 * by - ay,
+      tMax = hgt[b] <= 0 ? (o.mouth ?? 0.55) : 1,
+      px = ax,
+      py = ay;
+
+    geo[g] = ax;
+    geo[g + 1] = ay;
+    geo[g + 2] = bx - ax;
+    geo[g + 3] = by - ay;
+    geo[g + 4] = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+    geo[g + 5] = tMax;
+    for (var s = 1; s <= S; s++) {
+      var t = (s / S) * tMax,
+        t2 = t * t,
+        t3 = t2 * t,
+        qx =
+          0.5 *
+          (2 * ax +
+            (bx - p0x) * t +
+            (2 * p0x - 5 * ax + 4 * bx - p3x) * t2 +
+            (3 * ax - p0x - 3 * bx + p3x) * t3),
+        qy =
+          0.5 *
+          (2 * ay +
+            (by - p0y) * t +
+            (2 * p0y - 5 * ay + 4 * by - p3y) * t2 +
+            (3 * ay - p0y - 3 * by + p3y) * t3),
+        k = g + 6 + 5 * (s - 1);
+
+      geo[k] = px;
+      geo[k + 1] = py;
+      geo[k + 2] = qx - px;
+      geo[k + 3] = qy - py;
+      geo[k + 4] = Math.max(
+        1e-9,
+        (qx - px) * (qx - px) + (qy - py) * (qy - py),
+      );
+      px = qx;
+      py = qy;
+    }
+
+    return g;
+  }
+
+  //distance from (x, y) to cell g's curve, and how far along the nearest
+  //point is (into cv)
+  var cv = new Float64Array(2);
+
+  function curveDist(x, y, g) {
+    var best = Infinity,
+      bt = 0,
+      tMax = geo[g + 5];
+
+    for (var s = 1; s <= S; s++) {
+      var k = g + 6 + 5 * (s - 1),
+        px = geo[k],
+        py = geo[k + 1],
+        vx = geo[k + 2],
+        vy = geo[k + 3],
+        u = Math.max(
+          0,
+          Math.min(1, ((x - px) * vx + (y - py) * vy) / geo[k + 4]),
+        ),
+        ex = x - px - u * vx,
+        ey = y - py - u * vy,
+        dd = Math.sqrt(ex * ex + ey * ey);
+
+      if (dd < best) {
+        best = dd;
+        bt = ((s - 1 + u) / S) * tMax;
+      }
+    }
+    cv[0] = best;
+    cv[1] = bt;
+  }
+
+  /**
+   * @param rank (d, flow) => which channel counts (least wins), rising with
+   *        d and falling with flow - say a valley's reach, so where two
+   *        valleys meet they agree; default the nearest
+   * @returns {d: tiles to that channel of >= min cells' flow (Infinity
+   *          if none within reach), flow: its flow at the near end}
+   */
+  function query(x, y, min, reach = 3, rank = null) {
+    var cx = Math.floor(x / o.cell),
+      cy = Math.floor(y / o.cell),
+      best = Infinity,
+      br = Infinity,
+      bf = 0,
+      half = o.cell * 0.5,
+      list = channels(cx, cy, min, reach),
+      count = list[0];
+
+    for (var l = 1; l <= count; l++) {
+      var a = list[l],
+        b = to[a];
+
+      //the segment from a's centre to b's
+      var g = cellGeo(a, b),
+        ax = geo[g],
+        ay = geo[g + 1],
+        vx = geo[g + 2],
+        vy = geo[g + 3],
+        t = Math.max(
+          0,
+          Math.min(1, ((x - ax) * vx + (y - ay) * vy) / geo[g + 4]),
+        ),
+        ex = x - ax - t * vx,
+        ey = y - ay - t * vy,
+        dd = Math.sqrt(ex * ex + ey * ey);
+
+      //near enough to matter: the curve instead of the straight line;
+      //a mouth (into the sea) drawn only to the coast, o.mouth of the way
+      if (
+        rank
+          ? rank(Math.max(0, dd - half), Math.max(flow[a], flow[b])) < br
+          : dd < best + half
+      ) {
+        curveDist(x, y, g);
+
+        //the flow grows along the segment, toward the receiver's
+        var cf = flow[a] + cv[1] * Math.max(0, flow[b] - flow[a]),
+          cr = rank ? rank(cv[0], cf) : cv[0];
+
+        if (cr < br) {
+          br = cr;
+          best = cv[0];
+          bf = cf;
+        }
+      }
+    }
+
+    return { d: best, flow: bf };
+  }
+
+  //the cells within reach of cell cx, cy that carry a channel of >= min
+  //flow, in the order query looks at them (row by row): its count, then
+  //them; the last few asked kept, one a (min, reach), so the points of a
+  //cell look at those alone
+  var LISTS = 4,
+    lMin = new Float64Array(LISTS).fill(NaN),
+    lReach = new Int32Array(LISTS),
+    lx = new Int32Array(LISTS),
+    ly = new Int32Array(LISTS),
+    lists = [],
+    lNext = 0;
+
+  function channels(cx, cy, min, reach) {
+    var k = 0;
+
+    while (k < LISTS && (lMin[k] !== min || lReach[k] !== reach)) k++;
+    if (k === LISTS) {
+      k = lNext;
+      lNext = (lNext + 1) % LISTS;
+      lMin[k] = min;
+      lReach[k] = reach;
+      lists[k] = new Int32Array(1 + (2 * reach + 1) * (2 * reach + 1));
+      lx[k] = cx + 1;
+    }
+
+    var list = lists[k];
+
+    if (lx[k] === cx && ly[k] === cy) return list;
+    lx[k] = cx;
+    ly[k] = cy;
+
+    var c = 0;
+
+    for (var j = cy - reach; j <= cy + reach; j++) {
+      if (j < 0 || j >= n) continue;
+      for (var i2 = cx - reach; i2 <= cx + reach; i2++) {
+        if (i2 < 0 || i2 >= n) continue;
+
+        var a = j * n + i2;
+
+        if (to[a] >= 0 && flow[a] >= min) list[++c] = a;
+      }
+    }
+    list[0] = c;
+
+    return list;
+  }
+
+  return { n, cell: o.cell, flow, to, query, data: d };
+}
+
+//the routing: each cell's height, receiver, flow and main donor
+function route(o, n) {
+  var N = n * n,
     hgt = new Float32Array(N),
     to = new Int32Array(N).fill(-1),
     flow = new Float32Array(N),
@@ -104,130 +325,7 @@ export function makeDrainage(o) {
     if (r >= 0 && (from[r] < 0 || flow[i] > flow[from[r]])) from[r] = i;
   }
 
-  function cxy(c2) {
-    return [((c2 % n) + 0.5) * o.cell, (((c2 / n) | 0) + 0.5) * o.cell];
-  }
-
-  //distance from (x, y) to the Catmull-Rom curve p1 -> p2 (p0, p3 its
-  //neighbours), up to t of the way; and how far along the nearest point is
-  function curveDist(x, y, p0, p1, p2, p3, tMax) {
-    var best = Infinity,
-      bt = 0,
-      px = p1[0],
-      py = p1[1],
-      S = 6;
-
-    for (var s = 1; s <= S; s++) {
-      var t = (s / S) * tMax,
-        t2 = t * t,
-        t3 = t2 * t,
-        qx =
-          0.5 *
-          (2 * p1[0] +
-            (p2[0] - p0[0]) * t +
-            (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
-            (3 * p1[0] - p0[0] - 3 * p2[0] + p3[0]) * t3),
-        qy =
-          0.5 *
-          (2 * p1[1] +
-            (p2[1] - p0[1]) * t +
-            (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
-            (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * t3),
-        vx = qx - px,
-        vy = qy - py,
-        u = Math.max(
-          0,
-          Math.min(
-            1,
-            ((x - px) * vx + (y - py) * vy) / Math.max(1e-9, vx * vx + vy * vy),
-          ),
-        ),
-        dd = D.hypot(x - px - u * vx, y - py - u * vy);
-
-      if (dd < best) {
-        best = dd;
-        bt = ((s - 1 + u) / S) * tMax;
-      }
-      px = qx;
-      py = qy;
-    }
-
-    return [best, bt];
-  }
-
-  /**
-   * @param rank (d, flow) => which channel counts (least wins), rising with
-   *        d and falling with flow - say a valley's reach, so where two
-   *        valleys meet they agree; default the nearest
-   * @returns {d: tiles to that channel of >= min cells' flow (Infinity
-   *          if none within reach), flow: its flow at the near end}
-   */
-  function query(x, y, min, reach = 3, rank = null) {
-    var cx = Math.floor(x / o.cell),
-      cy = Math.floor(y / o.cell),
-      best = Infinity,
-      br = Infinity,
-      bf = 0;
-
-    for (var j = cy - reach; j <= cy + reach; j++) {
-      if (j < 0 || j >= n) continue;
-      for (var i2 = cx - reach; i2 <= cx + reach; i2++) {
-        if (i2 < 0 || i2 >= n) continue;
-
-        var a = j * n + i2,
-          b = to[a];
-
-        if (b < 0 || flow[a] < min) continue;
-
-        //the segment from a's centre to b's
-        var ax = (i2 + 0.5) * o.cell,
-          ay = (j + 0.5) * o.cell,
-          bx = ((b % n) + 0.5) * o.cell,
-          by = (((b / n) | 0) + 0.5) * o.cell,
-          vx = bx - ax,
-          vy = by - ay,
-          t = Math.max(
-            0,
-            Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)),
-          ),
-          dd = D.hypot(x - ax - t * vx, y - ay - t * vy);
-
-        //near enough to matter: the curve instead of the straight line;
-        //a mouth (into the sea) drawn only to the coast, o.mouth of the way
-        if (
-          rank
-            ? rank(Math.max(0, dd - o.cell * 0.5), Math.max(flow[a], flow[b])) <
-              br
-            : dd < best + o.cell * 0.5
-        ) {
-          var mouth = hgt[b] <= 0,
-            cv = curveDist(
-              x,
-              y,
-              from[a] >= 0 ? cxy(from[a]) : [2 * ax - bx, 2 * ay - by],
-              [ax, ay],
-              [bx, by],
-              to[b] >= 0 ? cxy(to[b]) : [2 * bx - ax, 2 * by - ay],
-              mouth ? (o.mouth ?? 0.55) : 1,
-            );
-
-          //the flow grows along the segment, toward the receiver's
-          var cf = flow[a] + cv[1] * Math.max(0, flow[b] - flow[a]),
-            cr = rank ? rank(cv[0], cf) : cv[0];
-
-          if (cr < br) {
-            br = cr;
-            best = cv[0];
-            bf = cf;
-          }
-        }
-      }
-    }
-
-    return { d: best, flow: bf };
-  }
-
-  return { n, cell: o.cell, flow, to, query };
+  return { hgt, to, flow, from };
 }
 
 //0..1 from a cell's index, the same each run

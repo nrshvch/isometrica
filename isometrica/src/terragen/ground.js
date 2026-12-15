@@ -12,6 +12,7 @@
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
  */
+import GridCache from "shared/gridcache";
 import { relaxSmall, clampNeedles } from "./shape.js";
 
 export var MAX = 3;
@@ -22,7 +23,10 @@ var MINWALL = 5,
   N = BLOCK + 2 * MARGIN,
   W = N + 1,
   g = new Float32Array(W * W),
-  land = new Uint8Array(W * W);
+  land = new Uint8Array(W * W),
+  //each Earth's heights kept by point: a block's margin is its
+  //neighbours' ground, worked out once for both (8 MB)
+  heights = new WeakMap();
 
 /**
  * Block bx, by of the ground (its BLOCK x BLOCK grid points, row by row),
@@ -36,12 +40,17 @@ export function workBlock(earth, bx, by) {
     out = new Int16Array(BLOCK * BLOCK),
     i,
     j,
-    q;
+    q,
+    h = heights.get(earth);
 
+  if (h === undefined) {
+    h = GridCache(earth.height, { page: 64, pages: 224 });
+    heights.set(earth, h);
+  }
   for (j = 0; j <= N; j++)
     for (i = 0; i <= N; i++) {
       q = j * W + i;
-      g[q] = earth.height(x0 + i, y0 + j);
+      g[q] = h.get(x0 + i, y0 + j);
       land[q] = g[q] > 0 ? 1 : 0;
     }
 

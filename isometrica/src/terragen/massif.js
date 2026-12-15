@@ -32,27 +32,33 @@ function smoother(u) {
   return u * u * u * (u * (u * 6 - 15) + 10);
 }
 
-//the smooth mountain: {h, u} - u the trough, 0 on its floor .. 1 outside
-export function massifBase(seed, x, y, m, o = DEFAULTS) {
+//the ridges at a point, to the 1.6: the mountain's shape before m
+export function massifCrest(seed, x, y, o = DEFAULTS) {
   var S = o.spacing,
     wx = x / S + 0.7 * fbm(seed + 3, x / 900, y / 900, 3),
     wy = y / S + 0.7 * fbm(seed + 4, x / 900 + 5.2, y / 900, 3),
     r =
       (1 - o.spurWeight) * ridged(seed + 5, wx, wy, 4) +
       o.spurWeight *
-        ridged(seed + 6, (wx * S) / o.spur + 3.1, (wy * S) / o.spur, 3),
-    t = m * m * (3 - 2 * m),
-    h = o.peak * t * D.pow(Math.max(0, r), 1.6),
+        ridged(seed + 6, (wx * S) / o.spur + 3.1, (wy * S) / o.spur, 3);
+
+  return D.pow(Math.max(0, r), 1.6);
+}
+
+//what massif() reads at a point that m doesn't change, worked out each
+//time; a caller sampling a grid hands in kept ones (terragen/earth)
+var DIRECT = { crest: massifCrest, trough: troughAt };
+
+//the smooth mountain: {h, u} - u the trough, 0 on its floor .. 1 outside
+export function massifBase(seed, x, y, m, o = DEFAULTS, at = DIRECT) {
+  var t = m * m * (3 - 2 * m),
+    h = o.peak * t * at.crest(seed, x, y, o),
     u = 1,
     smooth = h, //the mountain without the trough's wall: the gullies' guide
     wallAt = -1; //how far (in v) from the wall line, -1 none
 
   if (o.trough) {
-    var tn = Math.abs(
-      fbm(seed + 11, x / 1600, y / 1600, 3) +
-        0.15 * fbm(seed + 12, x / 300, y / 300, 2) +
-        (o.meander ? 0.05 * fbm(seed + 19, x / 110, y / 110, 3) : 0),
-    );
+    var tn = at.trough(seed, x, y, o);
 
     var v = Math.min(
       1,
@@ -125,20 +131,37 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
 }
 
 //the mountain with its gullies, steps above the land round it
-export function massif(seed, x, y, m, o = DEFAULTS) {
+//massifBase's smooth alone (the trough's wall left out)
+function smoothAt(seed, x, y, m, o, at) {
+  var h = o.peak * (m * m * (3 - 2 * m)) * at.crest(seed, x, y, o);
+
+  if (!o.trough) return h;
+
+  var v = Math.min(
+    1,
+    Math.max(
+      0,
+      (at.trough(seed, x, y, o) - o.trough) / (o.trough * o.troughSide),
+    ),
+  );
+
+  return h * smoother(v);
+}
+
+export function massif(seed, x, y, m, o = DEFAULTS, at = DIRECT) {
   if (m <= 0) return 0;
 
-  var b = massifBase(seed, x, y, m, o),
+  var b = massifBase(seed, x, y, m, o, at),
     h = b.h,
     //the slope of the smooth mountain over 3 tiles either way: no wall in
     //it, no spinning on domes
     gx =
-      (massifBase(seed, x + 3, y, m, o).smooth -
-        massifBase(seed, x - 3, y, m, o).smooth) /
+      (smoothAt(seed, x + 3, y, m, o, at) -
+        smoothAt(seed, x - 3, y, m, o, at)) /
       6,
     gy =
-      (massifBase(seed, x, y + 3, m, o).smooth -
-        massifBase(seed, x, y - 3, m, o).smooth) /
+      (smoothAt(seed, x, y + 3, m, o, at) -
+        smoothAt(seed, x, y - 3, m, o, at)) /
       6,
     peak = o.peak * m,
     //gullies fade in up the mountain's foot, keep off the trough's wall

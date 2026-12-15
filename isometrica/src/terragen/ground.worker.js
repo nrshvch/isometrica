@@ -2,12 +2,17 @@ import { makeEarth } from "./earth.js";
 import { workBlock } from "./ground.js";
 
 //Terragen's ground blocks worked out off the page's thread (client/
-//groundahead.js): the same Earth made here as the worker starts (while
-//the page makes its own, terragen/index), a block a message.
+//groundahead.js): the page's Earth first (its data(), posted once it is
+//made: terragen/index), then a block a message.
 
-var earth = makeEarth();
+var earth = null;
 
 self.onmessage = function (e) {
+  if (e.data.earth) {
+    earth = makeEarth(e.data.earth);
+    return;
+  }
+
   var bx = e.data.bx,
     by = e.data.by;
 

@@ -80,6 +80,9 @@ function timSort(a, cmp) {
 }
 
 export function makeWorld(o = {}) {
+  //made before, on another thread (worldData's, posted): as it was
+  if (o.data) return fromData(o.data);
+
   var seed = o.seed ?? SEED,
     //Earth's 29% of the world's disc (inside ~29,000 tiles), 18% of the square
     land = o.land ?? 0.18,
@@ -330,7 +333,7 @@ export function makeWorld(o = {}) {
 
   var wet = erode(macro, h, up, o.erosion ?? 25, 0.03);
 
-  return {
+  return done({
     macro,
     h,
     belt,
@@ -343,7 +346,35 @@ export function makeWorld(o = {}) {
     coast,
     seed,
     built: Date.now() - t0,
-  };
+  });
+}
+
+var CHANNELS = ["h", "belt", "hills", "axc", "axs", "wet", "coast"];
+
+//done changing: each channel keeps the last point asked (Macro.sample)
+function done(W) {
+  for (var c of CHANNELS) W[c].atX = NaN;
+
+  return W;
+}
+
+//a world as plain data, to post to another thread (makeWorld's o.data)
+export function worldData(W) {
+  var d = { n: W.macro.n, owner: W.owner, area: W.area, seed: W.seed };
+
+  for (var c of CHANNELS) d[c] = W[c];
+
+  return d;
+}
+
+function fromData(d) {
+  var W = { macro: new Macro(d.n), owner: d.owner, area: d.area };
+
+  for (var c of CHANNELS) W[c] = d[c];
+  W.seed = d.seed;
+  W.built = 0;
+
+  return done(W);
 }
 
 export function heightOf(W, o, x, y) {
@@ -769,8 +800,12 @@ function valleyField(W, x, y, wet) {
 //rivers, wider floors and valleys (round 04); o.drain's rank, so where two
 //valleys meet the one reaching furthest counts, and they agree
 export function valleyReach(o, d, flow) {
-  var L = D.log2(1 + flow / (o.riverFlow ?? 40)),
-    floor = 4 + 7 * L;
+  return reachOf(d, D.log2(1 + flow / (o.riverFlow ?? 40)));
+}
+
+//the same with L, the log of the flow, given (terragen/earth keeps it)
+export function reachOf(d, L) {
+  var floor = 4 + 7 * L;
 
   return (d - floor) / (Math.min(280, floor + 45 + 35 * L) - floor);
 }
