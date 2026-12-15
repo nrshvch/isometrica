@@ -48,3 +48,41 @@ Kept: wide rivers (src.water), lakes on valley floors and mountain lakes.
 - Sheets: water-massif (36000,30000) and its close-up water-massif-close
   (36060,29960, 90 tiles; dry-massif-close the same without water), water-fjord (30780,18290), water-mesas
   (35950,33150).
+
+## In the game (design, for the owner and the reviewer)
+
+The game today: water only where all four corners are at or under 0 (the
+sea, core/terrain.js getTerrainType), painted on flat tiles
+(water_shallow/water_deep, shared/gen/terrain.js); no bridges. The
+program's height model (per-tile corners, walls) is not in the game yet:
+rivers and lakes come with it, not before.
+
+1. **What the world says.** `waterAt(x, y)` -> none / river / lake, and
+   the water's level, beside the height - a function of the world, the
+   same for every chunk, region and share:
+   - rivers: the point function the sheets draw (riverAt, the troughs'),
+     their level the valley floor's;
+   - lakes: worked out on fixed blocks of 256 tiles (as the sheets), at
+     2 tiles a cell for the game (~2 s a block in node today, 4x less
+     than the sheets' tile cells): on the painting worker or the region's
+     server, once, kept with the region's ground; a save never holds it.
+2. **The ground under water.** A water tile's corners are the water's
+   surface, not its bed: a lake flat at its level; a river's surface
+   sloping at most 1 step a tile and on average 1 step over 3 (the owner's
+   rule; measured: no river link of 2+ steps). The bed is never drawn, so
+   no walls under water; the banks' corners meet the water at its level.
+3. **Its type.** getTerrainType: water where the four corners are under 0
+   (the sea) or the tile is a river's or a lake's; shore where it touches
+   one. Everything that asks "is it water" (building, roads, traffic,
+   citygen, responders) keeps asking the same question.
+4. **Drawing.** Lakes on the flat water tiles there are. Rivers need water
+   on the gentle slopes (one step: the 2x2x1 shapes, 2112, 2122, 2211, ...):
+   painted like water_shallow with the flow's ripples along the slope;
+   no new tile shapes. Deep water only in big lakes, as at sea.
+5. **What it changes for play.** No building on water (as now); roads and
+   rails cross a river by a bridge - a new piece, its own design later;
+   until then a river is a barrier like an inlet of the sea.
+6. **Order.** (a) The height model into the game (round 06's own work);
+   (b) waterAt and getTerrainType; (c) the sloped water tiles; (d) bridges.
+   Open: lakes' cost at a region's first load; ice on lakes in the north
+   (as the sea's: ice closes over open water).
