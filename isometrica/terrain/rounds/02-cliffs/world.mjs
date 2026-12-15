@@ -65,7 +65,9 @@ export function makeWorld(o = {}) {
     }
 
   var dist = (k) => Math.hypot(P.px[k] - 32768, P.py[k] - 32768),
-    near = [...Array(count).keys()].filter((k) => dist(k) < 15000),
+    near = [...Array(count).keys()].filter(
+      (k) => dist(k) < (o.cratonsWithin ?? 15000),
+    ),
     K = o.continents ?? 3 + Math.floor(rand() * 2),
     shares = Array.from({ length: K }, (_, c) =>
       o.even ? 0.7 + 0.6 * rand() : c === 0 ? 1.6 : 0.4 + rand(),
@@ -84,7 +86,7 @@ export function makeWorld(o = {}) {
         (k) =>
           owner[k] >= 0 &&
           Math.hypot(P.px[k] - P.px[seedPlate], P.py[k] - P.py[seedPlate]) <
-            11000,
+            (o.cratonsApart ?? 11000),
       )
     ) {
       c--;
@@ -167,6 +169,41 @@ export function makeWorld(o = {}) {
     axs[i] = Math.sin(th);
   }
 
+  //continents apart for real (round 04): a continent's ground within
+  //o.gap macro cells of another's sinks, so no land bridge survives the
+  //coasts' warp
+  if (o.apart) {
+    var cl = new Int8Array(N),
+      G = o.gap ?? 6,
+      n2 = 512;
+
+    for (i = 0; i < N; i++) cl[i] = owner[P.first[i]];
+    for (i = 0; i < N; i++) {
+      if (cl[i] < 0) continue;
+
+      var ci = i % n2,
+        cj = (i / n2) | 0,
+        near2 = false;
+
+      for (var dj = -G; dj <= G && !near2; dj++)
+        for (var di = -G; di <= G; di++) {
+          var qi = ci + di,
+            qj = cj + dj;
+
+          if (qi < 0 || qj < 0 || qi >= n2 || qj >= n2) continue;
+
+          var c2 = cl[qj * n2 + qi];
+
+          if (c2 >= 0 && c2 !== cl[i] && di * di + dj * dj <= G * G) {
+            near2 = true;
+            break;
+          }
+        }
+
+      if (near2) base[i] = -24;
+    }
+  }
+
   blur(macro, base, 6);
 
   for (i = 0; i < N; i++) {
@@ -228,7 +265,7 @@ export function makeWorld(o = {}) {
     up = new Float32Array(N);
 
   for (i = 0; i < N; i++) {
-    h[i] = base[i] + (base[i] > 0 ? belt[i] * 30 : 0);
+    h[i] = base[i] + (base[i] > 0 ? belt[i] * (o.beltLift ?? 30) : 0);
     up[i] = base[i] > 0 ? belt[i] * 0.8 + 0.05 : 0;
   }
 
@@ -238,6 +275,8 @@ export function makeWorld(o = {}) {
     macro,
     h,
     belt,
+    owner,
+    area,
     hills,
     axc,
     axs,
@@ -345,30 +384,44 @@ export function heightOf(W, o, x, y) {
 
   //mesas and buttes (Monument Valley): a field of flat tops of many sizes,
   //sheer all round
-  var mr = smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2));
+  //only in dry country - deep inland, off the rivers (round 04: none on
+  //green plains) - sparse, of three sizes: buttes, mesas, tablelands
+  var mr =
+    smoothstep(0.1, 0.3, fbm(seed + 75, x / 9000, y / 9000, 2)) *
+    smoothstep(1500, 4000, inland) *
+    (1 - wet);
 
   if (mr > 0) {
-    var B = 110,
-      bx = Math.floor(x / B),
-      by = Math.floor(y / B),
-      best = 0;
+    var best = 0;
 
-    for (j = -1; j <= 1; j++)
-      for (i = -1; i <= 1; i++) {
-        var hb = hash(seed + 79, bx + i, by + j);
+    for (var sc = 0; sc < 3; sc++) {
+      var B = [70, 170, 420][sc],
+        keep = [0.3, 0.22, 0.15][sc],
+        bx = Math.floor(x / B),
+        by = Math.floor(y / B);
 
-        if ((hb & 0xff) / 256 > 0.4) continue;
+      for (j = -1; j <= 1; j++)
+        for (i = -1; i <= 1; i++) {
+          var hb = hash(seed + 79 + sc * 13, bx + i, by + j);
 
-        var cxp = (bx + i + 0.2 + 0.6 * (((hb >>> 8) & 0xff) / 256)) * B,
-          cyp = (by + j + 0.2 + 0.6 * (((hb >>> 16) & 0xff) / 256)) * B,
-          rad = B * (0.12 + 0.3 * ((hb >>> 24) / 256)),
-          dr =
-            Math.hypot(x - cxp, y - cyp) *
-            (1 + 0.18 * fbm(seed + 81, x / 25, y / 25, 2)),
-          hgt = (o.mesa ?? 26) * (0.6 + 0.6 * (((hb >>> 4) & 0xf) / 16));
+          if ((hb & 0xff) / 256 > keep) continue;
 
-        best = Math.max(best, hgt * smoothstep(rad + 1.5, rad - 0.5, dr));
-      }
+          var cxp = (bx + i + 0.2 + 0.6 * (((hb >>> 8) & 0xff) / 256)) * B,
+            cyp = (by + j + 0.2 + 0.6 * (((hb >>> 16) & 0xff) / 256)) * B,
+            rad = B * (0.1 + 0.28 * ((hb >>> 24) / 256)),
+            //outlines warped at the mesa's own scale: lobes, not discs
+            dr =
+              Math.hypot(x - cxp, y - cyp) *
+              (1 +
+                0.35 * fbm(seed + 81 + sc, x / (B * 0.35), y / (B * 0.35), 3)),
+            hgt =
+              (o.mesa ?? 26) *
+              [0.5, 1, 1.4][sc] *
+              (0.6 + 0.6 * (((hb >>> 4) & 0xf) / 16));
+
+          best = Math.max(best, hgt * smoothstep(rad + 1.5, rad - 0.5, dr));
+        }
+    }
 
     lift += mr * best;
   }
