@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import ClientConfig from "isometrica/client/config";
 import Climate from "isometrica/core/climate";
 import Rotation from "isometrica/core/rotation";
+import Terrain from "isometrica/core/terrain";
 import {
   SIZE as REGION,
   cornerX,
@@ -36,8 +37,10 @@ var SPANS = [65536, 32768, 16384, 8192, 4096, 2048, 1024, 512, 256];
 //and how far in the map opens, over the camera
 var GO_ZOOM = 4,
   OPEN_ZOOM = 2;
-//samples of the ground a frame, not to hold the game up
-var SAMPLES = 8192;
+//how long the ground is worked out a frame, ms, not to hold the game up -
+//by the clock, not a count: a sample of Terragen's ground costs ~10x
+//the noise's
+var BUDGET = 4;
 //how often the roads and buildings are marked again, ms - they go up
 var MARKS = 1000;
 //room round the map for the axes' figures, CSS pixels
@@ -565,12 +568,13 @@ export default function WorldMap() {
       var span = SPANS[at.zoom],
         step = span / PX,
         g = ground.current || (ground.current = Ground()),
-        //samples a pixel, each way: the ground has nothing bigger than a
-        //few hundred tiles to it (core/terrain calcZ), and one sample of
-        //every so many tiles is all but noise - an average of a few shows
-        //whether it is mostly land or mostly sea there
-        n = step >= 128 ? 3 : step >= 32 ? 2 : 1,
-        budget = Math.max(PX, Math.floor(SAMPLES / (n * n))),
+        //samples a pixel, each way: the noise's ground has nothing bigger
+        //than a few hundred tiles to it (core/terrain calcZ), and one
+        //sample of every so many tiles is all but noise - an average of a
+        //few shows whether it is mostly land or mostly sea there.
+        //Terragen's Earth has its shape at every scale: one is enough
+        n =
+          Terrain.ground() !== null ? 1 : step >= 128 ? 3 : step >= 32 ? 2 : 1,
         buildings = client && client.core ? client.core.buildings : null,
         k = 0,
         frame;
@@ -589,7 +593,7 @@ export default function WorldMap() {
       function work() {
         var data = g.image.data,
           done = g.done,
-          left = budget,
+          until = performance.now() + BUDGET,
           from = -1,
           to = -1,
           i,
@@ -598,14 +602,16 @@ export default function WorldMap() {
           b,
           sum;
 
-        for (; k < N * N && left > 0; k++) {
+        for (; k < N * N; k++) {
+          //the clock read every 64 pixels
+          if (k % 64 === 0 && performance.now() > until) break;
           if (done[k]) continue;
           i = k % N;
           j = (k - i) / N;
           sum = 0;
           for (a = 0; a < n; a++)
             for (b = 0; b < n; b++)
-              sum += terrain.getGridPointHeight(
+              sum += terrain.getRoughHeight(
                 Math.floor((g.gx + i + (a + 0.5) / n) * step),
                 Math.floor((g.gy - 1 - j + 1 - (b + 0.5) / n) * step),
               );
@@ -619,7 +625,6 @@ export default function WorldMap() {
             k * 4,
           );
           done[k] = 1;
-          left--;
           if (from < 0) from = j;
           to = j;
         }

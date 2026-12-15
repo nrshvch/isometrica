@@ -783,6 +783,21 @@ Terrain.prototype.getGridPointHeight = function (indexOrX, y) {
   return gp;
 };
 
+/**
+ * How high grid point x, y is for a look over a wide area (a map): as
+ * shaped where it was, else the noise's - or, on Terragen's ground, the
+ * Earth's unshaped height (terragen/ground roughHeight), with no block of
+ * it worked out or pushed out of the kept ones for it.
+ */
+Terrain.prototype.getRoughHeight = function (x, y) {
+  var gp = this.gridPoints[(y << 16) ^ x];
+
+  if (gp !== undefined) return gp;
+  if (ground !== null) return ground.roughHeight(x, y);
+
+  return noiseHeight((y << 16) ^ x);
+};
+
 Terrain.prototype.getHeight = function (x, y) {
   var subx = x % (x | 0);
   var suby = y % (y | 0);

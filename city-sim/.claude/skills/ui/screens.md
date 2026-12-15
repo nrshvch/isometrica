@@ -109,7 +109,9 @@ with clearing included, its own kind among them for another look.
   purpose (a pixel is a tile or two's height, coloured by the climate zone),
   its pixels fixed to the world's grid so a drag keeps what is still shown
   and works out only what comes in (a zoom shows the old ones scaled till
-  then), a few rows' worth a frame; every road and building fills the pixels
+  then), 4 ms of it a frame; the heights rough (Terrain#getRoughHeight:
+  on Terragen's ground the Earth unshaped, no block of it worked out - a
+  block a sample hung the game); every road and building fills the pixels
   it stands on, at least one (the core's buildings by region, marked again
   each second); tile coordinates, the camera and cities marked (a city at
   its middle, City#center, as its name in the world goes); drag, wheel,
