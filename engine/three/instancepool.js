@@ -1,0 +1,119 @@
+/**
+ * Many of one shape as one InstancedMesh: poses written straight into its
+ * matrix array from typed arrays (x, y, z, yaw and a size each), no Object3D
+ * or Matrix4 per instance; only the instances in use go up (commit).
+ * See .claude/skills/go3d/SKILL.md, section 7; go3d/knowledge/threejs.md.
+ */
+import {
+  DynamicDrawUsage,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  StaticDrawUsage,
+} from "three";
+
+/**
+ * @param {import("three").BufferGeometry} geometry
+ * @param {import("three").Material} material
+ * @param {number} capacity the most instances
+ * @param {{colours?: boolean, still?: boolean, castShadow?: boolean,
+ *   receiveShadow?: boolean}} [options] colours: a colour each; still: they
+ *   rarely move - culled by their bounds, uploaded as static
+ */
+export default function InstancePool(geometry, material, capacity, options) {
+  var o = options || {},
+    mesh = new InstancedMesh(geometry, material, capacity);
+
+  mesh.instanceMatrix.setUsage(o.still ? StaticDrawUsage : DynamicDrawUsage);
+  mesh.count = 0;
+  mesh.castShadow = !!o.castShadow;
+  mesh.receiveShadow = !!o.receiveShadow;
+  mesh.matrixAutoUpdate = false;
+  // moving ones are everywhere: culling the whole pool by its bounds would
+  // cost a pass over them every frame and cull nothing
+  mesh.frustumCulled = !!o.still;
+  if (o.colours) {
+    mesh.instanceColor = new InstancedBufferAttribute(
+      new Float32Array(capacity * 3),
+      3,
+    );
+  }
+
+  this.mesh = mesh;
+  this.capacity = capacity;
+  this.still = !!o.still;
+  this.matrices = mesh.instanceMatrix.array;
+  this.colours = mesh.instanceColor ? mesh.instanceColor.array : null;
+  this.count = 0;
+}
+
+/** Instance i at (x, y, z), turned yaw radians about y, sized sx, sy, sz. */
+InstancePool.prototype.pose = function (i, x, y, z, yaw, sx, sy, sz) {
+  var m = this.matrices,
+    o = i * 16,
+    c = Math.cos(yaw),
+    s = Math.sin(yaw);
+
+  // column-major: the turned and sized x, y and z axes, then the place
+  m[o] = c * sx;
+  m[o + 1] = 0;
+  m[o + 2] = -s * sx;
+  m[o + 3] = 0;
+  m[o + 4] = 0;
+  m[o + 5] = sy;
+  m[o + 6] = 0;
+  m[o + 7] = 0;
+  m[o + 8] = s * sz;
+  m[o + 9] = 0;
+  m[o + 10] = c * sz;
+  m[o + 11] = 0;
+  m[o + 12] = x;
+  m[o + 13] = y;
+  m[o + 14] = z;
+  m[o + 15] = 1;
+};
+
+/**
+ * Instances 0..n-1 from poses (x, y, z, yaw: 4 a one) and sizes (sx, sy,
+ * sz: 3 a one), then committed.
+ */
+InstancePool.prototype.write = function (n, poses, sizes) {
+  for (var i = 0; i < n; i++) {
+    var p = i * 4,
+      q = i * 3;
+
+    this.pose(i, poses[p], poses[p + 1], poses[p + 2], poses[p + 3], sizes[q], sizes[q + 1], sizes[q + 2]);
+  }
+  this.commit(n);
+};
+
+InstancePool.prototype.colour = function (i, r, g, b) {
+  this.colours[i * 3] = r;
+  this.colours[i * 3 + 1] = g;
+  this.colours[i * 3 + 2] = b;
+};
+
+/**
+ * n instances drawn; matrices first..first+count-1 go up (all n unless
+ * said: one changed instance is commit(n, i, 1)).
+ */
+InstancePool.prototype.commit = function (n, first, count) {
+  var mesh = this.mesh,
+    matrix = mesh.instanceMatrix,
+    from = first === undefined ? 0 : first,
+    many = count === undefined ? n : count;
+
+  this.count = mesh.count = n;
+  matrix.clearUpdateRanges();
+  matrix.addUpdateRange(from * 16, many * 16);
+  matrix.needsUpdate = true;
+  if (mesh.instanceColor) {
+    mesh.instanceColor.clearUpdateRanges();
+    mesh.instanceColor.addUpdateRange(from * 3, many * 3);
+    mesh.instanceColor.needsUpdate = true;
+  }
+  if (this.still) mesh.computeBoundingSphere();
+};
+
+InstancePool.prototype.dispose = function () {
+  this.mesh.dispose();
+};

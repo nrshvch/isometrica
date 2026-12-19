@@ -21,7 +21,8 @@ The packages:
   renderer: G-buffer, shaders, the lit pass, the turn's GL; game objects,
   components), the small packages `events`, `namespace`,
   `reactive-property`, and `three/` (`engine-three`: the generic three.js
-  layer of the 3D program, `Stage` so far).
+  layer of the 3D program: `Stage`, `ChunkBatch`, `InstancePool`,
+  `Orbit`).
 - `isometrica/` - the world: terrain, buildings, roads, traffic, the
   world's lights and weather (handed to the engine's renderer as data),
   sound, the generators that paint everything, city generation, the lab

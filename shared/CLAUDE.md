@@ -71,6 +71,10 @@ shared/<lib>/
   over the regions), Cover (an observer's shares from its rings), Feed (a
   base and the frames since), Follower (frames played a little behind),
   Owners (an agent handed over, owned by exactly one).
+- `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
+  ground (tiles owning four corner heights: flat-shaded tops, walls where
+  neighbours' corners disagree, a colour a tile) and boxes merged into one
+  (20 vertices a box, setBox rewrites one in place).
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

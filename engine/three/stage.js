@@ -11,6 +11,28 @@ import {
   SRGBColorSpace,
 } from "three";
 
+function attributeBytes(a) {
+  return a ? a.array.byteLength : 0;
+}
+
+export function bufferBytes(root) {
+  var seen = new Set(),
+    total = 0;
+
+  root.traverse(function (o) {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh)
+      total += attributeBytes(o.instanceMatrix) + attributeBytes(o.instanceColor);
+    if (seen.has(o.geometry)) return;
+    seen.add(o.geometry);
+    for (var name in o.geometry.attributes)
+      total += attributeBytes(o.geometry.attributes[name]);
+    total += attributeBytes(o.geometry.index);
+  });
+
+  return total;
+}
+
 /**
  * @param {{canvas: HTMLCanvasElement, width: number, height: number,
  *   pixelRatio?: number, shadows?: boolean}} options
@@ -70,6 +92,12 @@ export default function Stage(options) {
         geometries: renderer.info.memory.geometries,
         textures: renderer.info.memory.textures,
       };
+    },
+
+    // bytes of every buffer the scene's meshes hold (geometry attributes,
+    // indices, instance matrices and colours), each geometry counted once
+    bytes: function () {
+      return bufferBytes(scene);
     },
 
     dispose: function () {

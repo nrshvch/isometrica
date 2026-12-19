@@ -1,0 +1,125 @@
+/**
+ * The orbit: a camera round a point on the ground as plain numbers - yaw,
+ * tilt above the horizon (capped), distance - applied to a three.js camera.
+ * attach() drives it by pointer: drag to turn, right or shift drag to pan,
+ * the wheel to zoom. See .claude/skills/go3d/SKILL.md, section 7.
+ */
+var RAD = Math.PI / 180;
+
+/**
+ * @param {{x?: number, y?: number, z?: number, yaw?: number, tilt?: number,
+ *   distance?: number, minTilt?: number, maxTilt?: number,
+ *   minDistance?: number, maxDistance?: number}} [o] angles in degrees
+ */
+export default function Orbit(o) {
+  o = o || {};
+  this.x = o.x || 0;
+  this.y = o.y || 0;
+  this.z = o.z || 0;
+  this.minTilt = o.minTilt === undefined ? 30 : o.minTilt;
+  this.maxTilt = o.maxTilt === undefined ? 70 : o.maxTilt;
+  this.minDistance = o.minDistance || 2;
+  this.maxDistance = o.maxDistance || 2000;
+  this.yaw = o.yaw || 0;
+  this.tilt = 0;
+  this.distance = 0;
+  this.turn(0, o.tilt === undefined ? 45 : o.tilt);
+  this.zoom(o.distance || 50);
+}
+
+/** Turns by dyaw and tilts by dtilt degrees, the tilt kept in its caps. */
+Orbit.prototype.turn = function (dyaw, dtilt) {
+  this.yaw = (((this.yaw + dyaw) % 360) + 360) % 360;
+  this.tilt = Math.min(this.maxTilt, Math.max(this.minTilt, this.tilt + dtilt));
+};
+
+/** To `distance`, kept between the least and the most. */
+Orbit.prototype.zoom = function (distance) {
+  this.distance = Math.min(this.maxDistance, Math.max(this.minDistance, distance));
+};
+
+/** Moves the point looked at by (right, ahead) as seen from the camera. */
+Orbit.prototype.pan = function (right, ahead) {
+  var s = Math.sin(this.yaw * RAD),
+    c = Math.cos(this.yaw * RAD);
+
+  this.x += right * c - ahead * s;
+  this.z += -right * s - ahead * c;
+};
+
+/** Where the camera is, into out [x, y, z]. */
+Orbit.prototype.eye = function (out) {
+  var t = this.tilt * RAD,
+    y = this.yaw * RAD,
+    flat = Math.cos(t) * this.distance;
+
+  out[0] = this.x + flat * Math.sin(y);
+  out[1] = this.y + Math.sin(t) * this.distance;
+  out[2] = this.z + flat * Math.cos(y);
+
+  return out;
+};
+
+var EYE = [0, 0, 0];
+
+/** Puts a three.js camera where the orbit says, near and far to suit. */
+Orbit.prototype.apply = function (camera) {
+  this.eye(EYE);
+  camera.position.set(EYE[0], EYE[1], EYE[2]);
+  camera.lookAt(this.x, this.y, this.z);
+  camera.near = Math.max(0.1, this.distance / 100);
+  camera.far = this.distance * 6;
+  camera.updateProjectionMatrix();
+};
+
+/**
+ * Drives it from pointer and wheel events on element; changed() after each
+ * move. Returns a function that stops it.
+ */
+Orbit.prototype.attach = function (element, changed) {
+  var self = this,
+    last = null,
+    panning = false;
+
+  function down(e) {
+    last = [e.clientX, e.clientY];
+    panning = e.button === 2 || e.shiftKey;
+    element.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (last === null) return;
+    var dx = e.clientX - last[0],
+      dy = e.clientY - last[1],
+      k = self.distance / 600;
+
+    last = [e.clientX, e.clientY];
+    if (panning) self.pan(-dx * k, dy * k);
+    else self.turn(-dx * 0.3, dy * 0.2);
+    changed();
+  }
+  function up() {
+    last = null;
+  }
+  function wheel(e) {
+    e.preventDefault();
+    self.zoom(self.distance * Math.exp(e.deltaY * 0.001));
+    changed();
+  }
+  function menu(e) {
+    e.preventDefault();
+  }
+
+  element.addEventListener("pointerdown", down);
+  element.addEventListener("pointermove", move);
+  element.addEventListener("pointerup", up);
+  element.addEventListener("wheel", wheel, { passive: false });
+  element.addEventListener("contextmenu", menu);
+
+  return function () {
+    element.removeEventListener("pointerdown", down);
+    element.removeEventListener("pointermove", move);
+    element.removeEventListener("pointerup", up);
+    element.removeEventListener("wheel", wheel);
+    element.removeEventListener("contextmenu", menu);
+  };
+};

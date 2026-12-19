@@ -1,0 +1,78 @@
+import { test } from "vitest";
+import { ground, boxes, setBox } from "./index.js";
+
+// a Peepsopolis-size ground (138x102 tiles, four corners each), and a
+// chunk's worth of buildings (about 40 a 24x24 chunk; 1,000 in all)
+var W = 138,
+  H = 102,
+  corners = new Float32Array(W * H * 4),
+  colours = new Uint8Array(W * H * 3),
+  N = 1000,
+  bounds = new Float32Array(N * 6),
+  boxColours = new Uint8Array(N * 3).fill(128),
+  one = new Float32Array([1, 0, 1, 3, 4, 3]);
+
+// a hill in steps, every seventh tile a step up of its own: walls round it
+for (var y = 0; y < H; y++)
+  for (var x = 0; x < W; x++) {
+    var base = Math.floor((x + y) / 9) + ((x * y) % 7 === 0 ? 1 : 0);
+
+    corners.set(
+      [base, base, base, base + ((x + y) % 9 === 8 ? 1 : 0)],
+      (y * W + x) * 4,
+    );
+  }
+for (var i = 0; i < N; i++)
+  bounds.set(
+    [
+      i % 40,
+      0,
+      (i / 40) | 0,
+      (i % 40) + 0.9,
+      1 + (i % 5),
+      ((i / 40) | 0) + 0.9,
+    ],
+    i * 6,
+  );
+
+var chunk = boxes(40, bounds, boxColours);
+
+test("mesh", async function ({ bench }) {
+  await bench.compare(
+    bench("ground, a 24x24 chunk", function () {
+      ground({
+        corners: corners,
+        cols: W,
+        rows: H,
+        colours: colours,
+        x: 24,
+        y: 24,
+        w: 24,
+        h: 24,
+        scale: 0.25,
+      });
+    }),
+    bench("ground, the whole 138x102", function () {
+      ground({
+        corners: corners,
+        cols: W,
+        rows: H,
+        colours: colours,
+        x: 0,
+        y: 0,
+        w: W,
+        h: H,
+        scale: 0.25,
+      });
+    }),
+    bench("boxes, 40 merged (a chunk's buildings)", function () {
+      boxes(40, bounds, boxColours);
+    }),
+    bench("boxes, 1,000 merged (a city's)", function () {
+      boxes(N, bounds, boxColours);
+    }),
+    bench("setBox, one rewritten in place", function () {
+      setBox(chunk, 17, one, 0, boxColours, 0);
+    }),
+  );
+});

@@ -12,4 +12,13 @@ export var SCENES = [
     calls: [2, 6],
     triangles: [14, 40],
   },
+  {
+    // the spike's Peepsopolis (step 02): seed 1, 3 pm, the whole city; the
+    // calls an upper bound - they must not grow with the buildings
+    name: "city",
+    scene: "city&size=metropolis&seed=1&hour=15",
+    t: 2,
+    calls: [20, 120],
+    triangles: [30000, 90000],
+  },
 ];

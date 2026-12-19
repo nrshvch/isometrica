@@ -32,8 +32,14 @@ them all from `/`:
 - `/3d.html` - the 3D program's bench on three.js (`engine-three` Stage),
   plain HTML and JS, no React: `?scene=<name>` (`lab/3d/scenes.js`), and
   `?still=1&t=<sec>` freezes a frame, sets `window.__ready` and `__info`
-  (renderer.info counts). Without `still` it runs on the engine's `Game`
-  loop (its graphics.render replaced; asks `requestFrames`).
+  (renderer.info counts), `__facts`, `__bench(n)`, `__edit(how, n)`.
+  Without `still` it runs on the engine's `Game` loop (its graphics.render
+  replaced; asks `requestFrames`), or `?loop=raf` (the city's default),
+  with a readout (frame time over 2 s, calls, triangles). `?scene=city`:
+  the spike's generated city (`lab/3d/city.js`; `size`, `seed`, `x` 1, 4
+  or 16, `layout` merged, instanced or chunked, `chunk`, `cars`, `hour`,
+  `cam=corner`);
+  `node tools/go3d/measure.mjs` prints its table of counts.
   `npm run test:3d` draws each scene in `tools/go3d/scenes.mjs` and compares
   it to `go3d/goldens/`.
 - The benches below.
