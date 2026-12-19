@@ -161,6 +161,12 @@ CLAUDE.md and `eslint.config.mjs` in the same commit.
 - `isometrica/lab/3d/` - the lab pages and benches for it.
 - `isometrica/go3d/` - this program's state.
 
+- One working tree: while a step's agent runs, the orchestrator commits
+  only the program's own files by path, and merges nothing. A change of
+  facts mid-step goes to the agent as a message, not as a new step.
+- The ground is Terragen's (`/terrain`): a brief that touches ground,
+  heights or water reads `isometrica/terrain/STATE.md` Decisions first.
+
 ## 8. Retro
 
 Every run ends by asking what would have made it cheaper or safer, and
