@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+import Emitter from "./main.js";
+import Events from "./events.js";
+
+describe("events", function () {
+  it("calls a handler with sender, args and data, in order", function () {
+    var host = {},
+      log = [];
+
+    Events.on(host, "go", function (s, a, d) {
+      log.push(["a", s === host, a, d]);
+    }, "data");
+    Events.on(host, "go", function () {
+      log.push("b");
+    });
+    Events.fire(host, "go", 5);
+    expect(log).toEqual([["a", true, 5, "data"], "b"]);
+  });
+
+  it("fires an explicit sender and args", function () {
+    var host = {},
+      got = null;
+
+    Events.on(host, "go", function (s, a) {
+      got = [s, a];
+    });
+    Events.fire(host, "go", "me", "args");
+    expect(got).toEqual(["me", "args"]);
+  });
+
+  it("off by handler and by subscription stops calls", function () {
+    var host = {},
+      n = 0,
+      h = function () {
+        n++;
+      },
+      sub = Events.on(host, "x", function () {
+        n += 10;
+      });
+
+    Events.on(host, "x", h);
+    expect(Events.off(host, "x", h)).toBe(true);
+    expect(Events.off(host, "x", sub)).toBe(true);
+    Events.fire(host, "x");
+    expect(n).toBe(0);
+    expect(Events.off(host, "nothing", h)).toBe(false);
+  });
+
+  it("once runs one time", function () {
+    var host = {},
+      n = 0;
+
+    Events.once(host, "x", function () {
+      n++;
+    });
+    Events.fire(host, "x");
+    Events.fire(host, "x");
+    expect(n).toBe(1);
+  });
+
+  it("firing an event nobody listens to does nothing", function () {
+    expect(function () {
+      Events.fire({}, "none", 1);
+    }).not.toThrow();
+  });
+
+  it("a handler that is not a function throws", function () {
+    expect(function () {
+      Events.on({}, "x", 5);
+    }).toThrow();
+  });
+
+  it("a handler may unsubscribe another while firing", function () {
+    var host = {},
+      log = [],
+      second = function () {
+        log.push("second");
+      };
+
+    Events.on(host, "x", function () {
+      log.push("first");
+      Events.off(host, "x", second);
+    });
+    Events.on(host, "x", second);
+    Events.fire(host, "x");
+    Events.fire(host, "x");
+    expect(log).toEqual(["first", "first"]);
+  });
+
+  it("the callable event subscribes, fires and unsubscribes", function () {
+    function Thing() {}
+    Thing.prototype.changed = Events.event("changed");
+
+    var t = new Thing(),
+      got = [],
+      sub = t.changed(function (s, a) {
+        got.push(a);
+      });
+
+    t.changed(t, 1);
+    t.changed(sub);
+    t.changed(t, 2);
+    expect(got).toEqual([1]);
+  });
+
+  it("the emitter facade works on instances", function () {
+    var e = new Emitter(),
+      got = [];
+
+    e.addListener("a", function (s, a) {
+      got.push(a);
+    });
+    e.emit("a", 1);
+    e.emit("a", 2);
+    expect(got).toEqual([1, 2]);
+  });
+
+  // known bug: the facade's once() drops its flag (RawEvents.on takes four
+  // arguments), so it listens every time - it.fails flips when it is fixed
+  it.fails("the emitter facade's once runs one time", function () {
+    var e = new Emitter(),
+      got = [];
+
+    e.once("a", function (s, a) {
+      got.push("once" + a);
+    });
+    e.emit("a", 1);
+    e.emit("a", 2);
+    expect(got).toEqual(["once1"]);
+  });
+});

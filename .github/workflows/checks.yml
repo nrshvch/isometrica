@@ -32,3 +32,19 @@ jobs:
         run: npm test
       - name: Benchmarks
         run: npm run bench
+      # the world's headless tests: each runs here in seconds
+      - name: Core tests
+        run: npm run test:core
+      - name: Cities tests
+        run: npm run test:cities
+      - name: Traffic tests
+        run: npm run test:traffic
+      - name: Shares tests
+        run: npm run test:shares
+      # the 3D lab's golden pictures, in Chromium on the CPU (SwiftShader);
+      # (tools/world/page.mjs finds Playwright's global install)
+      - name: 3D tests
+        run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
+          npm run test:3d

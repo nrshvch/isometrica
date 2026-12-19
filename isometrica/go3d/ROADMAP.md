@@ -7,7 +7,7 @@ P3 has a style.
 
 | Phase | What                                | Status             |
 | ----- | ----------------------------------- | ------------------ |
-| P0    | Apparatus and spike                 | building (step 01) |
+| P0    | Apparatus and spike                 | building (step 02) |
 | P1    | The seam: view contract, `?view=3d` | not started        |
 | P2    | Ground, camera, picking             | not started        |
 | P3    | Art direction (rounds)              | not started        |

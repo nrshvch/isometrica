@@ -14,7 +14,7 @@ import react from "eslint-plugin-react";
 // What each package may not import, by name or by a relative path into it.
 // The engine's packages are imported by their own names as well.
 var ENGINE =
-    "^(engine|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
+    "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)city-sim(/|$)",
   FOOD_RIDER = "(^|/)food-rider(/|$)";
@@ -114,6 +114,7 @@ export default [
       "shared/**/*.{test,bench}.js",
       "engine/perf/**/*.mjs",
       "isometrica/sound-design/rounds/**/*.mjs",
+      "engine/**/*.test.js",
     ],
     languageOptions: { globals: { ...globals.node } },
   },

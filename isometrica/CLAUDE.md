@@ -173,3 +173,10 @@ program, run as the root skill `multiplayer` (`/multiplayer`). Its intent,
 state, roadmap, open questions and findings are in `multiplayer/` here
 (`STATE.md` first); its designs, once written, `docs/multiplayer.md` here
 and the engine's. `tools/multiplayerstatus.mjs` prints the board.
+
+## 3D
+
+The world redrawn in 3D on three.js, beside the frozen 2D view: a program,
+run as the root skill `go3d` (`/go3d`). Its state, roadmap, tests plan and
+goldens are in `go3d/` here (`STATE.md` first); its lab page `lab/3d`, its
+picture tests `tools/go3d` (`npm run test:3d`).

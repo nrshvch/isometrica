@@ -19,8 +19,9 @@ The packages:
   `shared/pixels`). See Code below and `shared/CLAUDE.md`.
 - `engine/` - the hand-rolled engine (the WebGL core and the deferred
   renderer: G-buffer, shaders, the lit pass, the turn's GL; game objects,
-  components) and the small packages `events`, `namespace`,
-  `reactive-property`.
+  components), the small packages `events`, `namespace`,
+  `reactive-property`, and `three/` (`engine-three`: the generic three.js
+  layer of the 3D program, `Stage` so far).
 - `isometrica/` - the world: terrain, buildings, roads, traffic, the
   world's lights and weather (handed to the engine's renderer as data),
   sound, the generators that paint everything, city generation, the lab
@@ -108,7 +109,13 @@ Many files are 20-120 KB, a third of it comments.
   `npm run test:shares` - isometrica's headless tests.
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's unit tests), `npm run bench`.
+- `npm run lint`, `npm test` (shared's and the engine packages' unit tests),
+  `npm run bench`.
+- `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
+  GL) at 640x400 and compared to `isometrica/go3d/goldens/` (`-- --update`
+  writes them, `-- --scene=<name>` runs one; scenes listed in
+  `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
+  `isometrica/go3d/out/`).
 - `npm run perf` - the engine's bench: generated scenes driven in Node
   against a counting WebGL2 context, one table of counts, frame hashes and
   CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,

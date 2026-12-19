@@ -11,18 +11,18 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-P0 building (step 01).
+P0 building: the apparatus is in (`npm run test:3d`, golden `box`, the
+kept code's tests in CI); the spike (step 02) is next.
 
 ## In flight
 
-- `01-apparatus` - claude/beautiful-pasteur-4f8cho - 2026-12-19
+- `02-spike` - claude/beautiful-pasteur-4f8cho - 2026-12-19
 
 ## Next step
 
-`01-apparatus` (P0): three.js as a dependency, a lab page `lab/3d` that
-shows a spinning box on the engine's loop, the Playwright harness that
-screenshots it in the container and compares to a golden, `npm run
-test:3d`, and the kept code's headless tests added to CI. Then `02-spike`.
+`02-spike` (P0): a generated Peepsopolis as ground chunks, grey boxes and
+moving cars on the lab page; counts, then the owner's GPU. After it, the
+gate: go on with three.js, or repeat on Babylon.js.
 
 ## Waiting on the owner
 
@@ -32,3 +32,7 @@ QUESTIONS.md Q1-Q6. None blocks P0 or P1.
 
 - 2026-12-19 - plan: inventory of the code, the owner's four answers, this
   program written. No code.
+- 2026-12-19 - 01-apparatus: three 0.187.0 in `engine/three` (Stage), lab
+  page `3d`, `test:3d` with a byte-stable golden, unit tests for the kept
+  engine packages, five headless tests in CI. Found: `events` `once` fires
+  every time (pinned as a failing test, not fixed).

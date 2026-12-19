@@ -40,10 +40,12 @@
     "sound:measure": "node sound-design/tools/measure.mjs",
     "sound:live": "node sound-design/tools/live.mjs",
     "sound:texture": "node sound-design/tools/texture.mjs",
-    "sound:bench": "node sound-design/tools/bench.mjs"
+    "sound:bench": "node sound-design/tools/bench.mjs",
+    "test:3d": "node tools/go3d/run.mjs"
   },
   "dependencies": {
     "engine": "file:../engine/engine",
+    "engine-three": "file:../engine/three",
     "events": "file:../engine/events",
     "gl-matrix": "2.2.0",
     "namespace": "file:../engine/namespace",

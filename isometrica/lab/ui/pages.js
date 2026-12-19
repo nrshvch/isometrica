@@ -129,4 +129,11 @@ export var PAGES = [
       "A house lit by its windows and the street, the ways of lighting it " +
       "side by side.",
   },
+  {
+    id: "3d",
+    name: "3D lab",
+    about:
+      "The go3d program's bench on three.js: a lit box on a ground, " +
+      "?still=1&t=<seconds> freezes it at one frame for the golden tests.",
+  },
 ];

@@ -29,6 +29,13 @@ them all from `/`:
 - `/lighting.html` - the bench the canvas-only ways of lighting were weighed
   on (a normal map, or three faces, drawImage only), against the town as
   painted.
+- `/3d.html` - the 3D program's bench on three.js (`engine-three` Stage),
+  plain HTML and JS, no React: `?scene=<name>` (`lab/3d/scenes.js`), and
+  `?still=1&t=<sec>` freezes a frame, sets `window.__ready` and `__info`
+  (renderer.info counts). Without `still` it runs on the engine's `Game`
+  loop (its graphics.render replaced; asks `requestFrames`).
+  `npm run test:3d` draws each scene in `tools/go3d/scenes.mjs` and compares
+  it to `go3d/goldens/`.
 - The benches below.
 
 ## Building a page

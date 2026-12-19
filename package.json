@@ -21,7 +21,7 @@
     "build:food-rider": "npm run build -w food-rider",
     "build:lab": "npm run build:lab -w isometrica",
     "test:traffic": "npm run test:traffic -w isometrica",
-    "test": "npm test -w shared",
+    "test": "npm test -w shared && npm test -w engine-packages",
     "bench": "npm run bench -w shared",
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",
@@ -32,7 +32,8 @@
     "format:check": "prettier --check .",
     "perf": "node --expose-gc --min-semi-space-size=256 --max-semi-space-size=256 engine/perf/bench/run.mjs",
     "perf:check": "node engine/perf/check.mjs",
-    "perf:gpu": "node engine/perf/gpu/run.mjs"
+    "perf:gpu": "node engine/perf/gpu/run.mjs",
+    "test:3d": "npm run test:3d -w isometrica --"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
