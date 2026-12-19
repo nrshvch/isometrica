@@ -33,7 +33,7 @@ EventEmmiter.prototype.dispatchEvent = EventEmmiter.prototype.emit = function (e
 };
 
 EventEmmiter.prototype.once = function (event, listener, meta) {
-    return RawEvents.on(this, event, listener, meta, true);
+    return RawEvents.once(this, event, listener, meta);
 };
 
 export default EventEmmiter;

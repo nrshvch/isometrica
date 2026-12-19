@@ -32,7 +32,6 @@ terrain program's (Terragen merged 2026-12-19).
 ## In flight
 
 - `02b-detail` - claude/beautiful-pasteur-4f8cho - 2026-12-19
-- `03-census` - claude/beautiful-pasteur-4f8cho - 2026-12-19
 
 ## Next step
 
@@ -58,3 +57,8 @@ QUESTIONS.md Q1-Q5.
 - 2026-12-19 - 02-spike: `shared/mesh`, chunk batches, instance pool,
   orbit; the city scene and its golden; counts above. Terragen merged
   after it. Owner: built on Terragen; events to be rethought (P1).
+- 2026-12-19 - 03-census: `knowledge/seam.md`. Client 91 files: 29 kept
+  (246 KB), 26 split (594 KB), 36 2D (339 KB). City-sim asks about 15
+  things of the view. No world event fires more than once a second; only
+  the camera and the pointer are per frame. The emitter's `once` fixed
+  (nothing called the broken one).

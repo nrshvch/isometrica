@@ -115,9 +115,7 @@ describe("events", function () {
     expect(got).toEqual([1, 2]);
   });
 
-  // known bug: the facade's once() drops its flag (RawEvents.on takes four
-  // arguments), so it listens every time - it.fails flips when it is fixed
-  it.fails("the emitter facade's once runs one time", function () {
+  it("the emitter facade's once runs one time", function () {
     var e = new Emitter(),
       got = [];
 
