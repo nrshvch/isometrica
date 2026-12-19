@@ -13,7 +13,7 @@ traffic...) - change those there, not here.
 ## Where
 
 - `src/main.jsx` starts it; `src/game.js` - what the game is: five minutes a
-  tick, saves under `city-sim.v1.*` in localStorage and on the server at
+  tick, saves under `city-sim.v2.*` in localStorage and on the server at
   `/api`, catching up while away (catchUp).
 - `src/play.js` - its part of isometrica's client: ground shaping, the city
   border, the town's limits. `src/client/`: `terrainman.js` (the terrain
@@ -39,8 +39,11 @@ traffic...) - change those there, not here.
     `buildings.js`), `city/` (`CityScreen.jsx`, `stats.js`).
   - `install.js`, `updates.js` - home screen, new releases.
   - `icons/` - generated, do not edit (denied for reading).
-- `src/initialcity.js` (Peepsville), `src/peepstown.js` (isometrica's
-  `data/initialcity`, Peepstown here) - saves opened under a fresh id.
+- The world is Terragen's (isometrica `terragen/`): `session.js` calls
+  useTerragen before the core starts; a new player gets a generated town at
+  its startSpot (low land with slopes in sight), put within START_SPREAD
+  (40) tiles of it if it fits there (citygen `spread`); generated cities
+  start near one too.
 - `worker/` - the Cloudflare Worker: the build, and `/api/cities/<id>`
   (`saves.js`); in the "shares" environment `/api/worlds` too (`world.js`,
   `shares.js`: server.md).

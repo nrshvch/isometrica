@@ -31,8 +31,11 @@ over two seconds.
   soundman wilds, shared/gen/wind WIND): the next after 5-11 s in the
   north, 9-22 s in the desert - silence between - not one of the last
   three, louder or softer, a semitone either way, a little to one side,
-  made ready once the place is first on screen. The far north (core/climate
-  coldAt, from -27 °C, full at -45) has its storm whistling over the cold's
+  made ready once the place is first on screen. Zones and cold go by the
+  climate's height too (generators skill ground.md Climate): a snowy
+  mountain top is the cold's land, a frozen one the far north's, and the
+  weather's wind is harder up there (rendering skill weather.md, Wind). The
+  far north (core/climate coldAt, from -27 °C, full at -45) has its storm whistling over the cold's
   wind instead, more of it the further north (`whistle/0-1`, its squalls
   `squall/0-15`, shared/gen/whistle POLAR; round 14, V15): its two kinds
   taken in turns (Soundman#turns), one held 1-2.5 minutes, then the beds

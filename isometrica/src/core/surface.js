@@ -31,12 +31,7 @@ Surface.RAMP_TOPS = RAMP_TOPS;
  *        it (Terrain#after)
  */
 Surface.ground = function (terrain, tile) {
-  return [
-    terrain.getGridPointHeight(tile),
-    terrain.getGridPointHeight(tile + 1),
-    terrain.getGridPointHeight(tile + Terrain.dy),
-    terrain.getGridPointHeight(tile + Terrain.dy + 1),
-  ];
+  return terrain.tileCorners(tile);
 };
 
 /**

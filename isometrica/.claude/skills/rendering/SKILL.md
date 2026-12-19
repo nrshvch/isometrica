@@ -88,7 +88,8 @@ shines at night.
 - [weather.md](weather.md) - weather, clouds, fog, rain, wind, the sea; the north (shorter days, polar night, overcast).
 - [smoke.md](smoke.md) - smoke worked out from its source, its seed and the
   time; chimneys by region with their reach; one batch of particles.
-- [camera.md](camera.md) - turning, zoom, edge drag, what is drawn over the
+- [camera.md](camera.md) - turning, zoom, edge drag, riding the ground
+  (eased over a cliff; the haze by height's level), what is drawn over the
   city, ground chunks, frame rate.
 - [chunks.md](chunks.md) - which chunks of ground are drawn: the quadtree,
   the camera's rings, drawing and letting go of once a frame.

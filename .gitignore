@@ -7,6 +7,7 @@ test/temp
 **/.claude/*
 !/.claude/settings.json
 !/.claude/skills/
+!/.claude/agents/
 !/.claude/rules/
 !/*/.claude/skills/
 !/*/.claude/rules/
@@ -18,3 +19,6 @@ isometrica/climate.png
 
 # sound-design auditions (rendered by tools/audition.mjs)
 isometrica/sound-design/rounds/*/out/
+
+# terrain program measures (terrain/tools/measure.mjs)
+isometrica/terrain/out/

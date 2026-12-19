@@ -1011,7 +1011,7 @@ function graphFor(self, goal, avoid) {
     limit: ROUTE_LIMIT,
     next: function (node, out) {
       var tile = Math.floor(node / 5),
-        came = node % 5;
+        came = node - tile * 5;
 
       if (tile === goal) {
         out.push(END);

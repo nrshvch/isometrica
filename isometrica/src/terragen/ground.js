@@ -1,0 +1,124 @@
+/**
+ * Terragen's ground for the game: the Earth's heights at the grid points,
+ * shaped by the height model's rules (shape.js) - walls under MINWALL
+ * steps relaxed into slopes, no needle or pit deeper than 3 - worked out a
+ * BLOCK of tiles at a time with a MARGIN round it, so every block is the
+ * same whoever asks first, and kept (the most recent KEEP blocks).
+ *
+ * A block costs tens of ms: the client works them out ahead of the camera
+ * on a worker (ground.worker.js, client/groundahead.js) and hands them in
+ * (put); one asked for before it came is worked out here. A tile's own
+ * corners (the slopes up to MAX steps an edge, a wall where two tiles
+ * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
+ * See the root skill `terrain` and isometrica/terrain/ (round 06).
+ */
+import { relaxSmall, clampNeedles } from "./shape.js";
+
+export var MAX = 3;
+export var BLOCK = 64;
+var MINWALL = 5,
+  MARGIN = 16,
+  KEEP = 1024,
+  N = BLOCK + 2 * MARGIN,
+  W = N + 1,
+  g = new Float32Array(W * W),
+  land = new Uint8Array(W * W);
+
+/**
+ * Block bx, by of the ground (its BLOCK x BLOCK grid points, row by row),
+ * worked out from the Earth - the same on any thread.
+ *
+ * @returns {Int16Array}
+ */
+export function workBlock(earth, bx, by) {
+  var x0 = bx * BLOCK - MARGIN,
+    y0 = by * BLOCK - MARGIN,
+    out = new Int16Array(BLOCK * BLOCK),
+    i,
+    j,
+    q;
+
+  for (j = 0; j <= N; j++)
+    for (i = 0; i <= N; i++) {
+      q = j * W + i;
+      g[q] = earth.height(x0 + i, y0 + j);
+      land[q] = g[q] > 0 ? 1 : 0;
+    }
+
+  relaxSmall(g, N, MAX - 0.8, MINWALL, 24);
+  //the sea's edge stays where it was
+  for (q = 0; q < g.length; q++)
+    g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
+  clampNeedles(g, N, 3);
+
+  for (j = 0; j < BLOCK; j++)
+    for (i = 0; i < BLOCK; i++)
+      out[j * BLOCK + i] = g[(j + MARGIN) * W + i + MARGIN];
+
+  return out;
+}
+
+//a block's key: bx, by of a world 65536 tiles across
+function keyOf(bx, by) {
+  return by * 4096 + bx;
+}
+
+/**
+ * @param earth {{height: function(number, number): number}} - makeEarth's
+ * @returns {{pointHeight: function(number, number): number, blocks: Map}}
+ */
+export function makeGround(earth) {
+  //the least recently used first; reordered only when the asking moves on
+  //to another block, not on every point (the hot path: tileCorners)
+  var blocks = new Map(),
+    lastKey = -1,
+    last = null;
+
+  function keep(key, b) {
+    if (blocks.size >= KEEP) blocks.delete(blocks.keys().next().value);
+    blocks.set(key, b);
+  }
+
+  function pointHeight(x, y) {
+    var bx = x >> 6,
+      by = y >> 6,
+      key = keyOf(bx, by);
+
+    if (key !== lastKey) {
+      var b = blocks.get(key);
+
+      if (b === undefined) {
+        b = workBlock(earth, bx, by);
+        keep(key, b);
+      } else {
+        blocks.delete(key);
+        blocks.set(key, b);
+      }
+      lastKey = key;
+      last = b;
+    }
+
+    return last[((y & 63) << 6) | (x & 63)];
+  }
+
+  return {
+    pointHeight: pointHeight,
+    //the Earth's height unshaped, to the step: cheap where no block is
+    //worked out yet - for a quick look over a wide area (citygen's sites)
+    roughHeight: function (x, y) {
+      return Math.round(earth.height(x, y));
+    },
+    //whether block bx, by is kept, and one worked out elsewhere
+    //(workBlock on a worker) handed in
+    has: function (bx, by) {
+      return blocks.has(keyOf(bx, by));
+    },
+    put: function (bx, by, b) {
+      var key = keyOf(bx, by);
+
+      if (!blocks.has(key)) keep(key, b);
+    },
+    blocks: blocks,
+    BLOCK: BLOCK,
+  };
+}

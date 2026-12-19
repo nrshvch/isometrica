@@ -17,7 +17,6 @@ import { Container, HudButton, Icon, cx } from "../kit";
 import { setDebug, setWorldMap, store, useGame } from "../store";
 import { install } from "../install";
 import {
-  bigCityName,
   getClient,
   goCity,
   goWorld,
@@ -438,9 +437,6 @@ function InstallHowTo({ how }) {
  */
 function Menu({ client, world, cityId, address, busy }) {
   var [open, setOpen] = useState(false),
-    //the city a new player starts on, to start over on - and the big one
-    initialName = client.core.persistence.initialName(),
-    bigName = bigCityName(),
     //read afresh whenever it opens - not again every time the HUD is
     //drawn while it is open
     cities = useMemo(
@@ -649,30 +645,6 @@ function Menu({ client, world, cityId, address, busy }) {
               startFresh();
             }}
           />
-          {initialName && (
-            <Row
-              icon="city"
-              label={"Start over on " + initialName}
-              sub="The city new players start on"
-              disabled={busy}
-              onClick={function () {
-                setOpen(false);
-                startFresh(true);
-              }}
-            />
-          )}
-          {bigName && (
-            <Row
-              icon="city"
-              label={"Start over on " + bigName}
-              sub="A big city, all built up"
-              disabled={busy}
-              onClick={function () {
-                setOpen(false);
-                startFresh("big");
-              }}
-            />
-          )}
           <Row
             icon="dice"
             label="New tiny town"

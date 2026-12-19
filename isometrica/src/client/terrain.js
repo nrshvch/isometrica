@@ -12,6 +12,16 @@ import AnimatedSprite from "./animatedsprite";
 import TerrainGridRenderer from "./components/terraingridrenderer";
 import { changed } from "./looks";
 import Climate from "../core/climate";
+import {
+  slopeName,
+  heightsOf,
+  refOf,
+  wallPieces,
+  wallFrame,
+  isGentle,
+  rockOf,
+} from "../shared/gen/slopes";
+import { wallSpriteName } from "../shared/gen/names";
 
 var TerrainType = Core.TerrainType;
 var TileIterator = Core.TileIterator;
@@ -301,6 +311,13 @@ function tileSprite(x, y, type, slope) {
 
   var ground = groundParts(terrain, x, y, zone.ground);
 
+  //the steepest of Terragen's slopes bare rock, as its walls are
+  if (terrain.steep && ground.set === zone.ground && !isGentle(slope)) {
+    var rock = steepRock(terrain, x, y, zone);
+
+    if (rock !== null) ground = { set: rock, over: [] };
+  }
+
   //the water up a shore is that of its zone - the shallows, or the ice
   if (type === TerrainType.shore)
     shore = zone.water !== null ? zone.water : terrain.water;
@@ -315,6 +332,10 @@ function tileSprite(x, y, type, slope) {
     shore,
   );
 
+  //Terragen's walls of rock down its front edges, under the ground
+  if (terrain.walls && !View.top())
+    parts.splice.apply(parts, [1, 0].concat(wallParts(x, y, slope, zone.id)));
+
   var last = parts.length - 1;
 
   //the water up a shore moves - laid over it last; the ice does not
@@ -327,6 +348,93 @@ function tileSprite(x, y, type, slope) {
     return waves(parts, terrain.waves, last);
 
   return composite(parts);
+}
+
+/**
+ * The rock a steep tile of land is bare of, or null: by how steep the ground
+ * is round it - its rise a tile over five tiles each way - dithered where it
+ * eases in (shared/gen/slopes rockOf); snow lies on all but the steepest.
+ */
+function steepRock(terrain, x, y, zone) {
+  var t = vkaria.core.world.terrain,
+    gx =
+      (t.getGridPointHeight(x + 3, y) +
+        t.getGridPointHeight(x + 3, y + 1) -
+        t.getGridPointHeight(x - 2, y) -
+        t.getGridPointHeight(x - 2, y + 1)) /
+      10,
+    gy =
+      (t.getGridPointHeight(x, y + 3) +
+        t.getGridPointHeight(x + 1, y + 3) -
+        t.getGridPointHeight(x, y - 2) -
+        t.getGridPointHeight(x + 1, y - 2)) /
+      10,
+    s = Math.sqrt(gx * gx + gy * gy) - (zone.ground === "snow" ? 0.5 : 0),
+    k = rockOf(s, tileHash(x >> 2, y >> 2));
+
+  if (k <= 0 || k < tileHash(x, y)) return null;
+
+  return terrain.steep[
+    zone.id === "desert" || zone.id === "savannah" ? "sandrock" : "rock"
+  ];
+}
+
+//the edges seen in front - corners 0 to 3 on the left, 3 to 2 on the
+//right (View.corner) - and the side of a wall's picture down each
+var FRONT = [
+  [0, 3, "l"],
+  [3, 2, "r"],
+];
+
+/**
+ * The pieces of rock wall down the front edges of tile x, y where the
+ * tile in front is lower than it (shared/gen/slopes wallPieces), as parts
+ * of its picture: placed off the tile's left corner, drawn refFor(slope)
+ * steps over it.
+ */
+function wallParts(x, y, slope, zoneId) {
+  var core = vkaria.core.world.terrain,
+    set = zoneId === "desert" || zoneId === "savannah" ? "sandrock" : "rock",
+    zRef = View.cornerHeight(core, x, y, 0) + refFor(slope),
+    out = [];
+
+  for (var e = 0; e < FRONT.length; e++) {
+    var a = View.corner(FRONT[e][0]),
+      b = View.corner(FRONT[e][1]),
+      dx = a[0] + b[0] - 1,
+      dy = a[1] + b[1] - 1,
+      nx = x + dx,
+      ny = y + dy,
+      tl = core.cornerHeight(x, y, a[0] + 2 * a[1]),
+      tr = core.cornerHeight(x, y, b[0] + 2 * b[1]),
+      water = core.getTerrainType(nx, ny) === TerrainType.water,
+      bl = core.cornerHeight(nx, ny, a[0] - dx + 2 * (a[1] - dy)),
+      br = core.cornerHeight(nx, ny, b[0] - dx + 2 * (b[1] - dy));
+
+    if (water) {
+      bl = Math.max(0, bl);
+      br = Math.max(0, br);
+    }
+    if (tl <= bl && tr <= br) continue;
+
+    var side = FRONT[e][2],
+      pieces = wallPieces(tl, tr, bl, br);
+
+    for (var i = 0; i < pieces.length; i++) {
+      var p = pieces[i];
+
+      out.push({
+        name: wallSpriteName(set, side, p.dt, p.db, p.hl, p.v),
+        x: side === "l" ? 0 : 32,
+        y: Math.max(
+          0,
+          23 + 8 * (zRef - p.bl) + wallFrame(side, p.dt, p.db, p.hl).fmin,
+        ),
+      });
+    }
+  }
+
+  return out;
 }
 
 //a tile's parts put together, as it is seen - or from straight above
@@ -354,7 +462,13 @@ var moving = {};
  */
 function waves(parts, w, index) {
   var top = View.top(),
-    key = (top ? "top:" : "") + parts.join("+");
+    key =
+      (top ? "top:" : "") +
+      parts
+        .map(function (p) {
+          return typeof p === "string" ? p : p.name + "@" + p.x + "," + p.y;
+        })
+        .join("+");
 
   if (moving[key] === undefined) {
     var frames = [];
@@ -680,7 +794,7 @@ function calcSpriteCode(self, x, y) {
   var terrain = vkaria.core.world.terrain;
   var terrainType = terrain.getTerrainType(x, y);
 
-  if (terrainType === TerrainType.water) return 2222;
+  if (terrainType === TerrainType.water) return "2222";
 
   //the corners as the tile is seen, the camera turned (see client/view):
   //on the left, at the bottom, on the right, at the top
@@ -689,7 +803,32 @@ function calcSpriteCode(self, x, y) {
     z2 = View.cornerHeight(terrain, x, y, 2),
     z3 = View.cornerHeight(terrain, x, y, 3);
 
-  return 2000 + (z1 - z0 + 2) * 100 + (z2 - z0 + 2) * 10 + (z3 - z0 + 2);
+  //the slope's name (shared/gen/slopes): "2343", or Terragen's steeper
+  //"2a0a" - each corner as seen over the left one
+  return slopeName(z1 - z0, z2 - z0, z3 - z0);
+}
+
+/**
+ * A number for a slope's name, as a stretch keeps it (GroundChunk shape):
+ * the name itself for a gentle one, its corners packed for a steep one.
+ */
+function slopeKey(name) {
+  if (/^\d{4}$/.test(name)) return +name;
+
+  var h = heightsOf(name);
+
+  return 10000 + (h.n + 6) * 169 + (h.e + 6) * 13 + (h.s + 6);
+}
+
+/**
+ * How many steps over its left corner a tile of the slope is drawn from - 0
+ * for a gentle one; a steep one's picture is drawn from higher up, so it
+ * never reaches over its top (shared/gen/slopes refOf).
+ */
+function refFor(name) {
+  var h = heightsOf(name);
+
+  return refOf(h.n, h.e, h.s);
 }
 
 /**
@@ -710,7 +849,8 @@ function shapeTile(self, chunk, s, index) {
   //the corner on the left as it is seen - sprites are drawn with the most
   //left grid point as their pivot. Water is drawn at its surface, whatever
   //lies underneath
-  if (type !== TerrainType.water) z = View.cornerHeight(terrain, x, y, 0);
+  if (type !== TerrainType.water)
+    z = View.cornerHeight(terrain, x, y, 0) + refFor(slope);
 
   //how high its corners are drawn, for the grid over it
   //(components/terraingridrenderer): at x, y, x + 1, y, x, y + 1 and
@@ -720,10 +860,13 @@ function shapeTile(self, chunk, s, index) {
 
   if (type === TerrainType.water) h[o] = h[o + 1] = h[o + 2] = h[o + 3] = 0;
   else {
-    h[o] = terrain.getGridPointHeight(x, y);
-    h[o + 1] = terrain.getGridPointHeight(x + 1, y);
-    h[o + 2] = terrain.getGridPointHeight(x, y + 1);
-    h[o + 3] = terrain.getGridPointHeight(x + 1, y + 1);
+    //the tile's own corners: beside a wall not the grid points'
+    var own = terrain.tileCorners(index);
+
+    h[o] = own[0];
+    h[o + 1] = own[1];
+    h[o + 2] = own[2];
+    h[o + 3] = own[3];
   }
   self.grid.changed(x, y);
 
@@ -737,7 +880,7 @@ function shapeTile(self, chunk, s, index) {
     was = shownOf(chunk.sprites[s]);
 
   if (
-    chunk.shaped(s, type, slope, z, seen) &&
+    chunk.shaped(s, type, slopeKey(slope), z, seen) &&
     was &&
     was !== sprite &&
     sprite.ready &&
@@ -745,7 +888,7 @@ function shapeTile(self, chunk, s, index) {
     !sprite.ready()
   )
     sprite = new Meanwhile(sprite, was);
-  chunk.shape(s, type, slope, z, seen);
+  chunk.shape(s, type, slopeKey(slope), z, seen);
 
   //the earth on it, for the grass to grow back over (Regrowth)
   var ground = type === TerrainType.water ? GRASS : groundOf(x, y);

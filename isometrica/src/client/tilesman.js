@@ -11,6 +11,7 @@ import Core from "../core/main";
 import { Interest, NEAR, UNLOADED, VIEW } from "shared/interest";
 import { Quadtree } from "shared/spatial";
 import { List, NumMap } from "shared/typed";
+import GroundAhead from "./groundahead.js";
 
 var events = {
   tileLoad: 0,
@@ -46,6 +47,8 @@ function Tilesman() {
 
   this.tree = tree;
   this.depth = depth;
+  //Terragen's ground worked out ahead of the camera, off the page's thread
+  this.ahead = new GroundAhead();
   //drawn in the view ring, kept in the near one: a chunk a frame's footprint
   //touches is drawn, and let go of only once a chunk and more beyond it; the
   //coarse ring is the traffic's (client/carman), nothing drawn in it
@@ -187,6 +190,9 @@ Tilesman.prototype.start = function () {
   this.update(performance.now());
 };
 
+//tiles more round what the camera sees, where the ground is Terragen's
+var RELIEF_MARGIN = 24;
+
 var box = new Float64Array(4),
   position = new Float32Array(3);
 
@@ -207,6 +213,13 @@ function footprint(camera, out) {
   } else {
     hx = hz =
       (corner[0] / TILE_WIDTH + corner[1] / (TILE_WIDTH / 2)) * Config.tileSize;
+  }
+
+  //the land higher or lower than where the camera rides (camerascript
+  //groundLift) is drawn off its spot: a margin for Terragen's relief
+  if (Core.Terrain.ground() !== null) {
+    hx += RELIEF_MARGIN * Config.tileSize;
+    hz += RELIEF_MARGIN * Config.tileSize;
   }
 
   out[0] = p[0] - hx;
@@ -230,6 +243,16 @@ Tilesman.prototype.update = function (now) {
     footprint(this.camera, box);
     this.seen.set(box);
     interest.look(this.observer, box[0], box[1], box[2], box[3]);
+    var ts = Config.tileSize;
+
+    this.ahead.look(
+      box[0] / ts,
+      box[1] / ts,
+      box[2] / ts,
+      box[3] / ts,
+      position[0] / ts,
+      position[2] / ts,
+    );
     this.moved = false;
   }
 

@@ -1,4 +1,5 @@
 import { tileName, shoreName, diffuseName } from "../shared/gen/names";
+import { isGentle } from "../shared/gen/slopes";
 
 //The ground is painted by the game rather than loaded - lazily, a tile at a
 //time as it is drawn, see client/generator. What the build worked out about
@@ -28,6 +29,13 @@ import { tileName, shoreName, diffuseName } from "../shared/gen/names";
  *        low side of it, and its beach. A flat one has none
  */
 function tileParts(terrain, set, slope, x, y, over, shore) {
+  //Terragen's steep slopes are the ground alone: nothing spills over them,
+  //and no water has a shore on them (shared/gen/slopes)
+  if (!isGentle(String(slope))) {
+    over = null;
+    shore = null;
+  }
+
   var n = terrain.variants[set],
     parts = [tileName(set, slope, n > 1 ? scatter(x, y) % n : 0)];
 

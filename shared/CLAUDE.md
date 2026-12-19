@@ -33,6 +33,8 @@ shared/<lib>/
 
 ## Libraries
 
+- `detmath` - sin, cos, exp, log, log2, pow, atan, atan2, tanh, hypot out
+  of + - * / and sqrt: the same numbers in every engine (Terragen's world).
 - `hash` - Hash: a 64-bit hash fed a piece at a time (u32, f64, str, the
   bytes of a typed array); the same pieces, the same digest.
 - `random` - a seeded random stream (mulberry32): next, int, range, chance,

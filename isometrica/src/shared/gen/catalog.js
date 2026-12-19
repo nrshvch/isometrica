@@ -4,6 +4,14 @@
  * See isometrica/.claude/skills/generators/SKILL.md (Pipeline).
  */
 import * as Terrain from "./terrain.js";
+import {
+  isGentle,
+  WALLS,
+  WALL_SETS,
+  wallFrame,
+  wallName,
+  STEEP_GROUND,
+} from "./slopes.js";
 import * as Vehicles from "./vehicles.js";
 import * as Animals from "./animals.js";
 import * as Stones from "./stones.js";
@@ -20,7 +28,7 @@ import * as Oldtown from "./oldtown.js";
 import * as Roads from "./roads.js";
 import * as Trees from "./trees.js";
 import * as Foundations from "./foundations.js";
-import { tileName, shoreName, diffuseName } from "./names.js";
+import { tileName, shoreName, diffuseName, wallSpriteName } from "./names.js";
 import * as iso from "./isobox.js";
 import Climate from "../../core/climate.js";
 
@@ -60,9 +68,15 @@ GROUNDS.sort(function (a, b) {
   return Terrain.PRECEDENCE.indexOf(a) - Terrain.PRECEDENCE.indexOf(b);
 });
 
-//every tileset the ground is drawn with
+//every tileset the ground is drawn with - and the bare rock of the steepest
+//slopes (shared/gen/slopes STEEP_GROUND)
 var TILESETS = [LAND, WATER, DEEP, EARTH, REGROWING]
   .concat(GROUNDS, FROZEN)
+  .concat(
+    WALL_SETS.map(function (w) {
+      return STEEP_GROUND[w];
+    }),
+  )
   .filter(function (id, i, all) {
     return all.indexOf(id) === i;
   });
@@ -310,17 +324,35 @@ function describeSide(gen, pixels, o) {
         return all.indexOf(id) === i;
       })
       .forEach(function (id) {
-        Object.keys(sets[id].base).forEach(function (slope) {
-          SPILLS.forEach(function (dir) {
-            for (var v = 0; v < EDGE_VARIANTS; v++)
-              add(
-                diffuseName(id, slope, dir, v),
-                { w: Terrain.WIDTH, h: Terrain.HEIGHT },
-                id + "/diffuse/" + slope + "_" + dir + "_" + v + ".png",
-              );
+        //on the gentle slopes only: Terragen's steep ones are the ground
+        //alone (shared/gen/slopes)
+        Object.keys(sets[id].base)
+          .filter(isGentle)
+          .forEach(function (slope) {
+            SPILLS.forEach(function (dir) {
+              for (var v = 0; v < EDGE_VARIANTS; v++)
+                add(
+                  diffuseName(id, slope, dir, v),
+                  { w: Terrain.WIDTH, h: Terrain.HEIGHT },
+                  id + "/diffuse/" + slope + "_" + dir + "_" + v + ".png",
+                );
+            });
           });
-        });
       });
+
+    //Terragen's walls of rock between tiles that disagree on height, in
+    //pieces (shared/gen/slopes wallPieces)
+    WALL_SETS.forEach(function (set) {
+      WALLS.forEach(function (w) {
+        add(
+          wallSpriteName(set, w[0], w[1], w[2], w[3], w[4]),
+          { w: 32, h: wallFrame(w[0], w[1], w[2], w[3]).height },
+          wallName(set, w[0], w[1], w[2], w[3], w[4]) + ".png",
+        );
+      });
+    });
+    data.walls = WALL_SETS;
+    data.steep = STEEP_GROUND;
 
     //and for the lab, every kind of ground the painter has - the rock of
     //the mountains, the grass of the tropics and of the north, the

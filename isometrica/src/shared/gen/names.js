@@ -28,3 +28,24 @@ export function diffuseName(set, slope, dir, variant) {
 export function shoreName(water, slope) {
   return "gen/terrain/" + water + "/shore/" + slope;
 }
+
+/**
+ * A piece of a wall of rock (shared/gen/slopes wallName), hung under a
+ * tile's front edge.
+ */
+export function wallSpriteName(set, side, dt, db, hl, v) {
+  return (
+    "gen/terrain/" +
+    set +
+    "/wall/" +
+    side +
+    "_" +
+    dt +
+    "_" +
+    db +
+    "_" +
+    hl +
+    "_" +
+    v
+  );
+}

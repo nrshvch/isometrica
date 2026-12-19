@@ -241,6 +241,7 @@ export default function DebugPanel() {
       shadows: true,
       lamps: true,
       overlay: true,
+      haze: true,
       uncapped: false,
       saving: true,
     });
@@ -269,6 +270,7 @@ export default function DebugPanel() {
         shadows: true,
         lamps: true,
         overlay: true,
+        haze: true,
         uncapped: false,
         saving: true,
       });
@@ -536,6 +538,13 @@ export default function DebugPanel() {
             }}
           />
           <Switch
+            label="Haze by height"
+            on={passes.haze}
+            onClick={function () {
+              flip("haze");
+            }}
+          />
+          <Switch
             label="As often as the screen"
             on={passes.uncapped}
             onClick={function () {
@@ -641,6 +650,7 @@ function apply(client, passes) {
     client.lighting.passes.shadows = passes.shadows;
     client.lighting.passes.lamps = passes.lamps;
     client.lighting.passes.overlay = passes.overlay;
+    client.lighting.passes.haze = passes.haze;
   }
 
   if (client.game) client.game.uncapped = passes.uncapped;

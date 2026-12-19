@@ -12,6 +12,7 @@ var MAX_DRAG = 400;
 export default function Ground(flat) {
   this.terrain = new Terrain(null);
   this.moved = Object.create(null);
+  this.flat = flat;
 
   if (flat !== undefined) {
     var points = this.terrain.gridPoints;
@@ -41,6 +42,44 @@ Ground.prototype.type = function (x, y) {
 
 Ground.prototype.isWater = function (x, y) {
   return this.type(x, y) === TerrainType.water;
+};
+
+//a quick look at the ground over a wide area (site's survey): the world's
+//ground as it is where it is cheap to ask, Terragen's unshaped where the
+//ground is Terragen's (terragen/ground roughHeight)
+Ground.prototype.roughCorners = function (x, y) {
+  var tg = Terrain.ground();
+
+  if (tg === null || this.flat !== undefined) return this.corners(x, y);
+
+  return [
+    tg.roughHeight(x, y),
+    tg.roughHeight(x + 1, y),
+    tg.roughHeight(x, y + 1),
+    tg.roughHeight(x + 1, y + 1),
+  ];
+};
+
+Ground.prototype.roughFits = function (x, y) {
+  if (Terrain.ground() === null || this.flat !== undefined)
+    return this.fits(x, y, 1, 1);
+
+  var g = this.roughCorners(x, y);
+
+  return (
+    Math.min(g[0], g[1], g[2], g[3]) > 0 &&
+    Math.max(g[0], g[1], g[2], g[3]) - Math.min(g[0], g[1], g[2], g[3]) <= 1
+  );
+};
+
+Ground.prototype.roughWater = function (x, y) {
+  var tg = Terrain.ground();
+
+  if (tg === null || this.flat !== undefined) return this.isWater(x, y);
+
+  var g = this.roughCorners(x, y);
+
+  return g[0] <= 0 && g[1] <= 0 && g[2] <= 0 && g[3] <= 0;
 };
 
 Ground.prototype.isWet = function (x, y) {

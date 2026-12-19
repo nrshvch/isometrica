@@ -9,13 +9,13 @@ isometrica's: look there, and put such changes there.
 ## Where things are
 
 - `src/main.jsx` starts it. `src/game.js` - what the game is (tick length,
-  save keys `city-sim.v1.*`, the `/api` server).
+  save keys `city-sim.v2.*`, the `/api` server).
 - `src/play.js` - its part of isometrica's client: ground shaping, the city
   border, the town's limits. `src/client/` - those: `terrainman.js` (the
   terrain mode), `cityborder.js`, `cityarea.js`, `pace.js` (how often the
   world is drawn).
-- `src/initialcity.js` (Peepsville, a new player's city), `src/peepstown.js`
-  (the big one, isometrica's `data/initialcity`).
+- The world is Terragen's (isometrica `terragen/`, `session.js`
+  useTerragen): a new player starts in a generated town at its startSpot.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,
   `/<id>/catalogue[/<code>]`, `/<id>/city`):
   - `session.js` puts the world together and opens the city in the address

@@ -77,7 +77,7 @@ function GroundChunk(capacity) {
   this.slope = new Int16Array(capacity);
   this.level = new Int16Array(capacity);
   this.view = new Uint8Array(capacity);
-  this.heights = new Int8Array(capacity * 4);
+  this.heights = new Int16Array(capacity * 4);
   //what each is drawn as
   this.sprites = new Array(capacity).fill(null);
   //where in its picture every tile is drawn from - the same for them all
@@ -125,7 +125,7 @@ function grow(self, capacity) {
   }
 
   //list and pictures grow by themselves, as rows are added
-  more = new Int8Array(capacity * 4);
+  more = new Int16Array(capacity * 4);
   more.set(self.heights);
   self.heights = more;
 

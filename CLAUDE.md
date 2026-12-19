@@ -46,6 +46,11 @@ belongs:
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.
+- The world's terrain (continents, relief, slopes and cliffs, 3D ground)
+  → the root skill `terrain` (`/terrain`; `/terrain status`), a program
+  run a round at a time (research, options measured and reviewed by its
+  agents in `.claude/agents/`, the owner picks); its state is in
+  `isometrica/terrain/`.
 - The move to 3D (the world redrawn as low-poly on three.js with a camera
   that orbits; the 2D view frozen beside it until the cutover) → the root
   skill `go3d` (`/go3d`; `/go3d status`), a program run a step at a time;

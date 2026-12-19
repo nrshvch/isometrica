@@ -25,9 +25,22 @@ ringed in five zones (ZONES), out from the middle:
   the other's edges - no line along the tiles anywhere.
 - Never saved: worked out from where a tile is. A new zone is a row of
   ZONES, its ground a terrain tileset.
-- How far north a tile is, 0..1 (northAt: -13° to NORTH_HARDEST, -45°), and
-  how cold between any two temperatures (coldAt) - what the north's light,
-  sky and sound go by (rendering skill, weather.md The north).
+- Colder the higher: Terragen's ground (core/terrain useGround) hands its
+  heights in (setHeight; `heightAt`, smoothed over CELL, 8 tiles, kept in a
+  wrapped window), and `heat(x, y, h)` loses 6.5 °C a km (HEIGHT_LAPSE) of
+  `metres(h)`: a step ~2 m by the sea and 0.28 m more each step up (the
+  relief squeezed over the valleys) - 30 steps 1 °C, 100 steps 10 °C, 150
+  steps 22 °C, 220 steps (the highest massifs, ~7 km) 47 °C. So every zone,
+  and all that goes by heat, follows the height with nothing more: the snow
+  zone (its ground, frozen water, firs, the cold's sounds) on the tops - in
+  the green above ~180 steps where it is 21 °C below, lower where colder;
+  even the hot middle's highest are white. The plain noise's world sets no
+  height: its few steps are no colder, all of it as before.
+- How far north a tile is, 0..1 (northAt: -13° to NORTH_HARDEST, -45°; at
+  the sea, height left out - the light's), the same with the height counted
+  (chillAt), and how cold between any two temperatures (coldAt, at the
+  ground's height) - what the north's light, sky, wind and sound go by
+  (rendering skill, weather.md The north).
 
 ## Woods, trees, stones
 
@@ -79,6 +92,18 @@ ringed in five zones (ZONES), out from the middle:
   elsewhere, reaching exactly edge.depth at the edge's corners so any two
   pieces meet). PRECEDENCE settles which of two spills over the other; the
   manifest spells the pairs out.
+- Terragen's ground (`src/terragen`, core/terrain useGround) adds the steep
+  slopes, up to 3 steps an edge (`shared/gen/slopes`: STEEP, names with
+  a..d for -3..-6), drawn from refOf steps over the W corner and as tall
+  as they need; the ground alone on them, no spills nor shores. Where an
+  edge rises more, a wall of rock ("rock", "sandrock" in desert and
+  savannah) hangs down the tile's front edges, in pieces (wallPieces,
+  `<set>/wall/<side>_<dt>_<db>_<hl>_<v>`) put into the tile's picture
+  (client/terrain wallParts). A steep tile where the ground round it rises
+  over ~2.2 steps a tile (over five tiles each way; snow's 0.5 more) is
+  bare rock, dithered in (slopes rockOf, STEEP_GROUND: rock_granite,
+  rock_sandstone in dry country; client/terrain steepRock) - as the
+  terrain program's iso sheets have it.
 - Water meets land as a shore tile per slope: water a little up the lowest
   part, wet sand, sand, then the ground, ragged lines - by height, so a
   shore runs on unbroken. Shallows' shore, deep water's own, ice's with

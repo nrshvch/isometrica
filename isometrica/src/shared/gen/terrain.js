@@ -5,6 +5,15 @@
  */
 import * as Looks from "./looks.js";
 import SimplexNoise from "simplex-noise";
+import {
+  GENTLE,
+  STEEP,
+  heightsOf,
+  refOf,
+  isGentle,
+  wallFrame,
+  WALL_SETS,
+} from "./slopes.js";
 
 var WIDTH = 64;
 var HEIGHT = 47;
@@ -28,27 +37,10 @@ var HEIGHT_STEP = 8;
 var FLAT = "2222";
 //every slope there is a tile of: the corners' heights clockwise from the W
 //one, each 2 for the W corner's own (see heights)
-var SLOPES = [
-  "2101",
-  "2111",
-  "2112",
-  "2121",
-  "2122",
-  "2123",
-  "2211",
-  "2212",
-  "2221",
-  "2222",
-  "2223",
-  "2232",
-  "2233",
-  "2321",
-  "2322",
-  "2323",
-  "2332",
-  "2333",
-  "2343",
-];
+//the gentle ones the game always had, and Terragen's steeper ones
+//(shared/gen/slopes)
+var SLOPES = GENTLE,
+  ALL_SLOPES = GENTLE.concat(STEEP);
 
 //a tile's own coordinates at its corners: u runs from the S corner to the E
 //one, v from S to W - along the grid's x and y
@@ -1077,7 +1069,26 @@ function worley(points, n, u, v) {
 
 //heights of the corners, relative to the W one, from a slope code
 function heights(slope) {
-  return { w: 0, n: +slope[1] - 2, e: +slope[2] - 2, s: +slope[3] - 2 };
+  return heightsOf(slope);
+}
+
+//how many steps over its W corner a picture of the slope is drawn from
+//(shared/gen/slopes refOf) - 0 for every gentle one
+function refFor(z) {
+  return refOf(z.n, z.e, z.s);
+}
+
+/**
+ * How tall a picture of the slope is: HEIGHT for every gentle one, taller
+ * for a steep one by as far as its corners fall under the picture's foot.
+ */
+function pictureHeight(slope) {
+  if (view === "top" || isGentle(slope)) return HEIGHT;
+
+  var p = screenCorners(heights(slope)),
+    low = Math.max(p.w[1], p.n[1], p.e[1], p.s[1]);
+
+  return Math.max(HEIGHT, Math.ceil(low) + 1);
 }
 
 /**
@@ -1086,11 +1097,13 @@ function heights(slope) {
  * step of height lifts a corner HEIGHT_STEP pixels.
  */
 function screenCorners(z) {
+  var r = refFor(z);
+
   return {
-    w: [0, 23.5],
-    n: [32, 7.5 - HEIGHT_STEP * z.n],
-    e: [64, 23.5 - HEIGHT_STEP * z.e],
-    s: [32, 39.5 - HEIGHT_STEP * z.s],
+    w: [0, 23.5 + HEIGHT_STEP * r],
+    n: [32, 7.5 - HEIGHT_STEP * (z.n - r)],
+    e: [64, 23.5 - HEIGHT_STEP * (z.e - r)],
+    s: [32, 39.5 - HEIGHT_STEP * (z.s - r)],
   };
 }
 
@@ -1133,7 +1146,8 @@ function surface(slope) {
   var z = heights(slope),
     p = screenCorners(z),
     f = fold(z) || "ns",
-    index = new Int32Array(WIDTH * HEIGHT).fill(-1),
+    H = pictureHeight(slope),
+    index = new Int32Array(WIDTH * H).fill(-1),
     pixels = [],
     x,
     y;
@@ -1159,10 +1173,10 @@ function surface(slope) {
   }
 
   function inside(x, y) {
-    return x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && faceAt(x, y) !== null;
+    return x >= 0 && y >= 0 && x < WIDTH && y < H && faceAt(x, y) !== null;
   }
 
-  for (y = 0; y < HEIGHT; y++) {
+  for (y = 0; y < H; y++) {
     for (x = 0; x < WIDTH; x++) {
       var a = x >= 0 && y >= 0 ? faceAt(x, y) : null;
 
@@ -1197,7 +1211,13 @@ function surface(slope) {
     }
   }
 
-  return { slope: slope, fold: fold(z), pixels: pixels, index: index };
+  return {
+    slope: slope,
+    fold: fold(z),
+    pixels: pixels,
+    index: index,
+    height: H,
+  };
 }
 
 /**
@@ -1249,7 +1269,13 @@ function surfaceTop(slope) {
     }
   }
 
-  return { slope: slope, fold: fold(z), pixels: pixels, index: index };
+  return {
+    slope: slope,
+    fold: fold(z),
+    pixels: pixels,
+    index: index,
+    height: S,
+  };
 }
 
 /* --- Light ------------------------------------------------------------ */
@@ -1316,7 +1342,7 @@ function computeLight() {
     return [(n[0] / len) * up, (n[1] / len) * up, (n[2] / len) * up];
   }
 
-  SLOPES.forEach(function (slope) {
+  ALL_SLOPES.forEach(function (slope) {
     var z = heights(slope),
       f = fold(z),
       //each face, and the quarters of the tile it takes
@@ -1474,8 +1500,8 @@ Sampler.prototype.random = function (salt) {
  */
 function paintBase(set, slope, variant, surf, light, seed, t, look) {
   var sampler = new Sampler(seed + "/" + set.id, variant, slope, t),
-    albedo = new Float32Array(WIDTH * HEIGHT * 3),
-    out = new Out(look, slope, light),
+    albedo = new Float32Array(WIDTH * surf.height * 3),
+    out = new Out(look, slope, light, surf.height),
     image = out.image;
 
   surf.pixels.forEach(function (p) {
@@ -1508,7 +1534,7 @@ function paintBase(set, slope, variant, surf, light, seed, t, look) {
           x < 0 ||
           y < 0 ||
           x >= WIDTH ||
-          y >= HEIGHT ||
+          y >= surf.height ||
           surf.index[y * WIDTH + x] < 0
         )
           return;
@@ -1545,13 +1571,14 @@ function paintBase(set, slope, variant, surf, light, seed, t, look) {
  * night ("night"), nothing of it shining, all of it black, and all of it on
  * the ground. faces says whether its colours are to come unlit.
  */
-function Out(look, slope, light) {
+function Out(look, slope, light, height, width) {
   this.n =
     look === "deferred" ? Looks.DEFERRED : look === "night" ? Looks.NIGHT : 1;
   this.faces = look === "deferred";
   this.night = look === "night";
   this.normals = light === null ? null : light.normals[slope];
-  this.image = Looks.blank(WIDTH, HEIGHT, this.n);
+  this.w = width || WIDTH;
+  this.image = Looks.blank(this.w, height || HEIGHT, this.n);
 }
 
 Out.prototype.put = function (p, c, alpha) {
@@ -1561,7 +1588,7 @@ Out.prototype.put = function (p, c, alpha) {
     for (var n = 0; n < this.n; n++)
       Looks.put(
         this.image,
-        WIDTH,
+        this.w,
         n,
         p.x,
         p.y,
@@ -1571,10 +1598,10 @@ Out.prototype.put = function (p, c, alpha) {
     return;
   }
 
-  Looks.put(this.image, WIDTH, 0, p.x, p.y, c, alpha);
+  Looks.put(this.image, this.w, 0, p.x, p.y, c, alpha);
   Looks.put(
     this.image,
-    WIDTH,
+    this.w,
     1,
     p.x,
     p.y,
@@ -1582,6 +1609,67 @@ Out.prototype.put = function (p, c, alpha) {
     alpha,
   );
 };
+
+/* --- Walls ------------------------------------------------------------ */
+
+//the rock of Terragen's walls (shared/gen/slopes WALL_SETS): its colour,
+//how much it varies, and the strata's
+var ROCKS = {
+  rock: { c: [128, 121, 112], vary: 16, stratum: 0.78 },
+  sandrock: { c: [176, 128, 86], vary: 18, stratum: 0.8 },
+};
+
+/**
+ * A piece of a wall of rock down a tile's front edge (shared/gen/slopes
+ * wallFrame): every pixel under the top line and over the foot, rock lit
+ * as a box's side facing that way is, a darker stratum every other step.
+ */
+function paintWall(rock, side, dt, db, hl, v, look, seed) {
+  var fr = wallFrame(side, dt, db, hl),
+    W = 32,
+    H = fr.height,
+    normal = side === "l" ? [-1, 0, 0] : [0, -1, 0],
+    out = new Out(look, null, null, H, W),
+    r = ROCKS[rock],
+    salt = hashString(seed + "/wall/" + rock),
+    lit = boxLight(normal);
+
+  out.normals = { wall: normal };
+
+  for (var y = 0; y < H; y++)
+    for (var x = 0; x < W; x++) {
+      var xc = x + 0.5,
+        t = fr.f(fr.tl + ((fr.tr - fr.tl) * xc) / 32, xc),
+        b = fr.f(fr.bl + ((fr.br - fr.bl) * xc) / 32, xc),
+        yy = y + fr.fmin;
+
+      if (!(yy > t && yy <= b)) continue;
+
+      //how high on the face the pixel is, in steps over the foot's left end
+      var s0 = side === "l" ? 0.5 : -0.5,
+        K = side === "l" ? 0 : 16,
+        z = (s0 * xc + K - yy - 0.5) / 8,
+        //rock, grainy, darker in streaks running down it
+        n =
+          (hash(salt, x, Math.floor(z * 8)) - 0.5) * r.vary +
+          (hash(salt, x >> 2, 7) - 0.5) * r.vary * 0.8,
+        c = [r.c[0] + n, r.c[1] + n, r.c[2] + n * 0.9],
+        fz = z - Math.floor(z);
+
+      if (fz < 0.16 && (Math.floor(z) + v) % 2 === 0)
+        c = [c[0] * r.stratum, c[1] * r.stratum, c[2] * r.stratum];
+
+      if (!out.faces) {
+        var k = lit >= 0 ? 1 + lit : 1 + lit * 1.2;
+
+        c = [c[0] * k, c[1] * k, c[2] * k];
+      }
+
+      out.put({ i: y * W + x, x: x, y: y, quad: "wall" }, c);
+    }
+
+  return out.image;
+}
 
 //water's frames: how many make a round of its ripples (see ripples), and
 //how long each is shown, in ms
@@ -1601,10 +1689,10 @@ function paintDiffuse(set, base, slope, dir, variant, surf, seed) {
     corner = DIRECTIONS[dir].kind === "corner" ? CORNERS[dir] : null,
     //the border is as long as an edge, or as the arc round a corner
     length = corner ? (Math.PI / 2) * e.depth : 1,
-    covered = new Uint8Array(WIDTH * HEIGHT),
+    covered = new Uint8Array(WIDTH * surf.height),
     //base is painted as look has it, n tiles side by side: so is this
     n = base.width / WIDTH,
-    image = Looks.blank(WIDTH, HEIGHT, n);
+    image = Looks.blank(WIDTH, surf.height, n);
 
   surf.pixels.forEach(function (p) {
     var d, t;
@@ -1747,7 +1835,7 @@ function underLine(beyond, edge, p, salt, k, clump) {
  * under it is.
  */
 function paintShore(set, slope, surf, light, seed, look, t) {
-  var out = new Out(look, slope, light),
+  var out = new Out(look, slope, light, surf.height),
     image = out.image,
     //its water ripples as the water's tiles do, frame by frame (ripples)
     sampler = new Sampler(seed + "/" + set.id, 0, slope, t),
@@ -1843,7 +1931,7 @@ export { WAVE_FRAMES, WAVE_MS };
 export function createPainter(sources, o) {
   o = Object.assign({}, DEFAULTS, o);
 
-  var slopes = SLOPES.slice(),
+  var slopes = ALL_SLOPES.slice(),
     surfaces = {},
     light = null,
     bases = {};
@@ -1945,12 +2033,27 @@ export function createPainter(sources, o) {
   };
 
   function paintTile(rel, look) {
-    var frame = /@t(\d+)$/.exec(rel);
+    var frame = /@t(\d+)$/.exec(rel),
+      wall = /^([a-z]+)\/wall\/([lr])_(-?\d+)_(-?\d+)_(-?\d+)_(\d)\.png$/.exec(
+        rel,
+      );
+
+    if (wall !== null && ROCKS[wall[1]] !== undefined)
+      return paintWall(
+        wall[1],
+        wall[2],
+        +wall[3],
+        +wall[4],
+        +wall[5],
+        +wall[6],
+        look,
+        o.seed,
+      );
 
     if (frame !== null) rel = rel.slice(0, frame.index);
 
     var m =
-      /^([a-z_]+)\/(base|diffuse|shore)\/(\d{4})(?:_([a-z]+))?(?:_(\d+))?\.png$/.exec(
+      /^([a-z_]+)\/(base|diffuse|shore)\/([0-9a-d]{4})(?:_([a-z]+))?(?:_(\d+))?\.png$/.exec(
         rel,
       );
 
@@ -2036,8 +2139,8 @@ export function describe(sources, o) {
       transitions: {},
     };
 
-  function tile(rel) {
-    sizes[rel] = { w: WIDTH, h: HEIGHT };
+  function tile(rel, slope) {
+    sizes[rel] = { w: WIDTH, h: pictureHeight(slope) };
 
     return rel;
   }
@@ -2062,9 +2165,12 @@ export function describe(sources, o) {
       entry.base[slope] = [];
 
       for (var v = 0; v < painter.variantsOf(id); v++)
-        entry.base[slope].push(tile(id + "/base/" + slope + "_" + v + ".png"));
+        entry.base[slope].push(
+          tile(id + "/base/" + slope + "_" + v + ".png", slope),
+        );
 
-      if (!o.diffuse) return;
+      //the grounds spill over the gentle slopes only
+      if (!o.diffuse || !isGentle(slope)) return;
 
       entry.diffuse[slope] = {};
       Object.keys(DIRECTIONS).forEach(function (dir) {
@@ -2072,7 +2178,10 @@ export function describe(sources, o) {
 
         for (var v = 0; v < o.diffuseVariants; v++)
           entry.diffuse[slope][dir].push(
-            tile(id + "/diffuse/" + slope + "_" + dir + "_" + v + ".png"),
+            tile(
+              id + "/diffuse/" + slope + "_" + dir + "_" + v + ".png",
+              slope,
+            ),
           );
       });
     });
@@ -2088,12 +2197,13 @@ export function describe(sources, o) {
   waters.forEach(function (id) {
     manifest.tilesets[id].shore = {};
   });
-  slopes.forEach(function (slope) {
+  SLOPES.forEach(function (slope) {
     if (!painter.hasShore(slope)) return;
 
     waters.forEach(function (id) {
       manifest.tilesets[id].shore[slope] = tile(
         id + "/shore/" + slope + ".png",
+        slope,
       );
     });
   });
@@ -2145,4 +2255,4 @@ Object.keys(TILESETS).forEach(function (id) {
   TILESETS[id].id = id;
 });
 
-export { WIDTH, HEIGHT, FLAT, PRECEDENCE, SHORE };
+export { WIDTH, HEIGHT, FLAT, PRECEDENCE, SHORE, WALL_SETS };

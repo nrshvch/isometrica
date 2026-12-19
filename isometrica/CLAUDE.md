@@ -65,7 +65,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `spritecache.js`, `cachedsprite.js`, `canvascache.js`,
   `generator.js` + `generatorcore.js` (the painting worker), `preloader.js`,
   `groundchunk.js`, `terrain.js`, `chunkman.js`, `tilesman.js` (which
-  chunks are drawn: the camera's rings, shared/interest), `frames.js`
+  chunks are drawn: the camera's rings, shared/interest), `groundahead.js`
+  (Terragen's ground blocks worked out ahead on a worker), `frames.js`
   (frames asked of the engine's loop; skill `rendering`, camera.md),
   `engineflags.js` (the engine's switches a game starts with: exactly
   `?engine=`'s, else the engine's defaults as a debug panel flipped them).
@@ -128,6 +129,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   (Web Audio rendered in a browser), `sound:texture` (likeness to a
   recording), `sound:bench` (the game's sound on the fire bench,
   headless): the sound-design program's tools (`sound-design/tools/`).
+- `npm run terrain:measure` - a world's shape in pictures and numbers:
+  the terrain program's tool (`terrain/tools/`; root skill `terrain`).
 
 ## Skills (`.claude/skills/`)
 
@@ -173,6 +176,13 @@ program, run as the root skill `multiplayer` (`/multiplayer`). Its intent,
 state, roadmap, open questions and findings are in `multiplayer/` here
 (`STATE.md` first); its designs, once written, `docs/multiplayer.md` here
 and the engine's. `tools/multiplayerstatus.mjs` prints the board.
+
+## Terrain
+
+A world shaped like the real one - continents, relief, slopes and
+cliffs, 3D ground - is a program, the root skill `terrain` (`/terrain`);
+its concept, state, rounds and knowledge in `terrain/` here (`STATE.md`
+first, `CONCEPT.md` the direction).
 
 ## 3D
 

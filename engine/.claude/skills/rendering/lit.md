@@ -4,7 +4,7 @@
 
 - `first`: colour, normal, height, and what is drawn over the city on its
   own - OVER, the overlay's and puffs' colour premultiplied, and COVER, how
-  much of the pixel they cover (red) - five outputs where the GPU has them
+  much of the pixel they cover (red; green: the haze by height's level) - five outputs where the GPU has them
   (`outs`, else three and nothing laid back over the snow), the
   depth-stencil the targets share. A picture drawn after an overlay clears
   both under it by the plain alpha blend (its own OVER, COVER are 0); `second`: what shines at night, the same depth; the
@@ -24,9 +24,10 @@
   its foot); blue at full the glow (`GLOW`: as bright as its colours at any
   hour). Normals and heights are never blended: taken whole where a pixel
   is mostly there (WHOLE).
-- Depth: `depthOf(y, z) = 0.5 - (w.x·y + w.y·z) / 16384` (the camera's
-  `depthWeights`) - pictures still drawn in order, but what is drawn over
-  them is hidden behind what stands nearer.
+- Depth: `depthOf(y, z) = 0.5 - (w.x·y + w.y·z) / 65536` (the camera's
+  `depthWeights`; over 65536, ground ~1000 steps high still short of the
+  clamp) - pictures still drawn in order, but what is drawn over them is
+  hidden behind what stands nearer.
 - A pixel of the frame each: lit, shadowed, clouded, fogged and dithered on
   its own by where in the world it shows (`gl_FragCoord * unit`); zoomed
   out by octaves its colour the mean of the texels (MEAN), the rest the
@@ -56,6 +57,19 @@
   mips; wet - darker, puddles on flat grey ground, lamps drawn out up a wet
   road; snow lying and falling (below); rain streaks slanting (`slant`) and splashes; the city's glow in
   the sky at night (`glowSky`); lightning's flash and bolt.
+- Haze by height (`begin`'s `level`: how high the ground the camera stands
+  on is, a pixel a unit, as elev; none, none of it): with no perspective
+  the valley below a cliff top looks as near as the cliff. A picture writes
+  how high the ground it stands on (elev, not its own heights: a tower is
+  hazed as its foot) is from the level into the green of COVER, in steps of
+  LEVEL_STEP (8) round 128, 1..255 (`levelCode`; 0, cleared, the lines and
+  words, nothing). The lit pass, after the fog, mixes the air in by it:
+  clear within LOOK heightClear (32), up to heightBelow (0.6) of it
+  heightDeep (560) below, heightAbove (0.3) heightHigh (360) above, by
+  smoothstep, in 24ths dithered. The air: the sky's light, bluish (the
+  fog's colour in a fog), grey on a grey day, dark at night, what shines
+  showing through. A wall of a cliff is its top tile's picture, so hazed
+  as its top. Only with five outputs (`outs`): none on a GPU with fewer.
 - Snow (`snow`: how much at the middle of the frame, 0..1, and how much
   more a pixel across and down - the world's, by where it is cold): laid on
   the colour before it is lit, so it is lit, shadowed and clouded as

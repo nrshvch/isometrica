@@ -17,7 +17,7 @@ and the weather; the view from above; zoom in and out; the menu - sounds, the
 day and night going by, the grid over the ground (kept off if switched off),
 the city's address at https://peeps.land shared or copied, the game put on
 the home screen where the browser can (`install.js`), a new city (on empty
-land; Peepsville, `initialcity.js`; Peepstown, `peepstown.js`; or generated
+land, or generated
 afresh: "New tiny town", "New random town", "New random city", "New
 Peepsopolis" -
 isometrica's citygen, `session.js` startGenerated, see
@@ -98,18 +98,24 @@ with clearing included, its own kind among them for another look.
   pictures, lamps, lines, pictures painted, the heap - from the engine's
   Stats a few times a second. Lines stay put, a dash when nothing counted;
   green easy on a phone, red too much against 33 ms (LIMITS). Switches draw
-  without shadows, lamps or overlays, or as often as the screen can, or
-  without saving the battery (`src/client/pace.js`). Engine: every switch
+  without shadows, lamps, overlays or the haze by height, or as often as
+  the screen can, or without saving the battery (`src/client/pace.js`). Engine: every switch
   the engine has (`engine/engine/flags.js`, what engine/perf is trying),
   its defaults flipped as kept in the browser for the next start (isometrica
   `client/engineflags.js`) - a restart applies them, dropping an address's
   `?engine=`, which wins while it is there.
 - `WorldMap.jsx` (the HUD's map button, debugging): the world from above,
   north up, as far as asked (65536 tiles down to a few hundred), coarse on
-  purpose (a pixel is a tile or two's height, coloured by the climate zone),
+  purpose (a pixel is a tile or two's height, coloured by the climate zone;
+  on Terragen's ground by a height ramp to 75 steps, shaded from the north-
+  west by its neighbours, as the terrain program's world pictures),
   its pixels fixed to the world's grid so a drag keeps what is still shown
   and works out only what comes in (a zoom shows the old ones scaled till
-  then), a few rows' worth a frame; every road and building fills the pixels
+  then), coarse to fine (a sample every 16 pixels, its block filled, then
+  8, 4, 2, 1 - the whole map at once, then sharper), 8 ms of it a frame;
+  the heights rough (Terrain#getRoughHeight:
+  on Terragen's ground the Earth unshaped, no block of it worked out - a
+  block a sample hung the game); every road and building fills the pixels
   it stands on, at least one (the core's buildings by region, marked again
   each second); tile coordinates, the camera and cities marked (a city at
   its middle, City#center, as its name in the world goes); drag, wheel,

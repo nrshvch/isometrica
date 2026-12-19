@@ -181,6 +181,30 @@ shaping too: what is being placed is drawn again from the new side.
   with the next tap on nothing or anything else (a building tapped, placing,
   shaping, any button).
 
+## Riding the ground (`components/camerascript.js`)
+
+- The camera stands as high as the ground round it (`groundLift`: nine
+  points LIFT_SPAN, 16 tiles, apart, averaged; 0 on the sea), so the land
+  under the middle of the screen is drawn there whatever its height
+  (Terragen's mountains). From one tile to the next that average changes
+  by a share of any cliff its points cross: 10-15 px up the screen a tile
+  on a hillside, a ninth of a cliff when a row of points goes over its edge
+  - once a jump of the whole picture.
+- So a pan, a glide (`rise`) ease to it: the camera's y goes most of the way
+  (1 - 1/e) to the new lift in LIFT_EASE (140 ms), a step a frame on its own
+  rAF loop (`ease`) till within SETTLED; the picture slides up or down, never
+  jumps. `moveTo`, `lookAt` put it right there (`settle`), as the first
+  frame of a city must be (`world:fingerprint`).
+- `level`: how high the ground under the camera is, steps (the tile under
+  it and eight round it, LEVEL_SPAN 2 apart), easing to its new height in
+  LEVEL_EASE (400 ms), asking frames (`Frames.ask("level")`) as it goes;
+  null off Terragen's ground. `Lighting` hands it to the engine as `begin`'s
+  level (a pixel a unit, `upOf`) for the haze by height: what stands well
+  below or above it fades into the air (engine skill `rendering`, lit.md,
+  Haze by height) - fading in and out, not snapping, as the camera goes
+  over a cliff's edge. Not from above, not plain, nor with the debug panel's
+  "Haze by height" off (`passes.haze`).
+
 ## Ground and frames
 
 - `groundchunk.js`: a stretch of ground drawn at once (a chunk as it comes

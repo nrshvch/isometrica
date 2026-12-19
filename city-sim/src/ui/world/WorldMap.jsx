@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import ClientConfig from "isometrica/client/config";
 import Climate from "isometrica/core/climate";
 import Rotation from "isometrica/core/rotation";
+import Terrain from "isometrica/core/terrain";
 import {
   SIZE as REGION,
   cornerX,
@@ -36,8 +37,14 @@ var SPANS = [65536, 32768, 16384, 8192, 4096, 2048, 1024, 512, 256];
 //and how far in the map opens, over the camera
 var GO_ZOOM = 4,
   OPEN_ZOOM = 2;
-//samples of the ground a frame, not to hold the game up
-var SAMPLES = 8192;
+//how long the ground is worked out a frame, ms, not to hold the game up -
+//by the clock, not a count: a sample of Terragen's ground costs ~10x
+//the noise's
+var BUDGET = 8;
+//the passes the ground is worked out in, coarse to fine: a sample every
+//so many pixels each way, its block filled with it - the whole map shown
+//in a frame or two, then sharper (Google Maps' way)
+var PASSES = [16, 8, 4, 2, 1];
 //how often the roads and buildings are marked again, ms - they go up
 var MARKS = 1000;
 //room round the map for the axes' figures, CSS pixels
@@ -182,6 +189,86 @@ function colour(h, zone, out, o) {
   out[o + 3] = 255;
 }
 
+//Terragen's land by height, a ramp tinted by the zone, as the terrain
+//program's world pictures go (isometrica terrain/tools/measure.mjs): its
+//mountains are tens of steps high, past the noise's ramp (colour)
+var RAMP = [
+  [0, [120, 170, 90]],
+  [4, [170, 190, 110]],
+  [10, [190, 160, 110]],
+  [20, [150, 120, 100]],
+  [35, [128, 122, 118]],
+  [55, [190, 190, 194]],
+  [75, [245, 246, 250]],
+];
+
+//the zones' tints over the ramp, and how much of them
+var COLD = [240, 244, 250],
+  DRY = [220, 190, 130];
+
+/**
+ * The colour of Terragen's ground that high into out at o, shaded as lit
+ * from the north-west by how it rises from the pixels to the west and
+ * north of it (west, north: their heights, NaN where not worked out yet),
+ * apart pixels of step tiles off; the sea and ice as colour has them.
+ */
+function relief(h, zone, west, north, step, apart, out, o) {
+  if (h <= 0) {
+    colour(h, zone, out, o);
+    return;
+  }
+
+  var c = RAMP[RAMP.length - 1][1],
+    tint = null,
+    t = 0,
+    lo,
+    hi,
+    q;
+
+  for (q = 1; q < RAMP.length; q++)
+    if (h <= RAMP[q][0]) {
+      lo = RAMP[q - 1];
+      hi = RAMP[q];
+      t = (h - lo[0]) / (hi[0] - lo[0]);
+      c = [
+        lo[1][0] + (hi[1][0] - lo[1][0]) * t,
+        lo[1][1] + (hi[1][1] - lo[1][1]) * t,
+        lo[1][2] + (hi[1][2] - lo[1][2]) * t,
+      ];
+      break;
+    }
+
+  if (zone.id === "arctic" || zone.id === "polar") {
+    tint = COLD;
+    t = 0.35;
+  } else if (zone.id === "desert" || zone.id === "savannah") {
+    tint = DRY;
+    t = 0.5;
+  }
+  if (tint !== null)
+    c = [
+      c[0] + (tint[0] - c[0]) * t,
+      c[1] + (tint[1] - c[1]) * t,
+      c[2] + (tint[2] - c[2]) * t,
+    ];
+
+  //a tile about 3.5 steps wide; zoomed out, the relief exaggerated (up
+  //to 12 times) to show at all
+  var run = (3.5 * step * apart) / Math.min(12, Math.max(1, step)),
+    gx = west === west ? (h - Math.max(0, west)) / run : 0,
+    gy = north === north ? (h - Math.max(0, north)) / run : 0,
+    lit = (gx + gy) / Math.SQRT2,
+    shade = Math.max(
+      0.35,
+      Math.min(1.3, 1 - (1.6 * lit) / Math.sqrt(1 + gx * gx + gy * gy)),
+    );
+
+  out[o] = Math.min(255, c[0] * shade);
+  out[o + 1] = Math.min(255, c[1] * shade);
+  out[o + 2] = Math.min(255, c[2] * shade);
+  out[o + 3] = 255;
+}
+
 //rgb as a pixel of an ImageData's Uint32Array (little-endian: abgr)
 function pixel(c) {
   return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
@@ -228,6 +315,13 @@ function Ground() {
     //what was there, moved
     was: new Uint32Array(N * N),
     wasDone: new Uint8Array(N * N),
+    //each pixel's height as sampled, for the next ones' shading (relief)
+    hts: new Float32Array(N * N),
+    wasHts: new Float32Array(N * N),
+    //how coarse what each pixel shows is: the block it was filled as
+    //(PASSES), 1 worked out, 0 nothing yet
+    q: new Uint8Array(N * N),
+    wasQ: new Uint8Array(N * N),
     marks: marks,
     mctx: mctx,
     mimage: mimage,
@@ -252,6 +346,8 @@ function place(g, zoom, gx, gy) {
 
   was.set(px);
   wasDone.set(done);
+  g.wasHts.set(g.hts);
+  g.wasQ.set(g.q);
 
   if (g.zoom === zoom) {
     var dx = gx - g.gx,
@@ -265,9 +361,12 @@ function place(g, zoom, gx, gy) {
         if (sj >= 0 && sj < N && si >= 0 && si < N) {
           px[k] = was[sj * N + si];
           done[k] = wasDone[sj * N + si];
+          g.hts[k] = g.wasHts[sj * N + si];
+          g.q[k] = g.wasQ[sj * N + si];
         } else {
           px[k] = 0;
           done[k] = 0;
+          g.q[k] = 0;
         }
       }
     }
@@ -275,9 +374,12 @@ function place(g, zoom, gx, gy) {
     //another zoom: each pixel what the old one under its middle was, to
     //show till it is worked out again
     var step = SPANS[zoom] / PX,
-      old = g.zoom >= 0 ? SPANS[g.zoom] / PX : 0;
+      old = g.zoom >= 0 ? SPANS[g.zoom] / PX : 0,
+      //how coarse the old pixels stand in: zoomed in, one covers this many
+      stand = Math.max(1, Math.min(16, old / step));
 
     done.fill(0);
+    g.q.fill(0);
     for (j = 0; j < N; j++)
       for (i = 0; i < N; i++) {
         k = j * N + i;
@@ -285,7 +387,10 @@ function place(g, zoom, gx, gy) {
         if (old === 0) continue;
         si = Math.floor(((gx + i + 0.5) * step) / old) - g.gx;
         sj = g.gy - 1 - Math.floor(((gy - 1 - j + 0.5) * step) / old);
-        if (si >= 0 && si < N && sj >= 0 && sj < N) px[k] = was[sj * N + si];
+        if (si >= 0 && si < N && sj >= 0 && sj < N && was[sj * N + si]) {
+          px[k] = was[sj * N + si];
+          g.q[k] = Math.min(16, Math.max(stand, g.wasQ[sj * N + si]));
+        }
       }
   }
 
@@ -565,13 +670,16 @@ export default function WorldMap() {
       var span = SPANS[at.zoom],
         step = span / PX,
         g = ground.current || (ground.current = Ground()),
-        //samples a pixel, each way: the ground has nothing bigger than a
-        //few hundred tiles to it (core/terrain calcZ), and one sample of
-        //every so many tiles is all but noise - an average of a few shows
-        //whether it is mostly land or mostly sea there
-        n = step >= 128 ? 3 : step >= 32 ? 2 : 1,
-        budget = Math.max(PX, Math.floor(SAMPLES / (n * n))),
+        //samples a pixel, each way: the noise's ground has nothing bigger
+        //than a few hundred tiles to it (core/terrain calcZ), and one
+        //sample of every so many tiles is all but noise - an average of a
+        //few shows whether it is mostly land or mostly sea there.
+        //Terragen's Earth has its shape at every scale: one is enough
+        terragen = Terrain.ground() !== null,
+        n = terragen ? 1 : step >= 128 ? 3 : step >= 32 ? 2 : 1,
         buildings = client && client.core ? client.core.buildings : null,
+        //where the work is: the pass, and the sample in it
+        pass = 0,
         k = 0,
         frame;
 
@@ -588,48 +696,83 @@ export default function WorldMap() {
 
       function work() {
         var data = g.image.data,
+          px = g.px,
           done = g.done,
-          left = budget,
-          from = -1,
-          to = -1,
+          q = g.q,
+          hts = g.hts,
+          until = performance.now() + BUDGET,
+          changed = false,
+          L,
+          cols,
           i,
           j,
+          p,
           a,
           b,
-          sum;
+          c,
+          sum,
+          zone;
 
-        for (; k < N * N && left > 0; k++) {
-          if (done[k]) continue;
-          i = k % N;
-          j = (k - i) / N;
-          sum = 0;
-          for (a = 0; a < n; a++)
-            for (b = 0; b < n; b++)
-              sum += terrain.getGridPointHeight(
-                Math.floor((g.gx + i + (a + 0.5) / n) * step),
-                Math.floor((g.gy - 1 - j + 1 - (b + 0.5) / n) * step),
+        for (; pass < PASSES.length; pass++, k = 0) {
+          L = PASSES[pass];
+          cols = Math.ceil(N / L);
+          for (; k < cols * cols; k++) {
+            //the clock read every 16 samples
+            if (k % 16 === 0 && performance.now() > until) break;
+            i = (k % cols) * L;
+            j = ((k / cols) | 0) * L;
+            p = j * N + i;
+            //worked out in an earlier pass, or kept from before a move
+            if (!done[p]) {
+              sum = 0;
+              for (a = 0; a < n; a++)
+                for (b = 0; b < n; b++)
+                  sum += terrain.getRoughHeight(
+                    Math.floor((g.gx + i + (a + 0.5) / n) * step),
+                    Math.floor((g.gy - 1 - j + 1 - (b + 0.5) / n) * step),
+                  );
+              zone = Climate.zoneAt(
+                Math.floor((g.gx + i + 0.5) * step),
+                Math.floor((g.gy - 1 - j + 0.5) * step),
               );
-          colour(
-            sum / (n * n),
-            Climate.zoneAt(
-              Math.floor((g.gx + i + 0.5) * step),
-              Math.floor((g.gy - 1 - j + 0.5) * step),
-            ),
-            data,
-            k * 4,
-          );
-          done[k] = 1;
-          left--;
-          if (from < 0) from = j;
-          to = j;
+              hts[p] = sum / (n * n);
+              if (terragen)
+                relief(
+                  hts[p],
+                  zone,
+                  i >= L && done[p - L] ? hts[p - L] : NaN,
+                  j >= L && done[p - L * N] ? hts[p - L * N] : NaN,
+                  step,
+                  L,
+                  data,
+                  p * 4,
+                );
+              else colour(hts[p], zone, data, p * 4);
+              done[p] = 1;
+              q[p] = 1;
+              changed = true;
+            }
+            //its block shown as it, where nothing as fine is yet
+            if (L > 1)
+              for (b = j; b < Math.min(N, j + L); b++)
+                for (a = i; a < Math.min(N, i + L); a++) {
+                  c = b * N + a;
+                  if (!done[c] && (q[c] === 0 || q[c] > L)) {
+                    px[c] = px[p];
+                    q[c] = L;
+                    changed = true;
+                  }
+                }
+          }
+          if (k < cols * cols) break;
         }
 
-        if (from >= 0) {
-          g.ctx.putImageData(g.image, 0, 0, 0, from, N, to - from + 1);
+        if (changed) {
+          g.ctx.putImageData(g.image, 0, 0);
           draw();
         }
 
-        if (k < N * N) frame = requestAnimationFrame(work);
+        if (pass < PASSES.length) frame = requestAnimationFrame(work);
       }
 
       frame = requestAnimationFrame(work);

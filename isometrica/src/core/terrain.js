@@ -5,6 +5,9 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
+import { shapeTile } from "../terragen/shape.js";
+import { MAX as TERRAGEN_MAX } from "../terragen/ground.js";
+import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
 
 namespace("Isometrica.Core").Terrain = Terrain;
@@ -130,7 +133,13 @@ var WINDOW_BITS = 9,
 //grid point 0, 0, on every slot but its own, 0, which has 1, 1, 0's
 keptAt[0] = 1;
 
+//the world's ground from Terragen instead of the noise (Terrain.useGround):
+//its own blocks kept, heights past a byte
+var ground = null;
+
 function noiseHeight(index) {
+  if (ground !== null) return ground.pointHeight(index & 0xffff, index >>> 16);
+
   var x = index & 0xffff,
     y = index >>> 16,
     slot = ((y & WINDOW_MASK) << WINDOW_BITS) | (x & WINDOW_MASK),
@@ -275,6 +284,75 @@ Terrain.REGROWS = REGROWS;
 
 Terrain.SlopeType = SlopeType;
 
+/**
+ * The world's ground from now on: Terragen's (terragen/ground makeGround),
+ * or the noise's again with null. Every terrain asks it where its ground
+ * was not shaped; a game sets it before its world is made.
+ */
+Terrain.useGround = function (g) {
+  ground = g || null;
+  //its heights cool the climate (core/climate setHeight); the noise's do not
+  Climate.setHeight(ground === null ? null : ground.roughHeight);
+};
+
+Terrain.ground = function () {
+  return ground;
+};
+
+//how many steps a tile's edge may rise before the ground breaks into a
+//wall (terragen/shape): the noise's ground never rises more than one
+Terrain.MAX_SLOPE = TERRAGEN_MAX;
+
+/**
+ * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
+ * into out: its grid points, unless an edge rises more than MAX_SLOPE,
+ * where the tile keeps to one side of the break and the rest is a wall
+ * between it and its neighbour (terragen/shape shapeTile).
+ *
+ * @param tile {number}
+ * @param [out] {number[]}
+ * @returns {number[]}
+ */
+Terrain.prototype.tileCorners = function (tile, out) {
+  var a = this.getGridPointHeight(tile),
+    b = this.getGridPointHeight(tile + 1),
+    c = this.getGridPointHeight(tile + dy),
+    d = this.getGridPointHeight(tile + dy + 1),
+    m = Terrain.MAX_SLOPE;
+
+  out = out || [0, 0, 0, 0];
+
+  if (
+    Math.abs(a - b) > m ||
+    Math.abs(a - c) > m ||
+    Math.abs(b - d) > m ||
+    Math.abs(c - d) > m
+  ) {
+    var t = shapeTile([a, b, c, d], m);
+
+    a = t[0];
+    b = t[1];
+    c = t[2];
+    d = t[3];
+  }
+  out[0] = a;
+  out[1] = b;
+  out[2] = c;
+  out[3] = d;
+
+  return out;
+};
+
+/**
+ * How high corner k (0 x, y; 1 x + 1, y; 2 x, y + 1; 3 x + 1, y + 1) of tile
+ * x, y is, the tile's own (tileCorners).
+ */
+var cornersOut = [0, 0, 0, 0];
+
+Terrain.prototype.cornerHeight = function (x, y, k) {
+  return this.tileCorners(Terrain.convertToIndex(x, y), cornersOut)[k];
+};
+
 Terrain.convertToIndex = function (x, y) {
   return (y << 16) ^ x;
 };
@@ -373,8 +451,15 @@ Terrain.prototype.planLevel = function (tiles, direction) {
 
       if (hn === undefined) hn = this.getGridPointHeight(nbs[i]);
 
-      if (hn < h - 1) points[nbs[i]] = h - 1;
-      else if (hn > h + 1) points[nbs[i]] = h + 1;
+      //a step, or as steep as the ground was there: a slope or a wall
+      //of Terragen's stays one
+      var lim = Math.max(
+        1,
+        Math.abs(this.getGridPointHeight(p) - this.getGridPointHeight(nbs[i])),
+      );
+
+      if (hn < h - lim) points[nbs[i]] = h - lim;
+      else if (hn > h + lim) points[nbs[i]] = h + lim;
       else continue;
 
       if (++count > MAX_LEVEL_POINTS) return null;
@@ -701,6 +786,21 @@ Terrain.prototype.getGridPointHeight = function (indexOrX, y) {
   return gp;
 };
 
+/**
+ * How high grid point x, y is for a look over a wide area (a map): as
+ * shaped where it was, else the noise's - or, on Terragen's ground, the
+ * Earth's unshaped height (terragen/ground roughHeight), with no block of
+ * it worked out or pushed out of the kept ones for it.
+ */
+Terrain.prototype.getRoughHeight = function (x, y) {
+  var gp = this.gridPoints[(y << 16) ^ x];
+
+  if (gp !== undefined) return gp;
+  if (ground !== null) return ground.roughHeight(x, y);
+
+  return noiseHeight((y << 16) ^ x);
+};
+
 Terrain.prototype.getHeight = function (x, y) {
   var subx = x % (x | 0);
   var suby = y % (y | 0);
@@ -711,10 +811,11 @@ Terrain.prototype.getHeight = function (x, y) {
   //suby += 0.5;
 
   //bilinear interpolation
-  var x00 = this.getGridPointHeight(x, y),
-    x01 = this.getGridPointHeight(x + 1, y),
-    x10 = this.getGridPointHeight(x, y + 1),
-    x11 = this.getGridPointHeight(x + 1, y + 1),
+  var t = this.tileCorners(Terrain.convertToIndex(x | 0, y | 0), cornersOut),
+    x00 = t[0],
+    x01 = t[1],
+    x10 = t[2],
+    x11 = t[3],
     i1 = x00 * (1 - subx) + x01 * subx,
     i2 = x10 * (1 - subx) + x11 * subx;
 
@@ -729,10 +830,11 @@ Terrain.prototype.getTerrainType = function (idxOrX, y) {
   if (arguments.length === 2) idx = Terrain.convertToIndex(idxOrX, y);
   else idx = idxOrX;
 
-  a = this.getGridPointHeight(idx);
-  b = this.getGridPointHeight(idx + 1);
-  c = this.getGridPointHeight(idx + Terrain.dy);
-  d = this.getGridPointHeight(idx + Terrain.dy + 1);
+  this.tileCorners(idx, cornersOut);
+  a = cornersOut[0];
+  b = cornersOut[1];
+  c = cornersOut[2];
+  d = cornersOut[3];
 
   if (a <= 0 && b <= 0 && c <= 0 && d <= 0) return TerrainType.water;
   else if (a <= 0 || b <= 0 || c <= 0 || d <= 0) return TerrainType.shore;
@@ -763,10 +865,11 @@ Terrain.prototype.getTerrainType = function (idxOrX, y) {
 Terrain.prototype.tileSlope = function (tile) {
   //slope id is calculated from tile point heights relative to lowest.
 
-  var z0 = this.getGridPointHeight(tile),
-    z1 = this.getGridPointHeight(tile + 1),
-    z2 = this.getGridPointHeight(tile + dy),
-    z3 = this.getGridPointHeight(tile + dy + 1);
+  var t = this.tileCorners(tile, cornersOut),
+    z0 = t[0],
+    z1 = t[1],
+    z2 = t[2],
+    z3 = t[3];
 
   var baseZ = Math.min(z0, z1, z2, z3);
   z0 -= baseZ;
@@ -778,12 +881,11 @@ Terrain.prototype.tileSlope = function (tile) {
 };
 
 Terrain.prototype.tilePoints = function (tile) {
-  var x = Terrain.extractX(tile),
-    y = Terrain.extractY(tile),
-    z0 = this.getGridPointHeight(x, y),
-    z1 = this.getGridPointHeight(x + 1, y),
-    z2 = this.getGridPointHeight(x, y + 1),
-    z3 = this.getGridPointHeight(x + 1, y + 1);
+  var t = this.tileCorners(tile, cornersOut),
+    z0 = t[0],
+    z1 = t[1],
+    z2 = t[2],
+    z3 = t[3];
 
   //height is 0-255 (8 bits);
   //0-7 bits: x y height
