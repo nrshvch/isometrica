@@ -5,19 +5,19 @@ Phases in order; a phase starts when its gate is met. Status is one of
 `done` names its evidence. P3 runs beside P1 and P2; P4-P6 can overlap once
 P3 has a style.
 
-| Phase | What                                | Status      |
-| ----- | ----------------------------------- | ----------- |
-| P0    | Apparatus and spike                 | not started |
-| P1    | The seam: view contract, `?view=3d` | not started |
-| P2    | Ground, camera, picking             | not started |
-| P3    | Art direction (rounds)              | not started |
-| P4    | Buildings                           | not started |
-| P5    | Roads and traffic                   | not started |
-| P6    | Nature and props                    | not started |
-| P7    | Light and weather                   | not started |
-| P8    | Mechanics parity                    | not started |
-| P9    | Performance and devices             | not started |
-| P10   | Cutover                             | not started |
+| Phase | What                                | Status             |
+| ----- | ----------------------------------- | ------------------ |
+| P0    | Apparatus and spike                 | building (step 01) |
+| P1    | The seam: view contract, `?view=3d` | not started        |
+| P2    | Ground, camera, picking             | not started        |
+| P3    | Art direction (rounds)              | not started        |
+| P4    | Buildings                           | not started        |
+| P5    | Roads and traffic                   | not started        |
+| P6    | Nature and props                    | not started        |
+| P7    | Light and weather                   | not started        |
+| P8    | Mechanics parity                    | not started        |
+| P9    | Performance and devices             | not started        |
+| P10   | Cutover                             | not started        |
 
 ## P0 - Apparatus and spike
 

@@ -11,11 +11,11 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-Planned, nothing built. Phase 0 is next.
+P0 building (step 01).
 
 ## In flight
 
-Nothing.
+- `01-apparatus` - claude/beautiful-pasteur-4f8cho - 2026-12-19
 
 ## Next step
 
