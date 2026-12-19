@@ -43,6 +43,13 @@ Nothing is built on three.js until it has shown it can carry a city.
   both views as it is), split (a kept half and a 2D half), or 2D-only; every
   call city-sim makes into the client and engine. A table in
   `knowledge/seam.md`. Small model.
+  With it, the events census: every emitter and listener that crosses the
+  seam or runs per frame, and for each whether an event is needed at all.
+  The owner's rule: as fast as possible, or a different approach - the
+  program's lean is changed-lists in typed arrays read once a frame for
+  anything hot, plain callbacks for the rare (a building built), no
+  general emitter in `view3d`. `04-contract` decides from the census, and
+  fixes or retires `events` `once`.
 - `04-contract`: the view contract written and the 2D view put behind it
   without changing what it draws: camera (position, lookAt, zoom, turn),
   `tileAt`, highlights and selectors, overlays' anchors, lifecycle events
@@ -57,9 +64,12 @@ Nothing is built on three.js until it has shown it can carry a city.
 
 ## P2 - Ground, camera, picking
 
-- The heightmap (`core/terrain`: corner heights, 19 slopes) to chunk meshes
-  in typed arrays - a `shared/mesh` library first; water; streaming by the
-  rings `tilesman` already keeps; edits to the ground re-mesh one chunk.
+- Terragen's ground (each tile its four corners, slopes to 3 steps, walls
+  where neighbours break, heights uncapped, climate by height) to chunk
+  meshes in typed arrays - `shared/mesh`; rivers and the sea; streaming by
+  the rings `tilesman` keeps, ground ahead of the camera from Terragen's
+  worker; edits to the ground re-mesh one chunk. Mountains make the tilt
+  cap and the fog's distance a question of their own here.
 - The orbit rig: pan, turn, zoom, tilt between two angles (Q4), touch and
   mouse, easing; the camera never looks at the horizon, fog closes the far
   edge.

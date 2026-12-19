@@ -21,7 +21,7 @@ answer moves to STATE.md Decisions, in the owner's words, dated.
   page lets you try the caps.
 - **Q5 - May the 3D view be on the dev site behind `?view=3d` while it is
   built?** The program's answer: yes, from P1, so you can look at any time.
-- **Q6 - "Terragen".** No program of that name is in the repo; the nearest
-  is the remote branch `claude/terrain-plains-round08`. This program copies
-  engine-perf's steps and sound-design's rounds. Point at the other if it
-  did something these do not.
+- **Q6 - answered 2026-12-19**: "Terragen" is the terrain program
+  (`/terrain`, branch `claude/terrain-plains-round08`); the 3D work is built
+  on it. Its Decisions also say saves and hand-made cities may break, which
+  bears on Q2.

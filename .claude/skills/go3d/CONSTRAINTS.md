@@ -37,3 +37,13 @@ Answers, 2026-12-19:
   on; food-rider is not migrated; 2D, its engine and food-rider are deleted
   at the cutover.
 - Library: three.js, confirmed by a spike with a kill criterion.
+
+2026-12-19, later:
+
+- "migration should happen on latest terragen, so terragen is already part
+  of 3d game." (The terrain program, branch `claude/terrain-plains-round08`:
+  the 3D work is built on it.)
+- The engine's events: "can be fixed, or some readymade npm package can be
+  used, only my requirement to it is having it as performant as possible, if
+  its needed at all, maybe its better to take different approach instead of
+  events."
