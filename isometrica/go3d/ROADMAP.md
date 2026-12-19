@@ -1,0 +1,155 @@
+# The 3D program - roadmap
+
+Phases in order; a phase starts when its gate is met. Status is one of
+`not started | building (step NN) | done (commit) | blocked (why)`, and
+`done` names its evidence. P3 runs beside P1 and P2; P4-P6 can overlap once
+P3 has a style.
+
+| Phase | What                                | Status      |
+| ----- | ----------------------------------- | ----------- |
+| P0    | Apparatus and spike                 | not started |
+| P1    | The seam: view contract, `?view=3d` | not started |
+| P2    | Ground, camera, picking             | not started |
+| P3    | Art direction (rounds)              | not started |
+| P4    | Buildings                           | not started |
+| P5    | Roads and traffic                   | not started |
+| P6    | Nature and props                    | not started |
+| P7    | Light and weather                   | not started |
+| P8    | Mechanics parity                    | not started |
+| P9    | Performance and devices             | not started |
+| P10   | Cutover                             | not started |
+
+## P0 - Apparatus and spike
+
+Nothing is built on three.js until it has shown it can carry a city.
+
+- `01-apparatus`: the dependency, `lab/3d`, the screenshot harness and
+  goldens (VERIFY L5), `npm run test:3d`, the kept code's tests in CI.
+- `02-spike`: one scene at Peepsopolis size from a real generated city -
+  the ground of its regions as chunk meshes, every building a grey box of
+  its footprint and storeys (instanced or merged per chunk), 500 moving
+  cars as one instanced mesh, one sun with a shadow map. Counts from
+  `renderer.info`; the owner's GPU run for frame time.
+- **Gate / kill**: draw calls stay in the low hundreds and do not grow with
+  the number of buildings; the owner's machine holds its frame rate orbiting
+  the whole city; bundle growth is known. If three.js fails it, the spike is
+  repeated on Babylon.js before anything else depends on either.
+- Leaves: `knowledge/threejs.md` (what batches, what does not, the
+  renderer's settings), the chunk and batch layout P2 and P4 build to.
+
+## P1 - The seam
+
+- `03-census`: every module of `isometrica/src/client` marked kept (used by
+  both views as it is), split (a kept half and a 2D half), or 2D-only; every
+  call city-sim makes into the client and engine. A table in
+  `knowledge/seam.md`. Small model.
+- `04-contract`: the view contract written and the 2D view put behind it
+  without changing what it draws: camera (position, lookAt, zoom, turn),
+  `tileAt`, highlights and selectors, overlays' anchors, lifecycle events
+  from the world ("building changed", "road changed", "car records").
+  Largest model.
+- `05-switch`: `view3d` as an empty stage behind the contract; city-sim
+  starts on it with `?view=3d`, the UI on top, the simulation running, a
+  blank ground plane underneath.
+- **Gate**: contract tests (VERIFY L3) pass on 2D; perf hashes and the world
+  fingerprint unchanged; city-sim plays a town for a minute on `?view=3d`
+  with no errors.
+
+## P2 - Ground, camera, picking
+
+- The heightmap (`core/terrain`: corner heights, 19 slopes) to chunk meshes
+  in typed arrays - a `shared/mesh` library first; water; streaming by the
+  rings `tilesman` already keeps; edits to the ground re-mesh one chunk.
+- The orbit rig: pan, turn, zoom, tilt between two angles (Q4), touch and
+  mouse, easing; the camera never looks at the horizon, fog closes the far
+  edge.
+- Picking by ray against the heightmap, not the scene; the grid, the tile
+  and area selectors, highlights, the city's border.
+- Ground is flat-coloured by climate zone until P3 says how it looks.
+- **Gate**: `tileAt` agrees with 2D on every sampled tile of three seeds
+  (L3); mesher unit tests (L1); pan-turn-zoom e2e (L6); goldens per climate.
+
+## P3 - Art direction
+
+The owner's rounds (SKILL §6), beside P1-P2. Each settles part of STYLE.md.
+
+- Round 1, the block: one street of houses, a shop and a tree on a slope, in
+  three or four directions (voxel-like texels, flat-shaded facets, painted
+  gradients, ...), day and night, orbitable.
+- Round 2, light: sun and shadow softness, ambient, night windows and lamps.
+- Round 3, nature and ground: trees, ground by climate, water, snow.
+- Leaves: STYLE.md, `shared/texel`, the part kit (walls, roofs, windows,
+  doors, chimneys) the building families are assembled from.
+- **Gate**: the owner's verdict on rounds 1 and 2 before P4 fans out.
+
+## P4 - Buildings
+
+- A model generator per catalogue family - houses, shops, flats, offices,
+  civic, old town, parks, utilities, farms - each a step of its own, in
+  parallel, mid model, to STYLE.md and the part kit.
+- The world's lifecycle on them: sites and construction, levels, replace,
+  demolition and collapse, ruins and rubble, burning and burnt.
+- Batching per chunk as P0 laid out; a building changing re-batches its
+  chunk only.
+- **Gate**: coverage test - every catalogue code × layout × storeys × side
+  yields a model inside its footprint and height (L1); instance counts equal
+  the core's building counts on generated cities (L4); a contact sheet per
+  family seen by the owner.
+
+## P5 - Roads and traffic
+
+- Road meshes from connection codes and ramps, junctions, roundabouts,
+  crossings, bus stops, roadworks, closures.
+- Vehicles, buses, responders as instanced models driven from `carman`'s
+  records; their lamps; breakdowns and parked cars.
+- **Gate**: `test:traffic` unchanged; every car record has an instance at
+  its tile position (L4); road sheet golden for all connection codes.
+
+## P6 - Nature and props
+
+Trees and woods (instanced, felling), stones, yards, farm animals and herds,
+the small things of parks.
+
+- **Gate**: counts against `core/woods` (L4); goldens per climate zone.
+
+## P7 - Light and weather
+
+The sun by the hour and the north's short days; shadows; night - windows,
+street lamps, car lamps, beacons, work lights, without a light per lamp;
+fog, clouds, rain, wet, snow lying, lightning; smoke, fire and blasts as
+particles; the sea.
+
+- **Gate**: goldens at fixed hours and weathers; the owner's round on night;
+  lamp count does not change the draw-call count.
+
+## P8 - Mechanics parity
+
+Everything a player does, on 3D: build, lay and remove roads, shape ground,
+demolish, blow up, bulldozers, replace and upgrade, fires and responders,
+labels, lines and words over the city, the world map's jump, sound by the
+camera's distance, saves made in 2D opening in 3D and back.
+
+- **Gate**: the L6 scenarios pass on `?view=3d` in city-sim; a checklist of
+  the 2D view's features, each `done`, `dropped (owner)` or `later`.
+
+## P9 - Performance and devices
+
+Budgets per scene (triangles, draw calls, texture memory), levels of detail
+by distance, a phone tier, nothing drawn when nothing changes; the engine's
+bench and `perf:gpu` pointed at the 3D view; engine-perf resumes on it.
+
+- **Gate**: the owner's GPU runs on their machines; budgets in CI as counts.
+
+## P10 - Cutover
+
+3D becomes the default (dev first, then a release tag); after the owner's
+word, delete: the engine's renderer, GL core, viewport and sprites; the 2D
+client views; the sprite generators and their manifests; the pixel
+machinery of INVENTORY.md; food-rider; the lab pages that showed sprites.
+Fix every CLAUDE.md, skill, README, lint rule and workflow in the same
+commits.
+
+## Not in this program
+
+The horizon and the far view (distant terrain and cities, sky); WebGPU;
+people on the streets; any change to rules, saves or UI.

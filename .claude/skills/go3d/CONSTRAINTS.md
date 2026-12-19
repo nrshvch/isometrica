@@ -1,0 +1,39 @@
+# The owner's constraints
+
+The owner's, not the program's. **No run edits this file** except to add
+what the owner said, in their words, dated. Don't relitigate.
+
+From the brief, 2026-12-19:
+
+- The goal: "convert to 3d lowpoly graphics". Why: "having this nice world we
+  have, we now want to rotate around and look in distance"; 3D "is also more
+  acceptable and interesting for player today".
+- "for some while it maybe developed in parallel with 2d version."
+- "pixely look in screen pixels gets dropped, but textures still can have
+  pixelated look, in voxels like, e.g. as minecraft did."
+- Approaches specific to the pixel look are "identified and listed, most
+  likely to be dropped anyways, or adapted in 3d" (INVENTORY.md).
+- "instead of custom engine we use threejs or babylonjs"; the "scene graph
+  and related stuff can (if needed) be replaced".
+- "ui stays as-is."
+- Phases, so that it stretches over many sessions.
+- Verification: auto-tests of a few game mechanics ("world, panning,
+  rotating, building, roads, etc"), visual ones, and unit tests "for what
+  will be kept after migration". Each component - the engine's scene graph,
+  its rendering, asset management, isometrica's terrain, its world assets,
+  city building - covered by isolated tests, so the job splits into smaller
+  jobs.
+- "use agentic approach to keep context usage low, and be meaningful about
+  token usage (dont sacrifice quality, pick relevant models)."
+- "u can drop food-delivery game for this."
+
+Answers, 2026-12-19:
+
+- Camera: free orbit, tilt capped - perspective, the horizon never shows.
+  The far view is a later program, not this one.
+- Look: a new art direction - the generators are reference, low-poly assets
+  designed afresh.
+- 2D: frozen (bug fixes only), engine-perf paused, world and rules work goes
+  on; food-rider is not migrated; 2D, its engine and food-rider are deleted
+  at the cutover.
+- Library: three.js, confirmed by a spike with a kill criterion.

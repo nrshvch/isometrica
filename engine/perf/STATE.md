@@ -56,6 +56,9 @@ never pruned); history in the run log.
   related? isometrica is jsut about the tiles, sprites and the isometric
   world, not the buffers - its the part of engine." The whole renderer is
   the engine's (B20, step 10); isometrica hands in what to draw.
+- 2026-12-19 - Paused for the 3D program (`/go3d`): 2D "Freeze, delete at
+  cutover". No iterations on the 2D renderer; the program resumes on the 3D
+  view at go3d's P9.
 
 ## Baseline and targets
 

@@ -1,0 +1,71 @@
+# The 3D program - verification
+
+Seven layers. Each step's brief names the layer its "done" is written in.
+One command runs what can run in the container: `npm run test:3d` (built in
+P0), beside the existing `npm test`, `test:core`, `test:cities`,
+`test:traffic`, `test:shares`.
+
+| Layer         | What it proves                             | Where it runs                      | Built in  |
+| ------------- | ------------------------------------------ | ---------------------------------- | --------- |
+| L1 Unit       | A library or pure function is right        | Vitest, Node, no GL                | each step |
+| L2 Kept code  | Rules, saves, cities, traffic did not move | existing headless tests, now in CI | P0        |
+| L3 Contract   | A view answers the world and UI as 2D does | Playwright, both views             | P1        |
+| L4 Scene data | What is drawn is what the world holds      | Playwright, counts not pixels      | P2 on     |
+| L5 Goldens    | The picture did not change by accident     | Playwright, software GL            | P0 on     |
+| L6 Mechanics  | A player can play                          | Playwright through city-sim        | P2 on     |
+| L7 The owner  | It looks good and runs fast                | rounds, `perf:gpu`                 | P3, P9    |
+
+## By component
+
+- **Kept engine parts** (loop, time, coroutine, events, namespace,
+  reactive-property): L1 tests written in P0-P1, before the renderer beside
+  them is touched. They have none today.
+- **Scene graph** (world, gameobject, component, transform): characterised
+  by L1 tests in P1 only for what `view3d` keeps using; the rest is listed
+  for deletion, not tested.
+- **Rendering** (`engine/three`): L1 for batch and pool bookkeeping (add,
+  remove, grow, re-batch one chunk) against a stub; L4 for draw calls and
+  triangles from `renderer.info`; L5.
+- **Assets** (`shared/mesh`, `shared/texel`, model generators): L1 with a
+  benchmark, as every `shared/` library - closed meshes, normals outward,
+  UVs inside the atlas, bounds inside the footprint, the same seed giving
+  the same bytes; the coverage test over the whole catalogue.
+- **Terrain**: L1 mesher against `core/terrain` (every slope type, chunk
+  edges meeting without cracks, re-mesh after an edit); L3 `tileAt` parity
+  with 2D; L5 per climate.
+- **World assets** (buildings, roads, trees, cars): L4 counts against the
+  core on generated cities of several seeds; L5 contact sheets.
+- **City building**: L2 as today; L6 scenarios.
+
+## L5 - goldens, and their limits
+
+- Fixed seed, fixed clock hour, fixed camera, 640×400, animation stopped,
+  the container's Chromium with software GL. Compared with a small
+  tolerance; a failing diff is written as an image for the report.
+- Few and small (dozens, not hundreds): the files live in git.
+- They catch regressions. They are not evidence of quality or speed, and a
+  real GPU will not match them pixel for pixel.
+- A golden is updated only by a step whose brief says the look changes, and
+  the old and new pictures go in its report.
+
+## L6 - the scenarios
+
+Scripted through city-sim's own UI on `?view=3d`, asserting on the core's
+state, on no console errors, and with a screenshot kept:
+
+1. World: start a tiny town from a seed; ground, buildings and cars appear.
+2. Pan across a region border; chunks stream in and out.
+3. Turn a full circle and zoom through the whole range; tilt to both caps.
+4. Build a house on flat and on sloped ground; it goes up through its site.
+5. Lay a road across a slope, join it to the network; a car drives it.
+6. Demolish, blow up, bulldoze; rubble clears.
+7. Night and rain: lamps light, nothing errors.
+8. Save, reload, and open a save made in the 2D view.
+
+Scenarios 1-3 exist from P2; each later phase adds its own.
+
+## While 2D lives
+
+`npm run perf` frame hashes and the world fingerprint
+(`isometrica/tools/world/compare.mjs`) must not change: they are the proof
+that the seam did not disturb the frozen view.

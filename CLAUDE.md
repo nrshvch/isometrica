@@ -44,6 +44,11 @@ belongs:
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.
+- The move to 3D (the world redrawn as low-poly on three.js with a camera
+  that orbits; the 2D view frozen beside it until the cutover) → the root
+  skill `go3d` (`/go3d`; `/go3d status`), a program run a step at a time;
+  its state is in `isometrica/go3d/`. While it runs: no new features in the
+  2D view or `food-rider`, and engine-perf is paused.
 - A game's screens, saves, rules, deploy → that game's folder. Never in
   `isometrica/` or `engine/`, and never in the other game.
 
