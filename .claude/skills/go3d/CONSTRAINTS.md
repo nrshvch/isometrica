@@ -47,3 +47,11 @@ Answers, 2026-12-19:
   used, only my requirement to it is having it as performant as possible, if
   its needed at all, maybe its better to take different approach instead of
   events."
+
+2026-12-19, on the spike:
+
+- "ive checked on my pc the perf is ok, but you know, we still should
+  follow best practices and have LoD and other perf optimizations. most
+  likely as building will have all the detail then zooming out will drop
+  the fps. so lod, and other perf optimizations should be applied
+  (instanced batching etc etc)."

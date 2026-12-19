@@ -11,10 +11,14 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 - 2026-12-19 - Built on the latest Terragen (the terrain program's branch).
   Events: fix, replace with a package, or "take different approach instead
   of events" - as performant as possible, "if its needed at all".
+- 2026-12-19 - The P0 gate: "ive checked on my pc the perf is ok". And
+  LoD, instancing and batching are applied from the start: detailed
+  buildings "zooming out will drop the fps".
 
 ## Where it stands
 
-P0 built; its gate waits on the owner's GPU. The branch now holds the
+P0's gate passed on the owner's PC (three.js it is); one more P0 step
+checks the same city with building-like detail and levels of detail. The branch now holds the
 terrain program's (Terragen merged 2026-12-19).
 
 - Counts (container, exact): Peepsopolis in 69 draw calls, 58k triangles,
@@ -27,26 +31,21 @@ terrain program's (Terragen merged 2026-12-19).
 
 ## In flight
 
-Nothing.
+- `02b-detail` - claude/beautiful-pasteur-4f8cho - 2026-12-19
+- `03-census` - claude/beautiful-pasteur-4f8cho - 2026-12-19
 
 ## Next step
 
-`03-census` (P1) - it reads code only, so it does not wait for the gate:
-the client's modules as kept, split or 2D-only; city-sim's calls into the
-view; the events census (ROADMAP P1). Then the gate's answer decides
-whether `04-contract` builds on three.js.
+After these two: `04-contract` (P1), on three.js.
 
-Carried from the spike into P2: the lab's `city` scene still stands on the
-old noise ground (citygen's own), not Terragen's - corner order against
-`tileCorners`, a building's base and a car's height on broken ground, the
-shadow box and orbit target on mountains are all unchecked.
+Carried from the spike into P2: the lab's `city` scene stands on the old
+noise ground, not Terragen's - corner order against `tileCorners`, a
+building's base and a car's height on broken ground, the shadow box and
+orbit target on mountains are unchecked.
 
 ## Waiting on the owner
 
-- The P0 gate: open the lab's `3d.html?scene=city&x=1`, then `&x=4`,
-  `&x=16`, and `&x=16&chunk=48`; orbit; the readout shows frame time, draw
-  calls, triangles. Does it hold its rate?
-- QUESTIONS.md Q1-Q5.
+QUESTIONS.md Q1-Q5.
 
 ## Run log
 

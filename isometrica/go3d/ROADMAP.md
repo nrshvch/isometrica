@@ -5,19 +5,19 @@ Phases in order; a phase starts when its gate is met. Status is one of
 `done` names its evidence. P3 runs beside P1 and P2; P4-P6 can overlap once
 P3 has a style.
 
-| Phase | What                                | Status                                     |
-| ----- | ----------------------------------- | ------------------------------------------ |
-| P0    | Apparatus and spike                 | built (steps 01-02); gate: the owner's GPU |
-| P1    | The seam: view contract, `?view=3d` | not started                                |
-| P2    | Ground, camera, picking             | not started                                |
-| P3    | Art direction (rounds)              | not started                                |
-| P4    | Buildings                           | not started                                |
-| P5    | Roads and traffic                   | not started                                |
-| P6    | Nature and props                    | not started                                |
-| P7    | Light and weather                   | not started                                |
-| P8    | Mechanics parity                    | not started                                |
-| P9    | Performance and devices             | not started                                |
-| P10   | Cutover                             | not started                                |
+| Phase | What                                | Status                                               |
+| ----- | ----------------------------------- | ---------------------------------------------------- |
+| P0    | Apparatus and spike                 | gate passed (owner, 2026-12-19); building (step 02b) |
+| P1    | The seam: view contract, `?view=3d` | not started                                          |
+| P2    | Ground, camera, picking             | not started                                          |
+| P3    | Art direction (rounds)              | not started                                          |
+| P4    | Buildings                           | not started                                          |
+| P5    | Roads and traffic                   | not started                                          |
+| P6    | Nature and props                    | not started                                          |
+| P7    | Light and weather                   | not started                                          |
+| P8    | Mechanics parity                    | not started                                          |
+| P9    | Performance and devices             | not started                                          |
+| P10   | Cutover                             | not started                                          |
 
 ## P0 - Apparatus and spike
 
@@ -34,6 +34,10 @@ Nothing is built on three.js until it has shown it can carry a city.
   the number of buildings; the owner's machine holds its frame rate orbiting
   the whole city; bundle growth is known. If three.js fails it, the spike is
   repeated on Babylon.js before anything else depends on either.
+- `02b-detail`: the same city with stand-in buildings as detailed as real
+  ones will be (hundreds to thousands of triangles, windows, roofs), with
+  levels of detail per chunk and instanced repeated parts - the counts
+  zoomed in, zoomed out and at 16×, and the budgets P3 and P4 design to.
 - Leaves: `knowledge/threejs.md` (what batches, what does not, the
   renderer's settings), the chunk and batch layout P2 and P4 build to.
 
@@ -143,6 +147,9 @@ camera's distance, saves made in 2D opening in 3D and back.
   the 2D view's features, each `done`, `dropped (owner)` or `later`.
 
 ## P9 - Performance and devices
+
+Levels of detail, instancing and budgets are already in from P0 and P4
+(SKILL §2); this phase is what only measuring the finished thing can do.
 
 Budgets per scene (triangles, draw calls, texture memory), levels of detail
 by distance, a phone tier, nothing drawn when nothing changes; the engine's
