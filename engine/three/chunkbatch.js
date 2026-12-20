@@ -24,7 +24,11 @@ export function geometryOf(g) {
   var geometry = new BufferGeometry();
 
   geometry.setAttribute("position", new BufferAttribute(g.positions, 3));
-  geometry.setAttribute("normal", new BufferAttribute(g.normals, 3));
+  // Int8 normals (shared/mesh's writer) are read normalized
+  geometry.setAttribute(
+    "normal",
+    new BufferAttribute(g.normals, 3, g.normals instanceof Int8Array),
+  );
   geometry.setAttribute("color", new BufferAttribute(g.colors, 3, true));
   geometry.setIndex(new BufferAttribute(g.indices, 1));
   geometry.computeBoundingSphere();

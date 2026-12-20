@@ -28,7 +28,7 @@ import { levelled, storeysOf, baseOf } from "../../src/core/levels.js";
 import { World, Bed, TYPES } from "../trafficbed/bed.js";
 
 // a ground step and a storey, in tiles (city-data.md, Units)
-var STEP = 0.25,
+export var STEP = 0.25,
   STOREY = 0.375,
   // where citygen's own test puts its cities (tools/citytest.mjs)
   NEAR = [31979, 27187];
@@ -57,7 +57,7 @@ var GUESS = {
   park: 0.2,
 };
 
-function storeys(code) {
+export function storeys(code) {
   var data = BuildingData[code];
 
   if (data.compound && levelled(data)) return storeysOf(data, baseOf(data));
@@ -68,9 +68,9 @@ function storeys(code) {
 /**
  * The city as typed arrays, tiled n x n: corners (4 a tile, steps), tile
  * colours, and the buildings (x, y, w, h in tiles; base and top in world
- * units; a grey each).
+ * units; a grey each; the catalogue code).
  */
-function cityData(plan, n) {
+export function cityData(plan, n) {
   var W = plan.w,
     H = plan.h,
     cols = W * n,
@@ -88,6 +88,7 @@ function cityData(plan, n) {
       base: new Float32Array(count),
       top: new Float32Array(count),
       grey: new Uint8Array(count),
+      code: new Int32Array(count),
     },
     x,
     y,
@@ -129,6 +130,7 @@ function cityData(plan, n) {
       b.base[k] = base;
       b.top[k] = base + storeys(s.code) * STOREY;
       b.grey[k] = 150 + ((s.code * 37) % 60);
+      b.code[k] = s.code;
     }
 
   return {
@@ -153,7 +155,7 @@ function boxOf(b, i, cx, cz, bounds, o) {
 }
 
 /** The buildings of each chunk, by the chunk their corner tile is in. */
-function byChunk(b, size, across) {
+export function byChunk(b, size, across) {
   var lists = new Map();
 
   for (var i = 0; i < b.count; i++) {
@@ -174,7 +176,12 @@ var UNIT = geometryOf(
   ),
 );
 
-export function city(stage, params) {
+/**
+ * The scene. `custom`, given, builds the buildings instead of the layouts
+ * here (go3d step 02b's detail scene): custom(scene, ctx) returns
+ * {update(eye), edit(i), facts} and is handed the city's data and chunks.
+ */
+export function city(stage, params, custom) {
   var seed = +(params.get("seed") || 1),
     size = params.get("size") || "metropolis",
     x = +(params.get("x") || 1),
@@ -223,7 +230,19 @@ export function city(stage, params) {
   scene.add(groundBatch.group);
 
   // the buildings
-  if (layout === "instanced") {
+  var own = null;
+
+  if (custom) {
+    own = custom(scene, {
+      plan: plan,
+      data: data,
+      n: n,
+      C: C,
+      across: across,
+      down: down,
+      chunkOf: chunkOf,
+    });
+  } else if (layout === "instanced") {
     var all = new InstancePool(UNIT, material, b.count, {
       colours: true,
       still: true,
@@ -402,17 +421,18 @@ export function city(stage, params) {
   scene.add(sun, sun.target, sky);
   scene.background = new Color(0x9ec5e8);
 
-  // the camera: the whole city, or a corner of it
-  var corner = params.get("cam") === "corner",
+  // the camera: the whole city, a corner of it, or a few blocks near
+  var cam = params.get("cam"),
+    corner = cam === "corner" || cam === "near",
     span = Math.max(cols, rows),
     orbit = new Orbit(
       corner
         ? {
-            x: +(params.get("cx") || 30),
-            z: +(params.get("cz") || 30),
+            x: +(params.get("cx") || (cam === "near" ? plan.w / 2 : 30)),
+            z: +(params.get("cz") || (cam === "near" ? plan.h / 2 : 30)),
             yaw: 225,
-            tilt: 40,
-            distance: +(params.get("cd") || 70),
+            tilt: cam === "near" ? 45 : 40,
+            distance: +(params.get("cd") || (cam === "near" ? 25 : 70)),
           }
         : {
             x: cols / 2,
@@ -448,6 +468,13 @@ export function city(stage, params) {
     last = 0;
 
   drive();
+  // the detail scene builds its levels lazily: the first frame's builds
+  // count as building
+  if (own) {
+    orbit.apply(stage.camera);
+    own.update(stage.camera.position);
+    t2 = performance.now();
+  }
 
   function update(seconds) {
     var ms = seconds * 1000;
@@ -457,6 +484,8 @@ export function city(stage, params) {
       last += 33;
     }
     drive();
+    if (own && own.update(stage.camera.position))
+      update.facts.bytes = own.base + own.held();
   }
 
   update.orbit = orbit;
@@ -476,6 +505,19 @@ export function city(stage, params) {
     buildMs: t2 - t1,
     bytes: bufferBytes(scene),
   };
+  if (own) {
+    // the ground's and the cars' bytes, and what the buildings hold, shown
+    // or not
+    own.base = bufferBytes(groundBatch.group) + bufferBytes(carPool.mesh);
+    update.facts.layout = own.facts.layout;
+    update.facts.own = own.facts;
+    update.facts.bytes = own.base + own.held();
+    update.edit = own.edit;
+    update.key = own.key;
+    update.readout = own.readout;
+    update.levels = own.levels;
+    return update;
+  }
 
   // one building made taller, the way its layout has to: its chunk merged
   // again, its box rewritten in place, or its instance matrix

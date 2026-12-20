@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { ground, boxes, setBox, bytesOf, BOX_VERTICES } from "./index.js";
+import {
+  ground,
+  boxes,
+  setBox,
+  bytesOf,
+  BOX_VERTICES,
+  writer,
+  addQuad,
+  addTriangle,
+  addBox,
+  addGable,
+  addCone,
+  addPlaced,
+  finish,
+  reset,
+} from "./index.js";
 
 // every triangle's winding agrees with its vertices' normal (front faces out)
 function windingsAgree(g) {
@@ -279,5 +294,136 @@ describe("boxes", function () {
     for (var i = 0; i < n; i++) many.set([i, 0, 0, i + 1, 1, 1], i * 6);
     expect(boxes(n, many, c).indices).toBeInstanceOf(Uint32Array);
     expect(boxes(3276, many, c).indices).toBeInstanceOf(Uint16Array);
+  });
+});
+
+// the least and most of a geometry's positions, x y z
+function extent(g) {
+  var lo = [Infinity, Infinity, Infinity],
+    hi = [-Infinity, -Infinity, -Infinity];
+
+  for (var v = 0; v < g.vertices; v++)
+    for (var k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], g.positions[v * 3 + k]);
+      hi[k] = Math.max(hi[k], g.positions[v * 3 + k]);
+    }
+
+  return [lo, hi];
+}
+
+describe("writer", function () {
+  it("writes quads and triangles facing their fronts, Int8 normals", function () {
+    var w = writer(1, 1);
+
+    addQuad(w, 0, 0, 0, 1, 0, 0, 1, 0, -1, 0, 0, -1, 9, 8, 7);
+    addTriangle(w, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 2, 3);
+    var g = finish(w);
+
+    expect(g.vertices).toBe(7);
+    expect(g.triangles).toBe(3);
+    expect(g.normals).toBeInstanceOf(Int8Array);
+    expect(Array.from(g.normals.subarray(0, 3))).toEqual([0, 127, 0]);
+    expect(Array.from(g.normals.subarray(12, 15))).toEqual([0, 0, -127]);
+    expect(g.colors[0]).toBe(9);
+    expect(windingsAgree(g)).toBe(true);
+  });
+
+  it("grows past the room it was given, and trims to what was written", function () {
+    var w = writer(16, 48);
+
+    for (var i = 0; i < 100; i++) addBox(w, i, 0, 0, i + 0.5, 1, 1, 1, 1, 1);
+    var g = finish(w);
+
+    expect(g.vertices).toBe(100 * BOX_VERTICES);
+    expect(g.triangles).toBe(1000);
+    expect(g.positions.length).toBe(g.vertices * 3);
+    expect(g.indices).toBeInstanceOf(Uint16Array);
+    expect(bytesOf(g)).toBe(2000 * 18 + 3000 * 2);
+    expect(windingsAgree(g)).toBe(true);
+    reset(w);
+    expect(finish(w).vertices).toBe(0);
+  });
+
+  it("writes the same box as boxes()", function () {
+    var w = writer(),
+      g;
+
+    addBox(w, 0, 0, 0, 1, 2, 3, 5, 6, 7);
+    g = finish(w);
+    var b = boxes(
+      1,
+      new Float32Array([0, 0, 0, 1, 2, 3]),
+      new Uint8Array([5, 6, 7]),
+    );
+
+    expect(g.positions).toEqual(b.positions);
+    expect(Array.from(g.indices)).toEqual(Array.from(b.indices));
+    for (var k = 0; k < g.normals.length; k++)
+      expect(g.normals[k]).toBe(b.normals[k] * 127);
+  });
+
+  it("puts a gable roof over its rectangle, ridge in the middle", function () {
+    [true, false].forEach(function (alongX) {
+      var w = writer();
+
+      addGable(w, 0, 0, 2, 1, 3, 4, alongX, 1, 1, 1);
+      var g = finish(w),
+        e = extent(g);
+
+      expect(g.triangles).toBe(6);
+      expect(windingsAgree(g)).toBe(true);
+      expect(e).toEqual([
+        [0, 3, 0],
+        [2, 4, 1],
+      ]);
+      // every normal points up or out, none down
+      for (var v = 0; v < g.vertices; v++)
+        expect(g.normals[v * 3 + 1]).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  it("makes a cone of its sides facing out", function () {
+    var w = writer();
+
+    addCone(w, 5, 1, 5, 0.5, 2, 5, 1, 1, 1);
+    var g = finish(w);
+
+    expect(g.triangles).toBe(5);
+    expect(windingsAgree(g)).toBe(true);
+    for (var v = 0; v < g.vertices; v++) {
+      var dx = g.positions[v * 3] - 5,
+        dz = g.positions[v * 3 + 2] - 5;
+
+      // outward: the normal points away from the axis at the base
+      if (g.positions[v * 3 + 1] === 1)
+        expect(
+          dx * g.normals[v * 3] + dz * g.normals[v * 3 + 2],
+        ).toBeGreaterThan(0);
+    }
+  });
+
+  it("places a geometry sized, turned and moved as InstancePool's matrix does", function () {
+    var unit = writer();
+
+    addBox(unit, 0, 0, 0, 1, 1, 1, 200, 100, 50);
+    var src = finish(unit),
+      w = writer();
+
+    // a quarter turn: the unit's +z face looks along +x, its x along -z
+    addPlaced(w, src, 10, 1, 20, Math.PI / 2, 2, 3, 0.5);
+    var g = finish(w),
+      e = extent(g);
+
+    expect(e[0][0]).toBeCloseTo(10);
+    expect(e[1][0]).toBeCloseTo(10.5);
+    expect(e[0][1]).toBeCloseTo(1);
+    expect(e[1][1]).toBeCloseTo(4);
+    expect(e[0][2]).toBeCloseTo(18);
+    expect(e[1][2]).toBeCloseTo(20);
+    expect(windingsAgree(g)).toBe(true);
+    expect(g.colors[0]).toBe(200);
+    // the unit's +z face (face 3, vertices 12-15) now faces +x
+    expect(g.normals[12 * 3]).toBe(127);
+    expect(g.normals[12 * 3 + 2]).toBe(0);
   });
 });

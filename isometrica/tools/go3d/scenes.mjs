@@ -21,4 +21,23 @@ export var SCENES = [
     calls: [20, 120],
     triangles: [30000, 90000],
   },
+  {
+    // step 02b: the same city with stand-in buildings of detail and 5,000
+    // trees, levels by chunk (48 tiles), zoomed out: within the box city's
+    // calls (25, and 2 chunks of trees alone) and twice its triangles
+    name: "detail",
+    scene: "detail&size=metropolis&seed=1&hour=15",
+    t: 2,
+    calls: [20, 30],
+    triangles: [60000, 116000],
+  },
+  {
+    // a few blocks near, levels worked out for a 1080-pixel screen: four
+    // chunks at level 0 (the near view's budget: knowledge/threejs.md)
+    name: "detail-near",
+    scene: "detail&size=metropolis&seed=1&hour=15&cam=near&lodpx=1080",
+    t: 2,
+    calls: [20, 40],
+    triangles: [300000, 800000],
+  },
 ];

@@ -1,5 +1,15 @@
 import { test } from "vitest";
-import { ground, boxes, setBox } from "./index.js";
+import {
+  ground,
+  boxes,
+  setBox,
+  writer,
+  addBox,
+  addGable,
+  addPlaced,
+  finish,
+  reset,
+} from "./index.js";
 
 // a Peepsopolis-size ground (138x102 tiles, four corners each), and a
 // chunk's worth of buildings (about 40 a 24x24 chunk; 1,000 in all)
@@ -37,6 +47,32 @@ for (var i = 0; i < N; i++)
 
 var chunk = boxes(40, bounds, boxColours);
 
+// a window-like part to place: two boxes, 20 triangles
+var part = writer();
+
+addBox(part, 0, 0, 0, 1, 1, 0.5, 40, 50, 60);
+addBox(part, -0.1, -0.1, 0, 1.1, 0.05, 1, 200, 200, 200);
+var unit = finish(part),
+  w = writer(1 << 16, 1 << 17);
+
+// a house's worth: a body, a roof, 16 windows placed
+function house(ox) {
+  addBox(w, ox, 0, 0, ox + 0.9, 0.75, 0.9, 180, 180, 180);
+  addGable(w, ox, 0, ox + 0.9, 0.9, 0.75, 1.1, true, 120, 90, 80);
+  for (var k = 0; k < 16; k++)
+    addPlaced(
+      w,
+      unit,
+      ox + 0.1 + (k % 2) * 0.4,
+      0.1 + (k >> 3) * 0.37,
+      0.9,
+      (k >> 1) & 3,
+      0.15,
+      0.17,
+      0.04,
+    );
+}
+
 test("mesh", async function ({ bench }) {
   await bench.compare(
     bench("ground, a 24x24 chunk", function () {
@@ -73,6 +109,11 @@ test("mesh", async function ({ bench }) {
     }),
     bench("setBox, one rewritten in place", function () {
       setBox(chunk, 17, one, 0, boxColours, 0);
+    }),
+    bench("writer, 40 houses of 16 windows (a chunk's), finished", function () {
+      reset(w);
+      for (var h = 0; h < 40; h++) house(h);
+      finish(w);
     }),
   );
 });

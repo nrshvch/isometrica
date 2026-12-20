@@ -1,4 +1,4 @@
-<!-- as-of: 89f2dc7 (+ step 02, uncommitted) | covers: shared/mesh, engine/three, isometrica/lab/3d/city.js, isometrica/tools/go3d/measure.mjs -->
+<!-- as-of: 8e99ebd (+ step 02b, uncommitted) | covers: shared/mesh, engine/three, isometrica/lab/3d/city.js, detail.js, standin.js, isometrica/tools/go3d/measure.mjs -->
 
 # three.js for the city: what batches, the layout to build to
 
@@ -30,8 +30,16 @@ the lab page's readout (below).
   the range in use is uploaded (`addUpdateRange`). Writing 8,000 matrices
   fits in the 1.2 ms update, which is mostly traffic.js's own step (~1 ms
   for 500 cars).
-- Not tried: `BatchedMesh` (multi-draw), LOD and impostors, merging the
-  ground into fewer, bigger chunks than the buildings use.
+- **`BatchedMesh`** (step 02b): one call a pass with `WEBGL_multi_draw`,
+  but three culls every instance in JS each pass (a JS object an
+  instance): 1.3 ms at 31k windows and trees, 5 ms at 123k, 21-25 ms at
+  493k, twice a frame with shadows; it uploads its indirect texture every
+  frame (0.1-1.9 MB) and its whole matrix texture after any `setMatrixAt`
+  (1.9-30 MB) unless update ranges are added by hand. In the container's
+  SwiftShader a frame with instances to draw stalled for over 5 minutes, so
+  it has no drawn counts here. Not for repeated parts.
+- Not tried: impostors, merging the ground into fewer, bigger chunks than
+  the buildings use, ground levels of detail.
 
 ## Renderer settings chosen
 
@@ -74,6 +82,56 @@ the lab page's readout (below).
   instanced); 37 MB at 16x. Most of it is ground (6 vertices on non-planar
   tiles, 27 bytes a vertex). Indexed tops would cut it if it matters.
 
+## Levels of detail (step 02b, budgets)
+
+Measured with stand-ins of detail (`lab/3d/standin.js`, not art) and 4,920
+trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
+`steps/02b-detail/REPORT.md`. Counts include the shadow pass.
+
+- **Levels, triangles a building** (least / mean / most over a Peepsopolis):
+  0 full - body, pitched or flat roof (parapet), framed windows a storey and
+  side (30 triangles each), door, chimney or roof unit: 290 / 830 / 1,970
+  (capped at 2,000 by thinning the windows); 1 body in storey bands
+  (windows as a darker band) and roof: 26 / 40 / 106 (5% of 0); 2 a box:
+  10; 3 a chunk's buildings as one box a 4x4-tile cell, trees one cone a
+  cell. Trees: 17, 5, 3 triangles at 0, 1, 2.
+- **By chunk, not by building** (`engine-three` `ChunkLod`): one Mesh a
+  chunk, its geometry swapped for the level of its distance - the camera's
+  eye to the chunk's box, which is the zoom: at the target it is the orbit
+  distance - with 10% hysteresis; levels built when first wanted, kept to a
+  byte budget (least recently shown dropped), `maxBuilds` an update.
+  Level 3 casts no shadow (`shadowLevels: 3`).
+- **Switching distances** from the error each level makes on screen:
+  `d_k = e_k * H / (2 tan(fov/2) * px)`, e = 0.04, 0.19, 1 world units (a
+  tile is 1), H the canvas's CSS height, px the pixels of error allowed
+  (2). At H 1080, fov 40: 30, 141, 742. So L0 is drawn only under a camera
+  zoomed to a few blocks (orbit distance under ~40), the whole 1x city
+  (distance ~170) is L1-L2, the whole 16x (~690) L2-L3. px 1 doubles them:
+  the whole 1x city at L1, 2.9x the box city's triangles.
+- **Repeated parts**: at level 0, windows and trees are an InstancedMesh a
+  chunk (windows cast no shadow), chimneys merged (one a building: +2 calls
+  a chunk for 10 triangles each is not worth it); at levels 1-3 all merged.
+  Against all merged, near: triangles halved (windows out of the shadow
+  pass), bytes /6, an edit 7x cheaper, +7 calls for 4 chunks at level 0.
+- **Budgets, chunks of 48, H 1080, px 2**: a few blocks near <= 1M
+  triangles and 40 calls (measured 740-970k, 27-32); the whole 1x city <=
+  2x the box city (96k, 27 calls); whole 4x 350k, 90 calls; whole 16x <=
+  1.3M, 300 calls (1.17M, 287). Chunks of 24 cut the near view's triangles
+  30% but take 3.6x the calls zoomed out (1,023 at 16x): keep 48; if near
+  triangles bind on a GPU, split only level-0 chunks in four (P4).
+- **Bytes**: 18 a vertex (Int8 normals, `shared/mesh` writer) against 27.
+  A 48-tile chunk at level 0: 11.6 MB all merged, 1.1 MB with parts
+  instanced (+64 B a window); level 1 ~0.6 MB, level 2 ~0.2 MB. Held: 6 MB
+  (1x) to 55 MB (16x near); everything at level 0 is 44 MB at 1x and 701 MB
+  at 16x (29.6M triangles) - levels are not optional.
+- **An edit** (a building a storey taller) rebuilds its chunk's shown level
+  and drops the rest: level 0 all merged 26 ms JS, 11.6 MB up; parts
+  instanced 3.5-4 ms, 1.1 MB; level 2 under 1 ms, 0.2 MB. A slot table
+  (above) would make body edits in place; builds on a worker in P4.
+- **Phone tier** (not measured): px 4 (half the distances), `shadowLevels`
+  2, a 1024 shadow map, `maxBuilds` 1, a 64 MB budget, chunks at level 0
+  capped by triangles; P9 measures it.
+
 ## What three.js made hard, or would
 
 - `renderer.info` resets every render (`autoReset`). Tests read it right
@@ -85,11 +143,16 @@ the lab page's readout (below).
   cannot cast shadows the same way.
 - The page's own timer is coarsened to 0.1 ms here, so edit costs under
   that read as 0.
+- One material on a Mesh, an InstancedMesh and a BatchedMesh switches
+  programs between them (three keys instancing and batching into the
+  program): give each kind its own material.
 
 ## The owner's check
 
 `lab/3d.html?scene=city&x=1` (then `x=4`, `x=16`; `&chunk=48`,
-`&layout=instanced` to compare). The readout at the top left shows the
+`&layout=instanced` to compare). With detail: `?scene=detail&x=1|4|16`
+(keys 0-3 force a level, `a` back to by distance; `&px=1` stricter;
+`&parts=merged|instanced|batched`); the readout shows chunks at each level. The readout at the top left shows the
 frame time averaged over 2 s, the draw calls and the triangles, on
 requestAnimationFrame, not capped by the engine's 30 fps. Drag to turn,
 shift-drag or right-drag to pan, wheel to zoom; the tilt is capped at

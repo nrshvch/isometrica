@@ -17,34 +17,44 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-P0's gate passed on the owner's PC (three.js it is); one more P0 step
-checks the same city with building-like detail and levels of detail. The branch now holds the
-terrain program's (Terragen merged 2026-12-19).
+P0 done: three.js carries a city with building-like detail, by levels of
+detail per chunk. P1 building: the census is in, the contract is next.
 
-- Counts (container, exact): Peepsopolis in 69 draw calls, 58k triangles,
-  2.3 MB of buffers; 25 calls with 48-tile chunks. Calls follow chunks, not
-  buildings. 16× the city seen whole: 939 calls at 24-tile chunks, 304 at
-  48 - the far view needs the bigger chunk or levels of detail (P9).
-- Layout chosen (`knowledge/threejs.md`): ground and buildings merged per
-  48-tile chunk, a building rewritten in place (540 bytes); cars one
-  instance pool. One InstancedMesh for all buildings is never culled.
+- Layout and budgets (`knowledge/threejs.md`): chunks of 48 tiles; one
+  mesh a chunk shows one of four levels by the eye's distance (full,
+  simplified, box, a chunk's blocks), 10% hysteresis, built when wanted,
+  kept to a byte budget. At the full level windows and trees are instanced
+  per chunk and windows cast no shadow; from the next level out all merged.
+- Counts (exact): the whole city 27 calls, 96k triangles (boxes: 25, 58k);
+  16 cities whole 287 calls, 1.17M (boxes: 304, 925k); without levels 29.6M
+  triangles and 701 MB. A building: 830 triangles full (290-1,970), 40
+  simplified, 10 as a box.
+- Open from 02b: near views are heavy (about 740k triangles for a few
+  blocks at the full level) - the budget P3's art is designed to, and the
+  owner's GPU to judge; BatchedMesh could not be drawn in software GL and
+  was ruled out on its CPU cost only; the phone tier is written, not
+  measured.
 
 ## In flight
 
-- `02b-detail` - claude/beautiful-pasteur-4f8cho - 2026-12-19
+- `04-contract` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
-After these two: `04-contract` (P1), on three.js.
+After 04: `05-switch` - `view3d` as an empty stage behind the contract,
+city-sim on it with `?view=3d`.
 
-Carried from the spike into P2: the lab's `city` scene stands on the old
-noise ground, not Terragen's - corner order against `tileCorners`, a
-building's base and a car's height on broken ground, the shadow box and
-orbit target on mountains are unchecked.
+Carried into P2: the lab's scenes stand on the old noise ground, not
+Terragen's - corner order against `tileCorners`, a building's base and a
+car's height on broken ground, the shadow box and orbit target on
+mountains are unchecked.
 
 ## Waiting on the owner
 
-QUESTIONS.md Q1-Q5.
+- A look, when convenient: the lab's `3d.html?scene=detail` (keys 0-3
+  force a level, `a` back to automatic; `&x=16`; `&cam=near`). Is the
+  near view's rate fine on your GPU, and are the switches too visible?
+- QUESTIONS.md Q1-Q5.
 
 ## Run log
 
@@ -62,3 +72,6 @@ QUESTIONS.md Q1-Q5.
   things of the view. No world event fires more than once a second; only
   the camera and the pointer are per frame. The emitter's `once` fixed
   (nothing called the broken one).
+- 2026-12-20 - 02b-detail: `ChunkLod`, the mesh writer, stand-in buildings
+  at three levels and a chunk level, trees; scenes `detail`, `detail-near`
+  with goldens and count bounds; the budgets.

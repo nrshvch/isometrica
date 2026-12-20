@@ -76,7 +76,9 @@ shared/<lib>/
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops, walls where
   neighbours' corners disagree, a colour a tile) and boxes merged into one
-  (20 vertices a box, setBox rewrites one in place).
+  (20 vertices a box, setBox rewrites one in place); a writer that grows -
+  quads, triangles, boxes, gable roofs, cones, a geometry placed turned and
+  sized (InstancePool's matrix), Int8 normals - finished to exact arrays.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

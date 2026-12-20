@@ -13,6 +13,7 @@ import {
   Color,
 } from "three";
 import { city } from "./city.js";
+import { detail } from "./detail.js";
 
 // the first scene: a lit box on a ground plane
 function box(stage, colour) {
@@ -51,4 +52,5 @@ export var SCENES = {
     return box(stage, 0xc0502f);
   },
   city: city,
+  detail: detail,
 };

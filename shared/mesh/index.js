@@ -388,3 +388,258 @@ export function bytesOf(g) {
     g.indices.byteLength
   );
 }
+
+/*
+ * A writer: geometry built a part at a time - quads, triangles, boxes,
+ * gable roofs, cones, a geometry placed turned and sized - into arrays that
+ * grow, then finish() trims them. Normals are Int8 (x127, a GL layer reads
+ * them normalized): 18 bytes a vertex, against 27 with Float32 normals.
+ */
+
+/** An empty writer with room for about `vertices` and `indices`. */
+export function writer(vertices, indices) {
+  var nv = Math.max(16, vertices | 0),
+    ni = Math.max(48, indices | 0);
+
+  return {
+    positions: new Float32Array(nv * 3),
+    normals: new Int8Array(nv * 3),
+    colors: new Uint8Array(nv * 3),
+    indices: new Uint32Array(ni),
+    v: 0,
+    t: 0,
+  };
+}
+
+function grown(a, n) {
+  var b = new a.constructor(Math.max(n, a.length * 2));
+
+  b.set(a);
+  return b;
+}
+
+// room for nv more vertices and ni more indices
+function room(w, nv, ni) {
+  if ((w.v + nv) * 3 > w.positions.length) {
+    w.positions = grown(w.positions, (w.v + nv) * 3);
+    w.normals = grown(w.normals, (w.v + nv) * 3);
+    w.colors = grown(w.colors, (w.v + nv) * 3);
+  }
+  if (w.t + ni > w.indices.length) w.indices = grown(w.indices, w.t + ni);
+}
+
+function put8(w, v, x, y, z, nx, ny, nz, r, gr, b) {
+  var p = v * 3;
+
+  w.positions[p] = x;
+  w.positions[p + 1] = y;
+  w.positions[p + 2] = z;
+  w.normals[p] = Math.round(nx * 127);
+  w.normals[p + 1] = Math.round(ny * 127);
+  w.normals[p + 2] = Math.round(nz * 127);
+  w.colors[p] = r;
+  w.colors[p + 1] = gr;
+  w.colors[p + 2] = b;
+}
+
+/** A flat quad a, b, c, d - counter-clockwise seen from its front. */
+export function addQuad(
+  w,
+  ax,
+  ay,
+  az,
+  bx,
+  by,
+  bz,
+  cx,
+  cy,
+  cz,
+  dx,
+  dy,
+  dz,
+  r,
+  gr,
+  b,
+) {
+  var v = w.v,
+    idx;
+
+  room(w, 4, 6);
+  normal(ax, ay, az, dx, dy, dz, bx, by, bz);
+  put8(w, v, ax, ay, az, N[0], N[1], N[2], r, gr, b);
+  put8(w, v + 1, bx, by, bz, N[0], N[1], N[2], r, gr, b);
+  put8(w, v + 2, cx, cy, cz, N[0], N[1], N[2], r, gr, b);
+  put8(w, v + 3, dx, dy, dz, N[0], N[1], N[2], r, gr, b);
+  idx = w.indices;
+  idx[w.t] = v;
+  idx[w.t + 1] = v + 1;
+  idx[w.t + 2] = v + 2;
+  idx[w.t + 3] = v;
+  idx[w.t + 4] = v + 2;
+  idx[w.t + 5] = v + 3;
+  w.v += 4;
+  w.t += 6;
+}
+
+/** A triangle a, b, c - counter-clockwise seen from its front. */
+export function addTriangle(w, ax, ay, az, bx, by, bz, cx, cy, cz, r, gr, b) {
+  var v = w.v;
+
+  room(w, 3, 3);
+  normal(ax, ay, az, cx, cy, cz, bx, by, bz);
+  put8(w, v, ax, ay, az, N[0], N[1], N[2], r, gr, b);
+  put8(w, v + 1, bx, by, bz, N[0], N[1], N[2], r, gr, b);
+  put8(w, v + 2, cx, cy, cz, N[0], N[1], N[2], r, gr, b);
+  w.indices[w.t] = v;
+  w.indices[w.t + 1] = v + 1;
+  w.indices[w.t + 2] = v + 2;
+  w.v += 3;
+  w.t += 3;
+}
+
+/** A box from (x0, y0, z0) to (x1, y1, z1), its five faces (no bottom). */
+export function addBox(w, x0, y0, z0, x1, y1, z1, r, gr, b) {
+  var p = [x0, y0, z0, x1, y1, z1];
+
+  room(w, 20, 30);
+  for (var f = 0; f < 5; f++) {
+    var c = FACES[f][3],
+      i = c.map(function (pick, k) {
+        return p[(k % 3) + pick * 3];
+      });
+
+    addQuad(
+      w,
+      i[0],
+      i[1],
+      i[2],
+      i[3],
+      i[4],
+      i[5],
+      i[6],
+      i[7],
+      i[8],
+      i[9],
+      i[10],
+      i[11],
+      r,
+      gr,
+      b,
+    );
+  }
+}
+
+/**
+ * A gable roof over x0..x1 by z0..z1, eaves at y0, ridge at y1 along x
+ * (alongX) or z: two slopes and two gable ends, 6 triangles.
+ */
+export function addGable(w, x0, z0, x1, z1, y0, y1, alongX, r, gr, b) {
+  if (alongX) {
+    var zm = (z0 + z1) / 2;
+
+    addQuad(w, x0, y0, z1, x1, y0, z1, x1, y1, zm, x0, y1, zm, r, gr, b);
+    addQuad(w, x1, y0, z0, x0, y0, z0, x0, y1, zm, x1, y1, zm, r, gr, b);
+    addTriangle(w, x1, y0, z1, x1, y0, z0, x1, y1, zm, r, gr, b);
+    addTriangle(w, x0, y0, z0, x0, y0, z1, x0, y1, zm, r, gr, b);
+  } else {
+    var xm = (x0 + x1) / 2;
+
+    addQuad(w, x1, y0, z1, x1, y0, z0, xm, y1, z0, xm, y1, z1, r, gr, b);
+    addQuad(w, x0, y0, z0, x0, y0, z1, xm, y1, z1, xm, y1, z0, r, gr, b);
+    addTriangle(w, x0, y0, z1, x1, y0, z1, xm, y1, z1, r, gr, b);
+    addTriangle(w, x1, y0, z0, x0, y0, z0, xm, y1, z0, r, gr, b);
+  }
+}
+
+/** A cone (a pyramid of `sides` facets, no base) on (cx, y0, cz). */
+export function addCone(w, cx, y0, cz, radius, height, sides, r, gr, b) {
+  for (var s = 0; s < sides; s++) {
+    var a0 = (s / sides) * Math.PI * 2,
+      a1 = ((s + 1) / sides) * Math.PI * 2;
+
+    addTriangle(
+      w,
+      cx + Math.cos(a0) * radius,
+      y0,
+      cz + Math.sin(a0) * radius,
+      cx,
+      y0 + height,
+      cz,
+      cx + Math.cos(a1) * radius,
+      y0,
+      cz + Math.sin(a1) * radius,
+      r,
+      gr,
+      b,
+    );
+  }
+}
+
+/**
+ * Geometry `src` (any from here) copied in, sized (sx, sy, sz), turned yaw
+ * radians about y and moved to (x, y, z) - the matrix engine-three's
+ * InstancePool.pose writes, so merged and instanced copies agree.
+ */
+export function addPlaced(w, src, x, y, z, yaw, sx, sy, sz) {
+  var c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    sp = src.positions,
+    sn = src.normals,
+    sc = src.colors,
+    k = sn instanceof Int8Array ? 1 / 127 : 1,
+    v0 = w.v,
+    n = src.vertices,
+    i;
+
+  room(w, n, src.indices.length);
+  for (i = 0; i < n; i++) {
+    var p = i * 3,
+      px = sp[p] * sx,
+      py = sp[p + 1] * sy,
+      pz = sp[p + 2] * sz,
+      // the inverse transpose: normals divided by the size, then turned
+      nx = (sn[p] * k) / sx,
+      ny = (sn[p + 1] * k) / sy,
+      nz = (sn[p + 2] * k) / sz,
+      l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+
+    put8(
+      w,
+      v0 + i,
+      x + c * px + s * pz,
+      y + py,
+      z - s * px + c * pz,
+      (c * nx + s * nz) / l,
+      ny / l,
+      (c * nz - s * nx) / l,
+      sc[p],
+      sc[p + 1],
+      sc[p + 2],
+    );
+  }
+  for (i = 0; i < src.indices.length; i++)
+    w.indices[w.t + i] = v0 + src.indices[i];
+  w.v += n;
+  w.t += src.indices.length;
+}
+
+/** The writer's geometry, trimmed: indices Uint16 when they fit. */
+export function finish(w) {
+  var g = {
+    positions: w.positions.slice(0, w.v * 3),
+    normals: w.normals.slice(0, w.v * 3),
+    colors: w.colors.slice(0, w.v * 3),
+    indices: indexArray(w.v, w.t),
+    vertices: w.v,
+    triangles: w.t / 3,
+  };
+
+  g.indices.set(w.indices.subarray(0, w.t));
+  return g;
+}
+
+/** Empties a writer to be filled again, its arrays kept. */
+export function reset(w) {
+  w.v = 0;
+  w.t = 0;
+}

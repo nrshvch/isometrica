@@ -10,6 +10,7 @@ import {
 import ChunkBatch from "./chunkbatch.js";
 import InstancePool from "./instancepool.js";
 import Orbit from "./orbit.js";
+import ChunkLod, { levelFor } from "./chunklod.js";
 import { bufferBytes } from "./stage.js";
 
 // a geometry as shared/mesh hands one: one upward triangle
@@ -118,5 +119,169 @@ describe("ChunkBatch", function () {
     ]);
     batch.remove("1,0");
     expect(batch.group.children.length).toBe(1);
+  });
+});
+
+// a stub geometry for a chunk's level: bytes known (12 + 3 + 3 + 2 a vertex)
+function stub(vertices) {
+  return {
+    positions: new Float32Array(vertices * 3),
+    normals: new Int8Array(vertices * 3),
+    colors: new Uint8Array(vertices * 3),
+    indices: new Uint16Array(vertices),
+    vertices: vertices,
+    triangles: vertices / 3,
+  };
+}
+
+// chunks of 10 along x at z 0..10, levels ending at 20 and 60; build
+// calls logged, level k of a chunk 300 / 3^k vertices
+function lod(o) {
+  var log = [],
+    l = new ChunkLod(
+      Object.assign(
+        {
+          material: new MeshBasicMaterial(),
+          limits: [20, 60],
+          hysteresis: 0.1,
+          build: function (i, k) {
+            log.push(i + ":" + k);
+            return stub(300 / Math.pow(3, k));
+          },
+        },
+        o,
+      ),
+    );
+
+  for (var i = 0; i < 10; i++) l.add(i * 10, 0, 0, i * 10, 0, 0, i * 10 + 10, 1, 10);
+
+  return { lod: l, log: log };
+}
+
+describe("levelFor", function () {
+  it("picks the level by distance, and holds it within the hysteresis", function () {
+    var limits = [20, 60];
+
+    expect(levelFor(5, -1, limits, 0.1)).toBe(0);
+    expect(levelFor(20, -1, limits, 0.1)).toBe(1);
+    expect(levelFor(100, -1, limits, 0.1)).toBe(2);
+    // past 20 but not by 10%: stays 0; then 1; back only under 18
+    expect(levelFor(21, 0, limits, 0.1)).toBe(0);
+    expect(levelFor(22.1, 0, limits, 0.1)).toBe(1);
+    expect(levelFor(19, 1, limits, 0.1)).toBe(1);
+    expect(levelFor(17.9, 1, limits, 0.1)).toBe(0);
+    // a jump goes all the way
+    expect(levelFor(500, 0, limits, 0.1)).toBe(2);
+    expect(levelFor(1, 2, limits, 0.1)).toBe(0);
+  });
+});
+
+describe("ChunkLod", function () {
+  it("draws each chunk at its distance's level, building only what is shown", function () {
+    var t = lod();
+
+    expect(t.lod.update(0, 0, 5)).toBe(10);
+    // chunk i is 10 i away: 0-1 within 20, 2-5 within 60, 6-9 past
+    expect(Array.from(t.lod.shown.subarray(0, 10))).toEqual([
+      0, 0, 1, 1, 1, 1, 2, 2, 2, 2,
+    ]);
+    expect(t.log.length).toBe(10);
+    expect(t.lod.meshes[0].geometry.attributes.position.count).toBe(300);
+    expect(t.lod.stats().at).toEqual([2, 4, 4]);
+    // nothing moved: nothing changes, nothing built
+    expect(t.lod.update(0, 0, 5)).toBe(0);
+    expect(t.log.length).toBe(10);
+  });
+
+  it("does not flicker on a line: a switch waits for the hysteresis", function () {
+    var t = lod();
+
+    // chunk 2 spans x 20..30: 20 - p away from x = p
+    t.lod.update(1, 0, 5);
+    expect(t.lod.shown[2]).toBe(0);
+    for (var p = 1; p >= -1.8; p -= 0.2) t.lod.update(p, 0, 5);
+    expect(t.lod.shown[2]).toBe(0);
+    t.lod.update(-2.1, 0, 5);
+    expect(t.lod.shown[2]).toBe(1);
+    t.lod.update(1, 0, 5);
+    expect(t.lod.shown[2]).toBe(1);
+    t.lod.update(2.1, 0, 5);
+    expect(t.lod.shown[2]).toBe(0);
+  });
+
+  it("keeps levels to its byte budget, dropping the least recently shown", function () {
+    // a level 0 is 300 * 20 = 6,000 bytes; 2 = 33 vertices, 660
+    var t = lod({ limits: [20], budget: 7000 });
+
+    t.lod.add(1000, 0, 0, 1000, 0, 0, 1010, 1, 10);
+    t.lod.update(0, 0, 5);
+    // what is shown is over the budget, but kept: chunks 0-1 at level 0
+    expect(t.lod.bytes).toBe(2 * 6000 + 9 * 2000);
+    t.lod.update(1000, 0, 5);
+    // now only chunk 10 is near; what is not shown is dropped
+    expect(t.lod.bytes).toBe(10 * 2000 + 6000);
+    expect(t.lod.built[0]).toBe(0);
+    expect(t.lod.geometry[0]).toBe(null);
+    t.lod.update(0, 0, 5);
+    expect(t.log.filter((s) => s === "0:0").length).toBe(2);
+  });
+
+  it("builds at most maxBuilds a update, the rest keeping their level", function () {
+    var t = lod({ maxBuilds: 4 });
+
+    // the first time every chunk needs something to show: all built
+    t.lod.update(0, 0, 5);
+    expect(t.log.length).toBe(10);
+    t.lod.update(1000, 0, 5);
+    // chunks 0-5 want level 2: four built, 4 and 5 wait at level 1
+    expect(t.lod.pending).toBe(2);
+    expect(t.lod.stats().at).toEqual([0, 2, 8]);
+    t.lod.update(1000, 0, 5);
+    expect(t.lod.stats().at).toEqual([0, 0, 10]);
+  });
+
+  it("forces a level, and rebuilds a chunk whose contents changed", function () {
+    var t = lod(),
+      seen = [];
+
+    t.lod.onShow = function (i, k, was) {
+      seen.push([i, k, was]);
+    };
+    t.lod.force(2);
+    t.lod.update(0, 0, 5);
+    expect(t.lod.stats().at).toEqual([0, 0, 10]);
+    expect(seen[0]).toEqual([0, 2, -1]);
+    t.lod.force(-1);
+    t.lod.update(0, 0, 5);
+    expect(t.lod.shown[0]).toBe(0);
+    var before = t.log.length;
+
+    expect(t.lod.invalidate(0)).toBe(6000);
+    expect(t.log.length).toBe(before + 1);
+    // level 2 of chunk 0 was dropped too
+    expect(t.lod.built[2]).toBe(0);
+  });
+
+  it("casts shadows from the finer levels only", function () {
+    var t = lod({ castShadow: true, shadowLevels: 2 });
+
+    t.lod.update(0, 0, 5);
+    expect(t.lod.meshes[0].castShadow).toBe(true);
+    expect(t.lod.meshes[9].castShadow).toBe(false);
+  });
+
+  it("hides a chunk whose level is empty", function () {
+    var l = new ChunkLod({
+      material: new MeshBasicMaterial(),
+      limits: [10],
+      build: function () {
+        return null;
+      },
+    });
+
+    l.add(0, 0, 0, 0, 0, 0, 1, 1, 1);
+    l.update(0, 0, 0);
+    expect(l.meshes[0].visible).toBe(false);
+    expect(l.bytes).toBe(0);
   });
 });

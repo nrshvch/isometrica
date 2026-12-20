@@ -14,7 +14,9 @@ var params = new URLSearchParams(location.search),
   still = params.get("still") === "1",
   seconds = parseFloat(params.get("t") || "0"),
   name = params.get("scene") || "box",
-  loop = params.get("loop") || (name === "city" ? "raf" : "engine"),
+  loop =
+    params.get("loop") ||
+    (name === "city" || name === "detail" ? "raf" : "engine"),
   canvas = document.getElementById("stage"),
   // a fixed size for tests, the window for looking
   fill = !still && !params.get("w"),
@@ -36,6 +38,10 @@ canvas.style.height = height + "px";
 // scene says about itself
 window.__stage = stage;
 window.__facts = update.facts || null;
+// how many chunks show each level (the detail scene), "" without levels
+window.__levels = function () {
+  return update.levels ? update.levels() : "";
+};
 
 // n frames with what moves moving: the least JS ms of the scene's update
 // and of three's render() call (CPU side: GL work is not waited for)
@@ -131,6 +137,7 @@ function Readout() {
           f.cars +
           " cars"
         : "") +
+      (update.readout ? "\n" + update.readout() : "") +
       "\ndrag: turn, shift/right drag: pan, wheel: zoom";
     since = now;
     frames = 0;
@@ -153,6 +160,12 @@ if (still) {
     canvas.style.width = window.innerWidth + "px";
     canvas.style.height = window.innerHeight + "px";
   });
+  // a scene's keys (the detail scene's levels: 0-3, a)
+  if (update.key)
+    window.addEventListener("keydown", function (e) {
+      update.key(e.key);
+      if (game) game.requestFrame("3d");
+    });
   if (update.orbit)
     update.orbit.attach(canvas, function () {
       update.place();
