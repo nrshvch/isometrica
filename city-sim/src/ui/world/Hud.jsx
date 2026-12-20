@@ -8,9 +8,7 @@ import { useMatch } from "react-router";
 import Events from "events";
 import engine from "engine";
 import Numeral from "numeral";
-import WorldView from "isometrica/client/view";
-import ClientConfig from "isometrica/client/config";
-import CameraControl from "isometrica/client/cameracontrol";
+import { camera as cameraRecord } from "isometrica/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";
 import Game from "../../game";
 import { Container, HudButton, Icon, cx } from "../kit";
@@ -18,7 +16,10 @@ import { setDebug, setWorldMap, store, useGame } from "../store";
 import { install } from "../install";
 import {
   getClient,
+  getHold,
+  getView,
   goCity,
+  onCamera,
   goWorld,
   reopen,
   startFresh,
@@ -36,23 +37,9 @@ function money(amount) {
 }
 
 //what the HUD shows of the view alone - from above or not, and the zoom:
-//all that the camera moving changes of it
+//all that the camera moving changes of it (hold2d.js, hold3d.js seen)
 function view(client) {
-  var camera = client.camera && client.camera.camera,
-    turner = client.cameraControl && client.cameraControl.turner,
-    //while the world turns, the zoom it turns at - the camera is zoomed out
-    //meanwhile for pictures of it (isometrica client/turner) - as its step,
-    //1x the furthest out to 5x the closest in (client/cameracontrol ZOOMS)
-    zoom = camera
-      ? turner && turner.active
-        ? turner.zoom
-        : camera.zoom
-      : null;
-
-  return {
-    top: WorldView.top(),
-    zoom: zoom === null ? "" : CameraControl.zoomStep(zoom) + "x",
-  };
+  return getHold().seen(client);
 }
 
 //what the HUD shows, as it reads now
@@ -114,8 +101,6 @@ function useWorld(client, hasCity) {
       var live = true,
         time = client.core.time,
         city = client.player.city(),
-        camera = client.camera && client.camera.camera,
-        viewport = camera && camera.viewport,
         tokens = [],
         //the frame it is read again in, if it is to be, and whether all of
         //it is, or the view alone
@@ -156,7 +141,10 @@ function useWorld(client, hasCity) {
       }
 
       var ticked = Events.on(time, time.constructor.events.advance, update),
-        viewed = Events.on(WorldView, WorldView.events.change, update);
+        //the view turned or from above (2D), and the camera moved (the
+        //view contract's camera)
+        unwatch = getHold().watch(client, update, moved),
+        uncamera = onCamera(moved);
 
       if (city) tokens = [city.rename().on(update), city.update().on(update)];
 
@@ -164,12 +152,6 @@ function useWorld(client, hasCity) {
       if (client.sound) client.sound.onChange(update);
       if (client.lighting) client.lighting.onDayNight(update);
       if (client.terrain) client.terrain.onGrid(update);
-      if (camera) camera.addEventListener(camera.events.update, moved);
-      //and zoomed, which draws the world at another size (engine
-      //CameraComponent setZoom)
-      var resized = viewport
-        ? Events.on(viewport, viewport.events.resize, moved)
-        : null;
 
       update();
 
@@ -177,14 +159,12 @@ function useWorld(client, hasCity) {
         live = false;
         if (asked !== 0) cancelAnimationFrame(asked);
         Events.off(time, time.constructor.events.advance, ticked);
-        Events.off(WorldView, WorldView.events.change, viewed);
+        unwatch();
+        uncamera();
         if (city) {
           city.rename().off(tokens[0]);
           city.update().off(tokens[1]);
         }
-        if (camera) camera.removeEventListener(camera.events.update, moved);
-        if (resized !== null)
-          Events.off(viewport, viewport.events.resize, resized);
       };
     },
     [client, hasCity],
@@ -276,7 +256,7 @@ function City({ world, onClick, className }) {
 //zooming in and out a step, and how close the camera is
 function Zoom({ client, zoom }) {
   function step(dir) {
-    if (client.cameraControl) client.cameraControl.zoomStep(dir);
+    getHold().zoomStep(client, dir);
   }
 
   return (
@@ -348,20 +328,20 @@ var COPIED_MS = 1500;
 //how often the menu reads again where the camera is, while it is open, ms
 var WHERE_MS = 250;
 
+var CAM = cameraRecord();
+
 /**
  * The tile the camera is over - under the middle of the screen - x and y,
- * or null without a camera. A tile is drawn round its own x, y, so it is
- * the nearest one.
+ * or null without a view (the view contract's camera: tile i spans i..i+1).
  */
-function cameraTile(client) {
-  if (!client || !client.camera) return null;
+function cameraTile() {
+  var view = getView();
 
-  var p = client.camera.transform.getPosition();
+  if (view === null) return null;
 
-  return [
-    Math.round(p[0] / ClientConfig.tileSize),
-    Math.round(p[2] / ClientConfig.tileSize),
-  ];
+  view.getCamera(CAM);
+
+  return [Math.round(CAM.x - 0.5), Math.round(CAM.y - 0.5)];
 }
 //how many of the cities saved here the menu lists at most
 var CITIES = 5;
@@ -487,7 +467,7 @@ function Menu({ client, world, cityId, address, busy }) {
       if (!open) return;
 
       function read() {
-        var now = cameraTile(client);
+        var now = cameraTile();
 
         setWhere(function (was) {
           return was && now && was[0] === now[0] && was[1] === now[1]
@@ -762,7 +742,7 @@ export default function Hud() {
 
   function home() {
     //gliding there, rather than jumping
-    if (client.cityman) client.cityman.locate(client.player.city(), true);
+    getHold().home(client);
   }
 
   return (
@@ -788,7 +768,7 @@ export default function Hud() {
           label="View from above (T)"
           on={world.top}
           onClick={function () {
-            if (client.setTopView) client.setTopView(!WorldView.top());
+            getHold().toggleTop(client);
           }}
         />
         {/* for debugging: players only ever pan (WorldMap) */}

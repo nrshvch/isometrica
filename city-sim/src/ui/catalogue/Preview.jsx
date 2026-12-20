@@ -1,12 +1,11 @@
 /**
- * The picture of a building as it is painted - every one of them is put
- * together out of parts (isometrica client/compoundbuilding preview) - in a
+ * The picture of a building as the view makes it (the view contract's
+ * thumbnail: on 2D painted out of parts, client/compoundbuilding) - in a
  * square of sky, the card's, filled out as far as it goes.
  */
 import { useEffect, useState } from "react";
 import Data from "isometrica/data/buildings";
-import CompoundBuilding from "isometrica/client/compoundbuilding";
-import { getClient } from "../session";
+import { getClient, getHold, getView } from "../session";
 
 export default function Preview({ code }) {
   var [url, setUrl] = useState(null);
@@ -14,13 +13,15 @@ export default function Preview({ code }) {
   useEffect(
     function () {
       var data = Data[code],
-        client = getClient(),
-        sprites = client && client.sprites,
+        hold = getHold(),
+        view = getView(),
+        //the view's picture of it (view contract thumbnail), once it can
+        made = hold && view ? hold.thumbnail(getClient(), view, code) : null,
         live = true;
 
-      if (!data || !data.compound || !sprites || !sprites.generator) return;
+      if (made === null) return;
 
-      CompoundBuilding.preview(sprites, data.compound).then(
+      made.then(
         function (u) {
           if (live) setUrl(u);
         },

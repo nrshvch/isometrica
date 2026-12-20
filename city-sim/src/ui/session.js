@@ -120,6 +120,56 @@ var core = null,
   container = null,
   waiting = [];
 
+//which view the world is drawn by: the 2D one, or with ?view=3d the 3D
+//one (isometrica docs/view.md) - its code loaded only when asked for
+var VIEW = viewAsked(),
+  //what the screens do with that view that the contract leaves to each
+  //(hold2d.js, hold3d.js), and the view itself once up
+  hold = null,
+  view = null,
+  //the 2D view's adapter (isometrica client/view2d), loaded with the client
+  View2D = null,
+  //who hears the camera move (onCamera)
+  watchers = [];
+
+function viewAsked() {
+  try {
+    return new URLSearchParams(location.search).get("view") === "3d"
+      ? "3d"
+      : "2d";
+  } catch {
+    return "2d";
+  }
+}
+
+/** The view the world is drawn by (isometrica view/contract), once up. */
+export function getView() {
+  return view;
+}
+
+/** What the screens do with the view beyond the contract (hold2d/3d.js). */
+export function getHold() {
+  return hold;
+}
+
+/**
+ * Has fn told whenever the camera moved, a frame at most (the view's
+ * setInput camera); returns what stops it.
+ */
+export function onCamera(fn) {
+  watchers.push(fn);
+
+  return function () {
+    var i = watchers.indexOf(fn);
+
+    if (i >= 0) watchers.splice(i, 1);
+  };
+}
+
+function cameraMoved() {
+  for (var i = 0; i < watchers.length; i++) watchers[i]();
+}
+
 var bridge = createBridge({
   client: function () {
     return client;
@@ -198,7 +248,8 @@ export function goReplace(tile) {
  */
 export function replace(tile, code) {
   go("");
-  client.buildman.replace(tile, code);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.replace(tile, code);
 }
 
 /**
@@ -209,7 +260,8 @@ export function replace(tile, code) {
  * @param tile {number}
  */
 export function demolish(tile) {
-  client.buildman.demolish(tile);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.demolish(tile);
 }
 
 /**
@@ -220,7 +272,8 @@ export function demolish(tile) {
  * @param tile {number}
  */
 export function explode(tile) {
-  client.buildman.explode(tile);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.explode(tile);
 }
 
 /**
@@ -233,7 +286,8 @@ export function explode(tile) {
  * @param tile {number}
  */
 export function fireUp(tile) {
-  client.buildman.fireUp(tile);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.fireUp(tile);
 }
 
 /**
@@ -244,7 +298,8 @@ export function fireUp(tile) {
  * @param tile {number}
  */
 export function upgrade(tile) {
-  client.buildman.upgrade(tile);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.upgrade(tile);
 }
 
 /**
@@ -255,7 +310,8 @@ export function upgrade(tile) {
  */
 export function build(code) {
   go("");
-  client.buildman.build(code);
+  //the 2D client's tools: not on the 3D view yet (P4)
+  if (client.buildman) client.buildman.build(code);
 }
 
 /**
@@ -283,6 +339,8 @@ function containerReady() {
 
 //the engine and the world, put together - once
 function load() {
+  if (VIEW === "3d") return load3d();
+
   return Promise.all([
     import("isometrica/client/main"),
     import("isometrica/core/main"),
@@ -291,6 +349,8 @@ function load() {
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
     import("isometrica/terragen/index"),
+    import("./hold2d"),
+    import("isometrica/client/view2d"),
   ]).then(function (modules) {
     var Vkaria = modules[0].default.Vkaria,
       Host = modules[0].default.Host,
@@ -299,6 +359,8 @@ function load() {
     bigCity = modules[4] ? modules[4].default : null;
     generator = modules[5] || null;
     terragen = modules[6];
+    hold = modules[7];
+    View2D = modules[8].default;
     //the world's ground Terragen's Earth, made once (a few seconds), before
     //anything of the world asks how high it is
     terragen.useTerragen();
@@ -328,6 +390,47 @@ function load() {
   });
 }
 
+//the world without the 2D client, for the 3D view (hold3d.js): the core,
+//where it runs, Terragen; no pictures to paint, no sound yet
+function load3d() {
+  return Promise.all([
+    import("./hold3d"),
+    import("isometrica/core/main"),
+    import("isometrica/client/host"),
+    Game.initialCity ? Game.initialCity() : null,
+    Game.bigCity ? Game.bigCity() : null,
+    Game.generator ? Game.generator() : null,
+    import("isometrica/terragen/index"),
+  ]).then(function (modules) {
+    var Core = modules[1].default,
+      Host = modules[2].default;
+
+    hold = modules[0];
+    bigCity = modules[4] ? modules[4].default : null;
+    generator = modules[5] || null;
+    terragen = modules[6];
+    terragen.useTerragen();
+
+    var options = {
+      tick: Game.tick,
+      saves: Game.saves,
+      api: Game.api,
+      catchUp: Game.catchUp,
+      initialCity: modules[3] ? modules[3].default : undefined,
+    };
+
+    core = new Core.Logic(options);
+    client = hold.world(
+      core,
+      inAddress("server")
+        ? new Host.OnServer(core, options, Game.api + "/worlds")
+        : inAddress("worker")
+          ? new Host.OnWorker(core, options)
+          : null,
+    );
+  });
+}
+
 //whether the address asks for it: ?worker=on, ?server=on
 function inAddress(what) {
   try {
@@ -337,22 +440,25 @@ function inAddress(what) {
   }
 }
 
-//the world drawn into the container - in the place of a canvas of its own,
-//which the engine swaps for the one it draws on in WebGL (engine Viewport)
+//the world drawn into the container by its view, kept the container's
+//size (isometrica view/contract attach); the camera moving told to the
+//screens, and on 3D a click picking its tile (the 2D client's tools pick
+//for themselves)
 function attach(el) {
-  var canvas = document.createElement("canvas"),
-    viewport;
+  if (hold.kind === "3d") {
+    view = hold.attach(client, el);
+    view.setInput({
+      camera: cameraMoved,
+      click: function (x, y) {
+        hold.click(client, x, y);
+      },
+    });
+    return;
+  }
 
-  canvas.className = "block size-full";
-  el.appendChild(canvas);
-  viewport = client.game.graphics.createViewport(canvas);
-  viewport.setCamera(client.camera);
-  viewport.setSize(viewport.canvas.offsetWidth, viewport.canvas.offsetHeight);
-
-  //and kept the size of the container whatever makes it change
-  new ResizeObserver(function () {
-    viewport.setSize(viewport.canvas.offsetWidth, viewport.canvas.offsetHeight);
-  }).observe(el);
+  view = new View2D(client);
+  view.attach(el);
+  view.setInput({ camera: cameraMoved });
 }
 
 /**
@@ -368,8 +474,9 @@ export function start(requestedId) {
   starting = load()
     .then(function () {
       return new Promise(function (resolve) {
-        //the pictures, ready to be drawn by name
-        client.prepare(resolve);
+        //the pictures, ready to be drawn by name - the 2D view's
+        if (hold.kind === "2d") client.prepare(resolve);
+        else resolve();
       });
     })
     .then(function () {
@@ -405,12 +512,13 @@ export function start(requestedId) {
         );
       }
 
-      client.start();
+      if (hold.kind === "2d") client.start();
+      else hold.start(client);
 
       return containerReady().then(function (el) {
         attach(el);
         worldScreen().show();
-        client.startServices();
+        if (hold.kind === "2d") client.startServices();
 
         //the money over the world is the city's: up once there is one - out of a save,
         //or founded
@@ -479,7 +587,8 @@ export function closeWelcome() {
 function floatIncome(money) {
   var city = core === null ? null : core.cities.getCity(0);
 
-  if (city && money >= 1) client.cityman.showIncome(city, Math.round(money));
+  if (city && money >= 1 && client.cityman)
+    client.cityman.showIncome(city, Math.round(money));
 }
 
 /**

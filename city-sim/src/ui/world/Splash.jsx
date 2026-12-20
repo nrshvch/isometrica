@@ -6,20 +6,13 @@
 import { useEffect, useState } from "react";
 import { cx } from "../kit";
 import { useGame } from "../store";
-import { getClient } from "../session";
+import { getClient, getHold } from "../session";
 
 //how much of the bar the game coming up takes - its code, the list of its
 //pictures, the city opened - before the pictures are painted; and how much
 //it shows before that is done
 var LOADED = 0.1,
   LOADING = 0.04;
-//how many frames the world must have been drawn, and for how many in a row
-//all of it must have been there, before it is taken as drawn - not for
-//longer: the cars coming on screen as they drive ask for pictures of their
-//own all the while - and how long it is waited for at most, ms
-var FRAMES = 3,
-  SETTLED = 2,
-  MOST_MS = 30000;
 //how long it takes to fade away, ms - as its className has it
 var FADE_MS = 500;
 
@@ -34,50 +27,16 @@ function usePainting(ready) {
     function () {
       if (!ready) return;
 
-      var client = getClient(),
-        time = client.game.time,
-        //what was painted before the world went up is not what it waits for
-        from = client.sprites.progress().painted,
-        frame = time.frame,
-        start = performance.now(),
-        //the frame all of it was there from
-        since = null,
-        share = 0,
-        raf;
+      //the view's own way of telling (hold2d.js, hold3d.js painting)
+      var stop = getHold().painting(getClient(), function (share, drawn) {
+        if (drawn) setState({ share: 1, drawn: true });
+        else
+          setState(function (was) {
+            return was.share === share ? was : { share: share, drawn: false };
+          });
+      });
 
-      function look() {
-        var p = client.sprites.progress(),
-          done = p.painted - from,
-          t = performance.now();
-
-        //what is wanted grows as more of the world comes in: the bar never
-        //goes back
-        if (done + p.waiting > 0)
-          share = Math.max(share, done / (done + p.waiting));
-
-        if (time.frame - frame >= FRAMES && p.shown) {
-          if (since === null) since = time.frame;
-        } else since = null;
-
-        if (
-          (since !== null && time.frame - since >= SETTLED) ||
-          t - start >= MOST_MS
-        ) {
-          setState({ share: 1, drawn: true });
-          return;
-        }
-
-        setState(function (was) {
-          return was.share === share ? was : { share: share, drawn: false };
-        });
-        raf = requestAnimationFrame(look);
-      }
-
-      raf = requestAnimationFrame(look);
-
-      return function () {
-        cancelAnimationFrame(raf);
-      };
+      return stop;
     },
     [ready],
   );

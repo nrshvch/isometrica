@@ -5,7 +5,7 @@
  * See city-sim/.claude/skills/ui/screens.md (Other screens).
  */
 import { useEffect, useRef, useState } from "react";
-import ClientConfig from "isometrica/client/config";
+import { camera as cameraRecord } from "isometrica/view/contract";
 import Climate from "isometrica/core/climate";
 import Rotation from "isometrica/core/rotation";
 import Terrain from "isometrica/core/terrain";
@@ -17,7 +17,7 @@ import {
 import ClassCode from "isometrica/data/classcode";
 import { Container, Icon, cx } from "../kit";
 import { setWorldMap, useGame } from "../store";
-import { getClient } from "../session";
+import { getClient, getView } from "../session";
 
 //how many tiles the world is each way: a tile's x and y are 16 bits each
 //(isometrica core/terrain convertToIndex)
@@ -484,13 +484,18 @@ function figure(n) {
   return n >= 10000 && n % 1000 === 0 ? n / 1000 + "k" : String(n);
 }
 
-//the tile under the middle of the screen, x and y - or null
-function cameraTile(client) {
-  if (!client || !client.camera) return null;
+var CAM = cameraRecord();
 
-  var p = client.camera.transform.getPosition();
+//the tile under the middle of the screen, x and y, its middle at whole
+//numbers - or null without a view (the view contract's camera)
+function cameraTile() {
+  var view = getView();
 
-  return [p[0] / ClientConfig.tileSize, p[2] / ClientConfig.tileSize];
+  if (view === null) return null;
+
+  view.getCamera(CAM);
+
+  return [CAM.x - 0.5, CAM.y - 0.5];
 }
 
 export default function WorldMap() {
@@ -504,14 +509,14 @@ export default function WorldMap() {
     [size, setSize] = useState(FLOATING),
     room = useRef(null),
     [at, setAt] = useState(function () {
-      var c = cameraTile(client);
+      var c = cameraTile();
 
       return c ? shown(c[0], c[1], OPEN_ZOOM) : shown(WORLD / 2, WORLD / 2, 0);
     }),
     [hover, setHover] = useState(null),
     [target, setTarget] = useState(null),
     [camera, setCamera] = useState(function () {
-      return cameraTile(client);
+      return cameraTile();
     }),
     [asked, setAsked] = useState(""),
     [wrong, setWrong] = useState(false),
@@ -860,7 +865,7 @@ export default function WorldMap() {
   //where the camera is, read again now and then - panned, it moves
   useEffect(function () {
     var every = setInterval(function () {
-      var now = cameraTile(client),
+      var now = cameraTile(),
         was = latest.current.camera;
 
       if (
@@ -941,14 +946,13 @@ export default function WorldMap() {
 
   //the camera put over tile x, y - near the edges, as near as it goes
   function jump(x, y) {
-    if (!client || !client.camera) return;
+    var view = getView();
+
+    if (view === null) return;
 
     x = clamp(x, EDGE, WORLD - EDGE);
     y = clamp(y, EDGE, WORLD - EDGE);
-    client.camera.cameraScript.lookAt(
-      x * ClientConfig.tileSize,
-      y * ClientConfig.tileSize,
-    );
+    view.setCamera({ x: x + 0.5, y: y + 0.5 });
     setCamera([x, y]);
   }
 

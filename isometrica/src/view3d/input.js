@@ -1,0 +1,199 @@
+/**
+ * The 3D view's gestures on its canvas: a drag pans (and is the Input's
+ * drag), a right or shift drag turns and tilts, the wheel zooms; two
+ * fingers pinch to zoom, twist to turn and move up or down together to
+ * tilt; a tap is the Input's click (two quick taps, doubleTap). The camera
+ * is the view's (view3d.js), the rest goes to the Input it was handed.
+ * See isometrica/docs/view.md (Deliberately not in the contract).
+ */
+
+// how far a pointer goes before it drags, CSS px: mouse, finger; and two
+// taps closer in time and place than these are a double tap
+var DRAG_MOUSE = 6,
+  DRAG_TOUCH = 10,
+  DOUBLE_MS = 300,
+  DOUBLE_PX = 24;
+
+/**
+ * @param element {HTMLElement} the canvas
+ * @param camera {{pan(dx, dy), turn(dx, dy), pinch(scale, dyaw, dtilt),
+ *   zoom(factor)}} the view's camera moves, in CSS px and degrees
+ * @param input {function(): ?Object} the Input now (contract setInput)
+ * @returns {function(): void} stops listening
+ */
+export default function gestures(element, camera, input) {
+  // pointers down: id, x, y - two at most
+  var ids = [-1, -1],
+    xs = [0, 0],
+    ys = [0, 0],
+    down = 0,
+    startX = 0,
+    startY = 0,
+    dragging = false,
+    turning = false,
+    touch = false,
+    // two fingers: the last distance, angle and middle's y
+    span = 0,
+    angle = 0,
+    midY = 0,
+    lastTap = -1e9,
+    tapX = 0,
+    tapY = 0;
+
+  function call(name, a, b, c, d) {
+    var i = input();
+
+    if (i !== null && typeof i[name] === "function") i[name](a, b, c, d);
+  }
+
+  function slot(id) {
+    return ids[0] === id ? 0 : ids[1] === id ? 1 : -1;
+  }
+
+  function two() {
+    var dx = xs[1] - xs[0],
+      dy = ys[1] - ys[0];
+
+    span = Math.sqrt(dx * dx + dy * dy) || 1;
+    angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    midY = (ys[0] + ys[1]) / 2;
+  }
+
+  function onDown(e) {
+    var s = ids[0] === -1 ? 0 : ids[1] === -1 ? 1 : -1;
+
+    if (s < 0) return;
+    ids[s] = e.pointerId;
+    xs[s] = e.offsetX;
+    ys[s] = e.offsetY;
+    down++;
+    element.setPointerCapture(e.pointerId);
+    if (down === 1) {
+      startX = e.offsetX;
+      startY = e.offsetY;
+      dragging = false;
+      touch = e.pointerType === "touch";
+      turning = e.button === 2 || e.shiftKey;
+    } else {
+      // a second finger: no tap, no drag of the first going on
+      if (dragging && !turning) call("dragEnd", xs[0], ys[0]);
+      dragging = true;
+      turning = false;
+      two();
+    }
+  }
+
+  function onMove(e) {
+    var s = slot(e.pointerId);
+
+    call("move", e.offsetX, e.offsetY);
+    if (s < 0) return;
+
+    var dx = e.offsetX - xs[s],
+      dy = e.offsetY - ys[s];
+
+    xs[s] = e.offsetX;
+    ys[s] = e.offsetY;
+
+    if (down === 2) {
+      var wasSpan = span,
+        wasAngle = angle,
+        wasMid = midY,
+        turn;
+
+      two();
+      turn = angle - wasAngle;
+      if (turn > 180) turn -= 360;
+      if (turn < -180) turn += 360;
+      camera.pinch(span / wasSpan, -turn, (midY - wasMid) * 0.3);
+      return;
+    }
+
+    if (!dragging) {
+      var mx = e.offsetX - startX,
+        my = e.offsetY - startY;
+
+      if (Math.sqrt(mx * mx + my * my) <= (touch ? DRAG_TOUCH : DRAG_MOUSE))
+        return;
+      dragging = true;
+      // all of the way since it came down, none of it lost
+      dx = mx;
+      dy = my;
+      if (!turning) call("dragStart", startX, startY);
+    }
+
+    if (turning) camera.turn(dx, dy);
+    else {
+      camera.pan(dx, dy);
+      call("drag", e.offsetX, e.offsetY, dx, dy);
+    }
+  }
+
+  function onUp(e) {
+    var s = slot(e.pointerId);
+
+    if (s < 0) return;
+    ids[s] = -1;
+    down--;
+    if (down > 0) {
+      // one finger left: it starts a fresh drag where it is
+      var o = 1 - s;
+
+      ids[0] = ids[o];
+      xs[0] = xs[o];
+      ys[0] = ys[o];
+      ids[1] = -1;
+      startX = xs[0];
+      startY = ys[0];
+      dragging = true;
+      return;
+    }
+    if (dragging) {
+      if (!turning) call("dragEnd", e.offsetX, e.offsetY);
+      return;
+    }
+
+    var now = performance.now(),
+      tx = e.offsetX - tapX,
+      ty = e.offsetY - tapY;
+
+    if (
+      touch &&
+      now - lastTap <= DOUBLE_MS &&
+      Math.sqrt(tx * tx + ty * ty) <= DOUBLE_PX
+    ) {
+      lastTap = -1e9;
+      call("doubleTap", e.offsetX, e.offsetY);
+    } else {
+      lastTap = now;
+      tapX = e.offsetX;
+      tapY = e.offsetY;
+      call("click", e.offsetX, e.offsetY);
+    }
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    camera.zoom(Math.exp(e.deltaY * 0.001));
+  }
+
+  function onMenu(e) {
+    e.preventDefault();
+  }
+
+  element.addEventListener("pointerdown", onDown);
+  element.addEventListener("pointermove", onMove);
+  element.addEventListener("pointerup", onUp);
+  element.addEventListener("pointercancel", onUp);
+  element.addEventListener("wheel", onWheel, { passive: false });
+  element.addEventListener("contextmenu", onMenu);
+
+  return function () {
+    element.removeEventListener("pointerdown", onDown);
+    element.removeEventListener("pointermove", onMove);
+    element.removeEventListener("pointerup", onUp);
+    element.removeEventListener("pointercancel", onUp);
+    element.removeEventListener("wheel", onWheel);
+    element.removeEventListener("contextmenu", onMenu);
+  };
+}

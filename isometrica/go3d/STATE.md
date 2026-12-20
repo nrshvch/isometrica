@@ -22,46 +22,38 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-P0 done: three.js carries a city with building-like detail, by levels of
-detail per chunk. P1 building: the census and the contract are in (`isometrica/docs/view.md`,
-`src/view/`, 2D behind it as `client/view2d.js`, `npm run test:contract`);
-the switch is next.
+P0 and P1 built. City-sim starts on `?view=3d` without the 2D client: its
+UI, the world's clock, Terragen's ground in chunks of 48 closed by fog, the
+free camera by mouse and touch, picking. The default game is unchanged.
 
-- Layout and budgets (`knowledge/threejs.md`): chunks of 48 tiles; one
-  mesh a chunk shows one of four levels by the eye's distance (full,
-  simplified, box, a chunk's blocks), 10% hysteresis, built when wanted,
-  kept to a byte budget. At the full level windows and trees are instanced
-  per chunk and windows cast no shadow; from the next level out all merged.
-- Counts (exact): the whole city 27 calls, 96k triangles (boxes: 25, 58k);
-  16 cities whole 287 calls, 1.17M (boxes: 304, 925k); without levels 29.6M
-  triangles and 701 MB. A building: 830 triangles full (290-1,970), 40
-  simplified, 10 as a box.
-- Open from 02b: near views are heavy (about 740k triangles for a few
-  blocks at the full level) - the budget P3's art is designed to, and the
-  owner's GPU to judge; BatchedMesh could not be drawn in software GL and
-  was ruled out on its CPU cost only; the phone tier is written, not
-  measured.
+- Layout and budgets: `knowledge/threejs.md` (chunks of 48, four levels of
+  detail by the eye's distance, instanced windows and trees up close).
+- The contract: `isometrica/docs/view.md`; `src/view/`, `src/view3d/`,
+  `client/view2d.js`; city-sim holds a view through `ui/hold2d.js` or
+  `hold3d.js`, each loaded on demand.
+- Fog: clear to 1.25 orbit distances, opaque at 2.6; at the lowest tilt and
+  furthest zoom one sees 312 tiles, 36-38 chunks, about 160k triangles of
+  ground.
+- Not in the 3D start yet: sound, cars, buildings and roads drawn, the
+  tools (build, road, terrain, inspect are no-ops), labels, the saved
+  camera. `client/host.js` is kept code still living in `client/`: it
+  moves out before the cutover.
 
 ## In flight
 
-- `05-switch` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- round `01-block` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
-`05-switch` (P1): `view3d` as an empty stage behind the contract, city-sim
-on it with `?view=3d` - the lines of city-sim that change are listed in
-`steps/04-contract/REPORT.md`. Then P1's gate.
-
-Carried into P2: the lab's scenes stand on the old noise ground, not
-Terragen's - corner order against `tileCorners`, a building's base and a
-car's height on broken ground, the shadow box and orbit target on
-mountains are unchecked.
+After the round's options are with the owner: P2's rest on `view3d` -
+the sea and rivers, ground by climate and height, the grid, the tile and
+area selectors and the ground tools through the contract.
 
 ## Waiting on the owner
 
-- A look, when convenient: the lab's `3d.html?scene=detail` (keys 0-3
-  force a level, `a` back to automatic; `&x=16`; `&cam=near`). Is the
-  near view's rate fine on your GPU, and are the switches too visible?
+- P1's gate, by eye: city-sim's preview with `?view=3d`.
+- The tilt's lower cap and the zoom's range: the owner tunes them later
+  ("dont waste much time on minor stuff for now").
 - QUESTIONS.md Q1-Q3, Q5.
 
 ## Run log
@@ -88,3 +80,8 @@ mountains are unchecked.
   2D's pictures and fingerprint unchanged. Found: 2D's own pick gives the
   tile behind a near cliff; `perf:check`'s fingerprint baseline predates
   Terragen (identical against HEAD).
+- 2026-12-20 - 05-switch: `view3d` (ground, camera, input, marks, fog),
+  city-sim on either view, `test:contract --view=3d`, `test:play3d` (L6
+  scenarios 1-3) in CI. Not run: city-sim's server test (needs a local
+  Worker). The step's agent was cut off by a usage limit at its docs; the
+  orchestrator checked and finished it.

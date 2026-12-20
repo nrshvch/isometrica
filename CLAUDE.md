@@ -130,6 +130,10 @@ Many files are 20-120 KB, a third of it comments.
   driven through it on the lab's bench world, in headless Chromium
   (`isometrica/tools/go3d/contract.mjs`, `-- --view=2d|3d`; needs
   isometrica built).
+- `npm run test:play3d` - city-sim on `?view=3d` played through its canvas
+  (go3d L6 scenarios 1-3: a town, panning across chunks, turning, zoom and
+  tilt by mouse and touch, a click's tile, the fog; one golden,
+  `-- --update`; `city-sim/tools/play3d.mjs`).
 - `npm run perf` - the engine's bench: generated scenes driven in Node
   against a counting WebGL2 context, one table of counts, frame hashes and
   CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,

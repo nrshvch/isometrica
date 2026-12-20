@@ -62,7 +62,9 @@ state, on no console errors, and with a screenshot kept:
 7. Night and rain: lamps light, nothing errors.
 8. Save, reload, and open a save made in the 2D view.
 
-Scenarios 1-3 exist from P2; each later phase adds its own.
+Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,
+`city-sim/tools/play3d.mjs`: the ground only, so "buildings and cars
+appear" waits for P4-P5); each later phase adds its own.
 
 ## While 2D lives
 

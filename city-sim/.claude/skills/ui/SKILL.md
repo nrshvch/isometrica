@@ -39,6 +39,25 @@ traffic...) - change those there, not here.
     `buildings.js`), `city/` (`CityScreen.jsx`, `stats.js`).
   - `install.js`, `updates.js` - home screen, new releases.
   - `icons/` - generated, do not edit (denied for reading).
+- The view (isometrica `docs/view.md`, the view contract): `session.js`
+  draws the world by one - isometrica's `client/view2d` by default, its
+  `view3d` with `?view=3d` - each dynamically imported with what it needs,
+  so neither is in the other's bundle. `getView()` is it (camera reads and
+  writes, `thumbnail`, `progress`); `onCamera(fn)` hears it move (its
+  `setInput` camera). What a view does beyond the contract is its hold:
+  `hold2d.js` (2D's zoom steps and label, the view from above, the
+  splash's painting, home - moved as it was), `hold3d.js` (the same for 3D,
+  and the 3D start). Hud, Splash, Preview and WorldMap go only through
+  `getView`/`getHold`; DebugPanel's 2D rows stay inert on 3D (guarded).
+- The 3D view (go3d P1): `hold3d.js` starts the world without the 2D
+  client - the core, `client/host` (kept, in the page or `?worker=on` /
+  `?server=on`), a clock a frame (as vkaria's CoreClock), held while the
+  page is hidden - and `window.world3d` for the tools. A click picks its
+  tile (`isometrica/view/pick`, `world3d.picked`). Left out until later
+  phases: sound, cars, buildings and roads drawn, the 2D client's tools
+  (build, road, terrain, inspecting: their buttons do nothing), city
+  labels, the camera where it was left. `npm run test:play3d`
+  (`tools/play3d.mjs`) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls
   useTerragen before the core starts; a new player gets a generated town at
   its startSpot (low land with slopes in sight), put within START_SPREAD

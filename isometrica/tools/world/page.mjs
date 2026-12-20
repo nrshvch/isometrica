@@ -30,7 +30,7 @@ export function playwright() {
 
 //Math.random as mulberry32 from a fixed seed, before anything of the page
 //runs: a fresh profile founds the same city in the same place every time
-var SEED = `(function () {
+export var SEED = `(function () {
   var s = 0x9e3779b9;
   Math.random = function () {
     s |= 0;

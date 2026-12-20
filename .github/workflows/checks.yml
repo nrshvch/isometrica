@@ -48,9 +48,13 @@ jobs:
           npm install -g playwright
           playwright install --with-deps chromium
           npm run test:3d
-      # the view contract on the 2D view (go3d VERIFY L3): the game's own
+      # the view contract on both views (go3d VERIFY L3): the game's own
       # client, so isometrica's pictures are built first
       - name: View contract tests
         run: |
           npm run build -w isometrica
           npm run test:contract
+          npm run test:contract -- --view=3d
+      # city-sim on ?view=3d, driven through its canvas (go3d VERIFY L6)
+      - name: 3D play scenarios
+        run: npm run test:play3d

@@ -89,6 +89,12 @@ tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
 (the tiles whose buildings, ground or scenery changed, rows a frame). No
 view in it: imports neither `client/`, the engine (but `events`) nor three.
 
+`view3d/` - the 3D view behind the contract (go3d; `docs/view.md`):
+`view3d.js` (an engine-three Stage and Orbit, drawn on a change),
+`ground.js` (the world's ground in chunks of 48, flat colours, streamed to
+the fog, re-meshed from the Feed), `marks.js`, `input.js`. The ground only
+so far. Never imports `client/` or the 2D engine.
+
 `shared/gen/` - the generators, run in the worker and in node tools:
 
 - Painting out of boxes: `isobox.js` (the core), `blocks.js`,

@@ -8,9 +8,9 @@ P3 has a style.
 | Phase | What                                | Status                                           |
 | ----- | ----------------------------------- | ------------------------------------------------ |
 | P0    | Apparatus and spike                 | done (steps 01-02b; gate: the owner, 2026-12-19) |
-| P1    | The seam: view contract, `?view=3d` | building (step 05)                               |
-| P2    | Ground, camera, picking             | not started                                      |
-| P3    | Art direction (rounds)              | not started                                      |
+| P1    | The seam: view contract, `?view=3d` | built (steps 03-05; gate: below, the owner's)    |
+| P2    | Ground, camera, picking             | begun in step 05 (ground, camera, picking, fog)  |
+| P3    | Art direction (rounds)              | building (round 01)                              |
 | P4    | Buildings                           | not started                                      |
 | P5    | Roads and traffic                   | not started                                      |
 | P6    | Nature and props                    | not started                                      |
@@ -71,6 +71,12 @@ Nothing is built on three.js until it has shown it can carry a city.
 - **Gate**: contract tests (VERIFY L3) pass on 2D; perf hashes and the world
   fingerprint unchanged; city-sim plays a town for a minute on `?view=3d`
   with no errors.
+- Evidence (step 05, uncommitted at writing; `steps/05-switch/REPORT.md`):
+  `view3d` draws the real ground (Terragen, chunks of 48, flat colours,
+  fog closing the view), not a plane; `test:contract` 2d and 3d pass (3d:
+  the building probe a note until P4); `npm run test:play3d` (L6 1-3, one
+  golden, in CI, ~50 s); `npm run perf` 33 scenes equal; fingerprint of the
+  2D build IDENTICAL to HEAD's before the step.
 
 ## P2 - Ground, camera, picking
 

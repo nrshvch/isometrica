@@ -1,12 +1,14 @@
 /**
  * The view contract's test page (npm run test:contract): the bench's world
  * (lab/bench/world.js) on its patch of flat ground, a slope and a cliff,
- * a view behind the contract over it - ?view=2d (client/view2d); view3d
- * from go3d step 05 - and window.__c for tools/go3d/contract.mjs to drive.
+ * a view behind the contract over it - ?view=2d (client/view2d) or 3d
+ * (view3d, the bench's 2D client drawing out of sight under it) - and
+ * window.__c for tools/go3d/contract.mjs to drive.
  * See isometrica/docs/view.md (Tests).
  */
 import { open, kinds, GROUND } from "../bench/world.js";
 import View2D from "../../src/client/view2d.js";
+import View3D from "../../src/view3d/view3d.js";
 import Feed from "../../src/view/feed.js";
 import { pick } from "../../src/view/pick.js";
 import { conforms, camera, SHOWS, CHANGE } from "../../src/view/contract.js";
@@ -55,16 +57,29 @@ function centre(core, tile, out) {
   return out;
 }
 
-open(document.getElementById("world")).then(function (world) {
-  var view = kind === "2d" ? new View2D(world.client) : null;
+// where the bench's 2D client draws on 3D: small and out of sight
+function aside() {
+  var el = document.createElement("div");
 
-  if (view === null) throw new Error("no view " + kind + " yet");
+  el.style.cssText =
+    "position:fixed;left:-200px;top:0;width:64px;height:64px;overflow:hidden";
+  document.body.appendChild(el);
 
+  return el;
+}
+
+var el = document.getElementById("world");
+
+open(kind === "3d" ? aside() : el).then(function (world) {
   world.ground(PATCH.dx, PATCH.dy, PATCH.w, PATCH.h, {
     heights: function (i) {
       return height(i);
     },
   });
+
+  var view = kind === "2d" ? new View2D(world.client) : new View3D(world.core);
+
+  if (kind === "3d") view.attach(el);
 
   var feed = new Feed(world.core);
 

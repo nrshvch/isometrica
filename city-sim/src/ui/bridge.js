@@ -239,7 +239,8 @@ function idle(go, name) {
         icon: "dice",
         label: "Elsewhere",
         action: function () {
-          client.cityman.roll();
+          //the 2D client's (not on ?view=3d yet)
+          if (client.cityman) client.cityman.roll();
         },
       },
       {
@@ -265,7 +266,7 @@ function idle(go, name) {
       label: "Terrain",
       action: function () {
         go.world();
-        client.terrainman.enter();
+        if (client.terrainman) client.terrainman.enter();
       },
     },
   ];

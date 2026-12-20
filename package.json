@@ -34,7 +34,8 @@
     "perf:check": "node engine/perf/check.mjs",
     "perf:gpu": "node engine/perf/gpu/run.mjs",
     "test:3d": "npm run test:3d -w isometrica --",
-    "test:contract": "npm run test:contract -w isometrica --"
+    "test:contract": "npm run test:contract -w isometrica --",
+    "test:play3d": "npm run test:play3d -w city-sim --"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

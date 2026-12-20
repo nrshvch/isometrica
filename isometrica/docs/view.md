@@ -5,8 +5,10 @@ the 3D one the go3d program builds - so that either can be put under
 city-sim without the world or the UI knowing which. Written in go3d step
 04 from the census (`go3d/knowledge/seam.md`); the code is
 `src/view/contract.js` (types), `src/view/pick.js`, `src/view/feed.js`
-(kept, both views), `src/client/view2d.js` (2D behind it). Tests:
-`npm run test:contract` (Tests, below).
+(kept, both views), `src/client/view2d.js` (2D behind it),
+`src/view3d/` (3D behind it, from step 05: the ground only). Tests:
+`npm run test:contract` (Tests, below); city-sim plays on either by
+`?view=3d` (city-sim's skill `ui`, The 3D view).
 
 The rule it is cut by: **the contract is the least a game and the kept
 world must say to a view; everything a view does for itself stays in the
@@ -63,8 +65,10 @@ Kept, the same for both (`src/view/`):
   tilt 30; the view from above is tilt 90, yaw 0 (north up). `caps()`
   says `yawStep` 90 and `tiltSteps`: `setCamera` snaps to the nearest it
   can show and `getCamera` says what it did. 3D: `yawStep` 0, tilt 30-90
-  (Orbit's caps): free but for the lower cap, which hides the horizon; the
-  view from above is tilt 90.
+  (Orbit's caps): free but for the lower cap, fixed at 30, which with the
+  fog (Streaming) hides the horizon; the view from above is tilt 90. Its
+  eye 10 to 120 tiles from the point; `h` the ground under it (its tile's
+  corners' middle); a step 0.25 tiles high.
 - `View.turns()` and its `change` event (11 listeners) are 2D's own and
   stay inside `client/`; the UI is told the camera moved by one plain
   function (`setInput({camera})`, a frame at most) and reads `getCamera`.
@@ -136,8 +140,14 @@ camera and the pointer go per frame.** So:
 into rings (`shared/interest`, `tilesman`) and ground worked out ahead
 (`groundahead`); which level of detail a chunk shows is the view's alone
 (3D's `ChunkLod` by distance). 2D's box is its frustum's (`tilesman.js:204`,
-plus Terragen's margin); 3D's the ground its frustum covers out to the
-fog, bounded since the tilt is capped.
+plus Terragen's margin); 3D's the chunks of 48 tiles its frustum covers out to full fog, which is
+tied to the camera: radial from the eye, clear to 1.25 orbit distances,
+closed at 2.6 (the far plane just past it), so no chunk is asked for
+beyond it and the edge of what is loaded is never seen, from any tilt or
+height. At the lowest tilt one sees 2.6 x 120 = 312 tiles at the furthest
+zoom: 36-38 chunks of 48 meshed (`npm run test:play3d` prints the counts). `progress()` stays under 1 from a camera move until the
+view has asked for what the new camera needs (a frame), so "1" always
+means the ground now in sight is there.
 
 ## Deliberately not in the contract
 
@@ -160,24 +170,32 @@ fog, bounded since the tilt is capped.
 - `src/view/` - the contract and what both views share: no view in it.
   Imports `core`, `data`, `terragen`, `shared`, `events` - never
   `client/`, the engine, three (`eslint.config.mjs`).
-- `src/view3d/` (from step 05) - the 3D view: `src/view`, `core`, `data`,
-  `terragen`, `shared`, `engine-three`, three, the engine's loop
-  (`engine/game.js`). Never `client/` nor the 2D engine (`engine`).
+- `src/view3d/` - the 3D view: `view3d.js` (the contract on one
+  engine-three `Stage` and `Orbit`, its own frame loop drawing only on a
+  change), `ground.js` (chunks streamed and re-meshed from the Feed),
+  `marks.js` (highlights), `input.js` (gestures). Imports `src/view`,
+  `core`, `data`, `terragen`, `shared`, `engine-three`, three. Never
+  `client/` nor the 2D engine (`engine`). It does not run the world's
+  clock: the game does (city-sim `ui/hold3d.js`).
 - `src/client/view2d.js` - 2D behind the contract; dies with `client/`.
 - `shared/tileray` - the cast, generic.
-- city-sim imports the contract and picks a view by `?view=3d` (step 05);
+- city-sim imports the contract and picks a view by `?view=3d`
+  (`ui/session.js`; what each view does beyond the contract in
+  `ui/hold2d.js`, `ui/hold3d.js`);
   the kept halves of `client/` hubs move into `src/view/` as each 3D phase
   needs them (P2-P7), never copied.
 
 ## Tests
 
 `npm run test:contract` (`tools/go3d/contract.mjs`, `--view=2d|3d`; the
-page `lab/contract.html` on the bench's world, `lab/bench/world.js`): a
+page `lab/contract.html` on the bench's world, `lab/bench/world.js`, on 3D
+its 2D client drawing out of sight under view3d): a
 patch of flat ground, a slope a step a tile and a cliff 8 steps up; the
 camera set and read back at every yaw, the top and the scale caps, the
 point looked at mid-screen; every tile's middle to the screen and picked
 again from five sides (the tile, or hidden by a nearer one along the same
 ray: never another); 2D's own pick compared (asserted on flat ground);
 a highlight and an outline set and cleared; a building built through the
-world's commands, in the Feed and shown. In CI after `test:3d` (needs
+world's commands, in the Feed and shown (on 3D a note until P4 draws
+buildings). In CI after `test:3d` (needs
 `npm run build -w isometrica` for the 2D view's pictures). About 30 s.

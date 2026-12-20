@@ -19,7 +19,11 @@ isometrica's: look there, and put such changes there.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,
   `/<id>/catalogue[/<code>]`, `/<id>/city`):
   - `session.js` puts the world together and opens the city in the address
-    (`startGenerated` for generated cities).
+    (`startGenerated` for generated cities); it draws it by a view
+    (isometrica's view contract): the 2D one, or with `?view=3d` the 3D
+    one (`getView`, `onCamera`). `hold2d.js`, `hold3d.js` - what the
+    screens do with each view beyond the contract, loaded with it; the 3D
+    one also starts the world without the 2D client.
   - `bridge.js` + `store.js` (zustand) - what isometrica's client says
     through the `ui` it was handed, for the screens to read.
   - `world/` - `GameScreen.jsx`, `Hud.jsx` (top bar and menu, 26 KB),
@@ -35,6 +39,8 @@ isometrica's: look there, and put such changes there.
   the server, a Durable Object a share (`?server=on`).
 - `public/sw.js` (Service Worker, offline), `public/manifest.webmanifest`.
 - `tools/` - `servertest.mjs` (the world on the server, two pages),
+  `play3d.mjs` (`?view=3d` played through its canvas: `npm run
+test:play3d`),
   `precache.js` (the build writes the file list into sw.js),
   `genlogo.js` (logo and home-screen icons), `icons.js` + `genicons.js` (UI
   icons → `src/ui/icons/`).

@@ -1,0 +1,510 @@
+/**
+ * npm run test:play3d - go3d VERIFY L6 scenarios 1-3 on ?view=3d: the game
+ * served (Vite, development) and driven in headless Chromium (software
+ * GL) through its own canvas - a new player's town started (Math.random
+ * seeded), the ground streamed as the camera pans across chunks, a full
+ * turn, the zoom and the tilt through their caps by mouse and by touch, a
+ * click picking its tile, the world's clock going on; the fog closing the
+ * view at the lowest tilt on the highest ground near the start; one golden
+ * of the ground (isometrica/go3d/goldens/play3d-ground.png, --update writes
+ * it). See city-sim/.claude/skills/ui/SKILL.md (The 3D view).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+import { launch, SEED } from "../../isometrica/tools/world/page.mjs";
+import { compare } from "../../isometrica/tools/go3d/compare.mjs";
+
+var here = path.dirname(fileURLToPath(import.meta.url)),
+  root = path.join(here, ".."),
+  GOLDEN = path.join(root, "../isometrica/go3d/goldens/play3d-ground.png"),
+  // git-ignored (go3d/.gitignore)
+  OUT = path.join(root, "../isometrica/go3d/out"),
+  update = process.argv.includes("--update"),
+  W = 640,
+  H = 400,
+  // the sky and the fog (isometrica view3d SKY), and how near a pixel must
+  // be to it to be fog, per channel
+  SKY = [0xae, 0xc8, 0xdc],
+  NEAR_SKY = 6,
+  failed = 0,
+  started = Date.now();
+
+function check(name, ok, detail) {
+  console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
+  if (!ok) failed++;
+}
+
+var server = await createServer({
+  root: root,
+  configFile: path.join(root, "vite.config.js"),
+  server: { port: 0, host: "127.0.0.1" },
+  logLevel: "error",
+});
+
+await server.listen();
+
+var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
+  browser = await launch(["--hide-scrollbars"]),
+  page = await browser.newPage({
+    viewport: { width: W, height: H },
+    deviceScaleFactor: 1,
+    hasTouch: true,
+  }),
+  errors = [];
+
+page.on("pageerror", function (e) {
+  errors.push(e.message);
+});
+page.on("console", function (m) {
+  if (m.type() === "error") errors.push(m.text());
+});
+
+try {
+  await page.addInitScript(SEED);
+  await page.goto(base + "/?view=3d&debug=off");
+  await page.waitForFunction(
+    "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
+    null,
+    { timeout: 90000 },
+  );
+  await page.evaluate(helpers);
+  await run();
+} catch (e) {
+  check("ran", false, e.stack || String(e));
+}
+
+check("no console errors", errors.length === 0, errors.join(" | "));
+console.log(
+  failed ? failed + " failed" : "all passed",
+  "(" + ((Date.now() - started) / 1000).toFixed(1) + " s)",
+);
+await browser.close();
+await server.close();
+process.exit(failed ? 1 : 0);
+
+// window.__p: what the scenarios ask of the page
+function helpers() {
+  var v = window.world3d.view;
+
+  function frames(n) {
+    return new Promise(function (resolve) {
+      function next() {
+        if (n-- <= 0) resolve();
+        else requestAnimationFrame(next);
+      }
+      next();
+    });
+  }
+
+  window.__p = {
+    frames: frames,
+    cam: function () {
+      return v.getCamera({});
+    },
+    caps: function () {
+      return v.caps();
+    },
+    set: function (c) {
+      v.setCamera(c);
+    },
+    // every chunk in sight meshed, a frame drawn after
+    settle: async function () {
+      for (var i = 0; i < 900 && v.progress() < 1; i++) await frames(1);
+      await frames(2);
+      return v.progress();
+    },
+    meshed: function () {
+      return Array.from(v.ground.meshed.subarray(0, v.ground.meshedCount));
+    },
+    stats: function () {
+      return v.stats();
+    },
+    // the canvas as drawn now: a PNG and its top and bottom rows' pixels
+    grab: function () {
+      var gl = v.canvas,
+        c = document.createElement("canvas");
+
+      v.stage.render();
+      c.width = gl.width;
+      c.height = gl.height;
+      var g = c.getContext("2d");
+
+      g.drawImage(gl, 0, 0);
+
+      return {
+        png: c.toDataURL("image/png"),
+        top: Array.from(g.getImageData(0, 0, c.width, 1).data),
+        bottom: Array.from(g.getImageData(0, c.height - 1, c.width, 1).data),
+      };
+    },
+    // the highest ground within r tiles of x, y (tile middles, every 2)
+    highest: function (x, y, r) {
+      var t = window.world3d.core.terrain,
+        c = [0, 0, 0, 0],
+        best = [x, y, -1e9];
+
+      for (var j = -r; j <= r; j += 2)
+        for (var i = -r; i <= r; i += 2) {
+          var tx = Math.floor(x + i),
+            ty = Math.floor(y + j);
+
+          t.tileCorners((ty << 16) ^ tx, c);
+          var h = (c[0] + c[1] + c[2] + c[3]) / 4;
+
+          if (h > best[2]) best = [tx + 0.5, ty + 0.5, h];
+        }
+
+      return best;
+    },
+    tile: function (x, y) {
+      return (Math.floor(y) << 16) ^ Math.floor(x);
+    },
+    screen: function (x, y, h) {
+      return Array.from(v.toScreen(x, y, h, new Float64Array(3)));
+    },
+    clock: function () {
+      return window.world3d.core.clock;
+    },
+  };
+}
+
+function near(a, b, e) {
+  return Math.abs(a - b) <= e;
+}
+
+function cam() {
+  return page.evaluate("window.__p.cam()");
+}
+
+async function settle() {
+  return page.evaluate("window.__p.settle()");
+}
+
+async function drag(x0, y0, dx, dy, button, steps) {
+  await page.mouse.move(x0, y0);
+  await page.mouse.down({ button: button || "left" });
+  for (var i = 1; i <= (steps || 8); i++)
+    await page.mouse.move(
+      x0 + (dx * i) / (steps || 8),
+      y0 + (dy * i) / (steps || 8),
+    );
+  await page.mouse.up({ button: button || "left" });
+}
+
+// two fingers from a to b (each [x0, y0, x1, y1]), through the CDP
+async function twoFingers(cdp, from, to, steps) {
+  function points(t) {
+    return [0, 1].map(function (f) {
+      return {
+        x: from[f * 2] + (to[f * 2] - from[f * 2]) * t,
+        y: from[f * 2 + 1] + (to[f * 2 + 1] - from[f * 2 + 1]) * t,
+        id: f,
+      };
+    });
+  }
+
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: points(0),
+  });
+  for (var i = 1; i <= steps; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: points(i / steps),
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+}
+
+function png(dataUrl) {
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
+function isSky(row) {
+  for (var i = 0; i < row.length; i += 4)
+    if (
+      !near(row[i], SKY[0], NEAR_SKY) ||
+      !near(row[i + 1], SKY[1], NEAR_SKY) ||
+      !near(row[i + 2], SKY[2], NEAR_SKY)
+    )
+      return false;
+
+  return true;
+}
+
+async function run() {
+  var start = await cam(),
+    caps = await page.evaluate("window.__p.caps()");
+
+  // 1. the world: a town, its ground drawn, the clock going on
+  var town = await page.evaluate(function () {
+    var c = window.world3d.player.city(),
+      m = c ? c.center() : null;
+
+    return m ? [m.x + 0.5, m.y + 0.5, c.name()] : null;
+  });
+
+  check(
+    "a town, the camera over it",
+    town !== null &&
+      near(start.x, town[0], 0.01) &&
+      near(start.y, town[1], 0.01),
+    town ? town[2] + " at " + town.slice(0, 2) : "no city",
+  );
+
+  var c0 = await page.evaluate("window.__p.clock()");
+
+  await page.waitForTimeout(2000);
+
+  var c1 = await page.evaluate("window.__p.clock()");
+
+  check("the world's clock goes on", c1 > c0, c0 + " -> " + c1 + " ms");
+
+  // the golden: the ground of the start, a fixed camera
+  await page.evaluate(function (t) {
+    window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
+  }, town);
+  await settle();
+
+  var shot = png((await page.evaluate("window.__p.grab()")).png);
+
+  if (update || !fs.existsSync(GOLDEN)) {
+    fs.writeFileSync(GOLDEN, shot);
+    check("golden written", update, GOLDEN);
+  } else {
+    var r = compare(fs.readFileSync(GOLDEN), shot);
+
+    if (!r.ok) {
+      fs.mkdirSync(OUT, { recursive: true });
+      fs.writeFileSync(path.join(OUT, "play3d-ground.actual.png"), shot);
+      if (r.diff)
+        fs.writeFileSync(path.join(OUT, "play3d-ground.diff.png"), r.diff);
+    }
+    check(
+      "golden: the ground of the start",
+      r.ok,
+      r.reason || (r.fraction * 100).toFixed(3) + "% of pixels differ",
+    );
+  }
+
+  // a click: the tile under it (straight down, nothing hides a tile)
+  await page.evaluate(function (t) {
+    window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 90, scale: 24 });
+  }, town);
+  await settle();
+
+  var picks = [];
+
+  for (var off of [
+    [0, 0],
+    [3, -2],
+    [-4, 3],
+  ]) {
+    var at = await page.evaluate(function (a) {
+      var c = window.__p.cam(),
+        x = Math.floor(c.x) + a[0] + 0.5,
+        y = Math.floor(c.y) + a[1] + 0.5;
+
+      return { tile: window.__p.tile(x, y), s: window.__p.screen(x, y, c.h) };
+    }, off);
+
+    await page.mouse.click(at.s[0], at.s[1]);
+    picks.push([at.tile, await page.evaluate("window.world3d.picked")]);
+  }
+  check(
+    "a click picks the tile under it",
+    picks.every(function (p) {
+      return p[0] === p[1];
+    }),
+    JSON.stringify(picks),
+  );
+
+  // 2. pan across chunks by dragging: chunks stream in and out
+  await page.evaluate(function (t) {
+    window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 60, scale: 14 });
+  }, town);
+  await settle();
+
+  var before = await cam(),
+    had = await page.evaluate("window.__p.meshed()"),
+    builds = (await page.evaluate("window.__p.stats()")).builds;
+
+  for (var i = 0; i < 8; i++) await drag(W / 2, H / 2 - 120, 0, 240);
+  await settle();
+
+  var after = await cam(),
+    has = await page.evaluate("window.__p.meshed()"),
+    built = (await page.evaluate("window.__p.stats()")).builds - builds,
+    gone = had.filter(function (k) {
+      return has.indexOf(k) < 0;
+    }).length,
+    moved = Math.hypot(after.x - before.x, after.y - before.y);
+
+  check(
+    "pan: dragged across chunks",
+    moved > 96,
+    moved.toFixed(1) + " tiles (chunks of 48)",
+  );
+  check(
+    "pan: chunks streamed in and out",
+    built > 0 && gone > 0,
+    built + " meshed, " + gone + " let go, " + has.length + " held",
+  );
+
+  // 3. a full turn by a right drag, the tilt to both caps, the zoom
+  // through its range by the wheel
+  var turned = 0,
+    yaw = after.yaw;
+
+  for (i = 0; i < 14; i++) {
+    await drag(W / 2 - 50, H / 2, 100, 0, "right", 4);
+
+    var y = (await cam()).yaw,
+      d = (((y - yaw + 540) % 360) - 180) * -1;
+
+    turned += d;
+    yaw = y;
+  }
+  check(
+    "turn: a full circle by a right drag",
+    Math.abs(turned) >= 360,
+    turned.toFixed(0) + " degrees",
+  );
+
+  await drag(W / 2, 40, 0, 320, "right", 8);
+  var up = (await cam()).tilt;
+
+  // from under the HUD's top bar and over its bottom one
+  await drag(W / 2, 290, 0, -220, "right", 8);
+  await drag(W / 2, 290, 0, -220, "right", 8);
+  var low = (await cam()).tilt;
+
+  check(
+    "tilt: to both caps by a right drag",
+    near(up, caps.tiltMax, 0.01) && near(low, caps.tiltMin, 0.01),
+    up.toFixed(1) + ", " + low.toFixed(1),
+  );
+
+  await page.mouse.move(W / 2, H / 2);
+  for (i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
+  var out = (await cam()).scale;
+
+  for (i = 0; i < 12; i++) await page.mouse.wheel(0, -400);
+  var inn = (await cam()).scale;
+
+  check(
+    "zoom: through the range by the wheel",
+    near(out, caps.scaleMin, 0.01) && near(inn, caps.scaleMax, 0.01),
+    out.toFixed(2) + " .. " + inn.toFixed(2),
+  );
+
+  // by touch: two fingers apart zoom in, turned turn, up together tilt
+  var cdp = await page.context().newCDPSession(page);
+
+  await page.evaluate(function () {
+    window.__p.set({ tilt: 50, scale: 12, yaw: 0 });
+  });
+
+  var t0 = await cam();
+
+  await twoFingers(cdp, [280, 200, 360, 200], [240, 200, 400, 200], 6);
+  var t1 = await cam();
+
+  await twoFingers(cdp, [280, 200, 360, 200], [292, 172, 348, 228], 6);
+  var t2 = await cam();
+
+  await twoFingers(cdp, [280, 260, 360, 260], [280, 160, 360, 160], 6);
+  var t3 = await cam();
+
+  check(
+    "touch: pinch zooms",
+    near(t1.scale / t0.scale, 2, 0.05),
+    t0.scale.toFixed(1) + " -> " + t1.scale.toFixed(1),
+  );
+  check(
+    "touch: two fingers turned turn",
+    Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 + 45) < 2,
+    t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
+  );
+  check(
+    "touch: two fingers up together tilt",
+    t3.tilt < t2.tilt - 10,
+    t2.tilt.toFixed(1) + " -> " + t3.tilt.toFixed(1),
+  );
+
+  // one finger drags the ground (and is a tap when it does not move)
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: 320, y: 150, id: 0 }],
+  });
+  for (i = 1; i <= 6; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 320, y: 150 + i * 20, id: 0 }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  var t4 = await cam();
+
+  check(
+    "touch: one finger pans",
+    Math.hypot(t4.x - t3.x, t4.y - t3.y) > 2,
+    Math.hypot(t4.x - t3.x, t4.y - t3.y).toFixed(1) + " tiles",
+  );
+
+  // the fog: at the lowest tilt on the highest ground near the start, the
+  // top of the picture is sky, at the furthest zoom and the nearest
+  var top = await page.evaluate(function (t) {
+    return window.__p.highest(t[0], t[1], 160);
+  }, town);
+  var reach = [];
+
+  for (var scale of [caps.scaleMin, caps.scaleMax])
+    for (var yw of [0, 90, 180, 270]) {
+      await page.evaluate(
+        function (a) {
+          window.__p.set({
+            x: a[0],
+            y: a[1],
+            yaw: a[3],
+            tilt: window.__p.caps().tiltMin,
+            scale: a[2],
+          });
+        },
+        [top[0], top[1], scale, yw],
+      );
+      await settle();
+
+      var g = await page.evaluate("window.__p.grab()"),
+        s = await page.evaluate("window.__p.stats()");
+
+      reach.push({
+        scale: +scale.toFixed(2),
+        yaw: yw,
+        sky: isSky(g.top),
+        ground: !isSky(g.bottom),
+        reach: Math.round(s.reach),
+        chunks: s.wanted,
+        triangles: s.triangles,
+        calls: s.calls,
+      });
+      if (scale === caps.scaleMin && yw === 0) {
+        fs.mkdirSync(OUT, { recursive: true });
+        fs.writeFileSync(path.join(OUT, "play3d-fog.png"), png(g.png));
+      }
+    }
+
+  check(
+    "fog: the top row is sky at the lowest tilt on the highest ground",
+    reach.every(function (r) {
+      return r.sky && r.ground;
+    }),
+    "at " + top.map(Math.round) + " " + JSON.stringify(reach),
+  );
+}
