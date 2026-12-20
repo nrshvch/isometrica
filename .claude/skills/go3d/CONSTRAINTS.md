@@ -100,3 +100,30 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   verifying the work by simply opening the URL you provide me. That's it."
 - "Let's do the migration depth first, and then we go wide ... breadth
   first."
+
+## 2026-12-20, after the first alpha (step 09): "looks like crap actually"
+
+- The gate: "lets proceed in such a way, that we also would have a senior
+  model verifying the result before saying its time for me to look at, of
+  course only the scope the step actually focuses on. The verification
+  should check that 3d variant properly migrates the existing game and its
+  features."
+- Wrong in step 09, in the owner's words:
+  - "the cars for some reason have different scales";
+  - "the asphalt roads dont connect properly and have weird slopes, like a
+    straight road having a slope across the road";
+  - "new fir trees have their pyramids with different rotation, making
+    them look weird"; "the oak is made of multiple spheres looking weird";
+  - "no snow shader on them similar to what we had in 2d";
+  - "shadows are broken for fir trees"; "no cloud shadows";
+  - "lighting setup looks not like it was - vibrant, warm";
+  - "the tile transition between water-land, snow-nosnow, sand-grass and
+    any other transition"; "no ice".
+- The ground's look: "would like to drop the 'hard edged terrain' openttd
+  terrain look, and I would play with normals a bit, and had the
+  lit/shadows on the terrain be a bit smoothed out, making a terrain look
+  smooth, yet still the grid shows it as a hard looking grid as it was to
+  help players place stuff - I may gave my own solution here, but I did so
+  just to describe the idea, proper solution design is up to you."
+  (Orchestrator's reading: this replaces "faceted" for the ground; models
+  stay low poly.)

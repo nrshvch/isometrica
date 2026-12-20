@@ -61,14 +61,13 @@ whole for the conversion.
 
 ## Next step
 
-Depth first. `09b-slice` - what 09 left: the fog on high ground (start
-seeds 1, 14), a car on the new road (seeds 5, 6, 14), `test:play3d` on
-three seeds, near and far count bounds as checks, the croft's simplified
-level to budget (368-379 triangles against 40), rubble, a site's stages,
-cleared lots as earth, the climate palette and cliffs.
-Then `10-world` (ground off the main thread, cached, coarser further out,
-trees at scale, measured on long pans). Then breadth: sound, light by the
-hour, weather, the asset viewer, variety.
+The owner rejected step 09's picture (CONSTRAINTS, 2026-12-20, last
+section) and set a gate: a senior reviewer (`go3d-reviewer`, SKILL §4.7)
+passes a step before they are asked to look. In order:
+`09c-fidelity` (cars' scale, roads level and joined, firs, oaks, trees'
+shadows and snow), `09d-ground` (smooth ground with a crisp grid,
+transitions, snow, ice, warm light, cloud shadows) - each reviewed
+against 2D on `origin/main`. Then `10-world`, then breadth.
 
 ## Waiting on the owner
 

@@ -118,9 +118,15 @@ its layer's tests exist and pass, not when the picture looks right once.
 6. **Check** - you run the checks yourself (`npm run lint`, `format:check`,
    `npm test`, the step's own tests, the kept code's tests). A report is a
    claim until the checks say so.
-7. **Record** - ROADMAP status with its evidence (test name, commit); STATE:
+7. **Review** - the `go3d-reviewer` agent (the largest model, a fresh
+   eye) checks that the step's result properly migrates the 2D game within
+   the brief's scope, looking at the running game itself, and writes
+   `REVIEW.md`. On FAIL the findings go back to a subagent and the review
+   runs again. The owner is given a demo only after a PASS; what the
+   review saw outside the scope is listed for them, not hidden.
+8. **Record** - ROADMAP status with its evidence (test name, commit); STATE:
    Next step, Run log one line; QUESTIONS for anything that is the owner's.
-8. **Retro** - §8. Commit, push.
+9. **Retro** - §8. Commit, push.
 
 ## 5. Agents and tokens
 
