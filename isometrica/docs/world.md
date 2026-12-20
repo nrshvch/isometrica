@@ -58,7 +58,7 @@ fixed steps of 50 ms, or as fast as a node tool likes (`npm run test:core`)
 Only `core/server.js` moves the world on and does commands; what it did -
 the steps, the commands as JSON, pauses, a digest after every tick - goes
 out as frames (`shared/replica`), which a copy plays (`core/mirror.js`).
-The client sends commands through a host (`client/host.js`) and reads the
+The client sends commands through a host (`view/host.js`) and reads the
 copy, a world of the same shape as before. In the page (the default) the
 copy is the server's own world; with city-sim's `?worker=on` the server runs
 on a Web Worker (`core/serve.js`), the page's world a copy playing its frames
@@ -199,7 +199,7 @@ What goes over everything now, and what each becomes:
 isometrica paints its pictures on a worker (`client/generator.worker.js`,
 on `OffscreenCanvas`), makes its sounds on another (`client/audio/audio.worker.js`),
 and can run the whole simulation on a third, as a local server
-(`client/server.worker.js`, `?worker=on`; step 7): the world there, the
+(`view/server.worker.js`, `?worker=on`; step 7): the world there, the
 page's a copy playing its frames - commands in, frames out, the protocol
 the shares on servers use too (step 9). What is still to come there:
 a copy that takes state by region (typed tables, `Published` through shared

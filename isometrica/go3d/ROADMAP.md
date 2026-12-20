@@ -9,13 +9,13 @@ P3 has a style.
 | ----- | ----------------------------------- | ------------------------------------------------ |
 | P0    | Apparatus and spike                 | done (steps 01-02b; gate: the owner, 2026-12-19) |
 | P1    | The seam: view contract, `?view=3d` | built (steps 03-05; gate: below, the owner's)    |
-| P2    | Ground, camera, picking             | begun in step 05 (ground, camera, picking, fog)  |
+| P2    | Ground, camera, picking             | built but the gate (steps 05-06; below)          |
 | P3    | Art direction (rounds)              | building (round 01)                              |
 | P4    | Buildings                           | not started                                      |
 | P5    | Roads and traffic                   | not started                                      |
 | P6    | Nature and props                    | not started                                      |
 | P7    | Light and weather                   | not started                                      |
-| P8    | Mechanics parity                    | not started                                      |
+| P8    | Mechanics parity                    | begun in step 06 (tools on stand-ins)            |
 | P9    | Performance and devices             | not started                                      |
 | P10   | Cutover                             | not started                                      |
 
@@ -100,6 +100,15 @@ Nothing is built on three.js until it has shown it can carry a city.
   pick differs by its draw order near cliffs, measured in 04, not a gate);
   mesher unit tests (L1); pan-turn-zoom e2e (L6); goldens per climate.
 
+- Step 06 (`steps/06-tools/REPORT.md`): the selectors' kept half
+  (`src/view/selection.js`), what a tool sends (`orders.js`), the tools on
+  the contract (`tools.js`), `host.js` moved out of `client/`; view3d
+  draws stand-in buildings (three levels, `ChunkLod`, chunks of 48),
+  sites, rubble, road strips, water, the grid, the city's border; L6
+  scenarios 4-6 and 8 and L4 counts in `test:play3d`. Left for the gate:
+  ground from Terragen's worker ahead, goldens per climate, three seeds'
+  contract picks.
+
 ## P3 - Art direction
 
 The owner's rounds (SKILL §6), beside P1-P2. Each settles part of STYLE.md.
@@ -162,6 +171,10 @@ camera's distance, saves made in 2D opening in 3D and back.
 
 - **Gate**: the L6 scenarios pass on `?view=3d` in city-sim; a checklist of
   the 2D view's features, each `done`, `dropped (owner)` or `later`.
+- Begun in step 06: build, roads, founding, inspecting and its buttons,
+  demolish on 3D through the same screens (`view/tools`); not yet: shaping
+  the ground (city-sim's terrainman is 2D's), words over the city, blasts,
+  bulldozers and fires drawn, "Elsewhere", sound.
 
 ## P9 - Performance and devices
 

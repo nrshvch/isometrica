@@ -39,8 +39,8 @@ isometrica's: look there, and put such changes there.
   the server, a Durable Object a share (`?server=on`).
 - `public/sw.js` (Service Worker, offline), `public/manifest.webmanifest`.
 - `tools/` - `servertest.mjs` (the world on the server, two pages),
-  `play3d.mjs` (`?view=3d` played through its canvas: `npm run
-test:play3d`),
+  `play3d.mjs` + `play3d/tools.mjs` (`?view=3d` played through its
+  canvas and screens: `npm run test:play3d`),
   `precache.js` (the build writes the file list into sw.js),
   `genlogo.js` (logo and home-screen icons), `icons.js` + `genicons.js` (UI
   icons → `src/ui/icons/`).

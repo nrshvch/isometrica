@@ -24,7 +24,7 @@ traffic...) - change those there, not here.
   - `session.js` - puts the world together once (engine, isometrica's
     client, `play.js`, the city opened), draws it into `WorldCanvas`;
     `startGenerated` for generated cities. `?worker=on` runs the world on a
-    worker (isometrica `client/host` OnWorker; its skill `buildings`,
+    worker (isometrica `view/host` OnWorker; its skill `buildings`,
     server.md), `?server=on` on the server, a share of it a Durable Object
     (OnServer; server.md here), in the page otherwise.
   - `bridge.js` + `store.js` - isometrica's client tells the screens what to
@@ -50,14 +50,21 @@ traffic...) - change those there, not here.
   and the 3D start). Hud, Splash, Preview and WorldMap go only through
   `getView`/`getHold`; DebugPanel's 2D rows stay inert on 3D (guarded).
 - The 3D view (go3d P1): `hold3d.js` starts the world without the 2D
-  client - the core, `client/host` (kept, in the page or `?worker=on` /
+  client - the core, `view/host` (kept, in the page or `?worker=on` /
   `?server=on`), a clock a frame (as vkaria's CoreClock), held while the
-  page is hidden - and `window.world3d` for the tools. A click picks its
-  tile (`isometrica/view/pick`, `world3d.picked`). Left out until later
-  phases: sound, cars, buildings and roads drawn, the 2D client's tools
-  (build, road, terrain, inspecting: their buttons do nothing), city
-  labels, the camera where it was left. `npm run test:play3d`
-  (`tools/play3d.mjs`) plays it.
+  page is hidden - and `window.world3d` for the tools. The tools are
+  isometrica's `view/tools` as `world3d.buildman`, so session.js's build,
+  demolish, replace... reach them as 2D's buildman: the catalogue's cards
+  and the bar's Road place on the canvas (tap, drag the selection, pull
+  the white handle tiles, Done), the first one founds the city (the name
+  asked), a tap on a building looks at it (`ui/inspected.js`, shared with
+  play.js) and WorldHud's buttons act on it. The city's border is an
+  outline of `client/cityarea`'s area. On 3D the address keeps its query
+  as the screens change (`kept`), so a reload stays on 3D. Left out until
+  later phases: shaping the ground (Terrain does nothing: terrainman is
+  2D's), sound, cars, the bulldozers and blasts drawn, words over the city
+  (costs, errors), city labels, the camera where it was left, "Elsewhere".
+  `npm run test:play3d` (`tools/play3d.mjs`, `play3d/tools.mjs`) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls
   useTerragen before the core starts; a new player gets a generated town at
   its startSpot (low land with slopes in sight), put within START_SPREAD

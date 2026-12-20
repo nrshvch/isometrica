@@ -55,7 +55,8 @@
  * @typedef {Object} Input
  * @property {function(number, number): void} [click]
  * @property {function(number, number): void} [doubleTap]
- * @property {function(number, number): void} [dragStart]
+ * @property {function(number, number): ?boolean} [dragStart] true: the
+ *   drag is the Input's (a selection held), the camera does not pan
  * @property {function(number, number, number, number): void} [drag] x, y,
  *   and the move since the last, dx, dy
  * @property {function(number, number): void} [dragEnd]

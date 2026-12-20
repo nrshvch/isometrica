@@ -3,7 +3,7 @@
 Step 7 of `docs/world.md`: what the player does goes to the world as
 commands, and the world moved on comes back as frames that a copy plays -
 the protocol the saves by region and the server will use. Two hosts behind
-one interface (`client/host.js`); the client reads the copy, a `Logic` of
+one interface (`view/host.js`); the client reads the copy, a `Logic` of
 the same shape as ever (buildman, terrain, clearworks, the games' screens
 read it as they always did).
 
@@ -21,9 +21,9 @@ table)`: the numbers a copy is checked by.
 - `core/mirror.js` - `Mirror(world, same)`: plays frames onto a world;
   answers commands (`waiting`, by id); checks the digest after every tick.
 - `core/serve.js` - the server on a worker: messages in, frames and saves
-  out. `client/server.worker.js` puts it on a Web Worker;
+  out. `view/server.worker.js` puts it on a Web Worker;
   `tools/coreworker.mjs` on a node thread (`test:core`).
-- `client/host.js` - `InThread` (default), `OnWorker`, `OnServer` (a
+- `view/host.js` - `InThread` (default), `OnWorker`, `OnServer` (a
   share of the world on a server: shares.md), `Still` (a lab stage with no
   world). `client/vkaria.js` makes the host (or is handed
   one), `CoreClock` gives it the real ms a frame, `look` sends a look.

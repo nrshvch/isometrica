@@ -35,7 +35,7 @@ the page as before unless city-sim is asked `?server=on`.
   share subscribed to, from its base and the frames since, then its frames
   through a `Follower` (`DELAY`, 100 ms); a version missed asks for the
   base again (`resync`); commands to the share of their first tile.
-- `client/host.js` `OnServer` - the page's world the copy of the share its
+- `view/host.js` `OnServer` - the page's world the copy of the share its
   city is in, over a WebSocket (`connect(opened)`: what
   `CityPersistence#pick` would have opened is the share's first save if it
   has none; a page with nothing of the city asks for `home`).

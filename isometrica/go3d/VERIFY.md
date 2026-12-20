@@ -63,8 +63,15 @@ state, on no console errors, and with a screenshot kept:
 8. Save, reload, and open a save made in the 2D view.
 
 Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,
-`city-sim/tools/play3d.mjs`: the ground only, so "buildings and cars
-appear" waits for P4-P5); each later phase adds its own.
+`city-sim/tools/play3d.mjs`); 4-6 and 8 from step 06
+(`city-sim/tools/play3d/tools.mjs`: a corner shop on flat and sloped
+ground through its site, a road across a slope joined to the network,
+demolish to cleared ground, save and reload, a 2D save on 3D - with
+stand-ins, so "a car drives it", blow up and bulldozers drawn wait for
+P5 and P8); L4 there too: the view's buildings, road strips, sites and
+rubble equal the core's in the chunks shown on two seeds' towns, and the
+town zoomed out held to 60 calls and 300k triangles (measured 42-43,
+170-175k). Each later phase adds its own.
 
 ## While 2D lives
 

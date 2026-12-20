@@ -1,6 +1,6 @@
 /**
  * Step 02b's scene: the spike's city (city.js: ground, cars, sun, orbit)
- * with stand-in buildings of detail (standin.js) and trees on free ground,
+ * with stand-in buildings of detail (src/view3d/standin.js) and trees on free ground,
  * drawn by chunk at a level of detail for their distance (engine-three
  * ChunkLod): 0 full, 1 bands, 2 boxes, 3 the chunk's buildings as blocks.
  * ?parts=merged|instanced|batched|mixed - windows, chimneys and near trees
@@ -24,7 +24,7 @@ import {
   WINDOW,
   CHIMNEY,
   TREES,
-} from "./standin.js";
+} from "../../src/view3d/standin.js";
 
 // the error each level makes, in world units (a tile is 1): 0 to 1 loses
 // frames, sills and window depth; 1 to 2 the storey bands and roofs; 2 to

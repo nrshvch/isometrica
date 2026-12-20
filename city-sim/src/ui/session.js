@@ -132,6 +132,12 @@ var VIEW = viewAsked(),
   //who hears the camera move (onCamera)
   watchers = [];
 
+//what of the address goes along as the screens change: on 3D all of it, so
+//that a reload stays on ?view=3d; on 2D nothing, as before
+function kept() {
+  return VIEW === "3d" ? location.search : "";
+}
+
 function viewAsked() {
   try {
     return new URLSearchParams(location.search).get("view") === "3d"
@@ -213,7 +219,7 @@ function go(where, replace) {
     path = (id ? "/" + id : "") + where;
 
   if (router !== null && router.state.location.pathname !== (path || "/"))
-    router.navigate(path || "/", { replace: replace === true });
+    router.navigate((path || "/") + kept(), { replace: replace === true });
 }
 
 export function goWorld() {
@@ -248,7 +254,7 @@ export function goReplace(tile) {
  */
 export function replace(tile, code) {
   go("");
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.replace(tile, code);
 }
 
@@ -260,7 +266,7 @@ export function replace(tile, code) {
  * @param tile {number}
  */
 export function demolish(tile) {
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.demolish(tile);
 }
 
@@ -272,7 +278,7 @@ export function demolish(tile) {
  * @param tile {number}
  */
 export function explode(tile) {
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.explode(tile);
 }
 
@@ -286,7 +292,7 @@ export function explode(tile) {
  * @param tile {number}
  */
 export function fireUp(tile) {
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.fireUp(tile);
 }
 
@@ -298,7 +304,7 @@ export function fireUp(tile) {
  * @param tile {number}
  */
 export function upgrade(tile) {
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.upgrade(tile);
 }
 
@@ -310,7 +316,7 @@ export function upgrade(tile) {
  */
 export function build(code) {
   go("");
-  //the 2D client's tools: not on the 3D view yet (P4)
+  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
   if (client.buildman) client.buildman.build(code);
 }
 
@@ -396,7 +402,7 @@ function load3d() {
   return Promise.all([
     import("./hold3d"),
     import("isometrica/core/main"),
-    import("isometrica/client/host"),
+    import("isometrica/view/host"),
     Game.initialCity ? Game.initialCity() : null,
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
@@ -427,6 +433,7 @@ function load3d() {
         : inAddress("worker")
           ? new Host.OnWorker(core, options)
           : null,
+      bridge,
     );
   });
 }
@@ -442,17 +449,12 @@ function inAddress(what) {
 
 //the world drawn into the container by its view, kept the container's
 //size (isometrica view/contract attach); the camera moving told to the
-//screens, and on 3D a click picking its tile (the 2D client's tools pick
-//for themselves)
+//screens, and on 3D the pointer to the tools (isometrica view/tools; the
+//2D client's tools pick for themselves)
 function attach(el) {
   if (hold.kind === "3d") {
     view = hold.attach(client, el);
-    view.setInput({
-      camera: cameraMoved,
-      click: function (x, y) {
-        hold.click(client, x, y);
-      },
-    });
+    view.setInput(Object.assign({ camera: cameraMoved }, hold.input(client)));
     return;
   }
 
@@ -507,7 +509,10 @@ export function start(requestedId) {
         var path = router.state.location.pathname;
 
         router.navigate(
-          "/" + id + (requestedId ? path.slice(1 + requestedId.length) : ""),
+          "/" +
+            id +
+            (requestedId ? path.slice(1 + requestedId.length) : "") +
+            kept(),
           { replace: true },
         );
       }

@@ -30,8 +30,8 @@ import Collapse from "./collapse";
 import Felling from "./felling";
 import Replacement from "../core/replacement";
 import Rubble from "./rubble";
-import * as RoadRules from "../core/roadrules";
 import { changed } from "./looks";
+import * as Orders from "../view/orders";
 
 var Terrain = Core.Terrain;
 var TileIterator = Core.TileIterator;
@@ -319,7 +319,6 @@ function unshowDemolition(self, tile) {
 
 //from a tile to the next one at each side, -x, -y, +x, +y - the ways a
 //one-way road can go (client/road wayOf)
-var WAY_STEPS = [-1, -Terrain.dy, 1, Terrain.dy];
 
 //how see-through a preview is: one that would go up, and one that could not
 //go up right now - its ground is taken, too steep, or not paid for
@@ -383,10 +382,10 @@ function createPreview(self, data, tile, rotation, opacity, look) {
 //the tiles of a selection a building would go up on, and those it would not -
 //in the lawn green of the houses' yards and their roof red, lightened, so the
 //selection sits in with the sprites around it
-var HILITE_FILL = "rgba(146,203,68,0.12)",
-  HILITE_BORDER = "rgba(146,203,68,0.7)",
-  HILITE_BLOCKED_FILL = "rgba(222,98,96,0.25)",
-  HILITE_BLOCKED_BORDER = "rgba(222,98,96,0.7)";
+var HILITE_FILL = Orders.HILITE.fill,
+  HILITE_BORDER = Orders.HILITE.border,
+  HILITE_BLOCKED_FILL = Orders.HILITE.blockedFill,
+  HILITE_BLOCKED_BORDER = Orders.HILITE.blockedBorder;
 
 //how far around the tiles being picked the buildings standing there fade, so
 //that a tower in front does not hide the ground behind it
@@ -628,13 +627,8 @@ function told(done, error) {
   return error;
 }
 
-//the error in a command's result: a number for a fire, {error} otherwise -
-//and -1 ("can't build") for one the copy could not play (core/mirror)
-function errorOf(result) {
-  if (result === undefined || result === null) return -1;
-
-  return typeof result === "number" ? result : result.error;
-}
+//the error in a command's result (view/orders)
+var errorOf = Orders.errorOf;
 
 function showCost(self, tile, sizeX, sizeY, amount, height) {
   showText(
@@ -658,23 +652,8 @@ var BLAST_GETS = 220,
   BLAST_STEP = 240,
   FALL_APART = 300;
 
-var errorText = {};
-errorText[ErrorCode.CITY_HALL_ALREADY_BUILT] = "town hall exists";
-errorText[ErrorCode.BUILDING_NOT_AVAIL] = "not available";
-errorText[ErrorCode.NOT_ENOUGH_RES] = "no money";
-errorText[ErrorCode.CANT_BUILD_ON_WATER] = "on water";
-errorText[ErrorCode.CANT_BUILD_HERE] = "can't build here";
-errorText[ErrorCode.WRONG_RESOURCE_TILE] = "no deposit";
-errorText[ErrorCode.LAND_NOT_SUITABLE] = "too steep";
-errorText[ErrorCode.FLAT_LAND_REQUIRED] = "not flat";
-errorText[ErrorCode.TILE_TAKEN] = "occupied";
-errorText[ErrorCode.BEING_CLEARED] = "being cleared";
-errorText[ErrorCode.ON_SHORE] = "on shore";
-errorText[ErrorCode.WRONG_FOOTPRINT] = "doesn't fit";
-errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing there";
-errorText[ErrorCode.CANT_BURN] = "won't burn";
-errorText[ErrorCode.CANT_UPGRADE] = "can't upgrade";
-errorText[ErrorCode.TOP_LEVEL] = "top level";
+//what the player is told when a build is turned down (view/orders)
+var errorText = Orders.errorText;
 
 /**
  * Puts code down on each of anchors and tells the player why whatever did not
@@ -695,83 +674,31 @@ errorText[ErrorCode.TOP_LEVEL] = "top level";
  */
 function buildSelection(self, code, anchors, rotation, codes, looks, surfaces) {
   var root = self.root,
-    data = BuildingData[code],
-    messaging = root.core.messagingService,
-    errors = [],
-    left = anchors.length,
-    i;
+    data = BuildingData[code];
 
-  //what the world says as it does them - at once in the page, as their
-  //frame is played from a worker (client/host)
-  var sub = Events.on(
-    messaging,
-    Core.MessagingService.events.tileMessage,
-    function (sender, message) {
-      if (message.type === Core.MessageType.tileError) errors.push(message);
-    },
-  );
-
-  function built(there, was) {
-    //laid again: what it cost floats over it, as a new road's does
-    if (was !== null && RoadRules.materialOf(there) !== was)
-      showConstructionCost(self, there);
-
-    if (--left === 0) said();
-  }
-
-  function said() {
-    var seen = {};
-
-    Events.off(messaging, Core.MessagingService.events.tileMessage, sub);
-
-    for (var k = 0; k < errors.length; k++) {
-      var reason = errors[k].text;
-
-      if (
-        seen[reason] ||
-        (reason === ErrorCode.TILE_TAKEN && errors.length < anchors.length)
-      )
-        continue;
-
-      seen[reason] = true;
+  Orders.build(
+    root.core,
+    root.host,
+    code,
+    anchors,
+    rotation,
+    codes,
+    looks,
+    surfaces,
+    function (tile, text) {
       showText(
         self,
-        errors[k].tile,
+        tile,
         Rotation.sizeX(data, rotation),
         Rotation.sizeY(data, rotation),
-        errorText[reason] || "can't build",
+        text,
       );
-    }
-  }
-
-  if (left === 0) return said();
-
-  for (i = 0; i < anchors.length; i++) {
-    //a road there, which a road laid in more may pave over
-    var there = root.core.buildingService.get(anchors[i]),
-      was =
-        there !== null && there.data.classCode === BuildingClassCode.road
-          ? RoadRules.materialOf(there)
-          : null;
-
-    try {
-      root.host.command(
-        {
-          type: "build",
-          city: 0,
-          code: codes[i],
-          tile: anchors[i],
-          rotation: rotation,
-          look: looks[i],
-          surface: surfaces ? surfaces[i] : undefined,
-        },
-        built.bind(null, there, was),
-      );
-    } catch (e) {
-      Events.off(messaging, Core.MessagingService.events.tileMessage, sub);
-      throw e;
-    }
-  }
+    },
+    //laid again: what it cost floats over it, as a new road's does
+    function (there) {
+      showConstructionCost(self, there);
+    },
+  );
 }
 
 /**
@@ -1194,34 +1121,27 @@ Buildman.prototype.replace = function (tile, code, done) {
  */
 Buildman.prototype.demolish = function (tile) {
   var root = this.root,
-    building = root.core.buildingService.get(tile),
-    city = building !== null ? building.getCity() : null,
-    total = 0,
-    tiles = [],
-    quote;
+    order = Orders.clearOf(root.core, tile),
+    building = order.building,
+    total = 0;
 
-  if (!city || building === null || !Replacement.replaceable(building)) {
+  if (building === null) {
     this.showError(tile, ErrorCode.NOTHING_TO_CLEAR);
     return ErrorCode.NOTHING_TO_CLEAR;
   }
 
-  var iter = building.occupiedTiles(),
-    sizeX = Rotation.sizeX(building.data, building.rotation),
+  var sizeX = Rotation.sizeX(building.data, building.rotation),
     sizeY = Rotation.sizeY(building.data, building.rotation);
 
-  while (!iter.done) tiles.push(TileIterator.next(iter));
-
-  quote = city.quoteClear(tiles);
-
-  if (quote.error !== ErrorCode.NONE) {
+  if (order.error !== ErrorCode.NONE) {
     showText(
       this,
       building.tile,
       sizeX,
       sizeY,
-      errorText[quote.error] || "can't clear",
+      errorText[order.error] || "can't clear",
     );
-    return quote.error;
+    return order.error;
   }
 
   //it goes, and with it whatever was shown of it
@@ -1232,18 +1152,10 @@ Buildman.prototype.demolish = function (tile) {
 
   var self = this;
 
-  send(
-    this,
-    {
-      type: "clear",
-      city: city.id(),
-      tiles: [building.tile],
-    },
-    function (result) {
-      total = result.cost;
-      if (total > 0) showCost(self, building.tile, sizeX, sizeY, total);
-    },
-  );
+  send(this, order.command, function (result) {
+    total = result.cost;
+    if (total > 0) showCost(self, building.tile, sizeX, sizeY, total);
+  });
 
   return ErrorCode.NONE;
 };
@@ -1767,33 +1679,8 @@ Buildman.prototype.unfade = function () {
 //the toggles a road is laid with, by what it is laid in (city-sim's icons,
 //by name): as it is while another is on, and when on, driven both ways, one
 //way only - the way it is dragged - or one way the other way round
-var ROAD_TOOLS = [
-  {
-    material: "gravel",
-    off: "gravel",
-    two: "gravel-two",
-    one: "gravel-one",
-    back: "gravel-back",
-  },
-  {
-    material: "cobble",
-    off: "cobble",
-    two: "cobble-two",
-    one: "cobble-one",
-    back: "cobble-back",
-  },
-  {
-    material: "asphalt",
-    off: "asphalt",
-    two: "asphalt-two",
-    one: "asphalt-one",
-    back: "asphalt-back",
-  },
-];
-
-//which ways a road toggled on again goes next: both ways, one way, the
-//other way round, and both ways again
-var NEXT_WAY = { two: "one", one: "back", back: "two" };
+var ROAD_TOOLS = Orders.ROAD_TOOLS,
+  NEXT_WAY = Orders.NEXT_WAY;
 
 /**
  * Puts the player to placing code: a selection to drag about and resize,
@@ -1831,80 +1718,9 @@ Buildman.prototype.build = function (code, options) {
     ways = Object.create(null);
 
   function flowOf(tiles) {
-    var on = Object.create(null),
-      out = Object.create(null),
-      first = -1,
-      best = Infinity;
-
-    tiles.forEach(function (tile) {
-      on[tile] = true;
+    return Orders.flowOf(tiles, start, turn, way, function (tile) {
+      return root.roadman.anyRoad(tile);
     });
-
-    function around(tile) {
-      return WAY_STEPS.filter(function (step) {
-        return on[tile + step] === true;
-      }).length;
-    }
-
-    //a single tile along +x - or along +y where it carries on a road that
-    //runs that way, so that it can be laid, and flipped, along it
-    if (tiles.length === 1) {
-      var tile = tiles[0],
-        roadman = root.roadman,
-        alongY =
-          (roadman.anyRoad(tile + Terrain.dy) !== null ||
-            roadman.anyRoad(tile - Terrain.dy) !== null) &&
-          roadman.anyRoad(tile + 1) === null &&
-          roadman.anyRoad(tile - 1) === null;
-
-      out[tile] = ((alongY ? 3 : 2) + turn + (way === "back" ? 2 : 0)) % 4;
-      return out;
-    }
-
-    //from whichever end of the run is nearest where it was started
-    tiles.forEach(function (tile) {
-      if (around(tile) > 1) return;
-
-      var d =
-        start < 0
-          ? 0
-          : Math.abs(Terrain.extractX(tile) - Terrain.extractX(start)) +
-            Math.abs(Terrain.extractY(tile) - Terrain.extractY(start));
-
-      if (d < best) {
-        best = d;
-        first = tile;
-      }
-    });
-
-    if (first < 0) first = on[start] === true ? start : tiles[0];
-
-    //on along the run from there, each tile the way it is come into - the
-    //first the way it is left by
-    var queue = [first],
-      seen = Object.create(null);
-
-    seen[first] = true;
-
-    for (var head = 0; head < queue.length; head++)
-      WAY_STEPS.forEach(function (step, side) {
-        var next = queue[head] + step;
-
-        if (on[next] !== true || seen[next] === true) return;
-
-        seen[next] = true;
-        out[next] = side;
-        if (out[queue[head]] === undefined) out[queue[head]] = side;
-        queue.push(next);
-      });
-
-    //turned round, every tile the other way
-    if ((turn % 2 === 1) !== (way === "back"))
-      Object.keys(out).forEach(function (tile) {
-        out[tile] = (out[tile] + 2) % 4;
-      });
-
-    return out;
   }
 
   //what this thing would water from where it is being placed, so that a
@@ -2041,17 +1857,15 @@ Buildman.prototype.build = function (code, options) {
 
   //before there is a city, what goes up first founds it (City.quoteFounding)
   function founding() {
-    return !root.core.cities.getCity(0);
+    return Orders.founding(root.core);
   }
 
   //what each building of the selection would cost, and whether it can go up
   function quoteOf(tiles) {
-    if (founding())
-      return Core.City.quoteFounding(root.core.world, code, tiles, rotation);
+    //a road's looks worked out only for a city's quote, as before
+    if (founding()) return Orders.quoteOf(root.core, code, tiles, rotation);
 
-    return root.core.cities
-      .getCity(0)
-      .buildingService.quoteSelection(code, tiles, rotation, roadLooks(tiles));
+    return Orders.quoteOf(root.core, code, tiles, rotation, roadLooks(tiles));
   }
 
   //the city, named and founded where the first of the selection goes up -

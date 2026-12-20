@@ -1,12 +1,13 @@
 /**
- * npm run test:play3d - go3d VERIFY L6 scenarios 1-3 on ?view=3d: the game
+ * npm run test:play3d - go3d VERIFY L6 scenarios 1-3 on ?view=3d (4-6, 8
+ * and the L4 counts: play3d/tools.mjs; --tools runs those alone): the game
  * served (Vite, development) and driven in headless Chromium (software
  * GL) through its own canvas - a new player's town started (Math.random
  * seeded), the ground streamed as the camera pans across chunks, a full
  * turn, the zoom and the tilt through their caps by mouse and by touch, a
  * click picking its tile, the world's clock going on; the fog closing the
  * view at the lowest tilt on the highest ground near the start; one golden
- * of the ground (isometrica/go3d/goldens/play3d-ground.png, --update writes
+ * of the town (isometrica/go3d/goldens/play3d-ground.png, --update writes
  * it). See city-sim/.claude/skills/ui/SKILL.md (The 3D view).
  */
 import fs from "node:fs";
@@ -15,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
 import { launch, SEED } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
+import { tools } from "./play3d/tools.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -54,6 +56,14 @@ var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
   }),
   errors = [];
 
+// the saves server (/api) is not there under Vite's dev server: a city
+// reopened asks it and is told 404 - not the game's error
+var api404 = 0;
+
+page.on("response", function (r) {
+  if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/"))
+    api404++;
+});
 page.on("pageerror", function (e) {
   errors.push(e.message);
 });
@@ -70,11 +80,15 @@ try {
     { timeout: 90000 },
   );
   await page.evaluate(helpers);
-  await run();
+  if (!process.argv.includes("--tools")) await run();
+  await tools({ page, check, base, settle, drag, helpers });
 } catch (e) {
   check("ran", false, e.stack || String(e));
 }
 
+errors = errors.filter(function (e) {
+  return !(/status of 404/.test(e) && api404-- > 0);
+});
 check("no console errors", errors.length === 0, errors.join(" | "));
 console.log(
   failed ? failed + " failed" : "all passed",

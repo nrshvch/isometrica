@@ -69,6 +69,8 @@ export default function ChunkLod(o) {
   this.pending = 0;
   this.stamp = 0;
   this.capacity = 0;
+  // chunks removed, their slots for add to take again
+  this.free = [];
   this.grow(64);
 }
 
@@ -92,6 +94,7 @@ ChunkLod.prototype.grow = function (n) {
     this.size = new Float64Array(n * L);
     this.used = new Uint32Array(n * L);
     this.meshes = new Array(n).fill(null);
+    this.gone = new Uint8Array(n);
   } else {
     this.box = more(old.box, n * 6);
     var shown = new Int8Array(n).fill(-1);
@@ -105,6 +108,7 @@ ChunkLod.prototype.grow = function (n) {
     this.size = more(old.size, n * L);
     this.used = more(old.used, n * L);
     this.meshes = old.meshes.concat(new Array(n - this.capacity).fill(null));
+    this.gone = more(old.gone, n);
   }
   this.capacity = n;
 };
@@ -114,6 +118,7 @@ ChunkLod.prototype.grow = function (n) {
  * x0..x1, y0..y1, z0..z1 in world units. Returns its index.
  */
 ChunkLod.prototype.add = function (x, y, z, x0, y0, z0, x1, y1, z1) {
+  if (this.free.length > 0) return this.reuse(this.free.pop(), x, y, z, x0, y0, z0, x1, y1, z1);
   if (this.count === this.capacity) this.grow(this.capacity * 2);
 
   var i = this.count++,
@@ -131,6 +136,40 @@ ChunkLod.prototype.add = function (x, y, z, x0, y0, z0, x1, y1, z1) {
   this.group.add(mesh);
 
   return i;
+};
+
+// a removed chunk's slot taken by another
+ChunkLod.prototype.reuse = function (i, x, y, z, x0, y0, z0, x1, y1, z1) {
+  var mesh = this.meshes[i];
+
+  this.box.set([x0, y0, z0, x1, y1, z1], i * 6);
+  this.gone[i] = 0;
+  this.shown[i] = -1;
+  mesh.visible = false;
+  mesh.position.set(x, y, z);
+  mesh.updateMatrix();
+
+  return i;
+};
+
+/**
+ * Chunk i gone (out of sight for good): its levels dropped, its mesh
+ * hidden, its slot for the next add.
+ */
+ChunkLod.prototype.remove = function (i) {
+  var L = this.levels;
+
+  if (this.gone[i]) return;
+  for (var l = 0; l < L; l++) if (this.built[i * L + l]) this.drop(i * L + l);
+  this.gone[i] = 1;
+  this.shown[i] = -1;
+  this.meshes[i].visible = false;
+  this.free.push(i);
+};
+
+/** Chunk i's bounds changed (its contents did): x0 y0 z0 x1 y1 z1. */
+ChunkLod.prototype.bound = function (i, x0, y0, z0, x1, y1, z1) {
+  this.box.set([x0, y0, z0, x1, y1, z1], i * 6);
 };
 
 /** Every chunk drawn at level k (0..levels-1), or by distance again (-1). */
@@ -187,6 +226,8 @@ ChunkLod.prototype.update = function (px, py, pz) {
 
   this.pending = 0;
   for (var i = 0; i < this.count; i++) {
+    if (this.gone[i]) continue;
+
     var was = this.shown[i],
       k =
         this.forced >= 0

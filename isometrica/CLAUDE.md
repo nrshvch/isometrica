@@ -70,15 +70,15 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   (frames asked of the engine's loop; skill `rendering`, camera.md),
   `engineflags.js` (the engine's switches a game starts with: exactly
   `?engine=`'s, else the engine's defaults as a debug panel flipped them).
-- Where the world runs: `host.js` (in the page by default, on a worker,
-  `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
-  server: `?server=on`), the client's commands through it; `vkaria.js`
-  CoreClock gives it the real time a frame.
+- Where the world runs: `host.js` (a wrapper of `view/host.js` adding the
+  engine's Stats timing); `vkaria.js` CoreClock gives it the real time a
+  frame.
 - `view2d.js` - the 2D view behind the view contract (`src/view/`), a
   thin layer over the camera script, hilites and sprite cache.
 - Camera and input: `view.js`, `turner.js` (turning; its GL the engine's
   `TurnView`),
-  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`;
+  `components/camerascript.js`, `cameracontrol.js`, `areaselector.js` (2D's
+  picking and handles over `view/selection`);
   lines and words over the city: the engine's `GLCanvas`.
 - Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`,
   `motor.worklet.js`).
@@ -86,14 +86,22 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 `view/` - the view contract (`docs/view.md`): `contract.js` (what a view
 is, its units), and what both views share - `pick.js` (a screen point to a
 tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
-(the tiles whose buildings, ground or scenery changed, rows a frame). No
-view in it: imports neither `client/`, the engine (but `events`) nor three.
+(the tiles whose buildings, ground or scenery changed, rows a frame),
+`selection.js` (a selection of footprints, its handles and drags),
+`orders.js` (what a tool sends the world: quotes, commands, error words),
+`tools.js` (the player's tools over the contract: the 3D view's),
+`host.js` + `server.worker.js` (where the world runs: in the page, on a
+worker - city-sim's `?worker=on` - or a share on a server, `?server=on`).
+No view in it: imports neither `client/`, the engine (but `events`) nor
+three.
 
 `view3d/` - the 3D view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
-`ground.js` (the world's ground in chunks of 48, flat colours, streamed to
-the fog, re-meshed from the Feed), `marks.js`, `input.js`. The ground only
-so far. Never imports `client/` or the 2D engine.
+`ground.js` (the world's ground in chunks of 48, flat colours, water's
+surface, streamed to the fog, re-meshed from the Feed), `buildings.js`
+(stand-ins - `standin.js` - at three levels by `ChunkLod`, sites, rubble,
+road strips), `thumbnail.js`, `marks.js`, `input.js`. Never imports
+`client/` or the 2D engine.
 
 `shared/gen/` - the generators, run in the worker and in node tools:
 

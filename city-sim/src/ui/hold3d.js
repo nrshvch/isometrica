@@ -3,14 +3,21 @@
  * world and draws it without the 2D client - the world's host and a clock
  * moving it on a frame at a time, the view (isometrica view3d) - and what
  * the screens do with it that the view contract leaves to each view (as
- * hold2d.js for 2D). Left out for later phases: sound, cars, the 2D
- * client's tools (building, roads, ground shaping), the city's labels.
+ * hold2d.js for 2D); the player's tools (isometrica view/tools: placing
+ * and roads, founding, looking at a building and its buttons) and the
+ * city's border (an outline, client/cityarea). Left out for later phases:
+ * sound, cars, shaping the ground, the city's labels.
  * See city-sim/.claude/skills/ui/SKILL.md (The 3D view).
  */
-import Host from "isometrica/client/host";
+import Host from "isometrica/view/host";
 import View3D from "isometrica/view3d/view3d";
+import Events from "events";
+import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
 import { camera as cameraRecord } from "isometrica/view/contract";
+import Tools from "isometrica/view/tools";
+import { area } from "../client/cityarea";
+import { inspected } from "./inspected";
 
 export var kind = "3d";
 
@@ -18,22 +25,29 @@ var CAM = cameraRecord(),
   // a zoom step: the scale times this
   ZOOM_STEP = 1.5,
   // the tilt the view from above goes back to
-  SIDE_TILT = 45;
+  SIDE_TILT = 45,
+  // the city's border (client/cityborder CITY's look on 2D)
+  BORDER = { border: "rgba(255,255,255,0.8)", outline: true };
 
 /**
  * The world as the screens read it (in the place of the 2D client): the
  * core, where it runs, the player's city, the view once up.
  *
- * @param host {Object} where the world runs (isometrica client/host), or
+ * @param host {Object} where the world runs (isometrica view/host), or
  *        null for in the page
+ * @param ui {Object} the game's screens (bridge.js), for the tools
  */
-export function world(core, host) {
+export function world(core, host, ui) {
   //for the console and the tools (as the 2D client is window.vkaria)
   return (window.world3d = {
     kind: kind,
     core: core,
     host: host || new Host.InThread(core),
+    ui: ui,
     view: null,
+    // the tools, once the view is up (isometrica view/tools): what the
+    // screens' build, demolish... reach as 2D's buildman
+    buildman: null,
     // the tile last clicked on the ground (view/pick), -1 none yet
     picked: -1,
     player: {
@@ -75,14 +89,64 @@ export function attach(client, el) {
   var view = (client.view = new View3D(client.core));
 
   view.attach(el);
+  client.buildman = new Tools({
+    core: client.core,
+    host: client.host,
+    view: view,
+    ui: client.ui,
+    play: { inspecting: inspected },
+  });
+  border(client);
   home(client, false);
 
   return view;
 }
 
-/** A click's tile (isometrica view/pick), kept for whoever asks. */
-export function click(client, sx, sy) {
-  client.picked = pick(client.view, client.core.terrain, sx, sy);
+/** What the view's pointer does: the tools', a click's tile kept. */
+export function input(client) {
+  var tools = client.buildman;
+
+  return {
+    click: function (sx, sy) {
+      client.picked = pick(client.view, client.core.terrain, sx, sy);
+      tools.click(sx, sy);
+    },
+    dragStart: function (sx, sy) {
+      return tools.dragStart(sx, sy);
+    },
+    drag: function (sx, sy) {
+      tools.drag(sx, sy);
+    },
+    dragEnd: function () {
+      tools.dragEnd();
+    },
+  };
+}
+
+// the player's city's area outlined, again when its roads changed (as
+// client/cityborder on 2D: the city's update, a second at most)
+function border(client) {
+  var core = client.core,
+    token = 0,
+    version = -1,
+    watched = null;
+
+  function draw() {
+    var city = client.player.city();
+
+    if (!city) return;
+    if (watched !== city) {
+      watched = city;
+      Events.on(city, Core.City.events.update, draw);
+    }
+    if (city.roads.version() === version) return;
+    version = city.roads.version();
+    if (token) client.view.unhighlight(token);
+    token = client.view.highlight(area(city), BORDER);
+  }
+
+  draw();
+  core.cities.onNewCity().on(draw);
 }
 
 export function seen(client) {

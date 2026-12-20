@@ -39,7 +39,7 @@ them all from `/`:
   the spike's generated city (`lab/3d/city.js`; `size`, `seed`, `x` 1, 4
   or 16, `layout` merged, instanced or chunked, `chunk`, `cars`, `hour`,
   `cam=corner|near`); `?scene=detail` (step 02b): the same city with
-  stand-in buildings of detail (`lab/3d/standin.js`) and trees, levels by
+  stand-in buildings of detail (`src/view3d/standin.js`, the 3D view's) and trees, levels by
   chunk (`lab/3d/detail.js`: `parts`, `lod` 0-3 or keys 0-3 and `a`, `px`,
   `lodpx`, `trees`, `budget`; the readout shows the levels drawn);
   `node tools/go3d/measure.mjs` prints its table of counts (`--detail`

@@ -13,8 +13,9 @@ Who may import whom (`npm run lint` fails otherwise):
 - `city-sim`, `food-rider` - from `isometrica`, `engine` and `shared`; never
   from each other.
 - Inside `isometrica`, the view contract (`isometrica/docs/view.md`):
-  `src/view/` (the contract, what both views share) imports no view, no
-  engine but `events`, no three; `src/view3d/` neither `src/client/` nor
+  `src/view/` (the contract and what both views share: pick, feed,
+  selection, orders, tools, host) imports no view, no engine but
+  `events`, no three; `src/view3d/` neither `src/client/` nor
   the 2D `engine`.
 
 The packages:
@@ -131,9 +132,12 @@ Many files are 20-120 KB, a third of it comments.
   (`isometrica/tools/go3d/contract.mjs`, `-- --view=2d|3d`; needs
   isometrica built).
 - `npm run test:play3d` - city-sim on `?view=3d` played through its canvas
-  (go3d L6 scenarios 1-3: a town, panning across chunks, turning, zoom and
-  tilt by mouse and touch, a click's tile, the fog; one golden,
-  `-- --update`; `city-sim/tools/play3d.mjs`).
+  and screens (go3d L6 scenarios 1-6 and 8: a town, panning, turning, zoom
+  and tilt by mouse and touch, a click's tile, the fog; building on flat
+  and sloped ground, a road across a slope, demolish, save and reload, a 2D
+  save on 3D; L4 counts against the core on two seeds; one golden,
+  `-- --update`; `-- --tools` the tools alone; `city-sim/tools/play3d.mjs`,
+  `play3d/tools.mjs`).
 - `npm run perf` - the engine's bench: generated scenes driven in Node
   against a counting WebGL2 context, one table of counts, frame hashes and
   CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,

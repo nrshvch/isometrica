@@ -2,7 +2,8 @@
  * The 3D view's gestures on its canvas: a drag pans (and is the Input's
  * drag), a right or shift drag turns and tilts, the wheel zooms; two
  * fingers pinch to zoom, twist to turn and move up or down together to
- * tilt; a tap is the Input's click (two quick taps, doubleTap). The camera
+ * tilt; a tap is the Input's click (two quick taps, doubleTap); a drag
+ * the Input's dragStart answers true to is its alone, the camera still. The camera
  * is the view's (view3d.js), the rest goes to the Input it was handed.
  * See isometrica/docs/view.md (Deliberately not in the contract).
  */
@@ -36,6 +37,8 @@ export default function gestures(element, camera, input) {
     span = 0,
     angle = 0,
     midY = 0,
+    // the Input took this drag (its dragStart said true): no pan
+    held = false,
     lastTap = -1e9,
     tapX = 0,
     tapY = 0;
@@ -43,7 +46,7 @@ export default function gestures(element, camera, input) {
   function call(name, a, b, c, d) {
     var i = input();
 
-    if (i !== null && typeof i[name] === "function") i[name](a, b, c, d);
+    if (i !== null && typeof i[name] === "function") return i[name](a, b, c, d);
   }
 
   function slot(id) {
@@ -77,6 +80,7 @@ export default function gestures(element, camera, input) {
     } else {
       // a second finger: no tap, no drag of the first going on
       if (dragging && !turning) call("dragEnd", xs[0], ys[0]);
+      held = false;
       dragging = true;
       turning = false;
       two();
@@ -119,12 +123,12 @@ export default function gestures(element, camera, input) {
       // all of the way since it came down, none of it lost
       dx = mx;
       dy = my;
-      if (!turning) call("dragStart", startX, startY);
+      held = !turning && call("dragStart", startX, startY) === true;
     }
 
     if (turning) camera.turn(dx, dy);
     else {
-      camera.pan(dx, dy);
+      if (!held) camera.pan(dx, dy);
       call("drag", e.offsetX, e.offsetY, dx, dy);
     }
   }
@@ -146,10 +150,12 @@ export default function gestures(element, camera, input) {
       startX = xs[0];
       startY = ys[0];
       dragging = true;
+      held = false;
       return;
     }
     if (dragging) {
       if (!turning) call("dragEnd", e.offsetX, e.offsetY);
+      held = false;
       return;
     }
 

@@ -4,8 +4,7 @@
  * often the world is drawn - and no names over the cities; and the building
  * looked at, for what can be done to it (ui/world/WorldHud).
  */
-import Replacement from "isometrica/core/replacement";
-import { store } from "./ui/store";
+import { inspected } from "./ui/inspected";
 import Terrainman from "./client/terrainman";
 import CityBorder from "./client/cityborder";
 import Pace from "./client/pace";
@@ -45,11 +44,6 @@ export default {
     if (border !== null) border.inspecting(building);
 
     //and what can be done to it, over the buttons along the bottom
-    store.setState({
-      inspected:
-        building && Replacement.replaceable(building)
-          ? { tile: building.tile, code: building.buildingCode }
-          : null,
-    });
+    inspected(building);
   },
 };

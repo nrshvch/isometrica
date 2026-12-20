@@ -96,7 +96,7 @@ for.
   `upgrade` (tile: a block a level up, going-up.md),
   `terraform` (tiles, direction), `found` (tile, name), `look` (tile, look:
   a block's parts picked, a bus stop); `city` names the city, the first
-  otherwise. Plain JSON, sent as such through the host (`client/host.js`,
+  otherwise. Plain JSON, sent as such through the host (`view/host.js`,
   server.md), done in the page there and then, on a worker a frame later.
 - The client sends them with `host.command(c, done)`: `buildman` (build,
   replace, demolish, explode, fireUp, upgrade, founding),

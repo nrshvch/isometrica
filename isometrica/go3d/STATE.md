@@ -22,31 +22,32 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-P0 and P1 built. City-sim starts on `?view=3d` without the 2D client: its
-UI, the world's clock, Terragen's ground in chunks of 48 closed by fog, the
-free camera by mouse and touch, picking. The default game is unchanged.
+P0, P1 built; P2 nearly. On `?view=3d` city-sim is playable with stand-ins:
+found a town, build from the catalogue, roads, demolish, inspect, save and
+reload, a 2D save opened in 3D. The default game is unchanged.
 
-- Layout and budgets: `knowledge/threejs.md` (chunks of 48, four levels of
-  detail by the eye's distance, instanced windows and trees up close).
-- The contract: `isometrica/docs/view.md`; `src/view/`, `src/view3d/`,
-  `client/view2d.js`; city-sim holds a view through `ui/hold2d.js` or
-  `hold3d.js`, each loaded on demand.
-- Fog: clear to 1.25 orbit distances, opaque at 2.6; at the lowest tilt and
-  furthest zoom one sees 312 tiles, 36-38 chunks, about 160k triangles of
-  ground.
-- Not in the 3D start yet: sound, cars, buildings and roads drawn, the
-  tools (build, road, terrain, inspect are no-ops), labels, the saved
-  camera. `client/host.js` is kept code still living in `client/`: it
-  moves out before the cutover.
+- Layout and budgets: `knowledge/threejs.md`. The contract:
+  `isometrica/docs/view.md`.
+- Shared by both views now, in `src/view/`: `selection.js`, `orders.js`,
+  `host.js` (+ worker), `pick.js`, `feed.js`; `tools.js` is the 3D view's
+  tools over the contract. 2D's `areaselector` and `buildman` are wrapped
+  over them, not yet split further.
+- `view3d`: ground, water's surface, stand-in buildings at three levels
+  (`ChunkLod`), sites, rubble, road strips, grid, border, marks,
+  thumbnails, fog.
+- A town zoomed out: 42-43 draw calls, about 170k triangles (bounds in
+  `test:play3d`: 60 and 300k).
+- Nothing yet on 3D: ground shaping, words over the city, cars, sound,
+  blasts, bulldozers, fire and smoke, light by the hour, weather.
 
 ## In flight
 
-- `06-tools` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `07-traffic` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
 On the owner's pick of round 01: finish it into STYLE.md, `shared/texel`
-and the part kit; then round 02 (light). After 06: P2's gate.
+and the part kit; then round 02 (light). After 07: P2's gate.
 
 ## Waiting on the owner
 
@@ -91,3 +92,7 @@ and the part kit; then round 02 (light). After 06: P2's gate.
 - 2026-12-20 - round 01-block: four directions of one street, day and
   night, two levels; `shared/texel`, `shared/mesh` edges; the sheets.
   With the owner.
+- 2026-12-20 - 06-tools: the tools on 3D with stand-ins; selection, orders
+  and host moved to `src/view/`; L6 scenarios 4-6, 8 and L4 counts in
+  `test:play3d`; 2D's fingerprint and hashes equal. Not checked: pulling a
+  selection handle in 2D after the move.

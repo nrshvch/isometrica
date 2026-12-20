@@ -337,7 +337,7 @@ async function built() {
 
   check("build: the world has it", r.there);
   check("build: the world's feed tells of it", r.fed);
-  (kind === "3d" ? note : check)(
+  check(
     "build: the view shows it",
     (r.before & r.BUILDING) === 0 && (r.after & r.BUILDING) !== 0,
     "probe before " + r.before + ", after " + r.after,

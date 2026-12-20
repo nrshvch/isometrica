@@ -15,7 +15,7 @@ as before without `?server=on`.
   `/api/worlds/<city id>/shares/<share | home>` (a WebSocket) to it.
 - `worker/world.js` - the Worker of the "shares" environment: as
   `worker/index.js` (the build, `/api/cities`) and `/api/worlds/*`.
-- `src/ui/session.js` - `?server=on`: isometrica's `client/host` OnServer,
+- `src/ui/session.js` - `?server=on`: isometrica's `view/host` OnServer,
   handed `Game.api + "/worlds"`; the city the page would have opened
   (`CityPersistence#pick`) is sent as the first save, and the page's world
   is opened as the server has it.

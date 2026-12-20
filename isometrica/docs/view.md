@@ -6,7 +6,8 @@ city-sim without the world or the UI knowing which. Written in go3d step
 04 from the census (`go3d/knowledge/seam.md`); the code is
 `src/view/contract.js` (types), `src/view/pick.js`, `src/view/feed.js`
 (kept, both views), `src/client/view2d.js` (2D behind it),
-`src/view3d/` (3D behind it, from step 05: the ground only). Tests:
+`src/view3d/` (3D behind it: the ground from step 05; buildings, roads,
+water, the grid and the tools from step 06). Tests:
 `npm run test:contract` (Tests, below); city-sim plays on either by
 `?view=3d` (city-sim's skill `ui`, The 3D view).
 
@@ -50,6 +51,7 @@ Kept, the same for both (`src/view/`):
 
 - `pick(view, core.terrain, sx, sy, out) -> tile`: Picking, below.
 - `new Feed(core)`: The world to a view, below.
+- `Selection`, `orders`, `Tools`, `host`: Tools, below.
 
 ### Camera
 
@@ -104,9 +106,26 @@ pick from 400 steps up (`npm run bench`).
 `highlight(tiles, style)` covers both of 2D's: per tile (HiliteMan: fill,
 border, width, dash, `underwater` for shaping under water) and, with
 `style.outline`, the set's border (`client/tileoutline`, a city's border).
-A token per call, `unhighlight(token)`. `AreaSelector` stays a tool on top:
-its tile-set model and drag rules are kept (seam.md), its handles become a
-style; it moves to `src/view/` with P2's selectors.
+A token per call, `unhighlight(token)`. A selection's model and drag rules
+are kept (`src/view/selection.js`, step 06); 2D's `AreaSelector` is its
+picking, handles and edge-pan over it; on 3D the handles are a highlight
+(`src/view/tools.js`).
+
+### Tools (step 06)
+
+What a player does is kept code over the contract: `view/selection.js`
+(footprints, handles, move and pull; `grab`, `choose` from the finger's
+way along the tiles, `dragTo`), `view/orders.js` (quotes, the `build`,
+`clear`, `found` commands, error words, a one-way road's flow, the road
+toggles and the green and red - shared with 2D's `buildman`, which keeps
+its own placing flow and previews: too tied to its sprites to move
+whole), `view/tools.js` (the placing flow, roads, founding, inspecting,
+demolish, blow up, fire, upgrade, replace on any view; the 3D view's),
+`view/host.js` (where the world runs; 2D's `client/host.js` adds its Stats).
+Through the contract only, plus two things a view may offer: `setGrid(on)`
+(3D: a shader over the ground) and `Input.dragStart` answering true to keep
+a drag from the camera (a selection held). Words over the city (costs,
+errors) are kept in `tools.words` until P8 floats them.
 
 ### The world to a view
 
@@ -167,13 +186,18 @@ means the ground now in sight is there.
 
 ## Where things live, and who imports whom
 
-- `src/view/` - the contract and what both views share: no view in it.
+- `src/view/` - the contract and what both views share: no view in it
+  (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06).
   Imports `core`, `data`, `terragen`, `shared`, `events` - never
   `client/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the 3D view: `view3d.js` (the contract on one
   engine-three `Stage` and `Orbit`, its own frame loop drawing only on a
-  change), `ground.js` (chunks streamed and re-meshed from the Feed),
-  `marks.js` (highlights), `input.js` (gestures). Imports `src/view`,
+  change), `ground.js` (chunks streamed and re-meshed from the Feed, the
+  water's flat surface), `buildings.js` (stand-ins from `standin.js` at
+  three levels through `ChunkLod` in the ground's chunks, sites, rubble,
+  ruins, roads as strips; a chunk rebuilt from the Feed), `thumbnail.js`
+  (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
+  `input.js` (gestures). Imports `src/view`,
   `core`, `data`, `terragen`, `shared`, `engine-three`, three. Never
   `client/` nor the 2D engine (`engine`). It does not run the world's
   clock: the game does (city-sim `ui/hold3d.js`).
@@ -196,6 +220,5 @@ point looked at mid-screen; every tile's middle to the screen and picked
 again from five sides (the tile, or hidden by a nearer one along the same
 ray: never another); 2D's own pick compared (asserted on flat ground);
 a highlight and an outline set and cleared; a building built through the
-world's commands, in the Feed and shown (on 3D a note until P4 draws
-buildings). In CI after `test:3d` (needs
+world's commands, in the Feed and shown (both views, a check). In CI after `test:3d` (needs
 `npm run build -w isometrica` for the 2D view's pictures). About 30 s.

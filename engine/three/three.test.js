@@ -302,4 +302,26 @@ describe("ChunkLod", function () {
     expect(l.meshes[0].visible).toBe(false);
     expect(l.bytes).toBe(0);
   });
+
+  it("removes a chunk, its levels let go, its slot taken by the next", function () {
+    var t = lod();
+
+    t.lod.update(0, 0, 5);
+    var bytes = t.lod.bytes;
+
+    t.lod.remove(0);
+    expect(t.lod.meshes[0].visible).toBe(false);
+    expect(t.lod.bytes).toBeLessThan(bytes);
+    expect(t.lod.stats().at.reduce((a, b) => a + b)).toBe(9);
+    // a removed chunk is passed over by update
+    t.log.length = 0;
+    t.lod.update(0, 0, 5);
+    expect(t.log).toEqual([]);
+    // the next add takes its slot, drawn again at its own level
+    expect(t.lod.add(500, 0, 0, 500, 0, 0, 510, 1, 10)).toBe(0);
+    expect(t.lod.count).toBe(10);
+    t.lod.update(0, 0, 5);
+    expect(t.log).toEqual(["0:2"]);
+    expect(t.lod.meshes[0].visible).toBe(true);
+  });
 });

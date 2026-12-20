@@ -7,7 +7,7 @@
  */
 import { Box3, Frustum, Matrix4, MeshLambertMaterial } from "three";
 import { ChunkBatch } from "engine-three";
-import { ground } from "shared/mesh";
+import { ground, writer, reset, finish, addQuad } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import { CHANGE } from "../view/contract";
@@ -55,6 +55,10 @@ Object.keys(COLOURS).forEach(function (k) {
   });
 });
 
+// the water's surface, and its level in steps (2D draws it flat at 0)
+var WATER = 0x3f78a8,
+  SEA = 0;
+
 // steps a tile's corners may differ by and still be ground, not rock
 var STEEP = 3;
 
@@ -71,6 +75,11 @@ export default function Ground(core) {
   this.material = new MeshLambertMaterial({ vertexColors: true });
   this.batch = new ChunkBatch(this.material, { receiveShadow: false });
   this.group = this.batch.group;
+  // the sea and rivers: a flat surface at the water's level, a chunk a mesh
+  this.waterMaterial = new MeshLambertMaterial({ color: WATER });
+  this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: false });
+  this.group.add(this.water.group);
+  this.waterWriter = writer(1024, 1536);
   this.state = new Uint8Array(ACROSS * ACROSS);
   // the chunks wanted now, nearest the point looked at first
   this.wanted = new Int32Array(256);
@@ -156,8 +165,66 @@ Ground.prototype.mesh = function (key) {
     });
 
   this.batch.set(key, g, cx * CHUNK, 0, cy * CHUNK);
+  meshWater(this, key, w, h);
   this.builds++;
 };
+
+// the water over chunk key: per row, runs of tiles with ground under its
+// level as one quad each
+function meshWater(self, key, w, h) {
+  var corners = self.corners,
+    out = self.waterWriter,
+    level = SEA * STEP,
+    i,
+    j;
+
+  reset(out);
+  for (j = 0; j < h; j++)
+    for (i = 0; i < w; i++) {
+      if (!under(corners, (j + 1) * SIDE + i + 1)) continue;
+
+      var i0 = i;
+
+      while (i + 1 < w && under(corners, (j + 1) * SIDE + i + 2)) i++;
+      addQuad(
+        out,
+        i0,
+        level,
+        j,
+        i0,
+        level,
+        j + 1,
+        i + 1,
+        level,
+        j + 1,
+        i + 1,
+        level,
+        j,
+        58,
+        96,
+        140,
+      );
+    }
+  if (out.t > 0) {
+    var cx = key % ACROSS,
+      cy = (key / ACROSS) | 0;
+
+    self.water.set(key, finish(out), cx * CHUNK, 0, cy * CHUNK);
+  } else self.water.remove(key);
+}
+
+// whether the tile at k of a chunk's corners is water (core/terrain
+// getTerrainType: no corner over its level) or dips under it
+function under(corners, k) {
+  var a = corners[k * 4],
+    b = corners[k * 4 + 1],
+    c = corners[k * 4 + 2],
+    d = corners[k * 4 + 3];
+
+  return (
+    Math.min(a, b, c, d) < SEA || (a <= SEA && b <= SEA && c <= SEA && d <= SEA)
+  );
+}
 
 function push(self, key, d) {
   if (self.count === self.wanted.length) {
@@ -279,6 +346,7 @@ Ground.prototype.update = function () {
     if (state[m] & WANTED) this.meshed[n++] = m;
     else {
       this.batch.remove(m);
+      this.water.remove(m);
       state[m] = 0;
       changed = true;
     }
@@ -319,6 +387,11 @@ Ground.prototype.progress = function () {
     if ((this.state[this.wanted[i]] & (MESHED | STALE)) === MESHED) done++;
 
   return done / this.count;
+};
+
+/** Whether chunk key is wanted now. */
+Ground.prototype.isWanted = function (key) {
+  return (this.state[key] & WANTED) !== 0;
 };
 
 /** Whether tile's chunk is meshed. */
@@ -364,7 +437,9 @@ Ground.prototype.read = function (feed) {
 
 Ground.prototype.dispose = function () {
   this.batch.dispose();
+  this.water.dispose();
   this.material.dispose();
+  this.waterMaterial.dispose();
   this.state.fill(0);
   this.count = this.meshedCount = 0;
 };

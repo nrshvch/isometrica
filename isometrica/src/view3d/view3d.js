@@ -4,7 +4,9 @@
  * ground, the ground streamed in chunks to where the fog closes the view
  * (ground.js), highlights (marks.js), gestures (input.js). It draws when
  * its camera, the world's Feed or its chunks changed, nothing otherwise.
- * Buildings, roads and cars are later phases'. See isometrica/docs/view.md.
+ * What stands on it (buildings.js: stand-ins, sites, rubble, roads as
+ * strips) in the same chunks; the grid while a tool asks for it. Cars are a
+ * later phase's. See isometrica/docs/view.md.
  */
 import {
   Color,
@@ -19,7 +21,10 @@ import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
 import Feed from "../view/feed";
 import { SHOWS } from "../view/contract";
+import BuildingClassCode from "../data/classcode";
 import Ground, { STEP, CHUNK } from "./ground";
+import Buildings from "./buildings";
+import { render } from "./thumbnail";
 import { mark, dispose as disposeMark } from "./marks";
 import gestures from "./input";
 
@@ -46,7 +51,7 @@ var RAD = Math.PI / 180,
 
 var V = new Vector3(),
   CORNERS = [0, 0, 0, 0],
-  // a building's picture for now: a grey box (P4 renders the model)
+  // a picture before there is a renderer to draw the stand-in with
   PLACEHOLDER =
     "data:image/svg+xml," +
     encodeURIComponent(
@@ -57,16 +62,37 @@ var V = new Vector3(),
     );
 
 // distance fog from the eye rather than the depth along the view, so that
-// nothing past FOG_FAR shows at the screen's edges either
-function radialFog(material) {
+// nothing past FOG_FAR shows at the screen's edges either; with grid, the
+// tiles' edges drawn over it while grid.value is 1 (a shader, no geometry)
+function radialFog(material, grid) {
   material.onBeforeCompile = function (shader) {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <fog_vertex>",
       "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif",
     );
+    if (!grid) return;
+    shader.uniforms.gridOn = grid;
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec2 vTile;\nvoid main() {")
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n\tvTile = (modelMatrix * vec4(transformed, 1.0)).xz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float gridOn;\nvarying vec2 vTile;\nvoid main() {",
+      )
+      .replace(
+        "#include <fog_fragment>",
+        "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / fwidth(vTile);\n" +
+          "\tfloat gridL = 1.0 - min(min(gridF.x, gridF.y), 1.0);\n" +
+          "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.08), 0.35 * gridL * gridOn);\n" +
+          "\t#include <fog_fragment>",
+      );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-radial-fog";
+    return grid ? "view3d-radial-fog-grid" : "view3d-radial-fog";
   };
 }
 
@@ -78,7 +104,12 @@ export default function View3D(core) {
   this.kind = "3d";
   this.feed = new Feed(core);
   this.ground = new Ground(core);
-  radialFog(this.ground.material);
+  // the grid over the ground: 1 while a tool wants it (setGrid)
+  this.grid = { value: 0 };
+  radialFog(this.ground.material, this.grid);
+  radialFog(this.ground.waterMaterial);
+  this.buildings = null;
+  this.thumbnails = new Map();
   this.orbit = new Orbit({
     yaw: 45,
     tilt: 45,
@@ -160,11 +191,13 @@ View3D.prototype.attach = function (el) {
 
   this.camera = this.stage.camera;
   this.camera.fov = FOV;
+  this.buildings = new Buildings(this.core, FOV, this.height);
+  radialFog(this.buildings.material);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
   sun.position.set(-0.45, 1, 0.3);
   scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun);
-  scene.add(this.ground.group, this.markGroup);
+  scene.add(this.ground.group, this.buildings.group, this.markGroup);
   this.setCamera({});
 
   var observer = new ResizeObserver(function () {
@@ -201,6 +234,7 @@ View3D.prototype.detach = function () {
   });
   this.marks.clear();
   this.ground.dispose();
+  if (this.buildings !== null) this.buildings.dispose();
   this.feed.dispose();
   if (this.stage !== null) this.stage.dispose();
   if (this.canvas !== null && this.canvas.parentNode)
@@ -218,14 +252,17 @@ View3D.prototype.frame = function () {
 
   if (feed.count > 0) {
     if (this.ground.read(feed)) this.dirty = true;
+    this.buildings.read(feed, this.ground);
     feed.clear();
   }
+  this.camera.updateMatrixWorld();
+  this.camera.getWorldPosition(V);
   if (moved) {
-    this.camera.updateMatrixWorld();
-    this.camera.getWorldPosition(V);
     this.ground.want(this.camera, V.x, V.z, this.reach, o.x, o.z);
+    this.buildings.follow(this.ground);
   }
   if (this.ground.update()) this.dirty = true;
+  if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
   if (moved || this.dirty) this.stage.render();
   this.dirty = false;
   this.moved = false;
@@ -233,11 +270,15 @@ View3D.prototype.frame = function () {
     this.input.camera();
 };
 
-// moved since the chunks were last asked for: not all there yet
+// moved since the chunks were last asked for: not all there yet; and
+// what stands on them, while chunks wait for their level
 View3D.prototype.progress = function () {
   if (this.stage === null) return 0;
 
   var p = this.ground.progress();
+
+  if (this.buildings.lod.pending > 0 || this.buildings.stale.size > 0)
+    p = Math.min(p, 0.99);
 
   return this.moved ? Math.min(p, 0.99) : p;
 };
@@ -371,16 +412,36 @@ View3D.prototype.unhighlight = function (token) {
   this.dirty = true;
 };
 
+/** The grid over the ground on or off (a tool's: 2D's terrain setGrid). */
+View3D.prototype.setGrid = function (on) {
+  this.grid.value = on ? 1 : 0;
+  this.dirty = true;
+};
+
 View3D.prototype.setInput = function (input) {
   this.input = input || null;
 };
 
-View3D.prototype.thumbnail = function () {
-  return Promise.resolve(PLACEHOLDER);
+// a code's picture: its stand-in rendered once offscreen (thumbnail.js),
+// kept by code; the grey box before the view is up or for a road
+View3D.prototype.thumbnail = function (code) {
+  var made = this.thumbnails.get(code);
+
+  if (made === undefined && this.stage !== null) {
+    made = Promise.resolve(render(this.stage.renderer, code) || PLACEHOLDER);
+    this.thumbnails.set(code, made);
+  }
+
+  return made || Promise.resolve(PLACEHOLDER);
 };
 
 View3D.prototype.probe = function (tile) {
-  var flags = this.ground.shows(tile) ? SHOWS.GROUND : 0;
+  var flags = this.ground.shows(tile) ? SHOWS.GROUND : 0,
+    b = this.core.buildingService.get(tile);
+
+  if (b !== null && this.buildings !== null && this.buildings.shows(tile))
+    flags |=
+      b.data.classCode === BuildingClassCode.road ? SHOWS.ROAD : SHOWS.BUILDING;
 
   this.marks.forEach(function (m) {
     if (m.tiles.has(tile)) flags |= SHOWS.HIGHLIGHT;
@@ -402,5 +463,7 @@ View3D.prototype.stats = function () {
     reach: this.reach,
     chunk: CHUNK,
     bytes: this.stage === null ? 0 : this.stage.bytes(),
+    standing: this.buildings === null ? null : this.buildings.totals(),
+    levels: this.buildings === null ? null : this.buildings.lod.stats().at,
   };
 };

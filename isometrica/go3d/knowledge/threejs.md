@@ -84,7 +84,7 @@ the lab page's readout (below).
 
 ## Levels of detail (step 02b, budgets)
 
-Measured with stand-ins of detail (`lab/3d/standin.js`, not art) and 4,920
+Measured with stand-ins of detail (`src/view3d/standin.js` since step 06, then `lab/3d/standin.js`; not art) and 4,920
 trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
 `steps/02b-detail/REPORT.md`. Counts include the shadow pass.
 
