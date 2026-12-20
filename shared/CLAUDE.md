@@ -79,6 +79,8 @@ shared/<lib>/
   (20 vertices a box, setBox rewrites one in place); a writer that grows -
   quads, triangles, boxes, gable roofs, cones, a geometry placed turned and
   sized (InstancePool's matrix), Int8 normals - finished to exact arrays.
+- `tileray` - a ray cast over tiles that own four corner heights (mesh's
+  ground: split tops, walls to the higher tile): the first tile it meets.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

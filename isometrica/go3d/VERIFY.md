@@ -9,7 +9,7 @@ P0), beside the existing `npm test`, `test:core`, `test:cities`,
 | ------------- | ------------------------------------------ | ---------------------------------- | --------- |
 | L1 Unit       | A library or pure function is right        | Vitest, Node, no GL                | each step |
 | L2 Kept code  | Rules, saves, cities, traffic did not move | existing headless tests, now in CI | P0        |
-| L3 Contract   | A view answers the world and UI as 2D does | Playwright, both views             | P1        |
+| L3 Contract   | A view answers the world and UI as 2D does | `test:contract`, both views        | P1        |
 | L4 Scene data | What is drawn is what the world holds      | Playwright, counts not pixels      | P2 on     |
 | L5 Goldens    | The picture did not change by accident     | Playwright, software GL            | P0 on     |
 | L6 Mechanics  | A player can play                          | Playwright through city-sim        | P2 on     |

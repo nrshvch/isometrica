@@ -38,6 +38,7 @@ export default defineConfig({
         snow: path.join(here, "snow.html"),
         cities: path.join(here, "cities.html"),
         "3d": path.join(here, "3d.html"),
+        contract: path.join(here, "contract.html"),
       },
     },
   },

@@ -25,3 +25,6 @@ answer moves to STATE.md Decisions, in the owner's words, dated.
   (`/terrain`, branch `claude/terrain-plains-round08`); the 3D work is built
   on it. Its Decisions also say saves and hand-made cities may break, which
   bears on Q2.
+- **Q7 - The view from above in 3D.** 2D has a straight-down map view. With
+  the tilt capped, 3D's highest is about 70°. The program's answer: accept
+  70° in the game; the world map stays city-sim's own 2D canvas.

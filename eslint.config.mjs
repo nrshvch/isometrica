@@ -6,6 +6,10 @@
 //   isometrica  <- engine, shared
 //   city-sim    <- isometrica, engine, shared   (never food-rider)
 //   food-rider  <- isometrica, engine, shared   (never city-sim)
+//
+// and inside isometrica, the view contract (isometrica/docs/view.md):
+// src/view imports no view, no engine, no three; src/view3d not the 2D
+// client nor the 2D engine.
 
 import js from "@eslint/js";
 import globals from "globals";
@@ -17,7 +21,14 @@ var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)city-sim(/|$)",
-  FOOD_RIDER = "(^|/)food-rider(/|$)";
+  FOOD_RIDER = "(^|/)food-rider(/|$)",
+  // the 2D client (isometrica/src/client), and the 2D engine by its name
+  CLIENT = "(^|/)client(/|$)",
+  ENGINE_2D = "^engine$",
+  THREE = "^three(/|$)",
+  // the engine but its events, which the world fires (src/view's feed)
+  ENGINE_NOT_EVENTS =
+    "^(engine|engine-three|namespace|reactive-property)(/|$)|(^|/)engine(/|$)";
 
 var ORDER =
   "Dependencies go shared <- engine <- isometrica <- the games, and never game to game (see CLAUDE.md, Code).";
@@ -151,6 +162,19 @@ export default [
   boundary(["shared/**"], [ENGINE, ISOMETRICA, CITY_SIM, FOOD_RIDER], "shared"),
   boundary(["engine/**"], [ISOMETRICA, CITY_SIM, FOOD_RIDER], "engine"),
   boundary(["isometrica/**"], [CITY_SIM, FOOD_RIDER], "isometrica"),
+  // the view contract and what both views share: neither view's code
+  // (isometrica/docs/view.md, Where things live)
+  boundary(
+    ["isometrica/src/view/**"],
+    [ENGINE_NOT_EVENTS, THREE, CLIENT, CITY_SIM, FOOD_RIDER],
+    "isometrica/src/view",
+  ),
+  // the 3D view: nothing of the 2D one
+  boundary(
+    ["isometrica/src/view3d/**"],
+    [ENGINE_2D, CLIENT, CITY_SIM, FOOD_RIDER],
+    "isometrica/src/view3d",
+  ),
   boundary(["city-sim/**"], [FOOD_RIDER], "city-sim"),
   boundary(["food-rider/**"], [CITY_SIM], "food-rider"),
 ];

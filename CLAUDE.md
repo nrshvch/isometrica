@@ -12,6 +12,10 @@ Who may import whom (`npm run lint` fails otherwise):
 - `isometrica` - from `engine` and `shared`.
 - `city-sim`, `food-rider` - from `isometrica`, `engine` and `shared`; never
   from each other.
+- Inside `isometrica`, the view contract (`isometrica/docs/view.md`):
+  `src/view/` (the contract, what both views share) imports no view, no
+  engine but `events`, no three; `src/view3d/` neither `src/client/` nor
+  the 2D `engine`.
 
 The packages:
 
@@ -122,6 +126,10 @@ Many files are 20-120 KB, a third of it comments.
   writes them, `-- --scene=<name>` runs one; scenes listed in
   `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
   `isometrica/go3d/out/`).
+- `npm run test:contract` - the view contract's tests (go3d L3): a view
+  driven through it on the lab's bench world, in headless Chromium
+  (`isometrica/tools/go3d/contract.mjs`, `-- --view=2d|3d`; needs
+  isometrica built).
 - `npm run perf` - the engine's bench: generated scenes driven in Node
   against a counting WebGL2 context, one table of counts, frame hashes and
   CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,

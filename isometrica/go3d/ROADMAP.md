@@ -54,14 +54,20 @@ Nothing is built on three.js until it has shown it can carry a city.
   anything hot, plain callbacks for the rare (a building built), no
   general emitter in `view3d`. `04-contract` decides from the census, and
   fixes or retires `events` `once`.
-- `04-contract`: the view contract written and the 2D view put behind it
-  without changing what it draws: camera (position, lookAt, zoom, turn),
-  `tileAt`, highlights and selectors, overlays' anchors, lifecycle events
-  from the world ("building changed", "road changed", "car records").
-  Largest model.
-- `05-switch`: `view3d` as an empty stage behind the contract; city-sim
-  starts on it with `?view=3d`, the UI on top, the simulation running, a
-  blank ground plane underneath.
+- `04-contract`: the view contract (`docs/view.md`, `src/view/`), the 2D
+  view behind it (`client/view2d.js`) drawing nothing differently, its
+  tests (`npm run test:contract`, CI). Settled there: units are tiles and
+  steps; the view owns the ray, kept code the pick (`shared/tileray` over
+  `tileCorners`); the world's changes are rows by tile (`Feed`) read once a
+  frame; rare world events stay on the emitter, camera and pointer are
+  pulled or plain callbacks; no emitter in `view3d`.
+- `05-switch`: `view3d` as an empty stage behind the contract (attach,
+  camera on an `Orbit`, `ray`, `toScreen`, a flat ground plane); city-sim
+  holds a `view` - `view2d` by default, `view3d` with `?view=3d` - and its
+  camera, canvas, progress, thumbnail and highlight calls go through it
+  (the list: `steps/04-contract/REPORT.md`); `client.prepare` and the 2D
+  tools' own picks stay 2D's. `test:contract --view=3d` passes but for
+  what an empty stage cannot show (probe of buildings).
 - **Gate**: contract tests (VERIFY L3) pass on 2D; perf hashes and the world
   fingerprint unchanged; city-sim plays a town for a minute on `?view=3d`
   with no errors.
@@ -77,11 +83,15 @@ Nothing is built on three.js until it has shown it can carry a city.
 - The orbit rig: pan, turn, zoom, tilt between two angles (Q4), touch and
   mouse, easing; the camera never looks at the horizon, fog closes the far
   edge.
-- Picking by ray against the heightmap, not the scene; the grid, the tile
-  and area selectors, highlights, the city's border.
+- Picking: built in 04 (`src/view/pick.js`); view3d's `ray` from its
+  camera. The grid, the tile and area selectors (their kept half into
+  `src/view/`), highlights and outlines (`highlight`), the city's border;
+  `footprint` from the frustum to the fog for `tilesman`/`groundahead`.
 - Ground is flat-coloured by climate zone until P3 says how it looks.
-- **Gate**: `tileAt` agrees with 2D on every sampled tile of three seeds
-  (L3); mesher unit tests (L1); pan-turn-zoom e2e (L6); goldens per climate.
+- **Gate**: `test:contract --view=3d` on three seeds' ground: every
+  tile's middle picks itself or a nearer tile on its ray (L3; 2D's own
+  pick differs by its draw order near cliffs, measured in 04, not a gate);
+  mesher unit tests (L1); pan-turn-zoom e2e (L6); goldens per climate.
 
 ## P3 - Art direction
 

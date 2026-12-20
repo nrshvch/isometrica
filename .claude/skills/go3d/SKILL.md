@@ -54,8 +54,8 @@ Why this is a redraw and not a rewrite (INVENTORY.md has the detail):
 
 The seam between kept and replaced is the **view contract** (phase 1): what
 the world and city-sim ask of a view - camera, picking, highlights,
-selectors, "this building changed". Both views implement it; city-sim picks
-one by `?view=3d` until the cutover.
+selectors, "this building changed" (`isometrica/docs/view.md`). Both views
+implement it; city-sim picks one by `?view=3d` until the cutover.
 
 Rules that hold in every phase:
 
@@ -155,8 +155,8 @@ picks, the pick is finished.**
 
 ## 7. Where things live
 
-Proposed; phase 1 settles it and fixes the import rules in the root
-CLAUDE.md and `eslint.config.mjs` in the same commit.
+Settled by step 04 (`isometrica/docs/view.md`, Where things live; the
+import rules in the root CLAUDE.md and `eslint.config.mjs`).
 
 - `shared/mesh`, `shared/texel` - geometry in typed arrays (boxes, cuts,
   extrusions, merging, normals, UVs) and pixel textures at one texel
@@ -164,7 +164,11 @@ CLAUDE.md and `eslint.config.mjs` in the same commit.
 - `engine/three/` - the generic three.js layer: renderer and frame pacing on
   the engine's loop, the orbit rig, chunk batches and instance pools fed
   from typed arrays, ray picking, counters for tests.
-- `isometrica/src/view3d/` - the world's 3D view behind the view contract.
+- `isometrica/src/view/` - the view contract and what both views share
+  (pick, the world's feed; kept halves of `client/` hubs as phases need
+  them). No view in it.
+- `isometrica/src/view3d/` - the world's 3D view behind the view contract;
+  never imports `client/` or the 2D engine.
 - `isometrica/lab/3d/` - the lab pages and benches for it.
 - `isometrica/go3d/` - this program's state.
 

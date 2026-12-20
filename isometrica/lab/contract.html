@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>View contract</title>
+    <style>
+      html,
+      body,
+      #world {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #111;
+        overflow: hidden;
+      }
+      /* the bench's canvas, "block size-full" without Tailwind here */
+      #world canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="world"></div>
+    <script type="module" src="./contract/main.js"></script>
+  </body>
+</html>

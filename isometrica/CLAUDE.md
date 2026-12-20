@@ -74,12 +74,20 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `server.worker.js`: city-sim's `?worker=on`, or a share of it on a
   server: `?server=on`), the client's commands through it; `vkaria.js`
   CoreClock gives it the real time a frame.
+- `view2d.js` - the 2D view behind the view contract (`src/view/`), a
+  thin layer over the camera script, hilites and sprite cache.
 - Camera and input: `view.js`, `turner.js` (turning; its GL the engine's
   `TurnView`),
   `components/camerascript.js`, `cameracontrol.js`, `areaselector.js`;
   lines and words over the city: the engine's `GLCanvas`.
 - Sound: `audio/` (`soundman.js`, `distance.js`, `music.js`, `maker.js`,
   `motor.worklet.js`).
+
+`view/` - the view contract (`docs/view.md`): `contract.js` (what a view
+is, its units), and what both views share - `pick.js` (a screen point to a
+tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
+(the tiles whose buildings, ground or scenery changed, rows a frame). No
+view in it: imports neither `client/`, the engine (but `events`) nor three.
 
 `shared/gen/` - the generators, run in the worker and in node tools:
 
@@ -105,8 +113,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 
 React + Tailwind pages, one bench each: sprites, sounds, music, doppler, woods,
 traffic, buildings, demolition, replace, explosion, fire, climate, snow, cities,
-lighting. Shared: `lab/ui` (`lab.css`, `kit.jsx`, `pages.js` lists the
-pages), and `lab/bench/world.js` (the world a bench runs the game's own way).
+lighting, 3d, contract (the view contract's test page). Shared: `lab/ui`
+(`lab.css`, `kit.jsx`, `pages.js` lists the pages), and `lab/bench/world.js` (the world a bench runs the game's own way).
 A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 
 ## Commands (here, or `-w isometrica` at the root)
@@ -164,6 +172,8 @@ A new page is an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 `docs/performance.md` - where a frame and a tick go, the debug panel.
 `docs/decisions.md` - the owner's general decisions on how the world's
 agents, the traffic and features like them are built.
+`docs/view.md` - the view contract: what the world and a game ask of a
+view (2D or 3D), its units, picking, the world's feed, what is left out.
 `docs/world.md` - the design for a world far bigger than the screen: what
 isometrica puts into the engine's (`engine/docs/world.md`); its steps are
 built, and it keeps what is still to come.
@@ -189,4 +199,6 @@ first, `CONCEPT.md` the direction).
 The world redrawn in 3D on three.js, beside the frozen 2D view: a program,
 run as the root skill `go3d` (`/go3d`). Its state, roadmap, tests plan and
 goldens are in `go3d/` here (`STATE.md` first); its lab page `lab/3d`, its
-picture tests `tools/go3d` (`npm run test:3d`).
+picture tests `tools/go3d` (`npm run test:3d`); the view contract
+(`docs/view.md`, `src/view/`) and its tests (`lab/contract`,
+`npm run test:contract`).

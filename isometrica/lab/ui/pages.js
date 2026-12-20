@@ -136,4 +136,12 @@ export var PAGES = [
       "The go3d program's bench on three.js: a lit box on a ground, " +
       "?still=1&t=<seconds> freezes it at one frame for the golden tests.",
   },
+  {
+    id: "contract",
+    name: "View contract",
+    about:
+      "The view contract's test page: the bench's world on flat ground, a " +
+      "slope and a cliff, a view behind the contract (?view=2d) driven by " +
+      "npm run test:contract through window.__c.",
+  },
 ];

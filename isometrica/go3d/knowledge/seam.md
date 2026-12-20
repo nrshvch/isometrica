@@ -217,6 +217,14 @@ the Vkaria `root`). No call to a world-picking `tileAt`: WorldMap's `tileAt`
 
 ## 7. Open questions for the contract's designer
 
+Answered in step 04: `isometrica/docs/view.md` (a line each in
+`steps/04-contract/REPORT.md`). Read there, against the code [R, 04]: the
+2D screen matrix (`getWorldToScreen`) has no depth row (M2, M6, M10, M14
+all 0, gl-matrix's `transformMat4` divides by nothing), so
+`areaselector.js` outlineAt's `projectedZ` is 0 for every corner and "the
+one in front" is the first in its loop; 2D's `tileAt` is by sprite pixels
+in the ground's draw order (`groundchunk.js:407`).
+
 1. Pick: today camerascript hits sprites by per-pixel mask (L729-816). Contract = `pick(x,y) -> {tile, building?, car?}`; who owns the ray: the view or kept code over heights?
 2. Camera ownership: city-sim reads the camera in world units (x/z, `tileSize`). Does the contract keep `getPosition/lookAt/zoom` in those units, with yaw/tilt added, or switch to tile units?
 3. `View` (quarter turns 0..3) is read by 11 modules; `top` by Hud. Drop `turns` and keep `top` as "map camera"?

@@ -18,7 +18,9 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 ## Where it stands
 
 P0 done: three.js carries a city with building-like detail, by levels of
-detail per chunk. P1 building: the census is in, the contract is next.
+detail per chunk. P1 building: the census and the contract are in (`isometrica/docs/view.md`,
+`src/view/`, 2D behind it as `client/view2d.js`, `npm run test:contract`);
+the switch is next.
 
 - Layout and budgets (`knowledge/threejs.md`): chunks of 48 tiles; one
   mesh a chunk shows one of four levels by the eye's distance (full,
@@ -37,12 +39,13 @@ detail per chunk. P1 building: the census is in, the contract is next.
 
 ## In flight
 
-- `04-contract` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+Nothing.
 
 ## Next step
 
-After 04: `05-switch` - `view3d` as an empty stage behind the contract,
-city-sim on it with `?view=3d`.
+`05-switch` (P1): `view3d` as an empty stage behind the contract, city-sim
+on it with `?view=3d` - the lines of city-sim that change are listed in
+`steps/04-contract/REPORT.md`. Then P1's gate.
 
 Carried into P2: the lab's scenes stand on the old noise ground, not
 Terragen's - corner order against `tileCorners`, a building's base and a
@@ -54,7 +57,7 @@ mountains are unchecked.
 - A look, when convenient: the lab's `3d.html?scene=detail` (keys 0-3
   force a level, `a` back to automatic; `&x=16`; `&cam=near`). Is the
   near view's rate fine on your GPU, and are the switches too visible?
-- QUESTIONS.md Q1-Q5.
+- QUESTIONS.md Q1-Q5, Q7.
 
 ## Run log
 
@@ -75,3 +78,8 @@ mountains are unchecked.
 - 2026-12-20 - 02b-detail: `ChunkLod`, the mesh writer, stand-in buildings
   at three levels and a chunk level, trees; scenes `detail`, `detail-near`
   with goldens and count bounds; the budgets.
+- 2026-12-20 - 04-contract: the view contract, the kept pick
+  (`shared/tileray`) and feed, the 2D adapter, 48 contract checks on 2D;
+  2D's pictures and fingerprint unchanged. Found: 2D's own pick gives the
+  tile behind a near cliff; `perf:check`'s fingerprint baseline predates
+  Terragen (identical against HEAD).

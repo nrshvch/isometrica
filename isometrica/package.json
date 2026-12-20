@@ -42,7 +42,8 @@
     "sound:live": "node sound-design/tools/live.mjs",
     "sound:texture": "node sound-design/tools/texture.mjs",
     "sound:bench": "node sound-design/tools/bench.mjs",
-    "test:3d": "node tools/go3d/run.mjs"
+    "test:3d": "node tools/go3d/run.mjs",
+    "test:contract": "node tools/go3d/contract.mjs"
   },
   "dependencies": {
     "engine": "file:../engine/engine",

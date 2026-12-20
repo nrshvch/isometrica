@@ -46,6 +46,10 @@ them all from `/`:
   step 02b's).
   `npm run test:3d` draws each scene in `tools/go3d/scenes.mjs` and compares
   it to `go3d/goldens/`.
+- `/contract.html` - the view contract's test page (`docs/view.md`), plain
+  JS: the bench's world (`bench/world.js`) on a patch of flat ground, a
+  slope and a cliff, a view behind the contract (`?view=2d`), and
+  `window.__c` for `npm run test:contract` (`tools/go3d/contract.mjs`).
 - The benches below.
 
 ## Building a page
