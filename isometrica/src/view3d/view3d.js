@@ -74,19 +74,48 @@ var V = new Vector3(),
         '<path d="M14 26 32 16l18 10-18 10z" fill="#c3cad1"/></svg>',
     );
 
-// distance fog from the eye rather than the depth along the view, so that
-// nothing past FOG_FAR shows at the screen's edges either; with grid, the
+// the fog a fragment is in: its distance from the eye rather than the
+// depth along the view, so nothing past FOG_FAR shows at the screen's edges
+// either - or, where that is further, as far as its ray would run to flat
+// ground from the lowest tilt (fogFloor: the eye's height there). So a ray
+// near level is closed whatever it meets: high ground ahead never shows
+// over the fog (the owner: the tilt cap fixed, fog always on the horizon)
+var FOG_FRAGMENT =
+  "#ifdef USE_FOG\n" +
+  "\tfloat fogLen = length( vFogRay );\n" +
+  "\tfloat fogDepth = max( fogLen, fogFloor * fogLen / max( - vFogRay.y, 1e-4 * fogLen ) );\n" +
+  "\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );\n" +
+  "#endif";
+
+// that fog on a material (floor: the view's { value }); with grid, the
 // tiles' edges drawn over it while grid.value is 1 (a shader, no geometry)
-function radialFog(material, grid) {
+function radialFog(material, floor, grid) {
   var before = material.onBeforeCompile,
     key = material.customProgramCacheKey;
 
   material.onBeforeCompile = function (shader, renderer) {
     if (before) before.call(this, shader, renderer);
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <fog_vertex>",
-      "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif",
-    );
+    shader.uniforms.fogFloor = floor;
+    // the ray from the eye in the world's axes (the view's rotation undone)
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vFogRay;\nvoid main() {")
+      .replace(
+        "#include <fog_vertex>",
+        "vFogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float fogFloor;\nvarying vec3 vFogRay;\nvoid main() {",
+      )
+      .replace(
+        "#include <fog_fragment>",
+        (grid
+          ? "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / fwidth(vTile);\n" +
+            "\tfloat gridL = 1.0 - min(min(gridF.x, gridF.y), 1.0);\n" +
+            "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.08), 0.35 * gridL * gridOn);\n"
+          : "") + FOG_FRAGMENT,
+      );
     if (!grid) return;
     shader.uniforms.gridOn = grid;
     shader.vertexShader = shader.vertexShader
@@ -95,18 +124,10 @@ function radialFog(material, grid) {
         "#include <project_vertex>",
         "#include <project_vertex>\n\tvTile = (modelMatrix * vec4(transformed, 1.0)).xz;",
       );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "void main() {",
-        "uniform float gridOn;\nvarying vec2 vTile;\nvoid main() {",
-      )
-      .replace(
-        "#include <fog_fragment>",
-        "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / fwidth(vTile);\n" +
-          "\tfloat gridL = 1.0 - min(min(gridF.x, gridF.y), 1.0);\n" +
-          "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.08), 0.35 * gridL * gridOn);\n" +
-          "\t#include <fog_fragment>",
-      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "void main() {",
+      "uniform float gridOn;\nvarying vec2 vTile;\nvoid main() {",
+    );
   };
   material.customProgramCacheKey = function () {
     return (
@@ -126,8 +147,10 @@ export default function View3D(core) {
   this.ground = new Ground(core);
   // the grid over the ground: 1 while a tool wants it (setGrid)
   this.grid = { value: 0 };
-  radialFog(this.ground.material, this.grid);
-  radialFog(this.ground.waterMaterial);
+  // the eye's height over flat ground at the lowest tilt (FOG_FRAGMENT)
+  this.fogFloor = { value: 0 };
+  radialFog(this.ground.material, this.fogFloor, this.grid);
+  radialFog(this.ground.waterMaterial, this.fogFloor);
   this.buildings = null;
   this.trees = null;
   // the traffic's records drawn (drive), and their stand-ins
@@ -188,6 +211,7 @@ function sync(self) {
   self.fog.near = d * FOG_NEAR;
   self.fog.far = d * FOG_FAR;
   self.reach = d * FOG_FAR;
+  self.fogFloor.value = d * Math.sin(TILT_MIN * RAD);
   // just past full fog: nothing nearer is cut off
   camera.far = d * FOG_FAR * 1.02;
   camera.aspect = self.width / self.height;
@@ -239,12 +263,12 @@ View3D.prototype.attach = function (el) {
   this.camera = this.stage.camera;
   this.camera.fov = FOV;
   this.buildings = new Buildings(this.core, FOV, this.height);
-  radialFog(this.buildings.material);
+  radialFog(this.buildings.material, this.fogFloor);
   withDetail(this.buildings.material);
   this.trees = new Trees(this.core);
-  radialFog(this.trees.material);
+  radialFog(this.trees.material, this.fogFloor);
   this.vehicles = new Vehicles();
-  radialFog(this.vehicles.material);
+  radialFog(this.vehicles.material, this.fogFloor);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
   sun.castShadow = true;

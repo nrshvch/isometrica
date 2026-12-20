@@ -1,0 +1,856 @@
+diff --git a/isometrica/src/view3d/buildings.js b/isometrica/src/view3d/buildings.js
+index f1166a5..b488149 100644
+--- a/isometrica/src/view3d/buildings.js
++++ b/isometrica/src/view3d/buildings.js
+@@ -21,7 +21,8 @@ import { regionOf, SIZE as REGION } from "../core/persistence/regions";
+ import { CHANGE } from "../view/contract";
+ import { standin } from "./standin";
+ import { CHUNK, STEP } from "./ground";
+-import { houseModels } from "./models";
++import BuildingData from "../data/buildings";
++import { houseModels, rubbleModel } from "./models";
+ import { road, N, E, S, W, NW, NE, SE, SW } from "./roads";
+ 
+ // a storey in tiles (city-data.md, Units); the walls in from the lot's edge
+@@ -117,6 +118,9 @@ export default function Buildings(core, fov, height) {
+   this.counts = new Int32Array(64 * 4);
+   // slots whose chunk changed, rebuilt next update
+   this.stale = new Set();
++  // the sites drawn as a model's stage: tile -> the stage drawn (update
++  // has the chunk rebuilt when the core's progress is past it)
++  this.sites = new Map();
+ }
+ 
+ // every building whose corner tile is in chunk key, into out (the regions
+@@ -197,7 +201,7 @@ Buildings.prototype.build = function (i, k) {
+     if (made !== undefined && state !== BuildingState.ruin) {
+       var going = state === BuildingState.underConstruction,
+         name = going
+-          ? made.site + (b.getProgress() < 0.5 ? 1 : 2)
++          ? made.site + stageOf(b)
+           : made.looks[hash(tile, b.buildingCode) % made.looks.length];
+ 
+       addTurned(
+@@ -210,8 +214,10 @@ Buildings.prototype.build = function (i, k) {
+         data.sizeX,
+         data.sizeY,
+       );
+-      if (going) ns++;
+-      else nb++;
++      if (going) {
++        this.sites.set(tile, stageOf(b));
++        ns++;
++      } else nb++;
+     } else if (data.classCode === BuildingClassCode.road) {
+       road(
+         w,
+@@ -224,18 +230,19 @@ Buildings.prototype.build = function (i, k) {
+       );
+       nr++;
+     } else if (isRubble(data)) {
+-      addBox(
+-        w,
+-        x + 0.1,
+-        base,
+-        y + 0.1,
+-        x + sx - 0.1,
+-        base + 0.12,
+-        y + sy - 0.1,
+-        RUBBLE[0],
+-        RUBBLE[1],
+-        RUBBLE[2],
+-      );
++      if (!fell(w, b, tile, cx, cy, base))
++        addBox(
++          w,
++          x + 0.1,
++          base,
++          y + 0.1,
++          x + sx - 0.1,
++          base + 0.12,
++          y + sy - 0.1,
++          RUBBLE[0],
++          RUBBLE[1],
++          RUBBLE[2],
++        );
+       nu++;
+     } else if (state === BuildingState.underConstruction) {
+       site(w, x, y, sx, sy, base, storeys(data, b.level) * STOREY);
+@@ -281,6 +288,66 @@ Buildings.prototype.build = function (i, k) {
+   return w.t > 0 ? finish(w) : null;
+ };
+ 
++// which of its site's stages a building going up is drawn as
++function stageOf(b) {
++  return b.getProgress() < 0.5 ? 1 : 2;
++}
++
++// the rubble on tile of a converted building (its look.of: core/city
++// citybuildings leaveRubble) as that building's own boxes come down, the
++// part on this tile (models rubbleModel); false where it was no such one
++function fell(w, b, tile, cx, cy, base) {
++  var of = b.look ? b.look.of : undefined,
++    made = of ? MODELS[of.code] : undefined;
++
++  if (made === undefined) return false;
++
++  var data = BuildingData[of.code],
++    t = Rotation.turns(of.rotation),
++    dx = Terrain.extractX(tile) - Terrain.extractX(of.tile),
++    dy = Terrain.extractY(tile) - Terrain.extractY(of.tile),
++    // the tile of the model, unturned, that lies here (mesh addTurned)
++    i =
++      t === 0
++        ? dx
++        : t === 1
++          ? data.sizeX - 1 - dy
++          : t === 2
++            ? data.sizeX - 1 - dx
++            : dy,
++    j =
++      t === 0
++        ? dy
++        : t === 1
++          ? dx
++          : t === 2
++            ? data.sizeY - 1 - dy
++            : data.sizeY - 1 - dx;
++
++  if (i < 0 || j < 0 || i >= data.sizeX || j >= data.sizeY) return false;
++
++  var g = rubbleModel(
++    made.looks[hash(of.tile, of.code) % made.looks.length],
++    data.sizeX,
++    data.sizeY,
++    i,
++    j,
++  );
++
++  if (g !== null)
++    addTurned(
++      w,
++      g,
++      Terrain.extractX(of.tile) - cx,
++      base,
++      Terrain.extractY(of.tile) - cy,
++      t,
++      data.sizeX,
++      data.sizeY,
++    );
++  return true;
++}
++
+ // the lowest and highest corner under a footprint, steps, into out: a
+ // building's floor is the highest, concrete under it down to the lowest
+ var SPAN = [0, 0];
+@@ -476,8 +543,29 @@ Buildings.prototype.read = function (feed, ground) {
+  */
+ Buildings.prototype.update = function (x, y, z) {
+   var changed = false,
+-    lod = this.lod;
++    lod = this.lod,
++    self = this;
++
++  // a site's stage follows the core's construction progress
++  this.sites.forEach(function (stage, tile) {
++    var b = self.core.buildingService.get(tile),
++      i = self.slots.get(
++        (((tile >>> 16) / CHUNK) | 0) * ACROSS +
++          (((tile & 0xffff) / CHUNK) | 0),
++      );
+ 
++    if (
++      i === undefined ||
++      b === null ||
++      b.tile !== tile ||
++      b.getState() !== BuildingState.underConstruction
++    )
++      self.sites.delete(tile);
++    else if (stageOf(b) !== stage) {
++      self.sites.set(tile, stageOf(b));
++      self.stale.add(i);
++    }
++  });
+   if (this.stale.size > 0) {
+     this.stale.forEach(function (i) {
+       lod.invalidate(i);
+diff --git a/isometrica/src/view3d/models.js b/isometrica/src/view3d/models.js
+index ef7c6b1..3427092 100644
+--- a/isometrica/src/view3d/models.js
++++ b/isometrica/src/view3d/models.js
+@@ -1,20 +1,38 @@
+ /**
+  * The generators' box models converted to 3D models (go3d step 09): a part's
+  * boxes, cuts and materials (shared/gen isobox) through shared/boxmodel at
+- * three levels - 0 every box, the round things (pre-lit columns: trees,
+- * hay, crops) as blobs or slabs; 1 the big boxes only; 2 the few biggest -
++ * three levels - 0 every box (a board on a wall its face alone), the round
++ * things (pre-lit columns: trees, hay, crops) as blobs or slabs; 1 the four
++ * biggest boxes, a field one slab, a big blob a box; 2 one box round what
++ * stands -
+  * in tiles, y up, a texture's detail by material (the atlas: atlas()).
+  * Made when first asked for, kept. See go3d/STYLE.md, docs/view.md.
+  */
+ import { MATERIALS } from "../shared/gen/isobox";
+ import { partBoxes } from "../shared/gen/houses";
+-import { model, bySize, largest, clusters, hulls } from "shared/boxmodel";
++import {
++  model,
++  bySize,
++  largest,
++  clusters,
++  hulls,
++  fallen,
++  inside,
++} from "shared/boxmodel";
+ 
+ // units a tile (isobox TILE); a texture cell's texels a side
+ var TILE = 32;
+ 
+ export var CELL = 32;
+ 
++// faces narrower than this are not drawn at the full level (boxmodel
++// sliver), and what stands lower is the lot's ground, not the box, units
++var SLIVER = 0.35,
++  SLIVER_FAR = 1.2,
++  TALL = 2,
++  // rows of a field this near are one field at level 1, units
++  ROW_GAP = 1.5;
++
+ // materials with a cell each for tops, walls and slopes; cell 0 is plain
+ var NAMES = Object.keys(MATERIALS).concat(["sheen"]);
+ 
+@@ -158,13 +176,15 @@ function rounds(a) {
+   };
+ }
+ 
+-// the boxes mask keeps, plus the slabs, as model input
+-function withSlabs(o, mask, r, slabs) {
++// the boxes mask keeps, plus extra ones (bounds 6 each, colors 3 each: the
++// slabs, a level's blobs as boxes), as model input
++function withBoxes(o, mask, bounds, colors) {
+   var n = 0,
++    extra = bounds.length / 6,
+     i;
+ 
+   for (i = 0; i < o.n; i++) if (mask[i]) n++;
+-  var m = n + slabs.length,
++  var m = n + extra,
+     p = {
+       n: m,
+       bounds: new Float32Array(m * 6),
+@@ -192,17 +212,41 @@ function withSlabs(o, mask, r, slabs) {
+       planes.push(o.planes[c]);
+     j++;
+   }
+-  slabs.forEach(function (g) {
+-    p.bounds.set(r.hulls.bounds.subarray(g * 6, g * 6 + 6), j * 6);
+-    p.colors.set(r.hulls.colors.subarray(g * 3, g * 3 + 3), j * 3);
+-    p.cutFirst[j] = planes.length / 4;
+-    j++;
+-  });
+-  p.cutFirst[m] = planes.length / 4;
++  p.bounds.set(bounds, n * 6);
++  p.colors.set(colors, n * 3);
++  p.cutFirst.fill(planes.length / 4, n);
+   p.planes = Float32Array.from(planes);
+   return p;
+ }
+ 
++// the slabs' boxes and colours: {bounds, colors}
++function slabsOf(r) {
++  var bounds = [],
++    colors = [];
++
++  r.slabs.forEach(function (g) {
++    for (var i = 0; i < 6; i++) bounds.push(r.hulls.bounds[g * 6 + i]);
++    for (i = 0; i < 3; i++) colors.push(r.hulls.colors[g * 3 + i]);
++  });
++  return { bounds: bounds, colors: colors };
++}
++
++// boxes that touch (within gap) and are of like colour as one box each: a
++// field's rows as the field
++function merged(bounds, colors, gap) {
++  var n = bounds.length / 6;
++
++  if (n < 2) return { bounds: bounds, colors: colors };
++
++  var b = Float32Array.from(bounds),
++    c = Uint8Array.from(colors),
++    ids = new Int32Array(n),
++    count = clusters(b, c, n, new Uint8Array(n).fill(1), gap, 40, ids),
++    h = hulls(b, c, n, ids, count);
++
++  return { bounds: Array.from(h.bounds), colors: Array.from(h.colors) };
++}
++
+ /**
+  * Boxes (isobox) as models at three levels: [full, simplified, box], each
+  * shared/mesh geometry with details and bounds, in tiles.
+@@ -227,41 +271,84 @@ export function convert(boxes) {
+   bySize(o.bounds, n, 2, 10, solid, thick);
+   largest(o.bounds, n, 4, thick, most);
+ 
+-  // blobs a level 1 keeps: a tree's crown, a haystack - not a flower
+-  var keepBlobs = [],
+-    keepColors = [];
++  // level 1: a field's rows one slab; the big blobs (a tree's crown, a
++  // haystack - not a flower) boxes, drawn in from their bounds as a blob is
++  var slabs = slabsOf(r),
++    few = merged(slabs.bounds, slabs.colors, ROW_GAP);
+ 
+   for (i = 0; i < r.blobs.length / 6; i++) {
+-    var k = i * 6;
+-
+-    if (
+-      Math.max(r.blobs[k + 3] - r.blobs[k], r.blobs[k + 5] - r.blobs[k + 2]) >=
+-      5
+-    ) {
+-      for (var j = 0; j < 6; j++) keepBlobs.push(r.blobs[k + j]);
+-      keepColors.push(
+-        r.blobColors[i * 3],
+-        r.blobColors[i * 3 + 1],
+-        r.blobColors[i * 3 + 2],
+-      );
+-    }
++    var k = i * 6,
++      bl = r.blobs,
++      dx = bl[k + 3] - bl[k],
++      dy = bl[k + 4] - bl[k + 1],
++      dz = bl[k + 5] - bl[k + 2];
++
++    if (Math.max(dx, dz) < 5) continue;
++    few.bounds.push(
++      bl[k] + dx * 0.12,
++      bl[k + 1] + dy * 0.12,
++      bl[k + 2] + dz * 0.12,
++      bl[k + 3] - dx * 0.12,
++      bl[k + 4] - dy * 0.12,
++      bl[k + 5] - dz * 0.12,
++    );
++    few.colors.push(
++      r.blobColors[i * 3],
++      r.blobColors[i * 3 + 1],
++      r.blobColors[i * 3 + 2],
++    );
+   }
+ 
+-  var full = withSlabs(o, solid, r, r.slabs),
+-    simple = withSlabs(o, big, r, r.slabs),
+-    box = withSlabs(o, most, r, []);
++  var full = withBoxes(o, solid, slabs.bounds, slabs.colors),
++    simple = withBoxes(o, anyOf(most) ? most : big, few.bounds, few.colors),
++    box = oneBox(o, most);
+ 
++  // a board on a wall (a beam, a shutter, a pane) is its face alone; at
++  // level 1 so is the lot's ground
++  full.sliver = SLIVER;
++  simple.sliver = SLIVER_FAR;
+   full.blobs = r.blobs;
+   full.blobColors = r.blobColors;
+-  simple.blobs = Float32Array.from(keepBlobs);
+-  simple.blobColors = Uint8Array.from(keepColors);
+-  var levels = [model(full), model(simple), model(box)];
++  var levels = [model(full), model(simple), box ? model(box) : null];
+ 
+   // nothing big enough for a box (a site's slab and timbers): level 1's
+-  if (levels[2].triangles === 0) levels[2] = levels[1];
++  if (levels[2] === null || levels[2].triangles === 0) levels[2] = levels[1];
+   return levels;
+ }
+ 
++function anyOf(mask) {
++  return mask.indexOf(1) >= 0;
++}
++
++// the boxes mask keeps that stand up (not a lot's ground) as one box round
++// them in their colour by volume, or null: the furthest level
++function oneBox(o, mask) {
++  var ids = new Int32Array(o.n).fill(-1),
++    any = false;
++
++  for (var i = 0; i < o.n; i++)
++    if (mask[i] && o.bounds[i * 6 + 4] - o.bounds[i * 6 + 1] >= TALL) {
++      ids[i] = 0;
++      any = true;
++    }
++  if (!any) return null;
++
++  var h = hulls(o.bounds, o.colors, o.n, ids, 1);
++
++  return {
++    n: 1,
++    bounds: h.bounds,
++    colors: h.colors,
++    cells: new Int16Array(3),
++    bases: new Float32Array(1),
++    periods: new Int16Array(1).fill(12),
++    cutFirst: new Uint32Array(2),
++    planes: new Float32Array(0),
++    floor: o.floor,
++    scale: o.scale,
++  };
++}
++
+ var MADE = new Map();
+ 
+ /** A house part's models by its name without the tile (houses partBoxes). */
+@@ -274,3 +361,86 @@ export function houseModels(name) {
+   }
+   return made;
+ }
++
++var RUBBLE = new Map();
++
++/**
++ * The rubble of a house part (its name without the tile) of sx by sy tiles,
++ * on its tile i, j (unturned): its own big boxes come down in a heap on
++ * the lot (boxmodel fallen), its field and ground as they lay, cut to that
++ * tile - a tile's rubble is cleared on its own. One geometry for every
++ * level (a few boxes); null where nothing of it lies on the tile.
++ */
++export function rubbleModel(name, sx, sy, i, j) {
++  var heap = RUBBLE.get(name);
++
++  if (heap === undefined) {
++    var boxes = partBoxes(name + "/0/0").filter(function (b) {
++        return b.color && !(b.finish && b.finish.indoors);
++      }),
++      a = arrays(boxes),
++      o = a.o,
++      solid = new Uint8Array(o.n),
++      big = new Uint8Array(o.n),
++      slabs = slabsOf(rounds(a)),
++      seed = 0;
++
++    for (var k = 0; k < o.n; k++) solid[k] = a.lit[k] ? 0 : 1;
++    bySize(o.bounds, o.n, 0.9, 6, solid, big);
++    for (k = 0; k < name.length; k++)
++      seed = (Math.imul(seed, 31) + name.charCodeAt(k)) | 0;
++
++    var few = merged(slabs.bounds, slabs.colors, ROW_GAP),
++      down = fallen(o.bounds, o.colors, o.n, big, {
++        lot: [0, 0, sx * TILE, sy * TILE],
++        seed: seed,
++        flat: TALL,
++        floor: TALL / 2,
++        squash: 0.15,
++        least: 0.6,
++      }),
++      n = down.n + few.bounds.length / 6;
++
++    heap = {
++      n: n,
++      bounds: new Float32Array(n * 6),
++      colors: new Uint8Array(n * 3),
++      tiles: new Map(),
++    };
++    heap.bounds.set(down.bounds);
++    heap.bounds.set(few.bounds, down.n * 6);
++    heap.colors.set(down.colors);
++    heap.colors.set(few.colors, down.n * 3);
++    RUBBLE.set(name, heap);
++  }
++
++  var key = j * 256 + i,
++    made = heap.tiles.get(key);
++
++  if (made === undefined) {
++    var part = inside(heap.bounds, heap.colors, heap.n, [
++      i * TILE,
++      -1e6,
++      j * TILE,
++      (i + 1) * TILE,
++      1e6,
++      (j + 1) * TILE,
++    ]);
++
++    made =
++      part.n === 0
++        ? null
++        : model({
++            n: part.n,
++            bounds: part.bounds,
++            colors: part.colors,
++            cutFirst: new Uint32Array(part.n + 1),
++            planes: new Float32Array(0),
++            floor: 0,
++            scale: 1 / TILE,
++            sliver: SLIVER_FAR,
++          });
++    heap.tiles.set(key, made);
++  }
++  return made;
++}
+diff --git a/isometrica/src/view3d/models.test.js b/isometrica/src/view3d/models.test.js
+index 1238fad..24e1fd2 100644
+--- a/isometrica/src/view3d/models.test.js
++++ b/isometrica/src/view3d/models.test.js
+@@ -1,9 +1,19 @@
+ import { describe, expect, it } from "vitest";
+-import { houseModels, atlas, CELLS, COLS, CELL, convert } from "./models";
++import {
++  houseModels,
++  rubbleModel,
++  atlas,
++  CELLS,
++  COLS,
++  CELL,
++  convert,
++} from "./models";
+ import { MODELS } from "./buildings";
+ 
+-// triangles each level may take (go3d STYLE.md budgets, measured step 09)
+-var BUDGET = [1600, 480, 60];
++// triangles each level may take (go3d STYLE.md: about 830, 40, 10;
++// measured step 09b: 828-833, 56-61, 12; a site's furthest is its level
++// 1, 18)
++var BUDGET = [900, 70, 20];
+ 
+ describe("the converted house (step 09)", function () {
+   var made = MODELS[4013];
+@@ -39,6 +49,37 @@ describe("the converted house (step 09)", function () {
+     expect(convert(boxes)[0].positions).toEqual(convert(boxes)[0].positions);
+   });
+ 
++  it("its rubble: its own boxes down, a tile at a time, low and in the tile", function () {
++    var total = 0;
++
++    for (var j = 0; j < 3; j++) {
++      var g = rubbleModel(made.looks[0], 1, 3, 0, j);
++
++      expect(g).not.toBe(null);
++      expect(g.triangles).toBeGreaterThan(0);
++      expect(g.triangles).toBeLessThanOrEqual(80);
++      expect(g.bounds[0]).toBeGreaterThanOrEqual(-1e-4);
++      expect(g.bounds[3]).toBeLessThanOrEqual(1 + 1e-4);
++      expect(g.bounds[2]).toBeGreaterThanOrEqual(j - 1e-4);
++      expect(g.bounds[5]).toBeLessThanOrEqual(j + 1 + 1e-4);
++      // lower than the house stood (its ridge 0.7 of a tile up)
++      expect(g.bounds[4]).toBeLessThan(0.35);
++      total += g.triangles;
++    }
++    expect(rubbleModel(made.looks[0], 1, 3, 0, 0)).toBe(
++      rubbleModel(made.looks[0], 1, 3, 0, 0),
++    );
++    // the walls' white is in the heap: the building's own boxes
++    var c = rubbleModel(made.looks[0], 1, 3, 0, 0).colors,
++      white = false;
++
++    for (var v = 0; v < c.length; v += 3)
++      if (c[v] > 200 && c[v + 1] > 195 && c[v + 2] > 170) white = true;
++    expect(white).toBe(true);
++    // measured: 48, 16, 18
++    expect(total).toBeLessThanOrEqual(120);
++  });
++
+   it("the atlas has a cell for every material's side", function () {
+     var t = atlas();
+ 
+diff --git a/shared/boxmodel/boxmodel.bench.js b/shared/boxmodel/boxmodel.bench.js
+index 11a13fb..5a52c9e 100644
+--- a/shared/boxmodel/boxmodel.bench.js
++++ b/shared/boxmodel/boxmodel.bench.js
+@@ -1,5 +1,5 @@
+ import { test } from "vitest";
+-import { model, bySize, clusters, hulls } from "./index.js";
++import { model, bySize, clusters, hulls, fallen, inside } from "./index.js";
+ 
+ // a house's worth of boxes: walls, a cut roof, 400 small parts on the walls
+ // and round it (windows, beams, flowers), as a generator builds one
+@@ -48,6 +48,14 @@ test("boxmodel", async ({ bench }) => {
+     bench("model, a house of 402 boxes", function () {
+       model(o);
+     }),
++    bench("model, the same with sliver 0.5", function () {
++      model(Object.assign({}, o, { sliver: 0.5 }));
++    }),
++    bench("fallen + inside, 402 boxes", function () {
++      var f = fallen(bounds, colors, N, null, { lot: [-1, -1, 25, 19] });
++
++      inside(f.bounds, f.colors, f.n, [0, 0, 0, 12, 99, 19]);
++    }),
+     bench("bySize + clusters + hulls, 402 boxes", function () {
+       bySize(bounds, N, 0.5, 4, null, mask);
+       var n = clusters(bounds, colors, N, mask, 0.01, 20, ids);
+diff --git a/shared/boxmodel/boxmodel.test.js b/shared/boxmodel/boxmodel.test.js
+index d7a86e4..740c1a0 100644
+--- a/shared/boxmodel/boxmodel.test.js
++++ b/shared/boxmodel/boxmodel.test.js
+@@ -1,5 +1,14 @@
+ import { describe, expect, it } from "vitest";
+-import { model, bySize, largest, clusters, hulls, area } from "./index.js";
++import {
++  model,
++  bySize,
++  largest,
++  clusters,
++  hulls,
++  area,
++  fallen,
++  inside,
++} from "./index.js";
+ 
+ function boxes(list, cuts) {
+   var n = list.length,
+@@ -246,4 +255,59 @@ describe("masks", function () {
+   it("area is signed by the normal", function () {
+     expect(area([0, 0, 0, 1, 0, 0, 1, 1, 0], 0, 0, 1)).toBeCloseTo(0.5);
+   });
++
++  it("sliver: a board on a wall is its face alone, a thick box whole", function () {
++    var wall = [0, 0, 0, 10, 10, 2],
++      board = [2, 2, -0.2, 3, 8, 0],
++      o = boxes([wall, board]),
++      whole = model(o).triangles;
++
++    o.sliver = 0.35;
++
++    var g = model(o);
++
++    // the board's four edges (8 triangles) gone, its face and the wall kept
++    expect(whole - g.triangles).toBe(8);
++    expect(g.triangles).toBe(12 + 2);
++    // nothing of a box with no narrow face is lost
++    o = boxes([wall]);
++    o.sliver = 0.35;
++    expect(model(o).triangles).toBe(12);
++  });
++
++  it("fallen: boxes laid flat in the lot, piled, the same twice; inside cuts", function () {
++    var o = boxes([
++        [0, 0, 0, 30, 1, 30],
++        [5, 1, 5, 25, 14, 22],
++        [4, 14, 4, 26, 20, 23],
++        [28, 1, 2, 29, 9, 3],
++      ]),
++      opt = { lot: [0, 0, 30, 30], seed: 7, flat: 2, floor: 1 },
++      f = fallen(o.bounds, o.colors, o.n, null, opt),
++      again = fallen(o.bounds, o.colors, o.n, null, opt);
++
++    expect(f.n).toBe(4);
++    expect(Array.from(f.bounds)).toEqual(Array.from(again.bounds));
++    // the ground stays; the rest lie in the lot, lower than they stood
++    expect(Array.from(f.bounds.subarray(0, 6))).toEqual([0, 0, 0, 30, 1, 30]);
++    for (var i = 1; i < f.n; i++) {
++      var k = i * 6;
++
++      expect(f.bounds[k]).toBeGreaterThanOrEqual(0);
++      expect(f.bounds[k + 2]).toBeGreaterThanOrEqual(0);
++      expect(f.bounds[k + 3]).toBeLessThanOrEqual(30 + 1e-4);
++      expect(f.bounds[k + 5]).toBeLessThanOrEqual(30 + 1e-4);
++      expect(f.bounds[k + 1]).toBeGreaterThanOrEqual(1);
++      expect(f.bounds[k + 4]).toBeLessThan(8);
++    }
++    // lowest first: the roof last, on the walls it came down on, not in them
++    expect(f.bounds[3 * 6 + 1]).toBeGreaterThanOrEqual(f.bounds[1 * 6 + 4]);
++    expect(model(Object.assign(boxes([]), f)).triangles).toBeGreaterThan(0);
++
++    var part = inside(f.bounds, f.colors, f.n, [0, 0, 0, 15, 99, 30]);
++
++    expect(part.n).toBeGreaterThan(0);
++    for (i = 0; i < part.n; i++)
++      expect(part.bounds[i * 6 + 3]).toBeLessThanOrEqual(15);
++  });
+ });
+diff --git a/shared/boxmodel/index.js b/shared/boxmodel/index.js
+index 4206c3c..b5d9c7d 100644
+--- a/shared/boxmodel/index.js
++++ b/shared/boxmodel/index.js
+@@ -9,7 +9,8 @@
+  * atlas by. Blobs (low-poly ellipsoids) for what is round. Out: the
+  * shared/mesh geometry layout (plus details, bounds).
+  *   var g = model({n, bounds, colors, planes, cutFirst, cells, bases,
+- *     periods, keep, floor, scale, exact, blobs, blobColors});
++ *     periods, keep, floor, scale, exact, sliver, blobs, blobColors});
++ * A heap of the boxes come down: fallen; a model's part in a box: inside.
+  * Masks for levels of detail: bySize, largest; clusters and hulls of many
+  * small boxes (the round things a generator builds of columns).
+  */
+@@ -496,7 +497,9 @@ function blob(w, b, k, r, g, bl, s, floor) {
+  * wall's v counted from bases[i], repeating every periods[i]; tops and
+  * slopes every 32); floor: faces looking down at or under it dropped;
+  * scale: positions times it (details stay in model units, DETAIL_SCALE a
+- * unit); blobs (6 each) and blobColors (3 each).
++ * unit); sliver: faces square to an axis and narrower than it dropped (the
++ * edges of a board laid on a wall: its face is all that shows); blobs (6
++ * each) and blobColors (3 each).
+  */
+ export function model(o) {
+   var n = o.n,
+@@ -504,6 +507,7 @@ export function model(o) {
+     keep = o.keep || null,
+     floor = o.floor === undefined ? -Infinity : o.floor,
+     exact = !!o.exact,
++    sliver = o.sliver || 0,
+     w = out(n * 24, n * 36),
+     solids = new Array(n),
+     counts = new Int32Array(n),
+@@ -542,6 +546,7 @@ export function model(o) {
+         pieces = [faces[f + 1]];
+ 
+       if (ny < -0.999 && below(faces[f + 1], floor)) continue;
++      if (sliver > 0 && narrow(faces[f + 1], nx, ny, nz) < sliver) continue;
+       for (j = 0; j < n && pieces.length; j++) {
+         if (j === i || !solids[j]) continue;
+         var any = false;
+@@ -598,6 +603,27 @@ export function model(o) {
+   return finish(w);
+ }
+ 
++// how narrow a face square to an axis is: the lesser of its two extents
++// (Infinity for a face on a slope)
++function narrow(poly, nx, ny, nz) {
++  var a = Math.abs(nx) > 0.999 ? 0 : Math.abs(ny) > 0.999 ? 1 : 2,
++    least = Infinity;
++
++  if (a === 2 && Math.abs(nz) <= 0.999) return Infinity;
++  for (var c = 0; c < 3; c++) {
++    if (c === a) continue;
++    var lo = Infinity,
++      hi = -Infinity;
++
++    for (var i = c; i < poly.length; i += 3) {
++      if (poly[i] < lo) lo = poly[i];
++      if (poly[i] > hi) hi = poly[i];
++    }
++    least = Math.min(least, hi - lo);
++  }
++  return least;
++}
++
+ function below(poly, floor) {
+   for (var i = 1; i < poly.length; i += 3)
+     if (poly[i] > floor + EPS) return false;
+@@ -772,3 +798,130 @@ export function hulls(bounds, colors, n, ids, count) {
+       hc[g * 3 + a] = Math.round(sum[g * 3 + a] / (vol[g] || 1));
+   return { bounds: hb, colors: hc, volume: vol };
+ }
++
++// a number 0..1 from two integers, the same every time
++function chance(a, b) {
++  var h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b, 0xc2b2ae35);
++
++  h = Math.imul(h ^ (h >>> 15), 0x27d4eb2d);
++  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
++}
++
++/**
++ * Boxes come down in a heap: each of those mask keeps that stands (higher
++ * than opt.flat, or lying higher up; the rest stay as they lie) laid on its biggest face,
++ * opt.squash of its least side high (what was hollow comes down to less;
++ * opt.least at least),
++ * thrown from where it stood by up to opt.thrown of how high it stood, by
++ * opt.seed, kept inside opt.lot (x0, z0, x1, z1) and piled on what came
++ * down under it, the lowest first. Cuts are lost. {n, bounds, colors}.
++ */
++export function fallen(bounds, colors, n, mask, opt) {
++  var lot = opt.lot,
++    flat = opt.flat === undefined ? 1 : opt.flat,
++    squash = opt.squash === undefined ? 0.25 : opt.squash,
++    thrown = opt.thrown === undefined ? 0.5 : opt.thrown,
++    seed = opt.seed | 0,
++    G = 8,
++    heights = new Float32Array(G * G),
++    order = [],
++    outB = [],
++    outC = [],
++    i;
++
++  for (i = 0; i < n; i++) if (!mask || mask[i]) order.push(i);
++  order.sort(function (p, q) {
++    return bounds[p * 6 + 1] - bounds[q * 6 + 1] || p - q;
++  });
++
++  var lx = lot[2] - lot[0],
++    lz = lot[3] - lot[1];
++
++  for (var a = 0; a < order.length; a++) {
++    i = order[a];
++
++    var k = i * 6,
++      dx = bounds[k + 3] - bounds[k],
++      dy = bounds[k + 4] - bounds[k + 1],
++      dz = bounds[k + 5] - bounds[k + 2];
++
++    outC.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
++    if (dy <= flat && bounds[k + 1] <= flat) {
++      for (var c = 0; c < 6; c++) outB.push(bounds[k + c]);
++      continue;
++    }
++
++    // laid on its biggest face: its least side up
++    var w = dx,
++      h = dy,
++      d = dz;
++
++    if (dx <= dy && dx <= dz) {
++      w = dy;
++      h = dx;
++    } else if (dz <= dy && dz < dx) {
++      d = dy;
++      h = dz;
++    }
++    h = Math.max(opt.least || flat * 0.5, h * squash);
++    w = Math.min(w, lx);
++    d = Math.min(d, lz);
++
++    var far = (bounds[k + 1] + dy / 2) * thrown,
++      cx = (bounds[k] + bounds[k + 3]) / 2 + (chance(seed, i * 2) - 0.5) * far,
++      cz =
++        (bounds[k + 2] + bounds[k + 5]) / 2 +
++        (chance(seed, i * 2 + 1) - 0.5) * far,
++      x0 = Math.min(Math.max(cx - w / 2, lot[0]), lot[2] - w),
++      z0 = Math.min(Math.max(cz - d / 2, lot[1]), lot[3] - d),
++      i0 = Math.max(0, Math.floor(((x0 - lot[0]) / lx) * G)),
++      i1 = Math.min(G - 1, Math.ceil(((x0 + w - lot[0]) / lx) * G) - 1),
++      j0 = Math.max(0, Math.floor(((z0 - lot[1]) / lz) * G)),
++      j1 = Math.min(G - 1, Math.ceil(((z0 + d - lot[1]) / lz) * G) - 1),
++      base = 0,
++      gi,
++      gj;
++
++    for (gj = j0; gj <= j1; gj++)
++      for (gi = i0; gi <= i1; gi++) base = Math.max(base, heights[gj * G + gi]);
++    base = Math.max(base, opt.floor || 0);
++    for (gj = j0; gj <= j1; gj++)
++      for (gi = i0; gi <= i1; gi++) heights[gj * G + gi] = base + h;
++    outB.push(x0, base, z0, x0 + w, base + h, z0 + d);
++  }
++
++  return {
++    n: order.length,
++    bounds: Float32Array.from(outB),
++    colors: Uint8Array.from(outC),
++  };
++}
++
++/**
++ * The parts of boxes inside box (x0, y0, z0, x1, y1, z1): {n, bounds,
++ * colors} - a model cut into the tiles it stands on.
++ */
++export function inside(bounds, colors, n, box) {
++  var outB = [],
++    outC = [];
++
++  for (var i = 0; i < n; i++) {
++    var k = i * 6,
++      x0 = Math.max(bounds[k], box[0]),
++      y0 = Math.max(bounds[k + 1], box[1]),
++      z0 = Math.max(bounds[k + 2], box[2]),
++      x1 = Math.min(bounds[k + 3], box[3]),
++      y1 = Math.min(bounds[k + 4], box[4]),
++      z1 = Math.min(bounds[k + 5], box[5]);
++
++    if (x1 - x0 <= EPS || y1 - y0 <= EPS || z1 - z0 <= EPS) continue;
++    outB.push(x0, y0, z0, x1, y1, z1);
++    outC.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
++  }
++
++  return {
++    n: outC.length / 3,
++    bounds: Float32Array.from(outB),
++    colors: Uint8Array.from(outC),
++  };
++}

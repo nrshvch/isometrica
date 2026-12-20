@@ -8,9 +8,12 @@
  * zoomed out within its counts, the city saved and reloaded. See city-sim/.claude/skills/ui/SKILL.md.
  */
 
-// the town zoomed out, at most (measured in step 06: see its report)
-var FAR_CALLS = 60,
-  FAR_TRIANGLES = 300000;
+// the town's counts, at most: near (the eye 28 tiles off, tilt 45) and
+// zoomed out at the lowest tilt (scale and tilt left out: the caps)
+var BOUNDS = [
+  { name: "near", tilt: 45, scale: 20, calls: 32, triangles: 480000 },
+  { name: "zoomed out", calls: 75, triangles: 340000 },
+];
 
 // what the page is asked, in it
 export function helpers3() {
@@ -187,12 +190,24 @@ export function helpers3() {
     words: function () {
       return w.buildman.words.slice();
     },
-    // the road network: whether tile's road is one of the city's members
-    joined: function (tile) {
-      var city = core().cities.getCity(0),
-        b = core().buildingService.get(tile);
+    // whether the run of road tiles (the first the network's own) is
+    // joined to the city's network: the first in it, and each driven to
+    // from the one before, both ways (core/roadrules). Not the city's
+    // members: a road that leads nowhere yet is pruned from those
+    // (core/city/cityroads prune) until something stands on it
+    joined: function (run) {
+      var tr = w.traffic.traffic,
+        T = tr.constructor;
 
-      return b !== null && city.roads.members().indexOf(b) >= 0;
+      if (!core().cities.getCity(0).roads.inNetwork(run[0])) return false;
+      for (var i = 1; i < run.length; i++)
+        if (
+          T.neighbours(tr.roadman, run[i - 1], []).indexOf(run[i]) < 0 ||
+          T.neighbours(tr.roadman, run[i], []).indexOf(run[i - 1]) < 0
+        )
+          return false;
+
+      return true;
     },
     // every building and road: tile, code, state
     signature: function () {
@@ -327,7 +342,7 @@ export async function tools(o) {
 
   var built = [];
 
-  for (var sloped of [false, true]) {
+  for (var sloped of o.full ? [false, true] : []) {
     var code = await pickHouse(),
       spot =
         code === null
@@ -402,7 +417,7 @@ export async function tools(o) {
   // 5. a road across a slope, joined to the network: the bar's Road from
   // a tile beside a road, pulled out by its handle across the slope
   var roads = await p(function (t) {
-    return window.__t.roadsNear(t[0], t[1], 12);
+    return window.__t.roadsNear(t[0], t[1], 20);
   }, town);
   var laid = null;
 
@@ -417,23 +432,89 @@ export async function tools(o) {
       var a = await p(
         function (q) {
           var core = window.world3d.core,
-            c = [0, 0, 0, 0],
             tiles = [],
-            slope = 0;
+            ramps = 0;
 
+          // off one of the city's own roads (a road of no part of it
+          // joins nothing to the network)
+          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+            return null;
+
+          // the surface a road has on a tile (core/surface natural): the
+          // ground's where it is flat or a ramp, flat at its top otherwise
+          function surface(t) {
+            var m = core.buildingService.get(t);
+
+            if (m !== null && Array.isArray(m.surface)) return m.surface;
+
+            var g = core.terrain.tileCorners(t, [0, 0, 0, 0]),
+              hi = Math.max(...g),
+              lo = Math.min(...g),
+              ramp =
+                hi - lo === 1 &&
+                ((g[0] === g[1] && g[2] === g[3]) ||
+                  (g[0] === g[2] && g[1] === g[3]));
+
+            if (ramp) ramps++;
+
+            return hi === lo || ramp ? g : [hi, hi, hi, hi];
+          }
+
+          // the corners of a surface on its side towards dx, dy
+          function edge(s, dx, dy) {
+            return dx > 0
+              ? [s[1], s[3]]
+              : dx < 0
+                ? [s[0], s[2]]
+                : dy > 0
+                  ? [s[2], s[3]]
+                  : [s[0], s[1]];
+          }
+
+          // a car can drive it from the road only where each tile meets
+          // the one before level along their edge (core/roadrules meets):
+          // never over a step nor onto a ramp's side
+          var before = surface((q[1] << 16) ^ q[0]);
+
+          ramps = 0;
           for (var n = 1; n <= 4; n++) {
             var x = q[0] + q[2] * n,
               y = q[1] + q[3] * n,
               t = (y << 16) ^ x;
 
             if (core.buildingService.get(t) !== null) return null;
-            core.terrain.tileCorners(t, c);
-            if (Math.min(...c) <= 0) return null;
-            slope = Math.max(slope, Math.max(...c) - Math.min(...c));
+            if (Math.min(...core.terrain.tileCorners(t, [0, 0, 0, 0])) <= 0)
+              return null;
+
+            var s = surface(t),
+              ours = edge(before, q[2], q[3]),
+              theirs = edge(s, -q[2], -q[3]);
+
+            if (
+              ours[0] !== ours[1] ||
+              ours[0] !== theirs[0] ||
+              ours[1] !== theirs[1]
+            )
+              return null;
+            before = s;
             tiles.push([t, x, y]);
           }
+          if (ramps === 0) return null;
 
-          return slope > 0 ? tiles : null;
+          // and a road can go on each (not every slope takes one): the
+          // quote of the road beside it, laid there
+          var city = core.cities.getCity(0),
+            code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+            quote = city.buildingService.quoteSelection(
+              code,
+              tiles.map((a) => a[0]),
+              0,
+            );
+
+          return quote.length === tiles.length &&
+            quote.every((x) => x.error === 0)
+            ? tiles
+            : null;
         },
         [r[1], r[2], d[0], d[1]],
       );
@@ -482,22 +563,53 @@ export async function tools(o) {
 
     for (var q of laid)
       states.push(await p("window.__t.building(" + q[0] + ")"));
+    // the road it was laid off, then its tiles
+    var run = [laid[0][0] - (laid[1][0] - laid[0][0])].concat(
+      laid.map((t) => t[0]),
+    );
+
+    // until it is built: a road under construction is in the network
+    // already, but no car's way goes over it (core/roadgraph getRoad)
     for (var k2 = 0; k2 < 20; k2++) {
-      if (await p("window.__t.joined(" + laid[3][0] + ")")) break;
+      if (
+        await p(
+          function (q) {
+            return (
+              window.__t.joined(q.run) &&
+              q.tiles.every(function (t) {
+                var b = window.__t.building(t[0]);
+
+                return b !== null && b.state === 2;
+              })
+            );
+          },
+          { run: run, tiles: laid },
+        )
+      )
+        break;
       await p("window.__t.later(600000)");
     }
+
+    var finished = [];
+
+    for (q of laid) finished.push(await p("window.__t.building(" + q[0] + ")"));
     await p("window.__p.frames(3)");
 
-    var joined = await p("window.__t.joined(" + laid[3][0] + ")"),
+    var joined = await p("window.__t.joined(" + JSON.stringify(run) + ")"),
       strip = await p("window.__t.probe(" + laid[3][0] + ")");
 
     check(
       "5. a road across a slope, joined to the network",
-      states.every((s) => s !== null && s.road) && joined && (strip & 4) !== 0,
+      states.every((s) => s !== null && s.road) &&
+        finished.every((s) => s !== null && s.state === 2) &&
+        joined &&
+        (strip & 4) !== 0,
       "tiles " +
         laid.map((t) => t.slice(1)).join(" ") +
         ": " +
         states.map((s) => (s ? s.state : "-")).join(",") +
+        " -> " +
+        finished.map((s) => (s ? s.state : "-")).join(",") +
         ", joined " +
         joined +
         ", probe " +
@@ -538,6 +650,12 @@ export async function tools(o) {
         if (!car)
           return {
             sent: false,
+            // why: the roads a car can drive to from each of the tiles
+            ways: tiles.map(
+              (x) =>
+                t.traffic.constructor.neighbours(t.traffic.roadman, x, [])
+                  .length,
+            ),
             agents: t.agents.length,
             awake: t.traffic.drivers.length,
             tried: tried,
@@ -614,212 +732,215 @@ export async function tools(o) {
     );
   }
 
-  // 7. the ground shaped: the bar's Terrain over a free tile in the middle
-  // of the screen, Raise, Done - the ground there a step higher and drawn
-  // so - then a corner shop built on it
-  var shaped = null,
-    avoid = built.slice();
+  if (o.full) {
+    // 7. the ground shaped: the bar's Terrain over a free tile in the middle
+    // of the screen, Raise, Done - the ground there a step higher and drawn
+    // so - then a corner shop built on it
+    var shaped = null,
+      avoid = built.slice();
 
-  for (var k4 = 0; k4 < 6 && shaped === null; k4++) {
-    var free = await p(
-      function (a) {
-        return window.__t.raisable(a[0], a[1], a[2]);
-      },
-      [town[0], town[1], avoid],
-    );
-
-    if (free === null) break;
-    avoid.push(free[0]);
-    await p(
-      function (a) {
-        window.__p.set({
-          x: a[0] + 0.5,
-          y: a[1] + 0.5,
-          yaw: 0,
-          tilt: 90,
-          scale: 30,
-        });
-      },
-      [free[1], free[2]],
-    );
-    await o.settle();
-    await button("Terrain");
-    await button("Raise");
-
-    var sq = await p(function () {
-      var t = window.world3d.buildman;
-
-      return {
-        tiles: t.active ? t.active.selection.tiles() : [],
-        error: t.quote ? t.quote.error : -1,
-      };
-    });
-
-    if (sq.error === 0 && sq.tiles.length === 1 && sq.tiles[0] === free[0])
-      shaped = free;
-    else await button("Cancel");
-  }
-
-  if (shaped === null)
-    check(
-      "7. the ground shaped, then built on",
-      false,
-      "no free tile to raise",
-    );
-  else {
-    var was = await p("window.__t.corners(" + shaped[0] + ")"),
-      builds = (await p("window.__p.stats()")).builds;
-
-    await button("Done");
-    for (var k5 = 0; k5 < 20; k5++) {
-      await p("window.__p.frames(2)");
-      if ((await p("window.__t.corners(" + shaped[0] + ")"))[0] > was[0]) break;
-    }
-    await button("Cancel");
-    await p("window.__p.frames(3)");
-
-    var raised = await p("window.__t.corners(" + shaped[0] + ")"),
-      rebuilt = (await p("window.__p.stats()")).builds - builds,
-      top = await p(
+    for (var k4 = 0; k4 < 6 && shaped === null; k4++) {
+      var free = await p(
         function (a) {
-          return window.__p.screen(a[1] + 0.5, a[2] + 0.5, a[3]);
+          return window.__t.raisable(a[0], a[1], a[2]);
         },
-        [shaped[0], shaped[1], shaped[2], raised[0]],
+        [town[0], town[1], avoid],
       );
 
-    // what was raised is what is drawn: a click on its new top picks it
-    await p(function () {
-      window.world3d.buildman.inspect(null);
-    });
-    await page.mouse.click(top[0], top[1]);
-    await p("window.__p.frames(2)");
+      if (free === null) break;
+      avoid.push(free[0]);
+      await p(
+        function (a) {
+          window.__p.set({
+            x: a[0] + 0.5,
+            y: a[1] + 0.5,
+            yaw: 0,
+            tilt: 90,
+            scale: 30,
+          });
+        },
+        [free[1], free[2]],
+      );
+      await o.settle();
+      await button("Terrain");
+      await button("Raise");
 
-    var picked = await p("window.world3d.picked");
+      var sq = await p(function () {
+        var t = window.world3d.buildman;
 
-    await p("window.world3d.buildman.inspect(null)");
+        return {
+          tiles: t.active ? t.active.selection.tiles() : [],
+          error: t.quote ? t.quote.error : -1,
+        };
+      });
 
-    var shop = await pickHouse();
+      if (sq.error === 0 && sq.tiles.length === 1 && sq.tiles[0] === free[0])
+        shaped = free;
+      else await button("Cancel");
+    }
 
-    if (shop !== null) {
-      await clickTile(shaped[1], shaped[2]);
+    if (shaped === null)
+      check(
+        "7. the ground shaped, then built on",
+        false,
+        "no free tile to raise",
+      );
+    else {
+      var was = await p("window.__t.corners(" + shaped[0] + ")"),
+        builds = (await p("window.__p.stats()")).builds;
+
       await button("Done");
-    }
+      for (var k5 = 0; k5 < 20; k5++) {
+        await p("window.__p.frames(2)");
+        if ((await p("window.__t.corners(" + shaped[0] + ")"))[0] > was[0])
+          break;
+      }
+      await button("Cancel");
+      await p("window.__p.frames(3)");
 
-    var upNow = null;
+      var raised = await p("window.__t.corners(" + shaped[0] + ")"),
+        rebuilt = (await p("window.__p.stats()")).builds - builds,
+        top = await p(
+          function (a) {
+            return window.__p.screen(a[1] + 0.5, a[2] + 0.5, a[3]);
+          },
+          [shaped[0], shaped[1], shaped[2], raised[0]],
+        );
 
-    for (var k6 = 0; k6 < 20; k6++) {
-      upNow = await p("window.__t.building(" + shaped[0] + ")");
-      if (upNow !== null && upNow.state === 2) break;
-      await p("window.__t.later(600000)");
+      // what was raised is what is drawn: a click on its new top picks it
+      await p(function () {
+        window.world3d.buildman.inspect(null);
+      });
+      await page.mouse.click(top[0], top[1]);
       await p("window.__p.frames(2)");
-    }
-    await p("window.__p.frames(3)");
 
-    var standing = await p("window.__t.probe(" + shaped[0] + ")");
+      var picked = await p("window.world3d.picked");
+
+      await p("window.world3d.buildman.inspect(null)");
+
+      var shop = await pickHouse();
+
+      if (shop !== null) {
+        await clickTile(shaped[1], shaped[2]);
+        await button("Done");
+      }
+
+      var upNow = null;
+
+      for (var k6 = 0; k6 < 20; k6++) {
+        upNow = await p("window.__t.building(" + shaped[0] + ")");
+        if (upNow !== null && upNow.state === 2) break;
+        await p("window.__t.later(600000)");
+        await p("window.__p.frames(2)");
+      }
+      await p("window.__p.frames(3)");
+
+      var standing = await p("window.__t.probe(" + shaped[0] + ")");
+
+      check(
+        "7. the ground shaped, then built on",
+        raised.every((h, i) => h === was[i] + 1) &&
+          rebuilt > 0 &&
+          picked === shaped[0] &&
+          upNow !== null &&
+          upNow.state === 2 &&
+          (standing & 2) !== 0,
+        "tile " +
+          shaped.slice(1, 3).join(",") +
+          ": corners " +
+          was.join(",") +
+          " -> " +
+          raised.join(",") +
+          ", chunks re-meshed " +
+          rebuilt +
+          ", picked " +
+          (picked === shaped[0]) +
+          ", built " +
+          JSON.stringify(upNow) +
+          ", probe " +
+          standing,
+      );
+    }
+
+    // words over the city: income floated and a label over the town where
+    // toScreen puts them, placed again as the camera moves and not while
+    // it stands still
+    await p(function (t) {
+      window.__p.set({ x: t[0], y: t[1], yaw: 30, tilt: 60, scale: 14 });
+    }, town);
+    await o.settle();
+
+    var words = await p(async function (t) {
+      var w = window.world3d,
+        v = w.view,
+        words = v.words,
+        placed = 0,
+        place = words.place;
+
+      words.place = function (view) {
+        placed++;
+        place.call(words, view);
+      };
+      w.income(w.player.city(), 1234);
+      v.label("test", t[0], t[1], "Testville");
+      await window.__p.frames(2);
+
+      function where(text) {
+        var el = Array.from(words.layer.children).find(
+            (e) => e.textContent === text,
+          ),
+          r = el ? el.getBoundingClientRect() : null,
+          c = v.canvas.getBoundingClientRect();
+
+        return r ? [r.left + r.width / 2 - c.left, r.bottom - c.top] : null;
+      }
+
+      var label = where("Testville"),
+        income = where("+$1,234"),
+        // the label's anchor on the screen (its bottom middle)
+        want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
+        afterAdd = placed;
+
+      placed = 0;
+      await window.__p.frames(10);
+
+      var still = placed;
+
+      window.__p.set({ x: t[0] + 3 });
+      await window.__p.frames(2);
+
+      var moved = placed,
+        label2 = where("Testville"),
+        want2 = window.__p.screen(t[0], t[1], v.words.labels.get("test").h);
+
+      v.label("test", 0, 0, null);
+      words.place = place;
+
+      return {
+        label: label,
+        want: want,
+        label2: label2,
+        want2: want2,
+        income: income,
+        afterAdd: afterAdd,
+        still: still,
+        moved: moved,
+      };
+    }, town);
+    var near2 = (a, b) =>
+      a !== null && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
 
     check(
-      "7. the ground shaped, then built on",
-      raised.every((h, i) => h === was[i] + 1) &&
-        rebuilt > 0 &&
-        picked === shaped[0] &&
-        upNow !== null &&
-        upNow.state === 2 &&
-        (standing & 2) !== 0,
-      "tile " +
-        shaped.slice(1, 3).join(",") +
-        ": corners " +
-        was.join(",") +
-        " -> " +
-        raised.join(",") +
-        ", chunks re-meshed " +
-        rebuilt +
-        ", picked " +
-        (picked === shaped[0]) +
-        ", built " +
-        JSON.stringify(upNow) +
-        ", probe " +
-        standing,
+      "words: income floated, a label placed by toScreen; still camera, no work",
+      words.income !== null &&
+        near2(words.label, words.want) &&
+        near2(words.label2, words.want2) &&
+        words.afterAdd > 0 &&
+        words.still === 0 &&
+        words.moved > 0,
+      JSON.stringify(words),
     );
   }
-
-  // words over the city: income floated and a label over the town where
-  // toScreen puts them, placed again as the camera moves and not while
-  // it stands still
-  await p(function (t) {
-    window.__p.set({ x: t[0], y: t[1], yaw: 30, tilt: 60, scale: 14 });
-  }, town);
-  await o.settle();
-
-  var words = await p(async function (t) {
-    var w = window.world3d,
-      v = w.view,
-      words = v.words,
-      placed = 0,
-      place = words.place;
-
-    words.place = function (view) {
-      placed++;
-      place.call(words, view);
-    };
-    w.income(w.player.city(), 1234);
-    v.label("test", t[0], t[1], "Testville");
-    await window.__p.frames(2);
-
-    function where(text) {
-      var el = Array.from(words.layer.children).find(
-          (e) => e.textContent === text,
-        ),
-        r = el ? el.getBoundingClientRect() : null,
-        c = v.canvas.getBoundingClientRect();
-
-      return r ? [r.left + r.width / 2 - c.left, r.bottom - c.top] : null;
-    }
-
-    var label = where("Testville"),
-      income = where("+$1,234"),
-      // the label's anchor on the screen (its bottom middle)
-      want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
-      afterAdd = placed;
-
-    placed = 0;
-    await window.__p.frames(10);
-
-    var still = placed;
-
-    window.__p.set({ x: t[0] + 3 });
-    await window.__p.frames(2);
-
-    var moved = placed,
-      label2 = where("Testville"),
-      want2 = window.__p.screen(t[0], t[1], v.words.labels.get("test").h);
-
-    v.label("test", 0, 0, null);
-    words.place = place;
-
-    return {
-      label: label,
-      want: want,
-      label2: label2,
-      want2: want2,
-      income: income,
-      afterAdd: afterAdd,
-      still: still,
-      moved: moved,
-    };
-  }, town);
-  var near2 = (a, b) =>
-    a !== null && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
-
-  check(
-    "words: income floated, a label placed by toScreen; still camera, no work",
-    words.income !== null &&
-      near2(words.label, words.want) &&
-      near2(words.label2, words.want2) &&
-      words.afterAdd > 0 &&
-      words.still === 0 &&
-      words.moved > 0,
-    JSON.stringify(words),
-  );
 
   // L4: what is drawn is what the core holds, in the chunks shown
   await p(function (t) {
@@ -844,46 +965,60 @@ export async function tools(o) {
     "L4: every car in view a stand-in on its tile, one draw call for all",
   );
 
-  // the town zoomed out at the lowest tilt: draw calls and triangles held
-  // (bounds: ground's 34-40 calls in step 05, a call a chunk of buildings
-  // and of water more; levels 1-2 far off)
-  var caps = await p("window.__p.caps()"),
-    far = [];
+  // the town near and zoomed out: draw calls and triangles held, at four
+  // yaws each (two on a start played in part) (BOUNDS: measured on seven starts, with headroom)
+  var caps = await p("window.__p.caps()");
 
-  for (var yw of [0, 90, 180, 270]) {
-    await p(
-      function (a) {
-        window.__p.set({
-          x: a[0],
-          y: a[1],
-          yaw: a[2],
-          tilt: window.__p.caps().tiltMin,
-          scale: a[3],
-        });
-      },
-      [town[0], town[1], yw, caps.scaleMin],
+  for (var bound of BOUNDS) {
+    var seen = [];
+
+    for (var yw of o.full ? [0, 90, 180, 270] : [0, 180]) {
+      await p(
+        function (a) {
+          window.__p.set({
+            x: a[0],
+            y: a[1],
+            yaw: a[2],
+            tilt: a[3],
+            scale: a[4],
+          });
+        },
+        [
+          town[0],
+          town[1],
+          yw,
+          bound.tilt || caps.tiltMin,
+          bound.scale || caps.scaleMin,
+        ],
+      );
+      await o.settle();
+      await p("window.__p.grab()");
+
+      var st = await p("window.__p.stats()");
+
+      seen.push({
+        yaw: yw,
+        calls: st.calls,
+        triangles: st.triangles,
+        levels: st.levels,
+      });
+    }
+    check(
+      "L4: the town " +
+        bound.name +
+        " within its counts (calls <= " +
+        bound.calls +
+        ", triangles <= " +
+        bound.triangles +
+        ")",
+      seen.every(
+        (f) => f.calls <= bound.calls && f.triangles <= bound.triangles,
+      ),
+      JSON.stringify(seen),
     );
-    await o.settle();
-    await p("window.__p.grab()");
-
-    var st = await p("window.__p.stats()");
-
-    far.push({
-      yaw: yw,
-      calls: st.calls,
-      triangles: st.triangles,
-      levels: st.levels,
-    });
   }
-  check(
-    "L4: the town zoomed out within its counts (calls <= " +
-      FAR_CALLS +
-      ", triangles <= " +
-      FAR_TRIANGLES +
-      ")",
-    far.every((f) => f.calls <= FAR_CALLS && f.triangles <= FAR_TRIANGLES),
-    JSON.stringify(far),
-  );
+
+  if (!o.full) return;
 
   // 8. saved and reloaded: the same buildings, drawn
   var before = await p("window.__t.signature()");

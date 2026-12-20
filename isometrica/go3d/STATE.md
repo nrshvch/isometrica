@@ -57,7 +57,7 @@ whole for the conversion.
 
 ## In flight
 
-- `09b-slice` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `09c-fidelity` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
@@ -122,3 +122,8 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   generators' boxes to models, three levels); the croft with two roofs and
   its site, asphalt roads, the saloon car, firs and oaks, sun and shadows.
   Every check passes. Left: see Next step (`steps/09-slice/REPORT.md`).
+- 2026-12-20 - 09b-slice: the fog closes a near-level ray on high ground
+  (seeds 1, 14); the new-road car check fixed (the test's fault);
+  `test:play3d` on seeds 9, 1, 14 with near and far count bounds (275 s).
+  Croft budget, rubble and site stages built then held back as
+  `steps/09b-slice/items-5-6.patch` after the owner's verdict.

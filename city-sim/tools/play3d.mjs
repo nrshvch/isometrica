@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer, preview } from "vite";
-import { launch, SEED } from "../../isometrica/tools/world/page.mjs";
+import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
 
@@ -31,11 +31,25 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // be to it to be fog, per channel
   SKY = [0xae, 0xc8, 0xdc],
   NEAR_SKY = 6,
+  // the starts played (Math.random's seed, a town each): the first in
+  // full, with the golden; the rest the per-seed part - the town, the fog,
+  // a road and a car on it, the counts (--seeds=a,b,c: others)
+  GOLDEN_SEED = 9,
+  seeds = flag("seeds", "9,1,14").split(",").map(Number),
+  seed = seeds[0],
+  full = true,
   failed = 0,
   started = Date.now();
 
 function check(name, ok, detail) {
-  console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
+  console.log(
+    (ok ? "ok   " : "FAIL ") +
+      "[" +
+      seed +
+      "] " +
+      name +
+      (detail ? "  " + detail : ""),
+  );
   if (!ok) failed++;
 }
 
@@ -61,41 +75,49 @@ if (prod) {
 
 var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
   browser = await launch(["--hide-scrollbars"]),
-  page = await browser.newPage({
+  page,
+  errors = [],
+  // the saves server (/api) is not there under Vite's dev server: a city
+  // reopened asks it and is told 404 - not the game's error
+  api404 = 0;
+
+for (seed of seeds) {
+  full = seed === seeds[0] && !process.argv.includes("--brief");
+
+  // a context of its own: a new player, nothing saved
+  var context = await browser.newContext({
     viewport: { width: W, height: H },
     deviceScaleFactor: 1,
     hasTouch: true,
-  }),
-  errors = [];
+  });
 
-// the saves server (/api) is not there under Vite's dev server: a city
-// reopened asks it and is told 404 - not the game's error
-var api404 = 0;
+  page = await context.newPage();
+  page.on("response", function (r) {
+    if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/"))
+      api404++;
+  });
+  page.on("pageerror", function (e) {
+    errors.push(e.message);
+  });
+  page.on("console", function (m) {
+    if (m.type() === "error") errors.push(m.text());
+  });
 
-page.on("response", function (r) {
-  if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/"))
-    api404++;
-});
-page.on("pageerror", function (e) {
-  errors.push(e.message);
-});
-page.on("console", function (m) {
-  if (m.type() === "error") errors.push(m.text());
-});
-
-try {
-  await page.addInitScript(SEED);
-  await page.goto(base + "/?debug=off");
-  await page.waitForFunction(
-    "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
-    null,
-    { timeout: 90000 },
-  );
-  await page.evaluate(helpers);
-  if (!process.argv.includes("--tools")) await run();
-  await tools({ page, check, base, settle, drag, helpers });
-} catch (e) {
-  check("ran", false, e.stack || String(e));
+  try {
+    await page.addInitScript(seeded(seed));
+    await page.goto(base + "/?debug=off");
+    await page.waitForFunction(
+      "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
+      null,
+      { timeout: 90000 },
+    );
+    await page.evaluate(helpers);
+    if (!process.argv.includes("--tools")) await run();
+    await tools({ page, check, base, settle, drag, helpers, full });
+  } catch (e) {
+    check("ran", false, e.stack || String(e));
+  }
+  await context.close();
 }
 
 errors = errors.filter(function (e) {
@@ -290,203 +312,211 @@ async function run() {
 
   check("the world's clock goes on", c1 > c0, c0 + " -> " + c1 + " ms");
 
-  // the golden: the ground of the start, a fixed camera - without the
-  // cars, which drive by the page's clock (L4 checks them)
-  await page.evaluate(function (t) {
-    window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
-  }, town);
-  await settle();
-  await page.evaluate("window.world3d.view.vehicles.pool.mesh.visible = false");
+  if (full) {
+    // the golden: the ground of the start, a fixed camera - without the
+    // cars, which drive by the page's clock (L4 checks them)
+    await page.evaluate(function (t) {
+      window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
+    }, town);
+    await settle();
+    await page.evaluate(
+      "window.world3d.view.vehicles.pool.mesh.visible = false",
+    );
 
-  var shot = png((await page.evaluate("window.__p.grab()")).png);
+    var shot = png((await page.evaluate("window.__p.grab()")).png);
 
-  await page.evaluate("window.world3d.view.vehicles.pool.mesh.visible = true");
+    await page.evaluate(
+      "window.world3d.view.vehicles.pool.mesh.visible = true",
+    );
 
-  if (update || !fs.existsSync(GOLDEN)) {
-    fs.writeFileSync(GOLDEN, shot);
-    check("golden written", update, GOLDEN);
-  } else {
-    var r = compare(fs.readFileSync(GOLDEN), shot);
+    if (seed !== GOLDEN_SEED) {
+      // another start's picture is not the golden's
+    } else if (update || !fs.existsSync(GOLDEN)) {
+      fs.writeFileSync(GOLDEN, shot);
+      check("golden written", update, GOLDEN);
+    } else {
+      var r = compare(fs.readFileSync(GOLDEN), shot);
 
-    if (!r.ok) {
-      fs.mkdirSync(OUT, { recursive: true });
-      fs.writeFileSync(path.join(OUT, "play3d-ground.actual.png"), shot);
-      if (r.diff)
-        fs.writeFileSync(path.join(OUT, "play3d-ground.diff.png"), r.diff);
+      if (!r.ok) {
+        fs.mkdirSync(OUT, { recursive: true });
+        fs.writeFileSync(path.join(OUT, "play3d-ground.actual.png"), shot);
+        if (r.diff)
+          fs.writeFileSync(path.join(OUT, "play3d-ground.diff.png"), r.diff);
+      }
+      check(
+        "golden: the ground of the start",
+        r.ok,
+        r.reason || (r.fraction * 100).toFixed(3) + "% of pixels differ",
+      );
+    }
+
+    // a click: the tile under it (straight down, nothing hides a tile)
+    await page.evaluate(function (t) {
+      window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 90, scale: 24 });
+    }, town);
+    await settle();
+
+    var picks = [];
+
+    for (var off of [
+      [0, 0],
+      [3, -2],
+      [-4, 3],
+    ]) {
+      var at = await page.evaluate(function (a) {
+        var c = window.__p.cam(),
+          x = Math.floor(c.x) + a[0] + 0.5,
+          y = Math.floor(c.y) + a[1] + 0.5;
+
+        return { tile: window.__p.tile(x, y), s: window.__p.screen(x, y, c.h) };
+      }, off);
+
+      await page.mouse.click(at.s[0], at.s[1]);
+      picks.push([at.tile, await page.evaluate("window.world3d.picked")]);
     }
     check(
-      "golden: the ground of the start",
-      r.ok,
-      r.reason || (r.fraction * 100).toFixed(3) + "% of pixels differ",
+      "a click picks the tile under it",
+      picks.every(function (p) {
+        return p[0] === p[1];
+      }),
+      JSON.stringify(picks),
+    );
+
+    // 2. pan across chunks by dragging: chunks stream in and out
+    await page.evaluate(function (t) {
+      window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 60, scale: 14 });
+    }, town);
+    await settle();
+
+    var before = await cam(),
+      had = await page.evaluate("window.__p.meshed()"),
+      builds = (await page.evaluate("window.__p.stats()")).builds;
+
+    for (var i = 0; i < 8; i++) await drag(W / 2, H / 2 - 120, 0, 240);
+    await settle();
+
+    var after = await cam(),
+      has = await page.evaluate("window.__p.meshed()"),
+      built = (await page.evaluate("window.__p.stats()")).builds - builds,
+      gone = had.filter(function (k) {
+        return has.indexOf(k) < 0;
+      }).length,
+      moved = Math.hypot(after.x - before.x, after.y - before.y);
+
+    check(
+      "pan: dragged across chunks",
+      moved > 96,
+      moved.toFixed(1) + " tiles (chunks of 48)",
+    );
+    check(
+      "pan: chunks streamed in and out",
+      built > 0 && gone > 0,
+      built + " meshed, " + gone + " let go, " + has.length + " held",
+    );
+
+    // 3. a full turn by a right drag, the tilt to both caps, the zoom
+    // through its range by the wheel
+    var turned = 0,
+      yaw = after.yaw;
+
+    for (i = 0; i < 14; i++) {
+      await drag(W / 2 - 50, H / 2, 100, 0, "right", 4);
+
+      var y = (await cam()).yaw,
+        d = (((y - yaw + 540) % 360) - 180) * -1;
+
+      turned += d;
+      yaw = y;
+    }
+    check(
+      "turn: a full circle by a right drag",
+      Math.abs(turned) >= 360,
+      turned.toFixed(0) + " degrees",
+    );
+
+    await drag(W / 2, 40, 0, 320, "right", 8);
+    var up = (await cam()).tilt;
+
+    // from under the HUD's top bar and over its bottom one
+    await drag(W / 2, 290, 0, -220, "right", 8);
+    await drag(W / 2, 290, 0, -220, "right", 8);
+    var low = (await cam()).tilt;
+
+    check(
+      "tilt: to both caps by a right drag",
+      near(up, caps.tiltMax, 0.01) && near(low, caps.tiltMin, 0.01),
+      up.toFixed(1) + ", " + low.toFixed(1),
+    );
+
+    await page.mouse.move(W / 2, H / 2);
+    for (i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
+    var out = (await cam()).scale;
+
+    for (i = 0; i < 12; i++) await page.mouse.wheel(0, -400);
+    var inn = (await cam()).scale;
+
+    check(
+      "zoom: through the range by the wheel",
+      near(out, caps.scaleMin, 0.01) && near(inn, caps.scaleMax, 0.01),
+      out.toFixed(2) + " .. " + inn.toFixed(2),
+    );
+
+    // by touch: two fingers apart zoom in, turned turn, up together tilt
+    var cdp = await page.context().newCDPSession(page);
+
+    await page.evaluate(function () {
+      window.__p.set({ tilt: 50, scale: 12, yaw: 0 });
+    });
+
+    var t0 = await cam();
+
+    await twoFingers(cdp, [280, 200, 360, 200], [240, 200, 400, 200], 6);
+    var t1 = await cam();
+
+    await twoFingers(cdp, [280, 200, 360, 200], [292, 172, 348, 228], 6);
+    var t2 = await cam();
+
+    await twoFingers(cdp, [280, 260, 360, 260], [280, 160, 360, 160], 6);
+    var t3 = await cam();
+
+    check(
+      "touch: pinch zooms",
+      near(t1.scale / t0.scale, 2, 0.05),
+      t0.scale.toFixed(1) + " -> " + t1.scale.toFixed(1),
+    );
+    check(
+      "touch: two fingers turned turn",
+      Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 + 45) < 2,
+      t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
+    );
+    check(
+      "touch: two fingers up together tilt",
+      t3.tilt < t2.tilt - 10,
+      t2.tilt.toFixed(1) + " -> " + t3.tilt.toFixed(1),
+    );
+
+    // one finger drags the ground (and is a tap when it does not move)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 320, y: 150, id: 0 }],
+    });
+    for (i = 1; i <= 6; i++)
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: 320, y: 150 + i * 20, id: 0 }],
+      });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    var t4 = await cam();
+
+    check(
+      "touch: one finger pans",
+      Math.hypot(t4.x - t3.x, t4.y - t3.y) > 2,
+      Math.hypot(t4.x - t3.x, t4.y - t3.y).toFixed(1) + " tiles",
     );
   }
-
-  // a click: the tile under it (straight down, nothing hides a tile)
-  await page.evaluate(function (t) {
-    window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 90, scale: 24 });
-  }, town);
-  await settle();
-
-  var picks = [];
-
-  for (var off of [
-    [0, 0],
-    [3, -2],
-    [-4, 3],
-  ]) {
-    var at = await page.evaluate(function (a) {
-      var c = window.__p.cam(),
-        x = Math.floor(c.x) + a[0] + 0.5,
-        y = Math.floor(c.y) + a[1] + 0.5;
-
-      return { tile: window.__p.tile(x, y), s: window.__p.screen(x, y, c.h) };
-    }, off);
-
-    await page.mouse.click(at.s[0], at.s[1]);
-    picks.push([at.tile, await page.evaluate("window.world3d.picked")]);
-  }
-  check(
-    "a click picks the tile under it",
-    picks.every(function (p) {
-      return p[0] === p[1];
-    }),
-    JSON.stringify(picks),
-  );
-
-  // 2. pan across chunks by dragging: chunks stream in and out
-  await page.evaluate(function (t) {
-    window.__p.set({ x: t[0], y: t[1], yaw: 0, tilt: 60, scale: 14 });
-  }, town);
-  await settle();
-
-  var before = await cam(),
-    had = await page.evaluate("window.__p.meshed()"),
-    builds = (await page.evaluate("window.__p.stats()")).builds;
-
-  for (var i = 0; i < 8; i++) await drag(W / 2, H / 2 - 120, 0, 240);
-  await settle();
-
-  var after = await cam(),
-    has = await page.evaluate("window.__p.meshed()"),
-    built = (await page.evaluate("window.__p.stats()")).builds - builds,
-    gone = had.filter(function (k) {
-      return has.indexOf(k) < 0;
-    }).length,
-    moved = Math.hypot(after.x - before.x, after.y - before.y);
-
-  check(
-    "pan: dragged across chunks",
-    moved > 96,
-    moved.toFixed(1) + " tiles (chunks of 48)",
-  );
-  check(
-    "pan: chunks streamed in and out",
-    built > 0 && gone > 0,
-    built + " meshed, " + gone + " let go, " + has.length + " held",
-  );
-
-  // 3. a full turn by a right drag, the tilt to both caps, the zoom
-  // through its range by the wheel
-  var turned = 0,
-    yaw = after.yaw;
-
-  for (i = 0; i < 14; i++) {
-    await drag(W / 2 - 50, H / 2, 100, 0, "right", 4);
-
-    var y = (await cam()).yaw,
-      d = (((y - yaw + 540) % 360) - 180) * -1;
-
-    turned += d;
-    yaw = y;
-  }
-  check(
-    "turn: a full circle by a right drag",
-    Math.abs(turned) >= 360,
-    turned.toFixed(0) + " degrees",
-  );
-
-  await drag(W / 2, 40, 0, 320, "right", 8);
-  var up = (await cam()).tilt;
-
-  // from under the HUD's top bar and over its bottom one
-  await drag(W / 2, 290, 0, -220, "right", 8);
-  await drag(W / 2, 290, 0, -220, "right", 8);
-  var low = (await cam()).tilt;
-
-  check(
-    "tilt: to both caps by a right drag",
-    near(up, caps.tiltMax, 0.01) && near(low, caps.tiltMin, 0.01),
-    up.toFixed(1) + ", " + low.toFixed(1),
-  );
-
-  await page.mouse.move(W / 2, H / 2);
-  for (i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
-  var out = (await cam()).scale;
-
-  for (i = 0; i < 12; i++) await page.mouse.wheel(0, -400);
-  var inn = (await cam()).scale;
-
-  check(
-    "zoom: through the range by the wheel",
-    near(out, caps.scaleMin, 0.01) && near(inn, caps.scaleMax, 0.01),
-    out.toFixed(2) + " .. " + inn.toFixed(2),
-  );
-
-  // by touch: two fingers apart zoom in, turned turn, up together tilt
-  var cdp = await page.context().newCDPSession(page);
-
-  await page.evaluate(function () {
-    window.__p.set({ tilt: 50, scale: 12, yaw: 0 });
-  });
-
-  var t0 = await cam();
-
-  await twoFingers(cdp, [280, 200, 360, 200], [240, 200, 400, 200], 6);
-  var t1 = await cam();
-
-  await twoFingers(cdp, [280, 200, 360, 200], [292, 172, 348, 228], 6);
-  var t2 = await cam();
-
-  await twoFingers(cdp, [280, 260, 360, 260], [280, 160, 360, 160], 6);
-  var t3 = await cam();
-
-  check(
-    "touch: pinch zooms",
-    near(t1.scale / t0.scale, 2, 0.05),
-    t0.scale.toFixed(1) + " -> " + t1.scale.toFixed(1),
-  );
-  check(
-    "touch: two fingers turned turn",
-    Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 + 45) < 2,
-    t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
-  );
-  check(
-    "touch: two fingers up together tilt",
-    t3.tilt < t2.tilt - 10,
-    t2.tilt.toFixed(1) + " -> " + t3.tilt.toFixed(1),
-  );
-
-  // one finger drags the ground (and is a tap when it does not move)
-  await cdp.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ x: 320, y: 150, id: 0 }],
-  });
-  for (i = 1; i <= 6; i++)
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x: 320, y: 150 + i * 20, id: 0 }],
-    });
-  await cdp.send("Input.dispatchTouchEvent", {
-    type: "touchEnd",
-    touchPoints: [],
-  });
-  var t4 = await cam();
-
-  check(
-    "touch: one finger pans",
-    Math.hypot(t4.x - t3.x, t4.y - t3.y) > 2,
-    Math.hypot(t4.x - t3.x, t4.y - t3.y).toFixed(1) + " tiles",
-  );
 
   // the fog: at the lowest tilt on the highest ground near the start, the
   // top of the picture is sky, at the furthest zoom and the nearest

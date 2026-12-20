@@ -78,8 +78,12 @@ there (5); 7 as "the ground shaped, then built on" (raised a step, the
 chunk re-meshed, the new top picked, a shop built on it - night and rain
 wait for P7); words over the city placed by `toScreen` and not touched
 while the camera stands; L4 every car in view an instance on its tile and
-the pool one draw call whatever the count, on both seeds. Each later phase
-adds its own.
+the pool one draw call whatever the count, on both seeds. Step 09b: three
+starts (Math.random seeds 9, 1, 14; 9 in full with the golden, the others
+the town, the fog on the highest ground near, a road across a slope laid
+where a car can drive it and a car driving it, L4 counts and cars); draw
+calls and triangles near (tilt 45, scale 20: <= 32, 480k) and zoomed out
+(<= 75, 340k) per start. Each later phase adds its own.
 
 ## While 2D lives
 

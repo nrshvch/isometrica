@@ -151,11 +151,15 @@ is the chunks of 48 tiles the frustum covers out to full fog, which is
 tied to the camera: radial from the eye, clear to 1.25 orbit distances,
 closed at 2.6 (the far plane just past it), so no chunk is asked for
 beyond it and the edge of what is loaded is never seen, from any tilt or
-height. At the lowest tilt one sees 2.6 x 120 = 312 tiles at the furthest
-zoom: 36-38 chunks of 48 meshed (`npm run test:play3d` prints the
-counts). `progress()` stays under 1 from a camera move until the view has
-asked for what the new camera needs (a frame), so "1" always means the
-ground now in sight is there.
+height. And by the ray: a fragment is as deep in the fog as its ray would
+run to flat ground from the lowest tilt, where that is further than it is
+
+- so what a ray near level meets is closed whatever it is, and high ground
+  ahead never shows over the fog (on flat ground the picture is the same). At the lowest tilt one sees 2.6 x 120 = 312 tiles at the furthest
+  zoom: 36-38 chunks of 48 meshed (`npm run test:play3d` prints the
+  counts). `progress()` stays under 1 from a camera move until the view has
+  asked for what the new camera needs (a frame), so "1" always means the
+  ground now in sight is there.
 
 ## Deliberately not in the contract
 
@@ -208,4 +212,6 @@ through the world's commands, in the Feed and shown. In CI after
 `npm test` runs `src/view/*.test.js` (Vitest; `selection.test.js`: placing,
 handles, moving, pulling, corners, a road's turn, choosing, rotating).
 `npm run test:play3d` (city-sim) plays the view through the game: the
-cars, the ground shaped and built on, the words (VERIFY.md L6).
+cars, the ground shaped and built on, the words (VERIFY.md L6), on three
+starts (seeds 9, 1, 14: the first in full, the others the town, the fog, a
+road and a car on it, the counts near and far).

@@ -54,3 +54,9 @@ run by you. Screenshots beside the report: `cars.png`, `roads-flat.png`,
 `steps/09c-fidelity/REPORT.md`, kept current as you go: per item the
 cause found, the fix, the check; what you did not verify. A senior
 reviewer checks the running game against 2D after you. Hand back <30 lines.
+
+## Also
+
+`steps/09b-slice/items-5-6.patch` (the croft to budget, rubble as its
+boxes fallen, the site by the core's progress; applies cleanly) - apply
+it first if it still does, and keep its tests passing.

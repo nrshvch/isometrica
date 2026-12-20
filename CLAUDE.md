@@ -131,7 +131,10 @@ Many files are 20-120 KB, a third of it comments.
   building on flat and sloped ground, a road across a slope and a car
   driving it, demolish, the ground shaped and built on, words over the
   city, save and reload; L4 counts and every car in view against the core
-  on two seeds; one golden, `-- --update`; `-- --tools` the tools alone;
+  on two seeds; three starts - seeds 9, 1, 14, the first in full, the
+  others the town, the fog, the road and its car, the counts, draw calls
+  and triangles near and far within bounds; `-- --seeds=a,b` others,
+  `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone;
   `-- --prod` against a production build served as deployed;
   `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,

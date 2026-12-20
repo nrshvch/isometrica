@@ -28,8 +28,9 @@ export function playwright() {
 //runs: a fresh profile founds the same city in the same place every time
 //(seed 9: South Peepswell, where every play3d check has its ground - a
 //sloped run beside a road; the golden is of it)
-export var SEED = `(function () {
-  var s = 9;
+export function seeded(seed) {
+  return `(function () {
+  var s = ${seed | 0};
   Math.random = function () {
     s |= 0;
     s = (s + 0x6d2b79f5) | 0;
@@ -38,6 +39,9 @@ export var SEED = `(function () {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 })();`;
+}
+
+export var SEED = seeded(9);
 
 /**
  * A headless Chromium drawing in WebGL on the CPU (SwiftShader): slow, but
