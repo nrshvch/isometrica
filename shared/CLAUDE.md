@@ -78,7 +78,12 @@ shared/<lib>/
   neighbours' corners disagree, a colour a tile) and boxes merged into one
   (20 vertices a box, setBox rewrites one in place); a writer that grows -
   quads, triangles, boxes, gable roofs, cones, a geometry placed turned and
-  sized (InstancePool's matrix), Int8 normals - finished to exact arrays.
+  sized (InstancePool's matrix), Int8 normals - finished to exact arrays;
+  edges, the creases and open edges an ink line follows.
+- `texel` - pixel textures at one texel density, painted by code: a small
+  palette (some colours glow), tiles painted by fill, rect, speckle and
+  courses (bricks, boards, shingles), one atlas whose alpha is the glow,
+  each cell's mean colour; planarUV, UVs a face projected at one density.
 - `tileray` - a ray cast over tiles that own four corner heights (mesh's
   ground: split tops, walls to the higher tile): the first tile it meets.
 - `route` - Router: ways over a graph known only through callbacks - the

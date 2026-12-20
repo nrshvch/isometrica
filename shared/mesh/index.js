@@ -4,7 +4,7 @@
  * walls where neighbours' corners disagree, a colour per tile; boxes(n, bounds, colours) - axis-aligned boxes merged into
  * one, a fixed 20 vertices each so one can be rewritten in place (setBox).
  * Out: {positions, normals (Float32Array), colors (Uint8Array RGB), indices,
- * vertices, triangles}.
+ * vertices, triangles}. edges(g, degrees) - the lines an ink outline follows.
  */
 
 // the most vertices a Uint16Array of indices can reach
@@ -642,4 +642,130 @@ export function finish(w) {
 export function reset(w) {
   w.v = 0;
   w.t = 0;
+}
+
+/**
+ * The edges an ink line follows (feature edges) of any geometry from here:
+ * where two faces meet at more than `degrees`, and where a face has no
+ * neighbour (an open edge). Vertices closer than `weld` count as one, so
+ * flat-shaded faces still find their neighbours. Out: a Float32Array of
+ * segments, 6 numbers each (x0, y0, z0, x1, y1, z1).
+ */
+export function edges(g, degrees, weld) {
+  var n = g.vertices,
+    p = g.positions,
+    idx = g.indices,
+    t = idx.length / 3,
+    q = 1 / (weld || 1e-3),
+    order = new Uint32Array(n),
+    qv = new Int32Array(n * 3),
+    id = new Uint32Array(n),
+    i,
+    k;
+
+  // weld: sort vertices by their quantized position, equal runs share an id
+  for (i = 0; i < n; i++) {
+    order[i] = i;
+    qv[i * 3] = Math.round(p[i * 3] * q);
+    qv[i * 3 + 1] = Math.round(p[i * 3 + 1] * q);
+    qv[i * 3 + 2] = Math.round(p[i * 3 + 2] * q);
+  }
+  order.sort(function (a, b) {
+    return (
+      qv[a * 3] - qv[b * 3] ||
+      qv[a * 3 + 1] - qv[b * 3 + 1] ||
+      qv[a * 3 + 2] - qv[b * 3 + 2]
+    );
+  });
+  for (i = 0, k = 0; i < n; i++) {
+    var o = order[i] * 3,
+      r = i > 0 ? order[i - 1] * 3 : 0;
+
+    if (
+      i > 0 &&
+      (qv[o] !== qv[r] || qv[o + 1] !== qv[r + 1] || qv[o + 2] !== qv[r + 2])
+    )
+      k++;
+    id[order[i]] = k;
+  }
+
+  // each face's normal, then its three edges keyed by their welded ends
+  var fn = new Float32Array(t * 3),
+    key = new Float64Array(t * 3),
+    face = new Uint32Array(t * 3),
+    side = new Uint8Array(t * 3),
+    ids = k + 1;
+
+  for (var f = 0; f < t; f++) {
+    var a = idx[f * 3],
+      b = idx[f * 3 + 1],
+      c = idx[f * 3 + 2];
+
+    normal(
+      p[a * 3],
+      p[a * 3 + 1],
+      p[a * 3 + 2],
+      p[c * 3],
+      p[c * 3 + 1],
+      p[c * 3 + 2],
+      p[b * 3],
+      p[b * 3 + 1],
+      p[b * 3 + 2],
+    );
+    fn[f * 3] = N[0];
+    fn[f * 3 + 1] = N[1];
+    fn[f * 3 + 2] = N[2];
+    for (var e = 0; e < 3; e++) {
+      var u = id[idx[f * 3 + e]],
+        v = id[idx[f * 3 + ((e + 1) % 3)]];
+
+      key[f * 3 + e] = Math.min(u, v) * ids + Math.max(u, v);
+      face[f * 3 + e] = f;
+      side[f * 3 + e] = e;
+    }
+  }
+
+  var all = new Uint32Array(t * 3);
+
+  for (i = 0; i < t * 3; i++) all[i] = i;
+  all.sort(function (a, b) {
+    return key[a] - key[b];
+  });
+
+  // runs of one key: an edge and the faces on it
+  var cos = Math.cos((degrees * Math.PI) / 180),
+    out = new Float32Array(t * 3 * 6),
+    m = 0;
+
+  for (i = 0; i < t * 3;) {
+    var j = i + 1;
+
+    while (j < t * 3 && key[all[j]] === key[all[i]]) j++;
+    var keep = j - i === 1,
+      f0 = face[all[i]];
+
+    for (k = i + 1; k < j && !keep; k++) {
+      var f1 = face[all[k]],
+        d =
+          fn[f0 * 3] * fn[f1 * 3] +
+          fn[f0 * 3 + 1] * fn[f1 * 3 + 1] +
+          fn[f0 * 3 + 2] * fn[f1 * 3 + 2];
+
+      if (d < cos) keep = true;
+    }
+    if (keep) {
+      var s = side[all[i]],
+        va = idx[f0 * 3 + s],
+        vb = idx[f0 * 3 + ((s + 1) % 3)];
+
+      out[m++] = p[va * 3];
+      out[m++] = p[va * 3 + 1];
+      out[m++] = p[va * 3 + 2];
+      out[m++] = p[vb * 3];
+      out[m++] = p[vb * 3 + 1];
+      out[m++] = p[vb * 3 + 2];
+    }
+    i = j;
+  }
+  return out.slice(0, m);
 }

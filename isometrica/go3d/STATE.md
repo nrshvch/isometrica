@@ -41,19 +41,22 @@ free camera by mouse and touch, picking. The default game is unchanged.
 
 ## In flight
 
-- round `01-block` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `06-tools` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
-After the round's options are with the owner: P2's rest on `view3d` -
-the sea and rivers, ground by climate and height, the grid, the tile and
-area selectors and the ground tools through the contract.
+On the owner's pick of round 01: finish it into STYLE.md, `shared/texel`
+and the part kit; then round 02 (light). After 06: P2's gate.
 
 ## Waiting on the owner
 
+- **Round 01's verdict**: `rounds/01-block/contact.png`, `closeup.png`,
+  `OPTIONS.md`; live at the lab's
+  `3d.html?scene=round1&opt=a|b|c|d&time=day|night&level=0|1&cam=wide|close`
+  (keys a-d, n, 0/1). A texel, B faceted, C soft toy, D ink. The
+  program's pick: A, with B's roof overhang and jagged cliff.
 - P1's gate, by eye: city-sim's preview with `?view=3d`.
-- The tilt's lower cap and the zoom's range: the owner tunes them later
-  ("dont waste much time on minor stuff for now").
+- The tilt's lower cap and the zoom's range: tuned later by the owner.
 - QUESTIONS.md Q1-Q3, Q5.
 
 ## Run log
@@ -85,3 +88,6 @@ area selectors and the ground tools through the contract.
   scenarios 1-3) in CI. Not run: city-sim's server test (needs a local
   Worker). The step's agent was cut off by a usage limit at its docs; the
   orchestrator checked and finished it.
+- 2026-12-20 - round 01-block: four directions of one street, day and
+  night, two levels; `shared/texel`, `shared/mesh` edges; the sheets.
+  With the owner.

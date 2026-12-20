@@ -14,6 +14,7 @@ import {
 } from "three";
 import { city } from "./city.js";
 import { detail } from "./detail.js";
+import { round1 } from "./round1/index.js";
 
 // the first scene: a lit box on a ground plane
 function box(stage, colour) {
@@ -53,4 +54,6 @@ export var SCENES = {
   },
   city: city,
   detail: detail,
+  // art round 01 (go3d/rounds/01-block): not a test scene, no golden
+  round1: round1,
 };

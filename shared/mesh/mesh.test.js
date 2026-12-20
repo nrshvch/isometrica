@@ -14,6 +14,7 @@ import {
   addPlaced,
   finish,
   reset,
+  edges,
 } from "./index.js";
 
 // every triangle's winding agrees with its vertices' normal (front faces out)
@@ -425,5 +426,36 @@ describe("writer", function () {
     // the unit's +z face (face 3, vertices 12-15) now faces +x
     expect(g.normals[12 * 3]).toBe(127);
     expect(g.normals[12 * 3 + 2]).toBe(0);
+  });
+});
+
+describe("edges", function () {
+  it("a box: its 12 edges and the 4 round its open bottom, no diagonals", function () {
+    var w = writer(32, 64);
+
+    addBox(w, 0, 0, 0, 1, 1, 1, 9, 9, 9);
+    var e = edges(finish(w), 20);
+
+    // the 8 edges of its sides and top, the 4 open ones at the bottom
+    expect(e.length / 6).toBe(12);
+    for (var i = 0; i < e.length; i += 6) {
+      var moved = [0, 1, 2].filter((k) => e[i + k] !== e[i + 3 + k]).length;
+
+      expect(moved).toBe(1);
+    }
+  });
+
+  it("two quads in one plane share no line; at an angle they do", function () {
+    var w = writer(16, 16);
+
+    addQuad(w, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+    addQuad(w, 1, 0, 1, 2, 0, 1, 2, 0, 0, 1, 0, 0, 1, 1, 1);
+    expect(edges(finish(w), 20).length / 6).toBe(6);
+    var v = writer(16, 16);
+
+    addQuad(v, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1);
+    addQuad(v, 1, 0, 1, 2, 0.5, 1, 2, 0.5, 0, 1, 0, 0, 1, 1, 1);
+    expect(edges(finish(v), 20).length / 6).toBe(7);
+    expect(edges(finish(v), 40).length / 6).toBe(6);
   });
 });

@@ -124,7 +124,7 @@ function Readout() {
       " draw calls, " +
       (info.triangles / 1000).toFixed(0) +
       "k triangles" +
-      (f
+      (f && f.size !== undefined
         ? "\n" +
           f.size +
           " x" +

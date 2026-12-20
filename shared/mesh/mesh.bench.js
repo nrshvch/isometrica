@@ -9,6 +9,7 @@ import {
   addPlaced,
   finish,
   reset,
+  edges,
 } from "./index.js";
 
 // a Peepsopolis-size ground (138x102 tiles, four corners each), and a
@@ -73,6 +74,12 @@ function house(ox) {
     );
 }
 
+// a chunk's 40 houses finished, for their ink lines
+for (var hh = 0; hh < 40; hh++) house(hh);
+var houses = finish(w);
+
+reset(w);
+
 test("mesh", async function ({ bench }) {
   await bench.compare(
     bench("ground, a 24x24 chunk", function () {
@@ -114,6 +121,9 @@ test("mesh", async function ({ bench }) {
       reset(w);
       for (var h = 0; h < 40; h++) house(h);
       finish(w);
+    }),
+    bench("edges of 40 houses (a chunk's ink lines)", function () {
+      edges(houses, 20);
     }),
   );
 });
