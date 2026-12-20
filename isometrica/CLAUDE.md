@@ -67,10 +67,15 @@ engine (but `events`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
-`ground.js` (the world's ground in chunks of 48, flat colours, water's
-surface, streamed to the fog, re-meshed from the Feed), `buildings.js`
-(stand-ins - `standin.js` - at three levels by `ChunkLod`, sites, rubble,
-road strips), `cars.js` (the traffic's stand-ins, one InstancePool),
+`ground.js` (the world's ground in chunks of 48, flat colours, a wood's
+floor under trees, water's surface, streamed to the fog, re-meshed from the
+Feed), `buildings.js` (converted models where `MODELS` has the code - the
+croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
+three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
+shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
+detail and bump on a material), `roads.js` (asphalt: carriageway, kerbs,
+pavements, markings), `trees.js` (firs and oaks where core/ambient says),
+`cars.js` (the traffic as the converted sedan, one InstancePool),
 `words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,
 `input.js`.
 

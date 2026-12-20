@@ -30,6 +30,9 @@ export function geometryOf(g) {
     new BufferAttribute(g.normals, 3, g.normals instanceof Int8Array),
   );
   geometry.setAttribute("color", new BufferAttribute(g.colors, 3, true));
+  // a texture's detail a vertex (shared/boxmodel), where there is one
+  if (g.details)
+    geometry.setAttribute("detail", new BufferAttribute(g.details, 4));
   geometry.setIndex(new BufferAttribute(g.indices, 1));
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();

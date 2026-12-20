@@ -80,6 +80,10 @@ shared/<lib>/
   quads, triangles, boxes, gable roofs, cones, a geometry placed turned and
   sized (InstancePool's matrix), Int8 normals - finished to exact arrays;
   edges, the creases and open edges an ink line follows.
+- `boxmodel` - a generator's boxes (with their cuts and round blobs)
+  turned into one closed, faceted model: faces hidden inside or coincident
+  dropped, vertex colours, a detail cell per vertex for a painted texture;
+  bySize, largest, clusters, hulls pick the boxes of a simpler level.
 - `texel` - pixel textures at one texel density, painted by code: a small
   palette (some colours glow), tiles painted by fill, rect, speckle and
   courses (bricks, boards, shingles), one atlas whose alpha is the glow,

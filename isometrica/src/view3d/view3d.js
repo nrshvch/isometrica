@@ -26,8 +26,10 @@ import BuildingClassCode from "../data/classcode";
 import Ground, { STEP, CHUNK } from "./ground";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
+import Trees from "./trees";
 import Words from "./words";
 import { render } from "./thumbnail";
+import { withDetail } from "./detail";
 import { mark, dispose as disposeMark } from "./marks";
 import gestures from "./input";
 
@@ -54,6 +56,11 @@ var RAD = Math.PI / 180,
 
 // how high over the ground words stand, steps
 var LIFT = 4;
+// the sun's shadow: a map this many texels across, over a square round
+// the point looked at as wide as the view's reach, but no wider than SHADOW_MAX
+var SHADOW_MAP = 2048,
+  SHADOW_MAX = 40,
+  SUN = new Vector3(-0.45, 1, 0.3).normalize();
 
 var V = new Vector3(),
   CORNERS = [0, 0, 0, 0],
@@ -71,7 +78,11 @@ var V = new Vector3(),
 // nothing past FOG_FAR shows at the screen's edges either; with grid, the
 // tiles' edges drawn over it while grid.value is 1 (a shader, no geometry)
 function radialFog(material, grid) {
-  material.onBeforeCompile = function (shader) {
+  var before = material.onBeforeCompile,
+    key = material.customProgramCacheKey;
+
+  material.onBeforeCompile = function (shader, renderer) {
+    if (before) before.call(this, shader, renderer);
     shader.vertexShader = shader.vertexShader.replace(
       "#include <fog_vertex>",
       "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif",
@@ -98,7 +109,10 @@ function radialFog(material, grid) {
       );
   };
   material.customProgramCacheKey = function () {
-    return grid ? "view3d-radial-fog-grid" : "view3d-radial-fog";
+    return (
+      (key ? key.call(this) : "") +
+      (grid ? "view3d-radial-fog-grid" : "view3d-radial-fog")
+    );
   };
 }
 
@@ -115,6 +129,7 @@ export default function View3D(core) {
   radialFog(this.ground.material, this.grid);
   radialFog(this.ground.waterMaterial);
   this.buildings = null;
+  this.trees = null;
   // the traffic's records drawn (drive), and their stand-ins
   this.traffic = null;
   this.vehicles = null;
@@ -145,6 +160,7 @@ export default function View3D(core) {
   // a camera to work with before attach (toScreen, ray); the stage's after
   this.camera = new PerspectiveCamera(FOV, W0 / H0, 0.1, 1000);
   this.fog = new Fog(SKY, 1, 2);
+  this.sun = null;
   this.reach = 0;
   this._frame = this.frame.bind(this);
   sync(this);
@@ -177,7 +193,23 @@ function sync(self) {
   camera.aspect = self.width / self.height;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+  if (self.sun) shine(self.sun, o, Math.min(SHADOW_MAX, d * FOG_NEAR));
   self.moved = true;
+}
+
+// the sun over the point looked at, its shadow box r round it
+function shine(sun, o, r) {
+  var c = sun.shadow.camera;
+
+  sun.target.position.set(o.x, o.y, o.z);
+  sun.position.set(o.x + SUN.x * 200, o.y + SUN.y * 200, o.z + SUN.z * 200);
+  sun.target.updateMatrixWorld();
+  sun.updateMatrixWorld();
+  c.left = c.bottom = -r;
+  c.right = c.top = r;
+  c.near = 1;
+  c.far = 400;
+  c.updateProjectionMatrix();
 }
 
 View3D.prototype.attach = function (el) {
@@ -198,6 +230,7 @@ View3D.prototype.attach = function (el) {
     width: this.width,
     height: this.height,
     pixelRatio: window.devicePixelRatio || 1,
+    shadows: true,
   });
 
   var scene = this.stage.scene,
@@ -207,15 +240,24 @@ View3D.prototype.attach = function (el) {
   this.camera.fov = FOV;
   this.buildings = new Buildings(this.core, FOV, this.height);
   radialFog(this.buildings.material);
+  withDetail(this.buildings.material);
+  this.trees = new Trees(this.core);
+  radialFog(this.trees.material);
   this.vehicles = new Vehicles();
   radialFog(this.vehicles.material);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
-  sun.position.set(-0.45, 1, 0.3);
-  scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
+  this.sun = sun;
+  shine(sun, this.orbit, Math.min(SHADOW_MAX, this.orbit.distance * FOG_NEAR));
+  scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun, sun.target);
   scene.add(
     this.ground.group,
     this.buildings.group,
+    this.trees.group,
     this.vehicles.pool.mesh,
     this.markGroup,
   );
@@ -256,6 +298,7 @@ View3D.prototype.detach = function () {
   this.marks.clear();
   this.ground.dispose();
   if (this.buildings !== null) this.buildings.dispose();
+  if (this.trees !== null) this.trees.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();
   if (this.words !== null) this.words.dispose();
   this.words = null;
@@ -277,6 +320,7 @@ View3D.prototype.frame = function () {
   if (feed.count > 0) {
     if (this.ground.read(feed)) this.dirty = true;
     this.buildings.read(feed, this.ground);
+    this.trees.read(feed);
     feed.clear();
   }
   this.camera.updateMatrixWorld();
@@ -284,9 +328,13 @@ View3D.prototype.frame = function () {
   if (moved) {
     this.ground.want(this.camera, V.x, V.z, this.reach, o.x, o.z);
     this.buildings.follow(this.ground);
+    this.trees.follow(this.ground);
   }
   if (this.ground.update()) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
+  if (this.trees.update(V.x, V.y, V.z)) this.dirty = true;
+  if (this.vehicles.setLevel(this.vehicles.levelFor(o.distance)))
+    this.dirty = true;
   if (
     this.traffic !== null &&
     this.vehicles.update(this.traffic, this.getCamera(CAM).scale)
@@ -332,7 +380,12 @@ View3D.prototype.progress = function () {
 
   var p = this.ground.progress();
 
-  if (this.buildings.lod.pending > 0 || this.buildings.stale.size > 0)
+  if (
+    this.buildings.lod.pending > 0 ||
+    this.buildings.stale.size > 0 ||
+    this.trees.lod.pending > 0 ||
+    this.trees.stale.size > 0
+  )
     p = Math.min(p, 0.99);
 
   return this.moved ? Math.min(p, 0.99) : p;
@@ -521,5 +574,7 @@ View3D.prototype.stats = function () {
     standing: this.buildings === null ? null : this.buildings.totals(),
     levels: this.buildings === null ? null : this.buildings.lod.stats().at,
     cars: this.vehicles === null ? 0 : Math.max(0, this.vehicles.count),
+    trees: this.trees === null ? 0 : this.trees.total(),
+    treeLevels: this.trees === null ? null : this.trees.lod.stats().at,
   };
 };

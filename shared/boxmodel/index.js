@@ -1,0 +1,774 @@
+/**
+ * Box models to closed, faceted geometry: each box (y up) cut by planes is a
+ * convex solid; every face of it is clipped against the other solids - a
+ * face all inside one, or against one face to face, dropped; of two faces
+ * on one plane looking one way the later box's part kept - so nothing
+ * fights. A face partly hidden stays whole (the depth test hides the rest:
+ * fewer pieces) unless exact, which cuts every hidden part out. Flat normals, a colour a box, and a texture's
+ * detail a vertex (u, v, cell, period) for a GL layer to look up a cell of an
+ * atlas by. Blobs (low-poly ellipsoids) for what is round. Out: the
+ * shared/mesh geometry layout (plus details, bounds).
+ *   var g = model({n, bounds, colors, planes, cutFirst, cells, bases,
+ *     periods, keep, floor, scale, exact, blobs, blobColors});
+ * Masks for levels of detail: bySize, largest; clusters and hulls of many
+ * small boxes (the round things a generator builds of columns).
+ */
+
+// how near two numbers must be to be one (model units); the least area a
+// face piece keeps
+var EPS = 1e-4,
+  AREA = 1e-4;
+
+// detail: u and v stored in eighths of a unit
+export var DETAIL_SCALE = 8;
+
+// a growing output: positions, normals, colours, details, indices
+function out(nv, ni) {
+  return {
+    positions: new Float32Array(nv * 3),
+    normals: new Int8Array(nv * 3),
+    colors: new Uint8Array(nv * 3),
+    details: new Int16Array(nv * 4),
+    indices: new Uint32Array(ni),
+    v: 0,
+    t: 0,
+  };
+}
+
+function grown(a, n) {
+  var b = new a.constructor(Math.max(n, a.length * 2));
+
+  b.set(a);
+  return b;
+}
+
+function room(w, nv, ni) {
+  if ((w.v + nv) * 3 > w.positions.length) {
+    w.positions = grown(w.positions, (w.v + nv) * 3);
+    w.normals = grown(w.normals, (w.v + nv) * 3);
+    w.colors = grown(w.colors, (w.v + nv) * 3);
+    w.details = grown(w.details, (w.v + nv) * 4);
+  }
+  if (w.t + ni > w.indices.length) w.indices = grown(w.indices, w.t + ni);
+}
+
+/** A box's solid as planes [nx, ny, nz, d] (keep n.p <= d) into out. */
+function planesOf(o, i, list) {
+  var b = o.bounds,
+    k = i * 6,
+    n = 0;
+
+  list.length = 0;
+  list.push(-1, 0, 0, -b[k], 1, 0, 0, b[k + 3]);
+  list.push(0, -1, 0, -b[k + 1], 0, 1, 0, b[k + 4]);
+  list.push(0, 0, -1, -b[k + 2], 0, 0, 1, b[k + 5]);
+  n = 6;
+  if (o.planes && o.cutFirst) {
+    for (var c = o.cutFirst[i]; c < o.cutFirst[i + 1]; c++) {
+      var p = o.planes,
+        q = c * 4,
+        l = Math.hypot(p[q], p[q + 1], p[q + 2]) || 1;
+
+      list.push(p[q] / l, p[q + 1] / l, p[q + 2] / l, p[q + 3] / l);
+      n++;
+    }
+  }
+  return n;
+}
+
+// polygon (flat [x, y, z, ...]) kept where n.p <= d (Sutherland-Hodgman)
+function clip(poly, nx, ny, nz, d) {
+  var res = [],
+    m = poly.length / 3;
+
+  if (m === 0) return res;
+  for (var i = 0; i < m; i++) {
+    var a = i * 3,
+      b = ((i + 1) % m) * 3,
+      da = poly[a] * nx + poly[a + 1] * ny + poly[a + 2] * nz - d,
+      db = poly[b] * nx + poly[b + 1] * ny + poly[b + 2] * nz - d;
+
+    if (da <= 0) res.push(poly[a], poly[a + 1], poly[a + 2]);
+    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+      var t = da / (da - db);
+
+      res.push(
+        poly[a] + (poly[b] - poly[a]) * t,
+        poly[a + 1] + (poly[b + 1] - poly[a + 1]) * t,
+        poly[a + 2] + (poly[b + 2] - poly[a + 2]) * t,
+      );
+    }
+  }
+  return tidy(res);
+}
+
+// points closer than EPS to the one before merged
+function tidy(poly) {
+  var res = [],
+    m = poly.length / 3;
+
+  for (var i = 0; i < m; i++) {
+    var a = i * 3,
+      r = res.length;
+
+    if (
+      r >= 3 &&
+      Math.abs(res[r - 3] - poly[a]) < EPS &&
+      Math.abs(res[r - 2] - poly[a + 1]) < EPS &&
+      Math.abs(res[r - 1] - poly[a + 2]) < EPS
+    )
+      continue;
+    res.push(poly[a], poly[a + 1], poly[a + 2]);
+  }
+  var r2 = res.length;
+
+  if (
+    r2 >= 6 &&
+    Math.abs(res[r2 - 3] - res[0]) < EPS &&
+    Math.abs(res[r2 - 2] - res[1]) < EPS &&
+    Math.abs(res[r2 - 1] - res[2]) < EPS
+  )
+    res.length = r2 - 3;
+  return res.length >= 9 ? res : [];
+}
+
+/** A polygon's area, seen along normal n. */
+export function area(poly, nx, ny, nz) {
+  var m = poly.length / 3,
+    sx = 0,
+    sy = 0,
+    sz = 0;
+
+  for (var i = 0; i < m; i++) {
+    var a = i * 3,
+      b = ((i + 1) % m) * 3;
+
+    sx += poly[a + 1] * poly[b + 2] - poly[a + 2] * poly[b + 1];
+    sy += poly[a + 2] * poly[b] - poly[a] * poly[b + 2];
+    sz += poly[a] * poly[b + 1] - poly[a + 1] * poly[b];
+  }
+  return 0.5 * (sx * nx + sy * ny + sz * nz);
+}
+
+// a large square on plane n.p = d, counter-clockwise seen from n's side
+function square(nx, ny, nz, d, r) {
+  // a tangent: the axis least along n, crossed
+  var ax = Math.abs(nx),
+    ay = Math.abs(ny),
+    az = Math.abs(nz),
+    tx,
+    ty,
+    tz;
+
+  if (ax <= ay && ax <= az) {
+    tx = 0;
+    ty = nz;
+    tz = -ny;
+  } else if (ay <= az) {
+    tx = -nz;
+    ty = 0;
+    tz = nx;
+  } else {
+    tx = ny;
+    ty = -nx;
+    tz = 0;
+  }
+  var l = Math.hypot(tx, ty, tz);
+
+  tx /= l;
+  ty /= l;
+  tz /= l;
+
+  // b = n x t
+  var bx = ny * tz - nz * ty,
+    by = nz * tx - nx * tz,
+    bz = nx * ty - ny * tx,
+    cx = nx * d,
+    cy = ny * d,
+    cz = nz * d;
+
+  return [
+    cx - tx * r - bx * r,
+    cy - ty * r - by * r,
+    cz - tz * r - bz * r,
+    cx + tx * r - bx * r,
+    cy + ty * r - by * r,
+    cz + tz * r - bz * r,
+    cx + tx * r + bx * r,
+    cy + ty * r + by * r,
+    cz + tz * r + bz * r,
+    cx - tx * r + bx * r,
+    cy - ty * r + by * r,
+    cz - tz * r + bz * r,
+  ];
+}
+
+// the faces of solid `list` (n planes): [plane index, polygon] pairs
+function facesOf(list, n, r) {
+  var faces = [];
+
+  for (var k = 0; k < n; k++) {
+    var q = k * 4,
+      nx = list[q],
+      ny = list[q + 1],
+      nz = list[q + 2],
+      d = list[q + 3],
+      poly = square(nx, ny, nz, d, r),
+      dup = false;
+
+    // a cut on a box's own plane: one face
+    for (var j = 0; j < k && !dup; j++) {
+      var p = j * 4;
+
+      dup =
+        Math.abs(list[p] - nx) < 1e-9 &&
+        Math.abs(list[p + 1] - ny) < 1e-9 &&
+        Math.abs(list[p + 2] - nz) < 1e-9 &&
+        Math.abs(list[p + 3] - d) < EPS;
+    }
+    if (dup) continue;
+    for (var m = 0; m < n && poly.length; m++) {
+      if (m === k) continue;
+      var s = m * 4;
+
+      poly = clip(poly, list[s], list[s + 1], list[s + 2], list[s + 3]);
+    }
+    if (poly.length && area(poly, nx, ny, nz) > AREA) faces.push(k, poly);
+  }
+  return faces;
+}
+
+// what of polygon f (on plane nf) lies in solid `list` (n planes): the part,
+// and whether f lies on one of its faces looking f's way - or null
+var CUT = { part: null, same: false };
+
+function within(f, nx, ny, nz, list, n) {
+  var part = f,
+    same = false;
+
+  for (var k = 0; k < n && part.length; k++) {
+    var q = k * 4,
+      dot = list[q] * nx + list[q + 1] * ny + list[q + 2] * nz;
+
+    if (Math.abs(dot) > 1 - 1e-6) {
+      var off = list[q] * f[0] + list[q + 1] * f[1] + list[q + 2] * f[2];
+
+      if (Math.abs(off - list[q + 3]) < EPS) {
+        // f is on this plane: inside it, and looking out of it or into it
+        if (dot > 0) same = true;
+        continue;
+      }
+    }
+    part = clip(part, list[q], list[q + 1], list[q + 2], list[q + 3]);
+  }
+  if (!part.length || area(part, nx, ny, nz) <= AREA) return null;
+  CUT.part = part;
+  CUT.same = same;
+  return CUT;
+}
+
+// pieces (polygons on plane n) less convex polygon h
+function subtract(pieces, h, nx, ny, nz) {
+  var res = [],
+    m = h.length / 3;
+
+  for (var p = 0; p < pieces.length; p++) {
+    var rest = pieces[p];
+
+    for (var i = 0; i < m && rest.length; i++) {
+      var a = i * 3,
+        b = ((i + 1) % m) * 3,
+        ex = h[b] - h[a],
+        ey = h[b + 1] - h[a + 1],
+        ez = h[b + 2] - h[a + 2],
+        // outward: edge x n
+        ox = ey * nz - ez * ny,
+        oy = ez * nx - ex * nz,
+        oz = ex * ny - ey * nx,
+        l = Math.hypot(ox, oy, oz);
+
+      if (l < 1e-12) continue;
+      ox /= l;
+      oy /= l;
+      oz /= l;
+
+      var d = ox * h[a] + oy * h[a + 1] + oz * h[a + 2],
+        outside = clip(rest, -ox, -oy, -oz, -d);
+
+      if (outside.length && area(outside, nx, ny, nz) > AREA) res.push(outside);
+      rest = clip(rest, ox, oy, oz, d);
+    }
+  }
+  return res;
+}
+
+// whether polygon's box meets box k of bounds b
+function overlaps(poly, b, k) {
+  var x0 = Infinity,
+    y0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity,
+    z1 = -Infinity;
+
+  for (var j = 0; j < poly.length; j += 3) {
+    x0 = Math.min(x0, poly[j]);
+    x1 = Math.max(x1, poly[j]);
+    y0 = Math.min(y0, poly[j + 1]);
+    y1 = Math.max(y1, poly[j + 1]);
+    z0 = Math.min(z0, poly[j + 2]);
+    z1 = Math.max(z1, poly[j + 2]);
+  }
+  return (
+    x0 <= b[k + 3] + EPS &&
+    x1 >= b[k] - EPS &&
+    y0 <= b[k + 4] + EPS &&
+    y1 >= b[k + 1] - EPS &&
+    z0 <= b[k + 5] + EPS &&
+    z1 >= b[k + 2] - EPS
+  );
+}
+
+var SIDE_TOP = 0,
+  SIDE_WALL = 1,
+  SIDE_SLOPE = 2;
+
+// a face's polygon out as a fan: normal, colour, detail
+function emit(w, o, i, poly, nx, ny, nz) {
+  var m = poly.length / 3,
+    s = o.scale || 1,
+    c = o.colors,
+    kind =
+      Math.abs(ny) > 0.999
+        ? SIDE_TOP
+        : Math.abs(ny) < 0.001
+          ? SIDE_WALL
+          : SIDE_SLOPE,
+    cell = o.cells ? o.cells[i * 3 + kind] : -1,
+    base = o.bases ? o.bases[i] : 0,
+    period = kind === SIDE_WALL && o.periods ? o.periods[i] : 32,
+    v0 = w.v,
+    D = DETAIL_SCALE;
+
+  room(w, m, (m - 2) * 3);
+  for (var k = 0; k < m; k++) {
+    var a = k * 3,
+      x = poly[a],
+      y = poly[a + 1],
+      z = poly[a + 2],
+      p = (v0 + k) * 3,
+      q = (v0 + k) * 4,
+      u,
+      v;
+
+    if (kind === SIDE_TOP) {
+      u = x;
+      v = z;
+    } else if (kind === SIDE_WALL) {
+      u = Math.abs(nz) > Math.abs(nx) ? x : z;
+      v = y - base;
+    } else if (Math.abs(nx) > Math.abs(nz)) {
+      u = z;
+      v = x;
+    } else {
+      u = x;
+      v = z;
+    }
+    w.positions[p] = x * s;
+    w.positions[p + 1] = y * s;
+    w.positions[p + 2] = z * s;
+    w.normals[p] = Math.round(nx * 127);
+    w.normals[p + 1] = Math.round(ny * 127);
+    w.normals[p + 2] = Math.round(nz * 127);
+    w.colors[p] = c[i * 3];
+    w.colors[p + 1] = c[i * 3 + 1];
+    w.colors[p + 2] = c[i * 3 + 2];
+    w.details[q] = Math.round(u * D);
+    w.details[q + 1] = Math.round(v * D);
+    w.details[q + 2] = cell;
+    w.details[q + 3] = period;
+  }
+  for (k = 1; k < m - 1; k++) {
+    w.indices[w.t++] = v0;
+    w.indices[w.t++] = v0 + k;
+    w.indices[w.t++] = v0 + k + 1;
+  }
+  w.v += m;
+}
+
+// a blob: a faceted ellipsoid filling bounds b[k..k+5] - SEGMENTS round,
+// three bands (a cap, a belt, a cap); on the floor its lower cap meets it
+var SEGMENTS = 5;
+
+function blob(w, b, k, r, g, bl, s, floor) {
+  var cx = (b[k] + b[k + 3]) / 2,
+    cy = (b[k + 1] + b[k + 4]) / 2,
+    cz = (b[k + 2] + b[k + 5]) / 2,
+    rx = (b[k + 3] - b[k]) / 2,
+    ry = (b[k + 4] - b[k + 1]) / 2,
+    rz = (b[k + 5] - b[k + 2]) / 2,
+    ring = [],
+    lo = b[k + 1] <= floor + EPS,
+    j;
+
+  // two rings at a third and two thirds up; the poles over and under
+  for (var band = 0; band < 2; band++) {
+    var y = cy + (band ? 0.5 : -0.5) * ry,
+      f = Math.sqrt(0.75),
+      turn = band ? Math.PI / SEGMENTS : 0;
+
+    for (j = 0; j < SEGMENTS; j++) {
+      var a = (j / SEGMENTS) * Math.PI * 2 + turn;
+
+      ring.push(cx + Math.cos(a) * rx * f, y, cz + Math.sin(a) * rz * f);
+    }
+  }
+  var top = [cx, cy + ry, cz],
+    bottom = [cx, lo ? b[k + 1] : cy - ry, cz];
+
+  function at(n) {
+    return [ring[n * 3], ring[n * 3 + 1], ring[n * 3 + 2]];
+  }
+  function tri(p, q, t) {
+    var ux = q[0] - p[0],
+      uy = q[1] - p[1],
+      uz = q[2] - p[2],
+      vx = t[0] - p[0],
+      vy = t[1] - p[1],
+      vz = t[2] - p[2],
+      nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx,
+      l = Math.hypot(nx, ny, nz) || 1,
+      // outward: away from the middle
+      out =
+        nx * (p[0] + q[0] + t[0] - 3 * cx) +
+          ny * (p[1] + q[1] + t[1] - 3 * cy) +
+          nz * (p[2] + q[2] + t[2] - 3 * cz) >=
+        0,
+      pts = out ? [p, q, t] : [p, t, q];
+
+    if (!out) {
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    room(w, 3, 3);
+    for (var e = 0; e < 3; e++) {
+      var pt = pts[e],
+        o3 = (w.v + e) * 3;
+
+      w.positions[o3] = pt[0] * s;
+      w.positions[o3 + 1] = pt[1] * s;
+      w.positions[o3 + 2] = pt[2] * s;
+      w.normals[o3] = Math.round((nx / l) * 127);
+      w.normals[o3 + 1] = Math.round((ny / l) * 127);
+      w.normals[o3 + 2] = Math.round((nz / l) * 127);
+      w.colors[o3] = r;
+      w.colors[o3 + 1] = g;
+      w.colors[o3 + 2] = bl;
+      w.details[(w.v + e) * 4 + 2] = -1;
+      w.indices[w.t + e] = w.v + e;
+    }
+    w.v += 3;
+    w.t += 3;
+  }
+
+  for (j = 0; j < SEGMENTS; j++) {
+    var n1 = (j + 1) % SEGMENTS,
+      lo0 = at(j),
+      lo1 = at(n1),
+      hi0 = at(SEGMENTS + j),
+      hi1 = at(SEGMENTS + n1);
+
+    tri(top, hi0, hi1);
+    tri(lo0, lo1, hi0);
+    tri(hi0, lo1, hi1);
+    tri(bottom, lo0, lo1);
+  }
+}
+
+/**
+ * The model: boxes 0..n-1 (bounds 6 each: x0 y0 z0 x1 y1 z1; colors 3 bytes)
+ * where keep (a byte each, optional) says, each cut by planes (4 each: n,
+ * d, keeping n.p <= d) cutFirst[i]..cutFirst[i+1]-1; cells (3 each, the
+ * atlas cell of its top, walls and slopes, -1 none), bases and periods (a
+ * wall's v counted from bases[i], repeating every periods[i]; tops and
+ * slopes every 32); floor: faces looking down at or under it dropped;
+ * scale: positions times it (details stay in model units, DETAIL_SCALE a
+ * unit); blobs (6 each) and blobColors (3 each).
+ */
+export function model(o) {
+  var n = o.n,
+    b = o.bounds,
+    keep = o.keep || null,
+    floor = o.floor === undefined ? -Infinity : o.floor,
+    exact = !!o.exact,
+    w = out(n * 24, n * 36),
+    solids = new Array(n),
+    counts = new Int32Array(n),
+    r = 1,
+    i,
+    j;
+
+  for (i = 0; i < n; i++) {
+    if (keep && !keep[i]) continue;
+    var list = [];
+
+    counts[i] = planesOf(o, i, list);
+    solids[i] = list;
+    r = Math.max(
+      r,
+      Math.abs(b[i * 6]),
+      Math.abs(b[i * 6 + 1]),
+      Math.abs(b[i * 6 + 2]),
+      Math.abs(b[i * 6 + 3]),
+      Math.abs(b[i * 6 + 4]),
+      Math.abs(b[i * 6 + 5]),
+    );
+  }
+  r *= 4;
+
+  for (i = 0; i < n; i++) {
+    if (!solids[i]) continue;
+    var faces = facesOf(solids[i], counts[i], r);
+
+    for (var f = 0; f < faces.length; f += 2) {
+      var q = faces[f] * 4,
+        s = solids[i],
+        nx = s[q],
+        ny = s[q + 1],
+        nz = s[q + 2],
+        pieces = [faces[f + 1]];
+
+      if (ny < -0.999 && below(faces[f + 1], floor)) continue;
+      for (j = 0; j < n && pieces.length; j++) {
+        if (j === i || !solids[j]) continue;
+        var any = false;
+
+        for (var p = 0; p < pieces.length && !any; p++)
+          any = overlaps(pieces[p], b, j * 6);
+        if (!any) continue;
+
+        var next = [];
+
+        for (p = 0; p < pieces.length; p++) {
+          var cut = within(pieces[p], nx, ny, nz, solids[j], counts[j]);
+
+          if (cut === null || (cut.same && j < i)) next.push(pieces[p]);
+          else if (
+            exact ||
+            cut.same ||
+            area(cut.part, nx, ny, nz) < area(pieces[p], nx, ny, nz) - AREA
+          ) {
+            // a part hidden behind or in j: cut out where exact, or where
+            // two faces would fight; else the depth test hides it
+            if (exact || cut.same)
+              next.push.apply(
+                next,
+                subtract([pieces[p]], cut.part, nx, ny, nz),
+              );
+            else next.push(pieces[p]);
+          }
+          // else all of it is hidden: dropped
+        }
+        pieces = next;
+      }
+      for (var k = 0; k < pieces.length; k++)
+        emit(w, o, i, pieces[k], nx, ny, nz);
+    }
+  }
+
+  if (o.blobs) {
+    var bc = o.blobColors;
+
+    for (i = 0; i < o.blobs.length / 6; i++)
+      blob(
+        w,
+        o.blobs,
+        i * 6,
+        bc[i * 3],
+        bc[i * 3 + 1],
+        bc[i * 3 + 2],
+        o.scale || 1,
+        floor,
+      );
+  }
+
+  return finish(w);
+}
+
+function below(poly, floor) {
+  for (var i = 1; i < poly.length; i += 3)
+    if (poly[i] > floor + EPS) return false;
+  return true;
+}
+
+function finish(w) {
+  var big = w.v > 65535,
+    g = {
+      positions: w.positions.slice(0, w.v * 3),
+      normals: w.normals.slice(0, w.v * 3),
+      colors: w.colors.slice(0, w.v * 3),
+      details: w.details.slice(0, w.v * 4),
+      indices: big
+        ? w.indices.slice(0, w.t)
+        : Uint16Array.from(w.indices.subarray(0, w.t)),
+      vertices: w.v,
+      triangles: w.t / 3,
+      bounds: new Float32Array(6),
+    },
+    p = g.positions,
+    bb = g.bounds;
+
+  bb[0] = bb[1] = bb[2] = Infinity;
+  bb[3] = bb[4] = bb[5] = -Infinity;
+  for (var i = 0; i < p.length; i += 3)
+    for (var a = 0; a < 3; a++) {
+      if (p[i + a] < bb[a]) bb[a] = p[i + a];
+      if (p[i + a] > bb[a + 3]) bb[a + 3] = p[i + a];
+    }
+  if (w.v === 0) bb.fill(0);
+  return g;
+}
+
+/**
+ * Into out (a byte a box): whether box i is at least `thin` across its
+ * least side and `size` across its most - what a simplified level keeps.
+ */
+export function bySize(bounds, n, thin, size, mask, res) {
+  for (var i = 0; i < n; i++) {
+    var k = i * 6,
+      dx = bounds[k + 3] - bounds[k],
+      dy = bounds[k + 4] - bounds[k + 1],
+      dz = bounds[k + 5] - bounds[k + 2];
+
+    res[i] =
+      (!mask || mask[i]) &&
+      Math.min(dx, dy, dz) >= thin &&
+      Math.max(dx, dy, dz) >= size
+        ? 1
+        : 0;
+  }
+  return res;
+}
+
+/** Into res: the k boxes of the most volume (of those mask keeps). */
+export function largest(bounds, n, k, mask, res) {
+  var order = [];
+
+  for (var i = 0; i < n; i++) {
+    res[i] = 0;
+    if (mask && !mask[i]) continue;
+    var q = i * 6;
+
+    order.push([
+      (bounds[q + 3] - bounds[q]) *
+        (bounds[q + 4] - bounds[q + 1]) *
+        (bounds[q + 5] - bounds[q + 2]),
+      i,
+    ]);
+  }
+  order.sort(function (a, b) {
+    return b[0] - a[0] || a[1] - b[1];
+  });
+  for (i = 0; i < Math.min(k, order.length); i++) res[order[i][1]] = 1;
+  return res;
+}
+
+/**
+ * Boxes mask keeps grouped where they touch (within gap) and their colours
+ * are within `near` (each channel): a group a box into ids (Int32, -1 for
+ * none). Returns how many groups.
+ */
+export function clusters(bounds, colors, n, mask, gap, near, ids) {
+  var parent = new Int32Array(n),
+    i,
+    j;
+
+  function root(a) {
+    while (parent[a] !== a) a = parent[a] = parent[parent[a]];
+    return a;
+  }
+
+  for (i = 0; i < n; i++) parent[i] = i;
+  for (i = 0; i < n; i++) {
+    if (!mask[i]) continue;
+    var a = i * 6;
+
+    for (j = i + 1; j < n; j++) {
+      if (!mask[j]) continue;
+      var c = j * 6;
+
+      if (
+        bounds[a] > bounds[c + 3] + gap ||
+        bounds[c] > bounds[a + 3] + gap ||
+        bounds[a + 1] > bounds[c + 4] + gap ||
+        bounds[c + 1] > bounds[a + 4] + gap ||
+        bounds[a + 2] > bounds[c + 5] + gap ||
+        bounds[c + 2] > bounds[a + 5] + gap
+      )
+        continue;
+      if (
+        Math.abs(colors[i * 3] - colors[j * 3]) > near ||
+        Math.abs(colors[i * 3 + 1] - colors[j * 3 + 1]) > near ||
+        Math.abs(colors[i * 3 + 2] - colors[j * 3 + 2]) > near
+      )
+        continue;
+      parent[root(j)] = root(i);
+    }
+  }
+  var count = 0,
+    named = new Int32Array(n).fill(-1);
+
+  for (i = 0; i < n; i++) {
+    if (!mask[i]) {
+      ids[i] = -1;
+      continue;
+    }
+    var r = root(i);
+
+    if (named[r] < 0) named[r] = count++;
+    ids[i] = named[r];
+  }
+  return count;
+}
+
+/**
+ * Each group's box round its boxes and its colour (by volume): {bounds
+ * (6 a group), colors (3), volume (the boxes', a group)}.
+ */
+export function hulls(bounds, colors, n, ids, count) {
+  var hb = new Float32Array(count * 6),
+    sum = new Float64Array(count * 3),
+    vol = new Float64Array(count);
+
+  for (var g = 0; g < count; g++) {
+    hb[g * 6] = hb[g * 6 + 1] = hb[g * 6 + 2] = Infinity;
+    hb[g * 6 + 3] = hb[g * 6 + 4] = hb[g * 6 + 5] = -Infinity;
+  }
+  for (var i = 0; i < n; i++) {
+    var id = ids[i];
+
+    if (id < 0) continue;
+    var k = i * 6,
+      h = id * 6,
+      v =
+        Math.max(1e-6, bounds[k + 3] - bounds[k]) *
+        Math.max(1e-6, bounds[k + 4] - bounds[k + 1]) *
+        Math.max(1e-6, bounds[k + 5] - bounds[k + 2]);
+
+    for (var a = 0; a < 3; a++) {
+      hb[h + a] = Math.min(hb[h + a], bounds[k + a]);
+      hb[h + a + 3] = Math.max(hb[h + a + 3], bounds[k + a + 3]);
+      sum[id * 3 + a] += colors[i * 3 + a] * v;
+    }
+    vol[id] += v;
+  }
+  var hc = new Uint8Array(count * 3);
+
+  for (g = 0; g < count; g++)
+    for (a = 0; a < 3; a++)
+      hc[g * 3 + a] = Math.round(sum[g * 3 + a] / (vol[g] || 1));
+  return { bounds: hb, colors: hc, volume: vol };
+}

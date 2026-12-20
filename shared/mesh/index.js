@@ -4,7 +4,9 @@
  * walls where neighbours' corners disagree, a colour per tile; boxes(n, bounds, colours) - axis-aligned boxes merged into
  * one, a fixed 20 vertices each so one can be rewritten in place (setBox).
  * Out: {positions, normals (Float32Array), colors (Uint8Array RGB), indices,
- * vertices, triangles}. edges(g, degrees) - the lines an ink outline follows.
+ * vertices, triangles; details (Int16 u, v, cell, period a vertex) where a
+ * textured geometry was copied in}. edges(g, degrees) - the lines an ink
+ * outline follows. addTurned - a geometry copied in by quarter turns.
  */
 
 // the most vertices a Uint16Array of indices can reach
@@ -385,7 +387,8 @@ export function bytesOf(g) {
     g.positions.byteLength +
     g.normals.byteLength +
     g.colors.byteLength +
-    g.indices.byteLength
+    g.indices.byteLength +
+    (g.details ? g.details.byteLength : 0)
   );
 }
 
@@ -405,6 +408,10 @@ export function writer(vertices, indices) {
     positions: new Float32Array(nv * 3),
     normals: new Int8Array(nv * 3),
     colors: new Uint8Array(nv * 3),
+    // a texture's detail a vertex (u, v, cell, period: see boxmodel), cell
+    // -1 for none; kept only once a detailed geometry was copied in
+    details: new Int16Array(nv * 4),
+    detailed: false,
     indices: new Uint32Array(ni),
     v: 0,
     t: 0,
@@ -424,6 +431,7 @@ function room(w, nv, ni) {
     w.positions = grown(w.positions, (w.v + nv) * 3);
     w.normals = grown(w.normals, (w.v + nv) * 3);
     w.colors = grown(w.colors, (w.v + nv) * 3);
+    w.details = grown(w.details, (w.v + nv) * 4);
   }
   if (w.t + ni > w.indices.length) w.indices = grown(w.indices, w.t + ni);
 }
@@ -440,6 +448,7 @@ function put8(w, v, x, y, z, nx, ny, nz, r, gr, b) {
   w.colors[p] = r;
   w.colors[p + 1] = gr;
   w.colors[p + 2] = b;
+  w.details[v * 4 + 2] = -1;
 }
 
 /** A flat quad a, b, c, d - counter-clockwise seen from its front. */
@@ -617,6 +626,79 @@ export function addPlaced(w, src, x, y, z, yaw, sx, sy, sz) {
       sc[p + 2],
     );
   }
+  copyDetails(w, src, v0, n);
+  for (i = 0; i < src.indices.length; i++)
+    w.indices[w.t + i] = v0 + src.indices[i];
+  w.v += n;
+  w.t += src.indices.length;
+}
+
+function copyDetails(w, src, v0, n) {
+  if (!src.details) return;
+  w.details.set(src.details.subarray(0, n * 4), v0 * 4);
+  w.detailed = true;
+}
+
+/**
+ * Geometry `src` copied in turned `turns` quarter turns about y - (x, z)
+ * to (z, X - x) a turn, X its extent along x before the turn (sx, sz the
+ * extents) - its corner then at (x, y, z). Exact, details kept.
+ */
+export function addTurned(w, src, x, y, z, turns, sx, sz) {
+  var sp = src.positions,
+    sn = src.normals,
+    sc = src.colors,
+    v0 = w.v,
+    n = src.vertices,
+    t = turns & 3,
+    i;
+
+  room(w, n, src.indices.length);
+  for (i = 0; i < n; i++) {
+    var p = i * 3,
+      q = (v0 + i) * 3,
+      px = sp[p],
+      pz = sp[p + 2],
+      nx = sn[p],
+      nz = sn[p + 2],
+      ox,
+      oz,
+      mx,
+      mz;
+
+    if (t === 1) {
+      ox = pz;
+      oz = sx - px;
+      mx = nz;
+      mz = -nx;
+    } else if (t === 2) {
+      ox = sx - px;
+      oz = sz - pz;
+      mx = -nx;
+      mz = -nz;
+    } else if (t === 3) {
+      ox = sz - pz;
+      oz = px;
+      mx = -nz;
+      mz = nx;
+    } else {
+      ox = px;
+      oz = pz;
+      mx = nx;
+      mz = nz;
+    }
+    w.positions[q] = x + ox;
+    w.positions[q + 1] = y + sp[p + 1];
+    w.positions[q + 2] = z + oz;
+    w.normals[q] = mx;
+    w.normals[q + 1] = sn[p + 1];
+    w.normals[q + 2] = mz;
+    w.colors[q] = sc[p];
+    w.colors[q + 1] = sc[p + 1];
+    w.colors[q + 2] = sc[p + 2];
+    w.details[(v0 + i) * 4 + 2] = -1;
+  }
+  copyDetails(w, src, v0, n);
   for (i = 0; i < src.indices.length; i++)
     w.indices[w.t + i] = v0 + src.indices[i];
   w.v += n;
@@ -634,6 +716,7 @@ export function finish(w) {
     triangles: w.t / 3,
   };
 
+  if (w.detailed) g.details = w.details.slice(0, w.v * 4);
   g.indices.set(w.indices.subarray(0, w.t));
   return g;
 }
@@ -642,6 +725,7 @@ export function finish(w) {
 export function reset(w) {
   w.v = 0;
   w.t = 0;
+  w.detailed = false;
 }
 
 /**

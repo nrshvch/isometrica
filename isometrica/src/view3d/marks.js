@@ -1,7 +1,7 @@
 /**
  * Highlights on the 3D view's ground (View#highlight): per token a tint
  * over each tile's top and its border lines - or, with style.outline, the
- * set's border alone. Made once a call, nothing a frame.
+ * set's border alone (a line, no tint unless style.fill is given). Made once a call, nothing a frame.
  * See isometrica/docs/view.md (Marks).
  */
 import {
@@ -123,7 +123,12 @@ export function mark(terrain, tiles, style) {
   );
 
   surface.renderOrder = edge.renderOrder = 1;
-  group.add(surface, edge);
+  // an outline with no fill asked for (the city's border) is a line alone
+  if (style.outline && !style.fill) {
+    group.add(edge);
+    tint.dispose();
+    surface.material.dispose();
+  } else group.add(surface, edge);
   group.matrixAutoUpdate = false;
 
   return { group: group, tiles: set };

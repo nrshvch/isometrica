@@ -15,6 +15,7 @@ import {
 import { city } from "./city.js";
 import { detail } from "./detail.js";
 import { round1 } from "./round1/index.js";
+import { asset } from "./asset.js";
 
 // the first scene: a lit box on a ground plane
 function box(stage, colour) {
@@ -56,4 +57,6 @@ export var SCENES = {
   detail: detail,
   // art round 01 (go3d/rounds/01-block): not a test scene, no golden
   round1: round1,
+  // one converted asset alone (step 09): &code=&level=&look=&stage=
+  asset: asset,
 };

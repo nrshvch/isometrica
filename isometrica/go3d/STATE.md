@@ -57,14 +57,15 @@ whole for the conversion.
 
 ## In flight
 
-- `09-slice` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- none
 
 ## Next step
 
-Depth first. `09-slice` - one of each, all the way: the converter from
-the generators' boxes to models with levels; one house with one
-variation, one road kind, one car, the owner's fir and oak, ground and
-water that read as ground and water; the three seed failures above fixed.
+Depth first. `09b-slice` - what 09 left: the fog on high ground (start
+seeds 1, 14), a car on the new road (seeds 5, 6, 14), `test:play3d` on
+three seeds, near and far count bounds as checks, the croft's simplified
+level to budget (368-379 triangles against 40), rubble, a site's stages,
+cleared lots as earth, the climate palette and cliffs.
 Then `10-world` (ground off the main thread, cached, coarser further out,
 trees at scale, measured on long pans). Then breadth: sound, light by the
 hour, weather, the asset viewer, variety.
@@ -118,3 +119,7 @@ hour, weather, the asset viewer, variety.
   and the old bench deleted; the game's build 8.0 MB to 2.1 MB (JS 915 KB
   to 504 KB gzipped); `test:play3d --prod` in CI. Not run: the server
   test (needs a local Worker).
+- 2026-12-20 - 09-slice: about two thirds. `shared/boxmodel` (the
+  generators' boxes to models, three levels); the croft with two roofs and
+  its site, asphalt roads, the saloon car, firs and oaks, sun and shadows.
+  Every check passes. Left: see Next step (`steps/09-slice/REPORT.md`).

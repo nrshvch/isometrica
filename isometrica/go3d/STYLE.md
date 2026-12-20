@@ -31,6 +31,20 @@ box. A tree: 17 at the full level in a wood (a three-pyramid fir is 9-13
 with its trunk), fewer further out, then nothing but the wood's colour on
 the ground.
 
+## Proposed by step 09 (for the owner to fine-tune, not settled)
+
+- A converted building keeps its generator's boxes as solids, faces hidden
+  inside dropped, the rest whole; its materials (thatch, tiles, boards,
+  plaster) a painted detail and a light bump in one R8 atlas, faded out
+  from 18 to 45 units off. The croft: about 1,300 triangles full, 370
+  simplified, 40 a box (over the 830 / 40 / 10 above: to cut next).
+- Asphalt roads: dark carriageway, pale pavements on kerbs where no road
+  joins, white dashes on straights, none in junctions.
+- Trees: a fir 12-13 triangles, an oak 19; one pyramid or blob from 30
+  units off, from 80 a darker wood's floor on the ground's tile.
+- One sun from the south-west casting shadows within 40 units of the point
+  looked at; a soft sky-and-ground ambient. Water lies 0.05 over its bed.
+
 ## Open
 
 Palette, light (round 02), ground by climate, water, snow, night - and the

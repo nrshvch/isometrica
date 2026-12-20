@@ -9,7 +9,7 @@
  */
 import { MeshLambertMaterial } from "three";
 import { ChunkLod } from "engine-three";
-import { writer, reset, finish, addBox, addQuad } from "shared/mesh";
+import { writer, reset, finish, addBox, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";
@@ -21,6 +21,8 @@ import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { CHANGE } from "../view/contract";
 import { standin } from "./standin";
 import { CHUNK, STEP } from "./ground";
+import { houseModels } from "./models";
+import { road, N, E, S, W, NW, NE, SE, SW } from "./roads";
 
 // a storey in tiles (city-data.md, Units); the walls in from the lot's edge
 export var STOREY = 0.375;
@@ -29,9 +31,7 @@ var INSET = 0.06,
   // lost, then bands and roofs; three levels, so two limits
   ERRORS = [0.04, 0.19],
   // pixels of error a level may make on screen
-  PX = 2,
-  // how far over the ground a road lies, tiles
-  LIFT = 0.02;
+  PX = 2;
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
@@ -40,13 +40,22 @@ var ACROSS = Math.ceil(65536 / CHUNK),
 // storeys where a building's row has none (lab/3d city.js): a box's worth
 var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
 
-// flat colours: a road by what it is laid in, a site, rubble, a ruin
-var ROAD = {
-    asphalt: [70, 72, 78],
-    cobble: [120, 112, 104],
-    gravel: [150, 140, 118],
+// the buildings drawn as their generator's own models (go3d step 09), by
+// code: the looks one is drawn as (picked by its tile), and its site's
+export var MODELS = {
+  // the croft (village-1x3), the towns' commonest house: its roof thatch
+  // or red tiles
+  4013: {
+    looks: ["houses/croft/field/white/thatch", "houses/croft/field/white/tile"],
+    site: "houses/frame/croft/field/",
   },
-  SITE = [196, 170, 120],
+};
+
+// the concrete a building stands on where the ground under it slopes
+var FOUNDATION = [150, 146, 138];
+
+// flat colours: a site, rubble, a ruin
+var SITE = [196, 170, 120],
   POST = [150, 120, 80],
   RUBBLE = [130, 124, 116],
   RUIN = [62, 56, 52];
@@ -95,6 +104,9 @@ export default function Buildings(core, fov, height) {
     hysteresis: 0.1,
     budget: 96 * 1048576,
     maxBuilds: 4,
+    castShadow: true,
+    shadowLevels: 1,
+    receiveShadow: true,
     build: this.build.bind(this),
   });
   this.group = this.lod.group;
@@ -160,8 +172,56 @@ Buildings.prototype.build = function (i, k) {
       state = b.getState(),
       base = top(terrain, tile) * STEP;
 
-    if (data.classCode === BuildingClassCode.road) {
-      road(w, terrain, tile, x, y, ROAD[RoadRules.materialOf(b)]);
+    var made = MODELS[data.buildingCode];
+
+    if (data.classCode !== BuildingClassCode.road) {
+      span(terrain, tile, sx, sy, SPAN);
+      // its own surface where it keeps one (core/surface), else the
+      // highest corner under it
+      if (Array.isArray(b.surface)) SPAN[1] = Math.max.apply(null, b.surface);
+      base = SPAN[1] * STEP;
+      if (SPAN[0] < SPAN[1] && !isRubble(data))
+        addBox(
+          w,
+          x + 0.02,
+          SPAN[0] * STEP - 0.05,
+          y + 0.02,
+          x + sx - 0.02,
+          base,
+          y + sy - 0.02,
+          FOUNDATION[0],
+          FOUNDATION[1],
+          FOUNDATION[2],
+        );
+    }
+    if (made !== undefined && state !== BuildingState.ruin) {
+      var going = state === BuildingState.underConstruction,
+        name = going
+          ? made.site + (b.getProgress() < 0.5 ? 1 : 2)
+          : made.looks[hash(tile, b.buildingCode) % made.looks.length];
+
+      addTurned(
+        w,
+        houseModels(name)[k],
+        x,
+        base,
+        y,
+        Rotation.turns(b.rotation),
+        data.sizeX,
+        data.sizeY,
+      );
+      if (going) ns++;
+      else nb++;
+    } else if (data.classCode === BuildingClassCode.road) {
+      road(
+        w,
+        terrain.tileCorners(tile, CORNERS),
+        Array.isArray(b.surface) ? b.surface : null,
+        x,
+        y,
+        neighbours(this.core, tile),
+        RoadRules.materialOf(b),
+      );
       nr++;
     } else if (isRubble(data)) {
       addBox(
@@ -221,6 +281,31 @@ Buildings.prototype.build = function (i, k) {
   return w.t > 0 ? finish(w) : null;
 };
 
+// the lowest and highest corner under a footprint, steps, into out: a
+// building's floor is the highest, concrete under it down to the lowest
+var SPAN = [0, 0];
+
+function span(terrain, tile, sx, sy, out) {
+  var tx = Terrain.extractX(tile),
+    ty = Terrain.extractY(tile),
+    low = Infinity,
+    high = -Infinity;
+
+  for (var j = 0; j < sy; j++)
+    for (var i = 0; i < sx; i++) {
+      var c = terrain.tileCorners(
+        Terrain.convertToIndex(tx + i, ty + j),
+        CORNERS,
+      );
+
+      low = Math.min(low, c[0], c[1], c[2], c[3]);
+      high = Math.max(high, c[0], c[1], c[2], c[3]);
+    }
+  out[0] = low;
+  out[1] = high;
+  return out;
+}
+
 /**
  * A building's stand-in at level k into writer w: its footprint sx by sy
  * tiles from x, y (world units, its chunk's), standing on base.
@@ -242,33 +327,32 @@ export function building(w, k, data, level, x, y, sx, sy, base, seed) {
   return standin(w, k, ONE, null);
 }
 
-// a road: a strip over its tile's four corners, just over the ground
-function road(w, terrain, tile, x, y, rgb) {
-  var c = terrain.tileCorners(tile, CORNERS),
-    a = c[0] * STEP + LIFT,
-    b = c[1] * STEP + LIFT,
-    d = c[2] * STEP + LIFT,
-    e = c[3] * STEP + LIFT;
+// which of a road tile's eight neighbours are roads (roads.js bits)
+var AROUND = [
+  [0, -1, N],
+  [1, 0, E],
+  [0, 1, S],
+  [-1, 0, W],
+  [-1, -1, NW],
+  [1, -1, NE],
+  [1, 1, SE],
+  [-1, 1, SW],
+];
 
-  // corners (x, y) a, (x+1, y) b, (x, y+1) d, (x+1, y+1) e; up is +y
-  addQuad(
-    w,
-    x,
-    a,
-    y,
-    x,
-    d,
-    y + 1,
-    x + 1,
-    e,
-    y + 1,
-    x + 1,
-    b,
-    y,
-    rgb[0],
-    rgb[1],
-    rgb[2],
-  );
+function neighbours(core, tile) {
+  var tx = Terrain.extractX(tile),
+    ty = Terrain.extractY(tile),
+    near = 0;
+
+  for (var k = 0; k < 8; k++) {
+    var b = core.buildingService.get(
+      Terrain.convertToIndex(tx + AROUND[k][0], ty + AROUND[k][1]),
+    );
+
+    if (b !== null && b.data.classCode === BuildingClassCode.road)
+      near |= AROUND[k][2];
+  }
+  return near;
 }
 
 // a site: its ground staked out, posts at the corners as tall as it will be

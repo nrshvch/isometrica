@@ -48,7 +48,9 @@ export function helpers3() {
   }
 
   // every car whose region is in view against its instance in the view's
-  // pool, written afresh: how many, how many off their tile, and the draw
+  // pool, written afresh: how many, how many off their place (within a
+  // hundredth of a tile: the instance is float32, a car on a tile's edge
+  // rounds either way - CI saw it once), and the draw
   // calls with all, one and none of them drawn
   function cars() {
     var v = window.world3d.view,
@@ -65,8 +67,8 @@ export function helpers3() {
       if (!t.regions.made.has(t.store.cols.region[car.slot])) return;
       ve.at(inView, at);
       if (
-        Math.round(at[0]) !== Math.round(car.driver.x) ||
-        Math.round(at[1]) !== Math.round(car.driver.y)
+        Math.abs(at[0] - car.driver.x) > 0.01 ||
+        Math.abs(at[1] - car.driver.y) > 0.01
       )
         off.push([car.driver.x, car.driver.y, at[0], at[1]]);
       inView++;
@@ -511,34 +513,43 @@ export async function tools(o) {
       var w = window.world3d,
         t = w.traffic,
         tiles = q.map((a) => a[0]),
-        // the first awake car of the traffic's with a way to one of them
+        // the first awake car of the traffic's with a way to one of them;
+        // another if it parks or sleeps on the way (its driver gone)
         car = null,
+        dropped = [],
         tried = 0,
         on = -1,
         shown = false;
 
-      for (var g = tiles.length - 1; g >= 0 && car === null; g--)
-        car =
-          t.agents.find(
-            (c) =>
-              !c.asleep &&
-              c.driver &&
-              c.responder === -1 &&
-              c.traffic !== 2 &&
-              ++tried &&
-              c.headFor(tiles[g]),
-          ) || null;
-      if (!car)
-        return {
-          sent: false,
-          agents: t.agents.length,
-          awake: t.traffic.drivers.length,
-          tried: tried,
-        };
-      for (var i = 0; i < 240 && on < 0; i++) {
-        await window.__p.frames(1);
-        t.frame(500, performance.now());
-        if (tiles.indexOf(car.driver.here()) >= 0) on = car.driver.here();
+      for (var n = 0; n < 5 && on < 0; n++) {
+        car = null;
+        for (var g = tiles.length - 1; g >= 0 && car === null; g--)
+          car =
+            t.agents.find(
+              (c) =>
+                !c.asleep &&
+                c.driver &&
+                c.responder === -1 &&
+                c.traffic !== 2 &&
+                dropped.indexOf(c) < 0 &&
+                ++tried &&
+                c.headFor(tiles[g]),
+            ) || null;
+        if (!car)
+          return {
+            sent: false,
+            agents: t.agents.length,
+            awake: t.traffic.drivers.length,
+            tried: tried,
+            dropped: dropped.length,
+          };
+        for (var i = 0; i < 240 && on < 0 && car.driver; i++) {
+          await window.__p.frames(1);
+          t.frame(500, performance.now());
+          if (car.driver && tiles.indexOf(car.driver.here()) >= 0)
+            on = car.driver.here();
+        }
+        if (on < 0) dropped.push(car);
       }
       if (on >= 0) {
         var v = w.view,
@@ -557,7 +568,7 @@ export async function tools(o) {
         }
       }
 
-      return { sent: true, on: on, shown: shown };
+      return { sent: true, on: on, shown: shown, dropped: dropped.length };
     }, laid);
 
     check(

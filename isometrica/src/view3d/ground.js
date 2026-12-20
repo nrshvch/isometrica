@@ -55,9 +55,16 @@ Object.keys(COLOURS).forEach(function (k) {
   });
 });
 
+// a wood's floor, where a tree stands: the trees' far level, on the ground
+var FLOOR = [40, 70, 38].map(function (v) {
+    return Math.round(Math.pow(v / 255, 2.2) * 255);
+  }),
+  UNDER = 0.35;
+
 // the water's surface, and its level in steps (2D draws it flat at 0)
 var WATER = 0x3f78a8,
-  SEA = 0;
+  SEA = 0,
+  LIFT = 0.05;
 
 // steps a tile's corners may differ by and still be ground, not rock
 var STEEP = 3;
@@ -73,7 +80,7 @@ var CORNERS = [0, 0, 0, 0],
 export default function Ground(core) {
   this.core = core;
   this.material = new MeshLambertMaterial({ vertexColors: true });
-  this.batch = new ChunkBatch(this.material, { receiveShadow: false });
+  this.batch = new ChunkBatch(this.material, { receiveShadow: true });
   this.group = this.batch.group;
   // the sea and rivers: a flat surface at the water's level, a chunk a mesh
   this.waterMaterial = new MeshLambertMaterial({ color: WATER });
@@ -96,7 +103,7 @@ export default function Ground(core) {
   this.builds = 0;
 }
 
-function colourOf(terrain, x, y, c, out, o) {
+function colourOf(core, x, y, c, out, o) {
   var a = c[0],
     b = c[1],
     d = c[2],
@@ -113,9 +120,31 @@ function colourOf(terrain, x, y, c, out, o) {
     rgb = COLOURS.rock;
   else rgb = COLOURS[Climate.groundAt(x, y)] || COLOURS.grass;
 
-  out[o] = rgb[0];
-  out[o + 1] = rgb[1];
-  out[o + 2] = rgb[2];
+  // a little lighter up high and a tile's own shade, so slopes and plains
+  // are not one flat green
+  var f = 0.94 + Math.min(0.12, (a + b + d + e) * 0.002) + jitter(x, y) * 0.06,
+    t = rgb !== COLOURS.grass ? 0 : wooded(core, x, y) ? UNDER : 0;
+
+  out[o] = Math.min(255, (rgb[0] * (1 - t) + FLOOR[0] * t) * f);
+  out[o + 1] = Math.min(255, (rgb[1] * (1 - t) + FLOOR[1] * t) * f);
+  out[o + 2] = Math.min(255, (rgb[2] * (1 - t) + FLOOR[2] * t) * f);
+}
+
+function jitter(x, y) {
+  var h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1);
+
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return ((h ^ (h >>> 13)) & 0xff) / 255;
+}
+
+// a tree on tile x, y with nothing built there (view3d/trees draws it)
+function wooded(core, x, y) {
+  var tile = Terrain.convertToIndex(x, y);
+
+  return (
+    core.envService.getTree(tile) !== null &&
+    core.buildingService.get(tile) === null
+  );
 }
 
 /** Chunk key's ground meshed now, into the batch. */
@@ -147,7 +176,7 @@ Ground.prototype.mesh = function (key) {
       corners[k * 4 + 1] = CORNERS[1];
       corners[k * 4 + 2] = CORNERS[2];
       corners[k * 4 + 3] = CORNERS[3];
-      colourOf(terrain, x, y, CORNERS, colours, k * 3);
+      colourOf(this.core, x, y, CORNERS, colours, k * 3);
     }
 
   var w = Math.min(CHUNK, 65536 - cx * CHUNK),
@@ -174,7 +203,8 @@ Ground.prototype.mesh = function (key) {
 function meshWater(self, key, w, h) {
   var corners = self.corners,
     out = self.waterWriter,
-    level = SEA * STEP,
+    // a little over the bed lying at its level, so the two never fight
+    level = SEA * STEP + LIFT,
     i,
     j;
 
@@ -418,11 +448,17 @@ Ground.prototype.read = function (feed) {
   var any = false;
 
   for (var i = 0; i < feed.count; i++) {
-    if (feed.kinds[i] !== CHANGE.GROUND) continue;
-
-    var t = feed.tiles[i],
+    var kind = feed.kinds[i],
+      t = feed.tiles[i],
       x = t & 0xffff,
       y = t >>> 16;
+
+    // a tree gone or built over: the wood's floor under it too
+    if (kind === CHANGE.SCENERY || kind === CHANGE.BUILDING) {
+      stale(this, x, y);
+      any = true;
+    }
+    if (kind !== CHANGE.GROUND) continue;
 
     stale(this, x, y);
     stale(this, x - 1, y);

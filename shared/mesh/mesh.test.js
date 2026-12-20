@@ -12,6 +12,7 @@ import {
   addGable,
   addCone,
   addPlaced,
+  addTurned,
   finish,
   reset,
   edges,
@@ -457,5 +458,39 @@ describe("edges", function () {
     addQuad(v, 1, 0, 1, 2, 0.5, 1, 2, 0.5, 0, 1, 0, 0, 1, 1, 1);
     expect(edges(finish(v), 20).length / 6).toBe(7);
     expect(edges(finish(v), 40).length / 6).toBe(6);
+  });
+});
+
+describe("addTurned", function () {
+  it("turns a quarter at a time about the corner, details kept", function () {
+    var src = writer(8, 8);
+
+    addBox(src, 0, 0, 0, 2, 1, 1, 9, 9, 9);
+    var g = finish(src);
+
+    g.details = new Int16Array(g.vertices * 4).fill(7);
+    var w = writer(8, 8);
+
+    addTurned(w, g, 10, 0, 20, 1, 2, 1);
+    var out = finish(w),
+      xs = [],
+      zs = [];
+
+    for (var v = 0; v < out.vertices; v++) {
+      xs.push(out.positions[v * 3]);
+      zs.push(out.positions[v * 3 + 2]);
+    }
+    // 2 along x by 1 along z, turned once: 1 along x by 2 along z
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([10, 11]);
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([20, 22]);
+    expect(out.details[0]).toBe(7);
+    expect(out.triangles).toBe(g.triangles);
+  });
+
+  it("leaves no details where nothing detailed was copied", function () {
+    var w = writer(8, 8);
+
+    addBox(w, 0, 0, 0, 1, 1, 1, 1, 1, 1);
+    expect(finish(w).details).toBeUndefined();
   });
 });
