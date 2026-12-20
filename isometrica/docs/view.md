@@ -62,9 +62,9 @@ Kept, the same for both (`src/view/`):
   are yaws 45 + 90k (turns 0 = 225; `turnView(1)` takes the yaw by -90),
   tilt 30; the view from above is tilt 90, yaw 0 (north up). `caps()`
   says `yawStep` 90 and `tiltSteps`: `setCamera` snaps to the nearest it
-  can show and `getCamera` says what it did. 3D: `yawStep` 0, tilt 30-70
-  (Orbit's caps), no view from above: a "map" asked for is its highest
-  tilt.
+  can show and `getCamera` says what it did. 3D: `yawStep` 0, tilt 30-90
+  (Orbit's caps): free but for the lower cap, which hides the horizon; the
+  view from above is tilt 90.
 - `View.turns()` and its `change` event (11 listeners) are 2D's own and
   stay inside `client/`; the UI is told the camera moved by one plain
   function (`setInput({camera})`, a frame at most) and reads `getCamera`.

@@ -55,3 +55,8 @@ Answers, 2026-12-19:
   likely as building will have all the detail then zooming out will drop
   the fps. so lod, and other perf optimizations should be applied
   (instanced batching etc etc)."
+
+2026-12-20:
+
+- The camera: "straight down is allowed too, tilt limit introduced only to
+  hide horizon, other than that is a free rotation cam."

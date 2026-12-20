@@ -80,7 +80,8 @@ Nothing is built on three.js until it has shown it can carry a city.
   the rings `tilesman` keeps, ground ahead of the camera from Terragen's
   worker; edits to the ground re-mesh one chunk. Mountains make the tilt
   cap and the fog's distance a question of their own here.
-- The orbit rig: pan, turn, zoom, tilt between two angles (Q4), touch and
+- The orbit rig: pan, turn, zoom, tilt from a lower cap that hides the
+  horizon (Q4) up to straight down, touch and
   mouse, easing; the camera never looks at the horizon, fog closes the far
   edge.
 - Picking: built in 04 (`src/view/pick.js`); view3d's `ray` from its

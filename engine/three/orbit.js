@@ -17,7 +17,7 @@ export default function Orbit(o) {
   this.y = o.y || 0;
   this.z = o.z || 0;
   this.minTilt = o.minTilt === undefined ? 30 : o.minTilt;
-  this.maxTilt = o.maxTilt === undefined ? 70 : o.maxTilt;
+  this.maxTilt = o.maxTilt === undefined ? 90 : o.maxTilt;
   this.minDistance = o.minDistance || 2;
   this.maxDistance = o.maxDistance || 2000;
   this.yaw = o.yaw || 0;
@@ -64,8 +64,13 @@ var EYE = [0, 0, 0];
 
 /** Puts a three.js camera where the orbit says, near and far to suit. */
 Orbit.prototype.apply = function (camera) {
+  var t = this.tilt * RAD,
+    y = this.yaw * RAD;
+
   this.eye(EYE);
   camera.position.set(EYE[0], EYE[1], EYE[2]);
+  // the camera's own up, not the world's: straight down it is still defined
+  camera.up.set(-Math.sin(y) * Math.sin(t), Math.cos(t), -Math.cos(y) * Math.sin(t));
   camera.lookAt(this.x, this.y, this.z);
   camera.near = Math.max(0.1, this.distance / 100);
   camera.far = this.distance * 6;

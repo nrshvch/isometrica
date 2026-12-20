@@ -26,10 +26,28 @@ function triangle() {
 }
 
 describe("Orbit", function () {
+  it("looks straight down with the far side of the screen ahead", function () {
+    var o = new Orbit({ x: 5, z: 7, yaw: 90, tilt: 90, distance: 10 }),
+      camera = new PerspectiveCamera(40, 1, 0.1, 100),
+      dir = new Vector3(),
+      up = new Vector3(0, 1, 0);
+
+    o.apply(camera);
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(dir);
+    up.applyQuaternion(camera.quaternion);
+    expect(dir.x).toBeCloseTo(0);
+    expect(dir.y).toBeCloseTo(-1);
+    expect(dir.z).toBeCloseTo(0);
+    // yaw 90: the eye would sit at +x, so ahead (screen up) is -x
+    expect(up.x).toBeCloseTo(-1);
+    expect(up.z).toBeCloseTo(0);
+  });
+
   it("keeps the tilt in its caps and the distance in its bounds", function () {
     var o = new Orbit({ tilt: 90, distance: 1e6 });
 
-    expect(o.tilt).toBe(70);
+    expect(o.tilt).toBe(90);
     expect(o.distance).toBe(2000);
     o.turn(-370, -100);
     expect(o.tilt).toBe(30);

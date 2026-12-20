@@ -155,5 +155,5 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
 `&parts=merged|instanced|batched`); the readout shows chunks at each level. The readout at the top left shows the
 frame time averaged over 2 s, the draw calls and the triangles, on
 requestAnimationFrame, not capped by the engine's 30 fps. Drag to turn,
-shift-drag or right-drag to pan, wheel to zoom; the tilt is capped at
-30-70°.
+shift-drag or right-drag to pan, wheel to zoom; the tilt runs from
+30° (the horizon hidden) to 90° (straight down).
