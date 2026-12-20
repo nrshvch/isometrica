@@ -26,7 +26,7 @@ in, destroyed on it going, `client/buildman.js:299`, `:311`) and `envman`
 
 **The cars are agents by region** (step 3; skill `traffic`, agents.md).
 Each is a record kept by its chunk, stepped by one traffic system on the
-core's roads (`client/coreroads.js`) - every frame in the view and near
+core's roads (`view/traffic/coreroads.js`) - every frame in the view and near
 rings, a few times a second within a budget in a coarse ring three to four
 chunks further out, not at all beyond, where it sleeps and is brought up to
 date as it wakes. Its game object is only its view, made in the view ring.

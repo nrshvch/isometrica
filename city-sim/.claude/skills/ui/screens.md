@@ -52,6 +52,8 @@ it away.
   raised or lowered as toggled, priced over them as picked, done with the
   tick, starting on what was toggled last; it starts on the building that was
   looked at, if any, and a building tapped picks its tiles.
+  What it does to the ground (quotes, commands, refusals, the rings) is
+  isometrica's `view/shaping`, which the 3D view's tools use too.
 - Placing a building: the dice next to turning it picks another of the same
   kind for every footprint of the selection.
 - Founding: with no city yet the bar's button opens the catalogue on

@@ -4,15 +4,15 @@
  * data, typeCode and surface, as client/roadman's) - and the cities' road
  * tiles sorted by region. Skill traffic, agents.md.
  */
-import Core from "../core/main";
-import RoadGraph from "../core/roadgraph";
+import Core from "../../core/main";
+import RoadGraph from "../../core/roadgraph";
 
 var Terrain = Core.Terrain;
 
 /**
  * @param core {Logic} the world's core: its buildings, terrain and cities
  * @param regionOf {function(number, number): number} the region a tile x, y
- *        is in (client/tilesman regionOf)
+ *        is in (client/tilesman or view/traffic/regions regionOf)
  */
 function CoreRoads(core, regionOf) {
   RoadGraph.call(this, core);

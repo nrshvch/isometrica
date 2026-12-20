@@ -4,7 +4,7 @@
  * view/selection, dragged and pulled by its handles; green and red under
  * it; quoted and sent as view/orders), founding the city with the first,
  * looking at a building and what its buttons do (demolish, blow up, fire,
- * upgrade, replace). The 3D view's tools (go3d step 06); the 2D view keeps
+ * upgrade, replace), shaping the ground (view/shaping). The 3D view's tools (go3d step 06); the 2D view keeps
  * client/buildman's, which shares view/orders and view/selection with
  * these. They talk to the game's screens through the ui it was handed, as
  * buildman does (worldScreen, showActionControls, showPrompt).
@@ -20,6 +20,7 @@ import Rotation from "../core/rotation";
 import Selection, { RESIZE } from "./selection";
 import { castRay } from "./pick";
 import * as Orders from "./orders";
+import * as Shaping from "./shaping";
 
 var Terrain = Core.Terrain,
   TileIterator = Core.TileIterator;
@@ -27,7 +28,10 @@ var Terrain = Core.Terrain,
 var RAY = new Float64Array(6),
   HIT = new Float64Array(4),
   HANDLE = { fill: "rgba(255,255,255,0.35)", border: "rgba(255,255,255,0.9)" },
-  LOOKED_AT = { border: "rgba(255,230,120,1)", outline: true };
+  LOOKED_AT = { border: "rgba(255,230,120,1)", outline: true },
+  // words' colours: income (2D buildman showIncome's), a refusal
+  INCOME = "rgb(96,224,96)",
+  ERROR = "rgb(255,170,150)";
 
 /**
  * @param world {{core, host, view, ui, play}} the world (core/logic), where
@@ -39,7 +43,9 @@ export default function Tools(world) {
   // the tool going on (placing), or null: looking at buildings
   this.active = null;
   this.lastRoad = { material: "gravel", way: "two" };
-  // what was said over the world last (P8 floats it), for tests
+  // what the ground was last shaped with (shape)
+  this.lastShape = "clear";
+  // what was said over the world last (floated by the view), for tests
   this.words = [];
   this.looked = null;
   this.lookedToken = 0;
@@ -52,10 +58,25 @@ function tileAt(self, sx, sy) {
   return castRay(w.view.ray(sx, sy, RAY), w.core.terrain, HIT);
 }
 
+// words over tile, floated by a view that can (View3D say), kept for tests
 function say(self, tile, text) {
+  var view = self.world.view;
+
   self.words.push({ tile: tile, text: text });
   if (self.words.length > 16) self.words.shift();
+  if (view.say && tile >= 0)
+    view.say(
+      Terrain.extractX(tile) + 0.5,
+      Terrain.extractY(tile) + 0.5,
+      text,
+      /^\+\$/.test(text) ? INCOME : /^-\$/.test(text) ? null : ERROR,
+    );
 }
+
+/** Income floated over tile (the game's: a city's takings). */
+Tools.prototype.income = function (tile, amount) {
+  say(this, tile, "+$" + Math.round(amount).toLocaleString("en-US"));
+};
 
 /** A tap: the tool's, or a building looked at (or let go). */
 Tools.prototype.click = function (sx, sy) {
@@ -244,7 +265,6 @@ Tools.prototype.build = function (code, options) {
       turns: isRoad,
       corners: !isRoad,
     }),
-    drag = null,
     controls;
 
   function oneWay() {
@@ -472,10 +492,36 @@ Tools.prototype.build = function (code, options) {
   };
   controls.onDiscard = leave;
 
-  this.active = {
+  this.active = Object.assign(handling(sel, update), {
     code: code,
     selection: sel,
     leave: leave,
+  });
+
+  // the grid while placing; the selection in the middle of the screen
+  if (view.setGrid) view.setGrid(true);
+  sel.placeAt(middle(w), true);
+  update();
+};
+
+// the tile in the middle of the screen (or under the camera's point)
+function middle(w) {
+  var view = w.view,
+    r = view.ray(view.width / 2, view.height / 2, RAY),
+    tile = castRay(r, w.core.terrain, HIT),
+    c = view.getCamera({});
+
+  return tile >= 0
+    ? tile
+    : Terrain.convertToIndex(Math.floor(c.x), Math.floor(c.y));
+}
+
+// a tool's pointer over a selection: a tap off it moves it there, a drag
+// on it moves it, on a handle pulls it; update() on every change
+function handling(sel, update) {
+  var drag = null;
+
+  return {
     click: function (tile) {
       if (tile < 0) return;
       if (!sel.contains(Terrain.extractX(tile), Terrain.extractY(tile)))
@@ -512,21 +558,157 @@ Tools.prototype.build = function (code, options) {
       drag = null;
     },
   };
+}
 
-  // the grid while placing; the selection in the middle of the screen
+// the rings round picked ground, nearest first (2D: city-sim terrainman)
+var RINGS = [
+    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.45)" },
+    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.25)" },
+    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.1)" },
+  ],
+  PICKED = { fill: "rgba(255,255,255,0.12)", border: "rgba(255,255,255,1)" };
+
+/**
+ * Puts the player to shaping the ground (view/shaping): tiles picked in
+ * the middle of the screen - or under the building looked at - dragged and
+ * pulled by their handles, ringed round; cleared, raised or lowered as
+ * toggled, quoted all the while, done with the tick as often as liked,
+ * until they leave. The ground and what stands on it are drawn again from
+ * the Feed.
+ */
+Tools.prototype.shape = function (mode) {
+  if (this.active !== null) this.active.leave();
+
+  var self = this,
+    w = this.world,
+    core = w.core,
+    view = w.view,
+    focused = this.looked,
+    gameScreen = w.ui.gameScreen(),
+    worldScreen = gameScreen.worldScreen(),
+    sel = new Selection(),
+    tokens = [],
+    pending = mode || this.lastShape,
+    controls;
+
+  this.inspect(null);
+
+  function city() {
+    return core.cities.getCity(0);
+  }
+
+  function mark(tiles, style) {
+    if (tiles.length > 0) tokens.push(view.highlight(tiles, style));
+  }
+
+  function update() {
+    var tiles = sel.tiles(),
+      ring = Shaping.rings(tiles),
+      byRing = [[], [], []],
+      c = city();
+
+    tokens.forEach(function (t) {
+      view.unhighlight(t);
+    });
+    tokens = [];
+    for (var t in ring) byRing[ring[t] - 1].push(+t);
+    byRing.forEach(function (list, i) {
+      mark(list, RINGS[i]);
+    });
+    mark(tiles, PICKED);
+    if (!c) {
+      worldScreen.showHint("Found a city first!");
+      controls.canSubmit(false);
+      return;
+    }
+
+    var q = Shaping.quote(c, pending, tiles),
+      price = "$" + Math.round(q.cost || 0),
+      reason = Shaping.errorText[q.error] || "can't do that",
+      question = Shaping.QUESTIONS[pending];
+
+    if (q.blocked !== undefined)
+      mark(q.blocked, {
+        fill: Orders.HILITE.blockedFill,
+        border: Orders.HILITE.blockedBorder,
+      });
+    worldScreen.showHint(
+      q.error === ErrorCode.NONE
+        ? question + " for " + price + "?"
+        : q.error === ErrorCode.NOT_ENOUGH_RES
+          ? "You cannot afford " + price + " for this!"
+          : "You cannot " + question.toLowerCase() + " - " + reason + "!",
+    );
+    self.quote = q;
+    controls.canSubmit(q.error === ErrorCode.NONE);
+  }
+
+  function toggle(m) {
+    pending = self.lastShape = m;
+    if (controls.tools)
+      controls.tools(
+        Shaping.TOOLS.map(function (tool) {
+          return {
+            icon: tool.icon,
+            on: tool.mode === m,
+            action: function () {
+              toggle(tool.mode);
+            },
+          };
+        }),
+      );
+    update();
+  }
+
+  function leave() {
+    tokens.forEach(function (t) {
+      view.unhighlight(t);
+    });
+    tokens = [];
+    if (view.setGrid) view.setGrid(false);
+    self.active = null;
+    gameScreen.showWorld();
+    worldScreen.hideHint();
+  }
+
+  controls = gameScreen.showActionControls();
+  controls.canRotate(false);
+  if (controls.canShuffle) controls.canShuffle(false);
+  // done, what is picked stays picked, quoted afresh: one more step is one
+  // more tap away
+  controls.onSubmit = function () {
+    var c = city(),
+      tiles = sel.tiles(),
+      area = Shaping.areaOf(sel.bounds());
+
+    if (!c) return;
+    w.host.command(Shaping.command(c, pending, tiles), function (result) {
+      if (
+        result &&
+        result.error !== undefined &&
+        result.error !== ErrorCode.NONE
+      )
+        say(
+          self,
+          result.tile === undefined ? area.tile : result.tile,
+          Shaping.errorText[result.error] || "can't do that",
+        );
+      else if (result && result.cost > 0)
+        say(self, area.tile, "-$" + result.cost);
+      update();
+    });
+  };
+  controls.onDiscard = leave;
+
+  this.active = Object.assign(handling(sel, update), {
+    shaping: true,
+    selection: sel,
+    leave: leave,
+  });
   if (view.setGrid) view.setGrid(true);
-
-  var r = view.ray(view.width / 2, view.height / 2, RAY),
-    middle = castRay(r, core.terrain, HIT),
-    c = view.getCamera({});
-
-  sel.placeAt(
-    middle >= 0
-      ? middle
-      : Terrain.convertToIndex(Math.floor(c.x), Math.floor(c.y)),
-    true,
-  );
-  update();
+  if (focused !== null) sel.selectTiles(tilesOf(focused));
+  else sel.placeAt(middle(w), true);
+  toggle(pending);
 };
 
 /** Whatever tool is going on, left. */

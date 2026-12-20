@@ -46,7 +46,7 @@ own words are in `multiplayer/INTENT.md` (Decisions).
   round); none at all, it feels its way toward where it is going, and in
   the end gives up and goes - it is never stuck to be taken off by a timer.
 - The same holds for the world's agents in the core (`wayOn`, `findAgain`,
-  `shared/route` `toward`) and for the traffic on screen (`client/carman`
+  `shared/route` `toward`) and for the traffic on screen (`view/traffic/cars`
   findWay, `Traffic.route` with the roads it knows are shut,
   `Traffic.wander`), and the traffic testbed plays it (test:traffic).
 

@@ -53,7 +53,7 @@ pictures are numbers in one `Pictures` table (shared/draw), six a kind.
   noted a second at a time as it goes by, `shareAt`, so the hour turning
   takes away no puff already out); and only while somebody lives there
   (`city.missing`, looked at again every 2 s).
-- **Puffs let out once** - a car's exhaust or fire (`client/carman.js`), a
+- **Puffs let out once** - a car's exhaust or fire (`view/traffic/cars.js`), a
   burning building (`fires.js`), a blast (`explosion.js`, `collapse.js`), a
   demolition, a bulldozer, a tree falling, food-rider's courier - go
   through `Smoke.puff(world, x, y, z, kind, vx, vz)`: a row of where, when

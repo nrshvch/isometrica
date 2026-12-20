@@ -19,7 +19,7 @@ to the byte.
   came out different); `toText` / `fromText` (base64). Shared's skill
   `world`.
 - `core/persistence/citystore.js` - the rows; `citypersistence.js` - when.
-- `client/carman.js` - the cars, kept by the same regions (below).
+- `view/traffic/cars.js` - the cars, kept by the same regions (below).
 
 ## A region
 

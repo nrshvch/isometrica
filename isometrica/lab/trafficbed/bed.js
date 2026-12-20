@@ -3,7 +3,7 @@
  * choosing, no city, no pictures, counting what goes wrong.
  * See isometrica/.claude/skills/traffic/SKILL.md (Testing).
  */
-import Traffic from "../../src/client/traffic.js";
+import Traffic from "../../src/view/traffic/traffic.js";
 import Terrain from "../../src/core/terrain.js";
 import * as RoadRules from "../../src/core/roadrules.js";
 import Closures from "../../src/core/closures.js";

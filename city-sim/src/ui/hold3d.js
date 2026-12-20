@@ -4,9 +4,10 @@
  * moving it on a frame at a time, the view (isometrica view3d) - and what
  * the screens do with it that the view contract leaves to each view (as
  * hold2d.js for 2D); the player's tools (isometrica view/tools: placing
- * and roads, founding, looking at a building and its buttons) and the
- * city's border (an outline, client/cityarea). Left out for later phases:
- * sound, cars, shaping the ground, the city's labels.
+ * and roads, founding, looking at a building and its buttons, shaping
+ * the ground), the city's border (an outline, client/cityarea) and the
+ * traffic (isometrica view/traffic, stepped here, drawn by the view). Left
+ * out for later phases: sound.
  * See city-sim/.claude/skills/ui/SKILL.md (The 3D view).
  */
 import Host from "isometrica/view/host";
@@ -16,12 +17,15 @@ import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
 import { camera as cameraRecord } from "isometrica/view/contract";
 import Tools from "isometrica/view/tools";
+import { startTraffic } from "isometrica/view/traffic/start";
 import { area } from "../client/cityarea";
 import { inspected } from "./inspected";
 
 export var kind = "3d";
 
 var CAM = cameraRecord(),
+  // the view's footprint, tiles (the traffic's regions round it)
+  BOX = new Float64Array(4),
   // a zoom step: the scale times this
   ZOOM_STEP = 1.5,
   // the tilt the view from above goes back to
@@ -50,6 +54,25 @@ export function world(core, host, ui) {
     buildman: null,
     // the tile last clicked on the ground (view/pick), -1 none yet
     picked: -1,
+    // the cars (isometrica view/traffic/cars), once the view is up
+    traffic: null,
+    // what a city made floated over it (session.js floatIncome)
+    income: function (city, amount) {
+      var c = city.center(),
+        tools = window.world3d.buildman;
+
+      if (tools)
+        tools.income(
+          Core.Terrain.convertToIndex(Math.round(c.x), Math.round(c.y)),
+          amount,
+        );
+    },
+    // the Terrain button's (bridge.js): shaping the ground by the tools
+    terrainman: {
+      enter: function () {
+        if (window.world3d.buildman) window.world3d.buildman.shape();
+      },
+    },
     player: {
       city: function () {
         return core.cities.getCity(0);
@@ -69,9 +92,17 @@ export function start(client) {
   host.open();
 
   function frame(now) {
+    var gone = last < 0 ? 0 : now - last,
+      traffic = client.traffic;
+
     requestAnimationFrame(frame);
-    host.frame(last < 0 ? 0 : now - last);
+    host.frame(gone);
     last = now;
+    //the cars by the regions round what the view wants, then a step
+    if (traffic !== null && client.view !== null) {
+      traffic.regions.update(client.view.footprint(BOX), now);
+      traffic.frame(gone, now);
+    }
   }
 
   requestAnimationFrame(frame);
@@ -89,6 +120,8 @@ export function attach(client, el) {
   var view = (client.view = new View3D(client.core));
 
   view.attach(el);
+  client.traffic = startTraffic(client.core, client.host);
+  view.drive(client.traffic);
   client.buildman = new Tools({
     core: client.core,
     host: client.host,
@@ -97,6 +130,7 @@ export function attach(client, el) {
     play: { inspecting: inspected },
   });
   border(client);
+  names(client);
   home(client, false);
 
   return view;
@@ -143,6 +177,32 @@ function border(client) {
     version = city.roads.version();
     if (token) client.view.unhighlight(token);
     token = client.view.highlight(area(city), BORDER);
+  }
+
+  draw();
+  core.cities.onNewCity().on(draw);
+}
+
+// the names of the cities other than the player's over them (the player's
+// is on the HUD, as 2D's play.js leaves it), again as one is made or renamed
+function names(client) {
+  var core = client.core;
+
+  function draw() {
+    var cities = core.cities.getCities(),
+      mine = client.player.city();
+
+    for (var i = 0; i < cities.length; i++) {
+      var city = cities[i],
+        c = city.center();
+
+      client.view.label(
+        "city" + city.id(),
+        c.x + 0.5,
+        c.y + 0.5,
+        city === mine ? null : city.name(),
+      );
+    }
   }
 
   draw();

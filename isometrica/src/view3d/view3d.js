@@ -5,8 +5,9 @@
  * (ground.js), highlights (marks.js), gestures (input.js). It draws when
  * its camera, the world's Feed or its chunks changed, nothing otherwise.
  * What stands on it (buildings.js: stand-ins, sites, rubble, roads as
- * strips) in the same chunks; the grid while a tool asks for it. Cars are a
- * later phase's. See isometrica/docs/view.md.
+ * strips) in the same chunks; the grid while a tool asks for it; the
+ * traffic's cars as stand-ins (cars.js), read from their records once a
+ * frame (drive). See isometrica/docs/view.md.
  */
 import {
   Color,
@@ -24,6 +25,8 @@ import { SHOWS } from "../view/contract";
 import BuildingClassCode from "../data/classcode";
 import Ground, { STEP, CHUNK } from "./ground";
 import Buildings from "./buildings";
+import Vehicles from "./cars";
+import Words from "./words";
 import { render } from "./thumbnail";
 import { mark, dispose as disposeMark } from "./marks";
 import gestures from "./input";
@@ -48,6 +51,9 @@ var RAD = Math.PI / 180,
   // a size before the canvas has one, CSS px
   W0 = 640,
   H0 = 400;
+
+// how high over the ground words stand, steps
+var LIFT = 4;
 
 var V = new Vector3(),
   CORNERS = [0, 0, 0, 0],
@@ -109,6 +115,11 @@ export default function View3D(core) {
   radialFog(this.ground.material, this.grid);
   radialFog(this.ground.waterMaterial);
   this.buildings = null;
+  // the traffic's records drawn (drive), and their stand-ins
+  this.traffic = null;
+  this.vehicles = null;
+  // words over the city (words.js), once attached
+  this.words = null;
   this.thumbnails = new Map();
   this.orbit = new Orbit({
     yaw: 45,
@@ -176,6 +187,9 @@ View3D.prototype.attach = function (el) {
   canvas.className = "block size-full";
   canvas.style.touchAction = "none";
   el.appendChild(canvas);
+  if (getComputedStyle(el).position === "static")
+    el.style.position = "relative";
+  this.words = new Words(el);
   this.canvas = canvas;
   this.width = canvas.offsetWidth || W0;
   this.height = canvas.offsetHeight || H0;
@@ -193,11 +207,18 @@ View3D.prototype.attach = function (el) {
   this.camera.fov = FOV;
   this.buildings = new Buildings(this.core, FOV, this.height);
   radialFog(this.buildings.material);
+  this.vehicles = new Vehicles();
+  radialFog(this.vehicles.material);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
   sun.position.set(-0.45, 1, 0.3);
   scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun);
-  scene.add(this.ground.group, this.buildings.group, this.markGroup);
+  scene.add(
+    this.ground.group,
+    this.buildings.group,
+    this.vehicles.pool.mesh,
+    this.markGroup,
+  );
   this.setCamera({});
 
   var observer = new ResizeObserver(function () {
@@ -235,6 +256,9 @@ View3D.prototype.detach = function () {
   this.marks.clear();
   this.ground.dispose();
   if (this.buildings !== null) this.buildings.dispose();
+  if (this.vehicles !== null) this.vehicles.dispose();
+  if (this.words !== null) this.words.dispose();
+  this.words = null;
   this.feed.dispose();
   if (this.stage !== null) this.stage.dispose();
   if (this.canvas !== null && this.canvas.parentNode)
@@ -263,7 +287,13 @@ View3D.prototype.frame = function () {
   }
   if (this.ground.update()) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
+  if (
+    this.traffic !== null &&
+    this.vehicles.update(this.traffic, this.getCamera(CAM).scale)
+  )
+    this.dirty = true;
   if (moved || this.dirty) this.stage.render();
+  if (moved || this.words.dirty) this.words.place(this);
   this.dirty = false;
   this.moved = false;
   if (moved && this.input !== null && typeof this.input.camera === "function")
@@ -272,6 +302,31 @@ View3D.prototype.frame = function () {
 
 // moved since the chunks were last asked for: not all there yet; and
 // what stands on them, while chunks wait for their level
+/**
+ * The traffic's records to draw (view/traffic/cars, started by the game:
+ * view/traffic/start), or null: a 3D view's own, beyond the contract.
+ */
+View3D.prototype.drive = function (traffic) {
+  this.traffic = traffic;
+  if (this.vehicles !== null) this.vehicles.count = -1;
+};
+
+/**
+ * Words floating up over x, y (tiles; at the ground there) and gone: a
+ * cost, an error, income. colour a CSS colour, or white.
+ */
+View3D.prototype.say = function (x, y, text, colour) {
+  if (this.words !== null)
+    this.words.say(x, y, groundAt(this, x, y) + LIFT, text, colour);
+};
+
+/** A label that stays over x, y under key (a city's name); text null: gone. */
+View3D.prototype.label = function (key, x, y, text) {
+  if (this.words === null) return;
+  if (text === null) this.words.unlabel(key);
+  else this.words.label(key, x, y, groundAt(this, x, y) + LIFT, text);
+};
+
 View3D.prototype.progress = function () {
   if (this.stage === null) return 0;
 
@@ -465,5 +520,6 @@ View3D.prototype.stats = function () {
     bytes: this.stage === null ? 0 : this.stage.bytes(),
     standing: this.buildings === null ? null : this.buildings.totals(),
     levels: this.buildings === null ? null : this.buildings.lod.stats().at,
+    cars: this.vehicles === null ? 0 : Math.max(0, this.vehicles.count),
   };
 };

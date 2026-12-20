@@ -50,30 +50,30 @@ reload, a 2D save opened in 3D. The default game is unchanged.
   thumbnails, fog.
 - A town zoomed out: 42-43 draw calls, about 170k triangles (bounds in
   `test:play3d`: 60 and 300k).
-- Nothing yet on 3D: ground shaping, words over the city, cars, sound,
-  blasts, bulldozers, fire and smoke, light by the hour, weather.
+- On 3D since 07: the world's traffic as box cars (one instance pool),
+  ground shaping, words over the city. Kept traffic code is in
+  `src/view/traffic/`.
+- Nothing yet on 3D: sound, blasts, bulldozers, fire and smoke, light by
+  the hour, weather, car lamps.
 
 ## In flight
 
-- `07-traffic` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `08-only3d` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
 Toward the alpha, in order, after 07 lands:
 
-1. `08-default` - 3D the default and only view in city-sim (no `?view`),
-   the 2D start and its switches removed; the preview URL plays.
+1. `08-only3d` (in flight) - 3D the default and only view, and what only
+   2D needed deleted (it was to be step 11: done at once, so nothing after
+   carries 2D along).
 2. `09-models` - the converter from the generators' boxes to models with
    levels; a few buildings (one with a variation), real roads, a few cars,
    the owner's trees; sites and demolition readable.
 3. `10-world` - the big world: ground worked out and meshed off the main
    thread, cached, coarser further out, trees at scale; measured on long
    pans (`knowledge/` has the findings on Terragen's costs).
-4. `11-drop2d` - delete what only 2D needed: the engine's renderer and GL,
-   the 2D client views, the sprite painters and their lab pages,
-   food-rider; fix every CLAUDE.md, skill, lint rule and workflow.
-
-Then: sound, light by the hour and weather, the asset viewer, variety.
+   Then: sound, light by the hour and weather, the asset viewer, variety.
 
 ## Waiting on the owner
 
@@ -117,3 +117,6 @@ Then: sound, light by the hour and weather, the asset viewer, variety.
   and host moved to `src/view/`; L6 scenarios 4-6, 8 and L4 counts in
   `test:play3d`; 2D's fingerprint and hashes equal. Not checked: pulling a
   selection handle in 2D after the move.
+- 2026-12-20 - 07-traffic: carman split (records to `view/traffic/cars.js`),
+  box cars on 3D, shaping, words; `selection` unit tests; isometrica's own
+  `npm test`. 2D not re-verified after part 1 (dropped by the owner).

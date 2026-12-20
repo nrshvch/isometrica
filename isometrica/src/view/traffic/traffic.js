@@ -5,8 +5,8 @@
  * middle of tile (x, y) is (x, y).
  * See isometrica/.claude/skills/traffic/driving.md.
  */
-import Terrain from "../core/terrain";
-import * as RoadRules from "../core/roadrules";
+import Terrain from "../../core/terrain";
+import * as RoadRules from "../../core/roadrules";
 
 //how far off the middle of the road a lane is, and something pulled in to
 //the kerb, in tiles - the asphalt is 0.31 either side of the middle, and

@@ -1,6 +1,6 @@
 # The cars
 
-## How many (`client/carman.js`)
+## How many (`view/traffic/cars.js`)
 
 A car for every four of the city's road tiles in the chunks drawn through
 the day - the roads joining its buildings and out to its villages, not those

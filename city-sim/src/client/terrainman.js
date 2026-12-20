@@ -3,7 +3,8 @@
  * them, raising them or lowering them is toggled on along the bottom done to
  * them - what it would cost over the tiles all the while, and confirmed with
  * the tick - as many times over as the player likes, until they leave with
- * cancel.
+ * cancel. What it does to the ground is isometrica's view/shaping, shared
+ * with the 3D view's tools (view/tools shape).
  */
 import Core from "isometrica/core/main";
 import Events from "events";
@@ -12,25 +13,21 @@ import ServiceMan from "isometrica/client/serviceman";
 import Clearworks from "isometrica/client/clearworks";
 import Buildman from "isometrica/client/buildman";
 import ErrorCode from "isometrica/core/errorcode";
+import {
+  TOOLS,
+  QUESTIONS,
+  errorText,
+  rings,
+  quote,
+  command,
+  areaOf,
+} from "isometrica/view/shaping";
 import Numeral from "numeral";
 
 var Terrain = Core.Terrain;
 
-/**
- * What the player is told when shaping the ground is turned down, keyed by
- * ErrorCode.
- */
-var errorText = {};
-errorText[ErrorCode.NOT_ENOUGH_RES] = "no money";
-errorText[ErrorCode.TILE_TAKEN] = "building in the way";
-errorText[ErrorCode.TERRAFORM_TOO_LARGE] = "too much land";
-errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing to clear";
-errorText[ErrorCode.BEING_CLEARED] = "being cleared";
-
-//how far around the picked tiles the ground is outlined, so the shape of it is
-//there to see even under water
-var HALO_RADIUS = 3;
-
+//2D's look of the picked tiles and the rings round them (isometrica
+//view/shaping rings)
 var SELECTED_BORDER = "rgba(255,255,255,1)";
 //the rings around the picked tiles, fading outwards
 var HALO_BORDERS = [
@@ -62,39 +59,11 @@ function blockedHiliteData(tiles) {
  * ground, under water too, since that is where it gets shaped.
  */
 function hiliteData(tiles) {
-  var picked = Object.create(null),
-    ring = Object.create(null),
+  var ring = rings(tiles),
     halo = [],
     selected = [],
     tile,
-    near,
-    r,
-    x,
-    y,
-    dx,
-    dy,
     i;
-
-  for (i = 0; i < tiles.length; i++) picked[tiles[i]] = true;
-
-  //how far each tile around them is from the nearest picked one
-  for (i = 0; i < tiles.length; i++) {
-    x = Terrain.extractX(tiles[i]);
-    y = Terrain.extractY(tiles[i]);
-
-    for (dx = -HALO_RADIUS; dx <= HALO_RADIUS; dx++) {
-      for (dy = -HALO_RADIUS; dy <= HALO_RADIUS; dy++) {
-        near = Terrain.convertToIndex(x + dx, y + dy);
-        r = Math.max(Math.abs(dx), Math.abs(dy));
-
-        if (
-          picked[near] !== true &&
-          (ring[near] === undefined || r < ring[near])
-        )
-          ring[near] = r;
-      }
-    }
-  }
 
   function hilite(tile, border, width, dash) {
     return {
@@ -116,15 +85,6 @@ function hiliteData(tiles) {
   //the picked tiles last, so their outline is drawn over the others
   return halo.concat(selected);
 }
-
-//the toggles, one to each thing to do to the ground (the city builder's
-//icons, by name - ui/icons), the order they stand in between cancel and
-//the tick
-var TOOLS = [
-  { mode: "clear", icon: "clear" },
-  { mode: "raise", icon: "raise" },
-  { mode: "lower", icon: "lower" },
-];
 
 function Terrainman(root) {
   this.root = root;
@@ -161,13 +121,7 @@ Terrainman.prototype.enter = function () {
 
   //the picked tiles' bounding box, as an anchor tile and a size
   function area() {
-    var bounds = ts.bounds();
-
-    return {
-      tile: Terrain.convertToIndex(bounds.x0, bounds.y0),
-      sizeX: bounds.x1 - bounds.x0 + 1,
-      sizeY: bounds.y1 - bounds.y0 + 1,
-    };
+    return areaOf(ts.bounds());
   }
 
   function clearTag() {
@@ -243,9 +197,9 @@ Terrainman.prototype.enter = function () {
     );
 
   var clear = {
-    question: "Clear these tiles",
+    question: QUESTIONS.clear,
     quote: function (tiles) {
-      return city().quoteClear(tiles);
+      return quote(city(), "clear", tiles);
     },
     apply: function (tiles) {
       var where = area();
@@ -254,20 +208,12 @@ Terrainman.prototype.enter = function () {
       //and goes down in a cloud of dust - a building comes down a tile at
       //a time (client/clearworks, client/demolition); every tile charged
       //on its own (isometrica core/commands clear)
-      root.clearworks.clear(
-        { type: "clear", city: city().id(), tiles: tiles },
-        function (result) {
-          //and what it all came to goes up once, over the whole of the
-          //picked ground
-          if (result.cost > 0)
-            buildman.showCost(
-              where.tile,
-              where.sizeX,
-              where.sizeY,
-              result.cost,
-            );
-        },
-      );
+      root.clearworks.clear(command(city(), "clear", tiles), function (result) {
+        //and what it all came to goes up once, over the whole of the
+        //picked ground
+        if (result.cost > 0)
+          buildman.showCost(where.tile, where.sizeX, where.sizeY, result.cost);
+      });
     },
   };
 
@@ -292,50 +238,42 @@ Terrainman.prototype.enter = function () {
     });
   }
 
-  function level(direction, question) {
+  function level(mode) {
     return {
-      question: question,
+      question: QUESTIONS[mode],
       quote: function (tiles) {
-        return city().quoteTerraform(tiles, direction);
+        return quote(city(), mode, tiles);
       },
       apply: function (tiles) {
         var where = area();
 
-        root.host.command(
-          {
-            type: "terraform",
-            city: city().id(),
-            tiles: tiles,
-            direction: direction,
-          },
-          function (result) {
-            //what stays is drawn again on the ground as it is now
-            if (result.error === ErrorCode.NONE) redraw(result.tiles);
+        root.host.command(command(city(), mode, tiles), function (result) {
+          //what stays is drawn again on the ground as it is now
+          if (result.error === ErrorCode.NONE) redraw(result.tiles);
 
-            if (result.error !== ErrorCode.NONE)
-              buildman.showText(
-                result.tile,
-                1,
-                1,
-                errorText[result.error] || "can't do that",
-              );
-            else if (result.cost > 0)
-              buildman.showCost(
-                where.tile,
-                where.sizeX,
-                where.sizeY,
-                result.cost,
-              );
-          },
-        );
+          if (result.error !== ErrorCode.NONE)
+            buildman.showText(
+              result.tile,
+              1,
+              1,
+              errorText[result.error] || "can't do that",
+            );
+          else if (result.cost > 0)
+            buildman.showCost(
+              where.tile,
+              where.sizeX,
+              where.sizeY,
+              result.cost,
+            );
+        });
       },
     };
   }
 
   var actions = {
     clear: clear,
-    raise: level(1, "Raise this land"),
-    lower: level(-1, "Lower this land"),
+    raise: level("raise"),
+    lower: level("lower"),
   };
 
   function leave() {

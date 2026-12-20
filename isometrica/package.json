@@ -13,6 +13,7 @@
     "dev": "vite lab",
     "prebuild:lab": "npm run build",
     "build:lab": "vite build lab",
+    "test": "vitest run src/view",
     "test:traffic": "node tools/traffictest.mjs",
     "map:climate": "node tools/climatemap.mjs",
     "test:core": "node tools/coretest.mjs",

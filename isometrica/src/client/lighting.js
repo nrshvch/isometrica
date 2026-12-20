@@ -14,6 +14,7 @@ import Frames from "./frames";
 import Climate from "../core/climate";
 import { POLAR } from "../shared/gen/whistle.js";
 import ClientConfig from "./config";
+import { HAZARD } from "../view/traffic/cars";
 
 var Stats = engine.Stats,
   DeferredRenderer = engine.DeferredRenderer;
@@ -1227,15 +1228,16 @@ Lighting.prototype.workLight = function (
 };
 
 //a car's signal (car.signal) with all four of its indicators going, as one
-//broken down at the kerb or stood waiting at the side of the road has
-Lighting.HAZARD = 2;
+//broken down at the kerb or stood waiting at the side of the road has (the
+//records' own, view/traffic/cars)
+Lighting.HAZARD = HAZARD;
 
 /**
  * Where a car's indicators are on the screen while they are lit - the one
  * at the front and the one at the back on the side it is turning to, the
  * car's middle at x, y on the screen: [x, y, x, y] - the ground under them,
  * or up as high as they are - or null while they are off, blinking, or it
- * is not turning (car.signal, -1 left, 1 right - see client/traffic Driver
+ * is not turning (car.signal, -1 left, 1 right - see view/traffic/traffic Driver
  * signal).
  */
 Lighting.blinkers = function (go, x, y, up) {
@@ -1300,7 +1302,7 @@ function lampOnScreen(out, x, y, gx, gy, up) {
 
 /**
  * Where a car's brake lights are on the screen while it is on the brakes
- * (car.braking - client/traffic Driver braking): at the back of it, either
+ * (car.braking - view/traffic/traffic Driver braking): at the back of it, either
  * side, as its tail lights are - the car's middle at x, y on the screen,
  * the ground under them or up as high as they are. Null while it is not.
  */

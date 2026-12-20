@@ -34,7 +34,7 @@
   the preloader looks out another side. city-sim puts them where a road
   crosses its border.
 - Units: a tile 32 (~10 m), asphalt 20 across (two lanes of cars, the way
-  `client/carman.js` drives them), a step 8 high.
+  `view/traffic/cars.js` drives them), a step 8 high.
 
 ## Vehicles (`shared/gen/vehicles.js`)
 

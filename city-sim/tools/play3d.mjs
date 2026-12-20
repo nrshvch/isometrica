@@ -278,13 +278,17 @@ async function run() {
 
   check("the world's clock goes on", c1 > c0, c0 + " -> " + c1 + " ms");
 
-  // the golden: the ground of the start, a fixed camera
+  // the golden: the ground of the start, a fixed camera - without the
+  // cars, which drive by the page's clock (L4 checks them)
   await page.evaluate(function (t) {
     window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
   }, town);
   await settle();
+  await page.evaluate("window.world3d.view.vehicles.pool.mesh.visible = false");
 
   var shot = png((await page.evaluate("window.__p.grab()")).png);
+
+  await page.evaluate("window.world3d.view.vehicles.pool.mesh.visible = true");
 
   if (update || !fs.existsSync(GOLDEN)) {
     fs.writeFileSync(GOLDEN, shot);

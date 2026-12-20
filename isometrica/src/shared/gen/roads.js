@@ -913,7 +913,7 @@ var SIGN_TOWN = [
 /**
  * Whether a town's sign at side, for the way in or out, stands at the high
  * end of the tile's edge (a past the road) rather than the low one: on the
- * right of the traffic it is for, which keeps to the right (client/traffic
+ * right of the traffic it is for, which keeps to the right (view/traffic/traffic
  * rightOf) - the way in on the right of what comes in, from past side; the
  * way out on the other.
  */

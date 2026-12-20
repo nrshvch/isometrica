@@ -8,15 +8,15 @@ levels, `shared/schedule` for the tiers, `shared/typed` Store and
 `tools/traffictest.mjs` do not go through any of this - they drive `Traffic`
 and `Driver` themselves, and must give the same output to the byte.
 
-## The records (`client/carman.js`)
+## The records (`view/traffic/cars.js`)
 
-- `CarAgent` - a car: its `Driver` (`client/traffic.js`) and what it is out
+- `CarAgent` - a car: its `Driver` (`view/traffic/traffic.js`) and what it is out
   for (purpose, route choice, lost, breakdowns, bus rounds, leaving). Kept as
   objects, not columns: the driver's way (waypoints, junctions granted,
   overtaking) and the agent's errand are lists and links that every part of
   `traffic.js` reads off neighbouring drivers; moving them to columns would
   touch all of it for little, and the testbed runs that same code.
-- `Carman.store` - a row a car: its region (key), the traffic clock at its
+- `Cars.store` (client/carman's `Carman` on 2D) - a row a car: its region (key), the traffic clock at its
   last step (`at`), the frame it was last stepped (`stamp`); `bySlot` the
   agent by its row; `index`, a GridIndex of cars by the tile they are on,
   cells a chunk across, so a region's cars are one cell (`carsIn`).
@@ -52,14 +52,22 @@ and `Driver` themselves, and must give the same output to the byte.
   back. Waking, `CarAgent#advance(ms)` brings what it was waiting out up to
   date - a breakdown, a bus's stand, fading away - and its driving takes up
   where it stopped; it is not played over.
-- Views (`Car`, a game object with a `VehicleRenderer`, nothing ticking) are
-  made as a car's region comes into view or the car drives into one, let go
-  of as it leaves, and put where the car is once a frame (`CarAgent#place`).
-  `orient` (indicators, brake lights) only while it has one.
+- Views on 2D (`client/carman`: `Car`, a game object with a
+  `VehicleRenderer`, nothing ticking; its `Agent`, a CarAgent with place,
+  lamps and puffs) are made as a car's region comes into view or the car
+  drives into one (`show`, `hide`: nothing on the kept `Cars`), let go of
+  as it leaves, and put where the car is once a frame. `orient`
+  (indicators, brake lights) only while it has one. On 3D no views: the
+  view reads every car whose region is in view (`regions.made`) into one
+  InstancePool a frame (`view3d/cars.js`).
+- Regions on 3D (`view/traffic/regions.js`): the same rings as tilesman's,
+  24 tiles a region, round the view's `footprint`; `Cars#frame` is the
+  system's tick there (the clock, full and coarse tiers, reconciling,
+  keeping), called by city-sim's `hold3d` each frame.
 
 ## Roads and how many
 
-- The traffic drives on the core's roads (`client/coreroads.js`): every
+- The traffic drives on the core's roads (`view/traffic/coreroads.js`): every
   finished road in the world, loaded or not, as `traffic.js` reads a road
   (`data` the core model, `typeCode` its ramp or flat, `surface()`), so a car
   out of sight drives on and nothing is taken off for a chunk let go of.

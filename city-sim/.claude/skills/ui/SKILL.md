@@ -60,10 +60,14 @@ traffic...) - change those there, not here.
   asked), a tap on a building looks at it (`ui/inspected.js`, shared with
   play.js) and WorldHud's buttons act on it. The city's border is an
   outline of `client/cityarea`'s area. On 3D the address keeps its query
-  as the screens change (`kept`), so a reload stays on 3D. Left out until
-  later phases: shaping the ground (Terrain does nothing: terrainman is
-  2D's), sound, cars, the bulldozers and blasts drawn, words over the city
-  (costs, errors), city labels, the camera where it was left, "Elsewhere".
+  as the screens change (`kept`), so a reload stays on 3D. Terrain is
+  `view/tools` shape (`world3d.terrainman.enter`); the cars are isometrica's
+  `view/traffic` started in `attach` and stepped in `start`'s frame, drawn
+  by the view; words over the city are the view's (`say`, `label`):
+  costs and errors, income (`world3d.income`, session's floatIncome), the
+  names of cities not the player's. Left out until later phases: sound,
+  the bulldozers and blasts drawn, the camera where it was left,
+  "Elsewhere".
   `npm run test:play3d` (`tools/play3d.mjs`, `play3d/tools.mjs`) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls
   useTerragen before the core starts; a new player gets a generated town at

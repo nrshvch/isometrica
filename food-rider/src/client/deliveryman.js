@@ -9,7 +9,7 @@ import Config from "isometrica/client/config";
 import View from "isometrica/client/view";
 import RenderLayer from "isometrica/client/renderlayer";
 import Carman from "isometrica/client/carman";
-import Traffic from "isometrica/client/traffic";
+import Traffic from "isometrica/view/traffic/traffic";
 import Lighting from "isometrica/client/lighting";
 import Terrain from "isometrica/core/terrain";
 import Smoke from "isometrica/client/smoke";
@@ -101,7 +101,7 @@ function Deliveryman(root) {
   this.mark = null;
   this.looks = null;
   this.heading = null;
-  //how it drives, among the traffic (client/traffic)
+  //how it drives, among the traffic (view/traffic/traffic)
   this.driver = null;
   //the road tile it is driving to, or -1 while it stands
   this.dest = -1;
@@ -562,7 +562,7 @@ function draw(self, heading) {
     car.car.heading = heading;
   }
 
-  //its indicators, as the traffic's (client/traffic Driver signal) - its
+  //its indicators, as the traffic's (view/traffic/traffic Driver signal) - its
   //hazard lights going while it stands waiting at the side of the road -
   //and its brake lights
   car.car.signal = !self.driver

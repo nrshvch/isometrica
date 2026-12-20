@@ -594,6 +594,9 @@ function floatIncome(money) {
 
   if (city && money >= 1 && client.cityman)
     client.cityman.showIncome(city, Math.round(money));
+  //on 3D, the view's words (hold3d income)
+  else if (city && money >= 1 && client.income)
+    client.income(city, Math.round(money));
 }
 
 /**

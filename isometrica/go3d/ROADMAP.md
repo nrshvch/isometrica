@@ -12,7 +12,7 @@ P3 has a style.
 | P2    | Ground, camera, picking             | built but the gate (steps 05-06; below)          |
 | P3    | Art direction (rounds)              | round 01: faceted (owner); the rest waits        |
 | P4    | Buildings                           | not started                                      |
-| P5    | Roads and traffic                   | not started                                      |
+| P5    | Roads and traffic                   | begun in step 07 (cars as stand-ins)             |
 | P6    | Nature and props                    | not started                                      |
 | P7    | Light and weather                   | not started                                      |
 | P8    | Mechanics parity                    | begun in step 06 (tools on stand-ins)            |
@@ -149,6 +149,10 @@ The owner's rounds (SKILL §6), beside P1-P2. Each settles part of STYLE.md.
   records; their lamps; breakdowns and parked cars.
 - **Gate**: `test:traffic` unchanged; every car record has an instance at
   its tile position (L4); road sheet golden for all connection codes.
+- Begun in step 07: carman's records moved to `src/view/traffic/` (both
+  views'), stepped on 3D by city-sim's `hold3d`, drawn as box stand-ins in
+  one `InstancePool` (`view3d/cars.js`); the L4 car check and "a car drives
+  it" in `test:play3d`. Not yet: models, lamps, roads as meshes.
 
 ## P6 - Nature and props
 
@@ -177,8 +181,9 @@ camera's distance, saves made in 2D opening in 3D and back.
 - **Gate**: the L6 scenarios pass on `?view=3d` in city-sim; a checklist of
   the 2D view's features, each `done`, `dropped (owner)` or `later`.
 - Begun in step 06: build, roads, founding, inspecting and its buttons,
-  demolish on 3D through the same screens (`view/tools`); not yet: shaping
-  the ground (city-sim's terrainman is 2D's), words over the city, blasts,
+  demolish on 3D through the same screens (`view/tools`); step 07: shaping
+  the ground (`view/shaping`, `Tools#shape`), words over the city (DOM by
+  `toScreen`: costs, errors, income, other cities' names). Not yet: blasts,
   bulldozers and fires drawn, "Elsewhere", sound.
 
 ## P9 - Performance and devices

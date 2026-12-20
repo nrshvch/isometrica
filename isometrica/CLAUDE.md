@@ -54,9 +54,9 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   pens, bears roaming regions' wild land, near the camera, drawn after the
   buildings; skill `generators`, roads-vehicles-smoke.md).
 - Roads: `roadman.js`, `road.js`, `roadview.js`, `roadworks.js`.
-- Traffic: `traffic.js` (driving, 91 KB), `carman.js` (the cars as records
-  by region and tier, their game objects views; 110 KB), `coreroads.js` (the
-  core's roads, which they drive on), `pathfinding/`, `responders.js` (the
+- Traffic: kept in `view/traffic/` (below); here `carman.js` (2D's views
+  of the cars and their tick on the engine's loop, over
+  `view/traffic/cars`), `pathfinding/`, `responders.js` (the
   world's fire engines and police drawn: views on the roads after their
   records, the engines at home on a fire station's apron).
 - Drawing - the engine's renderer does the GL (`engine/engine/render/`;
@@ -87,9 +87,13 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 is, its units), and what both views share - `pick.js` (a screen point to a
 tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
 (the tiles whose buildings, ground or scenery changed, rows a frame),
-`selection.js` (a selection of footprints, its handles and drags),
-`orders.js` (what a tool sends the world: quotes, commands, error words),
-`tools.js` (the player's tools over the contract: the 3D view's),
+`selection.js` (a selection of footprints, its handles and drags; unit
+tests `selection.test.js`, `npm test`), `orders.js` (what a tool sends the
+world: quotes, commands, error words), `shaping.js` (clearing, raising,
+lowering the ground), `tools.js` (the player's tools over the contract:
+the 3D view's), `traffic/` (the cars both views draw: `traffic.js` driving,
+91 KB; `cars.js` the records by region and tier, 100 KB; `coreroads.js`;
+`regions.js`, `start.js` the traffic for the 3D view; skill `traffic`),
 `host.js` + `server.worker.js` (where the world runs: in the page, on a
 worker - city-sim's `?worker=on` - or a share on a server, `?server=on`).
 No view in it: imports neither `client/`, the engine (but `events`) nor
@@ -100,7 +104,9 @@ three.
 `ground.js` (the world's ground in chunks of 48, flat colours, water's
 surface, streamed to the fog, re-meshed from the Feed), `buildings.js`
 (stand-ins - `standin.js` - at three levels by `ChunkLod`, sites, rubble,
-road strips), `thumbnail.js`, `marks.js`, `input.js`. Never imports
+road strips), `cars.js` (the traffic's stand-ins, one InstancePool),
+`words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,
+`input.js`. Never imports
 `client/` or the 2D engine.
 
 `shared/gen/` - the generators, run in the worker and in node tools:

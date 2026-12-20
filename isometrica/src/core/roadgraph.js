@@ -2,7 +2,7 @@
  * The world's roads as cars read them: every finished road, loaded or not,
  * in the shape the road rules ask for (core/roadrules canDrive: getRoad,
  * with data, typeCode and surface) - for the core's own cars
- * (core/responders) and the traffic (client/coreroads).
+ * (core/responders) and the traffic (view/traffic/coreroads).
  */
 import Surface from "./surface";
 import BuildingState from "./buildingstate";

@@ -163,7 +163,7 @@ CityRoads.prototype.inNetwork = function (tile) {
 /**
  * @returns {number[]} the network's road tiles, every one, loaded or not -
  *          the list itself, the same until version() changes (the traffic
- *          sorts them by region: client/coreroads)
+ *          sorts them by region: view/traffic/coreroads)
  */
 CityRoads.prototype.networkTiles = function () {
   update(this);

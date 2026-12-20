@@ -48,8 +48,58 @@ export function helpers3() {
     return { core: t, view: v.stats().standing };
   }
 
+  // every car whose region is in view against its instance in the view's
+  // pool, written afresh: how many, how many off their tile, and the draw
+  // calls with all, one and none of them drawn
+  function cars() {
+    var v = window.world3d.view,
+      t = window.world3d.traffic,
+      ve = v.vehicles,
+      at = [0, 0, 0],
+      inView = 0,
+      off = [];
+
+    ve.count = -1;
+    ve.update(t, v.getCamera({}).scale);
+    t.agents.forEach(function (car) {
+      if (car.asleep || !car.driver) return;
+      if (!t.regions.made.has(t.store.cols.region[car.slot])) return;
+      ve.at(inView, at);
+      if (
+        Math.round(at[0]) !== Math.round(car.driver.x) ||
+        Math.round(at[1]) !== Math.round(car.driver.y)
+      )
+        off.push([car.driver.x, car.driver.y, at[0], at[1]]);
+      inView++;
+    });
+
+    var mesh = ve.pool.mesh,
+      n = mesh.count,
+      calls = [];
+
+    [n, Math.min(n, 1), 0].forEach(function (k) {
+      mesh.count = k;
+      mesh.visible = k > 0;
+      v.stage.render();
+      calls.push(v.stats().calls);
+    });
+    mesh.count = n;
+    mesh.visible = true;
+    v.stage.render();
+
+    return {
+      agents: t.agents.length,
+      inView: inView,
+      drawn: ve.count,
+      off: off.length,
+      firstOff: off[0] || null,
+      calls: calls,
+    };
+  }
+
   window.__t = {
     counts: counts,
+    cars: cars,
     cityId: function () {
       return location.pathname.split("/")[1];
     },
@@ -102,6 +152,34 @@ export function helpers3() {
     probe: function (tile) {
       return w.view.probe(tile);
     },
+    // a flat tile of land near x, y that the city can raise (nothing in
+    // its way): [tile, x, y]
+    raisable: function (x, y, avoid) {
+      var city = core().cities.getCity(0),
+        c = [0, 0, 0, 0];
+
+      for (var r = 2; r < 40; r++)
+        for (var j = -r; j <= r; j++)
+          for (var i = -r; i <= r; i++) {
+            if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+
+            var tx = Math.floor(x + i),
+              ty = Math.floor(y + j),
+              tile = (ty << 16) ^ tx;
+
+            if (avoid.indexOf(tile) >= 0) continue;
+            core().terrain.tileCorners(tile, c);
+            if (Math.min(...c) <= 0 || Math.max(...c) !== Math.min(...c))
+              continue;
+            if (city.quoteTerraform([tile], 1).error === 0)
+              return [tile, tx, ty];
+          }
+
+      return null;
+    },
+    corners: function (tile) {
+      return Array.from(core().terrain.tileCorners(tile, [0, 0, 0, 0]));
+    },
     active: function () {
       return w.buildman.active !== null;
     },
@@ -136,6 +214,27 @@ export function helpers3() {
       return out;
     },
   };
+}
+
+// L4 for the cars: every car in view an instance on its tile, a pool's one
+// draw call however many (calls with all, one, none)
+async function carsCheck(p, check, label) {
+  // the traffic out on the roads first (reconciled every 500 ms)
+  for (var i = 0; i < 40; i++) {
+    var c = await p("window.__t.cars()");
+
+    if (c.inView >= 4) break;
+    await p("window.__p.frames(15)");
+  }
+  check(
+    label,
+    c.inView > 0 &&
+      c.drawn === c.inView &&
+      c.off === 0 &&
+      c.calls[0] === c.calls[1] &&
+      c.calls[1] === c.calls[2] + 1,
+    JSON.stringify(c),
+  );
 }
 
 /**
@@ -402,7 +501,70 @@ export async function tools(o) {
         joined +
         ", probe " +
         strip +
-        " (cars: P5)",
+        "",
+    );
+  }
+
+  // 5, the cars: one of the traffic's sent to the new road's end drives
+  // onto it (the traffic's own records, view/traffic; its stand-in there)
+  if (laid !== null) {
+    var drove = await p(async function (q) {
+      var w = window.world3d,
+        t = w.traffic,
+        tiles = q.map((a) => a[0]),
+        // the first awake car of the traffic's with a way to one of them
+        car = null,
+        tried = 0,
+        on = -1,
+        shown = false;
+
+      for (var g = tiles.length - 1; g >= 0 && car === null; g--)
+        car =
+          t.agents.find(
+            (c) =>
+              !c.asleep &&
+              c.driver &&
+              c.responder === -1 &&
+              c.traffic !== 2 &&
+              ++tried &&
+              c.headFor(tiles[g]),
+          ) || null;
+      if (!car)
+        return {
+          sent: false,
+          agents: t.agents.length,
+          awake: t.traffic.drivers.length,
+          tried: tried,
+        };
+      for (var i = 0; i < 240 && on < 0; i++) {
+        await window.__p.frames(1);
+        t.frame(500, performance.now());
+        if (tiles.indexOf(car.driver.here()) >= 0) on = car.driver.here();
+      }
+      if (on >= 0) {
+        var v = w.view,
+          ve = v.vehicles,
+          at = [0, 0, 0];
+
+        ve.count = -1;
+        ve.update(t, v.getCamera({}).scale);
+        for (var k = 0; k < ve.count; k++) {
+          ve.at(k, at);
+          if (
+            Math.abs(at[0] - car.driver.x) < 0.01 &&
+            Math.abs(at[1] - car.driver.y) < 0.01
+          )
+            shown = true;
+        }
+      }
+
+      return { sent: true, on: on, shown: shown };
+    }, laid);
+
+    check(
+      "5. a car drives the new road, drawn there",
+      drove.sent && drove.on >= 0 && drove.shown,
+      JSON.stringify(drove),
     );
   }
 
@@ -442,6 +604,213 @@ export async function tools(o) {
     );
   }
 
+  // 7. the ground shaped: the bar's Terrain over a free tile in the middle
+  // of the screen, Raise, Done - the ground there a step higher and drawn
+  // so - then a corner shop built on it
+  var shaped = null,
+    avoid = built.slice();
+
+  for (var k4 = 0; k4 < 6 && shaped === null; k4++) {
+    var free = await p(
+      function (a) {
+        return window.__t.raisable(a[0], a[1], a[2]);
+      },
+      [town[0], town[1], avoid],
+    );
+
+    if (free === null) break;
+    avoid.push(free[0]);
+    await p(
+      function (a) {
+        window.__p.set({
+          x: a[0] + 0.5,
+          y: a[1] + 0.5,
+          yaw: 0,
+          tilt: 90,
+          scale: 30,
+        });
+      },
+      [free[1], free[2]],
+    );
+    await o.settle();
+    await button("Terrain");
+    await button("Raise");
+
+    var sq = await p(function () {
+      var t = window.world3d.buildman;
+
+      return {
+        tiles: t.active ? t.active.selection.tiles() : [],
+        error: t.quote ? t.quote.error : -1,
+      };
+    });
+
+    if (sq.error === 0 && sq.tiles.length === 1 && sq.tiles[0] === free[0])
+      shaped = free;
+    else await button("Cancel");
+  }
+
+  if (shaped === null)
+    check(
+      "7. the ground shaped, then built on",
+      false,
+      "no free tile to raise",
+    );
+  else {
+    var was = await p("window.__t.corners(" + shaped[0] + ")"),
+      builds = (await p("window.__p.stats()")).builds;
+
+    await button("Done");
+    for (var k5 = 0; k5 < 20; k5++) {
+      await p("window.__p.frames(2)");
+      if ((await p("window.__t.corners(" + shaped[0] + ")"))[0] > was[0]) break;
+    }
+    await button("Cancel");
+    await p("window.__p.frames(3)");
+
+    var raised = await p("window.__t.corners(" + shaped[0] + ")"),
+      rebuilt = (await p("window.__p.stats()")).builds - builds,
+      top = await p(
+        function (a) {
+          return window.__p.screen(a[1] + 0.5, a[2] + 0.5, a[3]);
+        },
+        [shaped[0], shaped[1], shaped[2], raised[0]],
+      );
+
+    // what was raised is what is drawn: a click on its new top picks it
+    await p(function () {
+      window.world3d.buildman.inspect(null);
+    });
+    await page.mouse.click(top[0], top[1]);
+    await p("window.__p.frames(2)");
+
+    var picked = await p("window.world3d.picked");
+
+    await p("window.world3d.buildman.inspect(null)");
+
+    var shop = await pickHouse();
+
+    if (shop !== null) {
+      await clickTile(shaped[1], shaped[2]);
+      await button("Done");
+    }
+
+    var upNow = null;
+
+    for (var k6 = 0; k6 < 20; k6++) {
+      upNow = await p("window.__t.building(" + shaped[0] + ")");
+      if (upNow !== null && upNow.state === 2) break;
+      await p("window.__t.later(600000)");
+      await p("window.__p.frames(2)");
+    }
+    await p("window.__p.frames(3)");
+
+    var standing = await p("window.__t.probe(" + shaped[0] + ")");
+
+    check(
+      "7. the ground shaped, then built on",
+      raised.every((h, i) => h === was[i] + 1) &&
+        rebuilt > 0 &&
+        picked === shaped[0] &&
+        upNow !== null &&
+        upNow.state === 2 &&
+        (standing & 2) !== 0,
+      "tile " +
+        shaped.slice(1, 3).join(",") +
+        ": corners " +
+        was.join(",") +
+        " -> " +
+        raised.join(",") +
+        ", chunks re-meshed " +
+        rebuilt +
+        ", picked " +
+        (picked === shaped[0]) +
+        ", built " +
+        JSON.stringify(upNow) +
+        ", probe " +
+        standing,
+    );
+  }
+
+  // words over the city: income floated and a label over the town where
+  // toScreen puts them, placed again as the camera moves and not while
+  // it stands still
+  await p(function (t) {
+    window.__p.set({ x: t[0], y: t[1], yaw: 30, tilt: 60, scale: 14 });
+  }, town);
+  await o.settle();
+
+  var words = await p(async function (t) {
+    var w = window.world3d,
+      v = w.view,
+      words = v.words,
+      placed = 0,
+      place = words.place;
+
+    words.place = function (view) {
+      placed++;
+      place.call(words, view);
+    };
+    w.income(w.player.city(), 1234);
+    v.label("test", t[0], t[1], "Testville");
+    await window.__p.frames(2);
+
+    function where(text) {
+      var el = Array.from(words.layer.children).find(
+          (e) => e.textContent === text,
+        ),
+        r = el ? el.getBoundingClientRect() : null,
+        c = v.canvas.getBoundingClientRect();
+
+      return r ? [r.left + r.width / 2 - c.left, r.bottom - c.top] : null;
+    }
+
+    var label = where("Testville"),
+      income = where("+$1,234"),
+      // the label's anchor on the screen (its bottom middle)
+      want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
+      afterAdd = placed;
+
+    placed = 0;
+    await window.__p.frames(10);
+
+    var still = placed;
+
+    window.__p.set({ x: t[0] + 3 });
+    await window.__p.frames(2);
+
+    var moved = placed,
+      label2 = where("Testville"),
+      want2 = window.__p.screen(t[0], t[1], v.words.labels.get("test").h);
+
+    v.label("test", 0, 0, null);
+    words.place = place;
+
+    return {
+      label: label,
+      want: want,
+      label2: label2,
+      want2: want2,
+      income: income,
+      afterAdd: afterAdd,
+      still: still,
+      moved: moved,
+    };
+  }, town);
+  var near2 = (a, b) =>
+    a !== null && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+
+  check(
+    "words: income floated, a label placed by toScreen; still camera, no work",
+    words.income !== null &&
+      near2(words.label, words.want) &&
+      near2(words.label2, words.want2) &&
+      words.afterAdd > 0 &&
+      words.still === 0 &&
+      words.moved > 0,
+    JSON.stringify(words),
+  );
+
   // L4: what is drawn is what the core holds, in the chunks shown
   await p(function (t) {
     window.__p.set({ x: t[0], y: t[1], yaw: 30, tilt: 60, scale: 4 });
@@ -458,6 +827,11 @@ export async function tools(o) {
       n.view.rubble === n.core.rubble &&
       n.core.buildings > 0,
     JSON.stringify(n),
+  );
+  await carsCheck(
+    p,
+    check,
+    "L4: every car in view a stand-in on its tile, one draw call for all",
   );
 
   // the town zoomed out at the lowest tilt: draw calls and triangles held
@@ -612,5 +986,10 @@ export async function tools(o) {
       second.view.sites === second.core.sites &&
       second.core.buildings > 0,
     JSON.stringify(second),
+  );
+  await carsCheck(
+    p,
+    check,
+    "L4 (second seed): every car in view a stand-in on its tile",
   );
 }

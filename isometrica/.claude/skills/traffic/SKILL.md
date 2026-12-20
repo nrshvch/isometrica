@@ -1,12 +1,12 @@
 ---
 name: traffic
-description: How isometrica's traffic drives - Driver, lanes, gaps, junctions taken a turn at a time, routes and turning round, one-way roads and lane changes, roundabouts, buses and stops, overtaking, breakdowns, detours and lost cars; how many cars, why they are out, parking to leave; road speeds and costs (roadrules); the cars as records by region and tier (full, coarse, asleep), their views, the core's roads; the traffic testbed and test:traffic. Load before changing client/traffic.js, carman.js, coreroads.js, pathfinding or core/roadrules.
+description: How isometrica's traffic drives - Driver, lanes, gaps, junctions taken a turn at a time, routes and turning round, one-way roads and lane changes, roundabouts, buses and stops, overtaking, breakdowns, detours and lost cars; how many cars, why they are out, parking to leave; road speeds and costs (roadrules); the cars as records by region and tier (full, coarse, asleep), their views, the core's roads; the traffic testbed and test:traffic. Load before changing view/traffic (traffic.js, cars.js, coreroads.js, regions.js, start.js), client/carman.js, view3d/cars.js, pathfinding or core/roadrules.
 ---
 
 # Traffic
 
 Everything on the roads - the city's traffic, buses, a game's own car (the
-courier) - is a `Driver` (`client/traffic.js`): a line of points through the
+courier) - is a `Driver` (`view/traffic/traffic.js`): a line of points through the
 lanes it takes and how fast it goes along them. Each frame it looks a couple
 of tiles ahead for another vehicle (keeping a gap that grows with speed) or a
 junction it has not been given (stopping short). Positions are in tiles: the
@@ -16,27 +16,33 @@ middle of tile (x, y) is (x, y).
 
 `isometrica/src/` unless a path says otherwise:
 
-- `client/traffic.js` - Driver, junctions, routes (`Traffic.route`), lanes
+- `view/traffic/traffic.js` - Driver, junctions, routes (`Traffic.route`), lanes
   (planLanes, Driver#switchLane, crossingAhead, Traffic#mergeBlocker,
   Driver#putOffMerge, Driver#keepLane), roundabouts (mayEnter,
   Traffic#loopOf), pulling over (Driver#pullOver), signals (Driver signal).
   91 KB: read in ranges.
-- `client/carman.js` - the cars: records by region stepped by the traffic
-  system, their game objects only views (CarAgent, stepRegion, track;
-  agents.md); how many (GRAVEL_SHARE), why they are out (PURPOSES,
-  CarAgent#purpose), detours (detour, Driver jammedAt), keeping their way
-  (findWay; a road shut seen up close, shutAhead), parking to leave
-  (parkToLeave, leave), buses, breakdowns, `Carman.groundHeight`; the
-  world's own cars drawn (Carman#responder, CarAgent headFor, finish,
-  makeWay). 110 KB: read in ranges.
+- `view/traffic/cars.js` - the cars, both views': records by region
+  stepped by the traffic system (CarAgent, stepRegion, track; agents.md);
+  how many (GRAVEL_SHARE), why they are out (PURPOSES, CarAgent#purpose),
+  detours (detour, Driver jammedAt), keeping their way (findWay; a road
+  shut seen up close, shutAhead), parking to leave (parkToLeave, leave),
+  buses, breakdowns, `groundHeight`; the world's own cars (Cars#responder,
+  CarAgent headFor, finish, makeWay). 100 KB: read in ranges.
+- `client/carman.js` - the cars drawn on 2D over those records: a Car game
+  object each, lamps, smoke puffs, the frames the traffic asks, its tick on
+  the engine's loop (agents.md, Views).
+- `view/traffic/regions.js`, `start.js` - the traffic for the 3D view: its
+  regions round the view's footprint, the core's roads in them, the body
+  types without pictures; stepped by city-sim's `hold3d`, drawn by
+  `view3d/cars.js` (one InstancePool of box stand-ins; docs/view.md).
 - Called out (cars.md): `core/responders.js` - the fire engines and police
   as the world's agents, records on its clock; `core/fire.js` - a fire to
   fight; `core/closures.js` - roads shut, state; `core/congestion.js` - how
   busy the roads are where nobody drives them; `core/roadgraph.js` - the
-  roads as cars read them, for the core and `client/coreroads.js`;
+  roads as cars read them, for the core and `view/traffic/coreroads.js`;
   `data/responders.js` - the kinds; `client/responders.js` - them drawn:
   views on the traffic's roads, the engines at home on the station's apron.
-- `client/coreroads.js` - the roads the traffic drives on: the core's,
+- `view/traffic/coreroads.js` - the roads the traffic drives on: the core's,
   every one, loaded or not.
 - `client/pathfinding/` - routes over the road graph.
 - `core/roadrules.js` - the rules alone, no pictures, no world: where two

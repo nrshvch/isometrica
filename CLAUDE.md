@@ -120,8 +120,8 @@ Many files are 20-120 KB, a third of it comments.
   `npm run test:shares` - isometrica's headless tests.
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's and the engine packages' unit tests),
-  `npm run bench`.
+- `npm run lint`, `npm test` (shared's, the engine packages' and
+  isometrica's `src/view` unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
@@ -132,10 +132,12 @@ Many files are 20-120 KB, a third of it comments.
   (`isometrica/tools/go3d/contract.mjs`, `-- --view=2d|3d`; needs
   isometrica built).
 - `npm run test:play3d` - city-sim on `?view=3d` played through its canvas
-  and screens (go3d L6 scenarios 1-6 and 8: a town, panning, turning, zoom
-  and tilt by mouse and touch, a click's tile, the fog; building on flat
-  and sloped ground, a road across a slope, demolish, save and reload, a 2D
-  save on 3D; L4 counts against the core on two seeds; one golden,
+  and screens (go3d L6 scenarios 1-8 but 7's night: a town, panning,
+  turning, zoom and tilt by mouse and touch, a click's tile, the fog;
+  building on flat and sloped ground, a road across a slope and a car
+  driving it, demolish, the ground shaped and built on, words over the
+  city, save and reload, a 2D save on 3D; L4 counts and every car in view
+  against the core on two seeds; one golden,
   `-- --update`; `-- --tools` the tools alone; `city-sim/tools/play3d.mjs`,
   `play3d/tools.mjs`).
 - `npm run perf` - the engine's bench: generated scenes driven in Node

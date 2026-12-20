@@ -1,0 +1,3432 @@
+/**
+ * The cars as records - CarAgent and the traffic system that steps them by
+ * region and tier, keeps them and puts them out - on the core's roads; the
+ * part both views read. 2D's views over it: client/carman. A host hands in
+ * `root`: core, the regions (client/tilesman or view/traffic/regions),
+ * roadman, look, generated. Skill traffic, agents.md.
+ */
+import Core from "../../core/main";
+import Traffic from "./traffic";
+import * as RoadRules from "../../core/roadrules";
+import VTime from "../../core/vtime";
+import CoreConfig from "../../core/config";
+import BuildingClassCode from "../../data/classcode";
+import BuildingData from "../../data/buildings";
+import CoreRoads from "./coreroads";
+import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "shared/interest";
+import { COARSE, DORMANT, FULL, Scheduler } from "shared/schedule";
+import { Store } from "shared/typed";
+import { Reader, Writer } from "shared/replica";
+import { Records } from "shared/records";
+import {
+  SIZE as SAVED,
+  cornerX as savedX,
+  cornerY as savedY,
+  readRow,
+  regionOf as savedRegionOf,
+  rowOf,
+} from "../../core/persistence/regions";
+import { GridIndex } from "shared/spatial";
+
+var Terrain = Core.Terrain;
+
+//a car's signal while it is lost or stands broken down: both indicators
+//(client/lighting HAZARD)
+export var HAZARD = 2;
+
+//Cars driving about the roads, for the look of it - they carry nothing and
+//nobody waits for them.
+//
+//There is one for every four road tiles of the city's in the chunks drawn
+//through the day - the roads that join its buildings, not the ones leading
+//nowhere - and more in the rush hours: one for every two and a half at eight
+//in the morning and at five in the evening. A gravel lane counts for a
+//quarter of a road, a village's being quiet, and is as much less likely to
+//be one set out from (GRAVEL_SHARE). No city, no traffic. Each is out for
+//a reason (PURPOSES): it sets out from a place of some kind - a house, a
+//shop, any building - and goes to another in the city it can reach, and on
+//from there to the next once it gets there - never turning back in the
+//middle of a street to get there, only at a junction or the end of a road
+//(Traffic.route). Whenever the roads under one go it finds another way, or
+//is put on some other road. Once the rush is over, the light cars more than
+//the hour wants are done when they get where they are going.
+//
+//Each is a record kept by its region, stepped by the traffic system on the
+//roads the core knows, seen or not - fully near the camera, coarsely further
+//out, not at all beyond - and its game object is only its view, there while
+//it is in view (CarAgent, Carman track; skill traffic, agents.md).
+//
+//How they drive is view/traffic/traffic's: each keeps to the right hand side of the
+//road, in its lane, and keeps its distance from what is in front of it; they
+//take turns at the junctions, queue - and jam - and go round a bus at its
+//stop one at a time.
+//
+//Each one is some body type - a sedan, a van, a bus... - in some colour, with
+//a picture for each of the eight ways it can drive - along x and y and half
+//way between, which is how it goes round a corner - all painted by
+//shared/gen/vehicles as they are first drawn (see client/generator). Bigger
+//ones drive slower.
+//
+//Where one goes depends on what it is. A light car drives by the clock: to
+//work in the morning, home in the evening, wherever in the afternoon. Between
+//midnight and six it is on its way off the roads: it finishes the trip it is
+//on, and is taken off when it gets there rather than setting out again. One
+//still driving at six carries on and heads to work like the rest.
+//
+//The buses run from one bus stop to the next (client/road, a road with a
+//stop on it), a round of a few of them near each other, standing at each for
+//a few seconds in its lane - what comes up behind it waits, or goes round it
+//where the other lane is clear.
+//There are as many buses out as one for every two stops loaded, and none
+//where there are fewer than two. They stop for the night too: one that is at
+//a stop between midnight and six is done, and goes back out in the morning.
+//
+//A few light cars do go out in the small hours, from anywhere to anywhere, and
+//at that time of night they are in a hurry. Those are out for the night: they
+//keep driving until it is over, rather than stopping at the first place they
+//get to the way the evening's traffic does.
+//Vans and lorries are about their own business and go wherever, at any hour.
+//Only the choice of a new destination goes by any of this - one already on
+//its way keeps its route.
+//
+//Every so many tiles one breaks down: it pulls over to the kerb, out of the
+//traffic's way, and stands there with thick black smoke pouring out of its
+//engine - quicker and far more of it than out of a chimney - for a few
+//hours of the game's time, then pulls back out once the lane behind it is
+//clear and goes on. It gives some warning:
+//for the last few tiles before it goes it crawls along, its engine already
+//smoking - thinner, three puffs a second - and it only gives out on a street,
+//clear of the junctions, where it can pull over: until it gets to one it
+//crawls on. Every one can puff a little smoke out of its tailpipe as it
+//drives too - two puffs a second, thinner than a chimney - but that is
+//switched off (EXHAUST).
+//
+//Positions here are in tiles: the middle of tile (x, y) is at (x, y), which is
+//where the game puts the tile in the world too, and its edges are half a tile
+//off it.
+
+var CARS_PER_ROAD = 1 / 4,
+  //and at the height of the rush hours
+  RUSH_PER_ROAD = 0.4,
+  //how much of a road a tile of gravel counts for, in how many cars there
+  //are and where they set out from
+  GRAVEL_SHARE = 0.25,
+  //tiles picked to find one to set out from, gravel turned down but for its
+  //share, before the last one picked will do
+  PICK_TRIES = 8,
+  //how long one waits in a queue that does not move before it gives up on
+  //it, ms
+  STUCK_FOR = 60000,
+  //how long one stands first at a junction it cannot get out of the way it
+  //goes before it looks for another way, ms - and how often it looks again
+  DETOUR_AFTER = 4000,
+  DETOUR_EVERY = 1500,
+  //how often a car looks over the next so many tiles of its way, for a road
+  //gone or made one way against it, ms
+  WAY_CHECK = 1000,
+  WAY_LOOK = 6,
+  //lost: how much slower it goes, how many tiles at a time it wanders,
+  //how far it looks for a road off the edge of one gone, and how long it
+  //wanders before it gives up and pulls in to be gone (leave), ms
+  LOST_SPEED = 0.5,
+  WANDER_TILES = 6,
+  ROAD_NEAR = 8,
+  LOST_FOR = 90000,
+  //a road shut (core/closures): how many tiles ahead a driver sees one,
+  //and how long it remembers one it has seen, ms
+  SHUT_SEEN = Traffic.Driver.SHUT_SEEN,
+  SHUT_KEPT = Traffic.Driver.SHUT_KEPT,
+  //pulled over for a siren coming up behind it (makeWay): how long it
+  //stands at the kerb, ms
+  MAKE_WAY_FOR = 2500,
+  //how long a bus stands at a stop, ms
+  BUS_DWELL = 6000,
+  //how many stops it calls at on its round
+  BUS_ROUND = 4,
+  //tiles a second
+  SPEED = 1.4,
+  //how far a destination can be, in road tiles looked at to find it
+  REACH = 400,
+  //how often the number of cars is set right, ms
+  RECONCILE_INTERVAL = 500,
+  //cars put on the roads at a time, so a city just loaded fills up gradually
+  SPAWN_BATCH = 8,
+  //light cars out in the small hours, as a share of a full day's traffic
+  NIGHT_LIGHT_SHARE = 0.05,
+  //how much faster than the rest of the day those few drive
+  SPEEDING = 2,
+  //destinations of the hour to try before falling back on any road at all
+  DESTINATION_TRIES = 3,
+  //how long the roads outside the shops and houses are taken as found, ms
+  DESTINATIONS_TTL = 2000,
+  //how far a car drives between breakdowns, in tiles
+  BREAKDOWN_EVERY = 2000,
+  //how many tiles before that it starts to give out: it slows down and its
+  //engine smokes
+  FAILING_FOR = 20,
+  //what share of its speed it still makes then
+  FAILING_SPEED = 0.5,
+  //and how often a puff comes out of the engine, ms
+  FAILING_SMOKE_EVERY = 300,
+  //how long one stands broken down, in minutes of the game's time - give or
+  //take
+  BREAKDOWN_MINUTES = 60,
+  //whether smoke comes out of the tailpipe as it drives
+  EXHAUST = false,
+  //how often a puff of it does, ms
+  EXHAUST_EVERY = 500,
+  //and out of the engine while it stands broken down - thick and black, far
+  //more often than out of a chimney
+  BREAKDOWN_SMOKE_EVERY = 180,
+  //how long a police car's lamp stays blue before it turns red, ms
+  LAMP_EVERY = 240,
+  //a car done for the day: how long it stands at the kerb before it is gone,
+  //and how long it takes to go - dissolving a pixel at a time, ms; and how
+  //far on past where it was going it drives at most for a straight bit of
+  //street to pull in at, tiles
+  LEAVE_STAND = 1500,
+  LEAVE_FADE = 1200,
+  LEAVE_ON = 6,
+  //the coarse tier, out beyond the near ring: how often a region's cars are
+  //stepped, ms, the longest step they take at once, and the most a frame
+  //they may take, ms (shared/schedule Scheduler)
+  COARSE_EVERY = 250,
+  COARSE_STEP = 100,
+  COARSE_BUDGET = 1;
+
+//game time that goes by in a millisecond of the real thing - as long as a
+//tick of the clock is in the game played (core/vtime)
+function gameSpeed() {
+  return VTime.millisecondsPerTick / CoreConfig.tickDelay;
+}
+
+var MINUTE = 60000;
+
+//what a car drives to, and sets out from: a road outside a building with
+//work in it, a house, a house or a shop (where a van calls), any of the
+//city's buildings - or anywhere on the city's roads (Carman#cityRoads)
+var WORK = "work",
+  HOME = "home",
+  CALL = "call",
+  PLACE = "place",
+  CITY = "city";
+
+//how a body type picks where to go: by the time of day, at random, or back
+//and forth between the two stops it was given
+var COMMUTER = 0,
+  ERRAND = 1,
+  SHUTTLE = 2;
+
+//the body types the world sends out on a call (core/responders, drawn by
+//client/responders): a police car - out on its rounds too - and a fire
+//engine
+var POLICE = "police",
+  FIRE_ENGINE = "firetruck";
+
+//everything not named here is a light car, and drives by the clock
+var TRAFFIC = {
+  van: ERRAND,
+  truck: ERRAND,
+  lorry: ERRAND,
+  //a cab, a police car and a fire engine go where they are called, at any
+  //hour
+  taxi: ERRAND,
+  police: ERRAND,
+  firetruck: ERRAND,
+  bus: SHUTTLE,
+};
+
+function wanted(kind, data) {
+  var c = data.classCode;
+
+  switch (kind) {
+    case HOME:
+      return c === BuildingClassCode.house;
+    case CALL:
+      return c === BuildingClassCode.house || c === BuildingClassCode.commerce;
+    case PLACE:
+      return (
+        c === BuildingClassCode.house ||
+        c === BuildingClassCode.commerce ||
+        c === BuildingClassCode.industry ||
+        c === BuildingClassCode.municipal
+      );
+    default:
+      //anywhere anybody works: the shops, the industry, the town hall
+      return data.jobs > 0;
+  }
+}
+
+/*
+ * Every car is out for a reason: it sets out from somewhere and goes
+ * somewhere - only ever into the city, onto the roads that join its buildings
+ * (core/city/cityroads inNetwork), never down a road that leads nowhere.
+ * Where there is no city there is no traffic: nowhere to go, nowhere to come
+ * from.
+ *
+ * - a light car by the clock: from a house to work in the morning, from work
+ *   home in the evening; the rest of the day from one of the city's buildings
+ *   to another - and the few out in the small hours tearing about the city's
+ *   streets;
+ * - a van from a house or a shop to another, calling;
+ * - a cab from any building to any other, at any hour, with its fares;
+ * - a truck or a lorry from wherever it comes from - any road - to anywhere
+ *   in the city: it is passing through, with something to drop off;
+ * - a police car about the city's streets, on its rounds;
+ * - a bus round its stops.
+ */
+var PURPOSES = {
+  van: [CALL, CALL],
+  taxi: [PLACE, PLACE],
+  truck: [null, CITY],
+  lorry: [null, CITY],
+  police: [CITY, CITY],
+};
+
+//from this hour to that one, light cars set out from buildings of one kind
+//and drive to buildings of the other
+var HOURS = [
+  { from: 6, to: 12, origin: HOME, kind: WORK },
+  { from: 18, to: 24, origin: WORK, kind: HOME },
+];
+
+//until this hour a light car that arrives somewhere stays there
+var LIGHTS_OUT_UNTIL = 6;
+
+var DIRECTIONS = Traffic.DIRECTIONS;
+
+/**
+ * How much of a road a road tile counts for: a tile of gravel its share,
+ * anything else all of one.
+ */
+function shareOf(roadman, tile) {
+  var road = roadman.getRoad(tile),
+    look = road !== null && road.data ? road.data.look : null;
+
+  return look && look.material === "gravel" ? GRAVEL_SHARE : 1;
+}
+
+/**
+ * How many roads the city's road tiles in the chunks drawn count for,
+ * gravel at its share - the traffic there is goes by them.
+ */
+function roadCount(man) {
+  var roadman = man.roads,
+    tiles = man.cityRoads(),
+    n = 0;
+
+  for (var i = 0; i < tiles.length; i++) n += shareOf(roadman, tiles[i]);
+
+  return n;
+}
+
+/**
+ * One of the road tiles to set out from, a tile of gravel only so often as
+ * its share has it - or -1 when there are none.
+ */
+function pickStart(roadman, tiles) {
+  var tile = -1;
+
+  for (var i = 0; i < PICK_TRIES && tiles.length > 0; i++) {
+    tile = tiles[(Math.random() * tiles.length) | 0];
+
+    if (Math.random() < shareOf(roadman, tile)) break;
+  }
+
+  return tile;
+}
+
+//along the tiles' axes (client/pathfinding Pathfinder.manhattan)
+function distance(a, b) {
+  return (
+    Math.abs(Terrain.extractX(b) - Terrain.extractX(a)) +
+    Math.abs(Terrain.extractY(b) - Terrain.extractY(a))
+  );
+}
+
+/**
+ * Some road tile of the city's other than this one that can be driven to
+ * from it, or -1. Picked among the ones nearest to it, so a car on a big
+ * network stays about the same part of town.
+ *
+ * @param city {Set<number>} the city's roads in the chunks drawn
+ *        (Carman#cityRoads)
+ */
+function pickDestination(root, start, city, avoid) {
+  var seen = new Set([start]),
+    queue = [start],
+    next = [],
+    shut = avoid && avoid.size > 0 ? avoid : null,
+    tile,
+    i;
+
+  for (var head = 0; head < queue.length && queue.length < REACH; head++) {
+    next.length = 0;
+    Traffic.neighbours(roadsOf(root), queue[head], next);
+    if (shut !== null) open(next, shut);
+
+    for (i = 0; i < next.length; i++) {
+      tile = next[i];
+
+      if (!seen.has(tile)) {
+        seen.add(tile);
+        queue.push(tile);
+      }
+    }
+  }
+
+  var ends = queue.filter(function (t) {
+    return t !== start && city.has(t);
+  });
+
+  return ends.length === 0 ? -1 : ends[(Math.random() * ends.length) | 0];
+}
+
+//whether the road goes straight through tile: two roads joined to it,
+//across from each other - somewhere to pull in at the kerb
+function straightTile(roadman, tile) {
+  var ways = DIRECTIONS.filter(function (d) {
+    return (
+      Traffic.canDrive(roadman, tile, d) ||
+      Traffic.canDrive(roadman, tile + d[2], [-d[0], -d[1], -d[2]])
+    );
+  });
+
+  return (
+    ways.length === 2 &&
+    ways[0][0] === -ways[1][0] &&
+    ways[0][1] === -ways[1][1]
+  );
+}
+
+/**
+ * The tiles on from tile, come into it going din, to the first one the road
+ * goes straight through - none if tile is one - going straight on where it
+ * can; or null when there is none within LEAVE_ON tiles.
+ */
+function straightOn(roadman, tile, din) {
+  var out = [],
+    next = [];
+
+  for (var n = 0; n <= LEAVE_ON; n++) {
+    if (straightTile(roadman, tile)) return out;
+
+    next.length = 0;
+    Traffic.neighbours(roadman, tile, next);
+
+    var pick = null;
+
+    for (var i = 0; i < next.length; i++) {
+      var d = Traffic.direction(tile, next[i]);
+
+      if (d[0] === -din[0] && d[1] === -din[1]) continue;
+      if (pick === null || (d[0] === din[0] && d[1] === din[1])) pick = next[i];
+    }
+
+    if (pick === null) return null;
+
+    din = Traffic.direction(tile, pick);
+    tile = pick;
+    out.push(tile);
+  }
+
+  return null;
+}
+
+//the roads the traffic drives on: the core's (view/traffic/coreroads), or the
+//loaded ones before there is any traffic
+function roadsOf(root) {
+  return root.carman && root.carman.roads ? root.carman.roads : root.roadman;
+}
+
+/**
+ * The way from one road tile to another, or an empty array when there is
+ * none - never turning back in the middle of a street (Traffic.route).
+ *
+ * @param [from] {number[]} the way it is going on start
+ * @param [avoid] {{has: function(number): boolean, size: number}} roads
+ *        not to go by, but where it is going: those the driver has seen
+ *        shut (CarAgent seenShut)
+ */
+function routeTo(root, start, end, from, avoid) {
+  var roads = roadsOf(root);
+
+  return Traffic.route(
+    start,
+    from || null,
+    end,
+    function (tile, out) {
+      return Traffic.neighbours(roads, tile, out);
+    },
+    avoid,
+  );
+}
+
+//tiles without the ones shut
+function open(tiles, closed) {
+  var n = 0;
+
+  for (var i = 0; i < tiles.length; i++)
+    if (!closed.has(tiles[i])) tiles[n++] = tiles[i];
+  tiles.length = n;
+
+  return tiles;
+}
+
+/**
+ * Whether light cars take to the roads at this hour - between midnight and six
+ * in the morning they do not.
+ */
+function lightAllowed(root) {
+  return root.core.time.hour >= LIGHTS_OUT_UNTIL;
+}
+
+/**
+ * What light cars are driving to at this time of day, or null when it is one
+ * of the hours they just drive about.
+ */
+function hoursNow(root) {
+  var hour = root.core.time.hour,
+    i;
+
+  for (i = 0; i < HOURS.length; i++) {
+    if (hour >= HOURS[i].from && hour < HOURS[i].to) return HOURS[i];
+  }
+
+  return null;
+}
+
+function wantedKind(root) {
+  var hours = hoursNow(root);
+
+  return hours === null ? null : hours.kind;
+}
+
+/**
+ * Road tiles from start to some other one it is connected to, both included,
+ * or an empty array when there is nowhere to go. A road by a building of that
+ * kind is tried first, if one is asked for; when there is no getting to one,
+ * or none is wanted, it is any road within reach.
+ *
+ * @param [from] {number[]} the way it is going on start
+ * @param [avoid] {Map<number, number>} the roads the driver has seen shut
+ */
+function findRoute(man, start, kind, from, avoid) {
+  var root = man.root,
+    tiles,
+    end,
+    found,
+    i;
+
+  if (kind !== null && kind !== CITY) {
+    tiles = man.getDestinations(kind);
+
+    for (i = 0; i < DESTINATION_TRIES && tiles.length > 0; i++) {
+      end = tiles[(Math.random() * tiles.length) | 0];
+
+      if (end !== start) {
+        found = routeTo(root, start, end, from, avoid);
+
+        if (found.length > 1) return found;
+      }
+    }
+  }
+
+  end = pickDestination(root, start, man.citySet(), avoid);
+
+  return end === -1 ? [] : routeTo(root, start, end, from, avoid);
+}
+
+/**
+ * The height of the ground at a point, in tiles, the way the terrain is drawn:
+ * straight between the heights of the tile's corners - or of a road's own
+ * surface there (client/road).
+ */
+function groundHeight(root, x, y) {
+  var terrain = root.core.terrain,
+    //the corners of tile (x, y) are half a tile off its middle
+    gx = x + 0.5,
+    gy = y + 0.5,
+    x0 = Math.floor(gx),
+    y0 = Math.floor(gy),
+    fx = gx - x0,
+    fy = gy - y0,
+    tile = Terrain.convertToIndex(x0, y0),
+    //on a road, its own surface - on its concrete, if it is on any; and only
+    //off one, which a car hardly ever is, the ground's: every corner of it
+    //worked out afresh, from the noise the land is made of
+    road = root.roadman.anyRoad(tile),
+    surface,
+    a,
+    b,
+    c,
+    d;
+
+  if (road !== null) {
+    surface = road.surface();
+    a = surface[0];
+    b = surface[1];
+    c = surface[2];
+    d = surface[3];
+  } else {
+    a = terrain.getGridPointHeight(x0, y0);
+    b = terrain.getGridPointHeight(x0 + 1, y0);
+    c = terrain.getGridPointHeight(x0, y0 + 1);
+    d = terrain.getGridPointHeight(x0 + 1, y0 + 1);
+  }
+
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
+
+/**
+ * A car of the traffic: its driver and what it is out for - a record kept by
+ * its region, stepped by the traffic system (stepRegion), not by a game
+ * object; its game object (Car) is only its view, there while its region is
+ * in view. Skill traffic, agents.md.
+ */
+function CarAgent(man) {
+  this.man = man;
+  this.driver = null;
+  //its view while its region is in view (Carman show), or null
+  this.view = null;
+  //its row in the traffic's store (Carman admit), -1 till it is on the roads
+  this.slot = -1;
+  //asleep: its region beyond the coarse ring, its driver out of the traffic
+  this.asleep = false;
+  //its headlights go on at a time of its own (client/lighting lampsOn) -
+  //undefined while it stands with them off; and how it is drawn going
+  this.lamps = Math.random();
+  this.opacity = 1;
+  this.dither = false;
+}
+
+//on its way off the roads for the day, and how much longer it is there for
+//once it is parked, ms (leave)
+CarAgent.prototype.leaving = false;
+CarAgent.prototype.fading = 0;
+
+CarAgent.prototype.man = null;
+//how it drives the roads, among everything else on them (view/traffic/traffic)
+CarAgent.prototype.driver = null;
+//what it drives at when it is not in a hurry
+CarAgent.prototype.baseSpeed = SPEED;
+//its pictures, one for each way it drives: {"x+": sprite, ...}
+CarAgent.prototype.looks = null;
+CarAgent.prototype.heading = null;
+//whether its picture is the one from straight above
+CarAgent.prototype.fromAbove = false;
+//which way it is about to turn: -1 left, 1 right, 0 neither (view/traffic/traffic
+//Driver signal)
+CarAgent.prototype.signal = 0;
+//lost - its way gone, wandering about with its hazard lights going - since
+//how long, ms; off the road altogether, on its way back to one; and how
+//long since its way was last looked over, ms
+CarAgent.prototype.lost = false;
+CarAgent.prototype.lostFor = 0;
+CarAgent.prototype.offRoad = false;
+CarAgent.prototype.sinceCheck = 0;
+//since it last saw whether it is better off in the other lane, ms
+CarAgent.prototype.sinceLane = 0;
+//whether it is on the brakes (view/traffic/traffic Driver braking)
+CarAgent.prototype.braking = false;
+CarAgent.prototype.traffic = COMMUTER;
+//out for a drive in the small hours rather than on its way home for the night
+CarAgent.prototype.nightRider = false;
+CarAgent.prototype.type = null;
+CarAgent.prototype.color = null;
+//a bus's stops, in the order it calls at them, and which it is going to
+CarAgent.prototype.stops = null;
+CarAgent.prototype.stop = 0;
+//how long it has stood at the stop it is at, ms
+CarAgent.prototype.dwelt = 0;
+//how long it has waited in traffic without moving, ms
+CarAgent.prototype.waited = 0;
+//since it last looked for another way out of a jam, ms
+CarAgent.prototype.sinceDetour = 0;
+//real time left before it drives on again when it has broken down, ms; none
+//when it is running
+CarAgent.prototype.stalled = 0;
+//how far it has driven since it last broke down, in tiles
+CarAgent.prototype.driven = 0;
+//since the last puff of smoke out of it, ms
+CarAgent.prototype.sinceSmoke = 0;
+//which flash of its lamp is showing, and how long it has been, ms
+CarAgent.prototype.lamp = 0;
+CarAgent.prototype.sinceLamp = 0;
+//a view of one of the world's police cars or fire engines
+//(client/responders): the record's name, or -1 for a car of the traffic's
+//own; the road its way goes to (headFor) and the record's way it last
+//followed; its fire station and space there, -1 for none; how much of its
+//own pace it goes at, to keep up with the record (band); its siren going;
+//at the end of its way, standing by; standing across the road; and its
+//record gone, to go where its way ends and be gone there (finish)
+CarAgent.prototype.responder = -1;
+CarAgent.prototype.goal = -1;
+CarAgent.prototype.followed = null;
+CarAgent.prototype.station = -1;
+CarAgent.prototype.spot = -1;
+CarAgent.prototype.band = 1;
+CarAgent.prototype.calling = false;
+CarAgent.prototype.onScene = false;
+CarAgent.prototype.across = false;
+CarAgent.prototype.finished = false;
+//pulled over for a siren (makeWay): how much longer it stands at the
+//kerb, ms
+CarAgent.prototype.yielding = 0;
+//the roads it has seen shut (core/closures) and remembers, by tile: when
+//it saw each, of the traffic's clock - null for none
+CarAgent.prototype.seenShut = null;
+
+/**
+ * The Driver for it, made as it is first put on the roads, and the same one
+ * whenever it is put somewhere else - it takes its place among the traffic
+ * once and for all.
+ */
+CarAgent.prototype.driverFor = function () {
+  var self = this,
+    type = this.type,
+    traffic = this.man.traffic;
+
+  if (this.driver === null) {
+    this.driver = traffic.add(
+      new Traffic.Driver(traffic, type.length, type.width, {
+        nearEnd: function () {
+          self.extend();
+        },
+        end: function () {
+          self.arrive();
+        },
+        //whose driver it is (client/responders makeWay)
+        car: self,
+      }),
+    );
+  }
+
+  this.driver.length = type.length;
+  this.driver.width = type.width;
+
+  return this.driver;
+};
+
+/**
+ * Puts the car on the roads, off on a route. A light car starts where the
+ * people in it would be at this hour - outside a house in the morning, outside
+ * work in the evening; a bus at one of its stops; anything else on a road
+ * picked at random. Never on top of something already there.
+ *
+ * @returns {boolean} false when there was no road to put it on
+ */
+CarAgent.prototype.spawn = function (traffic) {
+  var man = this.man,
+    root = man.root,
+    origin,
+    tile,
+    route,
+    wps,
+    driver,
+    attempt;
+
+  //it is put on the new road running, some way off its next breakdown - not
+  //the same way off as everything put out with it, or they would all go at once
+  this.stalled = 0;
+  this.driven = Math.random() * (BREAKDOWN_EVERY - FAILING_FOR);
+  //and does not puff in step with everything put out with it
+  this.sinceSmoke = Math.random() * EXHAUST_EVERY;
+  this.dress(traffic);
+
+  //all there again, if it was going
+  this.leaving = false;
+  this.fading = 0;
+  this.yielding = 0;
+  this.opacity = 1;
+  this.dither = false;
+  if (this.lamps === undefined) this.lamps = Math.random();
+
+  driver = this.driverFor();
+  driver.passable = false;
+  driver.stopAtEnd = driver.pullIn = false;
+
+  if (this.traffic === SHUTTLE) return this.startRound();
+
+  origin = this.purpose()[0];
+
+  for (attempt = 0; attempt < 4; attempt++) {
+    tile = origin === null ? -1 : man.pickRoadBy(origin);
+
+    //from anywhere at all - a lorry come from afar - or, nowhere of that
+    //kind to start from, anywhere in the city
+    if (tile === -1)
+      tile = pickStart(
+        man.roads,
+        origin === null ? root.roadman.getRoadTiles() : man.cityRoads(),
+      );
+
+    if (tile === -1) return false;
+
+    route = this.nextRoute(tile);
+
+    if (route.length < 2) continue;
+
+    wps = Traffic.routeWaypoints(route, null);
+
+    if (!man.traffic.roomAt(wps[0].x, wps[0].y, driver.length)) continue;
+
+    driver.setPath(wps);
+    driver.v = driver.v0 * 0.5;
+    man.traffic.enter(driver);
+
+    return true;
+  }
+
+  return false;
+};
+
+/**
+ * A bus going out: a round of the stops near one of them, which it starts
+ * from, standing at it in its lane.
+ */
+CarAgent.prototype.startRound = function () {
+  var man = this.man,
+    stops = man.busStops(),
+    driver = this.driver,
+    first,
+    d;
+
+  if (stops.length < 2) return false;
+
+  first = stops[(Math.random() * stops.length) | 0];
+  d = man.kerbSide(first);
+
+  if (d === null) return false;
+
+  this.stops = man.round(first, stops);
+  this.stop = 1 % this.stops.length;
+  this.dwelt = Math.random() * BUS_DWELL;
+
+  var r = Traffic.rightOf(d);
+
+  if (
+    !man.traffic.roomAt(
+      Terrain.extractX(first) + r[0] * Traffic.LANE,
+      Terrain.extractY(first) + r[1] * Traffic.LANE,
+      driver.length,
+    )
+  )
+    return false;
+
+  driver.parkAt(first, d, true);
+  driver.passable = true;
+  man.traffic.enter(driver);
+
+  return true;
+};
+
+/**
+ * Whether it is to be taken off the roads when it gets where it is going. In
+ * the small hours the buses stop running and the evening's light cars are done
+ * for the day; the few out driving about through the night are not.
+ */
+CarAgent.prototype.retires = function () {
+  if (lightAllowed(this.man.root)) return false;
+
+  return (
+    this.traffic === SHUTTLE || (this.traffic === COMMUTER && !this.nightRider)
+  );
+};
+
+/**
+ * Whether, a light car, it is one more than the hour wants: it goes no
+ * further than where it is going.
+ */
+CarAgent.prototype.done = function () {
+  return this.traffic === COMMUTER && this.man.surplus() > 0;
+};
+
+/**
+ * Whether a light car is where the hour has it go: outside work in the
+ * morning, a house in the evening.
+ */
+CarAgent.prototype.home = function (tile) {
+  var kind = wantedKind(this.man.root);
+
+  return (
+    this.traffic === COMMUTER &&
+    kind !== null &&
+    this.man.getDestinations(kind).indexOf(tile) !== -1
+  );
+};
+
+/**
+ * Pulls in at the end of its way, done for the day (pullInAtEnd), to be
+ * gone from there (leave).
+ */
+CarAgent.prototype.parkToLeave = function () {
+  if (this.pullInAtEnd()) this.leaving = true;
+};
+
+/**
+ * Its last stretch planned again to pull in at the kerb at the end of it -
+ * on a straight bit of street, a little further on if it ends in a junction
+ * or round a bend, where what turns would cut through it. Where there is no
+ * such bit near, it is left as it is, to stop in its lane at the end.
+ *
+ * @param [inLane] {boolean} to stop there in its lane, not at the kerb
+ * @returns {boolean} whether it was
+ */
+CarAgent.prototype.pullInAtEnd = function (inLane) {
+  var driver = this.driver,
+    roadman = this.man.roads,
+    wps = driver.wps,
+    here = driver.here(),
+    k = driver.target,
+    tiles = [],
+    i;
+
+  //past the tile it is on and the junctions it has been let into
+  while (
+    k < wps.length &&
+    (wps[k].tile === here || driver.grants.indexOf(wps[k].tile) !== -1)
+  )
+    k++;
+
+  if (k >= wps.length || wps[k].din === null || driver.passBack !== -1)
+    return false;
+
+  for (i = k; i < wps.length; i++)
+    if (tiles[tiles.length - 1] !== wps[i].tile) tiles.push(wps[i].tile);
+
+  var on = straightOn(
+    roadman,
+    tiles[tiles.length - 1],
+    wps[wps.length - 1].din,
+  );
+
+  if (on === null) return false;
+
+  driver.divert(
+    k,
+    Traffic.routeWaypoints(tiles.concat(on), wps[k].din, !inLane, true, 1),
+  );
+  driver.stopAtEnd = true;
+  driver.pullIn = !inLane;
+
+  return true;
+};
+
+/**
+ * At the end of its last way, parked - or standing in its lane, where it
+ * could not pull in: its lamps off, and in a moment gone (fade).
+ */
+CarAgent.prototype.leave = function () {
+  this.leaving = true;
+  //standing in its lane, it does not stand about in the way
+  this.fading = (this.driver.parked ? LEAVE_STAND : 0) + LEAVE_FADE;
+  this.signal = 0;
+  this.braking = false;
+  //its lights off, as a parked car's are
+  this.lamps = undefined;
+  this.dither = true;
+};
+
+//standing a moment, then dissolving a pixel at a time; and gone
+CarAgent.prototype.fade = function (dt) {
+  this.fading -= dt;
+  this.opacity = Math.max(0, Math.min(1, this.fading / LEAVE_FADE));
+
+  if (this.fading <= 0) this.man.remove(this);
+};
+
+/**
+ * Got there. A light car that arrives between midnight and six is off the
+ * roads for the night; a bus stands at its stop; anything else sets off again
+ * from where it stands - one that was still driving at six among them, which
+ * now has the morning's run to work ahead of it like any other.
+ */
+CarAgent.prototype.arrive = function () {
+  var driver = this.driver,
+    last = driver.last(),
+    route;
+
+  //the world's, at the end of its way: standing by there for whatever its
+  //record does next (client/responders) - or, the record gone, gone
+  if (this.responder !== -1 && !this.leaving) {
+    if (this.finished) this.end();
+    else this.attend();
+    return;
+  }
+
+  //done for the night - or, the rush over, done for the day where it got to;
+  //or at work, or home, where it was going: parked there, and gone a moment
+  //later - somebody else sets out in its place
+  if (this.leaving || this.retires() || this.done() || this.home(last.tile)) {
+    this.leave();
+    return;
+  }
+
+  //at the stop, standing in its lane: it waits there for its time (tick),
+  //and what comes up behind it goes round it if it can
+  if (this.traffic === SHUTTLE) {
+    driver.passable = true;
+    this.dwelt = 0;
+    this.stop = (this.stop + 1) % this.stops.length;
+    return;
+  }
+
+  route = this.nextRoute(last.tile, last.din);
+
+  //nowhere to go from here: about the roads there are, lost
+  if (route.length < 2) {
+    this.wander();
+    return;
+  }
+
+  //found its way again
+  this.lost = this.offRoad = false;
+
+  //it stands still at the end of the old route, so that is where the new one
+  //starts from - no jump onto its first point
+  driver.setPath(
+    [
+      { tile: last.tile, x: driver.x, y: driver.y, din: last.din, dout: null },
+    ].concat(Traffic.routeWaypoints(route, last.din, false, true, last.lo)),
+  );
+};
+
+/* --- Called out --------------------------------------------------------- */
+
+/*
+ * A view of one of the world's police cars or fire engines
+ * (core/responders): put on the roads where its record is
+ * (Carman#responder) and driven by client/responders after it - its way
+ * the record's (headFor), its pace kept up with the record's (band), its
+ * siren going when the record's would. Skill traffic, cars.md (Called out).
+ */
+
+/**
+ * At the end of its way, its record still out: standing by - a fire engine
+ * pulled in at the kerb, a police car in its lane, to stand across it once
+ * its record shuts the road (standAcross).
+ */
+CarAgent.prototype.attend = function () {
+  this.onScene = true;
+  this.signal = 0;
+  this.braking = false;
+};
+
+/**
+ * Its record gone: on to where its way ends, its siren off, and gone there
+ * (end) - at once, if it is there already. A fire engine's record is home
+ * already: it keeps up the pace it had, behind it.
+ */
+CarAgent.prototype.finish = function () {
+  if (this.finished || this.driver === null) return;
+
+  this.finished = true;
+  this.calling = false;
+  this.band = this.station !== -1 ? Math.max(this.band, 1) : 1;
+  if (this.across) this.standAlong();
+  if (this.onScene || this.driver.standing()) this.end();
+};
+
+/**
+ * At the end of its way, its record gone - back in its station, or driven
+ * off out of the way: a fire engine gone at once, its space on the apron
+ * filled again (client/responders); a police car pulls in, and is gone
+ * (leave).
+ */
+CarAgent.prototype.end = function () {
+  if (this.station !== -1) this.man.remove(this);
+  else this.leave();
+};
+
+/**
+ * Off to goal, a road, the way its record goes now, from where it is: from
+ * the kerb once there is room (rejoin), from across the road turned back
+ * along it - to pull in at the kerb at the end, a fire engine; to stop in
+ * its lane, a police car. Whether there is a way.
+ */
+CarAgent.prototype.headFor = function (goal) {
+  var driver = this.driver;
+
+  this.goal = goal;
+  if (driver.here() === goal && (this.onScene || driver.standing()))
+    return true;
+
+  this.onScene = false;
+  if (this.across) this.standAlong();
+  if (driver.parked) return true;
+
+  var here = driver.here(),
+    d = headingOf(driver),
+    route = routeTo(this.man.root, here, goal, d);
+
+  if (route.length < 2 || route[0] !== here) return false;
+
+  driver.redirect(this.waypoints(route, d, driver.lane()));
+  this.stopsAtEnd();
+
+  return true;
+};
+
+//the points it drives through along a route: to the kerb at the end of it,
+//but a police car
+CarAgent.prototype.waypoints = function (route, din, lane) {
+  return Traffic.routeWaypoints(
+    route,
+    din,
+    this.type.name !== POLICE,
+    true,
+    lane,
+  );
+};
+
+//it stops at the end of its way: pulled in, but a police car
+CarAgent.prototype.stopsAtEnd = function () {
+  this.driver.stopAtEnd = true;
+  this.driver.pullIn = this.type.name !== POLICE;
+};
+
+/**
+ * A police car there, its record shutting the road (core/closures): turned
+ * across it where it stands, its middle on the middle of it, in the way of
+ * both lanes.
+ */
+CarAgent.prototype.standAcross = function () {
+  var driver = this.driver,
+    tile = driver.here(),
+    d = headingOf(driver);
+
+  if (this.across || driver.parked) return;
+
+  this.across = true;
+  if (d[0] !== 0) driver.y = Terrain.extractY(tile);
+  else driver.x = Terrain.extractX(tile);
+  driver.hx = -d[1];
+  driver.hy = d[0];
+};
+
+//turned back along the road, the way it came, to drive off
+CarAgent.prototype.standAlong = function () {
+  var driver = this.driver,
+    hx = driver.hx;
+
+  this.across = false;
+  driver.hx = driver.hy;
+  driver.hy = -hx;
+};
+
+/**
+ * Whether its siren is going (client/audio/soundman sirens): as its record
+ * has it (client/responders) - on its way there, or standing across the
+ * road.
+ */
+CarAgent.prototype.siren = function () {
+  return this.responder !== -1 && this.calling && this.driver !== null;
+};
+
+/**
+ * A siren coming up behind it: over to the kerb, where it can pull over,
+ * to stand there a moment (MAKE_WAY_FOR) and go on once it is past. A bus
+ * keeps to its round. Whether it did.
+ */
+CarAgent.prototype.makeWay = function () {
+  var driver = this.driver;
+
+  if (
+    this.responder !== -1 ||
+    driver === null ||
+    driver.parked ||
+    driver.pullingOver ||
+    this.asleep ||
+    this.stalled > 0 ||
+    this.yielding > 0 ||
+    this.fading > 0 ||
+    this.leaving ||
+    this.traffic === SHUTTLE ||
+    !driver.canPullOver()
+  )
+    return false;
+
+  this.yielding = MAKE_WAY_FOR;
+  driver.pullOver();
+
+  return true;
+};
+
+/* --- Lost --------------------------------------------------------------- */
+
+/**
+ * Keeps it on its way however the roads change under it - whether it can go
+ * on with its tick. It drives by the way it planned, finding out what has
+ * changed only as it comes up to it:
+ *
+ * - its road gone from under it, it drives slowly off the edge of it,
+ *   straight to the nearest road there is, its hazard lights going, and
+ *   finds its way from there (offRoad);
+ * - the way it goes gone - a road on it pulled up, or made one way against
+ *   it - it finds another from where it is (reroute);
+ * - a road shut a few tiles ahead (core/closures): it remembers it a while
+ *   and goes round it - or, there being no way round, turns back in front
+ *   of it (reroute, wander);
+ * - and nowhere to go at all, it wanders about the roads it can get to, its
+ *   hazard lights going, slowly, finding its way again whenever it can -
+ *   and after a while (LOST_FOR) gives up, pulls in and is gone.
+ *
+ * A car broken down at the kerb whose road goes is gone too. One of the
+ * world's goes by its record (keepsUp).
+ */
+CarAgent.prototype.findWay = function (dt) {
+  var driver = this.driver,
+    roadman = this.man.roads,
+    here = driver.here();
+
+  if (this.responder !== -1) return this.keepsUp(dt);
+
+  if (this.lost && !this.leaving) {
+    this.lostFor += dt;
+    if (this.lostFor > LOST_FOR) {
+      this.lost = false;
+      if (this.pullInAtEnd()) this.leaving = true;
+      else this.leave();
+      return true;
+    }
+  }
+
+  //the roads are the core's, loaded or not: one out of sight drives on
+  var ahead =
+    driver.target < driver.wps.length ? driver.wps[driver.target].tile : here;
+
+  if (roadman.getRoad(here) === null) {
+    if (driver.parked || this.stalled > 0 || this.yielding > 0) {
+      this.man.remove(this);
+      return false;
+    }
+    if (!this.offRoad && !this.toRoad()) return false;
+    return true;
+  }
+
+  if (this.offRoad) return true;
+
+  var wps = driver.wps;
+
+  //what it is heading for gone: another way now; and every so often, the
+  //next few tiles of its way looked over - or, lost and standing with
+  //nowhere to go, its way looked for again
+  this.sinceCheck += dt;
+
+  var look = this.sinceCheck > WAY_CHECK;
+
+  if (look) this.sinceCheck = 0;
+
+  if (
+    roadman.getRoad(ahead) === null ||
+    (look && (!wayOpen(this) || (this.lost && driver.target >= wps.length)))
+  ) {
+    this.reroute();
+    return true;
+  }
+
+  //a road shut just ahead, seen as it comes up to it: off another way, or
+  //back the way it came
+  if (look && !driver.parked && shutAhead(this)) {
+    this.reroute(true);
+    return true;
+  }
+
+  //on a one-way road, into the other lane if it is better off there - but a
+  //bus keeps to the right, for its stops
+  this.sinceLane += dt;
+
+  if (
+    this.sinceLane > Traffic.Driver.LANE_EVERY &&
+    this.traffic !== SHUTTLE &&
+    !this.lost
+  ) {
+    this.sinceLane = 0;
+    driver.switchLane();
+  }
+
+  return true;
+};
+
+/**
+ * One of the world's on its way: its record finds the way (core/responders
+ * - it goes round what is gone, and whatever is shut); the view only keeps
+ * to it. Its road gone from under it, or the way gone with no other to its
+ * record's road, it is let go of, to be put where its record is
+ * (client/responders). Whether it is on the roads still.
+ */
+CarAgent.prototype.keepsUp = function (dt) {
+  var driver = this.driver;
+
+  if (this.man.roads.getRoad(driver.here()) === null) {
+    this.man.remove(this);
+    return false;
+  }
+
+  this.sinceCheck += dt;
+  if (this.sinceCheck <= WAY_CHECK) return true;
+  this.sinceCheck = 0;
+
+  if (wayOpen(this) || this.goal === -1 || this.headFor(this.goal)) return true;
+
+  this.man.remove(this);
+  return false;
+};
+
+//whether the next few tiles of its way are still there and can still be
+//driven the way it goes - not made one way against it
+function wayOpen(self) {
+  var roadman = self.man.roads,
+    driver = self.driver,
+    wps = driver.wps,
+    last = driver.here(),
+    n = 0;
+
+  for (var i = driver.target; i < wps.length && n < WAY_LOOK; i++) {
+    var t = wps[i].tile;
+
+    if (t === last) continue;
+    if (roadman.getRoad(t) === null) return false;
+
+    var dir = Traffic.DIRECTIONS.find(function (d) {
+      return d[2] === t - last;
+    });
+
+    if (dir && !Traffic.canDrive(roadman, last, dir)) return false;
+
+    last = t;
+    n++;
+  }
+
+  return true;
+}
+
+//the tiles of a way ahead, the one it is on first, as closures look at
+//them (shutAhead) - one array for all
+var aheadTiles = [];
+
+/**
+ * Whether a road shut (core/closures) is in the next few tiles of its way
+ * (SHUT_SEEN), the way it would come into it - seen only as it comes up to
+ * it, as anybody driving does; remembered a while (seenShut, SHUT_KEPT), to
+ * keep out of its way after.
+ */
+function shutAhead(self) {
+  var closures = self.man.root.core.closures,
+    driver = self.driver,
+    clock = self.man.clock,
+    seen = self.seenShut,
+    tiles = aheadTiles;
+
+  //what it saw long enough ago forgotten
+  if (seen !== null)
+    seen.forEach(function (at, tile) {
+      if (clock - at > SHUT_KEPT) seen.delete(tile);
+    });
+
+  if (!closures || closures.size() === 0) return false;
+
+  driver.tilesAhead(SHUT_SEEN, tiles);
+
+  var k = closures.ahead(tiles, 0, SHUT_SEEN);
+
+  if (k === -1) return false;
+
+  if (seen === null) self.seenShut = new Map();
+  self.seenShut.set(tiles[k], clock);
+
+  return true;
+}
+
+//which way it is going, along x or y
+function headingOf(driver) {
+  return Math.abs(driver.hx) >= Math.abs(driver.hy)
+    ? [driver.hx >= 0 ? 1 : -1, 0]
+    : [0, driver.hy >= 0 ? 1 : -1];
+}
+
+/**
+ * Another way from where it is, the way it is going - or, there being
+ * none, about the roads it can get to, lost.
+ */
+CarAgent.prototype.reroute = function (blocked) {
+  var driver = this.driver,
+    here = driver.here(),
+    d = headingOf(driver),
+    route = this.nextRoute(here, d);
+
+  if (route.length < 2 || route[0] !== here) return this.wander(blocked);
+
+  driver.redirect(
+    Traffic.routeWaypoints(
+      route,
+      d,
+      false,
+      this.traffic !== SHUTTLE,
+      driver.lane(),
+    ),
+  );
+  this.lost = false;
+
+  return true;
+};
+
+/**
+ * About the roads it can get to from where it is, a few tiles at random -
+ * never back the way it came where it can go on, nor into a road it has
+ * seen shut - slowly, its hazard lights going (lost) - or, turned off by a
+ * road shut (blocked), at its own pace, turning back in front of it if
+ * there is nowhere else; and from the end of that, its way found again if
+ * it can be. Where it can go nowhere at all, it stands there, lost, till it
+ * gives up (findWay).
+ */
+CarAgent.prototype.wander = function (blocked) {
+  var driver = this.driver,
+    roadman = this.man.roads,
+    here = driver.here(),
+    d = headingOf(driver),
+    route = Traffic.wander(
+      here,
+      d,
+      WANDER_TILES,
+      function (tile, out) {
+        return Traffic.neighbours(roadman, tile, out);
+      },
+      this.seenShut,
+      Math.random,
+    );
+
+  //turned back at a road shut it is not lost: it goes on at its own pace
+  if (!blocked || route.length < 2) {
+    if (!this.lost) this.lostFor = 0;
+    this.lost = true;
+  }
+  this.offRoad = false;
+
+  //nowhere at all: it stands where it is - its way at an end, nothing to
+  //arrive at - till it can go somewhere or is given up on
+  if (route.length < 2) {
+    driver.redirect([]);
+    driver.target = driver.wps.length;
+    return false;
+  }
+
+  driver.redirect(
+    Traffic.routeWaypoints(
+      route,
+      d,
+      false,
+      this.traffic !== SHUTTLE,
+      driver.lane(),
+    ),
+  );
+
+  return true;
+};
+
+/**
+ * Off the edge of a road that is gone from under it: straight to the
+ * nearest road tile there is, slowly, its hazard lights going - and on from
+ * there (arrive). Whether there is one near enough.
+ */
+CarAgent.prototype.toRoad = function () {
+  var driver = this.driver,
+    roadman = this.man.roads,
+    x = driver.x,
+    y = driver.y,
+    best = -1,
+    far = Infinity;
+
+  for (var r = 1; r <= ROAD_NEAR && best === -1; r++)
+    for (var dx = -r; dx <= r; dx++)
+      for (var dy = -r; dy <= r; dy++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+
+        var t = Terrain.convertToIndex(Math.round(x) + dx, Math.round(y) + dy),
+          d = dx * dx + dy * dy;
+
+        if (roadman.getRoad(t) !== null && d < far) {
+          best = t;
+          far = d;
+        }
+      }
+
+  if (best === -1) {
+    this.man.remove(this);
+    return false;
+  }
+
+  var tx = Terrain.extractX(best),
+    ty = Terrain.extractY(best),
+    way =
+      Math.abs(tx - x) >= Math.abs(ty - y)
+        ? [tx >= x ? 1 : -1, 0]
+        : [0, ty >= y ? 1 : -1];
+
+  driver.setPath([
+    { tile: driver.here(), x: x, y: y, din: way, dout: way },
+    { tile: best, x: tx, y: ty, din: way, dout: null },
+  ]);
+  driver.stopAtEnd = driver.pullIn = false;
+
+  if (!this.lost) this.lostFor = 0;
+  this.lost = this.offRoad = true;
+
+  return true;
+};
+
+/**
+ * Where it sets out from and where it goes, as kinds of place (PURPOSES): a
+ * light car by the clock - and between the city's buildings at the hours it
+ * is not going to work or home, or about the city's streets in the small
+ * hours. null to set out from, for anywhere.
+ *
+ * @returns {Array}
+ */
+CarAgent.prototype.purpose = function () {
+  var root = this.man.root,
+    fixed = PURPOSES[this.type.name];
+
+  if (fixed) return fixed;
+
+  if (this.nightRider || !lightAllowed(root)) return [CITY, CITY];
+
+  var hours = hoursNow(root);
+
+  return hours === null ? [PLACE, PLACE] : [hours.origin, hours.kind];
+};
+
+/**
+ * Where it goes from here, as road tiles - for what it is out for
+ * (purpose).
+ *
+ * @param [din] {number[]} the way it is going on tile from
+ */
+CarAgent.prototype.nextRoute = function (from, din) {
+  var man = this.man;
+
+  //one of the world's: where its record goes (headFor)
+  if (this.responder !== -1)
+    return this.goal === -1 ? [] : routeTo(man.root, from, this.goal, din);
+
+  //come the morning the night's drivers are off to work like everybody else,
+  //and at everybody else's speed
+  if (lightAllowed(man.root)) this.nightRider = false;
+
+  //whoever is out in a light car in the small hours is in no mood to hang about
+  this.driver.v0 = this.nightRider ? this.baseSpeed * SPEEDING : this.baseSpeed;
+
+  return findRoute(man, from, this.purpose()[1], din, this.seenShut);
+};
+
+/**
+ * A body type picked at random - the common ones more often - in a random
+ * colour, and the speed that goes with it.
+ *
+ * @param [traffic] {number} COMMUTER, ERRAND or SHUTTLE to have one of those;
+ *        leave it out for any type but a bus
+ * @param [given] {Object} that type, not one picked
+ */
+CarAgent.prototype.dress = function (traffic, given) {
+  var type = given || this.man.pickType(traffic),
+    colors = Object.keys(type.frames),
+    color = colors[(Math.random() * colors.length) | 0];
+
+  this.type = type;
+  this.color = color;
+  this.looks = type.frames[color];
+  this.heading = null;
+  this.lamp = type.lamps === null ? 0 : (Math.random() * type.lamps.length) | 0;
+  this.sinceLamp = 0;
+  this.baseSpeed = SPEED * type.speed * (0.9 + Math.random() * 0.2);
+  this.traffic = type.traffic;
+  this.stops = null;
+  //a light car that goes out at this hour is out for the night, not on its
+  //way off the roads
+  this.nightRider = type.traffic === COMMUTER && !lightAllowed(this.man.root);
+};
+
+/**
+ * On the way to the last point of the route - the middle of where it goes to -
+ * the next route is joined on, so the car drives straight on into it instead
+ * of stopping there first.
+ */
+CarAgent.prototype.extend = function () {
+  var driver = this.driver,
+    wps = driver.wps,
+    last = wps[wps.length - 1],
+    route;
+
+  //nothing joined on for one of the world's - it stops at the end of its
+  //way (headFor) - nor for a bus, nor anything on its way to be gone
+  if (
+    this.responder !== -1 ||
+    this.traffic === SHUTTLE ||
+    last.din === null ||
+    this.leaving
+  )
+    return;
+
+  //in the small hours nothing is joined on for a light car on its way home -
+  //nor for one at work, or home, or one more than the hour wants: it pulls
+  //in at the kerb at the end of this route, and is gone from there (leave)
+  if (this.retires() || this.done() || this.home(last.tile)) {
+    this.parkToLeave();
+    return;
+  }
+
+  route = this.nextRoute(last.tile, last.din);
+
+  if (route.length < 2) return;
+
+  //the rest of the way it is on - past the tile it is on and the junctions
+  //it has been let into - planned again with the new route joined on, so
+  //that it is in the lane for a turn at the start of that
+  var k = driver.target,
+    here = driver.here(),
+    tiles = [],
+    i;
+
+  while (
+    k < wps.length &&
+    (wps[k].tile === here || driver.grants.indexOf(wps[k].tile) !== -1)
+  )
+    k++;
+
+  for (i = k; i < wps.length; i++)
+    if (tiles[tiles.length - 1] !== wps[i].tile) tiles.push(wps[i].tile);
+
+  if (
+    driver.passBack === -1 &&
+    tiles.length > 0 &&
+    tiles[tiles.length - 1] === route[0] &&
+    wps[k].din !== null
+  ) {
+    driver.divert(
+      k,
+      Traffic.routeWaypoints(
+        tiles.concat(route.slice(1)),
+        wps[k].din,
+        false,
+        true,
+        wps[k].li || 1,
+      ),
+    );
+    return;
+  }
+
+  //the new route starts in that same tile, the way the car came into it
+  driver.extend(Traffic.routeWaypoints(route, last.din, false, true, last.lo));
+};
+
+/**
+ * Off another way from the junction it stands at, the way it goes out of it
+ * jammed (Driver jammedAt): a new route on from any of the other ways out of
+ * it with their lanes clear - wherever that takes it, as a route picked
+ * there would. A bus keeps to its round. Whether it found one.
+ */
+CarAgent.prototype.detour = function () {
+  if (this.traffic === SHUTTLE) return false;
+
+  var driver = this.driver,
+    jam = driver.jammedAt();
+
+  if (jam === null) return false;
+
+  var outs = jam.outs,
+    first = (Math.random() * outs.length) | 0,
+    //the lane it comes into the junction in - on a one-way road, the left
+    //for straight on or left, the right for straight on or right
+    p = driver.wps[jam.at],
+    lane = (p && p.li) || 1,
+    din = jam.din,
+    road = this.man.roads.getRoad(
+      jam.tile -
+        Traffic.DIRECTIONS.find(function (e) {
+          return e[0] === din[0] && e[1] === din[1];
+        })[2],
+    ),
+    oneWay = road !== null && RoadRules.wayOf(road.data) >= 0;
+
+  for (var i = 0; i < outs.length; i++) {
+    var d = outs[(first + i) % outs.length],
+      right = d[0] === din[1] && d[1] === -din[0],
+      left = d[0] === -din[1] && d[1] === din[0];
+
+    if ((lane < 0 && right) || (oneWay && lane > 0 && left)) continue;
+
+    var step = Traffic.DIRECTIONS.find(function (e) {
+        return e[0] === d[0] && e[1] === d[1];
+      })[2],
+      route = this.nextRoute(jam.tile + step, d);
+
+    if (route.length < 2 || route[0] !== jam.tile + step) continue;
+
+    driver.divert(
+      jam.at,
+      Traffic.routeWaypoints(
+        [jam.tile].concat(route),
+        jam.din,
+        false,
+        true,
+        lane,
+      ),
+    );
+    this.man.detours++;
+
+    return true;
+  }
+
+  return false;
+};
+
+/**
+ * Gives out: pulls over to the kerb, out of the traffic's way, and stands
+ * there smoking for a while. Only where it can pull over - on a street,
+ * clear of the junctions - so it crawls on, smoking, until it gets to one.
+ *
+ * @returns {boolean} whether it did
+ */
+CarAgent.prototype.breakDown = function () {
+  if (!this.driver.canPullOver()) return false;
+
+  this.stalled =
+    (BREAKDOWN_MINUTES * MINUTE * (0.6 + Math.random() * 0.8)) / gameSpeed();
+  this.driven = 0;
+  this.driver.pullOver();
+
+  return true;
+};
+
+/**
+ * Going again after a breakdown, from the kerb: back out into the traffic
+ * once the lane behind it is clear, on to wherever it goes now.
+ */
+CarAgent.prototype.rejoin = function () {
+  var driver = this.driver,
+    d = [Math.round(driver.hx), Math.round(driver.hy)],
+    route;
+
+  if (this.retires() || this.done()) {
+    this.man.remove(this);
+    return;
+  }
+
+  if (!driver.canPullOut()) return;
+
+  route = this.nextRoute(driver.tile(), d);
+
+  //one of the world's with no way on is put where its record is
+  //(client/responders); anything else on some other road
+  if (route.length < 2) {
+    if (this.responder !== -1) this.man.remove(this);
+    else this.man.respawn(this);
+    return;
+  }
+
+  if (this.responder === -1) {
+    driver.pullOut(route, false);
+    return;
+  }
+
+  driver.pullOut(route, this.type.name !== POLICE);
+  this.stopsAtEnd();
+};
+
+/**
+ * Whether it is in its last few tiles before it breaks down - slow, and
+ * smoking already.
+ */
+CarAgent.prototype.failing = function () {
+  return this.stalled <= 0 && this.driven >= BREAKDOWN_EVERY - FAILING_FOR;
+};
+
+/**
+ * A bus at its stop: once it has stood there long enough, and nobody is
+ * going round it, off to the next one.
+ */
+CarAgent.prototype.atStop = function (dt) {
+  var driver = this.driver,
+    man = this.man,
+    here = driver.tile(),
+    next = this.stops[this.stop],
+    d = [Math.round(driver.hx), Math.round(driver.hy)],
+    route;
+
+  this.dwelt += dt;
+
+  if (this.dwelt < BUS_DWELL) return;
+
+  //the night is no time for a bus
+  if (this.retires()) {
+    man.remove(this);
+    return;
+  }
+
+  //whoever is going round it is let get back in to its lane first
+  if (driver.passer !== null && driver.passer.alive) return;
+
+  route = routeTo(man.root, here, next, d, this.seenShut);
+
+  if (route.length < 2) {
+    //that stop is gone, or cannot be got to: another round
+    man.respawn(this);
+    return;
+  }
+
+  driver.driveOn(route, true);
+};
+
+/**
+ * A puff of smoke every so often: out of the tailpipe while it drives, out of
+ * the engine, black, when it is about to break down, and more often still
+ * while it stands broken down. Each rises from where it came out, so a car
+ * driving leaves a trail of them behind - a view's (puff).
+ */
+CarAgent.prototype.smoke = function (dt) {
+  var broken = this.stalled > 0,
+    failing = this.failing(),
+    engine = broken || failing,
+    frame = this.looks[this.heading || "x+"],
+    at = engine ? frame.engine : frame.tailpipe;
+
+  if (!engine && !EXHAUST) return;
+
+  this.sinceSmoke += dt;
+
+  if (
+    this.sinceSmoke <
+    (broken
+      ? BREAKDOWN_SMOKE_EVERY
+      : failing
+        ? FAILING_SMOKE_EVERY
+        : EXHAUST_EVERY)
+  )
+    return;
+
+  this.sinceSmoke = 0;
+  this.puff(at, engine);
+};
+
+//a puff out of point at of its picture, soot or steam: a view's to draw
+CarAgent.prototype.puff = function () {};
+
+/**
+ * Which way it is about to turn, for its indicators - its hazard lights
+ * while it is lost - and whether it is on the brakes, for its brake lights:
+ * after it has driven, while it is seen.
+ */
+CarAgent.prototype.orient = function () {
+  if (this.view === null) return;
+
+  this.signal = this.lost ? HAZARD : this.driver.signal();
+  this.braking = this.driver.braking;
+};
+
+//its lamp's flash shown on its view, if it has one: a view's
+CarAgent.prototype.showLamp = function () {};
+
+/**
+ * Blue, then red, and round again - for as long as there is more than one
+ * flash to show. A cab's sign has only the one and never changes.
+ */
+CarAgent.prototype.blink = function (dt) {
+  var lamps = this.type.lamps;
+
+  if (lamps === null || lamps.length < 2) return;
+
+  this.sinceLamp += dt;
+
+  if (this.sinceLamp < LAMP_EVERY) return;
+
+  this.sinceLamp = 0;
+  this.lamp = (this.lamp + 1) % lamps.length;
+  this.showLamp();
+};
+
+//whether what it queues behind - or what that queues behind, and so on -
+//is a bus at its stop: a queue that will move once it is gone
+function behindBus(driver) {
+  for (var d = driver.leader, n = 0; d !== null && n < 12; d = d.leader, n++)
+    if (d.passable) return true;
+
+  return false;
+}
+
+/**
+ * A step of dt ms of its driving, and of everything it is about: full, as
+ * every frame in the regions near the camera (smoking, its lamp flashing),
+ * or coarse, a few times a second further out, in longer steps
+ * (COARSE_STEP). Skill traffic, agents.md.
+ */
+CarAgent.prototype.step = function (dt, full) {
+  var driver = this.driver,
+    wps = driver === null ? [] : driver.wps,
+    most = full ? undefined : COARSE_STEP,
+    x,
+    y;
+
+  if (wps.length === 0) return;
+
+  //the road it is on gone from under it, or the way it goes no more
+  if (!this.findWay(dt)) return;
+
+  if (full) {
+    this.smoke(dt);
+    this.blink(dt);
+  }
+
+  //broken down: on its way over to the kerb, crawling, then standing there
+  if (this.stalled > 0) {
+    //stood at the kerb, its hazard lights going
+    if (driver.parked) {
+      this.stalled -= dt;
+      this.signal = HAZARD;
+      this.braking = false;
+    } else {
+      driver.v0 = this.baseSpeed * FAILING_SPEED;
+      driver.update(dt, most);
+      this.orient();
+    }
+
+    return;
+  }
+
+  //done, and going: standing a moment, then dissolving
+  if (this.fading > 0) {
+    this.fade(dt);
+    return;
+  }
+
+  //pulled over for a siren (makeWay): on its way over to the kerb, then
+  //standing there a moment - and back out into the traffic (rejoin)
+  if (this.yielding > 0) {
+    if (driver.parked) this.yielding -= dt;
+    else {
+      driver.update(dt, most);
+      this.orient();
+    }
+    return;
+  }
+
+  //one of the world's, there: standing by (client/responders)
+  if (this.onScene) return;
+
+  //going again, from the kerb
+  if (driver.parked) {
+    this.rejoin();
+    return;
+  }
+
+  if (this.traffic === SHUTTLE && driver.standing()) {
+    this.atStop(dt);
+    if (this.driver === null || this.slot < 0) return;
+  }
+
+  //crawling along on its last legs - or lost, feeling its way; one of the
+  //world's as fast as keeps it up with its record (band)
+  driver.v0 =
+    (this.nightRider ? this.baseSpeed * SPEEDING : this.baseSpeed) *
+    (this.failing() ? FAILING_SPEED : 1) *
+    (this.lost ? LOST_SPEED : 1) *
+    this.band;
+
+  x = driver.x;
+  y = driver.y;
+  driver.update(dt, most);
+
+  if (driver.wps.length === 0 || this.driver === null) return;
+
+  //stuck for good - a block of streets locked solid, which a city's traffic
+  //does now and then: it turns off somewhere out of sight, and is put on
+  //some other road (one of the world's is put where its record is,
+  //client/responders)
+  this.waited =
+    driver.v < 0.05 &&
+    driver.held !== "" &&
+    driver.held !== "stop" &&
+    !behindBus(driver)
+      ? this.waited + dt
+      : 0;
+
+  if (this.waited > STUCK_FOR && this.responder === -1) {
+    this.waited = 0;
+    this.man.unstuck++;
+    this.man.respawn(this);
+    return;
+  }
+
+  //stood a while at a junction it cannot get out of the way it goes: off
+  //another way, if there is one clear
+  this.sinceDetour = this.waited > 0 ? this.sinceDetour + dt : 0;
+  if (this.waited > DETOUR_AFTER && this.sinceDetour > DETOUR_EVERY) {
+    this.sinceDetour = 0;
+    this.detour();
+  }
+
+  this.driven += Math.abs(driver.x - x) + Math.abs(driver.y - y);
+  this.orient();
+
+  //what the world sends out is kept in good order
+  if (this.driven >= BREAKDOWN_EVERY && this.responder === -1) this.breakDown();
+};
+
+/**
+ * Brought up to date on waking, its region asleep for ms: whatever it was
+ * waiting out - a breakdown, a bus's stand at its stop, fading away - has
+ * gone on meanwhile; its driving takes up where it stopped, not played over.
+ */
+CarAgent.prototype.advance = function (ms) {
+  if (ms <= 0) return;
+
+  if (this.stalled > 0 && this.driver.parked) this.stalled -= ms;
+  //gone by now: the next step sees it gone (fade)
+  if (this.fading > 0) this.fading = Math.max(1, this.fading - ms);
+  if (this.traffic === SHUTTLE) this.dwelt += ms;
+};
+
+/**
+ * How many cars a road tile takes at this hour: more in the rush hours, the
+ * most at eight in the morning and five in the evening.
+ */
+function perRoad(root) {
+  var time = root.core.time,
+    h = time.hour + (time.minute || 0) / 60,
+    rush = Math.max(
+      Math.max(0, 1 - Math.abs(h - 8) / 1.5),
+      Math.max(0, 1 - Math.abs(h - 17) / 1.75),
+    );
+
+  return CARS_PER_ROAD + (RUSH_PER_ROAD - CARS_PER_ROAD) * rush;
+}
+
+/**
+ * The cars in the regions whose chunks are drawn - the ones the traffic
+ * there is counted by - into self.out.
+ */
+function counted(self) {
+  var tm = self.root.tilesman,
+    list = tm.list,
+    out = self.out;
+
+  out.length = 0;
+  for (var i = 0; i < list.count; i++) {
+    var n = carsIn(self, list.items[i]);
+
+    for (var k = 0; k < n; k++) out.push(self.bySlot[self.found[k]]);
+  }
+
+  return out;
+}
+
+function reconcile(self) {
+  if (self.types === null) return;
+
+  //the traffic as it was left, before anything new is put out - once the
+  //roads it was on are there (the core's, as the city opens), or a few
+  //tries on, whatever is there by then
+  if (!self.restored) {
+    if (!restore(self, ++self.restoreTries >= RESTORE_TRIES)) return;
+    self.restored = true;
+  }
+
+  var light = lightAllowed(self.root),
+    roads = roadCount(self),
+    //as many as the roads take - though in the small hours the buses are
+    //not running and the light cars are down to a few tearing about, so
+    //what is left is the vans and the lorries
+    most = Math.floor(roads * CARS_PER_ROAD),
+    target,
+    cars = counted(self),
+    car,
+    i;
+
+  self.most = most;
+  self.speeders =
+    light || roads === 0
+      ? 0
+      : Math.max(1, Math.round(most * NIGHT_LIGHT_SHARE));
+  //a bus for every two stops, while they are running - and there is a city
+  //for them to run in
+  self.buses = light && roads > 0 ? Math.floor(self.busStops().length / 2) : 0;
+
+  target = light
+    ? Math.floor(roads * perRoad(self.root))
+    : Math.floor((most * self.nightWeight) / self.totalWeight) + self.speeders;
+  self.target = target;
+
+  //the few light cars of the night have their places kept for them, however
+  //much else is out - the rest of the traffic is not turned out for them
+  for (i = 0; i < SPAWN_BATCH; i++) {
+    if (cars.length >= target && self.countLight() >= self.speeders) break;
+
+    car = new self.Agent(self);
+
+    if (!car.spawn(self.wantsTraffic())) {
+      if (car.driver !== null) self.traffic.remove(car.driver);
+      break;
+    }
+
+    self.admit(car);
+    cars.push(car);
+  }
+
+  //only when the roads themselves are gone - the night thins the traffic out
+  //by letting the light cars finish and stay where they got to
+  while (cars.length > Math.floor(roads * RUSH_PER_ROAD) + self.buses)
+    self.remove(cars.pop());
+}
+
+/* --- The traffic system: cars by region and tier ------------------------- */
+
+//the cars in a region, by slot, into self.found; how many
+function carsIn(self, key) {
+  var tm = self.root.tilesman,
+    x = tm.cornerX(key),
+    y = tm.cornerY(key),
+    s = tm.chunkSize - 1,
+    n = self.index.query(x, y, x + s, y + s, self.found);
+
+  if (n > self.found.length) {
+    self.found = new Int32Array(n * 2);
+    n = self.index.query(x, y, x + s, y + s, self.found);
+  }
+
+  return n;
+}
+
+//what a region's level (shared/interest) makes it to the traffic
+function tierOf(level) {
+  return level >= NEAR ? FULL : level === COARSE_LEVEL ? COARSE : DORMANT;
+}
+
+/**
+ * Steps the cars of a region (the scheduler's system): each once a frame
+ * however many regions it drives through, by the time since its own last
+ * step - and then where it is now seen to.
+ */
+function stepRegion(self, key, tier) {
+  //nothing a car does on its step looks for a region's cars, so found
+  //stays as it is through the loop
+  var n = carsIn(self, key),
+    found = self.found,
+    cols = self.store.cols,
+    full = tier === FULL;
+
+  for (var i = 0; i < n; i++) {
+    var slot = found[i],
+      car = self.bySlot[slot];
+
+    if (car === undefined || car === null || car.asleep) continue;
+    if (cols.stamp[slot] === self.stamp) continue;
+    cols.stamp[slot] = self.stamp;
+
+    var dt = self.clock - cols.at[slot];
+
+    cols.at[slot] = self.clock;
+    if (full) self.stepped++;
+    else self.coarseSteps++;
+    car.step(dt, full);
+
+    //taken off the roads on the way
+    if (car.slot === slot) self.track(car);
+  }
+}
+
+/**
+ * Where a car is now, after it has driven or been put somewhere: under its
+ * tile in the index, asleep if its region is beyond the coarse ring, and
+ * with a view while it is in view.
+ */
+Cars.prototype.track = function (car) {
+  var driver = car.driver,
+    tm = this.root.tilesman,
+    x = Math.round(driver.x),
+    y = Math.round(driver.y),
+    key = tm.regionOf(x, y),
+    level = tm.levelOf(key);
+
+  this.index.set(car.slot, x, y);
+  this.store.cols.region[car.slot] = key;
+
+  //driven, or put down: its region is kept again, and the one it left
+  var kept = savedRegionOf(x, y),
+    was = this.store.cols.kept[car.slot];
+
+  if (was !== kept && was >= 0) this.kept.mark(was);
+  this.store.cols.kept[car.slot] = kept;
+  this.kept.mark(kept);
+
+  if (tierOf(level) === DORMANT) this.sleep(car);
+  if (level === VIEW) this.show(car);
+  else this.hide(car);
+};
+
+/**
+ * A car put on the roads: a row of the traffic's, under its tile, stepped
+ * from now.
+ */
+Cars.prototype.admit = function (car) {
+  var h = this.store.add(),
+    slot = this.store.slot(h);
+
+  car.slot = slot;
+  this.bySlot[slot] = car;
+  this.store.cols.at[slot] = this.clock;
+  this.store.cols.stamp[slot] = this.stamp;
+  this.store.cols.kept[slot] = -1;
+  this.agents.push(car);
+  this.track(car);
+};
+
+//out of the traffic for now, its region beyond the coarse ring
+Cars.prototype.sleep = function (car) {
+  if (car.asleep) return;
+
+  car.asleep = true;
+  this.traffic.sleep(car.driver);
+  this.hide(car);
+};
+
+//back in the traffic, brought up to date for the time it slept
+Cars.prototype.wake = function (car) {
+  if (!car.asleep) return;
+
+  var at = this.store.cols.at;
+
+  car.asleep = false;
+  this.traffic.wake(car.driver);
+  car.advance(this.clock - at[car.slot]);
+  at[car.slot] = this.clock;
+};
+
+//its view made, where it is, and let go of: a view's (client/carman); the
+//3D view reads the records instead
+Cars.prototype.show = function () {};
+
+Cars.prototype.hide = function () {};
+
+/**
+ * A region's level changed (client/tilesman listen): its tier, and its
+ * cars woken or put to sleep, their views made or let go of.
+ */
+function levelChanged(self, key, from, to) {
+  var tier = tierOf(to),
+    n = carsIn(self, key),
+    found = self.found;
+
+  self.scheduler.set(key, tier, VIEW - to, performance.now());
+
+  for (var i = 0; i < n; i++) {
+    var car = self.bySlot[found[i]];
+
+    if (!car) continue;
+    if (tier === DORMANT) self.sleep(car);
+    else self.wake(car);
+    if (to === VIEW && tier !== DORMANT) self.show(car);
+    else self.hide(car);
+  }
+}
+
+function Cars(root) {
+  var self = this;
+
+  this.root = root;
+  //every car, awake or asleep (CarAgent)
+  this.agents = [];
+  //the views of those in view, for whatever draws or lights them
+  this.cars = [];
+  //the cars by region: a row each - its region, when it was last stepped
+  //and on which frame - the car itself by its slot, and an index of where
+  //they are by tile, cells a chunk across, so a region's cars are a cell's
+  this.store = Store(
+    {
+      region: Float64Array,
+      at: Float64Array,
+      stamp: Uint32Array,
+      //the region it is saved in (core/persistence/regions), not the
+      //chunk's: the same whatever the screen
+      kept: Float64Array,
+    },
+    64,
+  );
+  //the cars kept by that region: those whose cars drove, or came or went,
+  //since the traffic was last kept are written again, no others (#save)
+  this.kept = Records(64);
+  this.bySlot = [];
+  this.index = GridIndex(root.tilesman.chunkSize, 64);
+  this.found = new Int32Array(64);
+  //full regions stepped every frame, coarse ones a few times a second
+  //within a budget, dormant ones not at all (shared/schedule)
+  this.scheduler = Scheduler({ period: COARSE_EVERY, budget: COARSE_BUDGET });
+  this.scheduler.system("traffic", function (key, dt, tier) {
+    stepRegion(self, key, tier);
+  });
+  //the traffic's own time, ms, and the frame it is on
+  this.clock = 0;
+  this.stamp = 0;
+  this.stepped = 0;
+  this.coarseSteps = 0;
+  //the cars in the regions drawn, as last counted (reconcile)
+  this.out = [];
+  this.types = null;
+  this.totalWeight = 0;
+  //of that, what still runs between midnight and six
+  this.nightWeight = 0;
+  //as many as the roads take, which is what a type's share is of
+  this.most = 0;
+  //light cars allowed out at this hour of the night
+  this.speeders = 0;
+  //how many cars there are to be now, and how many of them buses
+  this.target = 0;
+  this.buses = 0;
+  //what else drives the roads with them, to be lit as they are at night
+  //(client/lighting) - the courier's car
+  this.extras = [];
+  //how many have given up on a queue that would not move (CarAgent#step)
+  this.unstuck = 0;
+  //how many have gone another way out of a jam
+  this.detours = 0;
+  //the roads the traffic drives on: the core's, every one, loaded or not
+  this.roads = new CoreRoads(root.core, function (x, y) {
+    return root.tilesman.regionOf(x, y);
+  });
+  //everything on the roads, these and whatever else drives them
+  //(view/traffic/traffic)
+  this.traffic = new Traffic(this.roads);
+  //whether keeping the traffic waits for a moment to spare (saveSoon)
+  this.saving = false;
+  //the bus stops loaded, as last found
+  this._stops = null;
+  this._stopsAt = 0;
+  //roads by the places people drive to, by kind
+  this.destinations = {};
+  //whether the traffic kept from the last time has been put back yet, and
+  //how many times it has been tried
+  this.restored = false;
+  this.restoreTries = 0;
+}
+
+//what a car is: CarAgent, or a view's kind of it (client/carman)
+Cars.prototype.Agent = CarAgent;
+
+/**
+ * A picture of a body type as the generator describes it ({sprite, pivotX,
+ * pivotY}): its name only here, the sprite itself a view's (client/carman).
+ */
+Cars.prototype.lookOf = function (f) {
+  return { sprite: null, pivotX: f.pivotX, pivotY: f.pivotY, name: f.sprite };
+};
+
+Cars.prototype.init = function () {
+  var self = this;
+
+  //the regions round the camera, as their levels change
+  this.root.tilesman.listen(function (key, from, to) {
+    levelChanged(self, key, from, to);
+  });
+
+  loadTypes(this);
+  ensureStops(this.root);
+
+  //the traffic is left as it is, jams and all, whenever the game is
+  if (typeof window !== "undefined")
+    window.addEventListener("beforeunload", function () {
+      self.save();
+    });
+};
+
+/* --- Kept ------------------------------------------------------------- */
+
+//how often the traffic is kept, ms - and on the way out. Kept by region
+//since step 8 (SAVE_VERSION 2): "<saves>.traffic.<id>" lists the regions,
+//{version, keys}, each "<saves>.traffic.<id>.<key>" a frame of its cars
+//(shared/replica, a CAR record each); version 1 was every car in that row
+var SAVE_EVERY = 5000,
+  SAVE_VERSION = 2,
+  //a car: its numbers, and the rest as JSON; then its way, packed (WAY) -
+  //or as JSON, for a way of another shape (WAY_JSON)
+  CAR = 1,
+  WAY = 2,
+  WAY_JSON = 3;
+
+var writer = Writer(4096),
+  reader = Reader(),
+  //what of a kept car (keep) goes as numbers, in this order
+  NUMS = [
+    "x",
+    "y",
+    "hx",
+    "hy",
+    "v",
+    "v0",
+    "target",
+    "speed",
+    "lamps",
+    "dwelt",
+    "stalled",
+    "driven",
+    "stop",
+  ],
+  nums = new Float64Array(NUMS.length),
+  //a waypoint's fields, as traffic.js makes them
+  WP = ["tile", "x", "y", "din", "dout", "li", "lo"],
+  NO = -128;
+
+//a kept car into the writer (keep has it as an object)
+function writeCar(k) {
+  var rest = {},
+    i;
+
+  for (i = 0; i < NUMS.length; i++)
+    nums[i] = typeof k[NUMS[i]] === "number" ? k[NUMS[i]] : NaN;
+  for (var name in k)
+    if (name !== "wps" && NUMS.indexOf(name) === -1) rest[name] = k[name];
+  writer.text(CAR, nums, NUMS.length, JSON.stringify(rest));
+
+  var way = packWay(k.wps);
+
+  if (way !== null) writer.record(WAY, nums, 0, way);
+  else writer.text(WAY_JSON, nums, 0, JSON.stringify(k.wps));
+}
+
+//a way as columns - tiles (Int32), x and y (Float64), the ways in and out
+//(Int8, NO for none), the lanes (Int8, NO for none) - or null for one that
+//does not fit them
+function packWay(wps) {
+  var n = wps.length,
+    buffer = new ArrayBuffer(n * 4 + n * 16 + n * 4 + n * 2),
+    xy = new Float64Array(buffer, 0, n * 2),
+    tiles = new Int32Array(buffer, n * 16, n),
+    dirs = new Int8Array(buffer, n * 20, n * 4),
+    lanes = new Int8Array(buffer, n * 24, n * 2);
+
+  for (var i = 0; i < n; i++) {
+    var wp = wps[i];
+
+    for (var key in wp) if (WP.indexOf(key) === -1) return null;
+    if (
+      (wp.tile | 0) !== wp.tile ||
+      typeof wp.x !== "number" ||
+      typeof wp.y !== "number"
+    )
+      return null;
+    tiles[i] = wp.tile;
+    xy[2 * i] = wp.x;
+    xy[2 * i + 1] = wp.y;
+    if (!small(wp.din, dirs, 4 * i) || !small(wp.dout, dirs, 4 * i + 2))
+      return null;
+    if (!lane(wp, "li", lanes, 2 * i) || !lane(wp, "lo", lanes, 2 * i + 1))
+      return null;
+  }
+
+  return new Uint8Array(buffer);
+}
+
+function small(d, out, at) {
+  if (d === null) {
+    out[at] = out[at + 1] = NO;
+    return true;
+  }
+  if (!Array.isArray(d) || d.length !== 2) return false;
+  out[at] = d[0];
+  out[at + 1] = d[1];
+
+  return out[at] === d[0] && out[at + 1] === d[1] && d[0] !== NO && d[1] !== NO;
+}
+
+function lane(wp, name, out, at) {
+  if (!(name in wp)) {
+    out[at] = NO;
+    return true;
+  }
+  out[at] = wp[name];
+
+  return out[at] === wp[name] && wp[name] !== NO;
+}
+
+function unpackWay(bytes) {
+  var b = bytes.slice(),
+    n = b.length / 26,
+    xy = new Float64Array(b.buffer, 0, n * 2),
+    tiles = new Int32Array(b.buffer, n * 16, n),
+    dirs = new Int8Array(b.buffer, n * 20, n * 4),
+    lanes = new Int8Array(b.buffer, n * 24, n * 2),
+    out = [];
+
+  for (var i = 0; i < n; i++) {
+    var wp = {
+      tile: tiles[i],
+      x: xy[2 * i],
+      y: xy[2 * i + 1],
+      din: dirs[4 * i] === NO ? null : [dirs[4 * i], dirs[4 * i + 1]],
+      dout: dirs[4 * i + 2] === NO ? null : [dirs[4 * i + 2], dirs[4 * i + 3]],
+    };
+
+    if (lanes[2 * i] !== NO) wp.li = lanes[2 * i];
+    if (lanes[2 * i + 1] !== NO) wp.lo = lanes[2 * i + 1];
+    out.push(wp);
+  }
+
+  return out;
+}
+
+//the cars of a region's frame, as keep had them
+function readCars(bytes, out) {
+  var car = null;
+
+  reader.open(bytes);
+  while (reader.next() >= 0) {
+    if (reader.kind === CAR) {
+      car = JSON.parse(reader.text());
+      for (var i = 0; i < NUMS.length; i++)
+        if (!isNaN(reader.nums[i])) car[NUMS[i]] = reader.nums[i];
+      out.push(car);
+    } else if (car !== null && reader.kind === WAY)
+      car.wps = unpackWay(reader.bytes());
+    else if (car !== null && reader.kind === WAY_JSON)
+      car.wps = JSON.parse(reader.text());
+  }
+
+  return out;
+}
+
+/**
+ * Where the traffic of the city being played is kept, beside its save
+ * (core/persistence/citystore sideKey) - null for a city not saved yet.
+ */
+function trafficKey(self) {
+  var persistence = self.root.core.persistence,
+    id = persistence ? persistence.cityId() : null,
+    store = persistence ? persistence.store() : null;
+
+  if (!id || !store || store.storage === null) return null;
+
+  return { storage: store.storage, key: store.sideKey("traffic", id) };
+}
+
+//everything about a car to put it back as it was: what it is, where it is
+//on its way and the rest of the way, how fast, and what it is about
+function keep(s) {
+  var d = s.driver;
+
+  //nothing of the world's own is kept: they are its records, saved with
+  //it (core/responders), drawn again where they are (client/responders)
+  if (
+    d === null ||
+    s.type === null ||
+    s.type.onCall ||
+    s.responder !== -1 ||
+    d.wps.length === 0
+  )
+    return null;
+
+  var from = Math.max(0, d.target - 1);
+
+  return {
+    type: s.type.name,
+    color: s.color,
+    lamps: s.lamps,
+    speed: s.baseSpeed,
+    night: s.nightRider,
+    stops: s.stops,
+    stop: s.stop,
+    dwelt: s.dwelt,
+    stalled: s.stalled,
+    driven: s.driven,
+    wps: d.wps.slice(from),
+    target: d.target - from,
+    x: d.x,
+    y: d.y,
+    hx: d.hx,
+    hy: d.hy,
+    v: d.v,
+    v0: d.v0,
+    passable: d.passable,
+    parked: d.parked,
+    stopAtEnd: d.stopAtEnd,
+    pullIn: d.pullIn,
+    pullingOver: d.pullingOver,
+  };
+}
+
+/**
+ * Keeps the cars on the roads where they are, beside the city's save - so
+ * the traffic is found where it was left, jams and all, not put out afresh:
+ * by region (core/persistence/regions), and only the regions whose cars
+ * drove, came or went since - not those asleep out of sight.
+ */
+Cars.prototype.save = function () {
+  var at = trafficKey(this);
+
+  if (at === null || !this.restored) return;
+
+  var self = this,
+    storage = at.storage;
+
+  try {
+    this.kept.collect(
+      function (key) {
+        return keptIn(self, key);
+      },
+      function (key, version, bytes) {
+        if (bytes === null) storage.removeItem(at.key + "." + key);
+        else storage.setItem(at.key + "." + key, rowOf(version, bytes));
+      },
+    );
+    if (this.kept.keysChanged) {
+      storage.setItem(
+        at.key,
+        JSON.stringify({ version: SAVE_VERSION, keys: this.kept.keys() }),
+      );
+      this.kept.keysChanged = false;
+    }
+  } catch (e) {
+    console.warn("Could not keep the traffic", e);
+  }
+};
+
+//the cars kept in a region, as a frame - or null for none
+function keptIn(self, key) {
+  var x = savedX(key),
+    y = savedY(key),
+    n = self.index.query(x, y, x + SAVED - 1, y + SAVED - 1, self.found),
+    cols = self.store.cols,
+    any = false;
+
+  if (n > self.found.length) {
+    self.found = new Int32Array(n * 2);
+    n = self.index.query(x, y, x + SAVED - 1, y + SAVED - 1, self.found);
+  }
+
+  writer.begin(-1);
+  for (var i = 0; i < n; i++) {
+    var slot = self.found[i],
+      car = self.bySlot[slot],
+      k = car ? keep(car) : null;
+
+    if (k === null || cols.kept[slot] !== key) continue;
+    writeCar(k);
+    any = true;
+  }
+
+  return any ? writer.end(0) : null;
+}
+
+//how many times, half a second apart, the roads the kept traffic was on
+//are waited for before it is put back without those not there
+var RESTORE_TRIES = 6;
+
+/**
+ * Puts the traffic back as it was kept - every car whose way is all still
+ * road, the kind of car still about, where it was and going where it went.
+ *
+ * @param last {boolean} put back whatever can be, whether every road it
+ *        was on is there yet or not
+ * @returns {boolean} false to be tried again a little later: roads it was
+ *          on are not there yet
+ */
+function restore(self, last) {
+  var at = trafficKey(self),
+    kept = null;
+
+  if (at === null) return true;
+
+  try {
+    kept = JSON.parse(at.storage.getItem(at.key) || "null");
+  } catch {
+    kept = null;
+  }
+
+  if (kept === null) return true;
+
+  //by region: every region's cars - each known to be written already, and
+  //made again at the next save (one whose cars cannot be put back goes)
+  var rows = [];
+
+  if (kept.version === SAVE_VERSION && Array.isArray(kept.keys)) {
+    var cars = [];
+
+    kept.keys.forEach(function (key) {
+      var row = null;
+
+      try {
+        row = readRow(at.storage.getItem(at.key + "." + key));
+      } catch {
+        row = null;
+      }
+      if (row === null) return;
+      rows.push([key, row[0], row[1]]);
+      readCars(row[1], cars);
+    });
+    kept = { cars: cars };
+  }
+  //version 1 kept every car in the one row: put back, and kept by region
+  //from the next save on, which writes the list over it
+  else if (kept.version !== 1) return true;
+
+  var byName = {},
+    roadman = self.roads;
+
+  //the roads come in as the chunks round the camera load
+  if (
+    !last &&
+    (kept.cars || []).some(function (k) {
+      return (k.wps || []).some(function (wp) {
+        return roadman.getRoad(wp.tile) === null;
+      });
+    })
+  )
+    return false;
+
+  self.types.forEach(function (t) {
+    byName[t.name] = t;
+  });
+
+  (kept.cars || []).forEach(function (k) {
+    var type = byName[k.type];
+
+    if (type === undefined || !k.wps || k.wps.length === 0) return;
+
+    //a way over a road that is gone - or a bus round stops that are - is
+    //not driven any more
+    var gone = k.wps.some(function (wp) {
+      return roadman.getRoad(wp.tile) === null;
+    });
+
+    if (!gone && k.stops)
+      gone = k.stops.some(function (tile) {
+        return roadman.getRoad(tile) === null;
+      });
+
+    if (gone) return;
+
+    var s = new self.Agent(self),
+      color = type.frames[k.color] ? k.color : Object.keys(type.frames)[0];
+
+    s.type = type;
+    s.color = color;
+    s.looks = type.frames[color];
+    s.heading = null;
+    s.lamp = type.lamps === null ? 0 : (Math.random() * type.lamps.length) | 0;
+    s.baseSpeed = k.speed || SPEED * type.speed;
+    s.traffic = type.traffic;
+    s.nightRider = !!k.night;
+    s.stops = k.stops || null;
+    s.stop = k.stop || 0;
+    s.dwelt = k.dwelt || 0;
+    s.stalled = k.stalled || 0;
+    s.driven = k.driven || 0;
+    s.sinceSmoke = Math.random() * EXHAUST_EVERY;
+    if (typeof k.lamps === "number") s.lamps = k.lamps;
+
+    var d = s.driverFor();
+
+    d.setPath(k.wps);
+    d.target = Math.min(k.target, k.wps.length - 1);
+    d.x = k.x;
+    d.y = k.y;
+    d.hx = k.hx;
+    d.hy = k.hy;
+    d.v = k.v;
+    d.v0 = k.v0;
+    d.passable = !!k.passable;
+    d.parked = !!k.parked;
+    d.stopAtEnd = !!k.stopAtEnd;
+    d.pullIn = !!k.pullIn;
+    d.pullingOver = !!k.pullingOver;
+
+    self.traffic.enter(d);
+    self.admit(s);
+  });
+
+  rows.forEach(function (r) {
+    self.kept.known(r[0], r[1], r[2]);
+    self.kept.mark(r[0]);
+  });
+  //what was one row is a list of regions from now on
+  if (rows.length === 0) self.kept.keysChanged = true;
+
+  return true;
+}
+
+//how far apart the stops put in a city are, at the least, in tiles - and how
+//many road tiles of it there are to a stop
+var STOP_APART = 7,
+  ROADS_TO_A_STOP = 45;
+
+/**
+ * A city with no bus stops in it - one built before there were any - is
+ * given a few: on straight streets of its road network with something built
+ * along them, the nearest the middle of town first, none too close to
+ * another. Kept with the roads in the save, like anything else about them.
+ */
+function ensureStops(root) {
+  var city = root.core.cities.getCities()[0];
+
+  if (!city) return;
+
+  var buildings = city.buildings.getBuildings(),
+    roads = new Map(),
+    built = new Set(),
+    i;
+
+  for (i = 0; i < buildings.length; i++) {
+    var b = buildings[i],
+      data = BuildingData[b.buildingCode];
+
+    if (data && data.classCode === BuildingClassCode.road) {
+      if (b.look && b.look.stop) return;
+      roads.set(b.tile, b);
+    } else if (data && data.classCode !== BuildingClassCode.tree)
+      built.add(b.tile);
+  }
+
+  function near(tile) {
+    for (var dx = -2; dx <= 2; dx++)
+      for (var dy = -2; dy <= 2; dy++)
+        if (built.has(tile + dx + dy * Terrain.dy)) return true;
+
+    return false;
+  }
+
+  function flat(b) {
+    return (
+      !Array.isArray(b.surface) ||
+      b.surface.every(function (h) {
+        return h === b.surface[0];
+      })
+    );
+  }
+
+  var c = city.center(),
+    candidates = [];
+
+  roads.forEach(function (b, tile) {
+    var l = roads.has(tile - 1),
+      r = roads.has(tile + 1),
+      u = roads.has(tile - Terrain.dy),
+      d = roads.has(tile + Terrain.dy);
+
+    if (((l && r && !u && !d) || (u && d && !l && !r)) && flat(b) && near(tile))
+      if (city.roads.inNetwork(tile)) candidates.push(tile);
+  });
+
+  candidates.sort(function (a, b) {
+    return (
+      Math.abs(Terrain.extractX(a) - c.x) +
+      Math.abs(Terrain.extractY(a) - c.y) -
+      (Math.abs(Terrain.extractX(b) - c.x) +
+        Math.abs(Terrain.extractY(b) - c.y))
+    );
+  });
+
+  var picked = [],
+    most = Math.max(2, Math.min(6, Math.floor(roads.size / ROADS_TO_A_STOP)));
+
+  for (i = 0; i < candidates.length && picked.length < most; i++) {
+    var tile = candidates[i];
+
+    if (
+      picked.every(function (p) {
+        return distance(p, tile) >= STOP_APART;
+      })
+    )
+      picked.push(tile);
+  }
+
+  if (picked.length < 2) return;
+
+  picked.forEach(function (tile) {
+    var b = roads.get(tile),
+      road = root.roadman.getRoad(tile);
+
+    var look = Object.assign({}, b.look || {}, { stop: true });
+
+    //the world keeps it (core/commands look)
+    root.look(b, look);
+
+    if (road !== null) {
+      if (road.data !== b) road.data.look = look;
+      //a road of the 2D client's drawn again (client/road)
+      if (road.updateProfile) road.updateProfile();
+    }
+  });
+}
+
+/**
+ * Takes the car off the road it is on and puts it on another - or off the map
+ * altogether, when there is no road left to put it on.
+ */
+Cars.prototype.respawn = function (car) {
+  if (!car.spawn(this.wantsTraffic())) this.remove(car);
+  else this.track(car);
+};
+
+/**
+ * What the next one out should be. By day they all take their turn; in the
+ * small hours it is vans and lorries, and the few light cars driving about -
+ * no bus, they are not running at that hour.
+ *
+ * @returns {number|undefined}
+ */
+Cars.prototype.wantsTraffic = function () {
+  if (lightAllowed(this.root))
+    return this.countTraffic(SHUTTLE) < this.buses ? SHUTTLE : undefined;
+
+  return this.countLight() < this.speeders ? COMMUTER : ERRAND;
+};
+
+/**
+ * How many light cars are out over what the hour wants - which are done
+ * when they get where they are going.
+ */
+Cars.prototype.surplus = function () {
+  //not counting those on their way out already
+  var leaving = 0;
+
+  for (var i = 0; i < this.out.length; i++) if (this.out[i].leaving) leaving++;
+
+  return this.out.length - leaving - this.target;
+};
+
+/**
+ * The bus stops loaded: road tiles with a stop on them (client/road). Found
+ * again every so often, as roads come and go.
+ */
+Cars.prototype.busStops = function () {
+  var now = Date.now();
+
+  if (this._stops !== null && now - this._stopsAt < DESTINATIONS_TTL)
+    return this._stops;
+
+  this._stops = this.root.roadman.getStops();
+  this._stopsAt = now;
+
+  return this._stops;
+};
+
+/**
+ * Which way something pulled in at the kerb of a stop faces: along the road,
+ * either way it runs - or null when it is not a straight piece of road.
+ */
+Cars.prototype.kerbSide = function (tile) {
+  var roadman = this.roads,
+    ways = DIRECTIONS.filter(function (d) {
+      return Traffic.canDrive(roadman, tile, d);
+    }),
+    d;
+
+  if (ways.length === 0) return null;
+
+  d = ways[(Math.random() * ways.length) | 0];
+
+  return [d[0], d[1]];
+};
+
+/**
+ * A bus's round: from the first stop on to the nearest one not called at
+ * yet, and so on - a few stops, all of them ones it can get to.
+ */
+Cars.prototype.round = function (first, stops) {
+  var root = this.root,
+    out = [first],
+    left = stops.filter(function (s) {
+      return s !== first;
+    }),
+    at = first;
+
+  while (out.length < BUS_ROUND && left.length > 0) {
+    left.sort(function (a, b) {
+      return distance(at, a) - distance(at, b);
+    });
+
+    var next = left.shift();
+
+    if (routeTo(root, at, next).length > 1) {
+      out.push(next);
+      at = next;
+    }
+  }
+
+  return out;
+};
+
+/**
+ * Takes the car off the roads for good. Whatever it is wanted for, another one
+ * goes out in its place when there is room for it.
+ */
+Cars.prototype.remove = function (car) {
+  if (car.driver !== null) {
+    this.traffic.remove(car.driver);
+    car.driver = null;
+  }
+
+  this.hide(car);
+
+  if (car.slot >= 0) {
+    //gone from the region it is kept in
+    if (this.store.cols.kept[car.slot] >= 0)
+      this.kept.mark(this.store.cols.kept[car.slot]);
+    this.index.remove(car.slot);
+    this.store.remove(this.store.handle(car.slot));
+    this.bySlot[car.slot] = null;
+    car.slot = -1;
+
+    var i = this.agents.indexOf(car);
+
+    if (i !== -1) this.agents.splice(i, 1);
+  }
+
+  //no more counted with the cars out
+  var o = this.out.indexOf(car);
+
+  if (o !== -1) this.out.splice(o, 1);
+};
+
+/**
+ * A view of one of the world's police cars or fire engines (core/responders,
+ * client/responders): a car of that body type on the roads at the start of
+ * way - the rest of its record's way, road tiles - come into it going din,
+ * the way it goes there; on its last tile already, standing there - a fire
+ * engine at the kerb, a police car in its lane. Driven after its record
+ * from then on (CarAgent headFor, band). null for no such body type, or no
+ * room where it would be put - unless it is put there all the same (force).
+ *
+ * @param din {number[]|null}
+ */
+Cars.prototype.responder = function (name, way, din, force) {
+  var type = this.typeNamed(name);
+
+  if (type === null || way.length === 0) return null;
+
+  var car = new this.Agent(this),
+    driver;
+
+  car.sinceSmoke = Math.random() * EXHAUST_EVERY;
+  car.dress(ERRAND, type);
+  driver = car.driverFor();
+  driver.passable = false;
+
+  if (way.length === 1) {
+    driver.parkAt(way[0], din || alongOf(this.roads, way[0]), name === POLICE);
+    car.onScene = true;
+  } else {
+    var wps = car.waypoints(way, din, 1);
+
+    if (!force && !this.traffic.roomAt(wps[0].x, wps[0].y, driver.length)) {
+      this.traffic.remove(driver);
+      return null;
+    }
+    driver.setPath(wps);
+    car.stopsAtEnd();
+    driver.v0 = car.baseSpeed;
+    driver.v = driver.v0 * 0.5;
+  }
+
+  car.goal = way[way.length - 1];
+  this.traffic.enter(driver);
+  this.admit(car);
+
+  return car;
+};
+
+//a way along the road through tile, [dx, dy]: one it can be driven
+function alongOf(roadman, tile) {
+  for (var i = 0; i < DIRECTIONS.length; i++)
+    if (Traffic.canDrive(roadman, tile, DIRECTIONS[i]))
+      return [DIRECTIONS[i][0], DIRECTIONS[i][1]];
+
+  return [1, 0];
+}
+
+//the body type of that name, or null
+Cars.prototype.typeNamed = function (name) {
+  var types = this.types || [];
+
+  for (var i = 0; i < types.length; i++)
+    if (types[i].name === name) return types[i];
+
+  return null;
+};
+
+/**
+ * The roads of the city in the chunks drawn that run past a place of a kind
+ * cars drive to - somewhere with work in it, a house, a house or a shop, any
+ * of the city's buildings (wanted). Worked out again every so often, as roads and
+ * buildings come and go.
+ *
+ * @param kind {string} WORK, HOME, CALL or PLACE
+ * @returns {number[]}
+ */
+Cars.prototype.getDestinations = function (kind) {
+  var found = this.destinations[kind],
+    now = Date.now();
+
+  if (
+    found !== undefined &&
+    now - found.at < DESTINATIONS_TTL &&
+    found.drawn === this.root.tilesman.version
+  )
+    return found.tiles;
+
+  var buildings = this.root.core.buildingService,
+    roads = this.cityRoads(),
+    tiles = [],
+    tile,
+    building,
+    i,
+    j;
+
+  for (i = 0; i < roads.length; i++) {
+    tile = roads[i];
+
+    for (j = 0; j < DIRECTIONS.length; j++) {
+      building = buildings.get(tile + DIRECTIONS[j][2]);
+
+      if (building !== null && wanted(kind, building.data)) {
+        tiles.push(tile);
+        break;
+      }
+    }
+  }
+
+  this.destinations[kind] = {
+    tiles: tiles,
+    at: now,
+    drawn: this.root.tilesman.version,
+  };
+
+  return tiles;
+};
+
+/**
+ * The roads of the city - of any city: the roads that join its buildings
+ * (core/city/cityroads inNetwork), not those that lead nowhere - the core's,
+ * in the regions whose chunks are drawn. Worked out again every so often, as
+ * roads and buildings come and go.
+ *
+ * @returns {number[]}
+ */
+Cars.prototype.cityRoads = function () {
+  var found = this.destinations[CITY],
+    now = Date.now();
+
+  if (
+    found !== undefined &&
+    now - found.at < DESTINATIONS_TTL &&
+    found.drawn === this.root.tilesman.version
+  )
+    return found.tiles;
+
+  //the core's, in the regions whose chunks are drawn
+  var list = this.root.tilesman.list,
+    tiles = this.roads.cityTiles(list.items, list.count, []);
+
+  this.destinations[CITY] = {
+    tiles: tiles,
+    at: now,
+    set: new Set(tiles),
+    drawn: this.root.tilesman.version,
+  };
+
+  return tiles;
+};
+
+//the same, as a set
+Cars.prototype.citySet = function () {
+  this.cityRoads();
+
+  return this.destinations[CITY].set;
+};
+
+/**
+ * A road in the chunks drawn that runs past a building of that kind, or -1
+ * when there is none - where a light car setting out is put: gravel only so
+ * often as its share has it (pickStart).
+ */
+Cars.prototype.pickRoadBy = function (kind) {
+  return pickStart(this.roads, this.getDestinations(kind));
+};
+
+/**
+ * A body type, picked by how common it is, out of the ones wanted.
+ *
+ * Whatever is short of its share goes first. Traffic only leaves the roads at
+ * night - and not all of it, the buses and the light cars rather than the vans
+ * - so picking purely at random would let the vans that took their places keep
+ * them for good, and a city that had had one night would never see a bus again.
+ *
+ * @param [traffic] {number} COMMUTER, ERRAND or SHUTTLE to have one of those;
+ *        leave it out for any type at all
+ */
+Cars.prototype.pickType = function (traffic) {
+  var types = this.types,
+    counts = this.countTypes(),
+    short = [],
+    wanted = [],
+    type,
+    i;
+
+  for (i = 0; i < types.length; i++) {
+    type = types[i];
+
+    if (!allowed(type, traffic)) continue;
+
+    wanted.push(type);
+
+    if (counts[type.name] < (type.weight / this.totalWeight) * this.most)
+      short.push(type);
+  }
+
+  return byWeight(short.length > 0 ? short : wanted);
+};
+
+//anything but a bus, unless a bus is asked for: a bus only goes out when
+//there are stops for it - and never what only goes out on a call
+function allowed(type, traffic) {
+  if (type.onCall) return false;
+
+  return traffic === undefined
+    ? type.traffic !== SHUTTLE
+    : type.traffic === traffic;
+}
+
+//one of them, the common ones more often
+function byWeight(types) {
+  var weight = 0,
+    r,
+    i;
+
+  for (i = 0; i < types.length; i++) weight += types[i].weight;
+
+  r = Math.random() * weight;
+
+  for (i = 0; i < types.length - 1; i++) {
+    r -= types[i].weight;
+
+    if (r < 0) break;
+  }
+
+  return types[i];
+}
+
+/**
+ * How many of each body type are out right now, by name - in the regions
+ * drawn, as last counted (reconcile).
+ */
+Cars.prototype.countTypes = function () {
+  var cars = this.out,
+    counts = {},
+    types = this.types,
+    name,
+    i;
+
+  for (i = 0; i < types.length; i++) counts[types[i].name] = 0;
+
+  for (i = 0; i < cars.length; i++) {
+    name = cars[i].type.name;
+    counts[name]++;
+  }
+
+  return counts;
+};
+
+/**
+ * How many of that kind of traffic are out right now (countTypes).
+ */
+Cars.prototype.countTraffic = function (traffic) {
+  var cars = this.out,
+    n = 0;
+
+  for (var i = 0; i < cars.length; i++) if (cars[i].traffic === traffic) n++;
+
+  return n;
+};
+
+/**
+ * How many light cars are out right now (countTypes).
+ */
+Cars.prototype.countLight = function () {
+  var cars = this.out,
+    n = 0,
+    i;
+
+  for (i = 0; i < cars.length; i++) {
+    if (cars[i].traffic === COMMUTER) n++;
+  }
+
+  return n;
+};
+
+/**
+ * The body types, as the generator described them at build time
+ * (gfx/generated/vehicles.json), with the sprites of every colour and heading
+ * - each painted the first time a car of it is drawn. No car goes out without
+ * them.
+ */
+function loadTypes(self) {
+  var generated = self.root.generated,
+    types = [],
+    total = 0,
+    night = 0;
+
+  if (generated === null) return;
+
+  function look(f) {
+    return self.lookOf(f);
+  }
+
+  Object.keys(generated.vehicles).forEach(function (name) {
+    //what works on building sites stays there
+    if (generated.vehicles[name].street === false) return;
+
+    var data = generated.vehicles[name],
+      type = {
+        name: name,
+        speed: data.speed,
+        //in tiles - a tile is 32 units
+        length: (data.length || 13) / 32,
+        width: (data.width || 6) / 32,
+        weight: data.weight,
+        traffic: TRAFFIC[name] !== undefined ? TRAFFIC[name] : COMMUTER,
+        frames: {},
+        //what is lit on it, a flash at a time: [{"x+": picture, ...}]
+        lamps: null,
+        //and every flash by the way it faces: {"x+": [picture, ...]}
+        flashes: null,
+        //the light each flash throws round it at night, 0..255, if any
+        //(client/lighting)
+        glows: data.glows || null,
+        //out only when called out (client/responders) - a fire engine
+        onCall: data.onCall === true,
+      };
+
+    Object.keys(data.colors).forEach(function (color) {
+      var looks = (type.frames[color] = {});
+
+      Object.keys(data.colors[color]).forEach(function (heading) {
+        var f = data.colors[color][heading],
+          l = (looks[heading] = look(f));
+
+        l.engine = f.engine;
+        l.tailpipe = f.tailpipe;
+      });
+    });
+
+    if (data.lamps !== undefined) {
+      type.lamps = data.lamps.map(function (phase) {
+        var pictures = {};
+
+        Object.keys(phase).forEach(function (heading) {
+          pictures[heading] = look(phase[heading]);
+        });
+
+        return pictures;
+      });
+
+      type.flashes = {};
+      Object.keys(type.lamps[0]).forEach(function (heading) {
+        type.flashes[heading] = type.lamps.map(function (phase) {
+          return phase[heading];
+        });
+      });
+    }
+
+    types.push(type);
+    total += type.weight;
+
+    //what still runs in the small hours: the vans and the lorries,
+    //the cabs and the police
+    if (type.traffic === ERRAND) night += type.weight;
+  });
+
+  self.types = types;
+  self.totalWeight = total;
+  self.nightWeight = night;
+}
+
+/**
+ * The pictures of a body type in a colour, one for each way it drives -
+ * {"x+": {sprite, pivotX, pivotY}, ...} - or null when there is no such thing
+ * or the vehicles are not loaded.
+ */
+Cars.prototype.looksOf = function (name, color) {
+  var types = this.types || [],
+    i;
+
+  for (i = 0; i < types.length; i++)
+    if (types[i].name === name) return types[i].frames[color] || null;
+
+  return null;
+};
+
+/**
+ * The traffic system a frame for a view with no loop of its own (the 3D
+ * view; 2D's is client/carman's script): gone ms since the last, now the
+ * page's clock. What client/carman CarManScript tick does, less its views.
+ */
+Cars.prototype.frame = function (gone, now) {
+  this.begin(Math.min(gone, CATCH_UP));
+  this.elapsed += gone;
+  this.saved += gone;
+  if (this.saved >= SAVE_EVERY) {
+    this.saved = 0;
+    keepSoon(this);
+  }
+  this.traffic.frame(this.clock);
+  this.scheduler.full(Math.min(gone, CATCH_UP));
+  this.scheduler.coarse(now);
+  if (this.elapsed >= RECONCILE_INTERVAL) {
+    this.elapsed = 0;
+    reconcile(this);
+  }
+};
+
+//kept once the page has a moment to spare, within a second whatever
+function keepSoon(self) {
+  if (self.saving) return;
+  self.saving = true;
+
+  function save() {
+    self.saving = false;
+    self.save();
+  }
+
+  if (typeof requestIdleCallback === "function")
+    requestIdleCallback(save, { timeout: 1000 });
+  else setTimeout(save, 0);
+}
+
+//the traffic's clock on by ms, a new frame's stamp, its counts afresh
+Cars.prototype.begin = function (ms) {
+  this.clock += ms;
+  this.stamp = (this.stamp + 1) >>> 0 || 1;
+  this.stepped = this.coarseSteps = 0;
+};
+
+Cars.prototype.reconcile = function () {
+  reconcile(this);
+};
+
+Cars.prototype.elapsed = 0;
+Cars.prototype.saved = 0;
+
+//the longest the traffic catches up at once, ms (Driver update takes no
+//more); how often it is kept, ms; how often the number of cars is set right
+export var CATCH_UP = 1000;
+export { SAVE_EVERY, RECONCILE_INTERVAL };
+
+export {
+  CarAgent,
+  groundHeight,
+  routeTo,
+  ensureStops,
+  POLICE,
+  FIRE_ENGINE,
+  ERRAND,
+  SHUTTLE,
+};
+
+export default Cars;

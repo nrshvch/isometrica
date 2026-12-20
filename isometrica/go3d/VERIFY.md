@@ -71,10 +71,17 @@ stand-ins, so "a car drives it", blow up and bulldozers drawn wait for
 P5 and P8); L4 there too: the view's buildings, road strips, sites and
 rubble equal the core's in the chunks shown on two seeds' towns, and the
 town zoomed out held to 60 calls and 300k triangles (measured 42-43,
-170-175k). Each later phase adds its own.
+170-175k). Step 07 added: a car sent to the new road drives it and is drawn
+there (5); 7 as "the ground shaped, then built on" (raised a step, the
+chunk re-meshed, the new top picked, a shop built on it - night and rain
+wait for P7); words over the city placed by `toScreen` and not touched
+while the camera stands; L4 every car in view an instance on its tile and
+the pool one draw call whatever the count, on both seeds. Each later phase
+adds its own.
 
 ## While 2D lives
 
 `npm run perf` frame hashes and the world fingerprint
 (`isometrica/tools/world/compare.mjs`) must not change: they are the proof
-that the seam did not disturb the frozen view.
+that the seam did not disturb the frozen view (checked last in step 07's
+first part; the owner has since dropped 2D on this branch).

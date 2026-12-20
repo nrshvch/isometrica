@@ -7,7 +7,8 @@ city-sim without the world or the UI knowing which. Written in go3d step
 `src/view/contract.js` (types), `src/view/pick.js`, `src/view/feed.js`
 (kept, both views), `src/client/view2d.js` (2D behind it),
 `src/view3d/` (3D behind it: the ground from step 05; buildings, roads,
-water, the grid and the tools from step 06). Tests:
+water, the grid and the tools from step 06; cars, ground shaping and words
+from step 07). Tests:
 `npm run test:contract` (Tests, below); city-sim plays on either by
 `?view=3d` (city-sim's skill `ui`, The 3D view).
 
@@ -51,7 +52,9 @@ Kept, the same for both (`src/view/`):
 
 - `pick(view, core.terrain, sx, sy, out) -> tile`: Picking, below.
 - `new Feed(core)`: The world to a view, below.
-- `Selection`, `orders`, `Tools`, `host`: Tools, below.
+- `Selection`, `orders`, `shaping`, `Tools`, `host`: Tools, below.
+- `traffic/`: the cars' records, stepped by region and tier (The world to a
+  view, below).
 
 ### Camera
 
@@ -120,12 +123,16 @@ way along the tiles, `dragTo`), `view/orders.js` (quotes, the `build`,
 toggles and the green and red - shared with 2D's `buildman`, which keeps
 its own placing flow and previews: too tied to its sprites to move
 whole), `view/tools.js` (the placing flow, roads, founding, inspecting,
-demolish, blow up, fire, upgrade, replace on any view; the 3D view's),
+demolish, blow up, fire, upgrade, replace, shaping the ground on any view;
+the 3D view's), `view/shaping.js` (clear, raise, lower: quotes, commands,
+refusals, the rings round the picked ground - city-sim's 2D terrainman
+draws the same with its hilites),
 `view/host.js` (where the world runs; 2D's `client/host.js` adds its Stats).
 Through the contract only, plus two things a view may offer: `setGrid(on)`
 (3D: a shader over the ground) and `Input.dragStart` answering true to keep
-a drag from the camera (a selection held). Words over the city (costs,
-errors) are kept in `tools.words` until P8 floats them.
+a drag from the camera (a selection held), and `say(x, y, text, colour)`
+(words floated up over the ground: costs, errors, income; `tools.words`
+keeps the last for tests).
 
 ### The world to a view
 
@@ -152,6 +159,17 @@ camera and the pointer go per frame.** So:
   keeps (carman's by region and tier, herds', `core.works`, responders');
   their kept halves leave `client/` for `src/view/` in the phase that draws
   them (P5, P6) and the view walks their arrays.
+- The cars (step 07): `view/traffic/` - `traffic.js` (Driver),
+  `coreroads.js`, `cars.js` (CarAgent and the system: records by region
+  and tier, kept, put out; 2D's `client/carman` is its views and its tick
+  on the engine's loop), `regions.js` (the regions round a view's
+  `footprint` for a host with no tilesman), `start.js` (the traffic for the
+  3D view: the core's roads, the generator's body types). City-sim's
+  `hold3d` steps it a frame; `View3D#drive(traffic)` hands it to the view,
+  which writes every car whose region is in view into one `InstancePool`
+  (`view3d/cars.js`: a box sized by body type, on the road's surface,
+  turned by its heading) - written and drawn only when one moved half a
+  pixel.
 
 ### Streaming
 
@@ -177,8 +195,9 @@ means the ground now in sight is there.
   numbers - `lighting.js`'s hour, sun, dark, weather - itself); frame
   pacing (`Frames`, `pace`): 2D's; view3d draws when its camera, Feed or
   records changed.
-- Words and lines over the city (city names, floating income, coverage
-  words): `toScreen` anchors are enough for DOM labels; which way is P8's.
+- Words and lines over the city: each view's. 3D's are DOM over the
+  canvas placed by `toScreen` (`view3d/words.js`: `say`, `label`), placed
+  again only when the camera moved or a word came, floating by CSS.
 - Debug panels (`lighting.passes`, `EngineFlags`, `Stats`): per view.
 - Sound: `soundman` reads the camera; it moves to `getCamera` and
   `toScreen` when 3D needs it (P8).
@@ -187,7 +206,8 @@ means the ground now in sight is there.
 ## Where things live, and who imports whom
 
 - `src/view/` - the contract and what both views share: no view in it
-  (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06).
+  (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06;
+  `shaping`, `traffic/` from step 07).
   Imports `core`, `data`, `terragen`, `shared`, `events` - never
   `client/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the 3D view: `view3d.js` (the contract on one
@@ -197,7 +217,8 @@ means the ground now in sight is there.
   three levels through `ChunkLod` in the ground's chunks, sites, rubble,
   ruins, roads as strips; a chunk rebuilt from the Feed), `thumbnail.js`
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
-  `input.js` (gestures). Imports `src/view`,
+  `input.js` (gestures), `cars.js` (the traffic's stand-ins), `words.js`
+  (words over the city). Imports `src/view`,
   `core`, `data`, `terragen`, `shared`, `engine-three`, three. Never
   `client/` nor the 2D engine (`engine`). It does not run the world's
   clock: the game does (city-sim `ui/hold3d.js`).
@@ -222,3 +243,8 @@ ray: never another); 2D's own pick compared (asserted on flat ground);
 a highlight and an outline set and cleared; a building built through the
 world's commands, in the Feed and shown (both views, a check). In CI after `test:3d` (needs
 `npm run build -w isometrica` for the 2D view's pictures). About 30 s.
+
+`npm test` runs `src/view/*.test.js` (Vitest; `selection.test.js`: placing,
+handles, moving, pulling, corners, a road's turn, choosing, rotating).
+`npm run test:play3d` (city-sim) plays the 3D view through the game: the
+cars, the ground shaped and built on, the words (VERIFY.md L6).

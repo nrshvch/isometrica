@@ -2,7 +2,7 @@ import Terrain from "./terrain";
 
 /**
  * The rules the roads are driven by, and nothing else - no pictures, no
- * world - so the traffic (client/traffic) can be run on its own, in the
+ * world - so the traffic (view/traffic/traffic) can be run on its own, in the
  * traffic testbed (lab/traffic.html, tools/traffictest.js) as much as in
  * the game: where two roads join, which way a one-way road goes, how fast it
  * is driven, and the number a paved piece of road adds to its picture's.
@@ -123,7 +123,7 @@ export function serves(material, least) {
 
 /*
  * Where a car can drive from one road tile to the next - for the traffic
- * (client/traffic) and the core's own cars (core/responders) alike. A
+ * (view/traffic/traffic) and the core's own cars (core/responders) alike. A
  * roadman is anything with getRoad(tile): {data, typeCode, surface()}, or
  * null (core/roadgraph, client/roadman).
  */
