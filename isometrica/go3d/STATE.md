@@ -57,7 +57,7 @@ whole for the conversion.
 
 ## In flight
 
-- none
+- `09b-slice` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
