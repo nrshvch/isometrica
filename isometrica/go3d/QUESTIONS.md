@@ -15,10 +15,10 @@ answer moves to STATE.md Decisions, in the owner's words, dated.
 - **Q3 - Which devices must it run on?** The program's answer: what runs
   the game today, phones included, with a lower tier (shorter view, no
   shadows) chosen by measuring at startup.
-- **Q4 - How low may the camera tilt, and how close may it zoom?** The
-  program's answer: between about 30° and 70° above the ground, zoom from a
-  whole district down to a few houses, never street level. Round 1's lab
-  page lets you try the caps.
+- **Q4 - answered 2026-12-20**: the tilt runs from a fixed lower cap (30°
+  until the owner tries another) to straight down; fog always closes the
+  horizon, mountains or not. How close the zoom goes is still the
+  program's guess (a few houses, never street level).
 - **Q5 - May the 3D view be on the dev site behind `?view=3d` while it is
   built?** The program's answer: yes, from P1, so you can look at any time.
 - **Q6 - answered 2026-12-19**: "Terragen" is the terrain program

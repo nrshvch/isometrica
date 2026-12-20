@@ -17,6 +17,8 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 - 2026-12-20 - The camera is free but for one cap: it may not tilt low
   enough to show the horizon. "straight down is allowed too".
+- 2026-12-20 - The lower tilt cap is a fixed angle, and there is "always
+  ... a fog on the horizon" - mountains do not move the cap.
 
 ## Where it stands
 
@@ -60,7 +62,7 @@ mountains are unchecked.
 - A look, when convenient: the lab's `3d.html?scene=detail` (keys 0-3
   force a level, `a` back to automatic; `&x=16`; `&cam=near`). Is the
   near view's rate fine on your GPU, and are the switches too visible?
-- QUESTIONS.md Q1-Q5.
+- QUESTIONS.md Q1-Q3, Q5.
 
 ## Run log
 

@@ -60,3 +60,5 @@ Answers, 2026-12-19:
 
 - The camera: "straight down is allowed too, tilt limit introduced only to
   hide horizon, other than that is a free rotation cam."
+- The horizon: "if mountain affects the view on horizon then we can still
+  have a fixed tilt angle, and just always have a fog on the horizon."
