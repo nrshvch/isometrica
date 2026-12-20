@@ -83,6 +83,10 @@ Rules that hold in every phase:
   city-sim `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`
   and the lab `https://claude-beautiful-pasteur-4f8cho-isometrica-lab-dev.isometrica.workers.dev`
   (deployed by CI on push; check the run is green before handing it over).
+- Depth first, then breadth (the owner): one of each thing taken all the
+  way through - converted, levels of detail, placed, built, demolished,
+  saved, tested, at scale - before the second of anything. A step that
+  adds variety before the slice is whole is out of order.
 - Assets are the existing ones converted: the generators' boxes, cuts and
   materials become models (STYLE.md), a few first, variety later.
 

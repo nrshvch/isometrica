@@ -98,3 +98,5 @@ direction, the frozen 2D beside 3D, `?view=3d`):
 - Demos: "you will be providing me some demos, and I'll open the URL and it
   will work right away rather than me adding some query params ... I'm
   verifying the work by simply opening the URL you provide me. That's it."
+- "Let's do the migration depth first, and then we go wide ... breadth
+  first."

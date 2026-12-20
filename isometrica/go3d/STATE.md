@@ -30,6 +30,9 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   bump and normal maps allowed; decals as far trees; the existing box
   assets converted to models. Demos are URLs that work when opened.
 
+- 2026-12-20 - "depth first, and then we go wide": one of each thing all
+  the way through before variety.
+
 ## Where it stands
 
 P0, P1 built; P2 nearly. On `?view=3d` city-sim is playable with stand-ins:
