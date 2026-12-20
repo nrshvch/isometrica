@@ -42,7 +42,7 @@ the switch is next.
 
 ## In flight
 
-Nothing.
+- `05-switch` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 

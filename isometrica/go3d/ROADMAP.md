@@ -8,7 +8,7 @@ P3 has a style.
 | Phase | What                                | Status                                           |
 | ----- | ----------------------------------- | ------------------------------------------------ |
 | P0    | Apparatus and spike                 | done (steps 01-02b; gate: the owner, 2026-12-19) |
-| P1    | The seam: view contract, `?view=3d` | building (step 04)                               |
+| P1    | The seam: view contract, `?view=3d` | building (step 05)                               |
 | P2    | Ground, camera, picking             | not started                                      |
 | P3    | Art direction (rounds)              | not started                                      |
 | P4    | Buildings                           | not started                                      |
