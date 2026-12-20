@@ -20,6 +20,10 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 - 2026-12-20 - The lower tilt cap is a fixed angle, and there is "always
   ... a fog on the horizon" - mountains do not move the cap.
 
+- 2026-12-20 - Round 01: "faceted", low poly (STYLE.md), fine-tuned later.
+  And the order of work: "a world at first, the big world, scalability ...
+  cache performance when you generate the terrain meshes ... the trees".
+
 ## Where it stands
 
 P0, P1 built; P2 nearly. On `?view=3d` city-sim is playable with stand-ins:
@@ -46,18 +50,16 @@ reload, a 2D save opened in 3D. The default game is unchanged.
 
 ## Next step
 
-On the owner's pick of round 01: finish it into STYLE.md, `shared/texel`
-and the part kit; then round 02 (light). After 07: P2's gate.
+The owner's order: the big world first. After 07 lands: `08-world` -
+ground meshes made off the main thread and cached, coarser ground further
+out, streaming measured over long pans and at the furthest zoom, woods as
+instanced low-poly trees with levels - then the numbers decide what is
+next (rivers and sea, climate, far cities). Art rounds wait.
 
 ## Waiting on the owner
 
-- **Round 01's verdict**: `rounds/01-block/contact.png`, `closeup.png`,
-  `OPTIONS.md`; live at the lab's
-  `3d.html?scene=round1&opt=a|b|c|d&time=day|night&level=0|1&cam=wide|close`
-  (keys a-d, n, 0/1). A texel, B faceted, C soft toy, D ink. The
-  program's pick: A, with B's roof overhang and jagged cliff.
 - P1's gate, by eye: city-sim's preview with `?view=3d`.
-- The tilt's lower cap and the zoom's range: tuned later by the owner.
+- Fine-tuning, later: the look, the tilt's lower cap, the zoom's range.
 - QUESTIONS.md Q1-Q3, Q5.
 
 ## Run log

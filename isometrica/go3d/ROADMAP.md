@@ -10,7 +10,7 @@ P3 has a style.
 | P0    | Apparatus and spike                 | done (steps 01-02b; gate: the owner, 2026-12-19) |
 | P1    | The seam: view contract, `?view=3d` | built (steps 03-05; gate: below, the owner's)    |
 | P2    | Ground, camera, picking             | built but the gate (steps 05-06; below)          |
-| P3    | Art direction (rounds)              | building (round 01)                              |
+| P3    | Art direction (rounds)              | round 01: faceted (owner); the rest waits        |
 | P4    | Buildings                           | not started                                      |
 | P5    | Roads and traffic                   | not started                                      |
 | P6    | Nature and props                    | not started                                      |
@@ -79,6 +79,11 @@ Nothing is built on three.js until it has shown it can carry a city.
   2D build IDENTICAL to HEAD's before the step.
 
 ## P2 - Ground, camera, picking
+
+The owner's order (2026-12-20): the big world before the look - scale,
+ground meshes made fast and cached, trees. So P2 grows `08-world` and what
+its numbers call for, and P6's trees come forward into it; P3's further
+rounds and P4's families wait.
 
 - Terragen's ground (each tile its four corners, slopes to 3 steps, walls
   where neighbours break, heights uncapped, climate by height) to chunk

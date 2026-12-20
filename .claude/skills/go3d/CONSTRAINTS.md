@@ -62,3 +62,12 @@ Answers, 2026-12-19:
   hide horizon, other than that is a free rotation cam."
 - The horizon: "if mountain affects the view on horizon then we can still
   have a fixed tilt angle, and just always have a fog on the horizon."
+- Round 01, the look: "faceted, but will finetune and work on this later
+  more". "I'm into low poly usually": a pine (more a fir) is "2 or 3
+  three-sided pyramids stacked onto each other and even a bit pulled over
+  onto each other", with "one tall three-side pyramid as a trunk underneath
+  the most bottom leaf pyramid"; a regular tree like an oak "maybe it's
+  some kind of bubble stacked"; a cloud "2 or 3 spheres".
+- The order: "For now I want just that we have a world at first, the big
+  world, scalability, all this stuff, cache performance when you generate
+  the terrain meshes, and so on and so on, the trees, all this stuff."
