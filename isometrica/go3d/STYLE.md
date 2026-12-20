@@ -5,9 +5,14 @@ fine-tune it later: what is not written here is still open.
 
 ## Round 01 (2026-12-20): faceted low poly
 
-- No textures: flat-shaded facets, colour by vertex. Few, large, readable
-  shapes; the form carries the detail (roof slabs that overhang, trims,
-  framed windows, a jagged cliff), not a pattern on it.
+- Low poly: flat-shaded facets, few, large, readable shapes.
+- Textures are allowed and wanted where they save geometry (the owner,
+  later the same day): colour, bump and normal maps - "rather than
+  detailing the mesh, we can create a texture detail". Far away, decals or
+  flat pictures may stand for models (trees).
+- The assets are the game's own, converted: the generators' box models
+  (`shared/gen/isobox.js` boxes, cuts, materials) become 3D models; what
+  was painted (trees, ground, water) is made anew to the notes below.
 - Trees, in the owner's words:
   - a pine, "more like a fir": two or three three-sided pyramids stacked,
     "a bit pulled over onto each other", on "one tall three-side pyramid as

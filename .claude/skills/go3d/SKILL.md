@@ -75,9 +75,16 @@ Rules that hold in every phase:
   (QUESTIONS Q1 until the owner says otherwise).
 - The catalogue's footprints and storeys are a contract with the saves: new
   art changes how a building looks, never the tiles it stands on.
-- The 2D view is frozen: a step may move a 2D file's kept half out to be
-  shared, never change what 2D draws. `npm run perf` hashes and the world
-  fingerprint stay equal while 2D lives.
+- 2D is dropped on this branch (the owner, 2026-12-20; it lives on in
+  other branches): 3D is the default and only view, no URL switch; what
+  only 2D needed is deleted, not kept working.
+- Every step that changes what a player sees ends with a URL the owner can
+  open and it works at once, no parameters needed: the branch's previews,
+  city-sim `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`
+  and the lab `https://claude-beautiful-pasteur-4f8cho-isometrica-lab-dev.isometrica.workers.dev`
+  (deployed by CI on push; check the run is green before handing it over).
+- Assets are the existing ones converted: the generators' boxes, cuts and
+  materials become models (STYLE.md), a few first, variety later.
 
 ## 3. Verification
 

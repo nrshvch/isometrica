@@ -71,3 +71,30 @@ Answers, 2026-12-19:
 - The order: "For now I want just that we have a world at first, the big
   world, scalability, all this stuff, cache performance when you generate
   the terrain meshes, and so on and so on, the trees, all this stuff."
+
+2026-12-20, later - these replace what they contradict above (the new art
+direction, the frozen 2D beside 3D, `?view=3d`):
+
+- Textures are allowed: "the low poly in my case doesn't mean we don't use
+  the textures at all ... the bump maps, their normal maps ... Rather than
+  detailing the mesh, we can create a texture detail, so it's all allowed
+  ... we should kind of leverage this". Far away: "we can draw some decals
+  instead of 3D models of trees as a LOD."
+- The assets: "All of our assets are already kind of low poly actually ...
+  we just have to convert those to actual, maybe 3D models or some kind of
+  generator."
+- An asset viewer for models and their states replaces the sprite lab -
+  "something to focus later on".
+- Now, an alpha: "detect the features we have and migrate maybe some few
+  buildings, some roads, some tool ... the whole game flow working and
+  having the world, but we can skip the variety for now ... Maybe one
+  variation of one building ... Some few cars maybe ... I would like to see
+  some alpha."
+- 2D is dropped on this branch: "we don't need the switches in the URLs,
+  because I don't care about the 2D version in this branch anymore. You
+  just drop it if you don't need it and make the 3D the default" - the 2D
+  game lives on in other branches. "you can drop all the stuff we don't
+  need".
+- Demos: "you will be providing me some demos, and I'll open the URL and it
+  will work right away rather than me adding some query params ... I'm
+  verifying the work by simply opening the URL you provide me. That's it."

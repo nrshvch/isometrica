@@ -24,6 +24,12 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   And the order of work: "a world at first, the big world, scalability ...
   cache performance when you generate the terrain meshes ... the trees".
 
+- 2026-12-20 - An alpha next: the whole game flow in the world, a few
+  buildings, roads, tools, cars, one variation - variety later. 2D is
+  dropped on this branch and 3D is the default, no URL switch. Textures,
+  bump and normal maps allowed; decals as far trees; the existing box
+  assets converted to models. Demos are URLs that work when opened.
+
 ## Where it stands
 
 P0, P1 built; P2 nearly. On `?view=3d` city-sim is playable with stand-ins:
@@ -50,17 +56,27 @@ reload, a 2D save opened in 3D. The default game is unchanged.
 
 ## Next step
 
-The owner's order: the big world first. After 07 lands: `08-world` -
-ground meshes made off the main thread and cached, coarser ground further
-out, streaming measured over long pans and at the furthest zoom, woods as
-instanced low-poly trees with levels - then the numbers decide what is
-next (rivers and sea, climate, far cities). Art rounds wait.
+Toward the alpha, in order, after 07 lands:
+
+1. `08-default` - 3D the default and only view in city-sim (no `?view`),
+   the 2D start and its switches removed; the preview URL plays.
+2. `09-models` - the converter from the generators' boxes to models with
+   levels; a few buildings (one with a variation), real roads, a few cars,
+   the owner's trees; sites and demolition readable.
+3. `10-world` - the big world: ground worked out and meshed off the main
+   thread, cached, coarser further out, trees at scale; measured on long
+   pans (`knowledge/` has the findings on Terragen's costs).
+4. `11-drop2d` - delete what only 2D needed: the engine's renderer and GL,
+   the 2D client views, the sprite painters and their lab pages,
+   food-rider; fix every CLAUDE.md, skill, lint rule and workflow.
+
+Then: sound, light by the hour and weather, the asset viewer, variety.
 
 ## Waiting on the owner
 
-- P1's gate, by eye: city-sim's preview with `?view=3d`.
-- Fine-tuning, later: the look, the tilt's lower cap, the zoom's range.
-- QUESTIONS.md Q1-Q3, Q5.
+- Nothing blocks. Fine-tuning later: the look, the tilt's lower cap, the
+  zoom's range. QUESTIONS.md Q3, Q5 (Q1 and Q2 are answered by the
+  conversion of the existing assets: by code, same catalogue).
 
 ## Run log
 
