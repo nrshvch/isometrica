@@ -366,8 +366,8 @@ function setHeight(fn) {
 /**
  * Has how warm tile x, y is, °C, worked out by fn from now on, in place of
  * how far it is from the middle of the world - for a page of the lab to lay
- * the climate out over a patch of its own (lab/climate), or to keep its
- * ground green (lab/bench); the world's own way again, given nothing. Where
+ * the climate out over a patch of its own (the 2D lab's climate page), or
+ * to keep its ground green (its benches); the world's own way again, given nothing. Where
  * the zones change, their tiles are mixed all the same (BLEND). The game
  * never calls it.
  *

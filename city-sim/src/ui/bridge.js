@@ -1,5 +1,5 @@
 /**
- * What isometrica's client sees of the game's screens (client/vkaria `ui`):
+ * What isometrica's tools see of the game's screens (view/tools `ui`):
  * ui.gameScreen() and its worldScreen(), the way every game hands them over -
  * hints over the world, the buttons of an action going on, a word asked
  * for, the world given back. Here they go into the store (store.js), for the
@@ -13,7 +13,7 @@ import WorldAction from "./world/worldaction";
 var set = store.setState;
 
 /**
- * @param go {{client(), world(), catalogue(), city(), build(code)}} the
+ * @param go {{client(), world(), catalogue(), city(), build(code), roll()}} the
  *        client, and how to get to the game's screens and do what its
  *        buttons do (session.js)
  */
@@ -32,7 +32,7 @@ export function createBridge(go) {
 
   var worldScreen = {
     //true while an action holds the buttons, so the world's decorations
-    //know to stay out of the way (client/serviceman)
+    //know to stay out of the way (view/tools inspect)
     busy: ReactiveProperty(false),
 
     showHint: function (text) {
@@ -222,12 +222,12 @@ function actionButtons(controls) {
 /**
  * The city builder's buttons when nothing else is going on: those it starts
  * on - to found a city where there is none, with whatever goes up first out
- * of the catalogue (isometrica client/buildman), and the dice to look for
- * somewhere else to found it (isometrica client/cityman roll) - and the
+ * of the catalogue (isometrica view/tools), and the dice to look for
+ * somewhere else to found it (session.js roll) - and the
  * building tools
  * once there is: the city screen, the catalogue, a road and shaping the
  * ground. A road is picked - what it is laid in, which ways it goes
- * - as it is laid (isometrica client/buildman build). Starting afresh, which
+ * - as it is laid (isometrica view/tools build). Starting afresh, which
  * leaves the city, is in the menu (world/Hud).
  */
 function idle(go, name) {
@@ -238,10 +238,7 @@ function idle(go, name) {
       {
         icon: "dice",
         label: "Elsewhere",
-        action: function () {
-          //the 2D client's (not on ?view=3d yet)
-          if (client.cityman) client.cityman.roll();
-        },
+        action: go.roll,
       },
       {
         icon: "found",

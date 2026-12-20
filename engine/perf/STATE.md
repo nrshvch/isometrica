@@ -1,5 +1,9 @@
 # Engine performance program - state
 
+> On branch `claude/beautiful-pasteur-4f8cho` (go3d step 08) the renderer
+> this program measured - `engine/engine`, its bench, GPU script, baseline
+> and runs - is deleted with the 2D view; this history is kept.
+
 Read first by `/engine-perf`. Under 60 lines besides Decisions (the owner's,
 never pruned); history in the run log.
 

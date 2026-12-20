@@ -17,7 +17,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import * as D from "../../../src/shared/gen/dsp.js";
 import { SKYLINE } from "../../../src/shared/gen/skyline.js";
-import { gainAt, cutoffAt } from "../../../src/client/audio/distance.js";
+import { gainAt, cutoffAt } from "../../../src/audio/distance.js";
 import { measure, wav } from "../../tools/audition.mjs";
 import { ENGINES, OPTIONS, Gearbox } from "./engines.mjs";
 

@@ -1,6 +1,6 @@
 # Isometrica monorepo
 
-One isometric world and the games played in it, as npm workspaces. Node 24,
+One isometric world and the game played in it, as npm workspaces. Node 24,
 plain ES modules (no TypeScript), Prettier (`npm run format:check`).
 
 ## Packages
@@ -10,40 +10,37 @@ Who may import whom (`npm run lint` fails otherwise):
 - `shared` - from none of the others.
 - `engine` - from `shared`.
 - `isometrica` - from `engine` and `shared`.
-- `city-sim`, `food-rider` - from `isometrica`, `engine` and `shared`; never
-  from each other.
+- `city-sim` - from `isometrica`, `engine` and `shared`.
 - Inside `isometrica`, the view contract (`isometrica/docs/view.md`):
-  `src/view/` (the contract and what both views share: pick, feed,
-  selection, orders, tools, host) imports no view, no engine but
-  `events`, no three; `src/view3d/` neither `src/client/` nor
-  the 2D `engine`.
+  `src/view/` (the contract and what is not the view's own: pick, feed,
+  selection, orders, tools, host, traffic) imports no view (`view3d`,
+  three) and of the engine only `events`.
 
 The packages:
 
 - `shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
   `shared/pixels`). See Code below and `shared/CLAUDE.md`.
-- `engine/` - the hand-rolled engine (the WebGL core and the deferred
-  renderer: G-buffer, shaders, the lit pass, the turn's GL; game objects,
-  components), the small packages `events`, `namespace`,
-  `reactive-property`, and `three/` (`engine-three`: the generic three.js
-  layer of the 3D program: `Stage`, `ChunkBatch`, `InstancePool`,
-  `ChunkLod`, `Orbit`).
-- `isometrica/` - the world: terrain, buildings, roads, traffic, the
-  world's lights and weather (handed to the engine's renderer as data),
-  sound, the generators that paint everything, city generation, the lab
-  pages. No game and no screens of its own.
+- `engine/` - `three/` (`engine-three`: the generic three.js layer of the
+  3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`) and
+  the small packages `events`, `namespace`, `reactive-property`. The 2D
+  engine and renderer are deleted on this branch (go3d step 08; the 2D
+  game lives on in other branches).
+- `isometrica/` - the world: terrain, buildings, roads, traffic, weather
+  and wind as numbers, sound, the generators (the box models the
+  buildings, roads and vehicles are made of), city generation, the 3D view
+  (`src/view3d`), the lab pages. No game and no screens of its own.
 - `city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
-  Worker keeps the saves). https://peeps.land
-- `food-rider/` - the delivery game (older jQuery/Less UI).
+  Worker keeps the saves), drawn by the 3D view. https://peeps.land
 
 Each package has its own `CLAUDE.md` and `.claude/skills/`. They load only
 once you read or edit a file in that package, so knowledge stays where it
 belongs:
 
-- How the world works → `isometrica/`. Never in a game's files. How it is
-  drawn (the renderer) → the engine's skill `rendering`.
-- Engine performance → the root skill `engine-perf` (`/engine-perf`), a
-  program run one iteration at a time; its state is in `engine/perf/`.
+- How the world works → `isometrica/`. Never in the game's files. How it is
+  drawn → the 3D view (`isometrica/src/view3d`, `isometrica/docs/view.md`)
+  and the go3d program below.
+- Engine performance → the root skill `engine-perf`: paused, what it
+  measured (the 2D renderer) deleted; its history is in `engine/perf/`.
 - Multiplayer (the engine's generic, transport-agnostic part; isometrica's
   shared world on it: players, profiles, cities' owners) → the root skill
   `multiplayer` (`/multiplayer`; `/multiplayer status` to ask where it
@@ -57,21 +54,20 @@ belongs:
   agents in `.claude/agents/`, the owner picks); its state is in
   `isometrica/terrain/`.
 - The move to 3D (the world redrawn as low-poly on three.js with a camera
-  that orbits; the 2D view frozen beside it until the cutover) → the root
-  skill `go3d` (`/go3d`; `/go3d status`), a program run a step at a time;
-  its state is in `isometrica/go3d/`. While it runs: no new features in the
-  2D view or `food-rider`, and engine-perf is paused.
-- A game's screens, saves, rules, deploy → that game's folder. Never in
-  `isometrica/` or `engine/`, and never in the other game.
+  that orbits; 3D the only view since step 08) → the root skill `go3d`
+  (`/go3d`; `/go3d status`), a program run a step at a time; its state is
+  in `isometrica/go3d/`.
+- The game's screens, saves, rules, deploy → `city-sim/`. Never in
+  `isometrica/` or `engine/`.
 
 ## Code
 
 - **Data-oriented wherever it can be.** Keep the data many things share in
   typed arrays (one array per field, indexed by entity), and write the hot
   loops over those arrays. Objects and classes are views of that data - a
-  GameObject, a sprite - not where it lives. The pattern is
-  `isometrica/src/client/groundchunk.js`: a stretch of ground as typed arrays,
-  one gameObject to cull and draw it.
+  mesh, an instance - not where it lives. The pattern is
+  `isometrica/src/view/traffic/cars.js`: the cars as records by region, and
+  `src/view3d/cars.js` one instance pool drawing them.
 - **Tools first, then the task.** When a task needs something generic, build
   that part as a library in `shared/` - small, encapsulated, nothing of any
   package in it - and do the task as the integration of it. Look in `shared/`
@@ -112,10 +108,9 @@ Many files are 20-120 KB, a third of it comments.
 ## Commands (root)
 
 - `npm install` - every workspace at once.
-- `npm run dev:city-sim`, `dev:food-rider`, `dev:isometrica` (the lab).
-- `npm run build` (both games), `build:city-sim`, `build:food-rider`,
-  `build:lab`. Each builds isometrica's pictures first; the engine is
-  imported from source.
+- `npm run dev:city-sim`, `dev:isometrica` (the lab).
+- `npm run build` (the game; also `build:city-sim`), `build:lab`.
+  isometrica and the engine are imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
   `npm run test:shares` - isometrica's headless tests.
 - `npm run multiplayer:status` - where the multiplayer program stands,
@@ -127,29 +122,17 @@ Many files are 20-120 KB, a third of it comments.
   writes them, `-- --scene=<name>` runs one; scenes listed in
   `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
   `isometrica/go3d/out/`).
-- `npm run test:contract` - the view contract's tests (go3d L3): a view
-  driven through it on the lab's bench world, in headless Chromium
-  (`isometrica/tools/go3d/contract.mjs`, `-- --view=2d|3d`; needs
-  isometrica built).
-- `npm run test:play3d` - city-sim on `?view=3d` played through its canvas
+- `npm run test:contract` - the view contract's tests (go3d L3): the 3D
+  view driven through it on the contract page's world, in headless
+  Chromium (`isometrica/tools/go3d/contract.mjs`).
+- `npm run test:play3d` - city-sim at its plain address played through its canvas
   and screens (go3d L6 scenarios 1-8 but 7's night: a town, panning,
   turning, zoom and tilt by mouse and touch, a click's tile, the fog;
   building on flat and sloped ground, a road across a slope and a car
   driving it, demolish, the ground shaped and built on, words over the
-  city, save and reload, a 2D save on 3D; L4 counts and every car in view
-  against the core on two seeds; one golden,
-  `-- --update`; `-- --tools` the tools alone; `city-sim/tools/play3d.mjs`,
-  `play3d/tools.mjs`).
-- `npm run perf` - the engine's bench: generated scenes driven in Node
-  against a counting WebGL2 context, one table of counts, frame hashes and
-  CPU per scene, diffed against `engine/perf/baseline.json` (`-- --update`,
-  `--scene=`, `--flags=`; `engine/perf/bench/`).
-- `npm run perf:check` - all of the checks above, the builds, the bench's
-  counts and hashes, and the world's fingerprint in one table
-  (`engine/perf/check.mjs`).
-- `npm run perf:gpu` - the owner's: the bench's scenes in every installed
-  browser on the real GPU; writes, commits and pushes
-  `engine/perf/runs/<date>-<machine>/` (`engine/perf/gpu/`; development:
-  `-- --quick --browsers=edge`, written to the temp dir, opens windows).
+  city, save and reload; L4 counts and every car in view against the core
+  on two seeds; one golden, `-- --update`; `-- --tools` the tools alone;
+  `-- --prod` against a production build served as deployed;
+  `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).

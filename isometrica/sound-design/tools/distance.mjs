@@ -1,12 +1,12 @@
 /**
  * The distance model, offline: what a sound made dry sounds like from d = 0
  * (zoomed all the way in: no distance at all) to d = 1 (from the sky) - the
- * game's own curve (src/client/audio/distance.js: round 05's B, V7), its
+ * game's own curve (src/audio/distance.js: round 05's B, V7), its
  * gain and its low-pass, with a Butterworth biquad as Web Audio's. Why each
  * cue: sound-design/knowledge/spatial.md.
  */
 import * as D from "../../src/shared/gen/dsp.js";
-import { gainAt, cutoffAt } from "../../src/client/audio/distance.js";
+import { gainAt, cutoffAt } from "../../src/audio/distance.js";
 
 //how many samples the filter is set anew every
 var STEP = 64;

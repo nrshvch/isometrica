@@ -307,7 +307,7 @@ Buildings.prototype.build = function (building) {
  * Has something going up finished at a time on the world's clock (due): one
  * live entry a building - an entry of one no later is left to come up, and
  * pushed again then for the rest (a site a bench paces sets its time every
- * frame: lab/bench/world). Stale entries are dropped once they are as many
+ * frame: the 2D lab's benches did). Stale entries are dropped once they are as many
  * as the live ones (compact).
  *
  * @param building {Construction}

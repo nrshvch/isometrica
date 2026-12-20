@@ -27,7 +27,7 @@ function usePainting(ready) {
     function () {
       if (!ready) return;
 
-      //the view's own way of telling (hold2d.js, hold3d.js painting)
+      //the view's own way of telling (hold.js painting)
       var stop = getHold().painting(getClient(), function (share, drawn) {
         if (drawn) setState({ share: 1, drawn: true });
         else

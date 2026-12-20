@@ -1,4 +1,5 @@
 //the city builder's page (index.html)
+import "./start"; //first: before any library draws a random number
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";

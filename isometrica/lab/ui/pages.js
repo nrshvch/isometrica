@@ -4,15 +4,6 @@
  */
 export var PAGES = [
   {
-    id: "sprites",
-    name: "Sprites",
-    about:
-      "Every picture the generators paint - ground, roads, buildings, trees, " +
-      "vehicles, stones, smoke - a generator at a time, lit or at night; " +
-      "and what the game does not use (yet): every kind of ground the " +
-      "terrain painter has.",
-  },
-  {
     id: "sounds",
     name: "Sounds",
     about:
@@ -52,84 +43,6 @@ export var PAGES = [
       "standing too long, locking up.",
   },
   {
-    id: "buildings",
-    name: "Building bench",
-    about:
-      "One building, whole, put together out of its parts the way the game " +
-      "puts it together, on flat grass: turn it, look at it from any side, " +
-      "give it another look - and bring it down, fenced off and every tile " +
-      "of it at once, and put it back up.",
-  },
-  {
-    id: "demolition",
-    name: "Demolition bench",
-    about:
-      "A few buildings, trees and a road on flat grass, and all of it " +
-      "cleared by the bulldozers at the push of a button - a building " +
-      "coming down a tile at a time as they get to it, the trees going " +
-      "over, the road broken up - as slowly as you like.",
-  },
-  {
-    id: "replace",
-    name: "Replacement bench",
-    about:
-      "One building on flat grass, put up in the place of itself - another " +
-      "look of the same - or of anything that covers its ground, the way " +
-      "the game replaces one: it comes down as the bulldozers get to it, " +
-      "and a building site goes up on its ground once they are done.",
-  },
-  {
-    id: "explosion",
-    name: "Explosion bench",
-    about:
-      "One building on flat grass blown up the way the game blows one up - " +
-      "no fence, no bulldozer: torn into pieces thrown all round in a " +
-      "fireball, heaps of rubble left where it stood till they are cleared " +
-      "away - as slowly as you like.",
-  },
-  {
-    id: "fire",
-    name: "Fire bench",
-    about:
-      "One building on flat grass set on fire the way the game sets one on " +
-      "fire: it spreads window by window, floor by floor, black smoke " +
-      "rolling up off it, till it comes down and what is left of it burns " +
-      "on and smoulders - a day of it, as fast as you like, by day or night.",
-  },
-  {
-    id: "climate",
-    name: "Climate bench",
-    about:
-      "Every zone of the climate on one island - desert, green, snow and " +
-      "the frozen edge of the world - the way the game draws it: where each " +
-      "gives way to the next, the water freezing over, the trees and the " +
-      "stones of each, warmer or colder.",
-  },
-  {
-    id: "snow",
-    name: "Snow bench",
-    about:
-      "Houses, roads and trees out in the cold, snow lying on every roof " +
-      "and road as the frame is lit: as much as the climate has there, or " +
-      "as much as you like - on the green too.",
-  },
-  {
-    id: "cities",
-    name: "City bench",
-    about:
-      "A town generated afresh - a tiny town, a small town, a city of " +
-      "Peepstown's size or Peepsopolis - on flat grass, its roads and buildings as the " +
-      "generator lays them out: another seed, size or layout at a click, " +
-      "from any side or from above.",
-  },
-  {
-    id: "lighting",
-    name: "Lighting bench",
-    about:
-      "A house lit by its windows and the street, the ways of lighting it " +
-      "side by side.",
-  },
-  {
     id: "3d",
     name: "3D lab",
     about:
@@ -140,8 +53,8 @@ export var PAGES = [
     id: "contract",
     name: "View contract",
     about:
-      "The view contract's test page: the bench's world on flat ground, a " +
-      "slope and a cliff, a view behind the contract (?view=2d) driven by " +
+      "The view contract's test page: a world on flat ground, a slope and " +
+      "a cliff, the 3D view behind the contract, driven by " +
       "npm run test:contract through window.__c.",
   },
 ];

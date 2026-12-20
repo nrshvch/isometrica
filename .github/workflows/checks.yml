@@ -1,8 +1,9 @@
 # Checks every push, on every branch, and every pull request: the lint (ESLint -
 # the recommended rules, and the ways the packages may depend on each other:
-# shared <- engine <- isometrica <- the games, never game to game), the
-# formatting (Prettier), and the shared libraries' unit tests - and their
-# benchmarks, printed for every run so that how fast they are stays measured.
+# shared <- engine <- isometrica <- the game), the formatting (Prettier), and
+# the shared libraries' unit tests - and their benchmarks, printed for every
+# run so that how fast they are stays measured; the world's headless tests,
+# and the 3D view's in Chromium.
 name: checks
 
 on:
@@ -48,13 +49,10 @@ jobs:
           npm install -g playwright
           playwright install --with-deps chromium
           npm run test:3d
-      # the view contract on both views (go3d VERIFY L3): the game's own
-      # client, so isometrica's pictures are built first
+      # the view contract on the 3D view (go3d VERIFY L3)
       - name: View contract tests
-        run: |
-          npm run build -w isometrica
-          npm run test:contract
-          npm run test:contract -- --view=3d
-      # city-sim on ?view=3d, driven through its canvas (go3d VERIFY L6)
+        run: npm run test:contract
+      # city-sim built as it is deployed, opened at its plain address and
+      # driven through its canvas (go3d VERIFY L6)
       - name: 3D play scenarios
-        run: npm run test:play3d
+        run: npm run test:play3d -- --prod

@@ -1,6 +1,6 @@
 /**
  * The view contract: what the world and a game ask of a view of the world -
- * today's 2D one (client/view2d) or the 3D one (view3d). Types and
+ * the 3D one (view3d), the only one since go3d step 08. Types and
  * constants only; the design is isometrica/docs/view.md.
  *
  * Units: x, y along the tiles, tile (i, j) spanning i..i+1, j..j+1 (grid
@@ -37,7 +37,7 @@
 
 /**
  * How a highlight looks: CSS colours, a width in CSS pixels; outline
- * traces the set's border (client/tileoutline) rather than every tile.
+ * traces the set's border rather than every tile.
  *
  * @typedef {Object} Style
  * @property {string} [fill]
@@ -95,7 +95,7 @@
  *   code's picture, an image URL
  * @property {function(number): number} probe what it holds for a tile now
  *   (SHOWS flags): for tests, never for rules
- * @property {string} kind "2d" or "3d"
+ * @property {string} kind "3d" (the view in a test's output)
  */
 
 // what probe() says a view holds for a tile

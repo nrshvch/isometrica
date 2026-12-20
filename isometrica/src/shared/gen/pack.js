@@ -2,8 +2,8 @@
  * Where each of a set of pictures goes on one sheet: in rows, tallest first,
  * every row about as long as a square sheet of them would be wide, with GAP
  * pixels of nothing between any two so that no picture bleeds into the next
- * when it is drawn. The same for the sheets tools/packsprites.js writes and
- * the ones the game paints as it starts.
+ * when it is drawn. (2D's sprite sheets; deleted with the 2D
+ * view in go3d step 08.)
  */
 export var GAP = 1;
 

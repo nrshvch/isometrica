@@ -63,7 +63,8 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
   than 3). The rules are numbers the owner sets.
 - **No regressions.** Saves and the hand-made starting cities may break
   (accepted: generated towns replace them); nothing else may. A finished
-  pick passes `npm run perf:check` and the checks of what it touches.
+  pick passes the root CLAUDE.md's checks (`perf:check` went with the 2D
+  view in go3d step 08) and the checks of what it touches.
 - Rounds live in `isometrica/terrain/`; demos go to lab pages.
 
 ## 2. A round
@@ -155,8 +156,9 @@ working:
   libraries with tests and a bench (root CLAUDE.md).
 - A lab page shows it (skill `lab`); the owner sees it in the game before
   it is called done.
-- `npm run perf:check`, `test:core`, `test:cities`, `test:traffic`,
-  `world:fingerprint` (it changes: say why), lint, format.
+- `test:core`, `test:cities`, `test:traffic`, `test:3d`, `test:play3d`,
+  lint, format (`perf:check` and `world:fingerprint` were 2D's, deleted
+  in go3d step 08).
 - The `generators` skill (ground.md), `knowledge/current.md` and
   CONCEPT.md updated in the same commit.
 

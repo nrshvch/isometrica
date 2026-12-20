@@ -16,7 +16,7 @@ on:
       app:
         description: What to release
         type: choice
-        options: [city-sim, food-rider, lab]
+        options: [city-sim, lab]
         required: true
       version:
         description: Version, X.Y.Z (no "v")
@@ -76,7 +76,6 @@ jobs:
         run: |
           case "$APP" in
             city-sim) workflow=city-sim.yml ;;
-            food-rider) workflow=food-rider.yml ;;
             lab) workflow=isometrica.yml ;;
           esac
           gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref "$TAG"

@@ -1,12 +1,9 @@
 /**
  * The 3D lab page. ?scene=<name>, and ?still=1&t=<seconds> freezes it at a
  * deterministic frame and sets window.__ready (tests/go3d). Without still it
- * runs on the engine's loop (Game) - the world's own tickers are not used,
- * only its clock and frame pacing, the 2D renderer never started - or, with
- * ?loop=raf (the city's default), on requestAnimationFrame, uncapped by the
- * engine's 30 fps, so the readout shows whether a GPU holds its rate.
+ * runs on requestAnimationFrame, uncapped, so the readout shows whether a
+ * GPU holds its rate.
  */
-import Game from "engine/game.js";
 import { Stage } from "engine-three";
 import { SCENES } from "./scenes.js";
 
@@ -14,9 +11,6 @@ var params = new URLSearchParams(location.search),
   still = params.get("still") === "1",
   seconds = parseFloat(params.get("t") || "0"),
   name = params.get("scene") || "box",
-  loop =
-    params.get("loop") ||
-    (name === "city" || name === "detail" ? "raf" : "engine"),
   canvas = document.getElementById("stage"),
   // a fixed size for tests, the window for looking
   fill = !still && !params.get("w"),
@@ -151,8 +145,7 @@ if (still) {
   window.__info = stage.info();
   window.__ready = true;
 } else {
-  var readout = Readout(),
-    game = null;
+  var readout = Readout();
 
   window.addEventListener("resize", function () {
     if (!fill) return;
@@ -164,12 +157,10 @@ if (still) {
   if (update.key)
     window.addEventListener("keydown", function (e) {
       update.key(e.key);
-      if (game) game.requestFrame("3d");
     });
   if (update.orbit)
     update.orbit.attach(canvas, function () {
       update.place();
-      if (game) game.requestFrame("3d");
     });
 
   var draw = function (s) {
@@ -179,24 +170,12 @@ if (still) {
     readout();
   };
 
-  if (loop === "raf") {
-    var start = performance.now(),
-      tick = function (now) {
-        draw((now - start) / 1000);
-        requestAnimationFrame(tick);
-      };
-
-    requestAnimationFrame(tick);
-  } else {
-    game = new Game();
-    // the engine's loop calls graphics.render each frame; there is no
-    // viewport here, so it is the stage's
-    game.graphics.render = function () {
-      draw(game.time.time / 1000);
+  var start = performance.now(),
+    tick = function (now) {
+      draw((now - start) / 1000);
+      requestAnimationFrame(tick);
     };
-    game.run();
-    // the engine draws only the frames asked for (idle skip): this scene moves
-    game.requestFrames("3d", 30);
-  }
+
+  requestAnimationFrame(tick);
   window.__ready = true;
 }

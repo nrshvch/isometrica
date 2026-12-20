@@ -2,30 +2,31 @@
 
 The game at https://peeps.land: found a city, build from the catalogue, lay
 roads, shape the ground. Only this game's own part lives here: its start-up,
-screens, saves server, ground shaping, border, deploy. How the world works
+screens, saves server, border, deploy. How the world works
 (buildings going up and coming down, traffic, painting, city generation) is
 isometrica's: look there, and put such changes there.
 
 ## Where things are
 
-- `src/main.jsx` starts it. `src/game.js` - what the game is (tick length,
+- `src/main.jsx` starts it; `src/start.js` first of all draws the random
+  number a new player's start is seeded from (so a seeded test starts in
+  the same town in development and in a build). `src/game.js` - what the game is (tick length,
   save keys `city-sim.v2.*`, the `/api` server).
-- `src/play.js` - its part of isometrica's client: ground shaping, the city
-  border, the town's limits. `src/client/` - those: `terrainman.js` (the
-  terrain mode), `cityborder.js`, `cityarea.js`, `pace.js` (how often the
-  world is drawn).
+- `src/client/cityarea.js` - the city's area (its border, outlined by the
+  view).
 - The world is Terragen's (isometrica `terragen/`, `session.js`
   useTerragen): a new player starts in a generated town at its startSpot.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,
   `/<id>/catalogue[/<code>]`, `/<id>/city`):
   - `session.js` puts the world together and opens the city in the address
-    (`startGenerated` for generated cities); it draws it by a view
-    (isometrica's view contract): the 2D one, or with `?view=3d` the 3D
-    one (`getView`, `onCamera`). `hold2d.js`, `hold3d.js` - what the
-    screens do with each view beyond the contract, loaded with it; the 3D
-    one also starts the world without the 2D client.
-  - `bridge.js` + `store.js` (zustand) - what isometrica's client says
-    through the `ui` it was handed, for the screens to read.
+    (`startGenerated` for generated cities); it draws it by isometrica's
+    3D view through the view contract (`getView`, `onCamera`) - the only
+    view, no switch in the address. `hold.js` - how the game holds its
+    view: the world's host and clock, the view, the tools
+    (isometrica `view/tools`), the traffic, the border, and what the
+    screens do with the view beyond the contract.
+  - `bridge.js` + `store.js` (zustand) - what isometrica's tools say
+    through the `ui` they were handed, for the screens to read.
   - `world/` - `GameScreen.jsx`, `Hud.jsx` (top bar and menu, 26 KB),
     `WorldHud.jsx` (bottom buttons), `Splash.jsx`, `Welcome.jsx`,
     `Prompt.jsx`, `UpdateReady.jsx`, `DebugPanel.jsx`, `WorldMap.jsx`.
@@ -39,8 +40,9 @@ isometrica's: look there, and put such changes there.
   the server, a Durable Object a share (`?server=on`).
 - `public/sw.js` (Service Worker, offline), `public/manifest.webmanifest`.
 - `tools/` - `servertest.mjs` (the world on the server, two pages),
-  `play3d.mjs` + `play3d/tools.mjs` (`?view=3d` played through its
-  canvas and screens: `npm run test:play3d`),
+  `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
+  through its canvas and screens: `npm run test:play3d`, `-- --prod`
+  against a production build),
   `precache.js` (the build writes the file list into sw.js),
   `genlogo.js` (logo and home-screen icons), `icons.js` + `genicons.js` (UI
   icons → `src/ui/icons/`).
@@ -52,7 +54,7 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 ## Commands (here, or `-w city-sim` at the root)
 
 - `npm run dev` - Vite, saves in the browser only.
-- `npm run build` - into `dist/`, isometrica built first.
+- `npm run build` - into `dist/`.
 - `npm run dev:worker` - built and served by the Worker with its saves,
   http://localhost:8787
 - `npm run dev:shares` - the same, with the world on the server
@@ -62,8 +64,8 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 
 ## Skills (`.claude/skills/`)
 
-- `ui` - the screens and how isometrica's client talks to them, the
-  border and ground shaping, offline play and releases, the saves Worker,
+- `ui` - the screens and how isometrica's tools talk to them, the
+  border, offline play and releases, the saves Worker,
   the world on the server (server.md), icons and logo.
 
 ## Docs

@@ -1,7 +1,7 @@
 /**
  * Lets the game open and play offline from the first time it was opened:
  * keeps one build whole (BUILT, written in by tools/precache.js), the page
- * and gfx/manifest.json network first, the rest by hash; never /api.
+ * network first, the rest by hash; never /api.
  * See city-sim/.claude/skills/ui/offline-and-saves.md.
  */
 
@@ -13,8 +13,7 @@ var BUILT = null;
 
 var CACHE = "city-sim " + (BUILT === null ? "" : BUILT.version);
 
-var PAGE = "/",
-  GFX_MANIFEST = "/gfx/manifest.json";
+var PAGE = "/";
 
 /**
  * Keeps every file of the build, fetched afresh - all of them, or none: one
@@ -119,8 +118,6 @@ self.addEventListener("fetch", function (event) {
 
   if (request.mode === "navigate")
     event.respondWith(networkFirst(request, PAGE));
-  else if (url.pathname === GFX_MANIFEST)
-    event.respondWith(networkFirst(request));
   else
     event.respondWith(
       kept(request).then(function (response) {

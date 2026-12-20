@@ -94,8 +94,8 @@
   is coming to (a save from before they were kept) has them sent. A
   building site waiting for its ground is not kept
   waiting after a reload, so its tiles are let go of at once (builtOver).
-- `npm run world:works` (docs/world.md, Measuring): a job watched, one with
-  the camera away, one saved and opened again halfway.
+- `world:works` (a job watched, the camera away, saved halfway) was 2D's,
+  deleted in go3d step 08; `test:core` keeps works saved and played.
 
 ## A building waits for its ground
 

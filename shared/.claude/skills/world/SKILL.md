@@ -121,13 +121,13 @@ store.cols.x`. Re-reading `store.count` off the object every pass keeps V8
   renderer may want it, to have it painted.
 - `DrawList`: rows of x, y, z, picture, layer, alpha, tag (the caller's).
 - `Visible`: `clear()`, `cull(list, pictures, M, width, height, pad)` per
-  list (255 lists a frame at most), `sort(D, layers)`. The cull is the
-  engine's (`engine/engine/canvas2drenderer.js` `cull`): the same matrix
-  terms, the same rounding (`floor(... + 0.5)`) and edges. The sort is the
-  engine's too: depth `D · position`, made 16 bits over each layer's own
-  range, the layer above it, one stable radix sort - ties keep cull order.
-- Used by isometrica's ground (`client/groundchunk.js`): a draw list and a
-  table of pictures a chunk, `Visible.cull` without the sort.
+  list (255 lists a frame at most), `sort(D, layers)`. The cull was the
+  2D engine's: the same matrix terms, the same rounding (`floor(... +
+0.5)`) and edges. The sort: depth `D · position`, made 16 bits over each
+  layer's own range, the layer above it, one stable radix sort - ties keep
+  cull order.
+- Used by 2D's ground chunks, deleted with the 2D view (go3d step 08):
+  nothing on this branch uses `draw` now.
 
 ## integral
 
@@ -143,8 +143,8 @@ out)` the value held.
   there, so that `τ³` sums stay exact: the same stretch then gives the same
   numbers to the last few bits, not to the bit.
 - Tested against adding up each step on its own, in any order asked, over
-  jumps and restarts. Used by isometrica's smoke for the wind (rendering
-  skill, smoke.md).
+  jumps and restarts. Used by 2D's smoke for the wind (deleted with the 2D
+  view, go3d step 08; nothing on this branch uses it now).
 
 ## replica
 

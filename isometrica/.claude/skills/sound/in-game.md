@@ -1,6 +1,8 @@
 # Sound in the game
 
-Both games sound the same way (`client/audio/soundman.js`). Every sound is
+The game sounded this way on 2D (`src/audio/soundman.js`; not yet wired
+to the 3D view since go3d step 08, which deleted 2D: P8 moves it onto
+`getCamera`). Every sound is
 made in two workers (`audio.worker.js`, `maker.js`) the first time it is
 wanted, and kept; what is asked for first is made first, a worker one at a
 time (so a piece of music does not keep a horn waiting long). Only once the

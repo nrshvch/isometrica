@@ -9,7 +9,7 @@ P0), beside the existing `npm test`, `test:core`, `test:cities`,
 | ------------- | ------------------------------------------ | ---------------------------------- | --------- |
 | L1 Unit       | A library or pure function is right        | Vitest, Node, no GL                | each step |
 | L2 Kept code  | Rules, saves, cities, traffic did not move | existing headless tests, now in CI | P0        |
-| L3 Contract   | A view answers the world and UI as 2D does | `test:contract`, both views        | P1        |
+| L3 Contract   | A view answers the world and UI as 2D did  | `test:contract`                    | P1        |
 | L4 Scene data | What is drawn is what the world holds      | Playwright, counts not pixels      | P2 on     |
 | L5 Goldens    | The picture did not change by accident     | Playwright, software GL            | P0 on     |
 | L6 Mechanics  | A player can play                          | Playwright through city-sim        | P2 on     |
@@ -50,7 +50,8 @@ P0), beside the existing `npm test`, `test:core`, `test:cities`,
 
 ## L6 - the scenarios
 
-Scripted through city-sim's own UI on `?view=3d`, asserting on the core's
+Scripted through city-sim's own UI at its plain address (`?view=3d`
+until step 08), asserting on the core's
 state, on no console errors, and with a screenshot kept:
 
 1. World: start a tiny town from a seed; ground, buildings and cars appear.
@@ -60,7 +61,8 @@ state, on no console errors, and with a screenshot kept:
 5. Lay a road across a slope, join it to the network; a car drives it.
 6. Demolish, blow up, bulldoze; rubble clears.
 7. Night and rain: lamps light, nothing errors.
-8. Save, reload, and open a save made in the 2D view.
+8. Save, reload, and open a save made in the 2D view (the 2D half
+   dropped in step 08 with the 2D view: saves are the core's, unchanged).
 
 Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,
 `city-sim/tools/play3d.mjs`); 4-6 and 8 from step 06
@@ -84,4 +86,6 @@ adds its own.
 `npm run perf` frame hashes and the world fingerprint
 (`isometrica/tools/world/compare.mjs`) must not change: they are the proof
 that the seam did not disturb the frozen view (checked last in step 07's
-first part; the owner has since dropped 2D on this branch).
+first part; the owner has since dropped 2D on this branch). Step 08 deleted
+the 2D view, `npm run perf` and `tools/world` with it: this layer is over.
+`npm run test:play3d -- --prod` plays the production build at `/` (CI).

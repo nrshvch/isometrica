@@ -11,7 +11,7 @@ Spreading out costs road, and nothing more.
 **Later.** Roads wear, with time and with the traffic on them, and a road
 maintenance service keeps them up, its upkeep going with the road tiles in
 its care. The cars are drawn by each player's browser alone
-(`isometrica/src/client/traffic.js`), so the traffic that wears a road has to
+(`isometrica/src/view/traffic/traffic.js`), so the traffic that wears a road has to
 be worked out by the core, the same for everyone.
 
 ## Upgrades

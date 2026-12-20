@@ -1,19 +1,20 @@
 /**
- * npm run test:play3d - go3d VERIFY L6 scenarios 1-3 on ?view=3d (4-6, 8
- * and the L4 counts: play3d/tools.mjs; --tools runs those alone): the game
- * served (Vite, development) and driven in headless Chromium (software
+ * npm run test:play3d - go3d VERIFY L6 scenarios 1-3 at the plain address
+ * (4-6, 8 and the L4 counts: play3d/tools.mjs; --tools runs those alone):
+ * the game served (Vite, development; --prod: built and served as it is
+ * deployed) and driven in headless Chromium (software
  * GL) through its own canvas - a new player's town started (Math.random
  * seeded), the ground streamed as the camera pans across chunks, a full
  * turn, the zoom and the tilt through their caps by mouse and by touch, a
  * click picking its tile, the world's clock going on; the fog closing the
  * view at the lowest tilt on the highest ground near the start; one golden
  * of the town (isometrica/go3d/goldens/play3d-ground.png, --update writes
- * it). See city-sim/.claude/skills/ui/SKILL.md (The 3D view).
+ * it). See city-sim/.claude/skills/ui/SKILL.md (The view).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createServer } from "vite";
+import { build, createServer, preview } from "vite";
 import { launch, SEED } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
@@ -38,14 +39,25 @@ function check(name, ok, detail) {
   if (!ok) failed++;
 }
 
-var server = await createServer({
-  root: root,
-  configFile: path.join(root, "vite.config.js"),
-  server: { port: 0, host: "127.0.0.1" },
-  logLevel: "error",
-});
+var prod = process.argv.includes("--prod"),
+  config = {
+    root: root,
+    configFile: path.join(root, "vite.config.js"),
+    logLevel: "error",
+  },
+  server;
 
-await server.listen();
+if (prod) {
+  await build(config);
+  server = await preview(
+    Object.assign({}, config, { preview: { port: 0, host: "127.0.0.1" } }),
+  );
+} else {
+  server = await createServer(
+    Object.assign({}, config, { server: { port: 0, host: "127.0.0.1" } }),
+  );
+  await server.listen();
+}
 
 var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
   browser = await launch(["--hide-scrollbars"]),
@@ -73,7 +85,7 @@ page.on("console", function (m) {
 
 try {
   await page.addInitScript(SEED);
-  await page.goto(base + "/?view=3d&debug=off");
+  await page.goto(base + "/?debug=off");
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,

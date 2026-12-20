@@ -3,15 +3,14 @@
  * and the ways round the screens by the address (router.jsx, bridge.js).
  * See city-sim/.claude/skills/ui/SKILL.md (Where).
  */
-import ClientConfig from "isometrica/client/config";
 import Game from "../game";
 import { createBridge } from "./bridge";
 import { store } from "./store";
+import { start as first } from "../start";
 
-var START_AT_KEY = "isometrica.startAt",
-  //the id of a new city to start from the initial city, rather than from
-  //nothing - kept over the page going up again on it (startFreshCity)
-  FROM_INITIAL_KEY = "isometrica.fromInitial",
+//the id of a new city to start from the initial city, rather than from
+//nothing - kept over the page going up again on it (startFreshCity)
+var FROM_INITIAL_KEY = "isometrica.fromInitial",
   //and of one to start from the big city, Peepstown (Game.bigCity)
   FROM_BIG_KEY = "isometrica.fromBig",
   //and of one to generate, with how: {id, size, seed, near} (Game.generator)
@@ -75,7 +74,7 @@ function fromInitial(id) {
     try {
       return generator.default({
         size: "town",
-        seed: Math.floor(Math.random() * 4294967296),
+        seed: Math.floor(first.next() * 4294967296),
         near: startSpot(),
         //where startSpot found the slopes in sight, not the flattest
         //land for 900 tiles round
@@ -102,7 +101,7 @@ var START_SPREAD = 40;
 //where a new city goes: low green land somewhere on Terragen's Earth
 //(isometrica terragen startSpot)
 function startSpot() {
-  return terragen.startSpot(Math.random);
+  return terragen.startSpot(first.next);
 }
 
 var core = null,
@@ -120,32 +119,18 @@ var core = null,
   container = null,
   waiting = [];
 
-//which view the world is drawn by: the 2D one, or with ?view=3d the 3D
-//one (isometrica docs/view.md) - its code loaded only when asked for
-var VIEW = viewAsked(),
-  //what the screens do with that view that the contract leaves to each
-  //(hold2d.js, hold3d.js), and the view itself once up
-  hold = null,
+//what the screens do with the view that the contract leaves to it
+//(hold.js, loaded with the world), and the view itself once up (isometrica
+//view3d, docs/view.md)
+var hold = null,
   view = null,
-  //the 2D view's adapter (isometrica client/view2d), loaded with the client
-  View2D = null,
   //who hears the camera move (onCamera)
   watchers = [];
 
-//what of the address goes along as the screens change: on 3D all of it, so
-//that a reload stays on ?view=3d; on 2D nothing, as before
+//what of the address goes along as the screens change: all of it, so that
+//a reload keeps ?worker=on or ?server=on
 function kept() {
-  return VIEW === "3d" ? location.search : "";
-}
-
-function viewAsked() {
-  try {
-    return new URLSearchParams(location.search).get("view") === "3d"
-      ? "3d"
-      : "2d";
-  } catch {
-    return "2d";
-  }
+  return location.search;
 }
 
 /** The view the world is drawn by (isometrica view/contract), once up. */
@@ -153,7 +138,7 @@ export function getView() {
   return view;
 }
 
-/** What the screens do with the view beyond the contract (hold2d/3d.js). */
+/** What the screens do with the view beyond the contract (hold.js). */
 export function getHold() {
   return hold;
 }
@@ -190,6 +175,7 @@ var bridge = createBridge({
     go("/city");
   },
   build: build,
+  roll: roll,
 });
 
 export function getCore() {
@@ -247,38 +233,38 @@ export function goReplace(tile) {
 /**
  * Puts code up in the place of the building on tile, back in the world: it
  * comes down as the bulldozers get to it, and code goes up on its ground
- * once they are done (isometrica client/buildman replace).
+ * once they are done (isometrica view/tools replace).
  *
  * @param tile {number}
  * @param code {number|string} (isometrica data/buildingcode)
  */
 export function replace(tile, code) {
   go("");
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.replace(tile, code);
 }
 
 /**
  * Clears the building on tile away, as clearing its ground does - paid for
  * at once, fenced off and brought down by the bulldozers where it stands,
- * the ground left clear (isometrica client/buildman demolish).
+ * the ground left clear (isometrica view/tools demolish).
  *
  * @param tile {number}
  */
 export function demolish(tile) {
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.demolish(tile);
 }
 
 /**
  * Blows up the building on tile, for nothing: torn into pieces thrown all
  * round in a fireball, heaps of rubble left where it stood till they are
- * cleared away (isometrica client/buildman explode).
+ * cleared away (isometrica view/tools explode).
  *
  * @param tile {number}
  */
 export function explode(tile) {
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.explode(tile);
 }
 
@@ -287,24 +273,24 @@ export function explode(tile) {
  * fire spreading from window to window, floor to floor, black smoke rolling
  * up off it over the city - then comes down, and what is left of it burns
  * on and smoulders, a burnt-out ruin till it is cleared (isometrica
- * client/fires).
+ * view/tools fireUp).
  *
  * @param tile {number}
  */
 export function fireUp(tile) {
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.fireUp(tile);
 }
 
 /**
  * Upgrades the block of flats or offices on tile to its next level: a
  * storey more goes up on it, paid for now, its people and jobs in it
- * meanwhile (isometrica client/buildman upgrade, core/levels).
+ * meanwhile (isometrica view/tools upgrade, core/levels).
  *
  * @param tile {number}
  */
 export function upgrade(tile) {
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.upgrade(tile);
 }
 
@@ -316,7 +302,7 @@ export function upgrade(tile) {
  */
 export function build(code) {
   go("");
-  //2D's client/buildman, or on 3D isometrica view/tools (hold3d)
+  //isometrica view/tools (hold.js)
   if (client.buildman) client.buildman.build(code);
 }
 
@@ -343,64 +329,11 @@ function containerReady() {
   });
 }
 
-//the engine and the world, put together - once
+//the world put together - once: the core, where it runs, Terragen; drawn
+//by the 3D view once the world screen is up (hold.js)
 function load() {
-  if (VIEW === "3d") return load3d();
-
   return Promise.all([
-    import("isometrica/client/main"),
-    import("isometrica/core/main"),
-    Game.client ? Game.client() : null,
-    Game.initialCity ? Game.initialCity() : null,
-    Game.bigCity ? Game.bigCity() : null,
-    Game.generator ? Game.generator() : null,
-    import("isometrica/terragen/index"),
-    import("./hold2d"),
-    import("isometrica/client/view2d"),
-  ]).then(function (modules) {
-    var Vkaria = modules[0].default.Vkaria,
-      Host = modules[0].default.Host,
-      Core = modules[1].default;
-
-    bigCity = modules[4] ? modules[4].default : null;
-    generator = modules[5] || null;
-    terragen = modules[6];
-    hold = modules[7];
-    View2D = modules[8].default;
-    //the world's ground Terragen's Earth, made once (a few seconds), before
-    //anything of the world asks how high it is
-    terragen.useTerragen();
-
-    var options = {
-      tick: Game.tick,
-      saves: Game.saves,
-      api: Game.api,
-      catchUp: Game.catchUp,
-      initialCity: modules[3] ? modules[3].default : undefined,
-    };
-
-    core = new Core.Logic(options);
-    client = new Vkaria(
-      core,
-      bridge,
-      modules[2] ? modules[2].default : null,
-      //the world on a worker, its copy here (isometrica client/host) -
-      //asked for with ?worker=on; on the server, a share of it a Durable
-      //Object (worker/shares.js), with ?server=on; in the page otherwise
-      inAddress("server")
-        ? new Host.OnServer(core, options, Game.api + "/worlds")
-        : inAddress("worker")
-          ? new Host.OnWorker(core, options)
-          : null,
-    );
-  });
-}
-
-//the world without the 2D client, for the 3D view (hold3d.js): the core,
-//where it runs, Terragen; no pictures to paint, no sound yet
-function load3d() {
-  return Promise.all([
-    import("./hold3d"),
+    import("./hold"),
     import("isometrica/core/main"),
     import("isometrica/view/host"),
     Game.initialCity ? Game.initialCity() : null,
@@ -415,6 +348,8 @@ function load3d() {
     bigCity = modules[4] ? modules[4].default : null;
     generator = modules[5] || null;
     terragen = modules[6];
+    //the world's ground Terragen's Earth, made once (a few seconds), before
+    //anything of the world asks how high it is
     terragen.useTerragen();
 
     var options = {
@@ -428,6 +363,9 @@ function load3d() {
     core = new Core.Logic(options);
     client = hold.world(
       core,
+      //the world on a worker, its copy here (isometrica view/host) - asked
+      //for with ?worker=on; on the server, a share of it a Durable Object
+      //(worker/shares.js), with ?server=on; in the page otherwise
       inAddress("server")
         ? new Host.OnServer(core, options, Game.api + "/worlds")
         : inAddress("worker")
@@ -449,18 +387,20 @@ function inAddress(what) {
 
 //the world drawn into the container by its view, kept the container's
 //size (isometrica view/contract attach); the camera moving told to the
-//screens, and on 3D the pointer to the tools (isometrica view/tools; the
-//2D client's tools pick for themselves)
+//screens, the pointer to the tools (isometrica view/tools)
 function attach(el) {
-  if (hold.kind === "3d") {
-    view = hold.attach(client, el);
-    view.setInput(Object.assign({ camera: cameraMoved }, hold.input(client)));
-    return;
-  }
+  view = hold.attach(client, el);
+  view.setInput(Object.assign({ camera: cameraMoved }, hold.input(client)));
+}
 
-  view = new View2D(client);
-  view.attach(el);
-  view.setInput({ camera: cameraMoved });
+//the camera somewhere else on the land, for a city to be founded there
+//(the world screen's dice, bridge.js): low green land (terragen startSpot)
+function roll() {
+  if (view === null || terragen === null) return;
+
+  var at = startSpot();
+
+  view.setCamera({ x: at[0] + 0.5, y: at[1] + 0.5 });
 }
 
 /**
@@ -474,13 +414,6 @@ export function start(requestedId) {
   if (starting !== null) return starting;
 
   starting = load()
-    .then(function () {
-      return new Promise(function (resolve) {
-        //the pictures, ready to be drawn by name - the 2D view's
-        if (hold.kind === "2d") client.prepare(resolve);
-        else resolve();
-      });
-    })
     .then(function () {
       core.start();
 
@@ -517,13 +450,11 @@ export function start(requestedId) {
         );
       }
 
-      if (hold.kind === "2d") client.start();
-      else hold.start(client);
+      hold.start(client);
 
       return containerReady().then(function (el) {
         attach(el);
         worldScreen().show();
-        if (hold.kind === "2d") client.startServices();
 
         //the money over the world is the city's: up once there is one - out of a save,
         //or founded
@@ -592,11 +523,8 @@ export function closeWelcome() {
 function floatIncome(money) {
   var city = core === null ? null : core.cities.getCity(0);
 
-  if (city && money >= 1 && client.cityman)
-    client.cityman.showIncome(city, Math.round(money));
-  //on 3D, the view's words (hold3d income)
-  else if (city && money >= 1 && client.income)
-    client.income(city, Math.round(money));
+  //the view's words (hold.js income)
+  if (city && money >= 1) client.income(city, Math.round(money));
 }
 
 /**
@@ -643,33 +571,14 @@ function startFreshCity(initial) {
     } catch {
       //no storage - a blank city, then
     }
-  //a blank one is not dropped right where the player stands, but somewhere
-  //within a square ClientConfig.citySpreadTiles wide around it - cityman
-  //picks it up after the reload and opens the camera there
-  else if (client !== null && client.camera) {
-    var at = startSpot();
-
-    try {
-      window.sessionStorage.setItem(
-        START_AT_KEY,
-        JSON.stringify({
-          x: at[0] * ClientConfig.tileSize,
-          z: at[1] * ClientConfig.tileSize,
-        }),
-      );
-    } catch {
-      //no storage - the new city just opens where the camera defaults to
-    }
-  }
 
   reopen(id);
 }
 
 /**
  * Leaves the city behind and starts on one generated afresh, under an id of
- * its own: built up, all of it, somewhere about where a blank city would go
- * - within a square ClientConfig.citySpreadTiles wide round where the camera
- * is - out of a seed of its own. The seed and the spot go over the page
+ * its own: built up, all of it, on low green land somewhere (terragen
+ * startSpot) - out of a seed of its own. The seed and the spot go over the page
  * reloading on it, and the city is generated as it opens (fromInitial): the
  * same seed and spot, the same city.
  *

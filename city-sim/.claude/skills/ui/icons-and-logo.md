@@ -20,7 +20,7 @@ npm run generate:icons   # tools/icons.js, by tools/genicons.js →
   lines (ROAD_LINE): asphalt, gravel or cobbles, `-two`, `-one`, `-back`.
 - `genicons.js` writes an SVG each and `index.js` (every icon by name),
   removing what it wrote before. Shown by `<Icon name="asphalt" size={22} />`
-  (`src/ui/kit.jsx`); isometrica's client asks for its road toggles by these
+  (`src/ui/kit.jsx`); isometrica's tools ask for their road toggles by these
   names too.
 
 ## Logo

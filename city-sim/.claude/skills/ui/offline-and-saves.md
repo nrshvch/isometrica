@@ -5,11 +5,8 @@
 - As it is put in, it keeps everything of one build (BUILT, written in by
   `tools/precache.js` as the build ends, `vite.config.js`): the page as `/`,
   every file of the build but itself (scripts, workers, styles, fonts, icons,
-  the manifest), isometrica's `gfx/` - `gfx/manifest.json` and every file it
-  names at the address the game asks for it by
-  (`generated/houses.json?v=<hash>`) - the page's start script, and the
-  version.
-- Serving: the page and `gfx/manifest.json` from the network first (a new
+  the manifest), the page's start script, and the version.
+- Serving: the page from the network first (a new
   release is never held back), the kept ones when offline, whatever address;
   everything else as kept, else the network - asked for by hash, so never
   stale. What the network brings is never kept. `/api` never.

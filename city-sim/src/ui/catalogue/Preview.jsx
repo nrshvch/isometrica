@@ -1,11 +1,10 @@
 /**
  * The picture of a building as the view makes it (the view contract's
- * thumbnail: on 2D painted out of parts, client/compoundbuilding) - in a
- * square of sky, the card's, filled out as far as it goes.
+ * thumbnail, isometrica view3d/thumbnail) - in a square of sky, the card's, filled out as far as it goes.
  */
 import { useEffect, useState } from "react";
 import Data from "isometrica/data/buildings";
-import { getClient, getHold, getView } from "../session";
+import { getHold, getView } from "../session";
 
 export default function Preview({ code }) {
   var [url, setUrl] = useState(null);
@@ -16,7 +15,7 @@ export default function Preview({ code }) {
         hold = getHold(),
         view = getView(),
         //the view's picture of it (view contract thumbnail), once it can
-        made = hold && view ? hold.thumbnail(getClient(), view, code) : null,
+        made = hold && view ? hold.thumbnail(view, code) : null,
         live = true;
 
       if (made === null) return;

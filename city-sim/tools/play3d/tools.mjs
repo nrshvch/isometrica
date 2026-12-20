@@ -1,12 +1,11 @@
 /**
- * test:play3d's tools (go3d VERIFY L6 scenarios 4-6 and 8, L4 counts) on
- * ?view=3d through city-sim's own screens: the catalogue's cards, the
+ * test:play3d's tools (go3d VERIFY L6 scenarios 4-6 and 8, L4 counts)
+ * through city-sim's own screens: the catalogue's cards, the
  * bar's Road, Done and Demolish, the canvas clicked and dragged - a house
  * on flat and on sloped ground through its site, a road across a slope
  * joined to the network, a building demolished and its rubble cleared, the
  * view's buildings and road strips counted against the core's, the town
- * zoomed out within its counts, the city saved and reloaded, and a save
- * made on 2D opened on 3D. See city-sim/.claude/skills/ui/SKILL.md.
+ * zoomed out within its counts, the city saved and reloaded. See city-sim/.claude/skills/ui/SKILL.md.
  */
 
 // the town zoomed out, at most (measured in step 06: see its report)
@@ -890,58 +889,9 @@ export async function tools(o) {
   var again = await p("window.__t.signature()");
 
   check(
-    "8. saved and reloaded on 3D: the same city",
+    "8. saved and reloaded: the same city",
     before.length > 0 && before.join() === again.join(),
     before.length + " buildings and roads, " + again.length + " after",
-  );
-
-  // 8. a save made on 2D opened on 3D: a building demolished by 2D's own
-  // tools, the page left (saved), the same city on ?view=3d
-  var id = await p("window.__t.cityId()");
-
-  await page.goto(base + "/" + id + "?debug=off");
-  await page.waitForFunction(
-    "window.vkaria && window.vkaria.core.cities.getCity(0) && window.vkaria.buildman",
-    null,
-    { timeout: 120000 },
-  );
-
-  var made = await page.evaluate(function () {
-    var core = window.vkaria.core,
-      b = Object.values(core.world.buildings.buildings).find(
-        (x) => x.data.classCode !== 1 && x.getState() === 2,
-      );
-
-    window.vkaria.buildman.demolish(b.tile);
-    window.vkaria.host.frame(600000);
-
-    return Object.values(core.world.buildings.buildings)
-      .map((x) => x.tile + ":" + x.buildingCode + ":" + x.getState())
-      .sort();
-  });
-
-  await page.goto(base + "/" + id + "?view=3d&debug=off");
-  await page.waitForFunction(
-    "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
-    null,
-    { timeout: 90000 },
-  );
-  await page.evaluate(o.helpers);
-  await page.evaluate(helpers3);
-
-  var opened = await p("window.__t.signature()"),
-    drawn = await p("window.__t.counts()");
-
-  check(
-    "8. a save made on 2D opens on 3D, drawn",
-    made.join() === opened.join() &&
-      drawn.view.buildings === drawn.core.buildings &&
-      drawn.view.roads === drawn.core.roads,
-    made.length +
-      " on 2D, " +
-      opened.length +
-      " on 3D; " +
-      JSON.stringify(drawn),
   );
 
   // L4 on a second seed: a town generated afresh (session's GENERATE_KEY,
@@ -962,7 +912,7 @@ export async function tools(o) {
     return id;
   }, town);
 
-  await page.goto(base + "/" + next + "?view=3d&debug=off");
+  await page.goto(base + "/" + next + "?debug=off");
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,

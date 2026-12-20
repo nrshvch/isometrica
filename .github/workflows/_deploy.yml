@@ -1,5 +1,5 @@
 # Build one app of the monorepo and deploy it to Cloudflare Workers (static assets). Called by
-# city-sim.yml, food-rider.yml and isometrica.yml, which say when to run and which target to use;
+# city-sim.yml and isometrica.yml, which say when to run and which target to use;
 # each app's Workers are defined in its own wrangler.jsonc.
 #
 # target:
@@ -12,7 +12,7 @@ on:
   workflow_call:
     inputs:
       app:
-        description: The app's name, for the job and the summary - city-sim, food-rider, lab
+        description: The app's name, for the job and the summary - city-sim, lab
         type: string
         required: true
       directory:

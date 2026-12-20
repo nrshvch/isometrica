@@ -2,8 +2,7 @@
  * What a tool sends the world, the same for every view: quotes, the build,
  * clear, replace, blast, fire and upgrade commands and why the world turned
  * one down, in words. Moved out of client/buildman in go3d step 06; the
- * views say the words and show the costs each its own way (2D floats them
- * over the city). See the buildings skill (core.md, Commands).
+ * view says the words and shows the costs (view/tools, view3d words). See the buildings skill (core.md, Commands).
  */
 import Events from "events";
 import Core from "../core/main";

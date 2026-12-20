@@ -4,18 +4,16 @@
  * through the contract - the camera set and read back, tiles picked at
  * their middles on flat ground, a slope and a cliff from every side, a
  * highlight set and cleared, a building built through the world's commands
- * reported to the view. --view=2d (the default) or 3d (whose buildings are
- * P4's: there "the view shows it" is a note).
+ * reported to the view (view3d).
  * See isometrica/docs/view.md (Tests).
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { launch, flag } from "../world/page.mjs";
+import { launch } from "../world/page.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, "../.."),
-  kind = flag("view", "2d"),
   W = 1280,
   H = 800,
   failed = 0,
@@ -24,10 +22,6 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
 function check(name, ok, detail) {
   console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
   if (!ok) failed++;
-}
-
-function note(name, ok, detail) {
-  console.log((ok ? "ok   " : "note ") + name + (detail ? "  " + detail : ""));
 }
 
 var server = await createServer({
@@ -55,7 +49,7 @@ page.on("console", function (m) {
 });
 
 try {
-  await page.goto(base + "/contract.html?view=" + kind);
+  await page.goto(base + "/contract.html");
   await page.waitForFunction("window.__ready === true", null, {
     timeout: 60000,
   });
@@ -67,7 +61,7 @@ try {
 check("no console errors", errors.length === 0, errors.join(" | "));
 console.log(
   failed ? failed + " failed" : "all passed",
-  "(" + kind + ", " + ((Date.now() - started) / 1000).toFixed(1) + " s)",
+  "(" + ((Date.now() - started) / 1000).toFixed(1) + " s)",
 );
 await browser.close();
 await server.close();
@@ -218,9 +212,6 @@ async function picks() {
           same: 0,
           hidden: 0,
           wrong: [],
-          inner: 0,
-          legacy: 0,
-          legacyOff: [],
         });
 
         tiles[part].forEach(function (tile) {
@@ -239,14 +230,6 @@ async function picks() {
           if (p.tile === tile) o.same++;
           else if (p.t < t - 1e-6) o.hidden++;
           else o.wrong.push([tile, p.tile, p.t, t]);
-
-          if (c.rim(tile)) return;
-          o.inner++;
-
-          var l = c.legacy(s[0], s[1]);
-
-          if (l === p.tile) o.legacy++;
-          else if (o.legacyOff.length < 4) o.legacyOff.push([tile, p.tile, l]);
         });
       });
 
@@ -269,18 +252,6 @@ async function picks() {
           " hidden" +
           (o.wrong.length ? " WRONG " + JSON.stringify(o.wrong) : ""),
       );
-      // the 2D view's own pick by its sprites' pixels: asserted on flat
-      // ground; elsewhere a measurement (docs/view.md, Picking)
-      if (kind === "2d")
-        (part === "flat" ? check : note)(
-          name + ", " + part + ": the 2D view's own pick agrees",
-          o.legacy === o.inner,
-          o.legacy +
-            " of " +
-            o.inner +
-            " off the rim" +
-            (o.legacyOff.length ? " " + JSON.stringify(o.legacyOff) : ""),
-        );
     }
   }
 }

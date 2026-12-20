@@ -3,8 +3,7 @@
  * where it is, its shape, its handles and how a drag moves or pulls it -
  * the kept half of client/areaselector (moved out of it in go3d step 06).
  * No picking, drawing or input here: a view's selector turns the pointer
- * into tiles and draws the handles (2D: client/areaselector; 3D:
- * view/tools). See isometrica/docs/view.md (Marks) and the buildings skill.
+ * into tiles and draws the handles (view/tools). See isometrica/docs/view.md (Marks) and the buildings skill.
  */
 import Terrain from "../core/terrain";
 

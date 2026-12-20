@@ -199,7 +199,7 @@ Construction.prototype.dueAt = function () {
 /**
  * Has it go on from progress, 0..1 - finished, from 1 - however far it had
  * got: for a bench that times it by a clock of its own, going as fast or as
- * slowly as asked, or not at all (lab/bench/world).
+ * slowly as asked, or not at all (the 2D lab's benches, go3d step 08 deleted them).
  *
  * @param progress {number}
  */

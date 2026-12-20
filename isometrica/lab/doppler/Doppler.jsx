@@ -1,13 +1,13 @@
 /**
  * The Doppler lab: an ear in the middle, a sound you drag round it - or have
- * drive by - heard through the game's own bent Voice (src/client/audio
+ * drive by - heard through the game's own bent Voice (src/audio
  * distance.js BEND), so what the game does to a car going by can be heard
  * and set against the real thing. Sound skill, in-game.md (Distance).
  */
 import { useEffect, useRef, useState } from "react";
 import * as Sounds from "../../src/shared/gen/sounds.js";
-import { Voice, BEND } from "../../src/client/audio/distance.js";
-import { wake, audio } from "../../src/client/audio/wake.js";
+import { Voice, BEND } from "../../src/audio/distance.js";
+import { wake, audio } from "../../src/audio/wake.js";
 import { Article, Button, Choice, Field, Status } from "../ui/kit.jsx";
 
 //how many metres the field is across; how loud the sound is at 15 m, and

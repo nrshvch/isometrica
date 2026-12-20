@@ -35,51 +35,45 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Where it stands
 
-P0, P1 built; P2 nearly. On `?view=3d` city-sim is playable with stand-ins:
-found a town, build from the catalogue, roads, demolish, inspect, save and
-reload, a 2D save opened in 3D. The default game is unchanged.
+3D is the only view on this branch (step 08): city-sim's plain address
+plays it. 2D's engine, client views, sprite labs and tools, food-rider and
+the old perf bench are deleted (about 105k lines); the generators are kept
+whole for the conversion.
 
+- Playable with stand-ins: found a town, build, roads, shaping, demolish,
+  inspect, save and reload; the world's traffic as box cars; words.
 - Layout and budgets: `knowledge/threejs.md`. The contract:
-  `isometrica/docs/view.md`.
-- Shared by both views now, in `src/view/`: `selection.js`, `orders.js`,
-  `host.js` (+ worker), `pick.js`, `feed.js`; `tools.js` is the 3D view's
-  tools over the contract. 2D's `areaselector` and `buildman` are wrapped
-  over them, not yet split further.
-- `view3d`: ground, water's surface, stand-in buildings at three levels
-  (`ChunkLod`), sites, rubble, road strips, grid, border, marks,
-  thumbnails, fog.
-- A town zoomed out: 42-43 draw calls, about 170k triangles (bounds in
-  `test:play3d`: 60 and 300k).
-- On 3D since 07: the world's traffic as box cars (one instance pool),
-  ground shaping, words over the city. Kept traffic code is in
-  `src/view/traffic/`.
-- Nothing yet on 3D: sound, blasts, bulldozers, fire and smoke, light by
-  the hour, weather, car lamps.
+  `isometrica/docs/view.md`. Costs of the big world as they stand:
+  `knowledge/world-costs.md`.
+- Known wrong, found by trying other start towns: the fog check fails on
+  seeds 1 and 14 (ground shows at the top on the highest ground); "a car
+  drives the new road" fails on seeds 5, 6, 14; 70 draw calls zoomed out
+  on one town (bound 60). The game is silent (soundman not wired to 3D).
+  The picture is rough: cyan road strips, teal border fill, pale cleared
+  lots, stripes on the water.
+- `city-sim/src/start.js` draws a new player's start seed before anything
+  else loads, so a seeded test starts in the same town in dev and in a
+  build.
 
 ## In flight
 
-- `08-only3d` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `09-slice` - claude/beautiful-pasteur-4f8cho - 2026-12-20
 
 ## Next step
 
-Toward the alpha, in order, after 07 lands:
-
-1. `08-only3d` (in flight) - 3D the default and only view, and what only
-   2D needed deleted (it was to be step 11: done at once, so nothing after
-   carries 2D along).
-2. `09-models` - the converter from the generators' boxes to models with
-   levels; a few buildings (one with a variation), real roads, a few cars,
-   the owner's trees; sites and demolition readable.
-3. `10-world` - the big world: ground worked out and meshed off the main
-   thread, cached, coarser further out, trees at scale; measured on long
-   pans (`knowledge/` has the findings on Terragen's costs).
-   Then: sound, light by the hour and weather, the asset viewer, variety.
+Depth first. `09-slice` - one of each, all the way: the converter from
+the generators' boxes to models with levels; one house with one
+variation, one road kind, one car, the owner's fir and oak, ground and
+water that read as ground and water; the three seed failures above fixed.
+Then `10-world` (ground off the main thread, cached, coarser further out,
+trees at scale, measured on long pans). Then breadth: sound, light by the
+hour, weather, the asset viewer, variety.
 
 ## Waiting on the owner
 
-- Nothing blocks. Fine-tuning later: the look, the tilt's lower cap, the
-  zoom's range. QUESTIONS.md Q3, Q5 (Q1 and Q2 are answered by the
-  conversion of the existing assets: by code, same catalogue).
+- A look at the demo: city-sim's preview,
+  `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`.
+- Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log
 
@@ -120,3 +114,7 @@ Toward the alpha, in order, after 07 lands:
 - 2026-12-20 - 07-traffic: carman split (records to `view/traffic/cars.js`),
   box cars on 3D, shaping, words; `selection` unit tests; isometrica's own
   `npm test`. 2D not re-verified after part 1 (dropped by the owner).
+- 2026-12-20 - 08-only3d: 3D the default and only view; 2D, food-rider
+  and the old bench deleted; the game's build 8.0 MB to 2.1 MB (JS 915 KB
+  to 504 KB gzipped); `test:play3d --prod` in CI. Not run: the server
+  test (needs a local Worker).

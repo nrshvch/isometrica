@@ -2,9 +2,8 @@
  * Shaping the ground, the same for every view: what is done to the picked
  * tiles (cleared, raised, lowered), what it is quoted at and the command
  * that does it, why it is turned down, and the rings round the picked
- * tiles that show the ground's shape under water. City-sim's terrain mode
- * on 2D (client/terrainman) draws them with its hilites; view/tools on any
- * view through the contract. Skill buildings (core.md, commands).
+ * tiles that show the ground's shape under water. view/tools draws them
+ * through the contract. Skill buildings (core.md, commands).
  */
 import Terrain from "../core/terrain";
 import ErrorCode from "../core/errorcode";

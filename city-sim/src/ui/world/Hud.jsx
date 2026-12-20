@@ -1,18 +1,17 @@
 /**
- * What goes over the top of the world: money, name, time and weather, the
+ * What goes over the top of the world: money, name, time, the
  * view from above, zoom, and the menu.
  * See city-sim/.claude/skills/ui/screens.md (Top).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMatch } from "react-router";
 import Events from "events";
-import engine from "engine";
 import Numeral from "numeral";
 import { camera as cameraRecord } from "isometrica/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";
 import Game from "../../game";
 import { Container, HudButton, Icon, cx } from "../kit";
-import { setDebug, setWorldMap, store, useGame } from "../store";
+import { setDebug, setWorldMap, useGame } from "../store";
 import { install } from "../install";
 import {
   getClient,
@@ -27,36 +26,25 @@ import {
   worldScreen,
 } from "../session";
 
-//for the debug panel (engine Stats): what reading the world for the HUD
-//takes, and drawing it again
-var READ = engine.Stats.section("hud: read"),
-  RENDER = engine.Stats.section("hud: render");
-
 function money(amount) {
   return "$" + Numeral(amount).format("0,0");
 }
 
 //what the HUD shows of the view alone - from above or not, and the zoom:
-//all that the camera moving changes of it (hold2d.js, hold3d.js seen)
+//all that the camera moving changes of it (hold.js seen)
 function view(client) {
   return getHold().seen(client);
 }
 
 //what the HUD shows, as it reads now
 function read(client) {
-  var lighting = client.lighting,
-    weather = lighting && lighting.weather,
-    city = client.player.city(),
+  var city = client.player.city(),
     seen = view(client),
     funds = city ? city.resources.getResources()[ResourceCode.money] || 0 : 0,
     net = city ? Math.round(city.getBudget().net) : 0;
 
   return {
     time: client.core.time.toHM(),
-    //the weather when it says what it is (client/weather)
-    weather: weather && weather.name ? weather.name : "",
-    //whether the city is drawn at night, lit by its lamps (client/lighting)
-    night: !!(lighting && lighting.night),
     money: city ? money(funds) : null,
     //and as short as a phone has room for: $134.1M
     shortMoney: city
@@ -69,9 +57,6 @@ function read(client) {
     population: city
       ? Numeral(city.population.getPopulation()).format("0,0")
       : "",
-    sounds: !!(client.sound && client.sound.wants.sounds),
-    grid: !!(client.terrain && client.terrain.gridOn),
-    dayNight: !!(lighting && lighting.dayNight),
     top: seen.top,
     zoom: seen.zoom,
   };
@@ -85,8 +70,7 @@ function same(a, b) {
 
 /**
  * What the HUD shows, read again whenever any of it may have changed: the
- * clock going on, the city changing, the sounds or the day and the night
- * switched, the view - and of the camera moving or zooming, the view alone,
+ * clock going on, the city changing, the view - and of the camera moving or zooming, the view alone,
  * which is all it changes: not the city's money and budget, gone through
  * building by building, on every move of a pan. Read at most once a frame,
  * however often it is asked - a day made up for at once is a read, not 576.
@@ -118,11 +102,9 @@ function useWorld(client, hasCity) {
           if (!live) return;
 
           var whole = all,
-            started = performance.now(),
             fresh = whole ? read(client) : view(client);
 
           all = false;
-          engine.Stats.add(READ, performance.now() - started);
 
           setNow(function (was) {
             var next = whole ? fresh : Object.assign({}, was, fresh);
@@ -141,17 +123,12 @@ function useWorld(client, hasCity) {
       }
 
       var ticked = Events.on(time, time.constructor.events.advance, update),
-        //the view turned or from above (2D), and the camera moved (the
-        //view contract's camera)
+        //the view's own beyond the camera (hold.js watch), and the camera
+        //moved (the view contract's camera)
         unwatch = getHold().watch(client, update, moved),
         uncamera = onCamera(moved);
 
       if (city) tokens = [city.rename().on(update), city.update().on(update)];
-
-      //told for good - they have no way of being let go of
-      if (client.sound) client.sound.onChange(update);
-      if (client.lighting) client.lighting.onDayNight(update);
-      if (client.terrain) client.terrain.onGrid(update);
 
       update();
 
@@ -213,20 +190,15 @@ function Funds({ world, onClick }) {
   );
 }
 
-//the time, the weather it is in, and whether it is day or night
+//the time of day
 function Time({ world }) {
   return (
     <div className="card flex items-center gap-2 py-2 pr-3 pl-3.5">
       <div className="flex flex-col gap-1">
-        <span className="label">{world.weather || "Time"}</span>
+        <span className="label">Time</span>
         <span className="figure">{world.time}</span>
       </div>
-      <Icon
-        name={world.night ? "moon" : "sun"}
-        size={24}
-        strokeWidth={1.75}
-        className="text-gold"
-      />
+      <Icon name="sun" size={24} strokeWidth={1.75} className="text-gold" />
     </div>
   );
 }
@@ -551,31 +523,6 @@ function Menu({ client, world, cityId, address, busy }) {
             </div>
           )}
           <Row
-            icon={world.sounds ? "sound-on" : "sound-off"}
-            label="Sounds"
-            on={world.sounds}
-            onClick={function () {
-              //from the click itself, so that a phone lets them play
-              if (client.sound) client.sound.toggle("sounds");
-            }}
-          />
-          <Row
-            icon={world.night ? "moon" : "sun"}
-            label="Day and night"
-            on={world.dayNight}
-            onClick={function () {
-              if (client.lighting) client.lighting.setDayNight();
-            }}
-          />
-          <Row
-            icon="grid"
-            label="Grid"
-            on={world.grid}
-            onClick={function () {
-              if (client.terrain) client.terrain.setGrid();
-            }}
-          />
-          <Row
             icon="info"
             label="Debug panel"
             sub="Frame times, draw calls"
@@ -693,8 +640,7 @@ function Menu({ client, world, cityId, address, busy }) {
 }
 
 export default function Hud() {
-  var started = performance.now(),
-    client = getClient(),
+  var client = getClient(),
     hasCity = useGame(function (s) {
       return s.hasCity;
     }),
@@ -717,19 +663,6 @@ export default function Hud() {
     funds = hasCity && world.money !== null,
     //where the city is played for good, to be shared
     address = Game.url + "/" + cityId;
-
-  //what it took to be drawn again, from here to the page changed
-  useLayoutEffect(function () {
-    engine.Stats.add(RENDER, performance.now() - started);
-  });
-
-  //the game's screens, dark at night with the world (GameScreen)
-  useEffect(
-    function () {
-      store.setState({ night: world.night });
-    },
-    [world.night],
-  );
 
   function openCity() {
     //the money is what the city screen is mostly about - clicked again, it

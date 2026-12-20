@@ -74,7 +74,7 @@ next brings them back.
 
 - `core/vtime.js`: the game's time moves a tick every second of the world's
   clock (`Logic#advance`, core.md) - five minutes a tick in city-sim (a day
-  in under five minutes), a minute in food-rider (a day in 24).
+  in under five minutes).
 - `core/logic.js` catchUp (city-sim only): opened again or back in sight,
   the world plays out the missed ticks at once - as many as seconds went by,
   a game day at most - by the shorter of the browser's and the server's

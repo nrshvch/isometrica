@@ -5,7 +5,7 @@
  * flat, the compressor's whir under it. A loop of six turns, a whole number
  * of its tone's cycles, so it goes round without a seam; the same in both
  * ears, dry and still (the game pans it, and bends it as the car goes by
- * through the distance model: client/audio/soundman sirens, distance BEND).
+ * through the distance model: audio/soundman sirens, distance BEND).
  * See isometrica/.claude/skills/sound/making.md (The real ones: sirens).
  */
 import { wander, Biquad, saw, soft, level } from "./dsp.js";

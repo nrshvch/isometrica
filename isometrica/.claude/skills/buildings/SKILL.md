@@ -66,7 +66,7 @@ saved.
 - Painting they use: `shared/gen/sites.js`, `foundations.js`, `stones.js`
   (rubble, pile), `smoke.js` (dust, debris), `trees.js` (FALLS),
   `vehicles.js` (bulldozer, excavator, lorry), `isobox.js` (setRuin).
-- Words over the world: `client/serviceman.js`, `client/worth.js`.
+- Words over the world: `view/tools.js` (inspecting), `view/worth.js`.
 
 ## Must hold
 
@@ -97,9 +97,9 @@ saved.
 
 ## Testing
 
-- Lab benches (`npm run dev -w isometrica`): `/buildings.html`,
-  `/demolition.html`, `/replace.html`, `/explosion.html`, `/fire.html`, all
-  on `lab/bench/world.js` - the game's own way, time as fast as asked.
+- The lab benches that ran the 2D client (buildings, demolition, replace,
+  explosion, fire on `lab/bench/world.js`) were deleted in go3d step 08;
+  city-sim's `npm run test:play3d` plays building, roads and demolish on 3D.
 - `npm run test:cities` opens generated cities in the real core (cut off,
   wants, network). `npm run test:core` plays one in node, twice the same,
   saved by region and put together the world to the byte, and over the
@@ -118,7 +118,7 @@ saved.
 - [core.md](core.md) - the core in node: one clock, seeded chance, names
   that last, commands; `test:core`.
 - [server.md](server.md) - the world as a local server: the host in the
-  page or on a worker, frames, the copy the client reads; `world:worker`.
+  page or on a worker, frames, the copy the client reads.
 - [shares.md](shares.md) - the world in shares, a server each: what a
   share is, commands over an edge, bulldozers handed over, clients
   subscribed by their rings, a little behind; `test:shares`.
@@ -126,4 +126,4 @@ saved.
   services, catching up, the clock, saves.
 - [saves.md](saves.md) - a save a region at a time: the header and the
   regions' records, what marks a region changed, the rows, the cars, an
-  older save moved over, the server's whole save; `world:saves`.
+  older save moved over, the server's whole save.

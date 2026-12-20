@@ -1,6 +1,6 @@
 ---
 name: go3d
-description: The 3D program - the world redrawn as real 3D low-poly on three.js, with a camera that orbits, in phases spread over many sessions; the 2D view frozen beside it until the cutover. Use on /go3d; when asked how the 3D migration is going or what is left (status, read-only); or to continue it, run an art round, review it, or record the owner's verdict. State in isometrica/go3d/.
+description: The 3D program - the world redrawn as real 3D low-poly on three.js, with a camera that orbits, in phases spread over many sessions; the only view since step 08 (the 2D view deleted on this branch). Use on /go3d; when asked how the 3D migration is going or what is left (status, read-only); or to continue it, run an art round, review it, or record the owner's verdict. State in isometrica/go3d/.
 ---
 
 # The 3D program
@@ -54,8 +54,8 @@ Why this is a redraw and not a rewrite (INVENTORY.md has the detail):
 
 The seam between kept and replaced is the **view contract** (phase 1): what
 the world and city-sim ask of a view - camera, picking, highlights,
-selectors, "this building changed" (`isometrica/docs/view.md`). Both views
-implement it; city-sim picks one by `?view=3d` until the cutover.
+selectors, "this building changed" (`isometrica/docs/view.md`). Since
+step 08 the 3D view is the only one behind it; city-sim plays it at `/`.
 
 Rules that hold in every phase:
 

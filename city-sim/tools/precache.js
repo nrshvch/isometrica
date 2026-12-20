@@ -1,16 +1,13 @@
 /**
  * Writes what the Service Worker keeps into it as the build ends: the page
- * as /, every file of the build, isometrica's gfx at their hashed addresses,
- * the start script and the version. sw.js must have `var BUILT = null;`.
+ * as /, every file of the build, the start script and the version. sw.js must have `var BUILT = null;`.
  * See city-sim/.claude/skills/ui/offline-and-saves.md.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 var SW = "sw.js",
-  MARK = "var BUILT = null;",
-  GFX = "gfx/",
-  GFX_MANIFEST = GFX + "manifest.json";
+  MARK = "var BUILT = null;";
 
 //every file under dir, by its path from there, with / between
 function files(dir, under) {
@@ -23,25 +20,6 @@ function files(dir, under) {
         ? [name]
         : [];
   });
-}
-
-//the addresses isometrica's pictures are asked for by
-function gfx(outDir, base) {
-  var manifest = JSON.parse(
-      fs.readFileSync(path.join(outDir, GFX_MANIFEST), "utf8"),
-    ),
-    out = [base + GFX_MANIFEST];
-
-  Object.keys(manifest.sheets).forEach(function (file) {
-    out.push(base + GFX + file + "?v=" + manifest.sheets[file].hash);
-  });
-  Object.keys(manifest.generated).forEach(function (gen) {
-    var g = manifest.generated[gen];
-
-    out.push(base + GFX + g.file + "?v=" + g.hash);
-  });
-
-  return out;
 }
 
 //the script index.html starts the game with
@@ -70,7 +48,7 @@ export default function precache(options) {
       base = config.base;
     },
 
-    //after every other plugin's - isometrica's copies gfx/ in
+    //after every other plugin's
     closeBundle: {
       order: "post",
       sequential: true,
@@ -80,17 +58,12 @@ export default function precache(options) {
           list = [base].concat(
             files(outDir)
               .filter(function (file) {
-                return (
-                  file !== SW &&
-                  file !== "index.html" &&
-                  file.indexOf(GFX) !== 0
-                );
+                return file !== SW && file !== "index.html";
               })
               .sort()
               .map(function (file) {
                 return base + file;
               }),
-            gfx(outDir, base),
           ),
           built = {
             version: options.version,

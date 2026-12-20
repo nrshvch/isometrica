@@ -2,7 +2,8 @@
 
 # What is specific to the pixel look, and what becomes of it
 
-Verdicts: **drop** (deleted at the cutover), **adapt** (the idea survives in
+Verdicts: **drop** (deleted at the cutover - carried out in step 08:
+every `drop` row's code is gone from this branch), **adapt** (the idea survives in
 a 3D form), **keep**. A `review` re-checks these against the code.
 
 ## Projection and camera

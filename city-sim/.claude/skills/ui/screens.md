@@ -34,7 +34,7 @@ cannot be pressed - and over it a card of what to do, and over that a new
 release ready (`UpdateReady.jsx`). A building tapped (nothing else going on):
 the bar has only Upgrade (a block of flats or offices; faded while one goes
 on, or at the top level), Replace, Demolish, Blow up and Fire up, and the
-card says what it is and what it is worth (isometrica `client/worth.js`
+card says what it is and what it is worth (isometrica `view/worth.js`
 describe) - how far along it is, its level and what the next costs, or how
 far along the upgrade is, what it makes a tick, who lives or works in it,
 what it goes without, its health - kept up to date; a tap anywhere else puts
@@ -48,12 +48,9 @@ it away.
   next road starts the way the last was laid, till the page is left. Laid
   over a lesser road it upgrades it, over one of the same or more it is
   turned down.
-- Ground (`src/client/terrainman.js`): tiles picked straight away, cleared,
-  raised or lowered as toggled, priced over them as picked, done with the
-  tick, starting on what was toggled last; it starts on the building that was
-  looked at, if any, and a building tapped picks its tiles.
-  What it does to the ground (quotes, commands, refusals, the rings) is
-  isometrica's `view/shaping`, which the 3D view's tools use too.
+- Ground (isometrica `view/tools` shape, over `view/shaping`): tiles
+  picked, cleared, raised or lowered as toggled, priced over them as
+  picked, done with the tick.
 - Placing a building: the dice next to turning it picks another of the same
   kind for every footprint of the selection.
 - Founding: with no city yet the bar's button opens the catalogue on
@@ -61,17 +58,12 @@ it away.
   (`Prompt.jsx`), $100,000 to start; the dice takes the camera to another
   spot for a town.
 
-## The border (`src/client/cityborder.js`, `cityarea.js`)
+## The border (`src/client/cityarea.js`, `ui/hold.js` border)
 
-One dashed line round the city's area along the tiles' edges (isometrica
-`core/city/cityroads` AREA). While something is being put down
-(`#placing`), the border as it would be with it (`CityRoads#plan`) - in amber
-what would stand apart - and every area standing apart, faintly; while
-something standing apart is looked at (`#inspecting`), all that hangs
-together with it. Drawn again as what hangs together or the ground changes;
-put away with the words over the world, but while placing. Where a road
-crosses the border, town limit signs by it on the last tile inside
-(`#townSignsOn`), drawn by the road and staying up.
+One outline round the city's area along the tiles' edges (isometrica
+`core/city/cityroads` AREA), a highlight of the view's, drawn again when
+the city's roads changed. (2D's border also showed the area a placing
+would make, what stood apart, and town limit signs: not yet on 3D.)
 
 ## Catalogue (`catalogue/Catalogue.jsx`)
 
@@ -88,24 +80,16 @@ with clearing included, its own kind among them for another look.
 
 - `Splash.jsx`: "Denis Narushevich's Peepsland" - the maker small over the
   name, the name in Chakra Petch - on the night's blue, a bar of how far
-  along (isometrica `SpriteCache#progress`: the pictures on screen from the
-  camera's side painted and on the pages), the release or "dev" and the
-  commit along the bottom (`vite.config.js`). Fades once painted and a couple
-  of frames run, or after half a minute.
+  along (the view's `progress`: the ground in sight meshed; `hold.js`
+  painting), the release or "dev" and the commit along the bottom
+  (`vite.config.js`). Fades once it is all there, or after half a minute.
 - `Welcome.jsx`: after a minute or more away, how long and what the city made
   meanwhile, under OK; what it made floats up over it once the splash goes.
 - `city/CityScreen.jsx`: budget, people, services.
-- `DebugPanel.jsx`: frames a second and what a frame costs (the world, each
-  part of drawing, each ticker; the tick, picks, the HUD), draw calls,
-  pictures, lamps, lines, pictures painted, the heap - from the engine's
-  Stats a few times a second. Lines stay put, a dash when nothing counted;
-  green easy on a phone, red too much against 33 ms (LIMITS). Switches draw
-  without shadows, lamps, overlays or the haze by height, or as often as
-  the screen can, or without saving the battery (`src/client/pace.js`). Engine: every switch
-  the engine has (`engine/engine/flags.js`, what engine/perf is trying),
-  its defaults flipped as kept in the browser for the next start (isometrica
-  `client/engineflags.js`) - a restart applies them, dropping an address's
-  `?engine=`, which wins while it is there.
+- `DebugPanel.jsx`: frames a second (counted by the page's frames), what
+  the view drew last (draw calls, triangles: its `stats()`), the ground's
+  chunks meshed of those wanted, the cars, the GPU's buffers, the heap - a
+  few times a second; green easy on a phone, red too much (LIMITS).
 - `WorldMap.jsx` (the HUD's map button, debugging): the world from above,
   north up, as far as asked (65536 tiles down to a few hundred), coarse on
   purpose (a pixel is a tile or two's height, coloured by the climate zone;
@@ -122,6 +106,3 @@ with clearing included, its own kind among them for another look.
   each second); tile coordinates, the camera and cities marked (a city at
   its middle, City#center, as its name in the world goes); drag, wheel,
   Go to; a click puts the camera there.
-- `src/client/pace.js`: at most 30 frames a second while anything goes on,
-  fewer (RATE) behind a screen, when left alone a while (never while a finger
-  or button is held), and on a low battery not charging.

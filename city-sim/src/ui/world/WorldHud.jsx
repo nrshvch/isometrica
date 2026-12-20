@@ -8,7 +8,7 @@ import Events from "events";
 import Data from "isometrica/data/buildings";
 import BuildingClassCode from "isometrica/data/classcode";
 import Replacement from "isometrica/core/replacement";
-import { describe } from "isometrica/client/worth";
+import { describe } from "isometrica/view/worth";
 import Numeral from "numeral";
 import { displayName } from "../catalogue/buildings";
 import { BarButton, Container, Icon, cx } from "../kit";
@@ -62,7 +62,7 @@ function Hint({ text, on }) {
 }
 
 /**
- * What the building looked at is worth (isometrica client/worth
+ * What the building looked at is worth (isometrica view/worth
  * describe), read again every tick while it is looked at - or null, for
  * none, or one gone.
  *

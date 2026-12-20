@@ -2,7 +2,7 @@
  * The wind over the open north and the desert, as sound-design round 08's C
  * was picked (V9): octaves of noise as loud as a real wind's, between its
  * edges, brighter as it blows harder - a bed going on, and gusts the game
- * scatters over it (WIND; client/audio/soundman wilds), never coming round.
+ * scatters over it (WIND; audio/soundman wilds), never coming round.
  * The north blows all the while and gusts often; the desert hardly
  * breathes, and now and then gusts: silence between.
  * See isometrica/.claude/skills/sound/making.md (The real ones).

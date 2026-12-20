@@ -2,7 +2,7 @@
  * The cars' engines: a light car's petrol four, a van's small diesel, a
  * bus's or lorry's big diesel six - each made a sample at a time from how
  * fast it turns and how hard it pulls, live in the game (a car near the
- * camera, client/audio/motor.worklet), and as a drive for the lab.
+ * camera, audio/motor.worklet), and as a drive for the lab.
  * Sound-design round 10's C (V11). See
  * isometrica/.claude/skills/sound/making.md (The real ones).
  */

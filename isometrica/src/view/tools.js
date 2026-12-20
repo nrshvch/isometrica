@@ -4,10 +4,8 @@
  * view/selection, dragged and pulled by its handles; green and red under
  * it; quoted and sent as view/orders), founding the city with the first,
  * looking at a building and what its buttons do (demolish, blow up, fire,
- * upgrade, replace), shaping the ground (view/shaping). The 3D view's tools (go3d step 06); the 2D view keeps
- * client/buildman's, which shares view/orders and view/selection with
- * these. They talk to the game's screens through the ui it was handed, as
- * buildman does (worldScreen, showActionControls, showPrompt).
+ * upgrade, replace), shaping the ground (view/shaping). The view's tools (go3d step 06). They talk to the game's screens through the ui it was handed, as
+ * the 2D buildman did (worldScreen, showActionControls, showPrompt).
  * See isometrica/docs/view.md (Tools) and the buildings skill.
  */
 import Core from "../core/main";

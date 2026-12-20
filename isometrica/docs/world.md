@@ -1,5 +1,11 @@
 # A world as big as you like, in isometrica
 
+> Since go3d step 08 the 2D view is deleted on this branch: the paths below
+> under `client/` and `engine/engine/`, and the `world:*` measures and
+> `tools/world/` (Measuring), name that 2D code as it was - it lives on in
+> git history and the 2D branches. What is kept is the design: the core,
+> `shared/`, `view/traffic` and the 3D view (`docs/view.md`) build on it.
+
 How isometrica's world - the ground, the trees, the roads and the buildings,
 the traffic, the smoke - is to be kept and simulated when it is far bigger
 than the screen: by one player today, two cities far apart, one huge city,

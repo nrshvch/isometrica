@@ -16,8 +16,7 @@ ringed in five zones (ZONES), out from the middle:
 - One number, TEMPERATURE (33° in the middle), a degree colder every 400
   tiles out (LAPSE). Zones start at their own temperatures (savannah 28°,
   green 22°, arctic -13°, north -29°), so a degree warmer moves every zone 400
-  tiles out. city-sim's starting city (5,600 tiles out) and food-rider's
-  (15,100) are in the green.
+  tiles out. city-sim's starting city (5,600 tiles out) is in the green.
 - The rings wander a few degrees over a few thousand tiles (heat); zones mix
   over 800 tiles either side of a border (BLEND, 2°), patches first, then
   more. Where two grounds meet, the later in the painter's PRECEDENCE (snow
@@ -113,8 +112,8 @@ ringed in five zones (ZONES), out from the middle:
   "earth_regrowing" for cleared ground. The grid is laid over the tiles
   (see-through black), not painted in. `fold` - the diagonal a tile folds
   along - is shared with foundations and piles.
-- Painted into plain {width, height, data RGBA} - in the game as it starts
-  (`client/generated.js`) and by `tools/genterrain.js`.
+- Painted into plain {width, height, data RGBA} - on 2D in the game as it
+  started and by `tools/genterrain.js` (both deleted in go3d step 08).
 - The snow, ice and desert tiles came from the `terrain-asset-generation`
   branch; its other grounds (mountain rock, tropical and northern grass,
   southern grass) are in the painter but not the game - the sprite gallery

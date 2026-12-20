@@ -9,7 +9,7 @@
  *
  * See city-sim/.claude/skills/ui/server.md.
  */
-/* global vkaria */
+/* global world3d */
 import { launch } from "../../isometrica/tools/world/page.mjs";
 import { loader } from "../../isometrica/tools/coreloader.mjs";
 
@@ -44,7 +44,7 @@ async function open(browser, path) {
   });
   await page.goto(url + path);
   await page.waitForFunction(
-    "window.vkaria && vkaria.core && vkaria.core.persistence.cityId() && vkaria.core.cities.getCities().length > 0",
+    "window.world3d && world3d.core && world3d.core.persistence.cityId() && world3d.core.cities.getCities().length > 0",
     null,
     { timeout: 120000 },
   );
@@ -55,7 +55,7 @@ async function open(browser, path) {
 //a tile of land with nothing on it, near the city
 function free(page, skip) {
   return page.evaluate(function (skip) {
-    var core = vkaria.core,
+    var core = world3d.core,
       T = core.terrain.constructor,
       c = core.cities.getCities()[0].tile(),
       x = T.extractX(c),
@@ -81,10 +81,10 @@ function free(page, skip) {
 function build(page, tile) {
   return page.evaluate(function (tile) {
     return new Promise(function (resolve) {
-      vkaria.host.command(
+      world3d.host.command(
         { type: "build", code: 4, tile: tile, rotation: 0 },
         function () {
-          resolve(vkaria.core.buildingService.get(tile) !== null);
+          resolve(world3d.core.buildingService.get(tile) !== null);
         },
       );
     });
@@ -94,7 +94,7 @@ function build(page, tile) {
 function has(page, tile) {
   return page
     .waitForFunction(
-      "vkaria.core.buildingService.get(" + tile + ") !== null",
+      "world3d.core.buildingService.get(" + tile + ") !== null",
       null,
       { timeout: 20000 },
     )
@@ -293,12 +293,12 @@ try {
   }
 
   var a = await open(browser, "/?server=on&debug=off"),
-    id = await a.evaluate("vkaria.core.persistence.cityId()"),
+    id = await a.evaluate("world3d.core.persistence.cityId()"),
     b = await open(browser, "/" + id + "?server=on&debug=off"),
     host = await a.evaluate(
-      "typeof vkaria.host.connect === 'function' ? 'OnServer' : 'not'",
+      "typeof world3d.host.connect === 'function' ? 'OnServer' : 'not'",
     ),
-    same = await b.evaluate("vkaria.core.persistence.cityId()");
+    same = await b.evaluate("world3d.core.persistence.cityId()");
 
   check(
     host === "OnServer" && same === id,
@@ -321,14 +321,14 @@ try {
   var state = await Promise.all(
     [a, b].map(function (p) {
       return p.evaluate(function () {
-        var d = vkaria.core.persistence.snapshot();
+        var d = world3d.core.persistence.snapshot();
 
         return {
           buildings: d.city.buildings.length,
           named: d.named,
-          diverged: vkaria.host.client.copies.get(vkaria.host.home).mirror
+          diverged: world3d.host.client.copies.get(world3d.host.home).mirror
             .diverged,
-          version: vkaria.host.client.copies.get(vkaria.host.home).mirror
+          version: world3d.host.client.copies.get(world3d.host.home).mirror
             .replica.version,
         };
       });

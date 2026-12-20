@@ -1,6 +1,6 @@
 ---
 name: sound
-description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, whistle, calls, motors, horns, siren) and played in the game (client/audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the far north's storm whistling, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, the farms' animals calling, police sirens, distance from the camera by zoom, what moves bent coming and going, waking audio on iOS). Load before changing shared/gen sound files, client/audio, the sounds or music lab pages, or tools/gensounds and genmusic.
+description: How isometrica's sounds and music are made from numbers (shared/gen sounds, music, dsp, skyline, country, bells, blast, fire, wind, whistle, calls, motors, horns, siren) and played in the game (audio - soundman, maker workers, music by place, time and weather, places by climate, the wind and its gusts, the far north's storm whistling, the town's hum, church bells, the cars' engines live and horns, thunder, blasts, buildings on fire, the farms' animals calling, police sirens, distance from the camera by zoom, what moves bent coming and going, waking audio on iOS). Load before changing shared/gen sound files, audio, the sounds or music lab pages, or tools/gensounds and genmusic.
 ---
 
 # Sound
@@ -30,12 +30,14 @@ channel, for Web Audio's `createBuffer`.
   (the cars' horns) - the real ones, each its own models.
 - `shared/gen/music.js` - the jazz (`generate("town/night/rain", rate)`,
   `list()`: eighteen pieces with tempo, bars and length).
-- `client/audio/` - `soundman.js` (what plays when; QUIET; Soundman#toggle,
-  #painted), `distance.js` (how far off by the zoom: a Voice of gain and
-  low-pass; what moves bent through a delay, BEND), `maker.js` + `audio.worker.js` (made in two workers, kept),
-  `motor.worklet.js` (a car's engine, live, an AudioWorklet),
-  `music.js` (the piece for the place, time and weather), `wake.js` (the one
-  AudioContext, woken in a tap).
+- `src/audio/` (moved out of the 2D `client/` in go3d step 08; written
+  against 2D's camera and lighting, it is not yet played on 3D - go3d P8)
+  - `soundman.js` (what plays when; QUIET; Soundman#toggle,
+    #painted), `distance.js` (how far off by the zoom: a Voice of gain and
+    low-pass; what moves bent through a delay, BEND), `maker.js` + `audio.worker.js` (made in two workers, kept),
+    `motor.worklet.js` (a car's engine, live, an AudioWorklet),
+    `music.js` (the piece for the place, time and weather), `wake.js` (the one
+    AudioContext, woken in a tap).
 - Lab: `lab/sounds.html` (`Sounds.jsx`), `lab/music.html` (`Music.jsx`,
   `player.js`, `worker.js`), `lab/doppler.html` (`Doppler.jsx`: a siren,
   an engine or a tone dragged round an ear, or driving by, through the

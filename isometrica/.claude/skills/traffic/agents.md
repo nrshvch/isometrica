@@ -63,7 +63,7 @@ and `Driver` themselves, and must give the same output to the byte.
 - Regions on 3D (`view/traffic/regions.js`): the same rings as tilesman's,
   24 tiles a region, round the view's `footprint`; `Cars#frame` is the
   system's tick there (the clock, full and coarse tiers, reconciling,
-  keeping), called by city-sim's `hold3d` each frame.
+  keeping), called by city-sim's `hold` each frame.
 
 ## Roads and how many
 
@@ -96,8 +96,8 @@ every car) is put back and kept by region from then on.
 
 ## Measuring
 
-`npm run world:traffic` (`tools/world/traffic.mjs`, docs/world.md
-Measuring): the same cars after going away and back, and what the traffic
+`world:traffic` (`tools/world/traffic.mjs`, 2D's, deleted in go3d step 08;
+in git history) measured: the same cars after going away and back, and what the traffic
 costs a frame over the town, beside it, away and far out. The debug panel:
 `traffic: full|coarse|views` and the counters `cars`, `cars awake`, `cars
 stepped`, `cars stepped coarse`, `car views`.

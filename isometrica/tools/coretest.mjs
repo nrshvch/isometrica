@@ -780,7 +780,7 @@ function responds(Logic, M, save) {
 }
 
 /**
- * Sites paced as a lab bench paces them (lab/bench/world sites): their
+ * Sites paced as a lab bench paces them (as the 2D lab's benches did): their
  * progress set every frame, faster and slower than the clock - the
  * buildings' heap of due times stays as big as what goes up, not growing
  * by an entry a site a frame (Buildings#schedule).

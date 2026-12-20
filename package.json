@@ -1,7 +1,7 @@
 {
   "name": "isometrica-monorepo",
   "version": "0.2.1",
-  "description": "Games played in one isometric world: the world (isometrica), the engine it is drawn with, and the games - city-sim and food-rider",
+  "description": "A game played in one isometric world: the world (isometrica), the engine it is drawn with, and the game - city-sim",
   "license": "MIT",
   "private": true,
   "workspaces": [
@@ -9,16 +9,13 @@
     "engine",
     "engine/*",
     "isometrica",
-    "city-sim",
-    "food-rider"
+    "city-sim"
   ],
   "scripts": {
     "dev:city-sim": "npm run dev -w city-sim",
-    "dev:food-rider": "npm run dev -w food-rider",
     "dev:isometrica": "npm run dev -w isometrica",
-    "build": "npm run build -w city-sim && npm run build -w food-rider",
+    "build": "npm run build -w city-sim",
     "build:city-sim": "npm run build -w city-sim",
-    "build:food-rider": "npm run build -w food-rider",
     "build:lab": "npm run build:lab -w isometrica",
     "test:traffic": "npm run test:traffic -w isometrica",
     "test": "npm test -w shared && npm test -w engine-packages && npm test -w isometrica",
@@ -30,9 +27,6 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "perf": "node --expose-gc --min-semi-space-size=256 --max-semi-space-size=256 engine/perf/bench/run.mjs",
-    "perf:check": "node engine/perf/check.mjs",
-    "perf:gpu": "node engine/perf/gpu/run.mjs",
     "test:3d": "npm run test:3d -w isometrica --",
     "test:contract": "npm run test:contract -w isometrica --",
     "test:play3d": "npm run test:play3d -w city-sim --"

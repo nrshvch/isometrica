@@ -1,6 +1,6 @@
 # shared - generic libraries
 
-Libraries any package can use: `engine`, `isometrica` and the games import
+Libraries any package can use: `engine`, `isometrica` and the game import
 them as `shared/<lib>`. Nothing here imports from any of them (`npm run lint`
 fails otherwise), nor knows about a world, a city or a game.
 

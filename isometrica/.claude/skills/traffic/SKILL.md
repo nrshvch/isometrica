@@ -33,7 +33,7 @@ middle of tile (x, y) is (x, y).
   the engine's loop (agents.md, Views).
 - `view/traffic/regions.js`, `start.js` - the traffic for the 3D view: its
   regions round the view's footprint, the core's roads in them, the body
-  types without pictures; stepped by city-sim's `hold3d`, drawn by
+  types without pictures; stepped by city-sim's `hold`, drawn by
   `view3d/cars.js` (one InstancePool of box stand-ins; docs/view.md).
 - Called out (cars.md): `core/responders.js` - the fire engines and police
   as the world's agents, records on its clock; `core/fire.js` - a fire to
@@ -106,5 +106,4 @@ middle of tile (x, y) is (x, y).
   a road shut, breaking down, speeds and costs; called out to a fire or a
   blast.
 - [agents.md](agents.md) - the cars as records by region: tiers (full,
-  coarse, asleep), waking, views, the core's roads, kept by region;
-  `world:traffic`.
+  coarse, asleep), waking, views, the core's roads, kept by region.

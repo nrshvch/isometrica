@@ -8,8 +8,8 @@ description: The multiplayer program - many players in one shared isometrica wor
 One goal, the owner's: **many players in one shared isometrica world**, each
 a profile behind a private link, owning cities they found and name - built in
 layers: **the engine** owns the generic multiplayer and stays abstract, any
-transport handed to it; **isometrica** builds its huge world on it; city-sim,
-food-rider and games still to come build on that. The owner's words,
+transport handed to it; **isometrica** builds its huge world on it; city-sim
+and games still to come build on that. The owner's words,
 constraints and decisions: `isometrica/multiplayer/INTENT.md`.
 Read it once a run; never argue it again, never edit it except to add a
 decision the owner has just given.

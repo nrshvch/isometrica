@@ -4,7 +4,7 @@
  * See isometrica/.claude/skills/sound/SKILL.md (Testing).
  */
 import * as Music from "../../src/shared/gen/music.js";
-import { audio } from "../../src/client/audio/wake.js";
+import { audio } from "../../src/audio/wake.js";
 
 //made at this rate, whatever the browser plays at - Web Audio converts
 var RATE = 44100;

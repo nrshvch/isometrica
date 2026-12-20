@@ -14,14 +14,14 @@ Alaska was five families in 1968, on land bought with a grant
   city can be founded with whatever goes up first. The dice next to it,
   "Elsewhere", takes the camera off to somewhere else a town could go up -
   room for a town hall there - about where it was first rolled (`roll` in
-  `isometrica/src/client/cityman.js`).
+  `city-sim/src/ui/session.js`: the generated world's start spot).
 - The first house is the city on its own: a family moves in as soon as it is
   finished, and pays its taxes from then on - no road needed.
 - The one picked is put down like any building, and priced out of what a
   city starts with (`City.quoteFounding` in `isometrica/src/core/city.js`).
   Done asks for the city's name; the city is founded where the first of them
   goes up, and they are built in it (`found` in
-  `isometrica/src/client/buildman.js`). Cancelling the name goes back to
+  `isometrica/src/view/tools.js`). Cancelling the name goes back to
   placing it.
 - The town hall comes later, once the town has grown into one: it wants a
   cobbled street and water (`isometrica/src/data/civic.js`).
@@ -113,9 +113,9 @@ tile twice, exactly when it is on a ring with that node - in one of its
 blocks, its biconnected components (Hopcroft and Tarjan's, `ringsWith`).
 
 **Done.** The city-sim draws a border round the city's area, along the tiles'
-edges (`city-sim/src/client/cityborder.js`, `cityarea.js`) - none round what
+edges (`city-sim/src/client/cityarea.js`, outlined by the view: `ui/hold.js`) - none round what
 stands apart from it. It is put away with the words over the world, but while
-something is being put down (`isometrica/src/client/buildman.js`, the play's
+something is being put down (`isometrica/src/view/tools.js`, the play's
 `placing`). Then:
 
 - the border is drawn as it would be with what is being put down - worked
@@ -128,7 +128,7 @@ something is being put down (`isometrica/src/client/buildman.js`, the play's
 
 And something that stands apart, tapped, has the area of all that hangs
 together with it drawn in amber while it is looked at
-(`isometrica/src/client/serviceman.js`, the play's `inspecting`).
+(`isometrica/src/view/tools.js`, the play's `inspecting`).
 
 The border is drawn whenever any of it is on screen, wherever the middle of
 the city is.
@@ -136,7 +136,8 @@ the city is.
 **Done.** Wherever a road crosses the border, out of the city's area, the
 signs of the town's limits stand by it: on the last of the road inside the
 city's area, at the side it goes on out at (`putUpSigns` in
-`city-sim/src/client/cityborder.js`). A road that ends inside has none. They
+the 2D `city-sim/src/client/cityborder.js`, deleted with the 2D view in
+go3d step 08: not yet drawn on 3D). A road that ends inside has none. They
 are small, each on a post on the verge, the size of a bus
 stop's sign, with no words on them, the way the road signs of a town's
 limits have it: the way in on the right of whoever comes in - the traffic
@@ -273,7 +274,7 @@ How one is made, in order (`citygen/index.js`):
 3. **The grading** (`grade.js`): every road laid flat or as a ramp - the
    surfaces the game lays one on - the one that has the most of them meet
    their neighbours level, worked out for all of them at once the way the
-   game works out a road dragged out (`isometrica/src/client/road.js` plan);
+   game works out a road dragged out (the 2D `isometrica/src/client/road.js` plan, in git history);
    a ramp only on a road that goes on straight along it. Where two still do
    not meet, the ground under them is levelled, the ground round it dragged
    along a step at a time, as shaping the ground does, and it is worked out

@@ -111,15 +111,15 @@ Only what the owner picked, and as picked:
 
 - The generator into `src/shared/gen/` (its own file, or `sounds.js` for a
   small one), named in the list so `gensounds`, the lab and the game make it.
-- Into the game through `client/audio/soundman.js` and the distance model.
+- Into the game through `isometrica/src/audio/soundman.js` and the distance model.
 - The lab's sounds page plays it; a bench plays it in place where there is
   one (fire, explosion...).
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
   STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
 - lint, format:check and the checks of the code touched; for the game's
-  code, `npm run sound:bench -w isometrica` (the fire bench headless, on
-  the lab's dev server, the pictures built first: `npm run build -w
-isometrica`): the voices' gain and low-pass at each zoom, the places in
+  code, `sound:bench` was the check (the 2D fire bench headless; deleted
+  with the 2D view in go3d step 08 - until the game plays sound on 3D
+  again, the round's own tools): the voices' gain and low-pass at each zoom, the places in
   each zone of the climate, no page errors. What only the game plays (the
   cars) is looked at in a game's build headless; a cloud container paints
   too slowly for `Soundman#painted` ever to be true there: the check sets
@@ -127,7 +127,7 @@ isometrica`): the voices' gain and low-pass at each zoom, the places in
 
 ## 5. The distance model
 
-The game's `src/client/audio/distance.js` is the model (V7: round 05's
+The game's `isometrica/src/audio/distance.js` is the model (V7: round 05's
 B): gain and a low-pass, from `d` 0 (closest zoom) to 1 (the sky), no
 reverb (V3). `tools/distance.mjs` renders the same curve offline from it.
 Why each: `knowledge/spatial.md`. A change to the model is a round; once

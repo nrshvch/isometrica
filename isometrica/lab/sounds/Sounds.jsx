@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as Sounds from "../../src/shared/gen/sounds.js";
-import { wake, audio } from "../../src/client/audio/wake.js";
+import { wake, audio } from "../../src/audio/wake.js";
 import { Article, Button, Status } from "../ui/kit.jsx";
 
 var made = {};

@@ -53,7 +53,7 @@ server.md).
   (`isometrica/src/core/persistence/citysync.js`). A shared world needs one
   save, with the cities in it. A city's address can still open the world
   over it.
-- The cars are drawn by each browser alone (`isometrica/src/client/traffic.js`):
+- The cars are drawn by each browser alone (`isometrica/src/view/traffic/traffic.js`):
   anything the traffic decides, how worn a road is, how far people go to
   work, has to be worked out by the core, the same for everyone.
 - Every building and road keeps which city built it.

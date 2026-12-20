@@ -5,6 +5,12 @@ description: The engine performance program - each run is one iteration toward t
 
 # Engine performance program
 
+**Paused, and why:** the 2D engine it measured (`engine/engine`, the
+deferred renderer) and its bench, GPU script, baseline and runs are deleted
+with the 2D view (go3d step 08, the owner: "drop all the stuff we don't
+need"); `engine/perf/` keeps its history. The 3D view's performance is the
+go3d program's for now.
+
 One intent: **absolute performance of the engine** (`engine/`). The best
 rendering frame rate and the longest battery life - the least CPU load, the
 least GPU load, the fewest actions of any kind, per frame and per second. The

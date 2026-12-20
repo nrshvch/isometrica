@@ -20,8 +20,8 @@ import { shareOfTile } from "../core/share";
  */
 
 //the main thread's ms a frame on the world: moving it on in the page, or
-//playing the worker's frames - timed by whoever asks (timed: 2D's engine
-//Stats), by no one otherwise
+//playing the worker's frames - timed by whoever asks (timed), by no one
+//otherwise
 var timer = {
   begin: function () {},
   end: function () {},

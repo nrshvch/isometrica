@@ -32,9 +32,4 @@ export default {
   generator: function () {
     return import("isometrica/citygen/index");
   },
-
-  //land, and shaping the ground (play.js)
-  client: function () {
-    return import("./play");
-  },
 };

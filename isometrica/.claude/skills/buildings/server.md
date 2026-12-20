@@ -51,8 +51,6 @@ moved it on, not what it came to - a few hundred bytes a second.
   second). More than `MOST_STEPS` (5 s) at once is made up for as time away
   is (`Logic#away`: the ticks played out, a day at most, the clock moved on
   the rest, the bulldozers caught up) - the same as a page back in sight.
-- A lab bench sets `vkaria.frameClock`: the world goes by the game's time,
-  its speed and all (`lab/bench/world.js`, `stage.js`).
 - Page out of sight: `host.pause` / `resume`, recorded, so a copy is paused
   and caught up by the same ms.
 
@@ -93,8 +91,7 @@ same results at the same moments as before.
   tell it on to a `done` of their own; they return the ErrorCode only once
   answered - in the page at once, on a worker `null` (before, an
   optimistic NONE, the real error coming later).
-- `host.check()` - the worker's save against the copy's (savedAt left out):
-  `world:worker`.
+- `host.check()` - the worker's save against the copy's (savedAt left out).
 
 ## Must hold
 

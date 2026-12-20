@@ -1,7 +1,7 @@
 /**
  * Round 12 - the bend (Doppler), after the sound is made: a street zoomed
  * all the way in, cars going by - through the game's own Voice
- * (src/client/audio/distance.js, BEND), rendered in headless Chromium's
+ * (src/audio/distance.js, BEND), rendered in headless Chromium's
  * OfflineAudioContext, so what is heard is the code that ships. The options
  * are where the ear is and how much more than real (OPTIONS.md).
  *
@@ -19,7 +19,7 @@ import { CARHORN_SOUND, carhornWay } from "../../../src/shared/gen/horns.js";
 import { wav } from "../../tools/audition.mjs";
 
 var HERE = path.dirname(fileURLToPath(import.meta.url)),
-  DISTANCE = path.join(HERE, "../../../src/client/audio/distance.js"),
+  DISTANCE = path.join(HERE, "../../../src/audio/distance.js"),
   RATE = 44100,
   //half the screen across, m, zoomed all the way in (a car crossing it at
   //50 km/h takes 4-5 s in the game)

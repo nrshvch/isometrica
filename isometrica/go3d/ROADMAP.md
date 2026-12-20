@@ -17,7 +17,7 @@ P3 has a style.
 | P7    | Light and weather                   | not started                                      |
 | P8    | Mechanics parity                    | begun in step 06 (tools on stand-ins)            |
 | P9    | Performance and devices             | not started                                      |
-| P10   | Cutover                             | not started                                      |
+| P10   | Cutover                             | done on this branch (step 08: 3D the only view)  |
 
 ## P0 - Apparatus and spike
 
@@ -205,6 +205,13 @@ client views; the sprite generators and their manifests; the pixel
 machinery of INVENTORY.md; food-rider; the lab pages that showed sprites.
 Fix every CLAUDE.md, skill, README, lint rule and workflow in the same
 commits.
+
+- Done in step 08 (`steps/08-only3d/REPORT.md`), on the owner's word
+  ("drop the 2D version in this branch", 3D the default with no switch):
+  `engine/engine`, `isometrica/src/client`, the sprite tools, food-rider,
+  the sprite labs and benches, `perf`/`perf:gpu`; city-sim plays 3D at
+  `/`. Ahead of P3-P8's parity: what 2D drew that 3D does not yet
+  (lights, weather, smoke, sound, blasts and fires drawn) waits for them.
 
 ## Not in this program
 

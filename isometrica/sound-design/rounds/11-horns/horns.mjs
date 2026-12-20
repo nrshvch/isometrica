@@ -10,7 +10,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import * as D from "../../../src/shared/gen/dsp.js";
-import { gainAt, cutoffAt } from "../../../src/client/audio/distance.js";
+import { gainAt, cutoffAt } from "../../../src/audio/distance.js";
 import { measure, wav } from "../../tools/audition.mjs";
 import { carsAt } from "../10-engines/render.mjs";
 

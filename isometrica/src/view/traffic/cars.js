@@ -1,8 +1,8 @@
 /**
  * The cars as records - CarAgent and the traffic system that steps them by
  * region and tier, keeps them and puts them out - on the core's roads; the
- * part both views read. 2D's views over it: client/carman. A host hands in
- * `root`: core, the regions (client/tilesman or view/traffic/regions),
+ * part the view reads (view3d/cars). A host hands in
+ * `root`: core, the regions (view/traffic/regions),
  * roadman, look, generated. Skill traffic, agents.md.
  */
 import Core from "../../core/main";
@@ -1116,7 +1116,7 @@ CarAgent.prototype.standAlong = function () {
 };
 
 /**
- * Whether its siren is going (client/audio/soundman sirens): as its record
+ * Whether its siren is going (audio/soundman sirens): as its record
  * has it (client/responders) - on its way there, or standing across the
  * road.
  */
@@ -2208,7 +2208,7 @@ Cars.prototype.show = function () {};
 Cars.prototype.hide = function () {};
 
 /**
- * A region's level changed (client/tilesman listen): its tier, and its
+ * A region's level changed (the regions' listen): its tier, and its
  * cars woken or put to sleep, their views made or let go of.
  */
 function levelChanged(self, key, from, to) {
@@ -3262,8 +3262,8 @@ Cars.prototype.countLight = function () {
 
 /**
  * The body types, as the generator described them at build time
- * (gfx/generated/vehicles.json), with the sprites of every colour and heading
- * - each painted the first time a car of it is drawn. No car goes out without
+ * (the 2D build's gfx/generated/vehicles.json; on 3D view/traffic/start's,
+ * without pictures). No car goes out without
  * them.
  */
 function loadTypes(self) {

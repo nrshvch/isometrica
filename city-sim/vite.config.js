@@ -2,7 +2,6 @@ import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import isometrica from "isometrica/vite";
 import precache from "./tools/precache.js";
 
 //the commit built, short: the one GitHub Actions builds, or the one checked
@@ -33,10 +32,9 @@ function version() {
 var VERSION = version();
 
 //the game's page is index.html, its sources in src/ - its screens in React,
-//styled with Tailwind - and what is served as it is in public/ - and
-//isometrica's pictures, served and copied in by its plugin; and all of it
-//written into the Service Worker built, for it to keep (tools/precache.js),
-//and the version it is of
+//styled with Tailwind - and what is served as it is in public/; and all of
+//it written into the Service Worker built, for it to keep
+//(tools/precache.js), and the version it is of
 export default defineConfig({
   build: {
     outDir: "dist",
@@ -45,10 +43,5 @@ export default defineConfig({
   define: {
     __VERSION__: JSON.stringify(VERSION),
   },
-  plugins: [
-    react(),
-    tailwindcss(),
-    isometrica(),
-    precache({ version: VERSION }),
-  ],
+  plugins: [react(), tailwindcss(), precache({ version: VERSION })],
 });

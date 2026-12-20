@@ -116,7 +116,8 @@ those changed written).
 
 ## Measuring
 
-`npm run world:saves` (`tools/world/saves.mjs`, docs/world.md Measuring):
+`world:saves` (`tools/world/saves.mjs`, deleted with the 2D view in go3d
+step 08; in git history) measured:
 bytes and rows written a save and a minute, with the camera still and
 panning, a save's ms on the main thread, reading back, and what storage
 holds against the world; `--dump` / `--migrate` a save made mid-demolition
