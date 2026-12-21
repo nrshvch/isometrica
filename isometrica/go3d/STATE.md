@@ -132,4 +132,3 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   through `shared/layers`; firs and the oak reshaped, trees' shadows and
   snow in the shader. Checks pass; with the reviewer. Not done: liveries,
   lamps, cars' shadows, street furniture, the drag's road preview.
-
