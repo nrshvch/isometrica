@@ -134,7 +134,9 @@ function pieceOf(name) {
       );
     }
 
-  var n = rects(GRID, RECTS),
+  // the tile's edges split by their own cells: neighbours' tops share
+  // every vertex along a joined edge (no T-junctions)
+  var n = rects(GRID, RECTS, true),
     i,
     s;
 
@@ -187,7 +189,9 @@ function pieceOf(name) {
  * {name, open}. name: the generator's sprite, "gen/roads/<kind>/<joins>"
  * (joins: a 1 for each of -x, -y, +x, +y it meets) or ".../ramp<n>"; open:
  * a bit a side (1 << side) where the piece's pavement ends at the tile's
- * edge - no paved road met there.
+ * edge - no paved road met there; flush: a bit a side where the road
+ * there stands as high along the shared edge or higher - no concrete wall
+ * between them.
  *
  * @param surface {number[]} the road's (core/surface)
  * @param around {function(number): {surface, kind}|null} the road at side
@@ -201,6 +205,7 @@ export function profile(surface, around, kind, way) {
     paved = kind === "paved" || kind === "cobble-paved",
     joins = "",
     open = 0,
+    flush = 0,
     name = "gen/roads/" + kind + "/";
 
   for (var side = 0; side < 4; side++) {
@@ -210,6 +215,12 @@ export function profile(surface, around, kind, way) {
     joins += ramp > 0 ? "" : meets ? "1" : "0";
     if (!(meets && (next.kind === "paved" || next.kind === "cobble-paved")))
       open |= 1 << side;
+    if (
+      next !== null &&
+      next.surface[FACING[side][2]] >= surface[FACING[side][0]] &&
+      next.surface[FACING[side][3]] >= surface[FACING[side][1]]
+    )
+      flush |= 1 << side;
   }
   if (ramp > 0) {
     // no arrow up a ramp: asphalt alone has a piece without dashes
@@ -232,8 +243,16 @@ export function profile(surface, around, kind, way) {
       name += "oneway" + way + "/";
     name += joins;
   }
-  return { name: name, open: paved ? open : 0 };
+  return { name: name, open: paved ? open : 0, flush: flush };
 }
+
+// a side's two corners of the tile, then the same two of the tile beyond
+var FACING = [
+  [0, 2, 1, 3],
+  [0, 1, 2, 3],
+  [1, 3, 0, 2],
+  [2, 3, 0, 1],
+];
 
 // the surface's height at (u, v), tiles: flat or a ramp, so one plane
 function heightAt(s, u, v) {
@@ -288,13 +307,15 @@ function top(w, s, x, y, u0, v0, u1, v1, up, r, g, b, cell) {
 }
 
 // the concrete under a road where it stands over the ground: a wall down
-// each edge to the ground (a, b, c, d corners as core/surface)
+// each edge to the ground (a, b, c, d corners as core/surface), but where
+// the road beyond stands as high (flush): a wall there would lie inside the
+// concrete, edge to edge with the outer walls
 var EDGES = [
-  // corner indexes along the edge
-  [0, 1],
-  [1, 3],
-  [3, 2],
-  [2, 0],
+  // corner indexes along the edge, and its side
+  [0, 1, 1],
+  [1, 3, 2],
+  [3, 2, 3],
+  [2, 0, 0],
 ];
 var AT = [
   [0, 0],
@@ -303,7 +324,7 @@ var AT = [
   [1, 1],
 ];
 
-function skirt(w, g, s, x, y) {
+function skirt(w, g, s, x, y, flush) {
   var e;
 
   for (e = 0; e < 4; e++) if (s[e] > g[e]) break;
@@ -329,6 +350,7 @@ function skirt(w, g, s, x, y) {
       j = EDGES[e][1];
 
     if (s[i] <= g[i] && s[j] <= g[j]) continue;
+    if (flush & (1 << EDGES[e][2])) continue;
     // from i to j, counter-clockwise seen from outside
     addQuad(
       w,
@@ -362,7 +384,7 @@ export function road(w, k, ground, surface, x, y, p) {
     a = piece.tops,
     i;
 
-  skirt(w, ground, surface, x, y);
+  skirt(w, ground, surface, x, y, p.flush | 0);
   for (i = 0; i < a.length; i += 9)
     top(
       w,

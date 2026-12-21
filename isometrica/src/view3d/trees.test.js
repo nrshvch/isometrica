@@ -138,3 +138,57 @@ describe("snow on a tree (step 09c)", function () {
     for (var v = 0; v < 9; v++) expect(snowed.details[v * 4]).toBe(0);
   });
 });
+
+describe("a dead tree (step 09c, the review)", function () {
+  ["snag", "snowsnag", "deadtree"].forEach(function (name) {
+    it(
+      name + ": a trunk with a flat broken top and stubs, not a spike",
+      function () {
+        var q = KINDS[name],
+          g = grown(name, 0, 0.3, 0),
+          far = grown(name, 1, 0.3, 0),
+          high = [],
+          x0 = Infinity,
+          x1 = -Infinity;
+
+        expect(g.triangles).toBe(7 + 3 * q.stubs);
+        expect(far.triangles).toBe(7);
+        // the top: three corners apart (the trunk's width there), aslant
+        for (var i = 0; i < 3; i++) {
+          var o = (18 + i) * 3;
+
+          if (far.positions[o + 1] > q.tall * 0.7)
+            high.push(far.positions[o + 1]);
+        }
+        expect(high.length).toBe(3);
+        expect(Math.max.apply(null, high)).toBeLessThanOrEqual(q.tall + 1e-6);
+        expect(
+          Math.max.apply(null, high) - Math.min.apply(null, high),
+        ).toBeGreaterThan(0);
+        for (i = 0; i < 3; i++) {
+          x0 = Math.min(x0, far.positions[(18 + i) * 3]);
+          x1 = Math.max(x1, far.positions[(18 + i) * 3]);
+        }
+        expect(x1 - x0).toBeGreaterThan(q.top);
+        // the stubs reach out of the trunk
+        x0 = Infinity;
+        x1 = -Infinity;
+        for (i = 0; i < g.positions.length; i += 3) {
+          x0 = Math.min(x0, g.positions[i]);
+          x1 = Math.max(x1, g.positions[i]);
+        }
+        expect(x1 - x0).toBeGreaterThan(q.foot * 2.5);
+        // grey in the light, as 2D's bark (linear bytes)
+        expect(g.colors[0]).toBeGreaterThan(60);
+      },
+    );
+  });
+
+  it("snow only on the broken top, a little on the snowy kind whatever the climate", function () {
+    var g = grown("snowsnag", 1, 0, 0),
+      d = g.details;
+
+    for (var v = 0; v < 18; v++) expect(d[v * 4]).toBe(0);
+    for (v = 18; v < 21; v++) expect(d[v * 4]).toBe(Math.round(0.1 * 255));
+  });
+});

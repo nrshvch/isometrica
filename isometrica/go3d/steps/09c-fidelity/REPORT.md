@@ -139,3 +139,55 @@ from 09's: the trees, roads and cars), rewritten with `-- --update`.
   2D's code (`origin/main` client and generators) and the generators'
   sizes.
 - No real GPU: counts only.
+
+## After the review (FAIL, two findings)
+
+1. **Dark dotted seams across raised roads.**
+   - **Cause.** `skirt` drew a concrete wall on every edge over the ground,
+     also between two raised road tiles. Those inner walls lay in the joint's
+     plane, their edges exactly on the outer walls' and the concrete top's
+     edges: the same depth, so they fought through as dark dots. The tiles'
+     tops also split a shared edge at different points (greedy rectangles),
+     T-junctions that could let them show.
+   - **Fix.** `profile` gives `flush`: a bit a side where the road beyond
+     stands as high along the shared edge or higher; `skirt` draws no wall
+     there. `shared/layers` `rects(g, out, ring)`: the grid's outermost
+     cells merge only along their own edge, so two pieces alike along an
+     edge split it at the same points - neighbours' tops share every vertex
+     there.
+   - **Check.** `roads.test.js`: `flush` by the neighbours' heights; a wall
+     (two triangles) less a flush side; for every kind and every joined pair
+     of pieces (flat and ramp) the tops' corners along the shared edge are
+     the same. `layers.test.js`: with `ring`, a grid with a branch inside
+     splits its edge as one without, every cell still covered once.
+   - **Seen.** The reviewer's view (seed 1, 32666,22106, yaw 270, tilt 30,
+     zoom 85) at 2x after: `fix-seams-2x.png`, and from above the other way
+     `fix-seams-b-2x.png`: no seam. Before: the reviewer's
+     `review-seams-2x.png`.
+2. **Dead trees were dark needles.**
+   - **Cause.** One three-sided pyramid to a point, in the bark's mean tone.
+   - **Fix.** `trees.js` `bare`: a three-sided trunk, 2.2 units at the foot
+     to 1.5 at the top, 22 tall (19-25 with the tree's size), leaning a
+     little, broken off aslant with a flat top, three stubs (a spike each)
+     at level 0; the bark 2D's lit grey (146,138,126). `deadtree`: thinner,
+     26 tall, four longer branches (its forks are not drawn). 16 triangles
+     (19 the deadtree), 7 at level 1 - where a dead tree was not drawn at
+     all before. Snow on the broken top only, by the climate; `snowsnag`
+     at least 2D's 0.1.
+   - **Check.** `trees.test.js`: triangle counts, three top corners apart
+     and at different heights, the stubs' reach, the colour, snow on the top
+     alone.
+   - **Seen.** `fix-snags-snow.png`, `fix-snags-snow-2x.png` (seed 9, deep
+     snow), `fix-snags-firs.png` (among the firs by the town). The top is a
+     few pixels: its snow hardly shows. Sides away from the sun are dark
+     grey (the light: 09d).
+
+Checks run again on this tree, all pass: lint, format:check, `npm test`
+(shared 206, engine 36, isometrica 96), bench, build, build:lab, test:3d (no
+golden changed), test:contract, test:core, cities, traffic, shares,
+`test:play3d -- --prod` (seeds 9, 1, 14: all passed, 305.5 s, after the
+golden's update; before it only the golden failed, 0.241% of pixels: the
+dead trees). `go3d/goldens/play3d-ground.png` rewritten again.
+
+The remaining items of "Not done" above, but the ticks at tile joints,
+stand as they were.

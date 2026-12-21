@@ -106,4 +106,33 @@ describe("layers", () => {
     clear(g);
     expect(rects(g, out)).toBe(0);
   });
+
+  it("with ring, two grids alike along an edge split it alike", function () {
+    var a = grid(8),
+      b = grid(8),
+      out = new Int16Array(5 * 64);
+
+    // a road across, and the same with a branch off it inside
+    lay(a, 0, 2, 8, 6, 0, 1);
+    lay(b, 0, 2, 8, 6, 0, 1);
+    lay(b, 3, 0, 5, 8, 0, 1);
+
+    function ends(g) {
+      var n = rects(g, out, true),
+        at = [];
+
+      for (var i = 0; i < n; i++)
+        if (out[i * 5] === 0) at.push(out[i * 5 + 1], out[i * 5 + 3]);
+      return at.sort();
+    }
+    expect(ends(a)).toEqual([2, 6]);
+    expect(ends(b)).toEqual(ends(a));
+    // every cell laid still covered once
+    var n = rects(b, out, true),
+      area = 0;
+
+    for (var i = 0; i < n; i++)
+      area += (out[i * 5 + 2] - out[i * 5]) * (out[i * 5 + 3] - out[i * 5 + 1]);
+    expect(area).toBe(8 * 4 + 2 * 4);
+  });
 });

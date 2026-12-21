@@ -195,6 +195,26 @@ function edgeOf(name, side) {
   return joined;
 }
 
+// where a piece's tops' corners lie along a side of the tile (0 -x, 1 -y,
+// 2 +x, 3 +y), in units, sorted
+function splitsOf(name, side) {
+  var t = pieceOf(name).tops,
+    at = side < 2 ? 0 : 1,
+    out = new Set();
+
+  for (var i = 0; i < t.length; i += 9) {
+    var across = side % 2 === 0 ? [t[i], t[i + 2]] : [t[i + 1], t[i + 3]],
+      along = side % 2 === 0 ? [t[i + 1], t[i + 3]] : [t[i], t[i + 2]];
+
+    if (across[0] !== at && across[1] !== at) continue;
+    out.add(along[0] * 32);
+    out.add(along[1] * 32);
+  }
+  return Array.from(out).sort(function (a, b) {
+    return a - b;
+  });
+}
+
 describe("road tiles meet (step 09c)", function () {
   // every flat piece by its joins: straight, bend, T, cross, dead end
   var JOINS = [];
@@ -227,6 +247,10 @@ describe("road tiles meet (step 09c)", function () {
             others.forEach(function (b) {
               expect(edgeOf(b, side), a + " | " + b).toEqual(
                 edgeOf("gen/roads/" + kind + "/" + a, side + 2),
+              );
+              // and split the edge at the same points: no T-junctions
+              expect(splitsOf(b, side), a + " | " + b).toEqual(
+                splitsOf("gen/roads/" + kind + "/" + a, side + 2),
               );
               pairs++;
             });
@@ -273,5 +297,35 @@ describe("road tiles meet (step 09c)", function () {
       open: 0,
     });
     expect(g.triangles - finish(w2).triangles).toBe(2 + 3 * 2);
+  });
+
+  it("no concrete wall between two raised roads, one where the road ends", function () {
+    var level = [1, 1, 1, 1];
+
+    // a road at +x as high, one at -y lower, none at -x and +y
+    var p = profile(level, around([null, FLAT, level, null]), "plain", -1);
+
+    expect(p.flush).toBe(1 << 2);
+    // a ramp coming up to the edge is as high along it
+    expect(
+      profile(level, around([RAMPS[4], null, null, null]), "plain", -1).flush,
+    ).toBe(1);
+    expect(
+      profile(level, around([RAMPS[2], null, null, null]), "plain", -1).flush,
+    ).toBe(0);
+
+    function count(flush) {
+      var w = writer(256, 512);
+
+      road(w, 0, FLAT, level, 0, 0, {
+        name: "gen/roads/plain/1010",
+        open: 0,
+        flush: flush,
+      });
+      return finish(w).triangles;
+    }
+    // a wall is two triangles
+    expect(count(0) - count(1 | 4)).toBe(4);
+    expect(count(0) - count(15)).toBe(8);
   });
 });

@@ -7,6 +7,7 @@
  *   var g = grid(32);
  *   lay(g, 6, 6, 26, 26, 0, 1);        // x0, y0, x1, y1, height, id
  *   var n = rects(g, out);              // out: x0, y0, x1, y1, id - 5 each
+ *   rects(g, out, true);                // edges split by their own cells
  *   var m = walls(g, 0, out2);          // x0, y0, x1, y1, low, high, id, side
  */
 
@@ -45,9 +46,12 @@ export function lay(g, x0, y0, x1, y1, height, id) {
 /**
  * What shows as rectangles, each of one id and height, as few as a greedy
  * merge finds (along x, then y): into out, x0, y0, x1, y1, id each; how
- * many. Cells with nothing laid are left out.
+ * many. Cells with nothing laid are left out. With `ring`, the grid's
+ * outermost cells merge only along their own edge and the four corner cells
+ * stay alone: where rectangles end along an edge then depends on that edge's
+ * cells alone, so two grids alike along an edge split it alike.
  */
-export function rects(g, out) {
+export function rects(g, out, ring) {
   var n = g.n,
     ids = g.ids,
     hs = g.heights,
@@ -62,15 +66,25 @@ export function rects(g, out) {
       if (taken[k] || id < 0) continue;
 
       var h = hs[k],
+        z = ring ? zone(n, x, y) : 0,
         x1 = x + 1,
         y1 = y + 1,
         i;
 
-      while (x1 < n && !taken[y * n + x1] && same(ids, hs, y * n + x1, id, h))
+      while (
+        x1 < n &&
+        !taken[y * n + x1] &&
+        same(ids, hs, y * n + x1, id, h) &&
+        (!ring || zone(n, x1, y) === z)
+      )
         x1++;
       grow: for (; y1 < n; y1++)
         for (i = x; i < x1; i++)
-          if (taken[y1 * n + i] || !same(ids, hs, y1 * n + i, id, h))
+          if (
+            taken[y1 * n + i] ||
+            !same(ids, hs, y1 * n + i, id, h) ||
+            (ring && zone(n, i, y1) !== z)
+          )
             break grow;
       for (var j = y; j < y1; j++) taken.fill(1, j * n + x, j * n + x1);
       out[count * 5] = x;
@@ -82,6 +96,13 @@ export function rects(g, out) {
     }
 
   return count;
+}
+
+// 0 inside, else which edge or corner of the grid the cell lies on
+function zone(n, x, y) {
+  return (
+    (x === 0 ? 1 : x === n - 1 ? 2 : 0) + (y === 0 ? 3 : y === n - 1 ? 6 : 0)
+  );
 }
 
 function same(ids, hs, k, id, h) {

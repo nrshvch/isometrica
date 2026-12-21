@@ -1,0 +1,43 @@
+# 09c-fidelity - review
+
+**Verdict: FAIL** - one fault in the owner's own complaint ("roads don't connect properly") is still there, and one tree misreads. The rest of the scope holds when measured in the running game.
+
+Looked at: the city-sim dev server; seeds 9 and 1 in pictures, 14 in numbers; straight down, tilt 30-60, zoom 7-85, at 1x and 2x pixel density. Roads were laid through the UI (Road, a tap, a drag, Done) on seeds 9 and 1: a straight road, a T, a cross, a bend and dead ends.
+
+## Findings, most serious first
+
+1. **Dark dotted seams across raised roads at every tile joint.** A dark
+   line goes across the road's top, the concrete top and down the concrete
+   side where two raised (concrete) road tiles meet. It shows at 1x at
+   close zoom (`review-seams.png`, seed 1 at 32666,22106, yaw 270, tilt 30,
+   zoom 85) and more clearly at 2x (`review-seams-2x.png`). About half of
+   the town roads are raised (62 of 106 / 141 / 131 tiles on seeds 9 / 1 /
+   14), so a player sees this on most hillside roads. Likely cause: `skirt`
+   (`src/view3d/roads.js:327-351`) draws a wall on every edge where the
+   surface is above the ground, including the edges shared with a raised
+   neighbour. That leaves dark inner walls, back to back, on the joint
+   plane, and they show through the cracks where the two tiles' top
+   rectangles meet at different points along the edge. The builder saw
+   this and did not follow it up. 2D: the foundation was one sprite under
+   the piece, with no seam.
+2. **Dead trees (snag, deadtree, snowsnag) are dark needles.** Each is one
+   three-sided pyramid: 30 units tall, a 2-unit base, coming to a sharp
+   point, bark 117,110,100 (`trees.js:63`, `:296-299`). It reads as a spike
+   standing in the grass and is plain on snow, where snags are common
+   (38 in a 30x30 patch of deep snow on seed 9: `review-snags-snow.png`;
+   also among the firs in `review-town-road-s9.png`). 2D
+   (`shared/gen/trees.js:500-545`, `:767+`): a grey trunk (146,138,126 in
+   the light) 18-26 units tall, broken off at a slant with a flat top,
+   with 3-4 branch stubs; snowsnag had a little snow (0.1).
+
+## Checked and right
+
+- **Cars: one scale.** Every instance's axes measured 1 within 2e-8, for all 9 body types in view. Each model is the generator's size +0.4 units (bus 25.4x8.1 against 25x7.5). On 15 cars on seed 1, the height above the road's surface was 0, except on ramps (0.03 and -0.13 steps). Cars stay inside their lanes.
+- **Roads level across and joined.** On seeds 9, 1 and 14, no ramp faces across its run and no surface lies below the ground. The player's 20 tiles are level across, with ramps only along the run (`review-built-roads-s1.png`). On every joined edge (106, 141, 130), the top heights match at 32 points along it. The only differences are pavement ends between paved and plain roads, and cobble meeting asphalt, both 2D's `Roadman.paved` rule. T, cross, bend, dead end and the dug and bed stages look clean (`review-built-roads-s9-top.png`, `review-cross-s1.png`).
+- **Firs, oaks and shadows.** Each fir has one turn for all its tiers, each oak one crown, and fir shadows show the stacked tiers (`review-trees.png`). No level-of-detail line seen at zoom 30-40.
+- **Snow on trees** follows `Climate.snowAt` in the shader. At the snow zone's edge (snowAt 0.25-0.5, 64% of the spruces in snow on seed 9), trees on white ground show only white tips (`review-snow-edge.png`). This is not a departure: 2D's rule (up-facing leaves, threshold 1 - 0.7 x snow) gives a steep fir face just as little.
+
+## Outside scope (one line each)
+
+- The light is flat and cool, with weak shadows (hemisphere 1.4 against sun 1.6); the ground's faceting, the hard edge of the snow zone, the dark wood-floor squares, the transitions, ice and cloud shadows - all 09d.
+- Roads take no packed snow or drifts, which 2D's lit pass gave them.

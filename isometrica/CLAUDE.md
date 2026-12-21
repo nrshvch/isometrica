@@ -76,7 +76,7 @@ three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
 detail and bump on a material), `roads.js` (a road tile as the
 generator's piece for its kind and joins, on the road's surface, through
-shared/layers), `trees.js` (firs, crowns and bare trunks by 2D's kinds
+shared/layers), `trees.js` (firs, crowns and dead trunks by 2D's kinds
 where core/ambient says, snow by the climate in the shader), `cars.js`
 (the traffic, each body type its generator's boxes converted, a pool a
 type, one scale),

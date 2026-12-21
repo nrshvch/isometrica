@@ -4,8 +4,8 @@
  * (shared/gen/trees KINDS: its size, its leaves' and bark's colours) -
  * conifers as the fir, two or three three-sided pyramids stacked and
  * overlapping on one tall three-sided trunk, every tier turned the same;
- * broadleaves as the oak, one low-poly crown on a trunk; dead ones a bare
- * trunk. Merged per chunk of 48 through ChunkLod at three levels: 0 the
+ * broadleaves as the oak, one low-poly crown on a trunk; dead ones a grey
+ * trunk broken off aslant with its branches' stubs. Merged per chunk of 48 through ChunkLod at three levels: 0 the
  * trees, 1 each one pyramid or a plainer crown, 2 a patch of wood colour on
  * the ground (ground.js). Snow lies on them by the climate (core/climate
  * snowAt, as 2D's lit pass laid it) in the material's shader. Gone where
@@ -61,7 +61,12 @@ function kind(shape, tall, reach, from, foot, leaves, bark, more) {
 
 var SPRUCE = kind(FIR, 54, 13, 7, 1.8, [44, 93, 62], [82, 66, 54]),
   PINE = kind(FIR, 48, 12, 17, 2, [51, 92, 61], [156, 96, 60], { tiers: 2 }),
-  SNAG = kind(BARE, 30, 0, 0, 2, [0, 0, 0], [117, 110, 100]);
+  // a dead trunk broken off aslant, the stubs of its branches (gen/trees
+  // snag: 18-26 tall, 2.2 at the foot, 1.5 at the top, its bark in the light)
+  SNAG = kind(BARE, 22, 7, 0, 2.2, [0, 0, 0], [146, 138, 126], {
+    top: 1.5 / TILE,
+    stubs: 3,
+  });
 
 export var KINDS = {
   oak: kind(CROWN, 38, 16, 14, 2.6, [69, 107, 39], [78, 64, 50]),
@@ -74,8 +79,12 @@ export var KINDS = {
   snag: SNAG,
   snowspruce: Object.assign({}, SPRUCE, { snow: 0.85 }),
   snowpine: Object.assign({}, PINE, { snow: 0.85 }),
-  snowsnag: SNAG,
-  deadtree: kind(BARE, 30, 0, 0, 1.8, [0, 0, 0], [116, 104, 88]),
+  snowsnag: Object.assign({}, SNAG, { snow: 0.1 }),
+  // the tall one of gen/trees DEADTREE: thinner, four longer branches
+  deadtree: kind(BARE, 26, 8, 0, 1.7, [0, 0, 0], [148, 134, 114], {
+    top: 0.9 / TILE,
+    stubs: 4,
+  }),
 };
 
 // a tree's kind by its code (data/trees); what lies or is low (stumps,
@@ -278,12 +287,115 @@ export function turnsOf(tiers, a) {
   });
 }
 
+// a triangle facing away from the point (ox, oy, oz), no snow on it
+function away(w, c, i, j, k, ox, oy, oz, rgb) {
+  var ax = c[i],
+    ay = c[i + 1],
+    az = c[i + 2],
+    ux = c[j] - ax,
+    uy = c[j + 1] - ay,
+    uz = c[j + 2] - az,
+    vx = c[k] - ax,
+    vy = c[k + 1] - ay,
+    vz = c[k + 2] - az,
+    out =
+      (uy * vz - uz * vy) * (ax - ox) +
+      (uz * vx - ux * vz) * (ay - oy) +
+      (ux * vy - uy * vx) * (az - oz);
+
+  if (out < 0) {
+    var t = j;
+
+    j = k;
+    k = t;
+  }
+  addTriangle(
+    w,
+    ax,
+    ay,
+    az,
+    c[j],
+    c[j + 1],
+    c[j + 2],
+    c[k],
+    c[k + 1],
+    c[k + 2],
+    rgb[0],
+    rgb[1],
+    rgb[2],
+  );
+  snow(w, 0, 0, 0, 0);
+}
+
+var STEM = new Float32Array(21);
+
+// A dead tree: a three-sided trunk leaning a little, narrower at the top
+// and broken off there aslant (a flat top, the snow's), and at level 0 the
+// stubs of its branches, a spike each. 7 triangles and 3 a stub.
+function bare(w, k, q, x, y, z, tall, foot, reach, size, a, lies, tx, ty) {
+  var c = STEM,
+    lx = (hash(tx, ty, 30) - 0.5) * 0.12 * size,
+    lz = (hash(tx, ty, 31) - 0.5) * 0.12 * size,
+    top = q.top * size,
+    i,
+    t;
+
+  for (i = 0; i < 3; i++) {
+    t = a + (i * Math.PI * 2) / 3;
+    c[i * 3] = x + Math.cos(t) * foot;
+    c[i * 3 + 1] = y;
+    c[i * 3 + 2] = z + Math.sin(t) * foot;
+    c[9 + i * 3] = x + lx + Math.cos(t) * top;
+    // broken off aslant: each corner at its own height
+    c[10 + i * 3] = y + tall * (0.84 + 0.16 * hash(tx, ty, 32 + i));
+    c[11 + i * 3] = z + lz + Math.sin(t) * top;
+  }
+  for (i = 0; i < 3; i++) {
+    var j = (i + 1) % 3;
+
+    away(w, c, i * 3, j * 3, 9 + j * 3, x, y + tall / 2, z, q.bark);
+    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, x, y + tall / 2, z, q.bark);
+  }
+  away(w, c, 9, 12, 15, x, y, z, q.bark);
+  snow(w, lies, 1, 1, 1);
+  if (k > 0) return;
+
+  for (var b = 0; b < q.stubs; b++) {
+    var at = 0.4 + 0.42 * hash(tx, ty, 40 + b),
+      turn = a + Math.PI * 2 * (b / q.stubs + 0.3 * hash(tx, ty, 50 + b)),
+      d = reach * (0.7 + 0.6 * hash(tx, ty, 60 + b)) * (1 - at / 2),
+      r = 1.2 * (foot / 2.2),
+      cx = x + lx * at,
+      cy = y + tall * at,
+      cz = z + lz * at,
+      dx = Math.cos(turn),
+      dz = Math.sin(turn);
+
+    // its root inside the trunk: a triangle standing across the way it goes
+    c[0] = cx;
+    c[1] = cy + r;
+    c[2] = cz;
+    c[3] = cx - dz * r;
+    c[4] = cy - r * 0.6;
+    c[5] = cz + dx * r;
+    c[6] = cx + dz * r;
+    c[7] = cy - r * 0.6;
+    c[8] = cz - dx * r;
+    c[9] = cx + dx * d;
+    c[10] = cy + d * (0.4 + 0.6 * hash(tx, ty, 70 + b));
+    c[11] = cz + dz * d;
+    for (i = 0; i < 3; i++)
+      away(w, c, i * 3, ((i + 1) % 3) * 3, 9, cx, cy, cz, q.bark);
+  }
+}
+
 /**
  * A tree of kind q (KINDS) at level k (0, 1), its foot at (x, y, z), sized
  * `size` (1: 2D's), turned `a` as a whole, `t` 0..1 for its tint, `lies`
  * how much snow the climate has there (0..1); tx, ty its tile, for the
  * numbers that are its own. Level 0: a fir 4 triangles a tier and 3 its
- * trunk (11 or 15), a crown 20 and 3; level 1: 4, and 10.
+ * trunk (11 or 15), a crown 20 and 3, a dead one 7 and 3 a stub; level 1:
+ * 4, 10, and 7.
  */
 export function tree(w, k, q, x, y, z, size, a, t, lies, tx, ty) {
   var tall = q.tall * size,
@@ -295,7 +407,7 @@ export function tree(w, k, q, x, y, z, size, a, t, lies, tx, ty) {
   lies = Math.max(lies, q.snow);
   // into the ground a little: a foot on a slope shows no gap
   if (q.shape === BARE) {
-    if (k === 0) pyramid(w, x, y - 0.05, z, foot, tall, a, q.bark, false, 0);
+    bare(w, k, q, x, y - 0.05, z, tall, foot, reach, size, a, lies, tx, ty);
     return;
   }
   if (q.shape === CROWN) {
