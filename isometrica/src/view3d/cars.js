@@ -1,117 +1,134 @@
 /**
  * The traffic on 3D: every car whose region is in view (view/traffic/cars,
- * the records 2D draws too) a box stand-in in one InstancePool - sized by
- * its body type, on the road's surface (groundHeight), turned the way its
- * driver heads; buses, cars stood at the kerb and the world's own called
- * out in other colours. Read once a frame; written, and a frame asked, only
+ * the records 2D drew too) as its own body type's model - the generator's
+ * boxes (shared/gen/vehicles TYPES) converted, every one at the one scale
+ * the buildings and the roads have (a unit a 32nd of a tile) - an
+ * InstancePool a type, its paint by its record on the painted boxes only;
+ * on the road's surface (groundHeight), turned the way its driver heads,
+ * pitched up a ramp. Read once a frame; written, and a frame asked, only
  * when one moved half a pixel or more (docs/view.md, The world to a view).
  */
-import { BoxGeometry, MeshLambertMaterial } from "three";
+import { BufferAttribute, Group, MeshLambertMaterial } from "three";
 import { InstancePool, geometryOf } from "engine-three";
-import { groundHeight, SHUTTLE } from "../view/traffic/cars";
+import { groundHeight } from "../view/traffic/cars";
 import { TYPES, COLORS } from "../shared/gen/vehicles";
 import { BRANDS } from "../shared/gen/brands";
 import { STEP } from "./ground";
 import { convert } from "./models";
 
-// how tall a body type stands, tiles (its length and width are the
-// generator's: shared/gen/vehicles); anything not named a car's
-var HEIGHT = {
-    van: 0.2,
-    pickup: 0.18,
-    truck: 0.26,
-    lorry: 0.3,
-    bus: 0.3,
-    firetruck: 0.28,
-  },
-  CAR_HEIGHT = 0.2,
-  // colours: a bus, a fire engine, the police called out
-  BUS = [0.95, 0.75, 0.2],
-  FIRE = [0.85, 0.18, 0.15],
-  POLICE = [0.2, 0.35, 0.85],
-  // the most at first; doubled when more are in view
-  CAPACITY = 512,
+// units a tile (shared/gen/vehicles TILE): the one scale of every car
+export var UNITS = 32;
+
+// the most of a type at first; doubled when more are in view
+var CAPACITY = 64,
   // how far one moves on the screen before it is drawn again, CSS px
   MOVED_PX = 0.5,
-  // the orbit distance past which a car is its box (the far level)
+  // the orbit distance past which a car is its simplified model, and twice
+  // that its box
   FAR = 55,
-  // the body's own colour in the model: the instance's colour goes there
-  BODY = [255, 255, 255];
+  // how far over the road's surface the road itself lies (roads.js LIFT)
+  ROAD = 0.02,
+  // the paint a type's boxes are made with twice, to tell what is painted
+  WHITE = [255, 255, 255],
+  BLACK = [0, 0, 0];
 
-// the saloon of shared/gen/vehicles (l along it from the front, w across,
-// z up; units) as a model a unit long and wide, its front towards +x, its
-// middle at the origin: [full, simplified] (models.js convert)
-function sedan() {
-  var T = TYPES.sedan,
+/**
+ * A body type's boxes (shared/gen/vehicles: l along it from the front, w
+ * across from its right, z up; units) as isobox boxes: its front towards
+ * +x, its left towards +y, its middle over the origin - what 2D's place()
+ * drew going "x+". With its lamps' first flash (a cab's sign).
+ */
+export function boxesOf(name, paint) {
+  var T = TYPES[name],
     L = T.length,
-    Wd = T.width,
-    boxes = T.build(BODY).map(function (b) {
-      // front (l 0) to +x: x = L - l
-      return {
-        x0: L - b.l1,
-        x1: L - b.l0,
-        y0: b.w0,
-        y1: b.w1,
-        z0: b.z0,
-        z1: b.z1,
-        color: b.color,
-      };
-    }),
-    levels = convert(boxes),
-    top = 0;
+    W = T.width,
+    list = T.build(paint, "");
 
-  boxes.forEach(function (b) {
-    top = Math.max(top, b.z1);
+  if (T.lamps) list = list.concat(T.lamps()[0]);
+  return list.map(function (b) {
+    return {
+      x0: L / 2 - b.l1,
+      x1: L / 2 - b.l0,
+      y0: W / 2 - b.w1,
+      y1: W / 2 - b.w0,
+      z0: b.z0,
+      z1: b.z1,
+      color: b.color,
+    };
   });
-  return levels.slice(0, 2).map(function (g) {
-    var p = g.positions;
+}
 
-    // to a unit footprint about the middle, a unit tall
-    for (var i = 0; i < p.length; i += 3) {
-      p[i] = (p[i] * 32) / L - 0.5;
-      p[i + 1] = (p[i + 1] * 32) / top;
-      p[i + 2] = (p[i + 2] * 32) / Wd - 0.5;
-    }
-    // the normals of a model squashed: near enough at these proportions
-    return geometryOf(g);
+/**
+ * A body type's models, [full, simplified, box] (models.js convert), in
+ * tiles at the one scale: each with `paint`, a byte a vertex - how much of
+ * its colour is the car's paint (255 the body, 0 glass and tyres, between
+ * a shade of the paint) - its colours those it has unpainted.
+ */
+export function modelsOf(name) {
+  var white = convert(boxesOf(name, WHITE)),
+    black = convert(boxesOf(name, BLACK));
+
+  return black.map(function (g, k) {
+    var w = white[k],
+      n = g.positions.length / 3,
+      paint = new Uint8Array(n);
+
+    if (w.positions.length === g.positions.length)
+      for (var i = 0; i < n; i++)
+        paint[i] = Math.max(
+          w.colors[i * 3] - g.colors[i * 3],
+          w.colors[i * 3 + 1] - g.colors[i * 3 + 1],
+          w.colors[i * 3 + 2] - g.colors[i * 3 + 2],
+        );
+    g.paint = paint;
+    return g;
+  });
+}
+
+function geometriesOf(name) {
+  return modelsOf(name).map(function (g) {
+    var geometry = geometryOf(g);
+
+    geometry.setAttribute("paint", new BufferAttribute(g.paint, 1, true));
+    return geometry;
   });
 }
 
 export default function Vehicles() {
-  var box = new BoxGeometry(1, 1, 1),
-    models = sedan();
-
-  // standing on its base
-  box.translate(0, 0.5, 0);
-  // near: the saloon; far: its simplified level, then a box
-  this.levels = [models[0], models[1], box];
-  this.geometry = models[0];
-  this.level = 0;
   this.material = new MeshLambertMaterial({
     color: 0xffffff,
     vertexColors: true,
   });
-  bodyColour(this.material);
-  this.pool = null;
+  painted(this.material);
+  // every type's pool hangs here
+  this.group = new Group();
+  this.group.matrixAutoUpdate = false;
+  // a body type's: {name, levels, pool, n} by name, made when first seen
+  this.kinds = new Map();
+  this.list = [];
+  this.level = 0;
   // what was last drawn: x, y (tiles) and yaw of each, and how many
-  this.drawn = null;
-  this.count = 0;
-  grow(this, CAPACITY);
+  this.drawn = new Float32Array(512 * 3);
+  // each drawn car's place, x, y (tiles) and height (steps), for tests
+  this.places = new Float32Array(512 * 3);
+  this.count = -1;
 }
 
-// the instance's colour on the body only (the model's white), the rest
-// (glass, tyres, lamps) its own
-function bodyColour(material) {
+// a vertex's colour its own plus the instance's paint as far as it is
+// painted (modelsOf)
+function painted(material) {
   material.onBeforeCompile = function (shader) {
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <color_vertex>",
-      "#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n" +
-        "\tvColor.xyz = all(greaterThan(color.rgb, vec3(0.99))) ? instanceColor.xyz : color.rgb;\n" +
-        "#endif",
-    );
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "attribute float paint;\nvoid main() {")
+      .replace(
+        "#include <color_vertex>",
+        "#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n" +
+          "\tvColor.xyz = color.rgb + paint * instanceColor.xyz;\n" +
+          "#endif",
+      );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-car-body";
+    return "view3d-car-paint";
   };
 }
 
@@ -120,40 +137,57 @@ Vehicles.prototype.levelFor = function (distance) {
   return distance > FAR * 2 ? 2 : distance > FAR ? 1 : 0;
 };
 
-/** Cars drawn at level k from now (the pool's geometry swapped). */
+/** Cars drawn at level k from now (the pools' geometries swapped). */
 Vehicles.prototype.setLevel = function (k) {
   if (k === this.level) return false;
   this.level = k;
-  this.geometry = this.levels[k];
-  this.pool.mesh.geometry = this.geometry;
+  this.list.forEach(function (kind) {
+    kind.pool.mesh.geometry = kind.levels[k];
+  });
   return true;
 };
 
-function grow(self, capacity) {
-  var old = self.pool;
+function kindOf(self, name) {
+  var kind = self.kinds.get(name);
 
-  self.pool = new InstancePool(self.geometry, self.material, capacity, {
-    colours: true,
-  });
-  self.drawn = new Float32Array(capacity * 3);
-  self.count = -1;
+  if (kind === undefined) {
+    kind = { name: name, levels: geometriesOf(name), pool: null, n: 0 };
+    self.kinds.set(name, kind);
+    self.list.push(kind);
+    grow(self, kind, CAPACITY);
+  }
+  return kind;
+}
+
+function grow(self, kind, capacity) {
+  var old = kind.pool;
+
+  kind.pool = new InstancePool(
+    kind.levels[self.level],
+    self.material,
+    capacity,
+    { colours: true },
+  );
+  self.group.add(kind.pool.mesh);
   if (old !== null) {
-    if (old.mesh.parent) old.mesh.parent.add(self.pool.mesh);
+    kind.pool.matrices.set(old.matrices);
+    kind.pool.colours.set(old.colours);
     old.mesh.removeFromParent();
     old.mesh.dispose();
   }
 }
 
-// a car's paint (its record's colour: shared/gen/vehicles COLORS or a
-// firm's), as linear light; the world's own called out as before
+// a car's paint (its record's colour: shared/gen/vehicles COLORS; a firm's
+// van or lorry is white under its emblem), as linear light
 var PAINT = new Map();
 
-function paintOf(key) {
-  var c = PAINT.get(key);
+function colourOf(car) {
+  var key = car.color,
+    c = PAINT.get(key);
 
   if (c === undefined) {
     var rgb = COLORS[key] ||
-      (BRANDS[key] && BRANDS[key].main) || [200, 200, 204];
+      (BRANDS[key] ? COLORS.white : null) || [200, 200, 204];
 
     c = rgb.map(function (v) {
       return Math.pow(v / 255, 2.2);
@@ -161,13 +195,6 @@ function paintOf(key) {
     PAINT.set(key, c);
   }
   return c;
-}
-
-function colourOf(car) {
-  if (car.responder !== -1)
-    return car.type.name === "firetruck" ? FIRE : POLICE;
-  if (car.traffic === SHUTTLE) return BUS;
-  return paintOf(car.color);
 }
 
 // instance i of pool: at (x, y, z), turned yaw about y, its nose pitched up
@@ -199,7 +226,7 @@ function pose(pool, i, x, y, z, yaw, pitch, sx, sy, sz) {
 }
 
 /**
- * The cars of `traffic` whose regions are in view into the pool, if any
+ * The cars of `traffic` whose regions are in view into their pools, if any
  * moved by MOVED_PX at scale (CSS px a tile): true when it was written.
  */
 Vehicles.prototype.update = function (traffic, scale) {
@@ -219,7 +246,9 @@ Vehicles.prototype.update = function (traffic, scale) {
 
     if (car.asleep || d === null || !made.has(region[car.slot])) continue;
     if (n * 3 >= drawn.length) {
-      grow(this, (drawn.length / 3) * 2);
+      this.drawn = new Float32Array(drawn.length * 2);
+      this.places = new Float32Array(drawn.length * 2);
+      this.count = -1;
       return this.update(traffic, scale);
     }
     var o = n * 3;
@@ -235,8 +264,10 @@ Vehicles.prototype.update = function (traffic, scale) {
   }
   if (!moved && n === this.count) return false;
 
-  var pool = this.pool;
+  var places = this.places,
+    list = this.list;
 
+  for (i = 0; i < list.length; i++) list[i].n = 0;
   n = 0;
   for (i = 0; i < agents.length; i++) {
     var c = agents[i],
@@ -245,10 +276,13 @@ Vehicles.prototype.update = function (traffic, scale) {
     if (c.asleep || dr === null || !made.has(region[c.slot])) continue;
 
     var type = c.type,
+      kind = kindOf(this, TYPES[type.name] ? type.name : "sedan"),
       yaw = Math.atan2(-dr.hy, dr.hx),
       colour = colourOf(c),
-      at = n * 3;
+      at = n * 3,
+      k = kind.n++;
 
+    if (k >= kind.pool.capacity) grow(this, kind, kind.pool.capacity * 2);
     drawn[at] = dr.x;
     drawn[at + 1] = dr.y;
     drawn[at + 2] = yaw;
@@ -264,42 +298,75 @@ Vehicles.prototype.update = function (traffic, scale) {
       ),
       back = groundHeight(root, dr.x - (ux / l) * half, dr.y - (uy / l) * half);
 
+    places[at] = dr.x;
+    places[at + 1] = dr.y;
+    places[at + 2] = (front + back) / 2;
+    // every car at the one scale: its model is in tiles already
     pose(
-      pool,
-      n,
+      kind.pool,
+      k,
       dr.x + 0.5,
-      ((front + back) / 2) * STEP,
+      ((front + back) / 2) * STEP + ROAD,
       dr.y + 0.5,
       yaw,
       Math.atan2((front - back) * STEP, type.length),
-      type.length,
-      HEIGHT[type.name] || CAR_HEIGHT,
-      type.width,
+      1,
+      1,
+      1,
     );
-    pool.colour(n, colour[0], colour[1], colour[2]);
+    kind.pool.colour(k, colour[0], colour[1], colour[2]);
     n++;
   }
-  pool.commit(n);
+  for (i = 0; i < list.length; i++) {
+    list[i].pool.commit(list[i].n);
+    list[i].pool.mesh.visible = list[i].n > 0;
+  }
   this.count = n;
 
   return true;
 };
 
-/** Instance i's place, tiles (x, y), for tests: into out. */
+/** Drawn car i's place, tiles (x, y) and steps, for tests: into out. */
 Vehicles.prototype.at = function (i, out) {
-  var m = this.pool.matrices,
-    o = i * 16;
-
-  out[0] = m[o + 12] - 0.5;
-  out[1] = m[o + 14] - 0.5;
-  out[2] = m[o + 13] / STEP;
+  out[0] = this.places[i * 3];
+  out[1] = this.places[i * 3 + 1];
+  out[2] = this.places[i * 3 + 2];
 
   return out;
 };
 
+/**
+ * The scale each car is drawn at, for tests: the length of each instance's
+ * three axes, by type - {name: [min, max]}. One scale: every one 1.
+ */
+Vehicles.prototype.scales = function () {
+  var out = {};
+
+  this.list.forEach(function (kind) {
+    var m = kind.pool.matrices,
+      lo = Infinity,
+      hi = -Infinity;
+
+    for (var i = 0; i < kind.n; i++)
+      for (var a = 0; a < 3; a++) {
+        var o = i * 16 + a * 4,
+          s = Math.hypot(m[o], m[o + 1], m[o + 2]);
+
+        lo = Math.min(lo, s);
+        hi = Math.max(hi, s);
+      }
+    if (kind.n > 0) out[kind.name] = [lo, hi];
+  });
+  return out;
+};
+
 Vehicles.prototype.dispose = function () {
-  this.pool.mesh.removeFromParent();
-  this.pool.dispose();
-  this.geometry.dispose();
+  this.group.removeFromParent();
+  this.list.forEach(function (kind) {
+    kind.pool.dispose();
+    kind.levels.forEach(function (g) {
+      g.dispose();
+    });
+  });
   this.material.dispose();
 };

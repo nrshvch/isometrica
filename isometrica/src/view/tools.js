@@ -19,6 +19,7 @@ import Selection, { RESIZE } from "./selection";
 import { castRay } from "./pick";
 import * as Orders from "./orders";
 import * as Shaping from "./shaping";
+import * as RoadPlan from "./roadplan";
 
 var Terrain = Core.Terrain,
   TileIterator = Core.TileIterator;
@@ -414,6 +415,32 @@ Tools.prototype.build = function (code, options) {
     );
   }
 
+  // a run of road laid as it best goes together and with the roads there
+  // (roadplan.js): each tile's surface - those turned down for want of
+  // money too, as they would be laid with it
+  function planned(anchors) {
+    var surfaces = RoadPlan.plan(
+      core.terrain,
+      function (t) {
+        return RoadPlan.surfaceAt(core, t);
+      },
+      quote(anchors)
+        .filter(function (q) {
+          return (
+            q.error === ErrorCode.NONE || q.error === ErrorCode.NOT_ENOUGH_RES
+          );
+        })
+        .map(function (q) {
+          return q.tile;
+        }),
+      anchors,
+    );
+
+    return anchors.map(function (t) {
+      return surfaces[t];
+    });
+  }
+
   function submit(anchors) {
     Orders.build(
       core,
@@ -423,7 +450,7 @@ Tools.prototype.build = function (code, options) {
       rotation,
       anchors.map(variantAt),
       looks(anchors),
-      undefined,
+      isRoad ? planned(anchors) : undefined,
       function (tile, text) {
         say(self, tile, text);
       },

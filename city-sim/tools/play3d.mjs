@@ -319,15 +319,11 @@ async function run() {
       window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
     }, town);
     await settle();
-    await page.evaluate(
-      "window.world3d.view.vehicles.pool.mesh.visible = false",
-    );
+    await page.evaluate("window.world3d.view.vehicles.group.visible = false");
 
     var shot = png((await page.evaluate("window.__p.grab()")).png);
 
-    await page.evaluate(
-      "window.world3d.view.vehicles.pool.mesh.visible = true",
-    );
+    await page.evaluate("window.world3d.view.vehicles.group.visible = true");
 
     if (seed !== GOLDEN_SEED) {
       // another start's picture is not the golden's

@@ -1,162 +1,300 @@
 /**
- * A road tile on 3D (go3d step 09, the one kind converted: asphalt): the
- * carriageway on the tile's own ground (its corners, split as shared/mesh
- * ground splits them, so ramps follow slopes), a kerbed pavement along each
- * side with no road beyond it and on the inner corners of junctions, and
- * the markings - a dashed centre line along a straight, to the middle on a
- * bend or a dead end, none in a junction. Textured by isobox's asphalt and
- * slabs (detail.js). Cobble and gravel keep a plain strip for now.
+ * A road tile on 3D, as 2D laid it (go3d step 09c): the generator's own
+ * piece for the tile (shared/gen/roads boxesOf - plain or paved asphalt,
+ * gravel, cobbles, dug, bed; joined to the neighbours it meets level, core
+ * roadrules; a ramp running straight up its slope) laid on the road's own
+ * surface (core/surface: flat or a ramp, so level across its width),
+ * concrete under it where it stands over the ground. A piece's boxes are
+ * flat layers: put on a grid of the tile's 32 units (shared/layers), the
+ * rectangles that show, the kerbs' faces, and the paint a hair over them.
+ * Textured by isobox's materials (detail.js).
  */
-import { addQuad, addTriangle } from "shared/mesh";
+import { addQuad } from "shared/mesh";
+import { grid, clear, lay, rects, walls } from "shared/layers";
+import { boxesOf } from "../shared/gen/roads";
+import Surface from "../core/surface";
 import { cellOf } from "./models";
 import { STEP } from "./ground";
 
-// how far over the ground the surface lies, how high a kerb stands, the
-// markings over the surface - tiles; a pavement's width
-var LIFT = 0.02,
-  KERB = 0.035,
-  PAINT = 0.008,
-  WALK = 0.16,
-  LINE = 0.035,
-  DASH = 0.22;
+// units a tile, and a step of the ground (shared/gen/roads)
+var TILE = 32,
+  UP = 8,
+  // how far over its surface a road lies, and paint over the road, tiles
+  LIFT = 0.02,
+  PAINT = 0.006,
+  // a box this small and no higher than a skin is paint (a dash, a zebra's
+  // stripe, an arrow's part), square units
+  PAINT_AREA = 24,
+  SKIN = 0.2;
 
-function linear(c) {
-  return c.map(function (v) {
-    return Math.round(Math.pow(v / 255, 2.2) * 255);
+function linear(v) {
+  return Math.round(Math.pow(v / 255, 2.2) * 255);
+}
+
+// the concrete a road stands on (shared/gen/blocks CONCRETE)
+var CONCRETE = [168, 166, 160].map(linear),
+  SLAB = cellOf("concrete", 0),
+  // the markings' paint (shared/gen/blocks STRIPE)
+  STRIPE = [232, 232, 226].map(linear);
+
+// a piece's layers by its sprite's name: tops (u0, v0, u1, v1 in tiles, up
+// in tiles, r, g, b, cell - 9 each), paint (the same) and walls (u0, v0,
+// u1, v1, low, high, r, g, b, side - 10 each)
+var PIECES = new Map(),
+  GRID = grid(TILE),
+  RECTS = new Int16Array(5 * 512),
+  WALLS = new Float32Array(8 * 512);
+
+// the asphalt's edges across the tile (shared/gen/roads A0, A1)
+var A0 = 6,
+  A1 = 26;
+
+function narrowed(b) {
+  var x = b.x0 === A0 - 2 && b.x1 === A1 + 2,
+    y = b.y0 === A0 - 2 && b.y1 === A1 + 2;
+
+  if (!x && !y) return b;
+  return Object.assign({}, b, {
+    x0: b.x0 + (x ? 1 : 0),
+    x1: b.x1 - (x ? 1 : 0),
+    y0: b.y0 + (y ? 1 : 0),
+    y1: b.y1 - (y ? 1 : 0),
   });
 }
 
-var ASPHALT = linear([84, 86, 92]),
-  PAVEMENT = linear([182, 178, 168]),
-  KERBSTONE = linear([150, 146, 138]),
-  CONCRETE = linear([158, 154, 146]),
-  MARK = linear([236, 232, 214]),
-  OTHER = {
-    cobble: linear([138, 128, 116]),
-    gravel: linear([166, 154, 128]),
-  },
-  TAR = cellOf("asphalt", 0),
-  SLABS = cellOf("slabs", 0);
+function pieceOf(name) {
+  var made = PIECES.get(name);
 
-// neighbours: bits of a road on -y, +x, +y, -x, then the corners -x-y,
-// +x-y, +x+y, -x+y
-export var N = 1,
-  E = 2,
-  S = 4,
-  W = 8,
-  NW = 16,
-  NE = 32,
-  SE = 64,
-  SW = 128;
+  if (made !== undefined) return made;
 
-// the ground's height at (u, v) of a tile with corners c (a (0,0), b
-// (1,0), c (0,1), d (1,1)), steps: split as shared/mesh ground splits it
-function heightAt(c, u, v) {
-  var a = c[0],
-    b = c[1],
-    cc = c[2],
-    d = c[3];
+  var boxes = boxesOf(name),
+    ramp = /ramp/.test(name),
+    styles = [],
+    keys = new Map(),
+    paint = [],
+    tops = [],
+    sides = [];
 
-  if (Math.abs(a - d) <= Math.abs(b - cc))
-    return u >= v
-      ? a + (b - a) * u + (d - b) * v
-      : a + (cc - a) * v + (d - cc) * u;
-  return u + v <= 1
-    ? a + (b - a) * u + (cc - a) * v
-    : d + (cc - d) * (1 - u) + (b - d) * (1 - v);
-}
+  clear(GRID);
+  boxes.forEach(function (b) {
+    // on a ramp a box is cut by the slope's plane, its top half a step over
+    // the height it lies at (gen/roads patch)
+    var z = b.z1 - (ramp ? UP / 2 : 0),
+      rgb = [linear(b.color[0]), linear(b.color[1]), linear(b.color[2])],
+      cell = b.finish && b.finish.material ? cellOf(b.finish.material, 0) : 0,
+      area = (b.x1 - b.x0) * (b.y1 - b.y0);
 
-// polygon (u, v pairs) kept where a u + b v <= d
-function cut(poly, a, b, d) {
-  var out = [],
-    m = poly.length / 2;
-
-  for (var i = 0; i < m; i++) {
-    var j = (i + 1) % m,
-      pu = poly[i * 2],
-      pv = poly[i * 2 + 1],
-      qu = poly[j * 2],
-      qv = poly[j * 2 + 1],
-      dp = a * pu + b * pv - d,
-      dq = a * qu + b * qv - d;
-
-    if (dp <= 0) out.push(pu, pv);
-    if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) {
-      var t = dp / (dp - dq);
-
-      out.push(pu + (qu - pu) * t, pv + (qv - pv) * t);
+    // a ramp's edge strip is two units wide in the generator (a pixel's
+    // matter in 2D's pictures), one on the flat: one here, so they meet
+    if (ramp) b = narrowed(b);
+    if (z <= SKIN && area <= PAINT_AREA) {
+      paint.push(
+        b.x0 / TILE,
+        b.y0 / TILE,
+        b.x1 / TILE,
+        b.y1 / TILE,
+        PAINT,
+        rgb[0],
+        rgb[1],
+        rgb[2],
+        cell,
+      );
+      return;
     }
-  }
-  return out.length >= 6 ? out : [];
-}
+    var key = rgb.join() + "/" + cell,
+      id = keys.get(key);
 
-// a convex polygon of the tile (u, v pairs, counter-clockwise from above)
-// as a fan on the ground's own plane there, `up` over it
-function fan(w, c, x, y, poly, up, rgb, cell) {
-  var m = poly.length / 2,
-    tx = x % 16,
-    ty = y % 16;
+    if (id === undefined) {
+      id = styles.length;
+      keys.set(key, id);
+      styles.push({ rgb: rgb, cell: cell });
+    }
+    // a skin lies on the road; a pavement stands a kerb over it
+    lay(GRID, b.x0, b.y0, b.x1, b.y1, z <= SKIN ? 0 : z, id);
+  });
 
-  for (var k = 1; k < m - 1; k++) {
-    var v = w.v,
-      ids = [0, k, k + 1];
+  // the dashes up an asphalt ramp, as on the flat (2D stamped them on the
+  // ramp's picture: gen/roads stamps)
+  var up = /\/(plain|paved)\/ramp([1-4])$/.exec(name);
 
-    addTriangle(
-      w,
-      x + poly[0],
-      heightAt(c, poly[0], poly[1]) * STEP + up,
-      y + poly[1],
-      x + poly[k * 2],
-      heightAt(c, poly[k * 2], poly[k * 2 + 1]) * STEP + up,
-      y + poly[k * 2 + 1],
-      x + poly[k * 2 + 2],
-      heightAt(c, poly[k * 2 + 2], poly[k * 2 + 3]) * STEP + up,
-      y + poly[k * 2 + 3],
-      rgb[0],
-      rgb[1],
-      rgb[2],
+  if (up !== null)
+    for (var d = 2; d < TILE; d += 8) {
+      var alongY = up[2] === "1" || up[2] === "3";
+
+      paint.push(
+        (alongY ? 15 : d) / TILE,
+        (alongY ? d : 15) / TILE,
+        (alongY ? 16 : d + 4) / TILE,
+        (alongY ? d + 4 : 16) / TILE,
+        PAINT,
+        STRIPE[0],
+        STRIPE[1],
+        STRIPE[2],
+        0,
+      );
+    }
+
+  var n = rects(GRID, RECTS),
+    i,
+    s;
+
+  for (i = 0; i < n; i++) {
+    var o = i * 5,
+      k = (RECTS[o + 1] * TILE + RECTS[o]) | 0;
+
+    s = styles[RECTS[o + 4]];
+    tops.push(
+      RECTS[o] / TILE,
+      RECTS[o + 1] / TILE,
+      RECTS[o + 2] / TILE,
+      RECTS[o + 3] / TILE,
+      GRID.heights[k] / TILE,
+      s.rgb[0],
+      s.rgb[1],
+      s.rgb[2],
+      s.cell,
     );
-    if (cell > 0) {
-      // the texture repeats a tile: 16 tiles keep it in an Int16
-      for (var e = 0; e < 3; e++) {
-        var q = (v + e) * 4,
-          n = ids[e] * 2;
-
-        w.details[q] = Math.round((tx + poly[n]) * 256);
-        w.details[q + 1] = Math.round((ty + poly[n + 1]) * 256);
-        w.details[q + 2] = cell;
-        w.details[q + 3] = 32;
-      }
-      w.detailed = true;
-    }
   }
+  n = walls(GRID, 0, WALLS);
+  for (i = 0; i < n; i++) {
+    var q = i * 8;
+
+    s = styles[WALLS[q + 6]];
+    sides.push(
+      WALLS[q] / TILE,
+      WALLS[q + 1] / TILE,
+      WALLS[q + 2] / TILE,
+      WALLS[q + 3] / TILE,
+      WALLS[q + 4] / TILE,
+      WALLS[q + 5] / TILE,
+      s.rgb[0],
+      s.rgb[1],
+      s.rgb[2],
+      WALLS[q + 7],
+    );
+  }
+  made = {
+    tops: Float32Array.from(tops),
+    paint: Float32Array.from(paint),
+    walls: Float32Array.from(sides),
+  };
+  PIECES.set(name, made);
+  return made;
 }
 
-// a flat rect u0..u1, v0..v1 of the tile at x, y, `up` over its ground,
-// coloured rgb, with detail cell (0 none): cut where the ground folds, so
-// each piece lies on its own plane
-function rect(w, c, x, y, u0, v0, u1, v1, up, rgb, cell) {
-  // counter-clockwise seen from above (y up, v along +z)
-  var poly = [u0, v0, u0, v1, u1, v1, u1, v0];
+/**
+ * What a road tile is drawn as, as 2D's Road.profile and kindOf said:
+ * {name, open}. name: the generator's sprite, "gen/roads/<kind>/<joins>"
+ * (joins: a 1 for each of -x, -y, +x, +y it meets) or ".../ramp<n>"; open:
+ * a bit a side (1 << side) where the piece's pavement ends at the tile's
+ * edge - no paved road met there.
+ *
+ * @param surface {number[]} the road's (core/surface)
+ * @param around {function(number): {surface, kind}|null} the road at side
+ *        0..3 (-x, -y, +x, +y), its surface and kind, or null
+ * @param kind {string} "plain", "paved", "gravel", "cobble",
+ *        "cobble-paved", "dug" or "bed"
+ * @param way {number} a one-way road's way, 0..3, or -1
+ */
+export function profile(surface, around, kind, way) {
+  var ramp = Surface.shapeOf(surface),
+    paved = kind === "paved" || kind === "cobble-paved",
+    joins = "",
+    open = 0,
+    name = "gen/roads/" + kind + "/";
 
-  if (c[0] + c[3] === c[1] + c[2]) fan(w, c, x, y, poly, up, rgb, cell);
-  else if (Math.abs(c[0] - c[3]) <= Math.abs(c[1] - c[2])) {
-    fan(w, c, x, y, cut(poly, -1, 1, 0), up, rgb, cell);
-    fan(w, c, x, y, cut(poly, 1, -1, 0), up, rgb, cell);
+  for (var side = 0; side < 4; side++) {
+    var next = around(side),
+      meets = next !== null && Surface.meets(surface, side, next.surface);
+
+    joins += ramp > 0 ? "" : meets ? "1" : "0";
+    if (!(meets && (next.kind === "paved" || next.kind === "cobble-paved")))
+      open |= 1 << side;
+  }
+  if (ramp > 0) {
+    // no arrow up a ramp: asphalt alone has a piece without dashes
+    name +=
+      (way >= 0 && (kind === "plain" || kind === "paved") ? "oneway/" : "") +
+      "ramp" +
+      ramp;
   } else {
-    fan(w, c, x, y, cut(poly, 1, 1, 1), up, rgb, cell);
-    fan(w, c, x, y, cut(poly, -1, -1, -1), up, rgb, cell);
+    var alongX = joins[0] === "1" || joins[2] === "1",
+      alongY = joins[1] === "1" || joins[3] === "1";
+
+    // an arrow on a straight piece only, and none on one still being laid
+    if (
+      way >= 0 &&
+      alongX !== alongY &&
+      (way % 2 === 0) === alongX &&
+      kind !== "dug" &&
+      kind !== "bed"
+    )
+      name += "oneway" + way + "/";
+    name += joins;
   }
+  return { name: name, open: paved ? open : 0 };
 }
 
-// the concrete under a road's surface where it stands over the ground: a
-// wall down each edge to the ground (a, b, c, d corners as core/surface)
+// the surface's height at (u, v), tiles: flat or a ramp, so one plane
+function heightAt(s, u, v) {
+  return (
+    (s[0] * (1 - u) * (1 - v) +
+      s[1] * u * (1 - v) +
+      s[2] * (1 - u) * v +
+      s[3] * u * v) *
+    STEP
+  );
+}
+
+// a flat rectangle of the tile at x, y on surface s, `up` over it
+function top(w, s, x, y, u0, v0, u1, v1, up, r, g, b, cell) {
+  var v = w.v;
+
+  // counter-clockwise seen from above (y up, v along +z)
+  addQuad(
+    w,
+    x + u0,
+    heightAt(s, u0, v0) + up,
+    y + v0,
+    x + u0,
+    heightAt(s, u0, v1) + up,
+    y + v1,
+    x + u1,
+    heightAt(s, u1, v1) + up,
+    y + v1,
+    x + u1,
+    heightAt(s, u1, v0) + up,
+    y + v0,
+    r,
+    g,
+    b,
+  );
+  if (cell <= 0) return;
+
+  // the texture repeats a tile: 16 tiles keep it in an Int16
+  var tx = x % 16,
+    ty = y % 16,
+    d = w.details;
+
+  d[v * 4] = d[v * 4 + 4] = Math.round((tx + u0) * 256);
+  d[v * 4 + 8] = d[v * 4 + 12] = Math.round((tx + u1) * 256);
+  d[v * 4 + 1] = d[v * 4 + 13] = Math.round((ty + v0) * 256);
+  d[v * 4 + 5] = d[v * 4 + 9] = Math.round((ty + v1) * 256);
+  for (var e = 0; e < 4; e++) {
+    d[(v + e) * 4 + 2] = cell;
+    d[(v + e) * 4 + 3] = 32;
+  }
+  w.detailed = true;
+}
+
+// the concrete under a road where it stands over the ground: a wall down
+// each edge to the ground (a, b, c, d corners as core/surface)
 var EDGES = [
-  // corner indexes along the edge, its outward direction (x, z)
-  [0, 1, 0, -1],
-  [1, 3, 1, 0],
-  [3, 2, 0, 1],
-  [2, 0, -1, 0],
+  // corner indexes along the edge
+  [0, 1],
+  [1, 3],
+  [3, 2],
+  [2, 0],
 ];
 var AT = [
   [0, 0],
@@ -166,7 +304,27 @@ var AT = [
 ];
 
 function skirt(w, g, s, x, y) {
-  for (var e = 0; e < 4; e++) {
+  var e;
+
+  for (e = 0; e < 4; e++) if (s[e] > g[e]) break;
+  if (e === 4) return;
+  // its top, the whole tile's, under the road on it (2D's foundation)
+  top(
+    w,
+    s,
+    x,
+    y,
+    0,
+    0,
+    1,
+    1,
+    LIFT / 2,
+    CONCRETE[0],
+    CONCRETE[1],
+    CONCRETE[2],
+    SLAB,
+  );
+  for (e = 0; e < 4; e++) {
     var i = EDGES[e][0],
       j = EDGES[e][1];
 
@@ -181,10 +339,10 @@ function skirt(w, g, s, x, y) {
       g[i] * STEP,
       y + AT[i][1],
       x + AT[i][0],
-      s[i] * STEP + LIFT,
+      s[i] * STEP + LIFT / 2,
       y + AT[i][1],
       x + AT[j][0],
-      s[j] * STEP + LIFT,
+      s[j] * STEP + LIFT / 2,
       y + AT[j][1],
       CONCRETE[0],
       CONCRETE[1],
@@ -193,133 +351,90 @@ function skirt(w, g, s, x, y) {
   }
 }
 
-// a kerb's face along one edge of a pavement, from the road up to its top:
-// the edge from (u0, v0) to (u1, v1), the road on its left looking down
-function kerb(w, c, x, y, u0, v0, u1, v1) {
-  var a0 = heightAt(c, u0, v0) * STEP,
-    a1 = heightAt(c, u1, v1) * STEP;
-
-  addQuad(
-    w,
-    x + u0,
-    a0 + LIFT,
-    y + v0,
-    x + u1,
-    a1 + LIFT,
-    y + v1,
-    x + u1,
-    a1 + LIFT + KERB,
-    y + v1,
-    x + u0,
-    a0 + LIFT + KERB,
-    y + v0,
-    KERBSTONE[0],
-    KERBSTONE[1],
-    KERBSTONE[2],
-  );
-}
-
 /**
- * Road tile at x, y (its chunk's) on its own surface (core/surface: a
- * flat or a ramp on concrete; null: the ground's corners), its neighbours
- * (the bits above), laid in `material` (core roadrules), into writer w.
+ * Road tile at x, y (its chunk's) into writer w at level k (0: all of it;
+ * 1 and 2: no paint, no kerbs' faces): piece p (profile) on surface over
+ * the ground's corners. How many triangles it took.
  */
-export function road(w, ground, surface, x, y, near, material) {
-  var c = surface || ground;
+export function road(w, k, ground, surface, x, y, p) {
+  var piece = pieceOf(p.name),
+    t0 = w.t,
+    a = piece.tops,
+    i;
 
-  if (surface) skirt(w, ground, surface, x, y);
-  if (material !== "asphalt") {
-    var rgb = OTHER[material] || OTHER.gravel;
+  skirt(w, ground, surface, x, y);
+  for (i = 0; i < a.length; i += 9)
+    top(
+      w,
+      surface,
+      x,
+      y,
+      a[i],
+      a[i + 1],
+      a[i + 2],
+      a[i + 3],
+      LIFT + a[i + 4],
+      a[i + 5],
+      a[i + 6],
+      a[i + 7],
+      a[i + 8],
+    );
+  if (k > 0) return (w.t - t0) / 3;
 
-    rect(w, c, x, y, 0, 0, 1, 1, LIFT, rgb, 0);
-    return;
-  }
-  var n = near & N ? 0 : WALK,
-    s = near & S ? 1 : 1 - WALK,
-    e = near & E ? 1 : 1 - WALK,
-    wv = near & W ? 0 : WALK;
+  a = piece.paint;
+  for (i = 0; i < a.length; i += 9)
+    top(
+      w,
+      surface,
+      x,
+      y,
+      a[i],
+      a[i + 1],
+      a[i + 2],
+      a[i + 3],
+      LIFT + a[i + 4],
+      a[i + 5],
+      a[i + 6],
+      a[i + 7],
+      0,
+    );
+  a = piece.walls;
+  for (i = 0; i < a.length; i += 10) {
+    var side = a[i + 9];
 
-  // the carriageway
-  rect(w, c, x, y, wv, n, e, s, LIFT, ASPHALT, TAR);
+    // at the tile's edge a pavement goes on into the next paved road's
+    if (side >= 0 && !(p.open & (1 << side))) continue;
 
-  // pavements, kerbs facing the road
-  var top = LIFT + KERB;
+    var u0 = a[i],
+      v0 = a[i + 1],
+      u1 = a[i + 2],
+      v1 = a[i + 3],
+      h0 = heightAt(surface, u0, v0) + LIFT,
+      h1 = heightAt(surface, u1, v1) + LIFT;
 
-  if (!(near & N)) {
-    rect(w, c, x, y, 0, 0, 1, WALK, top, PAVEMENT, SLABS);
-    kerb(w, c, x, y, wv, WALK, e, WALK);
+    // seen from the lower side (shared/layers walls: the higher cells at
+    // (dv, -du) of the way from 0 to 1)
+    addQuad(
+      w,
+      x + u0,
+      h0 + a[i + 4],
+      y + v0,
+      x + u1,
+      h1 + a[i + 4],
+      y + v1,
+      x + u1,
+      h1 + a[i + 5],
+      y + v1,
+      x + u0,
+      h0 + a[i + 5],
+      y + v0,
+      a[i + 6],
+      a[i + 7],
+      a[i + 8],
+    );
   }
-  if (!(near & S)) {
-    rect(w, c, x, y, 0, 1 - WALK, 1, 1, top, PAVEMENT, SLABS);
-    kerb(w, c, x, y, e, 1 - WALK, wv, 1 - WALK);
-  }
-  if (!(near & W)) {
-    rect(w, c, x, y, 0, n, WALK, s, top, PAVEMENT, SLABS);
-    kerb(w, c, x, y, WALK, s, WALK, n);
-  }
-  if (!(near & E)) {
-    rect(w, c, x, y, 1 - WALK, n, 1, s, top, PAVEMENT, SLABS);
-    kerb(w, c, x, y, 1 - WALK, n, 1 - WALK, s);
-  }
-  // the inner corners of a junction or a bend
-  if (near & N && near & W && !(near & NW))
-    rect(w, c, x, y, 0, 0, WALK, WALK, top, PAVEMENT, SLABS);
-  if (near & N && near & E && !(near & NE))
-    rect(w, c, x, y, 1 - WALK, 0, 1, WALK, top, PAVEMENT, SLABS);
-  if (near & S && near & E && !(near & SE))
-    rect(w, c, x, y, 1 - WALK, 1 - WALK, 1, 1, top, PAVEMENT, SLABS);
-  if (near & S && near & W && !(near & SW))
-    rect(w, c, x, y, 0, 1 - WALK, WALK, 1, top, PAVEMENT, SLABS);
-
-  // the markings: none where three or four ways meet
-  var ways =
-      (near & N ? 1 : 0) +
-      (near & S ? 1 : 0) +
-      (near & E ? 1 : 0) +
-      (near & W ? 1 : 0),
-    up = LIFT + PAINT,
-    h = LINE / 2;
-
-  if (ways >= 3) return;
-  if (ways === 2 && near & N && near & S) {
-    for (var k = 0; k < 2; k++)
-      rect(
-        w,
-        c,
-        x,
-        y,
-        0.5 - h,
-        k * 0.5 + 0.14,
-        0.5 + h,
-        k * 0.5 + 0.14 + DASH,
-        up,
-        MARK,
-        0,
-      );
-    return;
-  }
-  if (ways === 2 && near & E && near & W) {
-    for (k = 0; k < 2; k++)
-      rect(
-        w,
-        c,
-        x,
-        y,
-        k * 0.5 + 0.14,
-        0.5 - h,
-        k * 0.5 + 0.14 + DASH,
-        0.5 + h,
-        up,
-        MARK,
-        0,
-      );
-    return;
-  }
-  // a bend or a dead end: from each way in to the middle
-  if (near & N) rect(w, c, x, y, 0.5 - h, 0.1, 0.5 + h, 0.5 - h, up, MARK, 0);
-  if (near & S) rect(w, c, x, y, 0.5 - h, 0.5 + h, 0.5 + h, 0.9, up, MARK, 0);
-  if (near & W) rect(w, c, x, y, 0.1, 0.5 - h, 0.5 - h, 0.5 + h, up, MARK, 0);
-  if (near & E) rect(w, c, x, y, 0.5 + h, 0.5 - h, 0.9, 0.5 + h, up, MARK, 0);
-  if (ways === 2)
-    rect(w, c, x, y, 0.5 - h, 0.5 - h, 0.5 + h, 0.5 + h, up, MARK, 0);
+  return (w.t - t0) / 3;
 }
+
+/** A piece's layers, for tests: {tops, paint, walls} (see pieceOf). */
+export { pieceOf };

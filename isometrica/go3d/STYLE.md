@@ -38,10 +38,16 @@ the ground.
   plaster) a painted detail and a light bump in one R8 atlas, faded out
   from 18 to 45 units off. The croft: about 1,300 triangles full, 370
   simplified, 40 a box (over the 830 / 40 / 10 above: to cut next).
-- Asphalt roads: dark carriageway, pale pavements on kerbs where no road
-  joins, white dashes on straights, none in junctions.
-- Trees: a fir 12-13 triangles, an oak 19; one pyramid or blob from 30
-  units off, from 80 a darker wood's floor on the ground's tile.
+- Roads (09c): 2D's own pieces (shared/gen/roads) laid flat on the road's
+  surface - asphalt 20 of a tile's 32 units wide with a gravel edge out
+  of town; kerbed pavements and zebra crossings where buildings stand by
+  a city's road; dashes on straights and ramps, none in junctions.
+- Trees (09c): sized and coloured by 2D's kinds. A fir (spruce 3 tiers,
+  pine 2) 15 or 11 triangles, every tier turned the same; a broadleaf one
+  five-sided crown on a trunk, 23; one pyramid (4) or a plain crown (10)
+  from 30 units off, from 80 a darker wood's floor on the ground's tile.
+  Snow by the climate's snowAt in the shader, on what is open to the sky.
+- Cars (09c): each body type its generator's boxes, one scale.
 - One sun from the south-west casting shadows within 40 units of the point
   looked at; a soft sky-and-ground ambient. Water lies 0.05 over its bed.
 

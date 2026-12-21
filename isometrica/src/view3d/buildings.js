@@ -21,8 +21,10 @@ import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { CHANGE } from "../view/contract";
 import { standin } from "./standin";
 import { CHUNK, STEP } from "./ground";
-import { houseModels } from "./models";
-import { road, N, E, S, W, NW, NE, SE, SW } from "./roads";
+import BuildingData from "../data/buildings";
+import { houseModels, rubbleModel } from "./models";
+import Surface from "../core/surface";
+import { road, profile } from "./roads";
 
 // a storey in tiles (city-data.md, Units); the walls in from the lot's edge
 export var STOREY = 0.375;
@@ -117,6 +119,11 @@ export default function Buildings(core, fov, height) {
   this.counts = new Int32Array(64 * 4);
   // slots whose chunk changed, rebuilt next update
   this.stale = new Set();
+  // the sites drawn as a model's stage: tile -> the stage drawn (update
+  // has the chunk rebuilt when the core's progress is past it)
+  this.sites = new Map();
+  // the cities' road networks last drawn by (networks)
+  this.network = 0;
 }
 
 // every building whose corner tile is in chunk key, into out (the regions
@@ -197,7 +204,7 @@ Buildings.prototype.build = function (i, k) {
     if (made !== undefined && state !== BuildingState.ruin) {
       var going = state === BuildingState.underConstruction,
         name = going
-          ? made.site + (b.getProgress() < 0.5 ? 1 : 2)
+          ? made.site + stageOf(b)
           : made.looks[hash(tile, b.buildingCode) % made.looks.length];
 
       addTurned(
@@ -210,32 +217,38 @@ Buildings.prototype.build = function (i, k) {
         data.sizeX,
         data.sizeY,
       );
-      if (going) ns++;
-      else nb++;
+      if (going) {
+        this.sites.set(tile, stageOf(b));
+        ns++;
+      } else nb++;
     } else if (data.classCode === BuildingClassCode.road) {
       road(
         w,
+        k,
         terrain.tileCorners(tile, CORNERS),
-        Array.isArray(b.surface) ? b.surface : null,
+        surfaceOf(terrain, b),
         x,
         y,
-        neighbours(this.core, tile),
-        RoadRules.materialOf(b),
+        pieceAt(this.core, b),
       );
+      // one being laid: dug, then its bed (redrawn as the core gets on)
+      if (state === BuildingState.underConstruction)
+        this.sites.set(tile, stageOf(b));
       nr++;
     } else if (isRubble(data)) {
-      addBox(
-        w,
-        x + 0.1,
-        base,
-        y + 0.1,
-        x + sx - 0.1,
-        base + 0.12,
-        y + sy - 0.1,
-        RUBBLE[0],
-        RUBBLE[1],
-        RUBBLE[2],
-      );
+      if (!fell(w, b, tile, cx, cy, base))
+        addBox(
+          w,
+          x + 0.1,
+          base,
+          y + 0.1,
+          x + sx - 0.1,
+          base + 0.12,
+          y + sy - 0.1,
+          RUBBLE[0],
+          RUBBLE[1],
+          RUBBLE[2],
+        );
       nu++;
     } else if (state === BuildingState.underConstruction) {
       site(w, x, y, sx, sy, base, storeys(data, b.level) * STOREY);
@@ -280,6 +293,66 @@ Buildings.prototype.build = function (i, k) {
 
   return w.t > 0 ? finish(w) : null;
 };
+
+// which of its site's stages a building going up is drawn as
+function stageOf(b) {
+  return b.getProgress() < 0.5 ? 1 : 2;
+}
+
+// the rubble on tile of a converted building (its look.of: core/city
+// citybuildings leaveRubble) as that building's own boxes come down, the
+// part on this tile (models rubbleModel); false where it was no such one
+function fell(w, b, tile, cx, cy, base) {
+  var of = b.look ? b.look.of : undefined,
+    made = of ? MODELS[of.code] : undefined;
+
+  if (made === undefined) return false;
+
+  var data = BuildingData[of.code],
+    t = Rotation.turns(of.rotation),
+    dx = Terrain.extractX(tile) - Terrain.extractX(of.tile),
+    dy = Terrain.extractY(tile) - Terrain.extractY(of.tile),
+    // the tile of the model, unturned, that lies here (mesh addTurned)
+    i =
+      t === 0
+        ? dx
+        : t === 1
+          ? data.sizeX - 1 - dy
+          : t === 2
+            ? data.sizeX - 1 - dx
+            : dy,
+    j =
+      t === 0
+        ? dy
+        : t === 1
+          ? dx
+          : t === 2
+            ? data.sizeY - 1 - dy
+            : data.sizeY - 1 - dx;
+
+  if (i < 0 || j < 0 || i >= data.sizeX || j >= data.sizeY) return false;
+
+  var g = rubbleModel(
+    made.looks[hash(of.tile, of.code) % made.looks.length],
+    data.sizeX,
+    data.sizeY,
+    i,
+    j,
+  );
+
+  if (g !== null)
+    addTurned(
+      w,
+      g,
+      Terrain.extractX(of.tile) - cx,
+      base,
+      Terrain.extractY(of.tile) - cy,
+      t,
+      data.sizeX,
+      data.sizeY,
+    );
+  return true;
+}
 
 // the lowest and highest corner under a footprint, steps, into out: a
 // building's floor is the highest, concrete under it down to the lowest
@@ -327,32 +400,91 @@ export function building(w, k, data, level, x, y, sx, sy, base, seed) {
   return standin(w, k, ONE, null);
 }
 
-// which of a road tile's eight neighbours are roads (roads.js bits)
-var AROUND = [
-  [0, -1, N],
-  [1, 0, E],
-  [0, 1, S],
-  [-1, 0, W],
-  [-1, -1, NW],
-  [1, -1, NE],
-  [1, 1, SE],
-  [-1, 1, SW],
+// a road's surface (core/surface): its own, or the one it has on its own
+function surfaceOf(terrain, b) {
+  return Array.isArray(b.surface)
+    ? b.surface
+    : Surface.natural(terrain, b.tile);
+}
+
+function roadAt(core, tile) {
+  var b = core.buildingService.get(tile);
+
+  return b !== null && b.data.classCode === BuildingClassCode.road ? b : null;
+}
+
+/**
+ * Whether the road on tile is a street, with pavements (2D's Roadman
+ * paved): one of a city's road network with a building next to it,
+ * alongside or at a corner. Out in the country it is plain.
+ */
+export function paved(core, tile) {
+  var cities = core.cities.getCities(),
+    tx = Terrain.extractX(tile),
+    ty = Terrain.extractY(tile),
+    i;
+
+  for (i = 0; i < cities.length; i++)
+    if (cities[i].roads.inNetwork(tile)) break;
+  if (i === cities.length) return false;
+
+  for (var dy = -1; dy <= 1; dy++)
+    for (var dx = -1; dx <= 1; dx++) {
+      var o = core.buildingService.get(
+        Terrain.convertToIndex(tx + dx, ty + dy),
+      );
+
+      if (
+        o !== null &&
+        o.data.classCode !== BuildingClassCode.road &&
+        o.data.classCode !== BuildingClassCode.tree
+      )
+        return true;
+    }
+  return false;
+}
+
+/** What road b is laid as (2D's Road.kindOf): the generator's kind. */
+export function kindOf(core, b) {
+  if (b.getState() === BuildingState.underConstruction)
+    return b.getProgress() < 0.5 ? "dug" : "bed";
+
+  var material = RoadRules.materialOf(b);
+
+  if (material === "gravel") return "gravel";
+  if (material === "cobble")
+    return paved(core, b.tile) ? "cobble-paved" : "cobble";
+  return paved(core, b.tile) ? "paved" : "plain";
+}
+
+// the tiles at a tile's sides, -x, -y, +x, +y (core/roadrules)
+var SIDES = [
+  [-1, 0],
+  [0, -1],
+  [1, 0],
+  [0, 1],
 ];
 
-function neighbours(core, tile) {
-  var tx = Terrain.extractX(tile),
-    ty = Terrain.extractY(tile),
-    near = 0;
+/** The piece road b is drawn as (roads.js profile), by the roads round it. */
+export function pieceAt(core, b) {
+  var tx = Terrain.extractX(b.tile),
+    ty = Terrain.extractY(b.tile);
 
-  for (var k = 0; k < 8; k++) {
-    var b = core.buildingService.get(
-      Terrain.convertToIndex(tx + AROUND[k][0], ty + AROUND[k][1]),
-    );
+  return profile(
+    surfaceOf(core.terrain, b),
+    function (side) {
+      var o = roadAt(
+        core,
+        Terrain.convertToIndex(tx + SIDES[side][0], ty + SIDES[side][1]),
+      );
 
-    if (b !== null && b.data.classCode === BuildingClassCode.road)
-      near |= AROUND[k][2];
-  }
-  return near;
+      return o === null
+        ? null
+        : { surface: surfaceOf(core.terrain, o), kind: kindOf(core, o) };
+    },
+    kindOf(core, b),
+    RoadRules.wayOf(b),
+  );
 }
 
 // a site: its ground staked out, posts at the corners as tall as it will be
@@ -459,7 +591,9 @@ Buildings.prototype.read = function (feed, ground) {
     if (kind !== CHANGE.BUILDING && kind !== CHANGE.GROUND) continue;
 
     var t = feed.tiles[r],
-      key = (((t >>> 16) / CHUNK) | 0) * ACROSS + (((t & 0xffff) / CHUNK) | 0),
+      tx = t & 0xffff,
+      ty = t >>> 16,
+      key = ((ty / CHUNK) | 0) * ACROSS + ((tx / CHUNK) | 0),
       i = this.slots.get(key);
 
     if (i === undefined) {
@@ -467,8 +601,33 @@ Buildings.prototype.read = function (feed, ground) {
       i = slotOf(this, key);
     }
     this.stale.add(i);
+    // on a chunk's edge: the roads beside it in the next chunk join it,
+    // or are streets by it (pieceAt)
+    var u = tx % CHUNK,
+      v = ty % CHUNK;
+
+    if (u === 0 || v === 0 || u === CHUNK - 1 || v === CHUNK - 1)
+      for (var dy = -1; dy <= 1; dy++)
+        for (var dx = -1; dx <= 1; dx++) {
+          var other = this.slots.get(
+            (((ty + dy) / CHUNK) | 0) * ACROSS + (((tx + dx) / CHUNK) | 0),
+          );
+
+          if (other !== undefined) this.stale.add(other);
+        }
   }
 };
+
+// the cities' road networks as one number: changed when a road joined one
+// or left it, and with it which roads are streets (paved)
+function networks(core) {
+  var cities = core.cities.getCities(),
+    v = cities.length;
+
+  for (var i = 0; i < cities.length; i++)
+    v = (Math.imul(v, 31) + cities[i].roads.version()) | 0;
+  return v;
+}
 
 /**
  * Levels picked for the eye at (x, y, z), changed chunks rebuilt. Whether
@@ -476,8 +635,38 @@ Buildings.prototype.read = function (feed, ground) {
  */
 Buildings.prototype.update = function (x, y, z) {
   var changed = false,
-    lod = this.lod;
+    lod = this.lod,
+    self = this;
 
+  // a road in or out of a city's network: plain or a street from now on
+  var net = networks(this.core);
+
+  if (net !== this.network) {
+    this.network = net;
+    this.slots.forEach(function (i) {
+      if (self.counts[i * 4 + 1] > 0) self.stale.add(i);
+    });
+  }
+  // a site's stage follows the core's construction progress
+  this.sites.forEach(function (stage, tile) {
+    var b = self.core.buildingService.get(tile),
+      i = self.slots.get(
+        (((tile >>> 16) / CHUNK) | 0) * ACROSS +
+          (((tile & 0xffff) / CHUNK) | 0),
+      );
+
+    if (
+      i === undefined ||
+      b === null ||
+      b.tile !== tile ||
+      b.getState() !== BuildingState.underConstruction
+    )
+      self.sites.delete(tile);
+    else if (stageOf(b) !== stage) {
+      self.sites.set(tile, stageOf(b));
+      self.stale.add(i);
+    }
+  });
   if (this.stale.size > 0) {
     this.stale.forEach(function (i) {
       lod.invalidate(i);

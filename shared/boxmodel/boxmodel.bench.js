@@ -1,5 +1,5 @@
 import { test } from "vitest";
-import { model, bySize, clusters, hulls } from "./index.js";
+import { model, bySize, clusters, hulls, fallen, inside } from "./index.js";
 
 // a house's worth of boxes: walls, a cut roof, 400 small parts on the walls
 // and round it (windows, beams, flowers), as a generator builds one
@@ -47,6 +47,14 @@ test("boxmodel", async ({ bench }) => {
   await bench.compare(
     bench("model, a house of 402 boxes", function () {
       model(o);
+    }),
+    bench("model, the same with sliver 0.5", function () {
+      model(Object.assign({}, o, { sliver: 0.5 }));
+    }),
+    bench("fallen + inside, 402 boxes", function () {
+      var f = fallen(bounds, colors, N, null, { lot: [-1, -1, 25, 19] });
+
+      inside(f.bounds, f.colors, f.n, [0, 0, 0, 12, 99, 19]);
     }),
     bench("bySize + clusters + hulls, 402 boxes", function () {
       bySize(bounds, N, 0.5, 4, null, mask);

@@ -1,19 +1,37 @@
 /**
  * The generators' box models converted to 3D models (go3d step 09): a part's
  * boxes, cuts and materials (shared/gen isobox) through shared/boxmodel at
- * three levels - 0 every box, the round things (pre-lit columns: trees,
- * hay, crops) as blobs or slabs; 1 the big boxes only; 2 the few biggest -
+ * three levels - 0 every box (a board on a wall its face alone), the round
+ * things (pre-lit columns: trees, hay, crops) as blobs or slabs; 1 the four
+ * biggest boxes, a field one slab, a big blob a box; 2 one box round what
+ * stands -
  * in tiles, y up, a texture's detail by material (the atlas: atlas()).
  * Made when first asked for, kept. See go3d/STYLE.md, docs/view.md.
  */
 import { MATERIALS } from "../shared/gen/isobox";
 import { partBoxes } from "../shared/gen/houses";
-import { model, bySize, largest, clusters, hulls } from "shared/boxmodel";
+import {
+  model,
+  bySize,
+  largest,
+  clusters,
+  hulls,
+  fallen,
+  inside,
+} from "shared/boxmodel";
 
 // units a tile (isobox TILE); a texture cell's texels a side
 var TILE = 32;
 
 export var CELL = 32;
+
+// faces narrower than this are not drawn at the full level (boxmodel
+// sliver), and what stands lower is the lot's ground, not the box, units
+var SLIVER = 0.35,
+  SLIVER_FAR = 1.2,
+  TALL = 2,
+  // rows of a field this near are one field at level 1, units
+  ROW_GAP = 1.5;
 
 // materials with a cell each for tops, walls and slopes; cell 0 is plain
 var NAMES = Object.keys(MATERIALS).concat(["sheen"]);
@@ -158,13 +176,15 @@ function rounds(a) {
   };
 }
 
-// the boxes mask keeps, plus the slabs, as model input
-function withSlabs(o, mask, r, slabs) {
+// the boxes mask keeps, plus extra ones (bounds 6 each, colors 3 each: the
+// slabs, a level's blobs as boxes), as model input
+function withBoxes(o, mask, bounds, colors) {
   var n = 0,
+    extra = bounds.length / 6,
     i;
 
   for (i = 0; i < o.n; i++) if (mask[i]) n++;
-  var m = n + slabs.length,
+  var m = n + extra,
     p = {
       n: m,
       bounds: new Float32Array(m * 6),
@@ -192,15 +212,39 @@ function withSlabs(o, mask, r, slabs) {
       planes.push(o.planes[c]);
     j++;
   }
-  slabs.forEach(function (g) {
-    p.bounds.set(r.hulls.bounds.subarray(g * 6, g * 6 + 6), j * 6);
-    p.colors.set(r.hulls.colors.subarray(g * 3, g * 3 + 3), j * 3);
-    p.cutFirst[j] = planes.length / 4;
-    j++;
-  });
-  p.cutFirst[m] = planes.length / 4;
+  p.bounds.set(bounds, n * 6);
+  p.colors.set(colors, n * 3);
+  p.cutFirst.fill(planes.length / 4, n);
   p.planes = Float32Array.from(planes);
   return p;
+}
+
+// the slabs' boxes and colours: {bounds, colors}
+function slabsOf(r) {
+  var bounds = [],
+    colors = [];
+
+  r.slabs.forEach(function (g) {
+    for (var i = 0; i < 6; i++) bounds.push(r.hulls.bounds[g * 6 + i]);
+    for (i = 0; i < 3; i++) colors.push(r.hulls.colors[g * 3 + i]);
+  });
+  return { bounds: bounds, colors: colors };
+}
+
+// boxes that touch (within gap) and are of like colour as one box each: a
+// field's rows as the field
+function merged(bounds, colors, gap) {
+  var n = bounds.length / 6;
+
+  if (n < 2) return { bounds: bounds, colors: colors };
+
+  var b = Float32Array.from(bounds),
+    c = Uint8Array.from(colors),
+    ids = new Int32Array(n),
+    count = clusters(b, c, n, new Uint8Array(n).fill(1), gap, 40, ids),
+    h = hulls(b, c, n, ids, count);
+
+  return { bounds: Array.from(h.bounds), colors: Array.from(h.colors) };
 }
 
 /**
@@ -227,39 +271,82 @@ export function convert(boxes) {
   bySize(o.bounds, n, 2, 10, solid, thick);
   largest(o.bounds, n, 4, thick, most);
 
-  // blobs a level 1 keeps: a tree's crown, a haystack - not a flower
-  var keepBlobs = [],
-    keepColors = [];
+  // level 1: a field's rows one slab; the big blobs (a tree's crown, a
+  // haystack - not a flower) boxes, drawn in from their bounds as a blob is
+  var slabs = slabsOf(r),
+    few = merged(slabs.bounds, slabs.colors, ROW_GAP);
 
   for (i = 0; i < r.blobs.length / 6; i++) {
-    var k = i * 6;
+    var k = i * 6,
+      bl = r.blobs,
+      dx = bl[k + 3] - bl[k],
+      dy = bl[k + 4] - bl[k + 1],
+      dz = bl[k + 5] - bl[k + 2];
 
-    if (
-      Math.max(r.blobs[k + 3] - r.blobs[k], r.blobs[k + 5] - r.blobs[k + 2]) >=
-      5
-    ) {
-      for (var j = 0; j < 6; j++) keepBlobs.push(r.blobs[k + j]);
-      keepColors.push(
-        r.blobColors[i * 3],
-        r.blobColors[i * 3 + 1],
-        r.blobColors[i * 3 + 2],
-      );
-    }
+    if (Math.max(dx, dz) < 5) continue;
+    few.bounds.push(
+      bl[k] + dx * 0.12,
+      bl[k + 1] + dy * 0.12,
+      bl[k + 2] + dz * 0.12,
+      bl[k + 3] - dx * 0.12,
+      bl[k + 4] - dy * 0.12,
+      bl[k + 5] - dz * 0.12,
+    );
+    few.colors.push(
+      r.blobColors[i * 3],
+      r.blobColors[i * 3 + 1],
+      r.blobColors[i * 3 + 2],
+    );
   }
 
-  var full = withSlabs(o, solid, r, r.slabs),
-    simple = withSlabs(o, big, r, r.slabs),
-    box = withSlabs(o, most, r, []);
+  var full = withBoxes(o, solid, slabs.bounds, slabs.colors),
+    simple = withBoxes(o, anyOf(most) ? most : big, few.bounds, few.colors),
+    box = oneBox(o, most);
 
+  // a board on a wall (a beam, a shutter, a pane) is its face alone; at
+  // level 1 so is the lot's ground
+  full.sliver = SLIVER;
+  simple.sliver = SLIVER_FAR;
   full.blobs = r.blobs;
   full.blobColors = r.blobColors;
-  simple.blobs = Float32Array.from(keepBlobs);
-  simple.blobColors = Uint8Array.from(keepColors);
-  var levels = [model(full), model(simple), model(box)];
+  var levels = [model(full), model(simple), box ? model(box) : null];
 
   // nothing big enough for a box (a site's slab and timbers): level 1's
-  if (levels[2].triangles === 0) levels[2] = levels[1];
+  if (levels[2] === null || levels[2].triangles === 0) levels[2] = levels[1];
   return levels;
+}
+
+function anyOf(mask) {
+  return mask.indexOf(1) >= 0;
+}
+
+// the boxes mask keeps that stand up (not a lot's ground) as one box round
+// them in their colour by volume, or null: the furthest level
+function oneBox(o, mask) {
+  var ids = new Int32Array(o.n).fill(-1),
+    any = false;
+
+  for (var i = 0; i < o.n; i++)
+    if (mask[i] && o.bounds[i * 6 + 4] - o.bounds[i * 6 + 1] >= TALL) {
+      ids[i] = 0;
+      any = true;
+    }
+  if (!any) return null;
+
+  var h = hulls(o.bounds, o.colors, o.n, ids, 1);
+
+  return {
+    n: 1,
+    bounds: h.bounds,
+    colors: h.colors,
+    cells: new Int16Array(3),
+    bases: new Float32Array(1),
+    periods: new Int16Array(1).fill(12),
+    cutFirst: new Uint32Array(2),
+    planes: new Float32Array(0),
+    floor: o.floor,
+    scale: o.scale,
+  };
 }
 
 var MADE = new Map();
@@ -271,6 +358,89 @@ export function houseModels(name) {
   if (made === undefined) {
     made = convert(partBoxes(name + "/0/0"));
     MADE.set(name, made);
+  }
+  return made;
+}
+
+var RUBBLE = new Map();
+
+/**
+ * The rubble of a house part (its name without the tile) of sx by sy tiles,
+ * on its tile i, j (unturned): its own big boxes come down in a heap on
+ * the lot (boxmodel fallen), its field and ground as they lay, cut to that
+ * tile - a tile's rubble is cleared on its own. One geometry for every
+ * level (a few boxes); null where nothing of it lies on the tile.
+ */
+export function rubbleModel(name, sx, sy, i, j) {
+  var heap = RUBBLE.get(name);
+
+  if (heap === undefined) {
+    var boxes = partBoxes(name + "/0/0").filter(function (b) {
+        return b.color && !(b.finish && b.finish.indoors);
+      }),
+      a = arrays(boxes),
+      o = a.o,
+      solid = new Uint8Array(o.n),
+      big = new Uint8Array(o.n),
+      slabs = slabsOf(rounds(a)),
+      seed = 0;
+
+    for (var k = 0; k < o.n; k++) solid[k] = a.lit[k] ? 0 : 1;
+    bySize(o.bounds, o.n, 0.9, 6, solid, big);
+    for (k = 0; k < name.length; k++)
+      seed = (Math.imul(seed, 31) + name.charCodeAt(k)) | 0;
+
+    var few = merged(slabs.bounds, slabs.colors, ROW_GAP),
+      down = fallen(o.bounds, o.colors, o.n, big, {
+        lot: [0, 0, sx * TILE, sy * TILE],
+        seed: seed,
+        flat: TALL,
+        floor: TALL / 2,
+        squash: 0.15,
+        least: 0.6,
+      }),
+      n = down.n + few.bounds.length / 6;
+
+    heap = {
+      n: n,
+      bounds: new Float32Array(n * 6),
+      colors: new Uint8Array(n * 3),
+      tiles: new Map(),
+    };
+    heap.bounds.set(down.bounds);
+    heap.bounds.set(few.bounds, down.n * 6);
+    heap.colors.set(down.colors);
+    heap.colors.set(few.colors, down.n * 3);
+    RUBBLE.set(name, heap);
+  }
+
+  var key = j * 256 + i,
+    made = heap.tiles.get(key);
+
+  if (made === undefined) {
+    var part = inside(heap.bounds, heap.colors, heap.n, [
+      i * TILE,
+      -1e6,
+      j * TILE,
+      (i + 1) * TILE,
+      1e6,
+      (j + 1) * TILE,
+    ]);
+
+    made =
+      part.n === 0
+        ? null
+        : model({
+            n: part.n,
+            bounds: part.bounds,
+            colors: part.colors,
+            cutFirst: new Uint32Array(part.n + 1),
+            planes: new Float32Array(0),
+            floor: 0,
+            scale: 1 / TILE,
+            sliver: SLIVER_FAR,
+          });
+    heap.tiles.set(key, made);
   }
   return made;
 }

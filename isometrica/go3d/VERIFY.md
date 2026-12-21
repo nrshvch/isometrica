@@ -83,7 +83,13 @@ starts (Math.random seeds 9, 1, 14; 9 in full with the golden, the others
 the town, the fog on the highest ground near, a road across a slope laid
 where a car can drive it and a car driving it, L4 counts and cars); draw
 calls and triangles near (tilt 45, scale 20: <= 32, 480k) and zoomed out
-(<= 75, 340k) per start. Each later phase adds its own.
+(<= 75, 340k) per start. Step 09c: the cars' pools a draw call a body
+type in view and every instance at scale 1 (L4; so near calls <= 42); 5b, a road dragged along
+a slope's side level across its width; L1 for a road tile's cross-section
+and its neighbours' edges meeting (`view3d/roads.test.js`), the planner
+(`view/roadplan.test.js`), the cars' one scale (`view3d/cars.test.js`), a
+fir's tiers' one turn and a tree's snow (`view3d/trees.test.js`). Each
+later phase adds its own.
 
 ## While 2D lives
 

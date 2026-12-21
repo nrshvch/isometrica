@@ -127,3 +127,9 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   `test:play3d` on seeds 9, 1, 14 with near and far count bounds (275 s).
   Croft budget, rubble and site stages built then held back as
   `steps/09b-slice/items-5-6.patch` after the owner's verdict.
+- 2026-12-21 - 09c-fidelity: every car its own model at one scale; the
+  road planner ported (`view/roadplan.js`), roads the generator's pieces
+  through `shared/layers`; firs and the oak reshaped, trees' shadows and
+  snow in the shader. Checks pass; with the reviewer. Not done: liveries,
+  lamps, cars' shadows, street furniture, the drag's road preview.
+

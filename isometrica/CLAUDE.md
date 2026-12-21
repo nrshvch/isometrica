@@ -53,7 +53,8 @@ tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
 (the tiles whose buildings, ground or scenery changed, rows a frame),
 `selection.js` (a selection of footprints, its handles and drags; unit
 tests `selection.test.js`, `npm test`), `orders.js` (what a tool sends the
-world: quotes, commands, error words), `shaping.js` (clearing, raising,
+world: quotes, commands, error words), `roadplan.js` (a dragged run of
+road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `shaping.js` (clearing, raising,
 lowering the ground), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
@@ -73,9 +74,12 @@ Feed), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
-detail and bump on a material), `roads.js` (asphalt: carriageway, kerbs,
-pavements, markings), `trees.js` (firs and oaks where core/ambient says),
-`cars.js` (the traffic as the converted sedan, one InstancePool),
+detail and bump on a material), `roads.js` (a road tile as the
+generator's piece for its kind and joins, on the road's surface, through
+shared/layers), `trees.js` (firs, crowns and bare trunks by 2D's kinds
+where core/ambient says, snow by the climate in the shader), `cars.js`
+(the traffic, each body type its generator's boxes converted, a pool a
+type, one scale),
 `words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,
 `input.js`.
 

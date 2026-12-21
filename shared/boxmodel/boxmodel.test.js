@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { model, bySize, largest, clusters, hulls, area } from "./index.js";
+import {
+  model,
+  bySize,
+  largest,
+  clusters,
+  hulls,
+  area,
+  fallen,
+  inside,
+} from "./index.js";
 
 function boxes(list, cuts) {
   var n = list.length,
@@ -245,5 +254,60 @@ describe("masks", function () {
 
   it("area is signed by the normal", function () {
     expect(area([0, 0, 0, 1, 0, 0, 1, 1, 0], 0, 0, 1)).toBeCloseTo(0.5);
+  });
+
+  it("sliver: a board on a wall is its face alone, a thick box whole", function () {
+    var wall = [0, 0, 0, 10, 10, 2],
+      board = [2, 2, -0.2, 3, 8, 0],
+      o = boxes([wall, board]),
+      whole = model(o).triangles;
+
+    o.sliver = 0.35;
+
+    var g = model(o);
+
+    // the board's four edges (8 triangles) gone, its face and the wall kept
+    expect(whole - g.triangles).toBe(8);
+    expect(g.triangles).toBe(12 + 2);
+    // nothing of a box with no narrow face is lost
+    o = boxes([wall]);
+    o.sliver = 0.35;
+    expect(model(o).triangles).toBe(12);
+  });
+
+  it("fallen: boxes laid flat in the lot, piled, the same twice; inside cuts", function () {
+    var o = boxes([
+        [0, 0, 0, 30, 1, 30],
+        [5, 1, 5, 25, 14, 22],
+        [4, 14, 4, 26, 20, 23],
+        [28, 1, 2, 29, 9, 3],
+      ]),
+      opt = { lot: [0, 0, 30, 30], seed: 7, flat: 2, floor: 1 },
+      f = fallen(o.bounds, o.colors, o.n, null, opt),
+      again = fallen(o.bounds, o.colors, o.n, null, opt);
+
+    expect(f.n).toBe(4);
+    expect(Array.from(f.bounds)).toEqual(Array.from(again.bounds));
+    // the ground stays; the rest lie in the lot, lower than they stood
+    expect(Array.from(f.bounds.subarray(0, 6))).toEqual([0, 0, 0, 30, 1, 30]);
+    for (var i = 1; i < f.n; i++) {
+      var k = i * 6;
+
+      expect(f.bounds[k]).toBeGreaterThanOrEqual(0);
+      expect(f.bounds[k + 2]).toBeGreaterThanOrEqual(0);
+      expect(f.bounds[k + 3]).toBeLessThanOrEqual(30 + 1e-4);
+      expect(f.bounds[k + 5]).toBeLessThanOrEqual(30 + 1e-4);
+      expect(f.bounds[k + 1]).toBeGreaterThanOrEqual(1);
+      expect(f.bounds[k + 4]).toBeLessThan(8);
+    }
+    // lowest first: the roof last, on the walls it came down on, not in them
+    expect(f.bounds[3 * 6 + 1]).toBeGreaterThanOrEqual(f.bounds[1 * 6 + 4]);
+    expect(model(Object.assign(boxes([]), f)).triangles).toBeGreaterThan(0);
+
+    var part = inside(f.bounds, f.colors, f.n, [0, 0, 0, 15, 99, 30]);
+
+    expect(part.n).toBeGreaterThan(0);
+    for (i = 0; i < part.n; i++)
+      expect(part.bounds[i * 6 + 3]).toBeLessThanOrEqual(15);
   });
 });

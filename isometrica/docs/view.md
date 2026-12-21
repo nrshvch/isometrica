@@ -138,9 +138,11 @@ camera and the pointer go per frame.** So:
   `footprint`), `start.js` (the traffic for the view: the core's roads,
   the generator's body types). City-sim's `hold` steps it a frame;
   `View3D#drive(traffic)` hands it to the view, which writes every car
-  whose region is in view into one `InstancePool` (`view3d/cars.js`: a box
-  sized by body type, on the road's surface, turned by its heading) -
-  written and drawn only when one moved half a pixel.
+  whose region is in view into an `InstancePool` a body type
+  (`view3d/cars.js`: the generator's own boxes for the type converted,
+  every car at the one scale of a 32nd of a tile a unit, painted by its
+  record; on the road's surface, turned by its heading, pitched up a
+  ramp) - written and drawn only when one moved half a pixel.
 
 ### Streaming
 
@@ -187,9 +189,13 @@ run to flat ground from the lowest tilt, where that is further than it is
   change), `ground.js` (chunks streamed and re-meshed from the Feed, the
   water's flat surface), `buildings.js` (stand-ins from `standin.js` at
   three levels through `ChunkLod` in the ground's chunks, sites, rubble,
-  ruins, roads as strips; a chunk rebuilt from the Feed), `thumbnail.js`
+  ruins; a chunk rebuilt from the Feed), `roads.js` (a road tile as 2D
+  laid it: the generator's piece for its kind and joins - `buildings.js`
+  `pieceAt`, 2D's `Road.profile`: joined where `roadrules.meets`, a ramp
+  straight up its slope, paved by buildings in a city's network - on the
+  road's own surface, concrete under it), `trees.js`, `thumbnail.js`
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
-  `input.js` (gestures), `cars.js` (the traffic's stand-ins), `words.js`
+  `input.js` (gestures), `cars.js` (the traffic's cars), `words.js`
   (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
   `shared`, `engine-three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).

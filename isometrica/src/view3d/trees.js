@@ -1,16 +1,21 @@
 /**
- * The world's trees on 3D (go3d step 09, to the owner's notes in STYLE.md):
- * where core/ambient getTree says, conifers as the fir - two or three
- * three-sided pyramids stacked and pulled over each other on a tall
- * three-sided trunk - and broadleaves as the oak, a few low-poly blobs on a
+ * The world's trees on 3D (go3d steps 09, 09c; the owner's notes in
+ * STYLE.md): where core/ambient getTree says, each kind by 2D's own
+ * (shared/gen/trees KINDS: its size, its leaves' and bark's colours) -
+ * conifers as the fir, two or three three-sided pyramids stacked and
+ * overlapping on one tall three-sided trunk, every tier turned the same;
+ * broadleaves as the oak, one low-poly crown on a trunk; dead ones a bare
  * trunk. Merged per chunk of 48 through ChunkLod at three levels: 0 the
- * trees, 1 each one pyramid or one blob, 2 a flat patch of wood colour on
- * its tile. Gone where something was built or cleared (the Feed's rows).
+ * trees, 1 each one pyramid or a plainer crown, 2 a patch of wood colour on
+ * the ground (ground.js). Snow lies on them by the climate (core/climate
+ * snowAt, as 2D's lit pass laid it) in the material's shader. Gone where
+ * something was built or cleared (the Feed's rows).
  */
-import { MeshLambertMaterial } from "three";
+import { DoubleSide, MeshLambertMaterial } from "three";
 import { ChunkLod } from "engine-three";
-import { writer, reset, finish, addTriangle, addQuad } from "shared/mesh";
+import { writer, reset, finish, addTriangle } from "shared/mesh";
 import Terrain from "../core/terrain";
+import Climate from "../core/climate";
 import TREES from "../data/trees";
 import { CHANGE } from "../view/contract";
 import { CHUNK, STEP } from "./ground";
@@ -18,7 +23,9 @@ import { CHUNK, STEP } from "./ground";
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
   // where each level ends, world units from the eye
-  LIMITS = [30, 80];
+  LIMITS = [30, 80],
+  // units a tile (shared/gen/trees: a tree's sizes are in them)
+  TILE = 32;
 
 function linear(c) {
   return c.map(function (v) {
@@ -26,28 +33,57 @@ function linear(c) {
   });
 }
 
-var NEEDLES = linear([52, 104, 70]),
-  SNOWY = linear([200, 214, 210]),
-  LEAVES = linear([92, 146, 62]),
-  BARK = linear([108, 80, 56]),
-  WOOD = linear([58, 92, 52]);
+// the shapes: a fir of so many tiers, one crown, a bare trunk
+var FIR = 1,
+  CROWN = 2,
+  BARE = 3;
 
-// a tree's shape by its kind (data/trees): 1 the fir, 2 the oak, 0 none
-var SHAPE = new Map();
+// each kind as 2D grew it (shared/gen/trees KINDS, units): how tall, how
+// wide its leaves reach from the trunk, where they start up it, the trunk
+// at its foot; its leaves (the middle tones) and bark; snow: what a kind
+// of the cold has on it whatever the climate says
+function kind(shape, tall, reach, from, foot, leaves, bark, more) {
+  return Object.assign(
+    {
+      shape: shape,
+      tall: tall / TILE,
+      reach: reach / TILE,
+      from: from / TILE,
+      foot: foot / TILE,
+      leaves: linear(leaves),
+      bark: linear(bark),
+      tiers: 3,
+      snow: 0,
+    },
+    more,
+  );
+}
+
+var SPRUCE = kind(FIR, 54, 13, 7, 1.8, [44, 93, 62], [82, 66, 54]),
+  PINE = kind(FIR, 48, 12, 17, 2, [51, 92, 61], [156, 96, 60], { tiers: 2 }),
+  SNAG = kind(BARE, 30, 0, 0, 2, [0, 0, 0], [117, 110, 100]);
+
+export var KINDS = {
+  oak: kind(CROWN, 38, 16, 14, 2.6, [69, 107, 39], [78, 64, 50]),
+  beech: kind(CROWN, 35, 14, 11, 2, [82, 129, 46], [128, 130, 126]),
+  ash: kind(CROWN, 40, 12, 14, 1.9, [95, 126, 64], [104, 104, 96]),
+  alder: kind(CROWN, 47, 9, 12, 1.6, [62, 105, 49], [74, 66, 58]),
+  birch: kind(CROWN, 47, 9, 14, 1.5, [118, 158, 56], [218, 214, 202]),
+  pine: PINE,
+  spruce: SPRUCE,
+  snag: SNAG,
+  snowspruce: Object.assign({}, SPRUCE, { snow: 0.85 }),
+  snowpine: Object.assign({}, PINE, { snow: 0.85 }),
+  snowsnag: SNAG,
+  deadtree: kind(BARE, 30, 0, 0, 1.8, [0, 0, 0], [116, 104, 88]),
+};
+
+// a tree's kind by its code (data/trees); what lies or is low (stumps,
+// logs, cactus) is not drawn yet
+var KIND = new Map();
 
 TREES.TREES.forEach(function (t) {
-  var k = t.kind;
-
-  SHAPE.set(
-    t.code,
-    /pine|spruce/.test(k)
-      ? /snow/.test(k)
-        ? 3
-        : 1
-      : /oak|beech|ash|alder|birch|deadtree/.test(k)
-        ? 2
-        : 0,
-  );
+  if (KINDS[t.kind] !== undefined) KIND.set(t.code, KINDS[t.kind]);
 });
 
 function hash(x, y, k) {
@@ -58,15 +94,31 @@ function hash(x, y, k) {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-// a three-sided pyramid on (x, y, z), radius r, height h, turned a; base
-// too when it may be seen from under
-function pyramid(w, x, y, z, r, h, a, rgb, base) {
-  var p = [];
+// the last triangle's vertices' snow: how much lies there (0..1; none on
+// bark) and how open to the sky each vertex is (0 under the leaves, 1 their
+// top) - the detail the shader reads (snowy)
+function snow(w, amount, e0, e1, e2) {
+  var d = w.details,
+    o = (w.v - 3) * 4,
+    a = Math.round(amount * 255);
+
+  d[o] = d[o + 4] = d[o + 8] = a;
+  d[o + 1] = Math.round(e0 * 255);
+  d[o + 5] = Math.round(e1 * 255);
+  d[o + 9] = Math.round(e2 * 255);
+  w.detailed = true;
+}
+
+// a three-sided pyramid on (x, y, z), radius r, height h, turned a, its
+// base closed (seen from under, and it casts as a whole); lies: snow
+function pyramid(w, x, y, z, r, h, a, rgb, base, lies) {
+  var p = PTS;
 
   for (var i = 0; i < 3; i++) {
     var t = a + (i * Math.PI * 2) / 3;
 
-    p.push(x + Math.cos(t) * r, z + Math.sin(t) * r);
+    p[i * 2] = x + Math.cos(t) * r;
+    p[i * 2 + 1] = z + Math.sin(t) * r;
   }
   for (i = 0; i < 3; i++) {
     var j = (i + 1) % 3;
@@ -87,67 +139,108 @@ function pyramid(w, x, y, z, r, h, a, rgb, base) {
       rgb[1],
       rgb[2],
     );
+    snow(w, lies, 0, 0, 1);
   }
-  if (base)
-    addTriangle(
-      w,
-      p[0],
-      y,
-      p[1],
-      p[2],
-      y,
-      p[3],
-      p[4],
-      y,
-      p[5],
-      rgb[0],
-      rgb[1],
-      rgb[2],
-    );
+  if (!base) return;
+  addTriangle(
+    w,
+    p[0],
+    y,
+    p[1],
+    p[2],
+    y,
+    p[3],
+    p[4],
+    y,
+    p[5],
+    rgb[0] * 0.8,
+    rgb[1] * 0.8,
+    rgb[2] * 0.8,
+  );
+  snow(w, 0, 0, 0, 0);
 }
 
-// a blob: a four-sided bipyramid (8 triangles) round (x, y, z)
-function blob(w, x, y, z, r, h, a, rgb) {
-  var p = [];
+var PTS = new Float64Array(16),
+  RING = new Float64Array(24);
 
-  for (var i = 0; i < 4; i++) {
-    var t = a + (i * Math.PI) / 2;
+// one crown: n-sided, a low point under it, a wide ring a third of the way
+// up, a smaller ring turned half a side over it, a point on top - 4n
+// triangles; plain (level 1): the wide ring and the two points, 2n. Its
+// rings pulled in and out a little by the tree's own numbers (tx, ty).
+function crown(w, x, y, z, r, h, a, n, plain, rgb, lies, tx, ty) {
+  var y1 = y + h * 0.36,
+    y2 = y + h * 0.78,
+    top = y + h,
+    i,
+    j;
 
-    p.push(x + Math.cos(t) * r, z + Math.sin(t) * r);
+  for (i = 0; i < n; i++) {
+    var t = a + (i * Math.PI * 2) / n,
+      r1 = r * (0.88 + 0.24 * hash(tx, ty, 10 + i)),
+      r2 = r * 0.6 * (0.85 + 0.3 * hash(tx, ty, 20 + i)),
+      t2 = t + Math.PI / n;
+
+    RING[i * 4] = x + Math.cos(t) * r1;
+    RING[i * 4 + 1] = z + Math.sin(t) * r1;
+    RING[i * 4 + 2] = x + Math.cos(t2) * r2;
+    RING[i * 4 + 3] = z + Math.sin(t2) * r2;
   }
-  for (i = 0; i < 4; i++) {
-    var j = (i + 1) % 4;
+  for (i = 0; i < n; i++) {
+    j = (i + 1) % n;
 
+    var ax = RING[i * 4],
+      az = RING[i * 4 + 1],
+      bx = RING[j * 4],
+      bz = RING[j * 4 + 1],
+      cx = RING[i * 4 + 2],
+      cz = RING[i * 4 + 3],
+      dx = RING[j * 4 + 2],
+      dz = RING[j * 4 + 3];
+
+    // under the wide ring, in the shade
     addTriangle(
       w,
-      p[j * 2],
-      y,
-      p[j * 2 + 1],
-      p[i * 2],
-      y,
-      p[i * 2 + 1],
+      ax,
+      y1,
+      az,
+      bx,
+      y1,
+      bz,
       x,
-      y + h * 0.6,
+      y,
       z,
-      rgb[0],
-      rgb[1],
-      rgb[2],
+      rgb[0] * 0.72,
+      rgb[1] * 0.72,
+      rgb[2] * 0.72,
     );
+    snow(w, 0, 0, 0, 0);
+    if (plain) {
+      addTriangle(w, bx, y1, bz, ax, y1, az, x, top, z, rgb[0], rgb[1], rgb[2]);
+      snow(w, lies, 0.25, 0.25, 1);
+      continue;
+    }
+    // the band between the rings: a triangle up, a triangle down
+    addTriangle(w, bx, y1, bz, ax, y1, az, cx, y2, cz, rgb[0], rgb[1], rgb[2]);
+    snow(w, lies, 0.25, 0.25, 0.8);
+    addTriangle(w, bx, y1, bz, cx, y2, cz, dx, y2, dz, rgb[0], rgb[1], rgb[2]);
+    snow(w, lies, 0.25, 0.8, 0.8);
+    // the top, a shade lighter
     addTriangle(
       w,
-      p[i * 2],
-      y,
-      p[i * 2 + 1],
-      p[j * 2],
-      y,
-      p[j * 2 + 1],
+      dx,
+      y2,
+      dz,
+      cx,
+      y2,
+      cz,
       x,
-      y - h * 0.4,
+      top,
       z,
-      rgb[0],
-      rgb[1],
-      rgb[2],
+      Math.min(255, rgb[0] * 1.12),
+      Math.min(255, rgb[1] * 1.12),
+      Math.min(255, rgb[2] * 1.12),
     );
+    snow(w, lies, 0.8, 0.8, 1);
   }
 }
 
@@ -158,94 +251,173 @@ function shade(rgb, k, out) {
   return out;
 }
 
-var TINT = [0, 0, 0];
+var TINT = [0, 0, 0],
+  TIER = [0, 0, 0];
+
+// a fir's tiers, of its height from the foot: [base, radius of its reach,
+// height] each, the lowest first - each starting inside the one under it
+var TIERS = {
+  3: [
+    [0, 1, 0.42],
+    [0.3, 0.74, 0.36],
+    [0.56, 0.48, 0.44],
+  ],
+  2: [
+    [0, 1, 0.56],
+    [0.4, 0.66, 0.6],
+  ],
+};
 
 /**
- * A tree of shape s (1 fir, 2 oak, 3 a snowy fir) at level k, its foot at
- * (x, y, z), `size` tall, `a` its turn, `t` 0..1 for its tint - 13 and 19
- * triangles at level 0, 3 and 8 at level 1, 2 at level 2.
+ * Every tier of a fir of `tiers` (2 or 3) turned `a`: [turn, ...] - one
+ * rotation a tree (the owner: tiers at different turns look weird).
  */
-export function tree(w, k, s, x, y, z, size, a, t) {
-  if (k >= 2) {
-    var r = 0.32;
+export function turnsOf(tiers, a) {
+  return TIERS[tiers].map(function () {
+    return a;
+  });
+}
 
-    addQuad(
+/**
+ * A tree of kind q (KINDS) at level k (0, 1), its foot at (x, y, z), sized
+ * `size` (1: 2D's), turned `a` as a whole, `t` 0..1 for its tint, `lies`
+ * how much snow the climate has there (0..1); tx, ty its tile, for the
+ * numbers that are its own. Level 0: a fir 4 triangles a tier and 3 its
+ * trunk (11 or 15), a crown 20 and 3; level 1: 4, and 10.
+ */
+export function tree(w, k, q, x, y, z, size, a, t, lies, tx, ty) {
+  var tall = q.tall * size,
+    reach = q.reach * size,
+    from = q.from * size,
+    foot = q.foot * size,
+    leaves = shade(q.leaves, 0.9 + t * 0.2, TINT);
+
+  lies = Math.max(lies, q.snow);
+  // into the ground a little: a foot on a slope shows no gap
+  if (q.shape === BARE) {
+    if (k === 0) pyramid(w, x, y - 0.05, z, foot, tall, a, q.bark, false, 0);
+    return;
+  }
+  if (q.shape === CROWN) {
+    if (k === 0)
+      pyramid(
+        w,
+        x,
+        y - 0.05,
+        z,
+        foot,
+        from + (tall - from) * 0.5,
+        a,
+        q.bark,
+        false,
+        0,
+      );
+    crown(
       w,
-      x - r,
-      y + 0.03,
-      z - r,
-      x - r,
-      y + 0.03,
-      z + r,
-      x + r,
-      y + 0.03,
-      z + r,
-      x + r,
-      y + 0.03,
-      z - r,
-      WOOD[0],
-      WOOD[1],
-      WOOD[2],
+      x,
+      y + from,
+      z,
+      reach,
+      tall - from,
+      a,
+      5,
+      k > 0,
+      leaves,
+      lies,
+      tx,
+      ty,
     );
     return;
   }
-  var leaves = shade(
-    s === 2 ? LEAVES : s === 3 ? SNOWY : NEEDLES,
-    0.85 + t * 0.3,
-    TINT,
-  );
+  if (k > 0) {
+    pyramid(w, x, y + from, z, reach, tall - from, a, leaves, true, lies);
+    return;
+  }
 
-  if (s === 2) {
-    if (k === 1) {
-      blob(w, x, y + size * 0.6, z, size * 0.34, size * 0.7, a, leaves);
-      return;
-    }
-    pyramid(w, x, y, z, size * 0.07, size * 0.62, a, BARK, false);
-    blob(w, x, y + size * 0.62, z, size * 0.32, size * 0.62, a, leaves);
-    blob(
+  // the fir: one tall trunk, its tiers each inside the one under it, all
+  // turned the same
+  var tiers = TIERS[q.tiers],
+    turns = turnsOf(q.tiers, a),
+    span = tall - from;
+
+  pyramid(w, x, y - 0.05, z, foot, from + span * 0.6, a, q.bark, false, 0);
+  for (var i = 0; i < tiers.length; i++)
+    pyramid(
       w,
-      x + size * 0.12 * Math.cos(a),
-      y + size * 0.8,
-      z + size * 0.12 * Math.sin(a),
-      size * 0.22,
-      size * 0.42,
-      a + 0.6,
-      shade(leaves, 1.1, [0, 0, 0]),
+      x,
+      y + from + tiers[i][0] * span,
+      z,
+      reach * tiers[i][1],
+      // the top one ends at the tree's top
+      i === tiers.length - 1 ? span * (1 - tiers[i][0]) : span * tiers[i][2],
+      turns[i],
+      shade(leaves, 0.94 + i * 0.07, TIER),
+      true,
+      lies,
     );
-    return;
-  }
-  if (k === 1) {
-    pyramid(w, x, y + size * 0.1, z, size * 0.28, size * 0.9, a, leaves, false);
-    return;
-  }
-  // the fir: a tall trunk, three tiers each pulled a little over the last
-  pyramid(w, x, y, z, size * 0.07, size * 0.55, a, BARK, false);
-  var dx = Math.cos(a + 1) * size * 0.03,
-    dz = Math.sin(a + 1) * size * 0.03;
+}
 
-  pyramid(w, x, y + size * 0.18, z, size * 0.3, size * 0.42, a, leaves, true);
-  pyramid(
-    w,
-    x + dx,
-    y + size * 0.4,
-    z + dz,
-    size * 0.23,
-    size * 0.36,
-    a + 0.5,
-    shade(leaves, 1.06, [0, 0, 0]),
-    false,
-  );
-  pyramid(
-    w,
-    x + 2 * dx,
-    y + size * 0.6,
-    z + 2 * dz,
-    size * 0.15,
-    size * 0.4,
-    a + 1,
-    shade(leaves, 1.12, [0, 0, 0]),
-    false,
-  );
+// 2D's snow (engine lit pass, shaders.js look): its colour, and how much of
+// what lies a tree's leaves take at the most
+var SNOW_COLOUR = [0.93, 0.95, 0.98].map(function (v) {
+    return Math.pow(v, 2.2).toFixed(3);
+  }),
+  SNOW_LEAVES = 0.7;
+
+/**
+ * Snow on a tree material: each vertex's detail (snow: how much lies, how
+ * open to the sky) laid white where the leaves are open enough for what
+ * lies there, in clumps by where it is in the world - before it is lit, so
+ * it is lit and shadowed as the tree is. cover: {value} 0..1, all of it 1.
+ */
+export function snowy(material, cover) {
+  var before = material.onBeforeCompile,
+    key = material.customProgramCacheKey;
+
+  material.onBeforeCompile = function (shader, renderer) {
+    if (before) before.call(this, shader, renderer);
+    shader.uniforms.snowCover = cover;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute vec4 detail;\nvarying vec2 vSnow;\nvarying vec3 vSnowAt;\nvoid main() {",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n\tvSnow = detail.xy / 255.0;\n" +
+          "\tvSnowAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float snowCover;\nvarying vec2 vSnow;\nvarying vec3 vSnowAt;\n" +
+          "float snowHash(vec3 p) {\n" +
+          "\tp = fract(p * 0.3183099 + 0.1);\n\tp *= 17.0;\n" +
+          "\treturn fract(p.x * p.y * p.z * (p.x + p.y + p.z));\n}\n" +
+          "float snowNoise(vec3 p) {\n" +
+          "\tvec3 i = floor(p), f = fract(p);\n\tf = f * f * (3.0 - 2.0 * f);\n" +
+          "\treturn mix(mix(mix(snowHash(i), snowHash(i + vec3(1, 0, 0)), f.x),\n" +
+          "\t\tmix(snowHash(i + vec3(0, 1, 0)), snowHash(i + vec3(1, 1, 0)), f.x), f.y),\n" +
+          "\t\tmix(mix(snowHash(i + vec3(0, 0, 1)), snowHash(i + vec3(1, 0, 1)), f.x),\n" +
+          "\t\tmix(snowHash(i + vec3(0, 1, 1)), snowHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);\n}\n" +
+          "void main() {",
+      )
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\n" +
+          "\tfloat snowLies = vSnow.x * snowCover * " +
+          SNOW_LEAVES.toFixed(2) +
+          ";\n" +
+          "\tif (snowLies > 0.0) {\n" +
+          "\t\tfloat snowOpen = 0.6 * vSnow.y + 0.4 * snowNoise(vSnowAt * 7.0);\n" +
+          "\t\tif (snowOpen > 1.0 - snowLies) diffuseColor.rgb = vec3(" +
+          SNOW_COLOUR.join(", ") +
+          ");\n\t}",
+      );
+  };
+  material.customProgramCacheKey = function () {
+    return (key ? key.call(this) : "") + "view3d-tree-snow";
+  };
 }
 
 /**
@@ -254,6 +426,12 @@ export function tree(w, k, s, x, y, z, size, a, t) {
 export default function Trees(core) {
   this.core = core;
   this.material = new MeshLambertMaterial({ vertexColors: true });
+  // a tree casts by all of its faces: by the far ones alone (three's way
+  // for a one-sided material) a pyramid's shadow is a sliver of it
+  this.material.shadowSide = DoubleSide;
+  // how much of the climate's snow lies now, 0..1 (the weather's, in time)
+  this.snow = { value: 1 };
+  snowy(this.material, this.snow);
   this.writer = writer(1 << 14, 1 << 15);
   this.lod = new ChunkLod({
     material: this.material,
@@ -262,7 +440,9 @@ export default function Trees(core) {
     budget: 64 * 1048576,
     maxBuilds: 3,
     castShadow: true,
-    shadowLevels: 1,
+    // both levels that are trees cast: a wood's shadows do not stop where
+    // its trees get plainer
+    shadowLevels: 2,
     receiveShadow: true,
     build: this.build.bind(this),
   });
@@ -297,14 +477,14 @@ Trees.prototype.build = function (i, k) {
       var code = ambient.getTree(tile);
 
       if (code === null) continue;
-      var s = SHAPE.get(code) || 0;
+      var q = KIND.get(code);
 
-      if (s === 0) continue;
+      if (q === undefined) continue;
       var c = terrain.tileCorners(tile, CORNERS),
         h0 = hash(tx, ty, 1),
         h1 = hash(tx, ty, 2),
-        ox = 0.5 + (h0 - 0.5) * 0.4,
-        oz = 0.5 + (h1 - 0.5) * 0.4,
+        ox = 0.5 + (h0 - 0.5) * 0.2,
+        oz = 0.5 + (h1 - 0.5) * 0.2,
         y =
           (c[0] * (1 - ox) * (1 - oz) +
             c[1] * ox * (1 - oz) +
@@ -315,13 +495,16 @@ Trees.prototype.build = function (i, k) {
       tree(
         w,
         k,
-        s,
+        q,
         i2 + ox,
         y,
         j + oz,
-        0.75 + hash(tx, ty, 3) * 0.5,
+        0.88 + hash(tx, ty, 3) * 0.24,
         h0 * 6.283,
         h1,
+        Climate.snowAt(tx, ty),
+        tx,
+        ty,
       );
       n++;
     }

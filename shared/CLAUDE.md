@@ -84,6 +84,9 @@ shared/<lib>/
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
   bySize, largest, clusters, hulls pick the boxes of a simpler level.
+- `layers` - flat rectangles laid over each other on a grid of cells (paint
+  on asphalt, a pavement beside it) as the fewest rectangles that show
+  (rects) and the walls between cells of different heights (walls).
 - `texel` - pixel textures at one texel density, painted by code: a small
   palette (some colours glow), tiles painted by fill, rect, speckle and
   courses (bricks, boards, shingles), one atlas whose alpha is the glow,

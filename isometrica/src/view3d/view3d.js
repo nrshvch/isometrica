@@ -111,7 +111,7 @@ function radialFog(material, floor, grid) {
       .replace(
         "#include <fog_fragment>",
         (grid
-          ? "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / fwidth(vTile);\n" +
+          ? "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / max(fwidth(vTile), vec2(1e-6));\n" +
             "\tfloat gridL = 1.0 - min(min(gridF.x, gridF.y), 1.0);\n" +
             "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.08), 0.35 * gridL * gridOn);\n"
           : "") + FOG_FRAGMENT,
@@ -282,7 +282,7 @@ View3D.prototype.attach = function (el) {
     this.ground.group,
     this.buildings.group,
     this.trees.group,
-    this.vehicles.pool.mesh,
+    this.vehicles.group,
     this.markGroup,
   );
   this.setCamera({});

@@ -11,7 +11,9 @@
 // the town's counts, at most: near (the eye 28 tiles off, tilt 45) and
 // zoomed out at the lowest tilt (scale and tilt left out: the caps)
 var BOUNDS = [
-  { name: "near", tilt: 45, scale: 20, calls: 32, triangles: 480000 },
+  // (step 09c: a pool a car's body type, up to 9 in a town, where step 09b
+  // had one for all - measured 25-37 over three starts)
+  { name: "near", tilt: 45, scale: 20, calls: 42, triangles: 480000 },
   { name: "zoomed out", calls: 75, triangles: 340000 },
 ];
 
@@ -77,19 +79,37 @@ export function helpers3() {
       inView++;
     });
 
-    var mesh = ve.pool.mesh,
-      n = mesh.count,
+    // a pool a body type (view3d/cars): all of them, one car, none
+    var pools = ve.list.filter(function (kind) {
+        return kind.n > 0;
+      }),
       calls = [];
 
-    [n, Math.min(n, 1), 0].forEach(function (k) {
-      mesh.count = k;
-      mesh.visible = k > 0;
+    ["all", "one", "none"].forEach(function (how) {
+      pools.forEach(function (kind, i) {
+        var mesh = kind.pool.mesh;
+
+        mesh.count = how === "all" ? kind.n : how === "one" && i === 0 ? 1 : 0;
+        mesh.visible = mesh.count > 0;
+      });
       v.stage.render();
       calls.push(v.stats().calls);
     });
-    mesh.count = n;
-    mesh.visible = true;
+    pools.forEach(function (kind) {
+      kind.pool.mesh.count = kind.n;
+      kind.pool.mesh.visible = true;
+    });
     v.stage.render();
+
+    // the scale each is drawn at: the length of its instance's axes
+    var scales = ve.scales(),
+      low = Infinity,
+      high = -Infinity;
+
+    Object.keys(scales).forEach(function (name) {
+      low = Math.min(low, scales[name][0]);
+      high = Math.max(high, scales[name][1]);
+    });
 
     return {
       agents: t.agents.length,
@@ -98,6 +118,8 @@ export function helpers3() {
       off: off.length,
       firstOff: off[0] || null,
       calls: calls,
+      types: pools.length,
+      scale: [low, high],
     };
   }
 
@@ -247,8 +269,11 @@ async function carsCheck(p, check, label) {
     c.inView > 0 &&
       c.drawn === c.inView &&
       c.off === 0 &&
-      c.calls[0] === c.calls[1] &&
-      c.calls[1] === c.calls[2] + 1,
+      // a draw call a body type in view, every car at the one scale
+      c.calls[0] === c.calls[2] + c.types &&
+      c.calls[1] === c.calls[2] + 1 &&
+      Math.abs(c.scale[0] - 1) < 1e-5 &&
+      Math.abs(c.scale[1] - 1) < 1e-5,
     JSON.stringify(c),
   );
 }
@@ -696,6 +721,123 @@ export async function tools(o) {
     );
   }
 
+  // 5b (step 09c). a road dragged along a slope's side is levelled, not
+  // tilted across its width: the tools plan the run (view/roadplan) as
+  // 2D did - on their own its tiles would take the ground's ramp
+  var across = null;
+
+  for (r of roads) {
+    for (d of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      across = await p(
+        function (q) {
+          var core = window.world3d.core,
+            tiles = [],
+            tilted = 0;
+
+          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+            return null;
+          for (var n = 1; n <= 3; n++) {
+            var x = q[0] + q[2] * n,
+              y = q[1] + q[3] * n,
+              t = (y << 16) ^ x,
+              c = core.terrain.tileCorners(t, [0, 0, 0, 0]);
+
+            if (core.buildingService.get(t) !== null) return null;
+            if (Math.min(...c) <= 0 || Math.max(...c) - Math.min(...c) > 1)
+              return null;
+            // the ground a ramp facing across the way the run goes
+            if (
+              q[2] !== 0
+                ? c[0] === c[1] && c[2] === c[3] && c[0] !== c[2]
+                : c[0] === c[2] && c[1] === c[3] && c[0] !== c[1]
+            )
+              tilted++;
+            tiles.push([t, x, y]);
+          }
+          if (tilted < 2) return null;
+
+          var quote = core.cities.getCity(0).buildingService.quoteSelection(
+            core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+            tiles.map((a) => a[0]),
+            0,
+          );
+
+          return quote.length === 3 && quote.every((x) => x.error === 0)
+            ? tiles
+            : null;
+        },
+        [r[1], r[2], d[0], d[1]],
+      );
+      if (across !== null) break;
+    }
+    if (across !== null) break;
+  }
+  if (across === null)
+    console.log(
+      "     5b. a road along a slope's side: no such ground by a road of this town (not checked here)",
+    );
+  else {
+    await button("Road");
+    await clickTile(across[0][1], across[0][2]);
+
+    var pull = await p(function (q) {
+      var s = window.__p.screen.bind(window.__p),
+        h = window.__p.cam().h,
+        dx = q[1][1] - q[0][1],
+        dy = q[1][2] - q[0][2];
+
+      return [
+        s(q[0][1] + dx + 0.5, q[0][2] + dy + 0.5, h),
+        s(q[2][1] + dx + 0.5, q[2][2] + dy + 0.5, h),
+      ];
+    }, across);
+
+    await o.drag(
+      pull[0][0],
+      pull[0][1],
+      pull[1][0] - pull[0][0],
+      pull[1][1] - pull[0][1],
+      "left",
+      12,
+    );
+    await p("window.__p.frames(2)");
+    await button("Done");
+    await button("Cancel");
+
+    var lie = await p(function (q) {
+      var core = window.world3d.core,
+        alongX = q[1][1] !== q[0][1];
+
+      return q.map(function (t) {
+        var b = core.buildingService.get(t[0]),
+          s = b !== null && b.data.classCode === 1 ? b.surface : null;
+
+        return s
+          ? {
+              s: s.join(""),
+              level: alongX
+                ? s[0] === s[2] && s[1] === s[3]
+                : s[0] === s[1] && s[2] === s[3],
+            }
+          : null;
+      });
+    }, across);
+
+    check(
+      "5b. a road along a slope's side is level across its width",
+      lie.every((x) => x !== null && x.level),
+      "tiles " +
+        across.map((t) => t.slice(1)).join(" ") +
+        ": surfaces " +
+        lie.map((x) => (x ? x.s : "-")).join(" "),
+    );
+  }
+
   // 6. demolish: the house tapped, Demolish, its rubble cleared
   if (built.length > 0) {
     var tile = built[0],
@@ -962,7 +1104,7 @@ export async function tools(o) {
   await carsCheck(
     p,
     check,
-    "L4: every car in view a stand-in on its tile, one draw call for all",
+    "L4: every car in view drawn on its tile at one scale, a draw call a body type",
   );
 
   // the town near and zoomed out: draw calls and triangles held, at four

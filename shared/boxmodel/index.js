@@ -9,7 +9,8 @@
  * atlas by. Blobs (low-poly ellipsoids) for what is round. Out: the
  * shared/mesh geometry layout (plus details, bounds).
  *   var g = model({n, bounds, colors, planes, cutFirst, cells, bases,
- *     periods, keep, floor, scale, exact, blobs, blobColors});
+ *     periods, keep, floor, scale, exact, sliver, blobs, blobColors});
+ * A heap of the boxes come down: fallen; a model's part in a box: inside.
  * Masks for levels of detail: bySize, largest; clusters and hulls of many
  * small boxes (the round things a generator builds of columns).
  */
@@ -496,7 +497,9 @@ function blob(w, b, k, r, g, bl, s, floor) {
  * wall's v counted from bases[i], repeating every periods[i]; tops and
  * slopes every 32); floor: faces looking down at or under it dropped;
  * scale: positions times it (details stay in model units, DETAIL_SCALE a
- * unit); blobs (6 each) and blobColors (3 each).
+ * unit); sliver: faces square to an axis and narrower than it dropped (the
+ * edges of a board laid on a wall: its face is all that shows); blobs (6
+ * each) and blobColors (3 each).
  */
 export function model(o) {
   var n = o.n,
@@ -504,6 +507,7 @@ export function model(o) {
     keep = o.keep || null,
     floor = o.floor === undefined ? -Infinity : o.floor,
     exact = !!o.exact,
+    sliver = o.sliver || 0,
     w = out(n * 24, n * 36),
     solids = new Array(n),
     counts = new Int32Array(n),
@@ -542,6 +546,7 @@ export function model(o) {
         pieces = [faces[f + 1]];
 
       if (ny < -0.999 && below(faces[f + 1], floor)) continue;
+      if (sliver > 0 && narrow(faces[f + 1], nx, ny, nz) < sliver) continue;
       for (j = 0; j < n && pieces.length; j++) {
         if (j === i || !solids[j]) continue;
         var any = false;
@@ -596,6 +601,27 @@ export function model(o) {
   }
 
   return finish(w);
+}
+
+// how narrow a face square to an axis is: the lesser of its two extents
+// (Infinity for a face on a slope)
+function narrow(poly, nx, ny, nz) {
+  var a = Math.abs(nx) > 0.999 ? 0 : Math.abs(ny) > 0.999 ? 1 : 2,
+    least = Infinity;
+
+  if (a === 2 && Math.abs(nz) <= 0.999) return Infinity;
+  for (var c = 0; c < 3; c++) {
+    if (c === a) continue;
+    var lo = Infinity,
+      hi = -Infinity;
+
+    for (var i = c; i < poly.length; i += 3) {
+      if (poly[i] < lo) lo = poly[i];
+      if (poly[i] > hi) hi = poly[i];
+    }
+    least = Math.min(least, hi - lo);
+  }
+  return least;
 }
 
 function below(poly, floor) {
@@ -771,4 +797,131 @@ export function hulls(bounds, colors, n, ids, count) {
     for (a = 0; a < 3; a++)
       hc[g * 3 + a] = Math.round(sum[g * 3 + a] / (vol[g] || 1));
   return { bounds: hb, colors: hc, volume: vol };
+}
+
+// a number 0..1 from two integers, the same every time
+function chance(a, b) {
+  var h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b, 0xc2b2ae35);
+
+  h = Math.imul(h ^ (h >>> 15), 0x27d4eb2d);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+
+/**
+ * Boxes come down in a heap: each of those mask keeps that stands (higher
+ * than opt.flat, or lying higher up; the rest stay as they lie) laid on its biggest face,
+ * opt.squash of its least side high (what was hollow comes down to less;
+ * opt.least at least),
+ * thrown from where it stood by up to opt.thrown of how high it stood, by
+ * opt.seed, kept inside opt.lot (x0, z0, x1, z1) and piled on what came
+ * down under it, the lowest first. Cuts are lost. {n, bounds, colors}.
+ */
+export function fallen(bounds, colors, n, mask, opt) {
+  var lot = opt.lot,
+    flat = opt.flat === undefined ? 1 : opt.flat,
+    squash = opt.squash === undefined ? 0.25 : opt.squash,
+    thrown = opt.thrown === undefined ? 0.5 : opt.thrown,
+    seed = opt.seed | 0,
+    G = 8,
+    heights = new Float32Array(G * G),
+    order = [],
+    outB = [],
+    outC = [],
+    i;
+
+  for (i = 0; i < n; i++) if (!mask || mask[i]) order.push(i);
+  order.sort(function (p, q) {
+    return bounds[p * 6 + 1] - bounds[q * 6 + 1] || p - q;
+  });
+
+  var lx = lot[2] - lot[0],
+    lz = lot[3] - lot[1];
+
+  for (var a = 0; a < order.length; a++) {
+    i = order[a];
+
+    var k = i * 6,
+      dx = bounds[k + 3] - bounds[k],
+      dy = bounds[k + 4] - bounds[k + 1],
+      dz = bounds[k + 5] - bounds[k + 2];
+
+    outC.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
+    if (dy <= flat && bounds[k + 1] <= flat) {
+      for (var c = 0; c < 6; c++) outB.push(bounds[k + c]);
+      continue;
+    }
+
+    // laid on its biggest face: its least side up
+    var w = dx,
+      h = dy,
+      d = dz;
+
+    if (dx <= dy && dx <= dz) {
+      w = dy;
+      h = dx;
+    } else if (dz <= dy && dz < dx) {
+      d = dy;
+      h = dz;
+    }
+    h = Math.max(opt.least || flat * 0.5, h * squash);
+    w = Math.min(w, lx);
+    d = Math.min(d, lz);
+
+    var far = (bounds[k + 1] + dy / 2) * thrown,
+      cx = (bounds[k] + bounds[k + 3]) / 2 + (chance(seed, i * 2) - 0.5) * far,
+      cz =
+        (bounds[k + 2] + bounds[k + 5]) / 2 +
+        (chance(seed, i * 2 + 1) - 0.5) * far,
+      x0 = Math.min(Math.max(cx - w / 2, lot[0]), lot[2] - w),
+      z0 = Math.min(Math.max(cz - d / 2, lot[1]), lot[3] - d),
+      i0 = Math.max(0, Math.floor(((x0 - lot[0]) / lx) * G)),
+      i1 = Math.min(G - 1, Math.ceil(((x0 + w - lot[0]) / lx) * G) - 1),
+      j0 = Math.max(0, Math.floor(((z0 - lot[1]) / lz) * G)),
+      j1 = Math.min(G - 1, Math.ceil(((z0 + d - lot[1]) / lz) * G) - 1),
+      base = 0,
+      gi,
+      gj;
+
+    for (gj = j0; gj <= j1; gj++)
+      for (gi = i0; gi <= i1; gi++) base = Math.max(base, heights[gj * G + gi]);
+    base = Math.max(base, opt.floor || 0);
+    for (gj = j0; gj <= j1; gj++)
+      for (gi = i0; gi <= i1; gi++) heights[gj * G + gi] = base + h;
+    outB.push(x0, base, z0, x0 + w, base + h, z0 + d);
+  }
+
+  return {
+    n: order.length,
+    bounds: Float32Array.from(outB),
+    colors: Uint8Array.from(outC),
+  };
+}
+
+/**
+ * The parts of boxes inside box (x0, y0, z0, x1, y1, z1): {n, bounds,
+ * colors} - a model cut into the tiles it stands on.
+ */
+export function inside(bounds, colors, n, box) {
+  var outB = [],
+    outC = [];
+
+  for (var i = 0; i < n; i++) {
+    var k = i * 6,
+      x0 = Math.max(bounds[k], box[0]),
+      y0 = Math.max(bounds[k + 1], box[1]),
+      z0 = Math.max(bounds[k + 2], box[2]),
+      x1 = Math.min(bounds[k + 3], box[3]),
+      y1 = Math.min(bounds[k + 4], box[4]),
+      z1 = Math.min(bounds[k + 5], box[5]);
+
+    if (x1 - x0 <= EPS || y1 - y0 <= EPS || z1 - z0 <= EPS) continue;
+    outB.push(x0, y0, z0, x1, y1, z1);
+    outC.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
+  }
+
+  return {
+    n: outC.length / 3,
+    bounds: Float32Array.from(outB),
+    colors: Uint8Array.from(outC),
+  };
 }
