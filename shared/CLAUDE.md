@@ -74,8 +74,10 @@ shared/<lib>/
   base and the frames since), Follower (frames played a little behind),
   Owners (an agent handed over, owned by exactly one).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
-  ground (tiles owning four corner heights: flat-shaded tops, walls where
-  neighbours' corners disagree, a colour a tile) and boxes merged into one
+  ground (tiles owning four corner heights: flat-shaded tops - or smooth,
+  vertices shared and normals the mean of the tiles round, the same either
+  side of a chunk's edge - walls where neighbours' corners disagree, a
+  colour a tile) and boxes merged into one
   (20 vertices a box, setBox rewrites one in place); a writer that grows -
   quads, triangles, boxes, gable roofs, cones, a geometry placed turned and
   sized (InstancePool's matrix), Int8 normals - finished to exact arrays;

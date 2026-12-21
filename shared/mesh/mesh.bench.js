@@ -95,6 +95,33 @@ test("mesh", async function ({ bench }) {
         scale: 0.25,
       });
     }),
+    bench("ground, a 48x48 chunk (the 3D view's, before 09d)", function () {
+      ground({
+        corners: corners,
+        cols: W,
+        rows: H,
+        colours: colours,
+        x: 24,
+        y: 24,
+        w: 48,
+        h: 48,
+        scale: 0.25,
+      });
+    }),
+    bench("ground, a 48x48 chunk, smooth (the 3D view's)", function () {
+      ground({
+        corners: corners,
+        cols: W,
+        rows: H,
+        colours: colours,
+        x: 24,
+        y: 24,
+        w: 48,
+        h: 48,
+        scale: 0.25,
+        smooth: true,
+      });
+    }),
     bench("ground, the whole 138x102", function () {
       ground({
         corners: corners,

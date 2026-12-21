@@ -68,9 +68,11 @@ engine (but `events`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
-`ground.js` (the world's ground in chunks of 48, flat colours, a wood's
-floor under trees, water's surface, streamed to the fog, re-meshed from the
-Feed), `buildings.js` (converted models where `MODELS` has the code - the
+`ground.js` (the world's ground in chunks of 48, smooth, its kinds - grass,
+sand, snow, rock, shore, ice - mixed in the shader from a map of the tiles,
+the grid drawn there too, water's surface, streamed to the fog, re-meshed
+from the Feed), `sky.js` (2D's light by the hour and the north, the
+clouds' shadows by the wind, the fog: on every material), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted

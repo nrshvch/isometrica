@@ -136,3 +136,8 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   on seams across raised roads, dead trees as spikes, then twice on their
   trunks inside out - the fix and its test shared one blind spot (judging
   a face from a point outside a leaning trunk). The gate earned its keep.
+- 2026-12-21 - 09d-ground: the ground smooth (shared vertices, averaged
+  normals) with the grid in the shader; kinds mixed from a map of tiles
+  (shore, sand, snow, rock, ice); 2D's light ported (`view3d/sky.js`),
+  cloud shadows, snow on roads. A chunk 314 KB to 78 KB. Checks pass
+  (`test:play3d` now 467 s here); with the reviewer.

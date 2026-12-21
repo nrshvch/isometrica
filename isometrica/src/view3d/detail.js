@@ -79,7 +79,7 @@ export function withDetail(material) {
           ");\n" +
           "\tvec2 w = vec2(mod(t.x, " +
           CELL.toFixed(1) +
-          "), mod(t.y, max(vDetail.w, 1.0)));\n" +
+          "), mod(t.y, max(mod(vDetail.w, 1024.0), 1.0)));\n" +
           "\treturn texelFetch(detailMap, o + ivec2(w), 0).r - 0.502;\n" +
           "}\nvoid main() {",
       )

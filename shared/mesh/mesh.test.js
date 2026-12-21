@@ -247,6 +247,194 @@ describe("ground's walls", function () {
   });
 });
 
+// a smooth ground's vertices at (x, z): each its index
+function at(g, x, z) {
+  var out = [];
+
+  for (var v = 0; v < g.vertices; v++)
+    if (g.positions[v * 3] === x && g.positions[v * 3 + 2] === z) out.push(v);
+  return out;
+}
+
+function unit(g, v) {
+  return Array.from(g.normals.subarray(v * 3, v * 3 + 3)).map(function (n) {
+    return n / 32767;
+  });
+}
+
+// every triangle as its corners' positions, sorted: the shape, however
+// the vertices are shared
+function shape(g) {
+  var out = [];
+
+  for (var t = 0; t < g.triangles; t++) {
+    var tri = [];
+
+    for (var e = 0; e < 3; e++) {
+      var v = g.indices[t * 3 + e];
+
+      tri.push(Array.from(g.positions.subarray(v * 3, v * 3 + 3)).join(","));
+    }
+    out.push(tri.sort().join(" "));
+  }
+  return out.sort();
+}
+
+// a hill with a cliff through it: heights by grid point, but tiles right
+// of x = 4 stand 3 higher
+function hill(w, h) {
+  var m = grid(w, h, function (x, y) {
+    return Math.round(2 * Math.sin(x * 0.9) + 1.5 * Math.cos(y * 0.7));
+  });
+
+  for (var t = 0; t < w * h; t++)
+    if (t % w >= 4) for (var c = 0; c < 4; c++) m.corners[t * 4 + c] += 3;
+  return m;
+}
+
+describe("ground, smooth", function () {
+  it("shares a vertex a grid point on flat ground, facing up", function () {
+    var m = grid(4, 3, function () {
+        return 2;
+      }),
+      g = ground(
+        Object.assign(m, { x: 0, y: 0, w: 4, h: 3, scale: 0.5, smooth: true }),
+      );
+
+    expect(g.vertices).toBe(5 * 4);
+    expect(g.tops).toBe(20);
+    expect(g.triangles).toBe(24);
+    expect(g.normals).toBeInstanceOf(Int16Array);
+    for (var v = 0; v < g.vertices; v++) {
+      expect(g.positions[v * 3 + 1]).toBe(1);
+      expect(unit(g, v)).toEqual([0, 1, 0]);
+    }
+    expect(windingsAgree(g)).toBe(true);
+  });
+
+  it("is the same shape as the faceted ground, walls and all", function () {
+    var m = hill(9, 7),
+      o = { x: 1, y: 1, w: 7, h: 5, scale: 0.25 },
+      flat = ground(Object.assign({}, m, o)),
+      smooth = ground(Object.assign({ smooth: true }, m, o));
+
+    expect(smooth.triangles).toBe(flat.triangles);
+    expect(shape(smooth)).toEqual(shape(flat));
+    expect(smooth.vertices).toBeLessThan(flat.vertices / 2);
+    expect(windingsAgree(smooth)).toBe(true);
+  });
+
+  it("gives a corner the mean of the tiles' facets round it", function () {
+    // flat to x = 2, then a plane rising 1 a tile: the crease's vertices
+    // look halfway between up and the slope's normal
+    var m = grid(4, 3, function (x) {
+        return Math.max(0, x - 2);
+      }),
+      g = ground(Object.assign(m, { x: 0, y: 0, w: 4, h: 3, smooth: true })),
+      crease = unit(g, at(g, 2, 1)[0]),
+      slope = unit(g, at(g, 3, 1)[0]),
+      l = Math.hypot(-1, 2);
+
+    expect(at(g, 2, 1).length).toBe(1);
+    expect(unit(g, at(g, 1, 1)[0])).toEqual([0, 1, 0]);
+    expect(crease[0]).toBeCloseTo(-1 / l, 3);
+    expect(crease[1]).toBeCloseTo(2 / l, 3);
+    expect(crease[2]).toBeCloseTo(0, 3);
+    expect(slope[0]).toBeCloseTo(-Math.SQRT1_2, 3);
+    expect(slope[1]).toBeCloseTo(Math.SQRT1_2, 3);
+  });
+
+  it("keeps a step a crease: no vertex shared across it, the wall flat", function () {
+    var m = { corners: steps([[0, 0, 2, 2]]), cols: 4, rows: 1 };
+
+    m.colours = new Uint8Array([10, 0, 0, 10, 0, 0, 200, 0, 0, 200, 0, 0]);
+
+    var g = ground(Object.assign(m, { x: 0, y: 0, w: 4, h: 1, smooth: true })),
+      edge = at(g, 2, 0);
+
+    // the low tile's corner, the high tile's, and the wall's two
+    expect(edge.length).toBe(4);
+    edge.forEach(function (v) {
+      var n = unit(g, v);
+
+      if (v < g.tops) {
+        expect(n).toEqual([0, 1, 0]);
+        // each side's colour its own tiles', not mixed over the step
+        expect(g.colors[v * 3]).toBe(g.positions[v * 3 + 1] === 2 ? 200 : 10);
+      } else expect(n.map(Math.round)).toEqual([-1, 0, 0]);
+    });
+    expect(g.vertices - g.tops).toBe(4);
+  });
+
+  it("a vertex's colour is the mean of the tiles sharing it", function () {
+    var m = grid(2, 2, function () {
+      return 0;
+    });
+
+    m.colours = new Uint8Array([0, 0, 0, 100, 0, 0, 0, 40, 0, 0, 0, 80]);
+
+    var g = ground(Object.assign(m, { x: 0, y: 0, w: 2, h: 2, smooth: true })),
+      mid = at(g, 1, 1)[0],
+      corner = at(g, 2, 0)[0];
+
+    expect(Array.from(g.colors.subarray(mid * 3, mid * 3 + 3))).toEqual([
+      25, 10, 20,
+    ]);
+    expect(Array.from(g.colors.subarray(corner * 3, corner * 3 + 3))).toEqual([
+      100, 0, 0,
+    ]);
+  });
+
+  it("two stretches of one grid agree along their edge: normals, colours", function () {
+    var m = hill(12, 8),
+      a = ground(
+        Object.assign({ smooth: true }, m, { x: 1, y: 1, w: 5, h: 6 }),
+      ),
+      b = ground(
+        Object.assign({ smooth: true }, m, { x: 6, y: 1, w: 5, h: 6 }),
+      ),
+      met = 0;
+
+    for (var va = 0; va < a.tops; va++) {
+      if (a.positions[va * 3] !== 5) continue;
+      for (var vb = 0; vb < b.tops; vb++) {
+        if (
+          b.positions[vb * 3] !== 0 ||
+          b.positions[vb * 3 + 1] !== a.positions[va * 3 + 1] ||
+          b.positions[vb * 3 + 2] !== a.positions[va * 3 + 2]
+        )
+          continue;
+        met++;
+        expect(Array.from(b.normals.subarray(vb * 3, vb * 3 + 3))).toEqual(
+          Array.from(a.normals.subarray(va * 3, va * 3 + 3)),
+        );
+        expect(Array.from(b.colors.subarray(vb * 3, vb * 3 + 3))).toEqual(
+          Array.from(a.colors.subarray(va * 3, va * 3 + 3)),
+        );
+      }
+    }
+    // every grid point down the edge met its other side
+    expect(met).toBeGreaterThanOrEqual(7);
+  });
+
+  it("an edge's normals do not depend on tiles two away", function () {
+    var m = hill(12, 8),
+      before = ground(
+        Object.assign({ smooth: true }, m, { x: 1, y: 1, w: 5, h: 6 }),
+      );
+
+    // the tile two past the stretch's edge moves: nothing of the stretch does
+    for (var c = 0; c < 4; c++) m.corners[(3 * 12 + 7) * 4 + c] += 5;
+
+    var after = ground(
+      Object.assign({ smooth: true }, m, { x: 1, y: 1, w: 5, h: 6 }),
+    );
+
+    expect(Array.from(after.normals)).toEqual(Array.from(before.normals));
+    expect(Array.from(after.positions)).toEqual(Array.from(before.positions));
+  });
+});
+
 describe("boxes", function () {
   var bounds = new Float32Array([0, 0, 0, 1, 2, 3, 5, 0, 5, 7, 1, 6]),
     colours = new Uint8Array([10, 20, 30, 40, 50, 60]);

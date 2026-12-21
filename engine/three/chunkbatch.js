@@ -24,10 +24,11 @@ export function geometryOf(g) {
   var geometry = new BufferGeometry();
 
   geometry.setAttribute("position", new BufferAttribute(g.positions, 3));
-  // Int8 normals (shared/mesh's writer) are read normalized
+  // whole-number normals (shared/mesh's writer: Int8; its smooth ground:
+  // Int16) are read normalized
   geometry.setAttribute(
     "normal",
-    new BufferAttribute(g.normals, 3, g.normals instanceof Int8Array),
+    new BufferAttribute(g.normals, 3, !(g.normals instanceof Float32Array)),
   );
   geometry.setAttribute("color", new BufferAttribute(g.colors, 3, true));
   // a texture's detail a vertex (shared/boxmodel), where there is one

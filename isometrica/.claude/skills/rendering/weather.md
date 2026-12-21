@@ -22,8 +22,10 @@
 On 2D the light went by how far north the screen was (`core/climate`
 northAt, coldAt, snowAt, blizzardAt - kept): shorter days and a polar night,
 the sky overcast, snow lying and falling, the blizzard. That was the 2D
-lighting's (deleted, go3d step 08); the climate's numbers it read are
-kept for the 3D light to come.
+lighting's (deleted, go3d step 08); the 3D view reads the same numbers
+(`view3d/sky.js`: the sun lower and the sky overcast by northAt;
+`view3d/ground.js`: snow by snowAt). Snow falling, the blizzard and the
+night are still to come.
 
 ## Wind (`src/view/wind.js`)
 

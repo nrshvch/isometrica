@@ -64,6 +64,15 @@ function normal(px, py, pz, qx, qy, qz, sx, sy, sz) {
  * walls when the grid reaches a tile past it; none at the grid's own edge.
  * Positions are relative to the stretch's corner: tile (i, j) spans x
  * i..i+1, z j..j+1, y its height times `scale` (1 unless said).
+ *
+ * With `smooth`: the same shape, lit as one surface. The tops of the tiles
+ * round a grid point that stand at one height there share a vertex: its
+ * normal the mean of their triangles at that corner (Int16, x32767), its
+ * colour the mean of theirs. Tiles at another height there are no part of
+ * it, so a step stays a crease; walls keep their flat normals and their
+ * tile's colour. Tiles past the stretch are read from the grid as for the
+ * walls, so two stretches of one grid agree along their shared edge.
+ * `tops`: how many of the vertices are the tops' (the walls' follow).
  */
 export function ground(o) {
   var corners = o.corners,
@@ -79,6 +88,8 @@ export function ground(o) {
     triangles = 0,
     i,
     j;
+
+  if (o.smooth) return smoothGround(o);
 
   // first the vertices and triangles, to size the arrays exactly
   for (j = 0; j < h; j++)
@@ -142,6 +153,274 @@ export function ground(o) {
 
 // where the next vertex and index go, while ground() fills its arrays
 var CURSOR = new Int32Array(2);
+
+// smoothGround's own, kept between calls and grown: each tile's share of
+// its four corners' normals (12 a tile), the vertices made at a grid point
+// (4 slots: which, and at what height), and the geometry before trimming
+var SMOOTH = {
+  shares: new Float32Array(0),
+  slot: new Int32Array(0),
+  high: new Float32Array(0),
+  g: null,
+  room: 0,
+};
+
+var AT = new Int32Array(4);
+
+// the four tiles round a grid point, as offsets from it, and the corner
+// of each that is the point
+var ROUND = [
+  [-1, -1, 3],
+  [0, -1, 2],
+  [-1, 0, 1],
+  [0, 0, 0],
+];
+
+// a tile's two triangles' normals shared out to its corners (not unit:
+// as long as they are steep - an area's weight - and a corner on the
+// split's diagonal takes half of each, so every corner counts once)
+function shares(corners, k, scale, out, o) {
+  var a = corners[k] * scale,
+    b = corners[k + 1] * scale,
+    c = corners[k + 2] * scale,
+    d = corners[k + 3] * scale,
+    x1,
+    z1,
+    x2,
+    z2,
+    mx,
+    mz;
+
+  if (
+    corners[k] + corners[k + 3] === corners[k + 1] + corners[k + 2] ||
+    Math.abs(a - d) > Math.abs(b - c)
+  ) {
+    // one plane, or split b-c: (a, c, b) and (b, c, d)
+    x1 = a - b;
+    z1 = a - c;
+    x2 = c - d;
+    z2 = b - d;
+    mx = (x1 + x2) / 2;
+    mz = (z1 + z2) / 2;
+    out[o] = x1;
+    out[o + 2] = z1;
+    out[o + 3] = mx;
+    out[o + 5] = mz;
+    out[o + 6] = mx;
+    out[o + 8] = mz;
+    out[o + 9] = x2;
+    out[o + 11] = z2;
+  } else {
+    // split a-d: (a, c, d) and (a, d, b)
+    x1 = c - d;
+    z1 = a - c;
+    x2 = a - b;
+    z2 = b - d;
+    mx = (x1 + x2) / 2;
+    mz = (z1 + z2) / 2;
+    out[o] = mx;
+    out[o + 2] = mz;
+    out[o + 3] = x2;
+    out[o + 5] = z2;
+    out[o + 6] = x1;
+    out[o + 8] = z1;
+    out[o + 9] = mx;
+    out[o + 11] = mz;
+  }
+  out[o + 1] = out[o + 4] = out[o + 7] = out[o + 10] = 1;
+}
+
+function smoothGround(o) {
+  var corners = o.corners,
+    colours = o.colours,
+    cols = o.cols,
+    rows = o.rows,
+    x0 = o.x,
+    y0 = o.y,
+    w = o.w,
+    h = o.h,
+    scale = o.scale === undefined ? 1 : o.scale,
+    // the tiles whose corners are read: the stretch and one round it
+    sw = w + 2,
+    sh = h + 2,
+    gw = w + 1,
+    S = SMOOTH,
+    most = w * h * 20,
+    i,
+    j,
+    c,
+    r;
+
+  if (S.shares.length < sw * sh * 12) S.shares = new Float32Array(sw * sh * 12);
+  if (S.slot.length < gw * (h + 1) * 4) {
+    S.slot = new Int32Array(gw * (h + 1) * 4);
+    S.high = new Float32Array(gw * (h + 1) * 4);
+  }
+  if (S.room < most) {
+    S.room = most;
+    S.g = {
+      positions: new Float32Array(most * 3),
+      normals: new Float32Array(most * 3),
+      colors: new Uint8Array(most * 3),
+      indices: new Uint32Array(w * h * 30),
+    };
+  }
+
+  var share = S.shares,
+    slot = S.slot,
+    high = S.high,
+    g = S.g;
+
+  for (j = 0; j < sh; j++)
+    for (i = 0; i < sw; i++) {
+      var tx = x0 + i - 1,
+        ty = y0 + j - 1;
+
+      if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) continue;
+      shares(corners, (ty * cols + tx) * 4, scale, share, (j * sw + i) * 12);
+    }
+  slot.fill(-1, 0, gw * (h + 1) * 4);
+
+  var v = 0,
+    t = 0;
+
+  // the tops: a vertex a grid point and height, made when first met
+  for (j = 0; j < h; j++)
+    for (i = 0; i < w; i++) {
+      var k = ((y0 + j) * cols + x0 + i) * 4,
+        at = AT;
+
+      for (c = 0; c < 4; c++) {
+        var gi = i + (c & 1),
+          gj = j + (c >> 1),
+          hc = corners[k + c],
+          s = (gj * gw + gi) * 4,
+          found = -1;
+
+        for (r = 0; r < 4 && slot[s + r] >= 0; r++)
+          if (high[s + r] === hc) {
+            found = slot[s + r];
+            break;
+          }
+        if (found < 0) {
+          var nx = 0,
+            ny = 0,
+            nz = 0,
+            cr = 0,
+            cg = 0,
+            cb = 0,
+            n = 0;
+
+          for (var q = 0; q < 4; q++) {
+            var R = ROUND[q],
+              ox = x0 + gi + R[0],
+              oy = y0 + gj + R[1];
+
+            if (ox < 0 || oy < 0 || ox >= cols || oy >= rows) continue;
+            if (corners[(oy * cols + ox) * 4 + R[2]] !== hc) continue;
+
+            var sp = ((gj + R[1] + 1) * sw + gi + R[0] + 1) * 12 + R[2] * 3,
+              ci = (oy * cols + ox) * 3;
+
+            nx += share[sp];
+            ny += share[sp + 1];
+            nz += share[sp + 2];
+            cr += colours[ci];
+            cg += colours[ci + 1];
+            cb += colours[ci + 2];
+            n++;
+          }
+
+          var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+
+          found = v++;
+          put(
+            g,
+            found,
+            gi,
+            hc * scale,
+            gj,
+            nx / l,
+            ny / l,
+            nz / l,
+            Math.round(cr / n),
+            Math.round(cg / n),
+            Math.round(cb / n),
+          );
+          slot[s + r] = found;
+          high[s + r] = hc;
+        }
+        at[c] = found;
+      }
+
+      var idx = g.indices,
+        a = corners[k] * scale,
+        b = corners[k + 1] * scale,
+        cc = corners[k + 2] * scale,
+        d = corners[k + 3] * scale;
+
+      if (
+        corners[k] + corners[k + 3] === corners[k + 1] + corners[k + 2] ||
+        Math.abs(a - d) > Math.abs(b - cc)
+      ) {
+        // (a, c, b) and (b, c, d)
+        idx[t] = at[0];
+        idx[t + 1] = at[2];
+        idx[t + 2] = at[1];
+        idx[t + 3] = at[1];
+        idx[t + 4] = at[2];
+        idx[t + 5] = at[3];
+      } else {
+        // (a, c, d) and (a, d, b)
+        idx[t] = at[0];
+        idx[t + 1] = at[2];
+        idx[t + 2] = at[3];
+        idx[t + 3] = at[0];
+        idx[t + 4] = at[3];
+        idx[t + 5] = at[1];
+      }
+      t += 6;
+    }
+
+  var tops = v;
+
+  // the walls, as ground() puts them up
+  CURSOR[0] = v;
+  CURSOR[1] = t;
+  for (j = 0; j < h; j++)
+    for (i = 0; i < w; i++) {
+      var wi = ((y0 + j) * cols + x0 + i) * 3;
+
+      for (var f = 0; f < 4; f++)
+        if (wallOf(corners, cols, rows, x0 + i, y0 + j, f) !== 0)
+          wall(
+            g,
+            i,
+            j,
+            f,
+            scale,
+            colours[wi],
+            colours[wi + 1],
+            colours[wi + 2],
+          );
+    }
+  v = CURSOR[0];
+  t = CURSOR[1];
+
+  var out = {
+    positions: g.positions.slice(0, v * 3),
+    normals: new Int16Array(v * 3),
+    colors: g.colors.slice(0, v * 3),
+    indices: indexArray(v, t),
+    vertices: v,
+    triangles: t / 3,
+    tops: tops,
+  };
+
+  for (i = 0; i < v * 3; i++) out.normals[i] = Math.round(g.normals[i] * 32767);
+  out.indices.set(g.indices.subarray(0, t));
+  return out;
+}
 
 function triangle(g, v) {
   g.indices[CURSOR[1]++] = v;

@@ -186,8 +186,9 @@ run to flat ground from the lowest tilt, where that is further than it is
   `view3d/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the view: `view3d.js` (the contract on one
   engine-three `Stage` and `Orbit`, its own frame loop drawing only on a
-  change), `ground.js` (chunks streamed and re-meshed from the Feed, the
-  water's flat surface), `buildings.js` (stand-ins from `standin.js` at
+  change), `ground.js` (chunks streamed and re-meshed from the Feed, smooth,
+  the kinds of ground and the grid in its shader, the water's flat
+  surface), `sky.js` (the light, the clouds' shadows, the fog), `buildings.js` (stand-ins from `standin.js` at
   three levels through `ChunkLod` in the ground's chunks, sites, rubble,
   ruins; a chunk rebuilt from the Feed), `roads.js` (a road tile as 2D
   laid it: the generator's piece for its kind and joins - `buildings.js`

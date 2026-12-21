@@ -20,7 +20,7 @@ import * as RoadRules from "../core/roadrules";
 import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { CHANGE } from "../view/contract";
 import { standin } from "./standin";
-import { CHUNK, STEP } from "./ground";
+import { CHUNK, STEP, ROAD_PERIOD as ROAD } from "./ground";
 import BuildingData from "../data/buildings";
 import { houseModels, rubbleModel } from "./models";
 import Surface from "../core/surface";
@@ -222,6 +222,8 @@ Buildings.prototype.build = function (i, k) {
         ns++;
       } else nb++;
     } else if (data.classCode === BuildingClassCode.road) {
+      var v0 = w.v;
+
       road(
         w,
         k,
@@ -231,6 +233,12 @@ Buildings.prototype.build = function (i, k) {
         y,
         pieceAt(this.core, b),
       );
+      // a road's vertices say so (their details' period, ROAD over it):
+      // snow lies packed on a road (ground.js snowed)
+      for (var rv = v0; rv < w.v; rv++)
+        w.details[rv * 4 + 3] =
+          ROAD + (w.details[rv * 4 + 2] > 0 ? w.details[rv * 4 + 3] % ROAD : 0);
+      w.detailed = true;
       // one being laid: dug, then its bed (redrawn as the core gets on)
       if (state === BuildingState.underConstruction)
         this.sites.set(tile, stageOf(b));

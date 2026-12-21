@@ -132,6 +132,34 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   2, a 1024 shadow map, `maxBuilds` 1, a 64 MB budget, chunks at level 0
   capped by triangles; P9 measures it.
 
+## The ground and the light (step 09d)
+
+- The mesh: `shared/mesh` `ground({smooth: true})` - a vertex a grid point
+  and height, its normal the mean of the tiles' round it (each tile's
+  share from its own corners, so a chunk needs only the ring of tiles it
+  already reads and two chunks agree along their edge without either
+  re-meshing for the other); a step in height stays a crease with a wall.
+  2,401 vertices and 78 KB a chunk of unbroken ground (10,600 and 314 KB
+  faceted).
+- What a tile is - land kind, road, water kind, snow - is a byte pair in
+  one 1024 x 1024 texture wrapped round the world (`ground.js` `tileOf`,
+  rows uploaded as chunks mesh). The fragment shader reads the four tiles
+  round it and gives the colour to the kind with most of the bilinear
+  weight (`groundMix`), the place bent by noise fixed to the world: no
+  square steps, corners round. Shore sand by height over the sea, the
+  wood's floor and snow by vertex, rock on the steepest (2D's steepRock).
+- The grid is drawn last in that shader from the tile's own coordinates
+  (`GRID_OVER`), over the lit colour and under the fog: a line one to two pixels wide that
+  fades out between 22 and 7 pixels a tile. Never from the lighting.
+- The light (`sky.js`): 2D lit albedo * (ambient + sun * n.l) in sRGB;
+  `lights()` gives the linear ambient and sun that land on the same
+  colours on a face in full sun and one in shadow (Lambert divides by pi:
+  intensity pi). The clouds are 2D's two layers of noise drifting by the
+  wind, a shade mixed into the direct light in each lit material (`lit`),
+  no pass of their own; `sky.still` holds them for a test's picture.
+- Snow on what is built (`ground.js` `snowed`): by the same map, white on
+  what looks up, a road packed grey with banks from the open ground.
+
 ## What three.js made hard, or would
 
 - `renderer.info` resets every render (`autoReset`). Tests read it right

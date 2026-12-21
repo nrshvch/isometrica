@@ -31,6 +31,12 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // be to it to be fog, per channel
   SKY = [0xae, 0xc8, 0xdc],
   NEAR_SKY = 6,
+  // 2D's grass lit at ten in the morning on flat ground (its lighting:
+  // albedo * (ambient + sun * up)), and a chunk of ground's mesh at most
+  // (before 09d: 10,600 vertices, 314,000 bytes)
+  GRASS_LIT = [53, 102, 34],
+  CHUNK_VERTICES = 4000,
+  CHUNK_BYTES = 130000,
   // the starts played (Math.random's seed, a town each): the first in
   // full, with the golden; the rest the per-seed part - the town, the fog,
   // a road and a car on it, the counts (--seeds=a,b,c: others)
@@ -209,6 +215,156 @@ function helpers() {
     tile: function (x, y) {
       return (Math.floor(y) << 16) ^ Math.floor(x);
     },
+    // the ground's meshes where chunks meet: every top vertex on a chunk's
+    // edge by its place in the world, and how far apart the normals of two
+    // chunks' vertices at one place are at most
+    seams: function () {
+      var at = new Map(),
+        pairs = 0,
+        worst = 0,
+        vertices = 0,
+        bytes = 0,
+        chunks = 0;
+
+      v.ground.batch.meshes.forEach(function (m) {
+        var g = m.geometry,
+          p = g.attributes.position,
+          n = g.attributes.normal;
+
+        chunks++;
+        vertices += p.count;
+        for (var name in g.attributes)
+          bytes += g.attributes[name].array.byteLength;
+        if (g.index) bytes += g.index.array.byteLength;
+        for (var i = 0; i < p.count; i++) {
+          var x = p.getX(i),
+            z = p.getZ(i);
+
+          if (n.getY(i) <= 0.001 || (x % 48 !== 0 && z % 48 !== 0)) continue;
+
+          var key =
+              x + m.position.x + "," + p.getY(i) + "," + (z + m.position.z),
+            mine = [n.getX(i), n.getY(i), n.getZ(i)],
+            other = at.get(key);
+
+          if (other === undefined) at.set(key, mine);
+          else {
+            pairs++;
+            worst = Math.max(
+              worst,
+              Math.abs(mine[0] - other[0]),
+              Math.abs(mine[1] - other[1]),
+              Math.abs(mine[2] - other[2]),
+            );
+          }
+        }
+      });
+
+      return {
+        pairs: pairs,
+        worst: worst,
+        chunks: chunks,
+        vertices: Math.round(vertices / chunks),
+        bytes: Math.round(bytes / chunks),
+      };
+    },
+    // open flat grass near x, y: the corner of a block of w by d tiles all
+    // at one height, nothing built nor growing on them
+    open: function (x, y, w, d) {
+      var core = window.world3d.core,
+        c = [0, 0, 0, 0];
+
+      function clear(tx, ty, h) {
+        var t = (ty << 16) ^ tx;
+
+        core.terrain.tileCorners(t, c);
+
+        return (
+          c[0] === h &&
+          c[1] === h &&
+          c[2] === h &&
+          c[3] === h &&
+          core.buildingService.get(t) === null &&
+          core.envService.getTree(t) === null
+        );
+      }
+
+      for (var r = 0; r < 200; r++)
+        for (var j = -r; j <= r; j++)
+          for (var i = -r; i <= r; i += Math.abs(j) === r ? 1 : 2 * r || 1) {
+            var x0 = Math.floor(x) + i,
+              y0 = Math.floor(y) + j,
+              ok = true;
+
+            core.terrain.tileCorners((y0 << 16) ^ x0, c);
+
+            var h = c[0];
+
+            if (h < 2) continue;
+            for (var b = 0; ok && b < d; b++)
+              for (var a = 0; ok && a < w; a++) ok = clear(x0 + a, y0 + b, h);
+            if (ok) return [x0, y0, h];
+          }
+
+      return null;
+    },
+    // the ground alone, no clouds, drawn now: the colours at the tile
+    // middles `at` ([x, y, h] each) and the darkest pixel on the way from
+    // each to the next
+    probe: function (at) {
+      var gl = v.canvas,
+        c = document.createElement("canvas"),
+        hidden = [v.buildings.group, v.trees.group, v.vehicles.group],
+        cover = v.sky.uniforms.skyCloud.value[0];
+
+      hidden.forEach(function (g) {
+        g.visible = false;
+      });
+      v.sky.uniforms.skyCloud.value[0] = 0;
+      v.stage.render();
+      c.width = gl.width;
+      c.height = gl.height;
+
+      var g = c.getContext("2d"),
+        k = gl.width / gl.clientWidth;
+
+      g.drawImage(gl, 0, 0);
+      v.sky.uniforms.skyCloud.value[0] = cover;
+      hidden.forEach(function (g) {
+        g.visible = true;
+      });
+
+      function pixel(s) {
+        return Array.from(
+          g.getImageData(Math.round(s[0] * k), Math.round(s[1] * k), 1, 1).data,
+        ).slice(0, 3);
+      }
+
+      var out = { middles: [], lines: [], north: v.sky.north };
+
+      for (var i = 0; i < at.length; i++) {
+        var s = window.__p.screen(at[i][0], at[i][1], at[i][2]);
+
+        out.middles.push(pixel(s));
+        if (i + 1 < at.length) {
+          var e = window.__p.screen(at[i + 1][0], at[i + 1][1], at[i + 1][2]),
+            steps = Math.ceil(Math.hypot(e[0] - s[0], e[1] - s[1]) * k * 2),
+            dark = [255, 255, 255];
+
+          for (var q = 0; q <= steps; q++) {
+            var px = pixel([
+              s[0] + ((e[0] - s[0]) * q) / steps,
+              s[1] + ((e[1] - s[1]) * q) / steps,
+            ]);
+
+            if (px[0] + px[1] + px[2] < dark[0] + dark[1] + dark[2]) dark = px;
+          }
+          out.lines.push(dark);
+        }
+      }
+
+      return out;
+    },
     screen: function (x, y, h) {
       return Array.from(v.toScreen(x, y, h, new Float64Array(3)));
     },
@@ -268,6 +424,95 @@ async function twoFingers(cdp, from, to, steps) {
   });
 }
 
+function sum(c) {
+  return c[0] + c[1] + c[2];
+}
+
+// the ground itself (go3d 09d): the meshes' normals where chunks meet, and
+// in a frame drawn straight down over open flat grass - the grid's line at
+// a tile's edge, flat neighbours one shade, the light 2D's
+async function ground(town) {
+  // where the ground is rough: round the highest of it near the start
+  await page.evaluate(function (t) {
+    var top = window.__p.highest(t[0], t[1], 160);
+
+    window.__p.set({ x: top[0], y: top[1], yaw: 45, tilt: 45, scale: 10 });
+  }, town);
+  await settle();
+
+  var seams = await page.evaluate("window.__p.seams()");
+
+  check(
+    "ground: normals the same where two chunks meet",
+    seams.pairs > 200 && seams.worst < 1e-4,
+    JSON.stringify(seams),
+  );
+  check(
+    "ground: a chunk's mesh within bounds",
+    seams.vertices < CHUNK_VERTICES && seams.bytes < CHUNK_BYTES,
+    seams.vertices + " vertices, " + seams.bytes + " bytes a chunk",
+  );
+
+  var open = await page.evaluate(function (t) {
+    return window.__p.open(t[0], t[1], 5, 3);
+  }, town);
+
+  if (open === null) return check("ground: open flat grass", false, "none");
+
+  for (var scale of [60, 24]) {
+    await page.evaluate(function (a) {
+      window.__p.set({
+        x: a[0] + 2.5,
+        y: a[1] + 2.5,
+        yaw: 0,
+        tilt: 90,
+        scale: a[3],
+      });
+    }, open.concat(scale));
+    await settle();
+
+    var at = [1.5, 2.5, 3.5].map(function (i) {
+        return [open[0] + i, open[1] + 1.5, open[2]];
+      }),
+      p = await page.evaluate(function (a) {
+        return window.__p.probe(a);
+      }, at),
+      mid = p.middles,
+      mean = sum(mid[0].map((c, i) => c + mid[1][i] + mid[2][i])) / 3,
+      detail = "at " + open + " scale " + scale + " " + JSON.stringify(p);
+
+    check(
+      "ground: the grid's line at a tile's edge, scale " + scale,
+      p.lines.every(function (l, i) {
+        var k = sum(l) / ((sum(mid[i]) + sum(mid[i + 1])) / 2);
+
+        return k > 0.78 && k < 0.94;
+      }),
+      detail,
+    );
+    check(
+      "ground: flat tiles side by side one shade, scale " + scale,
+      mid.every(function (m) {
+        return Math.abs(sum(m) - mean) < 0.05 * mean;
+      }),
+      detail,
+    );
+    // 2D's grass (58, 110, 36) in the sun at ten: ambient + sun * n.l
+    if (p.north === 0)
+      check(
+        "ground: grass in the sun 2D's colour, scale " + scale,
+        mid.every(function (m) {
+          return (
+            near(m[0], GRASS_LIT[0], 8) &&
+            near(m[1], GRASS_LIT[1], 10) &&
+            near(m[2], GRASS_LIT[2], 8)
+          );
+        }),
+        detail,
+      );
+  }
+}
+
 function png(dataUrl) {
   return Buffer.from(dataUrl.split(",")[1], "base64");
 }
@@ -312,7 +557,12 @@ async function run() {
 
   check("the world's clock goes on", c1 > c0, c0 + " -> " + c1 + " ms");
 
+  // the clouds' shadows drift by the page's clock: held still for pictures
+  await page.evaluate("window.world3d.view.sky.still = true");
+
   if (full) {
+    await ground(town);
+
     // the golden: the ground of the start, a fixed camera - without the
     // cars, which drive by the page's clock (L4 checks them)
     await page.evaluate(function (t) {

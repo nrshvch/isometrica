@@ -14,7 +14,7 @@ import {
   DirectionalLight,
   Fog,
   Group,
-  HemisphereLight,
+  AmbientLight,
   PerspectiveCamera,
   Vector3,
 } from "three";
@@ -23,7 +23,9 @@ import Terrain from "../core/terrain";
 import Feed from "../view/feed";
 import { SHOWS } from "../view/contract";
 import BuildingClassCode from "../data/classcode";
-import Ground, { STEP, CHUNK } from "./ground";
+import Climate from "../core/climate";
+import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
+import Sky, { lit } from "./sky";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Trees from "./trees";
@@ -60,9 +62,13 @@ var LIFT = 4;
 // the point looked at as wide as the view's reach, but no wider than SHADOW_MAX
 var SHADOW_MAP = 2048,
   SHADOW_MAX = 40,
-  SUN = new Vector3(-0.45, 1, 0.3).normalize();
+  SHADOW_HIGH = 24,
+  SHADOW_BIAS = 0.02,
+  // the least the sun stands up for its shadow's box, low in the north
+  SUN_LOW = 0.12;
 
 var V = new Vector3(),
+  SUN = new Vector3(0, 1, 0),
   CORNERS = [0, 0, 0, 0],
   // a picture before there is a renderer to draw the stand-in with
   PLACEHOLDER =
@@ -74,69 +80,6 @@ var V = new Vector3(),
         '<path d="M14 26 32 16l18 10-18 10z" fill="#c3cad1"/></svg>',
     );
 
-// the fog a fragment is in: its distance from the eye rather than the
-// depth along the view, so nothing past FOG_FAR shows at the screen's edges
-// either - or, where that is further, as far as its ray would run to flat
-// ground from the lowest tilt (fogFloor: the eye's height there). So a ray
-// near level is closed whatever it meets: high ground ahead never shows
-// over the fog (the owner: the tilt cap fixed, fog always on the horizon)
-var FOG_FRAGMENT =
-  "#ifdef USE_FOG\n" +
-  "\tfloat fogLen = length( vFogRay );\n" +
-  "\tfloat fogDepth = max( fogLen, fogFloor * fogLen / max( - vFogRay.y, 1e-4 * fogLen ) );\n" +
-  "\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );\n" +
-  "#endif";
-
-// that fog on a material (floor: the view's { value }); with grid, the
-// tiles' edges drawn over it while grid.value is 1 (a shader, no geometry)
-function radialFog(material, floor, grid) {
-  var before = material.onBeforeCompile,
-    key = material.customProgramCacheKey;
-
-  material.onBeforeCompile = function (shader, renderer) {
-    if (before) before.call(this, shader, renderer);
-    shader.uniforms.fogFloor = floor;
-    // the ray from the eye in the world's axes (the view's rotation undone)
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 vFogRay;\nvoid main() {")
-      .replace(
-        "#include <fog_vertex>",
-        "vFogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "void main() {",
-        "uniform float fogFloor;\nvarying vec3 vFogRay;\nvoid main() {",
-      )
-      .replace(
-        "#include <fog_fragment>",
-        (grid
-          ? "vec2 gridF = abs(fract(vTile + 0.5) - 0.5) / max(fwidth(vTile), vec2(1e-6));\n" +
-            "\tfloat gridL = 1.0 - min(min(gridF.x, gridF.y), 1.0);\n" +
-            "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.08), 0.35 * gridL * gridOn);\n"
-          : "") + FOG_FRAGMENT,
-      );
-    if (!grid) return;
-    shader.uniforms.gridOn = grid;
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec2 vTile;\nvoid main() {")
-      .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\n\tvTile = (modelMatrix * vec4(transformed, 1.0)).xz;",
-      );
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "void main() {",
-      "uniform float gridOn;\nvarying vec2 vTile;\nvoid main() {",
-    );
-  };
-  material.customProgramCacheKey = function () {
-    return (
-      (key ? key.call(this) : "") +
-      (grid ? "view3d-radial-fog-grid" : "view3d-radial-fog")
-    );
-  };
-}
-
 /**
  * @param core {Object} the world (core/logic Logic), started
  */
@@ -145,12 +88,15 @@ export default function View3D(core) {
   this.kind = "3d";
   this.feed = new Feed(core);
   this.ground = new Ground(core);
-  // the grid over the ground: 1 while a tool wants it (setGrid)
-  this.grid = { value: 0 };
-  // the eye's height over flat ground at the lowest tilt (FOG_FRAGMENT)
+  // the grid over the ground, always there as 2D's: stronger (1) while a
+  // tool wants it (setGrid)
+  this.grid = this.ground.grid;
+  // the light by the hour and how far north, the clouds (sky.js)
+  this.sky = new Sky();
+  // the eye's height over flat ground at the lowest tilt (sky.js lit)
   this.fogFloor = { value: 0 };
-  radialFog(this.ground.material, this.fogFloor, this.grid);
-  radialFog(this.ground.waterMaterial, this.fogFloor);
+  lit(this.ground.material, this.sky, this.fogFloor, GRID_OVER.ground);
+  lit(this.ground.waterMaterial, this.sky, this.fogFloor, GRID_OVER.water);
   this.buildings = null;
   this.trees = null;
   // the traffic's records drawn (drive), and their stand-ins
@@ -184,6 +130,7 @@ export default function View3D(core) {
   this.camera = new PerspectiveCamera(FOV, W0 / H0, 0.1, 1000);
   this.fog = new Fog(SKY, 1, 2);
   this.sun = null;
+  this.ambient = null;
   this.reach = 0;
   this._frame = this.frame.bind(this);
   sync(this);
@@ -217,22 +164,49 @@ function sync(self) {
   camera.aspect = self.width / self.height;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
-  if (self.sun) shine(self.sun, o, Math.min(SHADOW_MAX, d * FOG_NEAR));
+  if (self.sun) shine(self, o, Math.min(SHADOW_MAX, d * FOG_NEAR));
   self.moved = true;
 }
 
+// the light where the view looks (sky.js: 2D's, by how far north), and
 // the sun over the point looked at, its shadow box r round it
-function shine(sun, o, r) {
-  var c = sun.shadow.camera;
+function shine(self, o, r) {
+  var sun = self.sun,
+    sky = self.sky,
+    c = sun.shadow.camera;
 
+  if (
+    sky.set(
+      Climate.northAt(Math.floor(o.x), Math.floor(o.z)),
+      self.core.clock || 0,
+    ) ||
+    self.lit !== sky
+  ) {
+    var l = sky.light;
+
+    self.lit = sky;
+    // three's Lambert takes a light's colour over pi
+    sun.color.setRGB(l.sun[0], l.sun[1], l.sun[2]);
+    sun.intensity = Math.PI;
+    self.ambient.color.setRGB(l.ambient[0], l.ambient[1], l.ambient[2]);
+    self.ambient.intensity = Math.PI;
+    V.set(sky.dir[0], Math.max(sky.dir[1], SUN_LOW), sky.dir[2]).normalize();
+    SUN.copy(V);
+  }
   sun.target.position.set(o.x, o.y, o.z);
   sun.position.set(o.x + SUN.x * 200, o.y + SUN.y * 200, o.z + SUN.z * 200);
   sun.target.updateMatrixWorld();
   sun.updateMatrixWorld();
   c.left = c.bottom = -r;
   c.right = c.top = r;
-  c.near = 1;
-  c.far = 400;
+  // the box no deeper than what is in it (the ground under it and SHADOW_HIGH
+  // of relief), for the bias to be SHADOW_BIAS of a tile whatever its depth:
+  // a deep box's bias let the sun in along a wall's foot
+  var deep = 1.5 * r + SHADOW_HIGH;
+
+  c.near = 200 - deep;
+  c.far = 200 + deep;
+  sun.shadow.bias = -SHADOW_BIAS / (2 * deep);
   c.updateProjectionMatrix();
 }
 
@@ -258,26 +232,29 @@ View3D.prototype.attach = function (el) {
   });
 
   var scene = this.stage.scene,
-    sun = new DirectionalLight(0xffffff, 1.6);
+    sun = new DirectionalLight(0xffffff, 1);
 
   this.camera = this.stage.camera;
   this.camera.fov = FOV;
   this.buildings = new Buildings(this.core, FOV, this.height);
-  radialFog(this.buildings.material, this.fogFloor);
   withDetail(this.buildings.material);
+  snowed(this.buildings.material, this.ground);
+  lit(this.buildings.material, this.sky, this.fogFloor);
   this.trees = new Trees(this.core);
-  radialFog(this.trees.material, this.fogFloor);
+  lit(this.trees.material, this.sky, this.fogFloor);
   this.vehicles = new Vehicles();
-  radialFog(this.vehicles.material, this.fogFloor);
+  lit(this.vehicles.material, this.sky, this.fogFloor);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-  sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.02;
   this.sun = sun;
-  shine(sun, this.orbit, Math.min(SHADOW_MAX, this.orbit.distance * FOG_NEAR));
-  scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun, sun.target);
+  // the sky's light, the same on every face (2D's ambient)
+  this.ambient = new AmbientLight(0xffffff, 1);
+  this.lit = null;
+  shine(this, this.orbit, Math.min(SHADOW_MAX, this.orbit.distance * FOG_NEAR));
+  scene.add(this.ambient, sun, sun.target);
   scene.add(
     this.ground.group,
     this.buildings.group,
@@ -362,6 +339,15 @@ View3D.prototype.frame = function () {
   if (
     this.traffic !== null &&
     this.vehicles.update(this.traffic, this.getCamera(CAM).scale)
+  )
+    this.dirty = true;
+  // the clouds' shadows drift: a frame when they have moved a pixel
+  if (
+    this.sky.step(
+      this.core.clock || 0,
+      performance.now(),
+      this.height / (2 * Math.tan((FOV / 2) * RAD) * o.distance),
+    )
   )
     this.dirty = true;
   if (moved || this.dirty) this.stage.render();
@@ -544,7 +530,7 @@ View3D.prototype.unhighlight = function (token) {
   this.dirty = true;
 };
 
-/** The grid over the ground on or off (a tool's: 2D's terrain setGrid). */
+/** The grid over the ground stronger or as ever (a tool's). */
 View3D.prototype.setGrid = function (on) {
   this.grid.value = on ? 1 : 0;
   this.dirty = true;
