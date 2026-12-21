@@ -193,29 +193,54 @@ describe("a dead tree (step 09c, the review)", function () {
   });
 });
 
-describe("a dead tree's trunk (step 09c, the second review)", function () {
-  it("every side faces out, whatever the tile and the turn", function () {
+describe("a dead tree's trunk (step 09c, the reviews)", function () {
+  // not judged from a point: its seven triangles wind one way (a shared
+  // edge runs opposite ways in its two triangles) and enclose a volume
+  it("is wound one way and outwards, whatever the tile and the turn", function () {
     ["snag", "snowsnag", "deadtree"].forEach(function (name) {
-      for (var n = 0; n < 300; n++) {
-        var w = writer(256, 512);
+      for (var n = 0; n < 400; n++) {
+        var w = writer(256, 512),
+          seen = {},
+          volume = 0;
 
-        tree(w, 1, KINDS[name], 0, 0, 0, 1, n * 0.37, 0.5, 0, n * 7, n * 13);
+        tree(w, 0, KINDS[name], 0, 0, 0, 1, n * 0.37, 0.5, 0, n * 7, n * 13);
         triangles(finish(w))
-          .slice(0, 6)
+          .slice(0, 7)
           .forEach(function (t) {
-            var u = [0, 1, 2].map(function (k) {
-                return t[1][k] - t[0][k];
-              }),
-              v = [0, 1, 2].map(function (k) {
-                return t[2][k] - t[0][k];
-              }),
-              nx = u[1] * v[2] - u[2] * v[1],
-              nz = u[0] * v[1] - u[1] * v[0],
-              cx = (t[0][0] + t[1][0] + t[2][0]) / 3,
-              cz = (t[0][2] + t[1][2] + t[2][2]) / 3;
+            var key = t.map(function (p) {
+              return p
+                .map(function (v) {
+                  return v.toFixed(4);
+                })
+                .join(",");
+            });
 
-            expect(nx * cx + nz * cz).toBeGreaterThan(0);
+            for (var e = 0; e < 3; e++) {
+              var edge = key[e] + ">" + key[(e + 1) % 3];
+
+              expect(seen[edge]).toBe(undefined);
+              seen[edge] = true;
+            }
+            // from the foot's own plane, so the open foot adds nothing
+            var a = t[0],
+              b = t[1],
+              c = t[2],
+              y = -0.05;
+
+            volume +=
+              a[0] * ((b[1] - y) * c[2] - b[2] * (c[1] - y)) -
+              (a[1] - y) * (b[0] * c[2] - b[2] * c[0]) +
+              a[2] * (b[0] * (c[1] - y) - (b[1] - y) * c[0]);
           });
+        // every edge but the foot's three has its opposite
+        var lone = Object.keys(seen).filter(function (edge) {
+          var ends = edge.split(">");
+
+          return !seen[ends[1] + ">" + ends[0]];
+        });
+
+        expect(lone.length).toBe(3);
+        expect(volume).toBeGreaterThan(0);
       }
     });
   });

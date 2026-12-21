@@ -85,3 +85,30 @@ Checked and right:
   - The player's 20 tiles have the same surfaces as before.
   - Car scale is 1 within 3e-8 on all 9 types.
   - Car heights equal the road surface (one 0.066 on a crossing).
+
+## Third review (after 876a606)
+
+**Verdict: FAIL** - the stubs and the lower half of each trunk side now
+face out, but the upper half of a side still faces in where the tree leans.
+
+- **Measured.** With a throwaway Vitest run of `tree()` (since deleted),
+  1200 dead trees (400 each of snag, deadtree and snowsnag, level 0):
+  - Stubs: 0 of 12000 faces point inward. Each stub was checked against
+    its own centroid.
+  - Trunks: **586 of 1200** still have an inward side. It is always the
+    upper triangle of a side, faces 1, 3 and 5. I measured against the
+    trunk's own axis, which runs from the foot's centre to the centroid
+    of the top corners. My second-review count (0 of 800, now) judged
+    from the foot's axis with no lean, so it shared the code's blind spot.
+  - Cause: `bare` judges each face from `(x, h, z)`, the foot's axis
+    without the lean (`trees.js`, the two `away` calls in its side loop).
+    The lean is up to ±0.06 x size tiles, about 1.9 units, on each axis.
+    The top's half-width is 1.5 units, so near the top that point can lie
+    outside the trunk on the side it leans to.
+- **Seen.** Seed 9, 37742,30116, yaw 160, tilt 40, zoom 85, 2x, drawn
+  single-sided: the near dead tree's trunk narrows to a spike, and its
+  broken top floats detached above it. Double-sided, it is a whole trunk
+  (`review3-trunk-gap.png`: left as drawn, right double-sided;
+  `review3-town.png`). On snow at yaws 120, 250 and 340
+  (`review3-snow-y*.png`) most trunks read whole at a glance; some show
+  the notch.

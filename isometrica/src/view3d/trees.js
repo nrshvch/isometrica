@@ -350,26 +350,24 @@ function bare(w, k, q, x, y, z, tall, foot, reach, size, a, lies, tx, ty) {
     c[10 + i * 3] = y + tall * (0.84 + 0.16 * hash(tx, ty, 32 + i));
     c[11 + i * 3] = z + lz + Math.sin(t) * top;
   }
+  // judged from the middle of its six corners: inside the trunk however it
+  // leans and tapers (the axis over the foot is not, near a leaning top)
+  var mx = 0,
+    my = 0,
+    mz = 0;
+
+  for (i = 0; i < 6; i++) {
+    mx += c[i * 3] / 6;
+    my += c[i * 3 + 1] / 6;
+    mz += c[i * 3 + 2] / 6;
+  }
   for (i = 0; i < 3; i++) {
     var j = (i + 1) % 3;
 
-    // from the axis at the face's own height: a tapered side leans in,
-    // and from mid-trunk its foot would read as facing inwards
-    away(
-      w,
-      c,
-      i * 3,
-      j * 3,
-      9 + j * 3,
-      x,
-      (2 * y + c[10 + j * 3]) / 3,
-      z,
-      q.bark,
-    );
-    t = (y + c[10 + j * 3] + c[10 + i * 3]) / 3;
-    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, x, t, z, q.bark);
+    away(w, c, i * 3, j * 3, 9 + j * 3, mx, my, mz, q.bark);
+    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, mx, my, mz, q.bark);
   }
-  away(w, c, 9, 12, 15, x, y, z, q.bark);
+  away(w, c, 9, 12, 15, mx, my, mz, q.bark);
   snow(w, lies, 1, 1, 1);
   if (k > 0) return;
 
