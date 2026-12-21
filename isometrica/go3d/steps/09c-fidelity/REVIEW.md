@@ -41,3 +41,47 @@ Looked at: the city-sim dev server; seeds 9 and 1 in pictures, 14 in numbers; st
 
 - The light is flat and cool, with weak shadows (hemisphere 1.4 against sun 1.6); the ground's faceting, the hard edge of the snow zone, the dark wood-floor squares, the transitions, ice and cloud shadows - all 09d.
 - Roads take no packed snow or drifts, which 2D's lit pass gave them.
+
+## Second review (after f107759)
+
+**Verdict: FAIL** - the seams are fixed; the dead trees' new trunks are
+inside out on about half of them.
+
+1. **Dead trees' trunks are culled from some sides: they show as floating
+   grey branch stubs.** Seed 9, the road at 37742,30116 (yaw 160, tilt 40,
+   zoom 85): two to three grey wedges hang over the grass with no trunk.
+   With the tree material made double-sided, the trunk is there
+   (`review2-snag-inside-out.png`: left as drawn, right double-sided). I
+   measured with a throwaway Vitest run of `tree()`, since deleted:
+   **422 of 800** snags and deadtrees have at least one trunk side wound
+   inward (its normal points to the axis). Likely cause: `away`
+   (`trees.js:291-311`) turns each face outward against the point
+   `(x, y + tall/2, z)` (`:356-359`). A tapered side's normal tilts up, and
+   its vertex is `tall/2` below that point. That vertical term outweighs
+   the trunk's 2-unit radius and flips the sign. 2D drew the dead tree
+   whole from every side. Apart from this the shape is now 2D's: a grey
+   trunk broken off at a slant, with stubs and snow on its top
+   (`review2-snags-snow.png`).
+
+Checked and right:
+
+- **Seams.** My view from round one (seed 1, 32666,22106, yaw 270, tilt
+  30, zoom 85) is clean at 1x and 2x (`review2-seams.png`,
+  `review2-seams-2x.png`; before: `review-seams*.png`). I also looked at
+  2x at yaws 20, 90, 160 and 270 and straight down, at zoom 85. Clean on
+  seed 1 (the hill road, the cross, the ramps), seed 9 (the main road's
+  ramps, the cobble square, the raised dead end: `review2-raised-s9.png`,
+  `review2-town-road-s9.png`) and seed 14 (two streets). A raised tile
+  meeting one on the ground, and ramps against flat tiles, show no gap.
+  The player's roads on seed 1 (relief 4), laid again through the UI, are
+  clean too: a T, a cross, a bend and dead ends on concrete
+  (`review2-built-roads-s1.png`).
+- **Nothing that passed before broke.**
+  - The road joins measure as in round one: 106, 141 and 130 joined
+    edges, and 10, 4 and 4 differences, all pavement ends or cobble
+    meeting asphalt.
+  - Roads stay level across: no ramp faces across its run, and no surface
+    lies below the ground.
+  - The player's 20 tiles have the same surfaces as before.
+  - Car scale is 1 within 3e-8 on all 9 types.
+  - Car heights equal the road surface (one 0.066 on a crossing).

@@ -192,3 +192,31 @@ describe("a dead tree (step 09c, the review)", function () {
     for (v = 18; v < 21; v++) expect(d[v * 4]).toBe(Math.round(0.1 * 255));
   });
 });
+
+describe("a dead tree's trunk (step 09c, the second review)", function () {
+  it("every side faces out, whatever the tile and the turn", function () {
+    ["snag", "snowsnag", "deadtree"].forEach(function (name) {
+      for (var n = 0; n < 300; n++) {
+        var w = writer(256, 512);
+
+        tree(w, 1, KINDS[name], 0, 0, 0, 1, n * 0.37, 0.5, 0, n * 7, n * 13);
+        triangles(finish(w))
+          .slice(0, 6)
+          .forEach(function (t) {
+            var u = [0, 1, 2].map(function (k) {
+                return t[1][k] - t[0][k];
+              }),
+              v = [0, 1, 2].map(function (k) {
+                return t[2][k] - t[0][k];
+              }),
+              nx = u[1] * v[2] - u[2] * v[1],
+              nz = u[0] * v[1] - u[1] * v[0],
+              cx = (t[0][0] + t[1][0] + t[2][0]) / 3,
+              cz = (t[0][2] + t[1][2] + t[2][2]) / 3;
+
+            expect(nx * cx + nz * cz).toBeGreaterThan(0);
+          });
+      }
+    });
+  });
+});

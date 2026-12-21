@@ -353,8 +353,21 @@ function bare(w, k, q, x, y, z, tall, foot, reach, size, a, lies, tx, ty) {
   for (i = 0; i < 3; i++) {
     var j = (i + 1) % 3;
 
-    away(w, c, i * 3, j * 3, 9 + j * 3, x, y + tall / 2, z, q.bark);
-    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, x, y + tall / 2, z, q.bark);
+    // from the axis at the face's own height: a tapered side leans in,
+    // and from mid-trunk its foot would read as facing inwards
+    away(
+      w,
+      c,
+      i * 3,
+      j * 3,
+      9 + j * 3,
+      x,
+      (2 * y + c[10 + j * 3]) / 3,
+      z,
+      q.bark,
+    );
+    t = (y + c[10 + j * 3] + c[10 + i * 3]) / 3;
+    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, x, t, z, q.bark);
   }
   away(w, c, 9, 12, 15, x, y, z, q.bark);
   snow(w, lies, 1, 1, 1);
