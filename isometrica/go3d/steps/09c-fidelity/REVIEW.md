@@ -112,3 +112,26 @@ face out, but the upper half of a side still faces in where the tree leans.
   `review3-town.png`). On snow at yaws 120, 250 and 340
   (`review3-snow-y*.png`) most trunks read whole at a glance; some show
   the notch.
+
+## Fourth review (after 7f1e03b)
+
+**Verdict: PASS for the whole step.**
+
+- **Dead trees, by count.** I rebuilt 1200 dead trees with `tree()` in a
+  throwaway Vitest file, since deleted: 400 each of snag, deadtree and
+  snowsnag, at level 0. None faces inward, by any of three checks:
+  - each trunk side's normal against the leaned axis at the face's
+    height: 0;
+  - all 7 trunk faces against the trunk's own centroid: 0;
+  - the 12000 stub faces, each against its own stub's centroid: 0.
+- **Dead trees, seen.** Seed 9, 37742,30116, yaw 160, tilt 40, zoom 85, 2x:
+  - The trunk drawn single-sided is the same as double-sided
+    (`review4-trunk.png`: left single, right double; `review4-town.png`).
+  - Single against double-sided, no pixel differs on a dead tree. What
+    differs is the cars that drove on between the two shots and thin edges
+    on the firs.
+  - On snow at yaws 120 and 250 (`review4-snow-y*.png`), every dead trunk
+    is whole: a broken top, its stubs, and snow on the top.
+- **The rest of the step.** 7f1e03b touched only `view3d/trees.js` and its
+  test. So nothing has changed since round two checked the road seams,
+  the road joins and levels, and the cars.

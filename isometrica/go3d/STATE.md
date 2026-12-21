@@ -57,7 +57,7 @@ whole for the conversion.
 
 ## In flight
 
-- `09c-fidelity` - claude/beautiful-pasteur-4f8cho - 2026-12-20
+- `09d-ground` - claude/beautiful-pasteur-4f8cho - 2026-12-21
 
 ## Next step
 
@@ -132,3 +132,7 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   through `shared/layers`; firs and the oak reshaped, trees' shadows and
   snow in the shader. Checks pass; with the reviewer. Not done: liveries,
   lamps, cars' shadows, street furniture, the drag's road preview.
+- 2026-12-21 - 09c reviewed: PASS on the fourth round (`REVIEW.md`). Failed
+  on seams across raised roads, dead trees as spikes, then twice on their
+  trunks inside out - the fix and its test shared one blind spot (judging
+  a face from a point outside a leaning trunk). The gate earned its keep.

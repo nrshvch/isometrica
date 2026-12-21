@@ -28,6 +28,12 @@ view on `origin/main` (`git show origin/main:isometrica/src/client/<file>`
 5. Cloud shadows moving over the ground as 2D had, from the same weather
    and wind numbers, in the shader (no extra geometry passes).
 
+6. Roads under snow: 2D's lighting pass gave roads packed snow and
+   drifts; 3D's roads get none (09c's review). Carry it by the same
+   numbers.
+7. Dark squares under woods (the wood's floor tile colour) and the snow
+   zone's hard edge - both seen by 09c's reviewer - go with item 2.
+
 ## Rules
 
 - Cost counts: ground is chunks of 48 re-meshed from the Feed; normals
