@@ -71,6 +71,9 @@ engine (but `events`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
+`space.js` (the one mapping from the world's x, y, h to three's space:
+the world's axes are left-handed, 2D's, and hang under one mirror at the
+scene's root - `stage.world`; read it before adding anything to the scene),
 `ground.js` (the world's ground in chunks of 48, smooth, its kinds - grass,
 sand, snow, rock, shore, ice - mixed in the shader from a map of the tiles,
 the grid drawn there too, water's surface, streamed to the fog, re-meshed

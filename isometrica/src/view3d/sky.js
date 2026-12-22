@@ -8,6 +8,7 @@
  */
 import Weather from "../view/weather";
 import Wind from "../view/wind";
+import { ORIGIN_GLSL } from "./space";
 import { SIZE, UNIT, BASE, ON_GROUND, ON_THINGS } from "./shadefield";
 import {
   Color,
@@ -626,14 +627,18 @@ export function lit(material, sky, floor, over, ground) {
       )
       .replace(
         "#include <fog_vertex>",
-        // the ray from the eye in the world's axes (the view's rotation
-        // undone), and the place in the world
+        // the ray from the eye in three's axes (the view's rotation
+        // undone: only its length and its fall are read), and the place
+        // in the world's own (space.js: the mesh only moved, under the
+        // mirror)
         "vFogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n" +
           "\tvec4 skyP = vec4( transformed, 1.0 );\n" +
           "#ifdef USE_INSTANCING\n\tskyP = instanceMatrix * skyP;\n#endif\n" +
-          "\tvSkyAt = skyP.xyz + vec3( mod( modelMatrix[3].x, " +
+          "\tvec3 skyO = " +
+          ORIGIN_GLSL +
+          ";\n\tvSkyAt = skyP.xyz + vec3( mod( skyO.x, " +
           f(WRAP) +
-          " ), modelMatrix[3].y, mod( modelMatrix[3].z, " +
+          " ), skyO.y, mod( skyO.z, " +
           f(WRAP) +
           " ) );",
       );

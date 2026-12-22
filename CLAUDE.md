@@ -121,12 +121,16 @@ Many files are 20-120 KB, a third of it comments.
   GL) at 640x400 and compared to `isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
   `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
-  `isometrica/go3d/out/`).
+  `isometrica/go3d/out/`); and a firm's emblem read forwards on both
+  sides of its truck (`emblem.mjs`, `-- --scene=emblem`).
 - `npm run test:contract` - the view contract's tests (go3d L3): the 3D
   view driven through it on the contract page's world, in headless
   Chromium (`isometrica/tools/go3d/contract.mjs`).
 - `npm run test:play3d` - city-sim at its plain address played through its canvas
-  and screens (go3d L6 scenarios 1-8 but 7's night: a town, panning,
+  and screens (go3d L6 scenarios 1-8 but 7's night: the world the way
+  round 2D showed it - the opening side, a marked tile's pixels and a tap
+  on them, cars on the right of their road, a croft facing as the core
+  says (`play3d/handed.mjs`); a town, panning,
   turning, zoom and tilt by mouse and touch, a click's tile, the fog; the
   grid's line 3 px at the nearest zoom and its switch, the hours held and
   run, a slope away from a low sun darker, a mountain's shadow on the

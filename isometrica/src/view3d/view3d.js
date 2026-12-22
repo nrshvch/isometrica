@@ -38,6 +38,7 @@ import { render } from "./thumbnail";
 import { withDetail } from "./detail";
 import { mark, dispose as disposeMark } from "./marks";
 import gestures from "./input";
+import { place, tiles, mirror } from "./space";
 
 var RAD = Math.PI / 180,
   // the camera's field of view, degrees (engine-three Stage)
@@ -59,6 +60,9 @@ var RAD = Math.PI / 180,
   // a size before the canvas has one, CSS px
   W0 = 640,
   H0 = 400;
+
+// the yaw the view opens at: 2D's unturned side (docs/view.md, Camera)
+export var OPENING_YAW = 225;
 
 // how high over the ground words stand, steps
 var LIFT = 4;
@@ -134,8 +138,12 @@ export default function View3D(core) {
   // words over the city (words.js), once attached
   this.words = null;
   this.thumbnails = new Map();
+  // the orbit's numbers are the world's own (x, steps * STEP up, y:
+  // space.js), the camera put at their mirror; it opens from 2D's side,
+  // the eye to the south-west (turns 0: +x up and right, +y up and left)
   this.orbit = new Orbit({
-    yaw: 45,
+    left: true,
+    yaw: OPENING_YAW,
     tilt: 45,
     distance: 40,
     minTilt: TILT_MIN,
@@ -367,6 +375,7 @@ View3D.prototype.attach = function (el) {
     height: this.height,
     pixelRatio: window.devicePixelRatio || 1,
     shadows: true,
+    left: true,
   });
 
   var scene = this.stage.scene,
@@ -392,8 +401,9 @@ View3D.prototype.attach = function (el) {
   this.ambient = new AmbientLight(0xffffff, 1);
   this.lit = null;
   shine(this, this.orbit, Math.min(SHADOW_MAX, this.orbit.distance * FOG_NEAR));
-  scene.add(this.ambient, sun, sun.target);
-  scene.add(
+  // all of it in the world's own axes, under the stage's mirror (space.js)
+  this.stage.world.add(this.ambient, sun, sun.target);
+  this.stage.world.add(
     this.ground.group,
     this.buildings.group,
     this.trees.group,
@@ -495,7 +505,8 @@ View3D.prototype.frame = function () {
     feed.clear();
   }
   this.camera.updateMatrixWorld();
-  this.camera.getWorldPosition(V);
+  // the eye in the world's own axes (space.js)
+  mirror(this.camera.getWorldPosition(V));
   if (moved) {
     this.ground.want(this.camera, V.x, V.z, this.reach, o.x, o.z);
     this.buildings.follow(this.ground);
@@ -626,12 +637,12 @@ View3D.prototype.pan = function (dx, dy) {
 };
 
 View3D.prototype.turn = function (dx, dy) {
-  this.orbit.turn(-dx * 0.3, dy * 0.2);
+  this.orbit.swing(-dx * 0.3, dy * 0.2);
   this.setCamera({});
 };
 
 View3D.prototype.pinch = function (scale, dyaw, dtilt) {
-  this.orbit.turn(dyaw, dtilt);
+  this.orbit.swing(dyaw, dtilt);
   this.orbit.zoom(this.orbit.distance / scale);
   this.setCamera({});
 };
@@ -646,7 +657,7 @@ var CAM = { x: 0, y: 0, h: 0, yaw: 0, tilt: 0, scale: 0 };
 View3D.prototype.toScreen = function (x, y, h, out) {
   var camera = this.camera;
 
-  V.set(x, h * STEP, y).applyMatrix4(camera.matrixWorldInverse);
+  place(x, y, h, V).applyMatrix4(camera.matrixWorldInverse);
   out[2] = -V.z;
   V.applyMatrix4(camera.projectionMatrix);
   out[0] = ((V.x + 1) / 2) * this.width;
@@ -662,12 +673,8 @@ View3D.prototype.ray = function (sx, sy, out) {
   V.set((sx / this.width) * 2 - 1, 1 - (sy / this.height) * 2, 0.5).unproject(
     camera,
   );
-  out[0] = p.x;
-  out[1] = p.z;
-  out[2] = p.y / STEP;
-  out[3] = V.x - p.x;
-  out[4] = V.z - p.z;
-  out[5] = (V.y - p.y) / STEP;
+  tiles(V.sub(p), out, 3);
+  tiles(p, out, 0);
 
   return out;
 };

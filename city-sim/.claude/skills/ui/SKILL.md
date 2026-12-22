@@ -70,7 +70,8 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   phases: sound, light by the hour and weather (the HUD's Sounds, Day and
   night and Grid rows went with 2D), the bulldozers and blasts drawn, the
   camera where it was left. `npm run test:play3d` (`tools/play3d.mjs`,
-  `play3d/tools.mjs`) plays it.
+  `play3d/tools.mjs`, `play3d/handed.mjs`: the world the way round 2D
+  showed it) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls
   useTerragen before the core starts; a new player gets a generated town at
   its startSpot (low land with slopes in sight), put within START_SPREAD

@@ -64,6 +64,14 @@ state, on no console errors, and with a screenshot kept:
 8. Save, reload, and open a save made in the 2D view (the 2D half
    dropped in step 08 with the 2D view: saves are the core's, unchanged).
 
+Before them all, from step 10e (`city-sim/tools/play3d/handed.mjs`): the
+world the way round 2D showed it at the opening view - +x up and right,
++y up and left, by the contract and by a marked tile's pixels; a tap on
+them picks the tile; cars on the right of their road as seen; a croft's
+house at the end of its lot the core says it faces. `npm run test:3d`
+has the firm's emblem read forwards (`tools/go3d/emblem.mjs`), `npm test`
+the mapping (`src/view3d/space.test.js`, engine-three's `Left`).
+
 Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,
 `city-sim/tools/play3d.mjs`); 4-6 and 8 from step 06
 (`city-sim/tools/play3d/tools.mjs`: a corner shop on flat and sloped

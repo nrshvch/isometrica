@@ -19,6 +19,7 @@ import { writer } from "shared/mesh";
 import { CHANGE } from "../view/contract";
 import { CHUNK, STEP, TREES, BLOCKS } from "./chunkmesh";
 import { linear as toLinear } from "./sky";
+import { FLIP_GLSL } from "./space";
 import { treesOf, SLOPE } from "./treemesh";
 
 export { tree, turnsOf, KINDS } from "./treemesh";
@@ -62,7 +63,9 @@ export function snowy(material, cover) {
       .replace(
         "#include <project_vertex>",
         "#include <project_vertex>\n\tvSnow = detail.xy / 255.0;\n" +
-          "\tvSnowAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+          "\tvSnowAt = (modelMatrix * vec4(transformed, 1.0)).xyz * " +
+          FLIP_GLSL +
+          ";",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(

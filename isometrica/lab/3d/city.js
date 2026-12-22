@@ -12,6 +12,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   MeshLambertMaterial,
+  Vector3,
 } from "three";
 import {
   ChunkBatch,
@@ -19,6 +20,7 @@ import {
   Orbit,
   geometryOf,
   bufferBytes,
+  mirror,
 } from "engine-three";
 import { ground, boxes, setBox, BOX_VERTICES } from "shared/mesh";
 import generate from "../../src/citygen/index.js";
@@ -190,7 +192,9 @@ export function city(stage, params, custom) {
     C = +(params.get("chunk") || 24),
     carsPer = +(params.get("cars") || 500),
     hour = +(params.get("hour") || 15),
-    scene = stage.scene,
+    // the plan's x, y as the world's: left-handed, under the stage's
+    // mirror (src/view3d/space.js), the orbit's numbers the plan's too
+    scene = stage.world,
     t0 = performance.now(),
     plan = generate({ size: size, seed: seed, near: NEAR }).plan,
     t1 = performance.now(),
@@ -419,7 +423,7 @@ export function city(stage, params, custom) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0005;
   scene.add(sun, sun.target, sky);
-  scene.background = new Color(0x9ec5e8);
+  stage.scene.background = new Color(0x9ec5e8);
 
   // the camera: the whole city, a corner of it, or a few blocks near
   var cam = params.get("cam"),
@@ -428,6 +432,7 @@ export function city(stage, params, custom) {
     orbit = new Orbit(
       corner
         ? {
+            left: true,
             x: +(params.get("cx") || (cam === "near" ? plan.w / 2 : 30)),
             z: +(params.get("cz") || (cam === "near" ? plan.h / 2 : 30)),
             yaw: 225,
@@ -435,6 +440,7 @@ export function city(stage, params, custom) {
             distance: +(params.get("cd") || (cam === "near" ? 25 : 70)),
           }
         : {
+            left: true,
             x: cols / 2,
             z: rows / 2,
             yaw: 30,
@@ -465,14 +471,20 @@ export function city(stage, params, custom) {
   place();
 
   var t2 = performance.now(),
-    last = 0;
+    last = 0,
+    EYE = new Vector3();
+
+  // the eye in the plan's own axes, for the levels' distances
+  function eye() {
+    return mirror(EYE.copy(stage.camera.position));
+  }
 
   drive();
   // the detail scene builds its levels lazily: the first frame's builds
   // count as building
   if (own) {
     orbit.apply(stage.camera);
-    own.update(stage.camera.position);
+    own.update(eye());
     t2 = performance.now();
   }
 
@@ -484,8 +496,7 @@ export function city(stage, params, custom) {
       last += 33;
     }
     drive();
-    if (own && own.update(stage.camera.position))
-      update.facts.bytes = own.base + own.held();
+    if (own && own.update(eye())) update.facts.bytes = own.base + own.held();
   }
 
   update.orbit = orbit;

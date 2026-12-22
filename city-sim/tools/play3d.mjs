@@ -25,6 +25,7 @@ import { build, createServer, preview } from "vite";
 import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
+import { handed } from "./play3d/handed.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -155,6 +156,8 @@ for (seed of seeds) {
       { timeout: 90000 },
     );
     await page.evaluate(helpers);
+    // which way round the world is shown, at the opening view (go3d 10e)
+    if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
     if (part !== "play")
       await tools({ page, check, base, settle, drag, helpers, full });
@@ -1503,7 +1506,8 @@ async function run() {
     // the golden: the ground of the start, a fixed camera - without the
     // cars, which drive by the page's clock (L4 checks them)
     await page.evaluate(function (t) {
-      window.__p.set({ x: t[0], y: t[1], yaw: 45, tilt: 45, scale: 14 });
+      // from the side the view opens at (2D's unturned side)
+      window.__p.set({ x: t[0], y: t[1], yaw: 225, tilt: 45, scale: 14 });
     }, town);
     await settle();
     await page.evaluate("window.world3d.view.vehicles.group.visible = false");
@@ -1669,7 +1673,9 @@ async function run() {
     );
     check(
       "touch: two fingers turned turn",
-      Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 + 45) < 2,
+      // the fingers turned 45 clockwise and the ground with them: the eye
+      // 45 the other way round it, the yaw up (2D's hand: space.js)
+      Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 - 45) < 2,
       t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
     );
     check(

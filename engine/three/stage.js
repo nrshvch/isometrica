@@ -10,6 +10,7 @@ import {
   PCFShadowMap,
   SRGBColorSpace,
 } from "three";
+import { Left } from "./left.js";
 
 function attributeBytes(a) {
   return a ? a.array.byteLength : 0;
@@ -35,7 +36,9 @@ export function bufferBytes(root) {
 
 /**
  * @param {{canvas: HTMLCanvasElement, width: number, height: number,
- *   pixelRatio?: number, shadows?: boolean}} options
+ *   pixelRatio?: number, shadows?: boolean, left?: boolean}} options
+ *   left: the scene is left-handed (left.js) - `world`, the root to add
+ *   it under, is its mirror; else `world` is the scene itself
  */
 export default function Stage(options) {
   var width = options.width,
@@ -46,7 +49,10 @@ export default function Stage(options) {
       powerPreference: "high-performance",
     }),
     scene = new Scene(),
-    camera = new PerspectiveCamera(40, width / height, 0.1, 1000);
+    camera = new PerspectiveCamera(40, width / height, 0.1, 1000),
+    world = options.left ? Left() : scene;
+
+  if (world !== scene) scene.add(world);
 
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setPixelRatio(options.pixelRatio || 1);
@@ -63,6 +69,7 @@ export default function Stage(options) {
   var stage = {
     renderer: renderer,
     scene: scene,
+    world: world,
     camera: camera,
     frames: 0,
 

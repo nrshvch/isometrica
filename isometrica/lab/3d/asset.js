@@ -31,7 +31,9 @@ export function assetOf(params) {
 }
 
 export function asset(stage, params) {
-  var scene = stage.scene,
+  // the model in the world's own axes, under the stage's mirror
+  // (src/view3d/space.js): its sides as in the game
+  var scene = stage.world,
     g = assetOf(params),
     b = g.bounds,
     material = withDetail(new MeshLambertMaterial({ vertexColors: true })),
@@ -45,6 +47,7 @@ export function asset(stage, params) {
     cx = (b[0] + b[3]) / 2,
     cz = (b[2] + b[5]) / 2,
     orbit = new Orbit({
+      left: true,
       x: params.get("x") ? +params.get("x") : cx,
       y: 0.3,
       z: params.get("z") ? +params.get("z") : cz,
@@ -55,7 +58,7 @@ export function asset(stage, params) {
       minTilt: 5,
     });
 
-  scene.background = new Color(0xaec8dc);
+  stage.scene.background = new Color(0xaec8dc);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, -0.001, cz);
   ground.receiveShadow = true;

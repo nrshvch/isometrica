@@ -22,6 +22,9 @@ var params = new URLSearchParams(location.search),
     height: height,
     pixelRatio: window.devicePixelRatio,
     shadows: true,
+    // the world's scenes are left-handed, under stage.world (engine-three
+    // left.js; src/view3d/space.js); the box is three's own, in stage.scene
+    left: true,
   }),
   update = SCENES[name](stage, params);
 

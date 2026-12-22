@@ -41,8 +41,12 @@ var params = new URLSearchParams(location.search),
     height: height,
     pixelRatio: +(params.get("dpr") || window.devicePixelRatio || 1),
     shadows: true,
+    left: true,
   }),
+  // the models stand in the world's own axes, under the stage's mirror
+  // (src/view3d/space.js): the same way round as in the game
   scene = stage.scene,
+  world = stage.world,
   list = catalogue(),
   cars = carMaterial(),
   houses = withDetail(new MeshLambertMaterial({ vertexColors: true })),
@@ -55,6 +59,7 @@ var params = new URLSearchParams(location.search),
     spin: !still && params.get("spin") !== "0",
   },
   orbit = new Orbit({
+    left: true,
     y: 0.12,
     yaw: +(params.get("yaw") || 35),
     tilt: +(params.get("tilt") || 30),
@@ -83,7 +88,8 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.004;
-scene.add(ground, sun, sun.target, sky);
+scene.add(sky);
+world.add(ground, sun, sun.target);
 
 // the ground: a tile a repeat, a dark line along its edges - the grid a
 // model is measured against (a lane is half a tile)
@@ -189,7 +195,7 @@ function show() {
     span = Math.max(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
   }
   shown.forEach(function (mesh) {
-    scene.add(mesh);
+    world.add(mesh);
   });
   if (!zoomed) orbit.zoom(span * (state.all ? 1.5 : 2.1));
   orbit.y = state.all ? 0.1 : m.levels[0].bounds[4] * 0.4;

@@ -31,6 +31,7 @@ import { bytesOf } from "shared/mesh";
 import { swatch } from "../shared/gen/terrain";
 import { CHANGE } from "../view/contract";
 import { linear } from "./sky";
+import { MIRROR, ORIGIN_GLSL } from "./space";
 import { GRID_COVER, GRID_FAR, GRID_NEAR } from "../view/grid";
 import {
   CHUNK,
@@ -234,7 +235,9 @@ function round(at) {
     "\tvec2 gQ = " +
     at +
     " + (gBend - 0.5) * 0.7 + (gN.xy - 0.5) * 0.4 + (gN.zw - 0.5) * 0.16 - 0.5;\n" +
-    "\tivec2 gT = ivec2(floor(gQ)) + ivec2(modelMatrix[3].xz);\n" +
+    "\tivec2 gT = ivec2(floor(gQ)) + ivec2(" +
+    ORIGIN_GLSL +
+    ".xz);\n" +
     "\tvec2 gB = fract(gQ);\n" +
     "\tvec4 gB4 = vec4((1.0 - gB.x) * (1.0 - gB.y), gB.x * (1.0 - gB.y), (1.0 - gB.x) * gB.y, gB.x * gB.y);\n" +
     "\tfloat gS = clamp(0.5 / gPx, 1.0, 48.0);\n" +
@@ -348,7 +351,9 @@ var SKIN_PARS = [
 function shore(at) {
   return [
     "\tvec2 gUv = " + at + ", gDx = dFdx(gUv), gDy = dFdy(gUv);",
-    "\tint gVar = int(skyHashU(uvec3(uvec2(ivec2(floor(gUv)) + ivec2(modelMatrix[3].xz)), 7u)) & " +
+    "\tint gVar = int(skyHashU(uvec3(uvec2(ivec2(floor(gUv)) + ivec2(" +
+      ORIGIN_GLSL +
+      ".xz)), 7u)) & " +
       (VARIANTS - 1) +
       "u);",
     "\tfloat gRag = (gN.x - 0.5) * " +
@@ -458,7 +463,9 @@ function grounded(material, self) {
           "\t\tif (vSkyAt.y < " +
           (SHORE_NEAR * STEP).toFixed(2) +
           ") {\n" +
-          "\t\tgShore = shoreHigh(gUv, ivec2(modelMatrix[3].xz)) + gRag - " +
+          "\t\tgShore = shoreHigh(gUv, ivec2(" +
+          ORIGIN_GLSL +
+          ".xz)) + gRag - " +
           SHORE_WATER +
           ";\n" +
           "\t\tgEdge = clamp(fwidth(gShore), 0.004, 0.5);\n" +
@@ -553,7 +560,9 @@ function watered(material, self) {
         noises("vTile") +
           shore("vTile") +
           round("vTile") +
-          "\tfloat gShore = shoreHigh(gUv, ivec2(modelMatrix[3].xz)) + gRag - " +
+          "\tfloat gShore = shoreHigh(gUv, ivec2(" +
+          ORIGIN_GLSL +
+          ".xz)) + gRag - " +
           SHORE_WATER +
           ";\n" +
           "\tfloat gEdge = max(fwidth(gShore), 0.004);\n" +
@@ -608,7 +617,9 @@ export function snowed(material, self) {
         "\tif (vUp > " +
           SNOW_UP.toFixed(2) +
           ") {\n" +
-          "\t\tivec2 sO = ivec2(modelMatrix[3].xz);\n" +
+          "\t\tivec2 sO = ivec2(" +
+          ORIGIN_GLSL +
+          ".xz);\n" +
           "\t\tvec2 sQ = vTile - 0.5, sF = fract(sQ);\n" +
           "\t\tivec2 sT = ivec2(floor(sQ)) + sO;\n" +
           "\t\tfloat gSnowy = snowCover * mix(mix(snowOf(sT), snowOf(sT + ivec2(1, 0)), sF.x),\n" +
@@ -910,7 +921,9 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
   this.aheadCount = 0;
 
   camera.updateMatrixWorld();
+  // the frustum in the world's own axes, as the chunks' boxes are (space.js)
   M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  M.multiply(MIRROR);
   FRUSTUM.setFromProjectionMatrix(M);
   box[0] = box[1] = Infinity;
   box[2] = box[3] = -Infinity;

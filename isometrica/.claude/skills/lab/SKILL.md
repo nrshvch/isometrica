@@ -37,10 +37,15 @@ them all from `/`:
   `lodpx`, `trees`, `budget`; the readout shows the levels drawn);
   `node tools/go3d/measure.mjs` prints its table of counts (`--detail`
   step 02b's). `npm run test:3d` draws each scene in
-  `tools/go3d/scenes.mjs` and compares it to `go3d/goldens/`.
+  `tools/go3d/scenes.mjs` and compares it to `go3d/goldens/`. The page's
+  Stage is `left` (engine-three `left.js`; `src/view3d/space.js`): a
+  scene of the world adds under `stage.world` with an `Orbit` `left`, so
+  it is the way round the game is (the box, three's own, and art round
+  1's block stay in `stage.scene`).
 - `/models.html` - the 3D models' viewer, plain JS (`lab/models/`): every
   model in `catalogue.js` (the cars, the converted houses with their looks
-  and sites) on a turntable over a tile grid, lit as the game lights it,
+  and sites) on a turntable over a tile grid (under `stage.world`: its sides as in
+  the game), lit as the game lights it,
   by level, with triangles, vertices, bytes and draw calls; `?model=`,
   `level`, `colour`, `yaw`, `tilt`, `d`, `all=1` (the set), `shade=1` (sun
   behind), `still=1`; `window.__show({...})` for

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BoxGeometry,
+  Group,
   Matrix4,
   MeshBasicMaterial,
   Quaternion,
@@ -12,6 +13,7 @@ import InstancePool from "./instancepool.js";
 import Orbit from "./orbit.js";
 import ChunkLod, { levelFor, WAIT } from "./chunklod.js";
 import { bufferBytes } from "./stage.js";
+import { Left, MIRROR, mirror } from "./left.js";
 
 // a geometry as shared/mesh hands one: one upward triangle
 function triangle() {
@@ -74,6 +76,82 @@ describe("Orbit", function () {
     expect(o.z).toBeCloseTo(-1);
     o.pan(1, 0);
     expect(o.x).toBeCloseTo(1);
+  });
+});
+
+// where a point of the scene lands on the screen through camera: x to the
+// right, y up, both -1..1
+function seen(camera, x, y, z) {
+  camera.updateMatrixWorld();
+  return new Vector3(x, y, z).project(camera);
+}
+
+describe("Left", function () {
+  it("is its own inverse, a mirror in z", function () {
+    var v = mirror(new Vector3(1, 2, 3)),
+      a = mirror([1, 2, 3, 4, 5, 6], 3);
+
+    expect([v.x, v.y, v.z]).toEqual([1, 2, -3]);
+    expect(a).toEqual([1, 2, 3, 4, 5, -6]);
+    expect(MIRROR.determinant()).toBe(-1);
+    expect(new Vector3(1, 2, 3).applyMatrix4(MIRROR).z).toBe(-3);
+  });
+
+  it("has its world matrix before a frame, and its children's after it", function () {
+    var root = Left(),
+      child = new Group();
+
+    child.position.set(1, 2, 3);
+    root.add(child);
+    child.updateMatrixWorld();
+    expect(child.matrixWorld.elements[14]).toBe(-3);
+    expect(child.matrixWorld.determinant()).toBeLessThan(0);
+  });
+
+  it("shows z a quarter turn anticlockwise of x from above", function () {
+    // the eye over the corner where x and z are least (yaw 225), looking
+    // down at 45: +x up and to the right, +z up and to the left
+    var o = new Orbit({ left: true, yaw: 225, tilt: 45, distance: 20 }),
+      camera = new PerspectiveCamera(40, 1, 0.1, 100),
+      root = Left(),
+      at = new Vector3();
+
+    o.apply(camera);
+
+    var x = seen(camera, at.set(1, 0, 0).applyMatrix4(root.matrixWorld).x, 0, at.z),
+      z = seen(camera, at.set(0, 0, 1).applyMatrix4(root.matrixWorld).x, 0, at.z);
+
+    expect(x.x).toBeGreaterThan(0.01);
+    expect(x.y).toBeGreaterThan(0.01);
+    expect(z.x).toBeLessThan(-0.01);
+    expect(z.y).toBeGreaterThan(0.01);
+
+    // and three's own hand, the same orbit: the other way round
+    var r = new Orbit({ yaw: 225, tilt: 45, distance: 20 });
+
+    r.apply(camera);
+    expect(seen(camera, 1, 0, 0).x).toBeLessThan(-0.01);
+    expect(seen(camera, 0, 0, 1).x).toBeGreaterThan(0.01);
+  });
+
+  it("pans and swings the same way on the screen in either hand", function () {
+    [false, true].forEach(function (left) {
+      var o = new Orbit({ left: left, yaw: 40, tilt: 50, distance: 20 }),
+        camera = new PerspectiveCamera(40, 1, 0.1, 100),
+        k = left ? -1 : 1;
+
+      // panned right, what was looked at is left of the middle
+      o.pan(1, 0);
+      o.apply(camera);
+      expect(seen(camera, 0, 0, 0).x).toBeLessThan(-0.01);
+
+      // swung, a point ahead of the point looked at goes the same way
+      o = new Orbit({ left: left, yaw: 0, tilt: 50, distance: 20 });
+      o.swing(10, 0);
+      o.apply(camera);
+      expect(seen(camera, 0, 0, -3 * k).x).toBeGreaterThan(0.01);
+      expect(o.yaw).toBe(left ? 350 : 10);
+    });
   });
 });
 

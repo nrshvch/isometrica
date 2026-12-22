@@ -2,7 +2,8 @@
  * npm run test:3d - the lab's 3D pages drawn in the container's Chromium
  * (software GL) at 640x400, dpr 1, and compared to go3d/goldens/<name>.png;
  * renderer.info counts and console errors asserted. --update writes the
- * goldens; --scene=<name> runs one. See .claude/skills/go3d/SKILL.md, section 3.
+ * goldens; --scene=<name> runs one (emblem: a firm's emblem read forwards
+ * on a truck's sides, emblem.mjs). See .claude/skills/go3d/SKILL.md, section 3.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,6 +13,7 @@ import { launch } from "../world/page.mjs";
 import { flag } from "../world/page.mjs";
 import { compare } from "./compare.mjs";
 import { SCENES } from "./scenes.mjs";
+import { emblem } from "./emblem.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, "../.."),
@@ -97,6 +99,14 @@ for (var s of SCENES) {
   );
   if (problems.length) failed++;
   await page.close();
+}
+
+// a firm's emblem reads forwards on both sides of its truck (emblem.mjs)
+if (!only || only === "emblem") {
+  var e = await emblem(browser, base, flag("emblem-out", ""));
+
+  console.log((e.ok ? "ok   " : "FAIL ") + "emblem", e.detail);
+  if (!e.ok) failed++;
 }
 
 await browser.close();

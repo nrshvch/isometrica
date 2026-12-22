@@ -24,6 +24,17 @@ passed through the contract: a view reads it.
   A tile index is core/terrain's (`convertToIndex(floor x, floor y)`).
 - Height `h` in the ground's steps (core/terrain heights, unscaled).
 - Angles in degrees; screen points in CSS pixels from the canvas's top left.
+- **Which way round** (2D's, go3d 10e): seen from above, `+y` is a
+  quarter turn anticlockwise of `+x`; north is `+y`, east `+x`. From the
+  opening side (yaw 225, the eye to the south-west) `+x` goes up and to
+  the right of the screen and `+y` up and to the left; traffic keeps
+  right (`(dy, -dx)` of its heading); a building unturned faces `-y`
+  (`core/replacement.js`). These axes are left-handed and three's are
+  right-handed: the 3D view writes the world as (x, h * STEP, y)
+  everywhere and hangs it under one mirror at the scene's root -
+  `src/view3d/space.js` is the one mapping (engine-three `left.js`,
+  `Stage`'s `world`, `Orbit`'s `left`); nothing is flipped per part, and
+  nothing is added to the scene but under `stage.world`.
 
 ## The calls
 
@@ -56,8 +67,11 @@ Kept code, not the view's (`src/view/`):
 
 - `x, y` the point turned about, mid-screen; `h` how high it rides - the
   view's choice (the ground under it), read only.
-- `yaw`: the eye stands off toward (sin yaw, cos yaw) on the ground, as
-  `Orbit`. `tilt` over the horizon, 90 straight down. `scale`: CSS pixels a
+- `yaw`: the eye stands off toward (sin yaw, cos yaw) on the ground
+  (x, y), as `Orbit`'s numbers and as 2D's `getCamera` had it: 2D's four
+  sides are 225 (unturned, where the view opens), 135, 45, 315; from
+  above, yaw 180 has north up. A drag's turn takes the ground round with
+  the finger (`Orbit#swing`). `tilt` over the horizon, 90 straight down. `scale`: CSS pixels a
   tile spans across the screen at the point - one unit for a pixel camera
   and a perspective one (3D: H / (2 tan(fov/2) distance)).
 - `caps()` says `yawStep` (0: any yaw) and the tilts: `setCamera` snaps

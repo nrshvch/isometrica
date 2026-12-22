@@ -15,7 +15,9 @@ history and the 2D branches.
 - `three/` - the generic three.js layer of the 3D program: `Stage` (the
   renderer, scene, camera, light, `info()`), `ChunkBatch` (one mesh a
   chunk), `InstancePool` (one draw for many of a kind), `ChunkLod` (a
-  chunk's levels by distance), `Orbit` (the camera that orbits). How the
+  chunk's levels by distance), `Orbit` (the camera that orbits), `left.js`
+  (a left-handed scene under one mirror at its root: `Left`, `MIRROR`,
+  `Stage`'s `left` and `world`, `Orbit`'s `left`). How the
   world uses it: isometrica `src/view3d` and `go3d/knowledge/threejs.md`.
 - `events/` - the emitter the world fires (`Events.on`, `fire`, `once`).
 - `namespace/` - `namespace("Isometrica.X")`, the old global namespace.

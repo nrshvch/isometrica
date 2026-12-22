@@ -7,6 +7,19 @@ Measured in step 02 (`node isometrica/tools/go3d/measure.mjs`) on three
 real, frame times are not (software GPU). The owner's GPU numbers come from
 the lab page's readout (below).
 
+## Which way round (step 10e)
+
+The world's axes are left-handed (2D's: +y anticlockwise of +x from
+above) and three's are right-handed. The world is written (x, h * STEP,
+y) everywhere and hangs under one mirror at the scene's root:
+`engine/three/left.js` (`Left`, `MIRROR`, `Stage({left})`'s `world`,
+`Orbit({left})`), `isometrica/src/view3d/space.js` for the world's units.
+three turns the winding and the normals itself for a negative
+determinant (meshes, instanced meshes, the shadow pass). Add nothing of
+the world to `stage.scene`; a shader reading `modelMatrix` uses
+`ORIGIN_GLSL` / `FLIP_GLSL`; the eye, a ray or a frustum from the camera
+goes through `mirror` / `MIRROR`.
+
 ## What batches and what does not
 
 - **One draw call per Mesh or InstancedMesh, per pass.** A shadow-casting
