@@ -77,10 +77,13 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   roof. Cars first, then the buildings (the croft, then the farm).
 - `12-life`: the farm's sheep and cows and the world's other creatures
   (`shared/gen/animals.js`), as 2D had them.
-- `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): drawn
-  once and kept at levels of detail so it scrolls, coloured as the world
-  looks (biomes, snow, ice, two depths of water, cliffs, slopes as a
-  gradient of the ground's own colour).
+- `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): the
+  world's own colours in place of the height map (biomes, snow, ice, two
+  depths of water, cliffs, slopes as a shade of the ground's colour),
+  drawn once and kept at levels so it pans fast; the map filling the
+  dialog with axes and buttons over it, pinch to zoom in place of + and
+  -, no go-to input; the player's dot with a cone the way the camera
+  looks. The generator is fine by the owner: nothing for terrain.
 
 Then the rest of breadth (sound, night, weather, street furniture).
 

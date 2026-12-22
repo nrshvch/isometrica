@@ -190,3 +190,17 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   resize, and they don't have those handles drawn on the ground ... Can't
   use it, but I would like to see how it looks, how the road bases look.
   So just to test the terrain as well, see how they play together."
+- The map again (same day): "the mountains are okay now ... The generator
+  is fine. It's something with the map representation." "switch just to
+  real world colors that we actually have in the game rather than height
+  map, and improve ... the panning and the showing the map, because
+  currently it works pixel by pixel each time and it's quite slow."
+  On mobile "the dialog of the map takes the whole window, while the map
+  itself is quite small inside it because of all the axes": "The axes can
+  be drawn as a text over the map"; "the map could take almost whole
+  width, and the buttons as well could be rendered over the map, just
+  like we do for the real terrain". "drop the specific coordinate go to
+  input, we don't need it. And the plus minus buttons can be replaced
+  with the pinch zoom." Directions: "on the map we should show not just
+  our location, but also ... our direction where we're looking. Like ...
+  on a Google Maps ... your dot and some cone-shaped stuff".
