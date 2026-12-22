@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { roughOf, ACROSS, CHUNK, STEP, TEXELS, TILE } from "./chunkmesh";
+
+// a world of one slope into the sea: the height of a grid point by where
+// it is, nothing shaped, and how often it was asked
+function world(shaped) {
+  var asked = 0;
+
+  return {
+    terrain: {
+      gridPoints: shaped || {},
+      getRoughHeight: function (x, y) {
+        asked++;
+        return Math.round((x - 20016) / 4 + (y % 3));
+      },
+    },
+    asked: () => asked,
+  };
+}
+
+var KEY = 300 * ACROSS + 417; // tiles 20016.., 14400..
+
+describe("a chunk's stand-in (step 10, the review)", function () {
+  it("is a sheet over the chunk with a skirt, as chunkOf's is shaped", function () {
+    var w = world(),
+      r = roughOf(w, KEY),
+      g = r.ground,
+      n = g.tops;
+
+    expect(n).toBe(49);
+    expect(g.vertices).toBe(49 + 4 * 7);
+    expect(g.triangles * 3).toBe(g.indices.length);
+    expect(Math.max(...g.indices)).toBe(g.vertices - 1);
+    expect(g.positions.length).toBe(g.vertices * 3);
+
+    // the sheet spans the chunk, at the Earth's heights
+    var xs = [],
+      zs = [];
+
+    for (var i = 0; i < n; i++) {
+      xs.push(g.positions[i * 3]);
+      zs.push(g.positions[i * 3 + 2]);
+      expect(g.positions[i * 3 + 1]).toBeCloseTo(
+        w.terrain.getRoughHeight(
+          20016 + g.positions[i * 3],
+          14400 + g.positions[i * 3 + 2],
+        ) * STEP,
+        5,
+      );
+    }
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([0, CHUNK]);
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([0, CHUNK]);
+    // the skirt hangs under the edge it is on
+    for (i = n; i < g.vertices; i++) {
+      var x = g.positions[i * 3],
+        z = g.positions[i * 3 + 2];
+
+      expect(x === 0 || x === CHUNK || z === 0 || z === CHUNK).toBe(true);
+    }
+    // every normal points up, a unit long (Int16)
+    for (i = 0; i < g.vertices; i++) {
+      var a = g.normals[i * 3],
+        b = g.normals[i * 3 + 1],
+        c = g.normals[i * 3 + 2];
+
+      expect(b).toBeGreaterThan(0);
+      expect(Math.sqrt(a * a + b * b + c * c)).toBeGreaterThan(32700);
+    }
+  });
+
+  it("writes its own tiles' texels and leaves the margin's", function () {
+    var r = roughOf(world(), KEY);
+
+    for (var j = 0; j < TEXELS; j++)
+      for (var i = 0; i < TEXELS; i++)
+        expect(r.texels[(j * TEXELS + i) * 4 + 3]).toBe(
+          i >= 1 && i <= CHUNK && j >= 1 && j <= CHUNK ? TILE : 0,
+        );
+  });
+
+  it("has the sea over what lies at its level or under", function () {
+    var sea = world();
+
+    sea.terrain.getRoughHeight = () => -3;
+    expect(roughOf(sea, KEY + 1).water.triangles).toBe(72);
+
+    var land = world();
+
+    land.terrain.getRoughHeight = () => 5;
+    expect(roughOf(land, KEY + 2).water).toBe(null);
+  });
+
+  it("reads a height once: the edge shared, a chunk again", function () {
+    var w = world();
+
+    roughOf(w, KEY + 10);
+    expect(w.asked()).toBe(49);
+    roughOf(w, KEY + 11);
+    expect(w.asked()).toBe(49 + 42);
+    roughOf(w, KEY + 10);
+    expect(w.asked()).toBe(49 + 42);
+  });
+
+  it("takes a point the player shaped from the world", function () {
+    var shaped = {},
+      w = world(shaped);
+
+    shaped[(14400 << 16) ^ (20016 + 20 * CHUNK)] = 40;
+    expect(roughOf(w, KEY + 20).ground.positions[1]).toBe(40 * STEP);
+  });
+});

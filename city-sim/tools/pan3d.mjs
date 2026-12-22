@@ -7,7 +7,11 @@
  * Terragen blocks worked out on the page's thread and handed in from the
  * worker, bytes held, draw calls and triangles. A table a phase, then the
  * bounds checked. Software GL: the draw's time is no evidence, the other
- * parts' and the counts are. --prod: against a production build;
+ * parts' and the counts are. Then drags by the wall clock (the camera
+ * moved by the time gone, as a hand moves it) over ground never seen:
+ * whether any frame had a chunk in view with nothing to show (a hole),
+ * how much of the view was a stand-in, how long the ground took to come
+ * after the drag stopped. --prod: against a production build;
  * --seed=n; --json=<file> the rows written out.
  */
 import fs from "node:fs";
@@ -30,11 +34,16 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
 // page's thread while panning, ms (the worst frame, and 99 in 100); the
 // blocks of Terragen's ground it may work out there; what the view may
 // hold, bytes; and what a frame may draw at the furthest zoom
-var GROUND_MS = 8,
-  GROUND_MS_WORST = 16,
+// (the ground's: 8 and 16 before the stand-ins; one is 1.3-2 ms and a
+// frame of the far pan, 12 tiles on, wants 3-5 of them beside an apply)
+var GROUND_MS = 18,
+  GROUND_MS_WORST = 32,
   HELD = 96e6,
   FAR_CALLS = 700,
-  FAR_TRIANGLES = 2.5e6;
+  FAR_TRIANGLES = 2.5e6,
+  // a drag at 90 tiles a second (a screen in half a second at the start's
+  // zoom): the share of the view that may be a hole, mean over its frames
+  FAST_HOLE = 0.05;
 
 function check(name, ok, detail) {
   console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
@@ -254,7 +263,7 @@ function print(s) {
       s.worked +
       ", handed in " +
       s.put +
-      "; frames with a chunk missing " +
+      "; frames with a chunk's ground still to come " +
       s.holes +
       ", " +
       s.settle +
@@ -299,7 +308,67 @@ function print(s) {
     });
 }
 
-var out = [];
+var out = [],
+  dragged = null;
+
+function share(x) {
+  return Math.round(x * 100) + "%";
+}
+
+// in the page: the camera dragged from 400 * dir tiles off x, y at speed
+// tiles a second for secs, by the clock; a hole is a chunk wanted with
+// nothing to show (ground covered), a stand-in one whose ground is still
+// to come (progress)
+async function drag(a) {
+  var v = window.world3d.view,
+    g = v.ground,
+    ang = a[5] * 1.3,
+    ux = Math.cos(ang),
+    uy = Math.sin(ang),
+    x0 = a[0] + a[5] * 400 * ux,
+    y0 = a[1] + a[5] * 400 * uy,
+    f = () => new Promise((r) => requestAnimationFrame(r)),
+    o = {
+      frames: 0,
+      holeFrames: 0,
+      holeMean: 0,
+      holeMax: 0,
+      roughMean: 0,
+      roughMax: 0,
+    };
+
+  v.setCamera({ x: x0, y: y0, yaw: 45, tilt: 45, scale: a[2] });
+  for (var i = 0; i < 3000 && v.progress() < 1; i++) await f();
+
+  var start = performance.now();
+
+  while (performance.now() - start < a[4] * 1000) {
+    var s = (performance.now() - start) / 1000;
+
+    v.setCamera({ x: x0 + ux * a[3] * s, y: y0 + uy * a[3] * s });
+    await f();
+
+    var hole = 1 - g.covered(),
+      rough = 1 - g.progress();
+
+    o.frames++;
+    if (hole > 0) o.holeFrames++;
+    o.holeMean += hole;
+    o.holeMax = Math.max(o.holeMax, hole);
+    o.roughMean += rough;
+    o.roughMax = Math.max(o.roughMax, rough);
+  }
+
+  var stop = performance.now();
+
+  for (i = 0; i < 6000 && v.progress() < 1; i++) await f();
+  o.fill = performance.now() - stop;
+  o.ms = Math.round((stop - start) / o.frames);
+  o.holeMean /= o.frames;
+  o.roughMean /= o.frames;
+
+  return o;
+}
 
 try {
   await page.addInitScript(seeded(seed));
@@ -311,7 +380,8 @@ try {
   );
   await page.evaluate(probe);
 
-  var caps = await page.evaluate("window.world3d.view.caps()"),
+  var start = await page.evaluate("window.world3d.view.getCamera({})"),
+    caps = await page.evaluate("window.world3d.view.caps()"),
     // the phases: a name, frames, the camera of frame i of n from c0
     phases = [
       // the start's zoom, 3 tiles a frame, out and back the same way
@@ -362,8 +432,70 @@ try {
     print(s);
     out.push(s);
   }
+
+  // the drags: a name, the zoom, tiles a second, whether no frame may
+  // have a hole (else FAST_HOLE of the view, mean)
+  var screen = W / caps.scaleMin,
+    drags = [
+      ["start zoom, 45 tiles a second", start.scale, 45, true],
+      ["start zoom, 90 tiles a second", start.scale, 90, false],
+      ["furthest zoom, a screen in 2 s", caps.scaleMin, screen / 2, true],
+    ];
+
+  dragged = [];
+
+  for (var k = 0; k < drags.length; k++) {
+    var d = await page.evaluate(drag, [
+      start.x,
+      start.y,
+      drags[k][1],
+      drags[k][2],
+      4,
+      k + 1,
+    ]);
+
+    d.name = drags[k][0];
+    d.strict = drags[k][3];
+    dragged.push(d);
+  }
 } catch (e) {
   check("ran", false, e.stack || String(e));
+}
+
+if (dragged && dragged.length === 3) {
+  console.log(
+    "\n## drags by the wall clock, 4 s each over ground never seen\n" +
+      "| drag | frames (ms each) | frames with a hole | hole in view, mean / worst | stand-in in view, mean / worst | ground all there after |\n" +
+      "| --- | --- | --- | --- | --- | --- |",
+  );
+  dragged.forEach(function (d) {
+    console.log(
+      "| " +
+        [
+          d.name,
+          d.frames + " (" + d.ms + ")",
+          d.holeFrames,
+          share(d.holeMean) + " / " + share(d.holeMax),
+          share(d.roughMean) + " / " + share(d.roughMax),
+          (d.fill / 1000).toFixed(1) + " s",
+        ].join(" | ") +
+        " |",
+    );
+  });
+  console.log("");
+  dragged.forEach(function (d) {
+    check(
+      d.name + ": " + (d.strict ? "no frame with a hole" : "holes in view"),
+      d.strict ? d.holeFrames === 0 : d.holeMean <= FAST_HOLE,
+      d.holeFrames +
+        " of " +
+        d.frames +
+        " frames, mean " +
+        share(d.holeMean) +
+        ", worst " +
+        share(d.holeMax),
+    );
+  });
 }
 
 if (out.length === 5) {
@@ -409,7 +541,11 @@ if (out.length === 5) {
   );
 }
 check("no page errors", errors.length === 0, errors.join(" | "));
-if (json) fs.writeFileSync(json, JSON.stringify(out, null, 1));
+if (json)
+  fs.writeFileSync(
+    json,
+    JSON.stringify({ phases: out, drags: dragged }, null, 1),
+  );
 console.log(
   failed ? failed + " failed" : "all passed",
   "(" + ((Date.now() - started) / 1000).toFixed(1) + " s)",

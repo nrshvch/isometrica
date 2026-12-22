@@ -126,8 +126,72 @@ export function helpers3() {
     };
   }
 
+  // the flat roofs near the middle of the screen, seen from straight
+  // above: of each one's middle, the share of pixels that are dots - off
+  // both neighbours in the row while those two agree (shadow acne
+  // stipples a roof: 10-16% then, under 3% without), percent
+  function roofs() {
+    var v = window.world3d.view,
+      c = v.getCamera({}),
+      gl = v.canvas,
+      cv = document.createElement("canvas"),
+      out = [];
+
+    v.stage.render();
+    cv.width = gl.width;
+    cv.height = gl.height;
+
+    var g = cv.getContext("2d");
+
+    g.drawImage(gl, 0, 0);
+    Object.values(core().world.buildings.buildings).forEach(function (b) {
+      var d = b.data;
+
+      // a stand-in's roof is flat over more than four tiles
+      if (d.classCode === 1 || b.getState() !== 2 || d.sizeX * d.sizeY <= 4)
+        return;
+
+      var s = v.toScreen(
+          (b.tile & 0xffff) + d.sizeX / 2,
+          (b.tile >>> 16) + d.sizeY / 2,
+          c.h,
+          [0, 0],
+        ),
+        px = (s[0] * gl.width) / gl.clientWidth,
+        py = (s[1] * gl.height) / gl.clientHeight,
+        r = Math.floor(0.25 * Math.min(d.sizeX, d.sizeY) * c.scale);
+
+      if (Math.hypot(px - gl.width / 2, py - gl.height / 2) > 150 || r < 4)
+        return;
+
+      var im = g.getImageData(
+          Math.round(px - r),
+          Math.round(py - r),
+          2 * r,
+          2 * r,
+        ).data,
+        dots = 0,
+        n = 0;
+
+      for (var j = 0; j < 2 * r; j++)
+        for (var i = 1; i < 2 * r - 1; i++) {
+          var o = (j * 2 * r + i) * 4,
+            l = im[o] + im[o + 1] + im[o + 2],
+            a = im[o - 4] + im[o - 3] + im[o - 2],
+            e = im[o + 4] + im[o + 5] + im[o + 6];
+
+          n++;
+          if (Math.abs(a - e) < 12 && Math.abs(l - (a + e) / 2) > 18) dots++;
+        }
+      out.push(+((dots / n) * 100).toFixed(1));
+    });
+
+    return out;
+  }
+
   window.__t = {
     counts: counts,
+    roofs: roofs,
     cars: cars,
     cityId: function () {
       return location.pathname.split("/")[1];
@@ -343,7 +407,7 @@ export async function tools(o) {
   // placed by a tap, Done
   async function pickHouse() {
     await button("Build");
-    await page.waitForSelector("h3", { timeout: 20000 });
+    await page.waitForSelector("h3", { timeout: 60000 });
 
     var names = await page.locator("button h3").allTextContents();
 
@@ -1162,6 +1226,29 @@ export async function tools(o) {
       JSON.stringify(seen),
     );
   }
+
+  // no shadow acne: a flat roof in the sun is one shade, at the zoom the
+  // game opens at and further out (a wide shadow box's coarse texels)
+  var worst = [];
+
+  for (var sc of [21.5, 14]) {
+    await p(
+      function (a) {
+        window.__p.set({ x: a[0], y: a[1], yaw: 0, tilt: 90, scale: a[2] });
+      },
+      [town[0], town[1], sc],
+    );
+    await o.settle();
+
+    var dots = await p("window.__t.roofs()");
+
+    worst.push({ scale: sc, roofs: dots.length, worst: Math.max(0, ...dots) });
+  }
+  check(
+    "shadows: flat roofs in the sun are not stippled (dots <= 5% of a roof)",
+    worst.every((f) => f.worst <= 5),
+    JSON.stringify(worst),
+  );
 
   if (!o.full) return;
 

@@ -71,8 +71,9 @@ engine (but `events`).
 `ground.js` (the world's ground in chunks of 48, smooth, its kinds - grass,
 sand, snow, rock, shore, ice - mixed in the shader from a map of the tiles,
 the grid drawn there too, water's surface, streamed to the fog, re-meshed
-from the Feed), `chunkmesh.js` (a chunk's ground as numbers, and whether
-the player touched it), `world.worker.js` + `remote.js` (the world as made
+from the Feed), `chunkmesh.js` (a chunk's ground as numbers, whether
+the player touched it, and its stand-in from the Earth's unshaped heights,
+shown until the ground comes), `world.worker.js` + `remote.js` (the world as made
 on a worker: untouched chunks' ground and trees meshed there, Terragen's
 blocks handed to the page, what came kept by bytes; touched chunks are
 meshed on the page), `sky.js` (2D's light by the hour and the north, the

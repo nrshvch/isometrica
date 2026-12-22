@@ -316,6 +316,257 @@ function under(k) {
   );
 }
 
+// a stand-in's cells: tiles a side, cells and grid points across, every
+// how many of those the climate is read (a height is 15-35 us, the
+// climate where it is not kept over 100: 49 heights a chunk, and its four
+// corners' climate, shared with the chunks beside it), and how far its
+// skirt hangs under its edge, world units
+var CELL = 8,
+  CELLS = CHUNK / CELL,
+  LATTICE = CELLS + 1,
+  ZONES = CELLS,
+  SKIRT = 1.5,
+  heights = new Float32Array(LATTICE * LATTICE),
+  snows = new Uint8Array(LATTICE * LATTICE),
+  lands = new Uint8Array(LATTICE * LATTICE),
+  dries = new Uint8Array(LATTICE * LATTICE);
+
+// the Earth's unshaped heights lately read, by grid point: chunks side by
+// side share their edges' (a height is 15-35 us), and a chunk stood in
+// again has all of its own
+var roughs = new Map(),
+  roughsOf = null,
+  ROUGHS = 8192;
+
+function roughAt(terrain, x, y) {
+  var p = (y << 16) ^ x,
+    h = terrain.gridPoints[p];
+
+  // shaped by the player: the world's own
+  if (h !== undefined) return h;
+  if (roughsOf !== terrain) {
+    roughs.clear();
+    roughsOf = terrain;
+  }
+  h = roughs.get(p);
+  if (h === undefined) {
+    if (roughs.size >= ROUGHS) roughs.clear();
+    h = terrain.getRoughHeight(x, y);
+    roughs.set(p, h);
+  }
+
+  return h;
+}
+
+/**
+ * Chunk key's stand-in, for the frames before its ground comes
+ * (remote.js): the Earth's height unshaped (core/terrain getRoughHeight:
+ * no block of the ground worked out for it) and the climate at every
+ * CELL-th grid point (the climate at its corners), as a smooth sheet with a skirt hung from its edge
+ * (the ground beside it, real or not, stands a step off), the sea over
+ * it, and its own tiles' texels. chunkOf's shape; a tenth of its cost
+ * where the blocks are there, a hundredth where they are not.
+ */
+export function roughOf(core, key) {
+  var terrain = core.terrain,
+    cx = key % ACROSS,
+    cy = (key / ACROSS) | 0,
+    n = CELLS + 1,
+    i,
+    j,
+    q;
+
+  for (j = 0; j < LATTICE; j++)
+    for (i = 0; i < LATTICE; i++) {
+      var x = Math.min(0xffff, cx * CHUNK + i * CELL),
+        y = Math.min(0xffff, cy * CHUNK + j * CELL);
+
+      q = j * LATTICE + i;
+      heights[q] = roughAt(terrain, x, y);
+      if (i % ZONES === 0 && j % ZONES === 0) {
+        var zone = Climate.zoneAt(x, y),
+          land = KIND[zone.ground];
+
+        snows[q] = Math.round(Climate.snowAt(x, y) * 255);
+        lands[q] =
+          (land === undefined ? GRASS : land) |
+          ((zone.water === "ice" ? ICE : 0) << 4);
+        dries[q] = zone.id === "desert" || zone.id === "savannah" ? 255 : 0;
+      }
+    }
+  // the climate of the points between: their nearest read one's
+  for (j = 0; j < LATTICE; j++)
+    for (i = 0; i < LATTICE; i++) {
+      var read =
+        Math.min(CELLS, Math.round(j / ZONES) * ZONES) * LATTICE +
+        Math.min(CELLS, Math.round(i / ZONES) * ZONES);
+
+      q = j * LATTICE + i;
+      snows[q] = snows[read];
+      lands[q] = lands[read];
+      dries[q] = dries[read];
+    }
+
+  // the sheet's grid points, then the skirt's under the edge ones
+  var count = n * n + 4 * n,
+    positions = new Float32Array(count * 3),
+    normals = new Int16Array(count * 3),
+    colors = new Uint8Array(count * 3),
+    indices = new Uint16Array((CELLS * CELLS + 4 * CELLS) * 6),
+    v = 0,
+    t = 0;
+
+  function put(i, j, drop) {
+    var q = j * LATTICE + i,
+      // the slope across the points either side, or the one there is
+      w = i > 0 ? 1 : 0,
+      e = i < CELLS ? 1 : 0,
+      u = j > 0 ? LATTICE : 0,
+      d = j < CELLS ? LATTICE : 0,
+      nx = ((heights[q - w] - heights[q + e]) * STEP) / (w + e),
+      nz = ((heights[q - u] - heights[q + d]) * STEP * LATTICE) / (u + d),
+      ny = CELL,
+      l = 32767 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+
+    positions[v * 3] = i * CELL;
+    positions[v * 3 + 1] = heights[q] * STEP - drop;
+    positions[v * 3 + 2] = j * CELL;
+    normals[v * 3] = nx * l;
+    normals[v * 3 + 1] = ny * l;
+    normals[v * 3 + 2] = nz * l;
+    colors[v * 3] = snows[q];
+    colors[v * 3 + 2] = dries[q];
+
+    return v++;
+  }
+
+  function quad(a, b, c, d) {
+    indices[t++] = a;
+    indices[t++] = b;
+    indices[t++] = c;
+    indices[t++] = a;
+    indices[t++] = c;
+    indices[t++] = d;
+  }
+
+  for (j = 0; j < n; j++) for (i = 0; i < n; i++) put(i, j, 0);
+  for (j = 0; j < CELLS; j++)
+    for (i = 0; i < CELLS; i++)
+      quad(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1);
+  // the skirt: under each edge, facing out
+  for (var side = 0; side < 4; side++) {
+    var from = v;
+
+    for (i = 0; i < n; i++)
+      put(
+        side === 2 ? 0 : side === 3 ? CELLS : i,
+        side === 0 ? 0 : side === 1 ? CELLS : i,
+        SKIRT,
+      );
+    for (i = 0; i < CELLS; i++) {
+      var a =
+          side === 0
+            ? i
+            : side === 1
+              ? CELLS * n + i
+              : side === 2
+                ? i * n
+                : i * n + CELLS,
+        b = a + (side < 2 ? 1 : n);
+
+      if (side === 0 || side === 3) quad(a, b, from + i + 1, from + i);
+      else quad(b, a, from + i, from + i + 1);
+    }
+  }
+
+  // the sea over the cells with a point at its level or under
+  var out = waterWriter,
+    level = SEA * STEP + LIFT;
+
+  reset(out);
+  for (j = 0; j < CELLS; j++)
+    for (i = 0; i < CELLS; i++) {
+      q = j * LATTICE + i;
+      if (
+        Math.min(
+          heights[q],
+          heights[q + 1],
+          heights[q + LATTICE],
+          heights[q + LATTICE + 1],
+        ) > SEA
+      )
+        continue;
+      addQuad(
+        out,
+        i * CELL,
+        level,
+        j * CELL,
+        i * CELL,
+        level,
+        (j + 1) * CELL,
+        (i + 1) * CELL,
+        level,
+        (j + 1) * CELL,
+        (i + 1) * CELL,
+        level,
+        j * CELL,
+        58,
+        96,
+        140,
+      );
+    }
+
+  // its own tiles' texels: the margin's are the chunks' beside it to say
+  var texels = new Uint8Array(TEXELS * TEXELS * 4);
+
+  for (j = 1; j <= CHUNK; j++)
+    for (i = 1; i <= CHUNK; i++) {
+      var fx = (i - 1) / CELL,
+        fy = (j - 1) / CELL,
+        ix = Math.floor(fx),
+        iy = Math.floor(fy),
+        o = (j * TEXELS + i) * 4;
+
+      fx -= ix;
+      fy -= iy;
+      q = iy * LATTICE + ix;
+
+      var h =
+          (heights[q] * (1 - fx) + heights[q + 1] * fx) * (1 - fy) +
+          (heights[q + LATTICE] * (1 - fx) + heights[q + LATTICE + 1] * fx) *
+            fy,
+        near = q + (fx >= 0.5 ? 1 : 0) + (fy >= 0.5 ? LATTICE : 0);
+
+      texels[o] =
+        h <= SEA
+          ? BED | (lands[near] & 0xf0) | (h <= SEA - 1 ? DEEP << 4 : 0)
+          : lands[near];
+      texels[o + 1] = snows[near];
+      texels[o + 2] = highOf(h);
+      texels[o + 3] = TILE;
+    }
+
+  var g = {
+      positions: positions,
+      normals: normals,
+      colors: colors,
+      indices: indices,
+      vertices: count,
+      tops: n * n,
+      triangles: indices.length / 3,
+    },
+    water = out.t > 0 ? finish(out) : null;
+
+  return {
+    key: key,
+    ground: g,
+    water: water,
+    texels: texels,
+    bytes:
+      bytesOf(g) + (water === null ? 0 : bytesOf(water)) + texels.byteLength,
+  };
+}
+
 /**
  * Whether anything in chunk key of the world `core` is not as the world
  * made it - ground shaped, a tile cleared or built on, earth lying bare,

@@ -163,7 +163,12 @@ run to flat ground from the lowest tilt, where that is further than it is
   asked for what the new camera needs (a frame), so "1" always means the
   ground now in sight is there. Ground and trees nobody touched are
   meshed on a worker (`view3d/remote.js`) and arrive a few frames after
-  they are asked for: the view shows what it has and fills in.
+  they are asked for. Until a chunk's ground comes the view shows its
+  stand-in (`chunkmesh.js` `roughOf`: the Earth's unshaped heights every
+  8 tiles, the climate's ground, the sea; no trees), made on the page
+  the frame it is wanted, so a pan over unseen ground has no hole.
+  `ground.covered()` is the share of the view with something to show,
+  `progress()` the share that is the ground itself.
 
 ## Deliberately not in the contract
 

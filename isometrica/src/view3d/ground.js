@@ -49,6 +49,7 @@ import {
   GROUND,
   BLOCKS,
   chunkOf,
+  roughOf,
   touched,
 } from "./chunkmesh";
 import { remote } from "./remote";
@@ -65,6 +66,14 @@ var HIGH = 400,
   BUILD_MS = 12,
   HERE = 1,
   APPLY_MS = 3,
+  // stand-ins an update puts up whatever the time, the time for more, ms,
+  // and at most this share of the time since the update before (2 ms
+  // each: a fast pan on a slow device wants many a frame, and its frames
+  // are long)
+  STANDS = 4,
+  STAND_MS = 8,
+  STAND_SHARE = 0.25,
+  STAND_MOST = 100,
   // how many chunks an update may look over for the player's touch
   LOOKS = 12,
   // how far round a changed tile a chunk reads it, tiles (chunkmesh.js
@@ -81,6 +90,8 @@ var HIGH = 400,
 var WANTED = 1,
   MESHED = 2,
   STALE = 4,
+  // meshed as its stand-in (chunkmesh roughOf), its ground still to come
+  ROUGH = 64,
   KNOWN = 8,
   TOUCHED = 16,
   ASKED = 32;
@@ -707,6 +718,11 @@ export default function Ground(core) {
   this.builds = 0;
   this.here = 0;
   this.hits = 0;
+  // stand-ins put up, in all and this update
+  this.roughs = 0;
+  this.stood = 0;
+  this.standFor = STAND_MS;
+  this.updated = 0;
   // the last chunk meshed: its vertices and bytes, for tests and counts
   this.last = { vertices: 0, tops: 0, triangles: 0, bytes: 0 };
 }
@@ -762,7 +778,7 @@ function skins() {
  * Chunk key's ground put up from data (chunkmesh.js chunkOf: the page's
  * own or the worker's): its mesh, the water's, its texels into the map.
  */
-function apply(self, key, data) {
+function apply(self, key, data, rough) {
   var cx = key % ACROSS,
     cy = (key / ACROSS) | 0,
     x0 = cx * CHUNK - 1,
@@ -810,7 +826,7 @@ function apply(self, key, data) {
   if (data.water !== null)
     self.water.set(key, data.water, cx * CHUNK, 0, cy * CHUNK);
   else self.water.remove(key);
-  self.builds++;
+  if (!rough) self.builds++;
 }
 
 /** Chunk key's ground meshed now, on this thread, into the batch. */
@@ -979,6 +995,13 @@ Ground.prototype.update = function () {
   var far = this.remote,
     looks = 0;
 
+  this.stood = 0;
+  this.standFor = Math.max(
+    STAND_MS,
+    Math.min(STAND_MOST, STAND_SHARE * (start - this.updated)),
+  );
+  this.updated = start;
+
   for (i = 0; i < this.count; i++) {
     var key = this.wanted[i],
       s = state[key];
@@ -990,17 +1013,24 @@ Ground.prototype.update = function () {
       built++;
     } else {
       if (!(s & KNOWN)) {
-        if (looks++ >= LOOKS) continue;
+        if (looks++ >= LOOKS) {
+          if (stand(this, key, start)) changed = true;
+          continue;
+        }
         s = state[key] |= KNOWN | (touched(this.core, key) ? TOUCHED : 0);
       }
       if (s & TOUCHED) {
         // the player's: meshed here, once the ground under it is here
         if (!far.grounded(key)) {
           far.ask(BLOCKS, key, i);
+          if (stand(this, key, start)) changed = true;
           continue;
         }
         // one a frame, and in a frame that took none from the worker
-        if (built >= HERE || applied > 0) continue;
+        if (built >= HERE || applied > 0) {
+          if (stand(this, key, start)) changed = true;
+          continue;
+        }
         this.mesh(key);
         built++;
       } else {
@@ -1009,17 +1039,26 @@ Ground.prototype.update = function () {
         if (data === undefined) {
           far.ask(GROUND, key, i);
           state[key] |= ASKED;
+          if (stand(this, key, start)) changed = true;
           continue;
         }
         if (!far.grounded(key)) {
           far.ask(BLOCKS, key, i);
+          if (stand(this, key, start)) changed = true;
           continue;
         }
         // none in a frame that meshed one here: that one took its time
-        if (built > 0 || performance.now() - start > APPLY_MS) continue;
+        // (one at least: stand-ins before it took the time on a fast pan)
+        if (
+          built > 0 ||
+          (applied > 0 && performance.now() - start > APPLY_MS)
+        ) {
+          if (stand(this, key, start)) changed = true;
+          continue;
+        }
         apply(this, key, data);
         applied++;
-        if (!(s & ASKED)) this.hits++;
+        if (!(s & (ASKED | ROUGH))) this.hits++;
       }
     }
     changed = true;
@@ -1046,6 +1085,45 @@ Ground.prototype.update = function () {
     }
 
   return changed;
+};
+
+// Chunk key, wanted and with no ground to show yet, put up as its
+// stand-in (chunkmesh roughOf) while the update has the time: never a
+// hole where the ground has not come. Whether it was.
+function stand(self, key, start) {
+  var s = self.state[key];
+
+  if (s & MESHED) return false;
+  if (self.stood >= STANDS && performance.now() - start > self.standFor)
+    return false;
+  self.stood++;
+  apply(self, key, roughOf(self.core, key), true);
+  self.roughs++;
+  if (self.meshedCount === self.meshed.length) {
+    var more = new Int32Array(self.meshedCount * 2);
+
+    more.set(self.meshed);
+    self.meshed = more;
+  }
+  self.meshed[self.meshedCount++] = key;
+  self.state[key] = s | MESHED | STALE | ROUGH;
+
+  return true;
+}
+
+/**
+ * 0..1: the chunks wanted that have something to show, a stand-in or
+ * the ground - under 1, there is a hole in the view.
+ */
+Ground.prototype.covered = function () {
+  if (this.count === 0) return 0;
+
+  var done = 0;
+
+  for (var i = 0; i < this.count; i++)
+    if (this.state[this.wanted[i]] & MESHED) done++;
+
+  return done / this.count;
 };
 
 /** 0..1: the chunks wanted that are meshed as the world is now. */

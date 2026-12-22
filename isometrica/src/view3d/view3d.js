@@ -64,6 +64,8 @@ var SHADOW_MAP = 2048,
   SHADOW_MAX = 40,
   SHADOW_HIGH = 24,
   SHADOW_BIAS = 0.02,
+  SHADOW_NORMAL = 0.02,
+  SHADOW_OFF = 2,
   // the least the sun stands up for its shadow's box, low in the north
   SUN_LOW = 0.12;
 
@@ -228,6 +230,13 @@ function shine(self, o, r) {
   c.near = 200 - deep;
   c.far = 200 + deep;
   sun.shadow.bias = -SHADOW_BIAS / (2 * deep);
+  // and what is lit stands off its own shadow by SHADOW_OFF of the map's
+  // texels: buildings cast by their lit faces too (buildings.js), and a
+  // wide box's texels, coarser than a fixed offset, stippled roofs and walls
+  sun.shadow.normalBias = Math.max(
+    SHADOW_NORMAL,
+    (SHADOW_OFF * 2 * r) / SHADOW_MAP,
+  );
   c.updateProjectionMatrix();
 }
 
@@ -269,7 +278,6 @@ View3D.prototype.attach = function (el) {
   scene.fog = this.fog;
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
-  sun.shadow.normalBias = 0.02;
   this.sun = sun;
   // the sky's light, the same on every face (2D's ambient)
   this.ambient = new AmbientLight(0xffffff, 1);
@@ -609,6 +617,7 @@ View3D.prototype.stats = function () {
     // of them meshed on this thread, and come back from what was kept
     here: this.ground.here,
     hits: this.ground.hits,
+    roughs: this.ground.roughs,
     kept: this.ground.remote === null ? 0 : this.ground.remote.bytes(),
     reach: this.reach,
     chunk: CHUNK,
