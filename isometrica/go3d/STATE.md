@@ -83,9 +83,11 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   alder, birch, pine, spruce, snag, stump, log, logs, dead tree, saguaro,
   prickly pear; 3D draws a fir, a crown and a dead trunk), fallen trunks,
   the stones (`stones.js`) in the models' style, snow on the mountain
-  tops, the farm's sheep and cows and the other creatures (`animals.js`).
+  tops, the farm's sheep and cows and the wild creatures - bears and the
+  rest (`animals.js`); cacti, stumps, fallen trunks: all of it.
 - `14-weather`: snow falling and the wind seen (a design to the owner
-  first), the far north's storm; no rain (switched off in 2D: skipped);
+  as 2D's: in the world's space, staying put as the camera moves,
+  straight down from above unless the wind blows), the far north's storm; no rain (switched off in 2D: skipped);
   snow lying on roofs and roads by the climate where they stand, moving
   with the snow line when the temperature setting moves it. Then sound
   (forest, ocean, wind, the town) on the 3D camera.
@@ -101,7 +103,10 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   satellite view button goes (the camera is free; with `10b-tools`).
   The generator is fine by the owner: nothing for terrain.
 
-Then the rest of breadth (sound, night, weather, street furniture).
+Night's cycle (sun, shadows, the night forest) comes with `10b-tools`'
+switch; lamps and headlights later. Skipped by the owner: thunder and
+lightning, rain, chimney smoke for now, bells and the town's hum; fire,
+blasts, ruins and bulldozers are the city's, after the world.
 
 ## Waiting on the owner
 

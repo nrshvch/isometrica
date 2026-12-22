@@ -247,3 +247,23 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   ... with the shaders or with the light, some effect making it ... more
   realistic. And maybe we can add this waves hitting a shore a bit. ... I
   believe all the games do this with the shaders."
+- What to skip and keep (same day): church bells and the town's hum:
+  "You can skip this." Fire, blasts, ruins, bulldozers: "the city stuff.
+  We'll get back to this ... it's not the isometrica step." Thunder and
+  lightning: "skip this because it was disabled." Chimney smoke: "skip
+  for now". Night: "the street lamps and the headlights can be skipped
+  for now, but the cycle should be done. I want to see at least the sun,
+  the shadows, and the night forest."
+- Creatures (same day): "There was farm creatures, but there as well was
+  some bears and non-farm creatures, which we should add". "Add the
+  rocks. Add all the trees, cactus, stumps, and fallen trunks. And all
+  the stuff that we're missing from the ... fauna and trees."
+- Falling snow (same day): 2D's "had a volume to it and it was relative
+  to the space ... looking from the top ... you would see ... snowflakes
+  falling just down ... unless the wind blows them to the sides." "if
+  you move the camera, the snow stays where it was falling, so we don't
+  keep the snow static to the viewport." "I liked the effect we had in
+  the pixelated game. It was quite realistic snow." "you can use
+  particles". Blizzards: "the previous variant ... was good as well. We
+  can mimic that, or if you have another idea ... implement that, and
+  we'll see how I like it."
