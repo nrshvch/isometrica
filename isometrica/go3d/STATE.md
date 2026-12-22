@@ -52,6 +52,9 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 - 2026-12-23 - Sessions: keep them small. State, decisions and tasks live
   in these files (`HANDOFF.md` says how a session picks up).
 
+- 2026-12-23 - This session finishes what has been asked so far (steps
+  1-6 of Next step); more buildings and effects come in a later session.
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
