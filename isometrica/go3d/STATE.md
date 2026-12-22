@@ -57,17 +57,17 @@ whole for the conversion.
 
 ## In flight
 
-- `09d-ground` - claude/beautiful-pasteur-4f8cho - 2026-12-21
+- none
 
 ## Next step
 
-The owner rejected step 09's picture (CONSTRAINTS, 2026-12-20, last
-section) and set a gate: a senior reviewer (`go3d-reviewer`, SKILL §4.7)
-passes a step before they are asked to look. In order:
-`09c-fidelity` (cars' scale, roads level and joined, firs, oaks, trees'
-shadows and snow), `09d-ground` (smooth ground with a crisp grid,
-transitions, snow, ice, warm light, cloud shadows) - each reviewed
-against 2D on `origin/main`. Then `10-world`, then breadth.
+`09c` and `09d` passed their reviews: the owner is asked to look.
+Then `10-world`: Terragen blocks and ground meshing off the main thread,
+a mesh cache, coarser ground further out, trees at scale, the climate
+cache, cars stepped only where seen; measured on long pans. With it: the
+ground shader's noise from a small texture (50-60 hashes a fragment now),
+`test:play3d` back under ~5 minutes (580 s; CI 17 minutes), the whitish
+smear along some kerbs in seed 9's town. Then breadth.
 
 ## Waiting on the owner
 
@@ -141,3 +141,8 @@ against 2D on `origin/main`. Then `10-world`, then breadth.
   (shore, sand, snow, rock, ice); 2D's light ported (`view3d/sky.js`),
   cloud shadows, snow on roads. A chunk 314 KB to 78 KB. Checks pass
   (`test:play3d` now 467 s here); with the reviewer.
+- 2026-12-22 - 09d reviewed: FAIL (shore still tile squares, the ground
+  one flat colour a kind, darks crushed by pow 2.2 against sRGB, the grid
+  fading at the opening zoom), fixed - the waterline in the shader, 2D's
+  painting through `swatch()`, lit as 2D multiplied - PASS on the second
+  round, 2D run beside it both times.

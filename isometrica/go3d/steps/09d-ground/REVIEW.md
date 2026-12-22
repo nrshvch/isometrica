@@ -58,3 +58,50 @@ over 15 s. Shot at 85, 32, 24 (tilt 30), 9 px a tile and straight down.
 ## Not verified
 
 Roads under real deep snow (no town in it); frame times; rock lag after edits.
+
+# Second review (HEAD 49b8a20)
+
+Verdict: **PASS** - all four findings are fixed in the running game.
+Checked again on seeds 9, 1, 14, with 2D run beside it again from an
+`origin/main` worktree (`review2-2d-coast.png`).
+
+1. Waterline: fixed. The pits at 41388,16708 are now one round inlet in
+   a ring of sand (`review2-shore-pits-s14.png`). Coasts bend and show a
+   lighter band of shallows (`review2-coast-s14.png`, desert coast).
+   - Shore at tilt 30 from four yaws on seeds 1 and 14, incl. ground
+     rising 3 steps from the water: no water climbing a bank, cliffs
+     clean (`review2-steepshore-low-s14.png`).
+   - Shore across chunk corners and the ice edge: no seam.
+   - Water at mid zoom and tilt 30: ripples, no moire
+     (`review2-water-low-s14.png`).
+   - Not found near any start: a channel one tile wide.
+   - Minor: the line now bulges round every grid point, so it is wavier
+     than 2D's coast, which runs straight along tile diagonals.
+2. Painted ground: fixed. Open grass std is 13.8/13.9/8.6 at 85 px a
+   tile (was 1.9/3.7/1.2; 2D's open grass 18-30, with stones in its
+   crop). Savannah now reads as grass with earth, not sand
+   (`review2-desert-s9.png`). Sand, ice and water are painted. No
+   visible repeat, and no moire from 85 to 7 px a tile
+   (`review2-zoom-snow-s9.png`). Snow is still nearly flat (2D's is
+   too).
+3. Light: fixed. Rendered pixels:
+   - a real tree's shadow on grass: (21,42,19) on seed 9, (22,43,21) on
+     seed 1; 2D (21,43,17);
+   - lit grass: (53.6,101.4,35.3); 2D (53,102,34).
+   - Buildings, roads, cars and trees look as before the change
+     (`review2-town-before-after-s9.png`).
+4. Grid: fixed. It covers the whole opening view (`review2-start-s9.png`),
+   shows on snow at 85 and 32 px a tile, and is gone by 9.
+- Re-run, still right: smooth slopes; chunk-edge normals after a Raise
+  (49 pairs, worst 0); snow line; clouds (13% of pixels changed in 15 s);
+  ice floes (`review2-ice-s9.png`).
+- Cost: on a real GPU the texture reads are not where the cost is. The
+  ground's fragment does 4 map reads, 1-4 skin reads where kinds meet and
+  4 more near the sea. Its arithmetic is the issue: about 8 calls to
+  `skyNoise` (4 integer hashes each) plus the clouds' 2 layers (~20
+  hashes), so roughly 50-60 hashes a fragment over the whole screen.
+  This is fine on a desktop GPU but should be measured on a phone before
+  a release; a small noise texture would replace most of it. Nothing
+  suggests a problem on desktop.
+- Outside scope, one line: a whitish ragged smear along some road kerbs
+  in seed 9's town (no snow there); it was there before 09d's fixes too.
