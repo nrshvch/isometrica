@@ -298,3 +298,14 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   ... the time should switch smoothly, shadows should move smoothly."
 - Dynamic shadows: "the lightning from the cars in the future can as well
   drop shadows, so it's quite a dynamic shadows. We should try to do this."
+- What a tap hides: "we also had those features like if you tap a screen,
+  then even if the grid is toggled on, the grid still disappears and all
+  the texting disappears and the city borders disappear. We missed this
+  feature as well."
+- The city's border and the tools' marks: "the city borders itself was
+  dashed, and the thickness of it was even bigger than the grid had. But
+  right now it's thin, like 1 pixel, it doesn't look good. Same applies
+  maybe to tire [tile] selector tools, where you actually place the roads
+  and so on. They should also have the similar border, but just not
+  dashed with the filled in ... So you should replicate the stuff we had
+  in the game."
