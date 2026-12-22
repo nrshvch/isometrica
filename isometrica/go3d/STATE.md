@@ -70,6 +70,9 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   resized by drag as in 2D (`view/selection.js`, `view3d/marks.js`), the
   road's preview; the grid a toggle as 2D had, a line as wide in the
   world as 3 px at the nearest zoom, blackish and half see-through.
+  With it: the day's cycle switched on and off and set by hand (the
+  light by the hour through `sky.js`), a mountain's dark side plain to
+  see and, if it can be had cheaply, its shadow cast on the ground.
 - `11-models`, a phase of its own with its own verifier (an agent that
   judges models: `.claude/agents/`, to write): how a generator's boxes
   become a model without parts sticking out - windows and decoration as

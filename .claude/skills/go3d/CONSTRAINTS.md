@@ -204,3 +204,7 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   with the pinch zoom." Directions: "on the map we should show not just
   our location, but also ... our direction where we're looking. Like ...
   on a Google Maps ... your dot and some cone-shaped stuff".
+- The hours (same day): "I need a daytime cycle toggle because I can test
+  the shadows, especially the terrain shading. ... I'm expecting that the
+  higher mountain should drop a shadow maybe, or at least be kind of
+  noticeable because one of its sides is much darker."
