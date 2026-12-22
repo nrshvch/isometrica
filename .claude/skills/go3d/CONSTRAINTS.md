@@ -269,3 +269,25 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   we'll see how I like it."
 - The HUD's zoom buttons (same day): "zoom buttons on gui over terrain
   can be dropped from now".
+
+## 2026-12-23, the owner's look at 10b (the hours)
+
+- Clouds over shadows: "it's quite weird to see that the clouds over the
+  trees still keep the tree shadows visible. I believe I specifically done
+  this other way in the pixelated game ... this was actually specifically
+  done in a way that the shadows of a cloud hide the tree shadows, and I
+  see that you've been took another direction and kinda improvise
+  something rather than migrated stuff." "We don't want to miss some
+  features here" - read 2D's code and migrate what it did; a difference
+  from 2D is not a builder's or a reviewer's to accept.
+- A cloud's shadow by the sun: "Cloud stands still, and as sun moves, the
+  cloud shadow should be also kinda moving. The shadow, the cloud itself
+  stands on a place somewhere in the sky, but as a sun rotates around it,
+  its cloud shadow is being dropped differently. We should account to
+  this."
+- A mountain's shadow: "you also have some trees atop the mountain. So
+  when the sun goes, it drops the shadow of the trees somewhere far away
+  from the mountain, but it doesn't drop the shadow from the mountain
+  itself, and it looks like the tree is hanging ... you even can't tell if
+  it's from this specific tree or where did the shadow actually come
+  from."
