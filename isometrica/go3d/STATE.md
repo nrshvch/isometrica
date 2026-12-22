@@ -57,11 +57,11 @@ whole for the conversion.
 
 ## In flight
 
-- `10-world` - claude/beautiful-pasteur-4f8cho - 2026-12-22
+- `10b-tools` - claude/beautiful-pasteur-4f8cho - 2026-12-23
 
 ## Next step
 
-`10-world` is with the reviewer (third round). The owner looked at 09c +
+`10-world` passed its review (fourth round). The owner looked at 09c +
 09d on 2026-12-23: the ground, water, palette, roads, shore and the cars'
 scale are liked (CONSTRAINTS.md has the words). Next, by those words:
 
@@ -199,3 +199,11 @@ blasts, ruins and bulldozers are the city's, after the world.
   stand-in's edge), fixed (skirts, the stand-in's ice and snow). The owner
   looked at 09c + 09d: liked; asks for a models phase with its own
   verifier, the animals, the map (CONSTRAINTS.md).
+- 2026-12-23 - 10-world reviewed a third time: FAIL (the skirt on a cliff
+  along a chunk's edge), fixed (set back an eighth of a tile); PASS on
+  the fourth round. Open from it: a skirt costs about 3 ms a chunk meshed
+  on the page (`test:pan3d`'s bound without stand-ins now 12 / 24 ms: a
+  skirt only beside a stand-in, or a faster `topAt`); a 1 px green line
+  on a cliff seen exactly along a chunk's edge; the far forest comes a
+  square at a time for 13-19 s after a fast far pan (one worker); the
+  stand-in's water a little lighter at the shore; no phone measured.

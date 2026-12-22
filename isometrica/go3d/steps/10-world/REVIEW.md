@@ -165,3 +165,45 @@ skirt is drawn on the rock wall.
   a real but small cost of the skirt. That phase applies chunks from
   the kept, and the skirt adds 768 vertices (about 18 KB) to each one
   uploaded. A 12 ms bound is acceptable; 10 would leave less room.
+
+# Round 4 (3ad4739)
+
+Verdict: **PASS**. The streaks on cliffs are gone, the slits stay
+closed, and nothing else moved.
+
+- Cliffs on chunk edges: no streaks. I used the repro (seed 14,
+  41376.01,16775.5 and 41424.01,16752.5) at yaws 0, 90, 180 and 270,
+  tilt 30, scale 60 (`review4-cliff-s14.png`: left 45bfc25 with no
+  real-chunk skirts, right now). Against 45bfc25 each shot differs by 0
+  to 333 pixels; round 3 differed by up to 3,795.
+- Slits:
+  - Drags: seed 9, 45 and 90 tiles/s, a screen in 2 s and in 0.5 s at
+    the furthest zoom. 0 holes, 0 sky pixels below the fog in 20 shots.
+  - A forced checkerboard (every other chunk kept as its stand-in) near
+    seed 9's massif, at tilt 30 (yaws 0 and 45), 88, and a camera
+    looking straight along a chunk edge: 0 sky pixels, and no dark line
+    between a stand-in and a real chunk (`review4-checkerboard-s9.png`,
+    trees hidden).
+- Nothing else moved: 12 shots of seed 9's town (14 to 85, from
+  straight down, low sun) differ from round 3 by at most 33 of 625,000
+  pixels. Acne stays gone.
+
+Lesser:
+
+- A 1-pixel green line shows down a dark cliff wall when the eye sits
+  almost in a chunk edge's plane. It appeared with the set-back skirt
+  and was not in round 3 (`review4-edgeon-line-s14.png`). Repro: seed 14,
+  41376.01,16775.5, yaw 180, tilt 30, scale 60. This needs a yaw of
+  exactly 0, 90, 180 or 270 with the eye within about 0.1 tile of an
+  edge plane. Rare and thin; it can wait.
+- test:pan3d's "pan near, back" at p99 10.3 ms, worst 17.2: the skirt
+  costs more than I judged in round 3.
+  - In node, meshing a chunk whose blocks are already made takes
+    11.2 ms, against 6.0 in round 1.
+  - The machine is about 1.4 times slower today (the Earth took 9.3 s
+    against 6.2; trees 14.3 against 10.5 ms). That leaves about 3 ms a
+    chunk for the skirt: on a touched chunk meshed on the page, and in
+    each upload.
+  - Not a blocker: the page meshes one touched chunk a frame. But it
+    should not grow again. The 24 ms bound is loose; the cheaper route
+    is a skirt only beside a stand-in, or a faster `topAt`.
