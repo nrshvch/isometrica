@@ -129,7 +129,7 @@ export function hillShaded(material, sky) {
       .replace("void main() {", "varying float vHill;\nvoid main() {")
       .replace(
         "#include <lights_fragment_maps>",
-        "reflectedLight.directDiffuse *= vHill;\n#include <lights_fragment_maps>",
+        "reflectedLight.directDiffuse *= vHill;\n\tskyHill = vHill;\n#include <lights_fragment_maps>",
       );
   };
   material.customProgramCacheKey = function () {

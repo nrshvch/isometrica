@@ -41,6 +41,8 @@ function Remote() {
     type: "module",
   });
   this.ready = false;
+  // who takes the relief's shadow as it comes (shade.js)
+  this.onShade = null;
   // the grounds (about 80 KB a chunk) and the trees (up to 1.6 MB a
   // chunk's nearest level), each to its own budget: a wood's trees do not
   // push the ground out
@@ -66,6 +68,8 @@ function Remote() {
   this.arrived = false;
   // how many answers came, and how many asks were met from what was kept
   this.answers = 0;
+  // blocks of ground that came: the worker worked them out (shade.js)
+  this.blocksIn = 0;
   this.hits = 0;
   this.worker.onmessage = function (e) {
     var m = e.data,
@@ -75,6 +79,12 @@ function Remote() {
       self.ready = true;
       return;
     }
+    // a field of the relief's shadow came (shade.js)
+    if (m.shade) {
+      if (self.onShade !== null) self.onShade(m);
+      return;
+    }
+    self.blocksIn += m.blocks.length;
     if (ground !== null)
       for (var i = 0; i < m.blocks.length; i++)
         ground.put(m.blocks[i].bx, m.blocks[i].by, m.blocks[i].b);
@@ -171,6 +181,11 @@ Remote.prototype.pump = function () {
     return asked === frame;
   });
   this.jobs.pump();
+};
+
+/** A field of the relief's shadow asked for (shade.js): m, its bytes moved. */
+Remote.prototype.shade = function (m, moved) {
+  this.worker.postMessage(m, moved);
 };
 
 /** Bytes kept. */

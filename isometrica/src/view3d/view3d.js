@@ -29,6 +29,7 @@ import Config from "../core/config";
 import VTime from "../core/vtime";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
+import Shade from "./shade";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Trees, { hillShaded } from "./trees";
@@ -75,9 +76,11 @@ var SHADOW_MAP = 2048,
   SHADOW_OFF = 2,
   // the least the sun stands up for its shadow's box, low in the north
   SUN_LOW = 0.12,
-  // the running day: a step of the light a shadow's pixels, at most a tick
-  SUN_STEP = 1,
-  SUN_STEPS = 60;
+  // the shadow's box stands a whole number of its map's texels from a
+  // point of the world's every SHADOW_ANCHOR tiles: as the view moves the
+  // texels stay where they lie on the ground, and as the sun turns they
+  // turn about a point near by, not about the world's far corner
+  SHADOW_ANCHOR = 64;
 
 var DAY_MS = 86400000,
   TINT = [1, 1, 1];
@@ -85,6 +88,9 @@ var DAY_MS = 86400000,
 var SKY_COLOUR = new Color(SKY),
   V = new Vector3(),
   SUN = new Vector3(0, 1, 0),
+  ACROSS = new Vector3(),
+  UPWARD = new Vector3(),
+  UP = new Vector3(0, 1, 0),
   CORNERS = [0, 0, 0, 0],
   // a picture before there is a renderer to draw the stand-in with
   PLACEHOLDER =
@@ -110,8 +116,16 @@ export default function View3D(core) {
   this.sky = new Sky();
   // the eye's height over flat ground at the lowest tilt (sky.js lit)
   this.fogFloor = { value: 0 };
-  lit(this.ground.material, this.sky, this.fogFloor, GRID_OVER.ground);
-  lit(this.ground.waterMaterial, this.sky, this.fogFloor, GRID_OVER.water);
+  lit(this.ground.material, this.sky, this.fogFloor, GRID_OVER.ground, true);
+  lit(
+    this.ground.waterMaterial,
+    this.sky,
+    this.fogFloor,
+    GRID_OVER.water,
+    true,
+  );
+  // the relief's shadow, from the world's worker (shade.js)
+  this.shade = new Shade(this.sky, this.ground.remote);
   this.buildings = null;
   this.trees = null;
   // the traffic's records drawn (drive), and their stand-ins
@@ -149,14 +163,23 @@ export default function View3D(core) {
   // the hour the world is lit at: the clock's while the day goes by
   // (cycle), else the hour held (null: 2D's still ten in the morning)
   this.cycle = false;
-  // the clock's tick last seen and the page's clock then (clockHour)
+  // the clock's tick last seen and the page's clock then (dayClock)
   this.clockAt = -1;
   this.clockSince = 0;
+  // a test's own clock in the game's place: the game's ms, or null
+  this.clockOf = null;
   this.held = null;
   this.reach = 0;
   // the point looked at stands on ground not worked out yet (groundAt)
   this.rough = false;
   this._frame = this.frame.bind(this);
+
+  var self = this;
+
+  // the way to the light at the game's ms (shade.js: the field to come)
+  this._dirAt = function (ms) {
+    return self.sky.dirAt(hourOf(ms));
+  };
   sync(this);
 }
 
@@ -214,37 +237,29 @@ function sync(self) {
   self.moved = true;
 }
 
-// the hour by the world's clock (core/vtime), going on between its ticks
-// as 2D's did (client/lighting clock) for the sun not to jump a tick at a
-// time - in `steps` steps a tick (none: as fine as it comes)
-function clockHour(self, steps) {
+// the world's clock (core/vtime), the game's ms, going on between its
+// ticks by the page's as 2D's did (client/lighting clock): the running
+// day's light and shadows move every frame, never a tick at a time
+function dayClock(self) {
   var time = self.core.time,
     wall = performance.now();
 
-  if (!time) return STILL;
+  if (self.clockOf !== null) return self.clockOf();
+  if (!time) return STILL * 3600000;
   if (time.now !== self.clockAt) {
     self.clockAt = time.now;
     self.clockSince = wall;
   }
 
-  var on = Math.min(1, (wall - self.clockSince) / Config.tickDelay);
-
-  if (steps > 0) on = Math.floor(on * steps) / steps;
-
-  return ((time.now + on * VTime.millisecondsPerTick) % DAY_MS) / 3600000;
+  return (
+    time.now +
+    Math.min(1, (wall - self.clockSince) / Config.tickDelay) *
+      VTime.millisecondsPerTick
+  );
 }
 
-// how many steps a tick the running day's light takes: one about every
-// SUN_STEP pixels a low sun's shadows move (a 2.5-tile tree's tip at seven
-// goes 0.3 of a tile a tick), so far out a few frames a second are drawn
-// for it and near to as many as the screen has - none it cannot show
-function sunSteps(self, o) {
-  // deep in the night nothing moves: the moon stands where it stands
-  if (self.sky.dark >= 1 && self.sky.hour !== null) return 1;
-
-  var scale = self.height / (2 * Math.tan((FOV / 2) * RAD) * o.distance);
-
-  return Math.max(1, Math.min(SUN_STEPS, Math.round((0.3 * scale) / SUN_STEP)));
+function hourOf(ms) {
+  return (((ms % DAY_MS) + DAY_MS) % DAY_MS) / 3600000;
 }
 
 // the light where the view looks (sky.js: 2D's, by how far north), and
@@ -258,7 +273,7 @@ function shine(self, o, r) {
     sky.set(
       Climate.northAt(Math.floor(o.x), Math.floor(o.z)),
       self.core.clock || 0,
-      self.cycle ? clockHour(self, sunSteps(self, o)) : self.held,
+      self.cycle ? hourOf(dayClock(self)) : self.held,
     ) ||
     self.lit !== sky
   ) {
@@ -285,11 +300,31 @@ function shine(self, o, r) {
     self.ground.gridInk.value.set(TINT[0], TINT[1], TINT[2]);
     self.dirty = true;
   }
-  sun.target.position.set(o.x, o.y, o.z);
+  // the box's middle: the point looked at, moved on to a whole texel of
+  // the map from the anchor (SHADOW_ANCHOR) across and up the light's view
+  var texel = (2 * r) / SHADOW_MAP,
+    ax = Math.round(o.x / SHADOW_ANCHOR) * SHADOW_ANCHOR,
+    az = Math.round(o.z / SHADOW_ANCHOR) * SHADOW_ANCHOR;
+
+  ACROSS.crossVectors(UP, SUN).normalize();
+  UPWARD.crossVectors(SUN, ACROSS);
+  V.set(o.x - ax, o.y, o.z - az);
+
+  var across = V.dot(ACROSS),
+    upward = V.dot(UPWARD);
+
+  across = Math.round(across / texel) * texel - across;
+  upward = Math.round(upward / texel) * texel - upward;
+  V.set(
+    o.x + ACROSS.x * across + UPWARD.x * upward,
+    o.y + ACROSS.y * across + UPWARD.y * upward,
+    o.z + ACROSS.z * across + UPWARD.z * upward,
+  );
+  sun.target.position.copy(V);
   sun.position.set(
-    o.x + SUN.x * SUN_AWAY,
-    o.y + SUN.y * SUN_AWAY,
-    o.z + SUN.z * SUN_AWAY,
+    V.x + SUN.x * SUN_AWAY,
+    V.y + SUN.y * SUN_AWAY,
+    V.z + SUN.z * SUN_AWAY,
   );
   sun.target.updateMatrixWorld();
   sun.updateMatrixWorld();
@@ -401,6 +436,7 @@ View3D.prototype.detach = function () {
   });
   this.marks.clear();
   this.ground.dispose();
+  this.shade.dispose();
   if (this.buildings !== null) this.buildings.dispose();
   if (this.trees !== null) this.trees.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();
@@ -422,12 +458,33 @@ View3D.prototype.frame = function () {
     far = this.ground.remote;
 
   // the ground under the point looked at came: the camera onto it
-  if (this.rough && far !== null && far.arrived) this.setCamera({});
+  var arrived = far !== null && far.arrived;
+
+  if (this.rough && arrived) this.setCamera({});
   if (far !== null) far.arrived = false;
 
-  // the day going by: the light again when the clock's hour has moved
+  // the day going by: the light as the clock has it now, every frame
   if (this.cycle && this.sun !== null)
     shine(this, o, Math.min(SHADOW_MAX, o.distance * FOG_NEAR));
+  // the relief's shadow for where the view looks and the light stands
+  if (this.sun !== null) {
+    var sky = this.sky,
+      l = sky.light.sun;
+
+    if (
+      this.shade.update(
+        o.x,
+        o.z,
+        this.reach,
+        sky.dir,
+        this.cycle ? dayClock(this) : null,
+        this._dirAt,
+        performance.now(),
+        l[0] + l[1] + l[2] > 0.02,
+      )
+    )
+      this.dirty = true;
+  }
 
   var moved = this.moved;
 
@@ -673,7 +730,7 @@ View3D.prototype.setHours = function (cycle, hour) {
 /** The hour the world is lit at now, and whether that is the night. */
 View3D.prototype.hours = function () {
   var hour = this.cycle
-    ? clockHour(this)
+    ? hourOf(dayClock(this))
     : this.held === null
       ? STILL
       : this.held;
@@ -740,6 +797,8 @@ View3D.prototype.stats = function () {
     levels: this.buildings === null ? null : this.buildings.lod.stats().at,
     cars: this.vehicles === null ? 0 : Math.max(0, this.vehicles.count),
     trees: this.trees === null ? 0 : this.trees.total(),
+    // fields of the relief's shadow shown so far (shade.js)
+    shades: this.shade.fields,
     treeLevels: this.trees === null ? null : this.trees.lod.stats().at,
   };
 };

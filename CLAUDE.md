@@ -129,7 +129,9 @@ Many files are 20-120 KB, a third of it comments.
   and screens (go3d L6 scenarios 1-8 but 7's night: a town, panning,
   turning, zoom and tilt by mouse and touch, a click's tile, the fog; the
   grid's line 3 px at the nearest zoom and its switch, the hours held and
-  run, a slope away from a low sun darker; the ground tool's selection
+  run, a slope away from a low sun darker, a mountain's shadow on the
+  ground behind it, no cast shadow under a full cloud, the running day's
+  shadows moving every frame; the ground tool's selection
   dragged by its handle and body by mouse and by a finger, a road's run
   previewed;
   building on flat and sloped ground, a road across a slope and a car

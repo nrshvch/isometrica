@@ -76,8 +76,8 @@ the lab page's readout (below).
   flat facets. A wall goes up where a neighbour's corners differ, built by
   the higher tile and read across chunk edges from the grid. With the
   current terrain the ground of a 24² chunk takes 0.1 ms to mesh, and a
-  whole Peepsopolis 2.4 ms. Ground should cast shadows too once cliffs and
-  mountains exist: that adds one shadow call per ground chunk.
+  whole Peepsopolis 2.4 ms. The ground casts no shadow-map shadow: the
+  relief's shadow is worked out from the heights (step 10c, below).
 - **Bytes**: 2.3 MB of buffers for a merged Peepsopolis (1.8 MB
   instanced); 37 MB at 16x. Most of it is ground (6 vertices on non-planar
   tiles, 27 bytes a vertex). Indexed tops would cut it if it matters.
@@ -176,6 +176,16 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   clouds are 2D's two layers of noise drifting by the wind, a shade
   mixed into the direct light in each lit material, no pass of their
   own; `sky.still` holds them for a test's picture.
+- The relief's shadow (step 10c; skill `rendering`, weather.md): not the
+  shadow map (its box cannot hold a mountain 100 tiles off, and a ground
+  chunk in it is a draw call more a chunk a frame) but a field of the
+  shadow's height from the heights (`shared/sunshade`, one pass), worked
+  out on the world's worker into a 1024² RGBA8 texture a texel a tile
+  corner (4 MB; two of them, the shaders going from one to the next by
+  the clock). No draw call, no triangle, no mesh made again; a frame
+  costs two texture reads a fragment. A field: 16-40 ms of the worker's
+  time, a 4 MB upload on the page; one a game tick while the day runs,
+  one when the view has moved 32 tiles, the hour is set or ground came.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on
   what looks up, a road packed grey with banks from the open ground.
 

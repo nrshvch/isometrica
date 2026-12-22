@@ -16,7 +16,9 @@ since (step 09d; `go3d/knowledge/threejs.md`, The ground and the light):
 2D's daytime light and the north's, the clouds' shadows, snow and ice,
 in `view3d/sky.js` and `view3d/ground.js`; the hours (step 10b: the day
 going by with the clock or held at an hour, night by a moon's light:
-weather.md, The hours).
+weather.md, The hours); a cloud hiding what is cast under it and falling
+where the sun puts it, the relief's own shadow (step 10c: weather.md,
+Clouds and what is cast, The relief's shadow).
 
 ## Where
 

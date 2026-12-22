@@ -8,6 +8,7 @@
  */
 import Weather from "../view/weather";
 import Wind from "../view/wind";
+import { SIZE, UNIT, BASE, ON_GROUND, ON_THINGS } from "./shadefield";
 import {
   Color,
   DataTexture,
@@ -47,7 +48,15 @@ var CLOUD_EDGE = 0.83,
   // pixels, a tile 32 of them along an axis
   DRIFT = 2.5 / 32,
   // the lower layer's speed is 1, the higher's
-  SLOWER = 0.85;
+  SLOWER = 0.85,
+  // how far from under a cloud, at the most, its shadow falls, in its
+  // heights: a low sun's would be ever further and fly along - it comes up
+  // to that softly (2D's CLOUD_SLANT)
+  CLOUD_SLANT = 2.2;
+
+// how high the two layers stand, tiles: 2D's 450 and 520 pixels up the
+// screen, a tile's height 32 of them
+export var CLOUD_HIGH = [450 / 32, 520 / 32];
 
 // the noise wraps every WRAP tiles, so a float holds a place in it; a
 // layer's cells: how many across WRAP, the big, middle and small (2D's
@@ -243,17 +252,42 @@ export function lights(sky) {
 }
 
 /**
- * The sun's light on a face under a cloud covering `dim` of it (0..1):
- * direct what it gets with no cloud (nothing where a shadow is cast), shade
- * the cloud's share of the sun (lights().shade), up how far the face looks
- * up (its normal's y). Never more than direct: at a low sun the cloud's
- * share all round is more than flat ground gets from the sun itself, and a
- * cloud's shadow was a pale blotch. The shader's own sum (lit).
+ * The sun's light on a face under a cloud covering `dim` of it (0..1), as
+ * 2D's lit pass had it: under a cloud nothing casts a shadow and no face
+ * is lit more for facing the sun - the cloud's share of the sun comes down
+ * all round instead (shade: lights().shade; more on what looks up: up, the
+ * normal's y). open is what the face gets from the sun with no cloud and
+ * nothing in the way, direct the same with what is cast on it (a tree's
+ * shadow, a mountain's: 0 in one). Never more than open: at a low sun the
+ * cloud's share is more than flat ground gets from the sun itself, and a
+ * cloud's shadow was a pale blotch (10b) - so a shadow under a cloud comes
+ * up to the ground round it and is gone, and open ground is never
+ * brighter for a cloud. The shader's own sum (lit).
  */
-export function clouded(direct, shade, up, dim) {
-  var under = Math.min(direct, shade * (0.75 + 0.25 * Math.max(up, 0)));
+export function clouded(open, direct, shade, up, dim) {
+  var under = Math.min(open, shade * (0.75 + 0.25 * Math.max(up, 0)));
 
   return direct + (under - direct) * Math.max(0, Math.min(1, dim));
+}
+
+/**
+ * Where a cloud's shadow falls: out[0], out[1] the x and z, in tiles, the
+ * cloud over a place stands off towards the light for every tile it is
+ * higher than the place (dir: the way to the sun or the moon, [x, up, z]).
+ * Straight over it at a light overhead, CLOUD_SLANT heights off at the most
+ * (2D's weatherSky: softly up to it as the sun goes down).
+ */
+export function slant(dir, out) {
+  var flat = Math.hypot(dir[0], dir[2]),
+    far =
+      flat > 1e-6
+        ? CLOUD_SLANT * Math.tanh(flat / Math.max(dir[1], 1e-6) / CLOUD_SLANT)
+        : 0;
+
+  out[0] = flat > 1e-6 ? (dir[0] / flat) * far : 0;
+  out[1] = flat > 1e-6 ? (dir[2] / flat) * far : 0;
+
+  return out;
 }
 
 // the sun's shadow let go towards its box's edge (view3d shine): whole to
@@ -309,7 +343,17 @@ export default function Sky() {
     skyShade: { value: new Float32Array(3) },
     // the way to the sun (or the moon), in the world
     skySun: { value: new Float32Array(3) },
+    // a cloud's shadow by the sun (slant): x and z off a tile of height,
+    // and how high the two layers stand
+    skySlant: { value: new Float32Array([0, 0, CLOUD_HIGH[0], CLOUD_HIGH[1]]) },
+    // the relief's shadow (shade.js): two fields of it and how far from
+    // the first to the second the light is, whether there is any
+    skyReliefA: { value: null },
+    skyReliefB: { value: null },
+    skyRelief: { value: new Float32Array(2) },
   };
+  // the light as last set, to tell a change by
+  this.was = new Float64Array(14);
   this.set(0, 0);
 }
 
@@ -319,11 +363,10 @@ export default function Sky() {
  * at 2D's still light, ten in the morning). Whether it changed.
  */
 Sky.prototype.set = function (north, now, hour) {
-  // a step of north too small to see is no new light; nor a second of the
-  // game's (whoever runs the day says how fine it steps: view3d)
+  // a step of north too small to see is no new light; the hour as it
+  // comes: the running day's goes on every frame (view3d)
   north = Math.round(north * 200) / 200;
-  hour =
-    hour === undefined || hour === null ? null : Math.round(hour * 3600) / 3600;
+  hour = hour === undefined || hour === null ? null : hour;
   if (north === this.north && hour === this.hour) return false;
   this.north = north;
   this.hour = hour;
@@ -346,8 +389,34 @@ Sky.prototype.set = function (north, now, hour) {
     this.uniforms.skyShade.value[k] = this.light.shade[k] * Math.PI;
     this.uniforms.skySun.value[k] = sky.dir[k];
   }
+  slant(sky.dir, this.uniforms.skySlant.value);
 
-  return true;
+  // the same light as before (deep in the night the moon stands where it
+  // stands): nothing to draw again
+  var was = this.was,
+    l = this.light,
+    same = true;
+
+  for (k = 0; k < 3; k++) {
+    same =
+      same &&
+      was[k] === l.ambient[k] &&
+      was[3 + k] === l.sun[k] &&
+      was[6 + k] === sky.dir[k];
+    was[k] = l.ambient[k];
+    was[3 + k] = l.sun[k];
+    was[6 + k] = sky.dir[k];
+  }
+  same = same && was[9] === this.dark && was[10] === this.cover;
+  was[9] = this.dark;
+  was[10] = this.cover;
+
+  return !same;
+};
+
+/** The way to the light at hour h where the view looks: [x, up, z]. */
+Sky.prototype.dirAt = function (h) {
+  return daylight(h, this.north).dir;
 };
 
 /**
@@ -410,6 +479,11 @@ function f(v) {
 var PARS =
   "varying vec3 vSkyAt;\n" +
   "uniform vec4 skyClouds;\nuniform vec2 skyCloud;\nuniform vec3 skyShade;\n" +
+  "uniform vec4 skySlant;\n" +
+  "uniform sampler2D skyReliefA;\nuniform sampler2D skyReliefB;\nuniform vec2 skyRelief;\n" +
+  // the share of the sun a thing gets for the slope it stands on (the
+  // trees': trees.js hillShaded), 1 for all else
+  "float skyHill = 1.0;\n" +
   "uint skyHashU(uvec3 v) {\n" +
   "\tv = v * 1664525u + 1013904223u;\n" +
   "\tv.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;\n" +
@@ -461,12 +535,48 @@ var PARS =
   "\treturn mix(shadow, 1.0, smoothstep(" +
   f(SHADOW_WHOLE) +
   ", 1.0, length(e)));\n}\n" +
-  "float skyUnder(vec2 at) {\n" +
+  // how much of the sun the relief lets through to p (shade.js: the
+  // shadow's height over the ground from the heights, two fields of it
+  // the light goes between; a texel a tile's corner, round every SIZE
+  // tiles). GROUND: by how deep in it the ground lies (never acne: lit
+  // ground is 0 deep to the bit); else by how high p stands in it
+  "float skyRelieved(vec3 p) {\n" +
+  "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
+  "\tvec2 uv = (p.xz + 0.5) / " +
+  f(SIZE) +
+  ";\n" +
+  "\tvec4 t = texture2D(skyReliefA, uv);\n" +
+  "\tif (skyRelief.x > 0.0) t = mix(t, texture2D(skyReliefB, uv), skyRelief.x);\n" +
+  "\tt *= 255.0;\n" +
+  "#ifdef SKY_GROUND\n" +
+  "\treturn 1.0 - smoothstep(" +
+  f(ON_GROUND[0]) +
+  ", " +
+  f(ON_GROUND[1]) +
+  ", (t.r * 256.0 + t.g) / " +
+  f(UNIT) +
+  ");\n" +
+  "#else\n" +
+  "\treturn 1.0 - smoothstep(" +
+  f(ON_THINGS[0]) +
+  ", " +
+  f(ON_THINGS[1]) +
+  ", (t.b * 256.0 + t.a) / " +
+  f(UNIT) +
+  " - " +
+  f(BASE) +
+  " - p.y);\n" +
+  "#endif\n}\n" +
+  // the clouds over p, as the sun puts their shadows: each layer's cloud
+  // stands off towards the sun by how much higher than p it is (slant)
+  "float skyUnder(vec3 p) {\n" +
   "\tif (skyCloud.x <= 0.0) return 0.0;\n" +
-  "\treturn max(skyClouded(at + skyClouds.xy, vec3(" +
+  "\tvec2 lower = p.xz + skySlant.xy * max(skySlant.z - p.y, 0.0),\n" +
+  "\t\thigher = p.xz + skySlant.xy * max(skySlant.w - p.y, 0.0);\n" +
+  "\treturn max(skyClouded(lower + skyClouds.xy, vec3(" +
   CELLS[0].map(f).join(", ") +
   "), 0.0, 0.0, 0),\n" +
-  "\t\tskyClouded(at + skyClouds.zw + vec2(1237.0, 557.0), vec3(" +
+  "\t\tskyClouded(higher + skyClouds.zw + vec2(1237.0, 557.0), vec3(" +
   CELLS[1].map(f).join(", ") +
   "), 0.03, 5000.0, 1));\n}\n";
 
@@ -489,11 +599,12 @@ var FOG_FRAGMENT =
  * (floor: the view's { value }), and sky's clouds keeping the sun off -
  * under one no more than a share of it comes down, more on what looks up
  * (2D's lit pass, but never brighter than with no cloud: clouded) - and
- * the sun's cast shadow fading out towards its box's edge (skyFade). Whatever onBeforeCompile the
- * material had runs first; over: GLSL put before the fog (the ground's
- * grid).
+ * the sun's cast shadow fading out towards its box's edge (skyFade), the
+ * relief's shadow (skyRelieved; ground: the material is the ground's or
+ * the water's own). Whatever onBeforeCompile the material had runs first;
+ * over: GLSL put before the fog (the ground's grid).
  */
-export function lit(material, sky, floor, over) {
+export function lit(material, sky, floor, over, ground) {
   var before = material.onBeforeCompile,
     key = material.customProgramCacheKey;
 
@@ -504,6 +615,10 @@ export function lit(material, sky, floor, over) {
     shader.uniforms.skyCloud = sky.uniforms.skyCloud;
     shader.uniforms.skyShade = sky.uniforms.skyShade;
     shader.uniforms.skyNoiseMap = noise();
+    shader.uniforms.skySlant = sky.uniforms.skySlant;
+    shader.uniforms.skyReliefA = sky.uniforms.skyReliefA;
+    shader.uniforms.skyReliefB = sky.uniforms.skyReliefB;
+    shader.uniforms.skyRelief = sky.uniforms.skyRelief;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -526,6 +641,7 @@ export function lit(material, sky, floor, over) {
       .replace(
         "#include <common>",
         "#include <common>\nuniform float fogFloor;\nvarying vec3 vFogRay;\n" +
+          (ground ? "#define SKY_GROUND\n" : "") +
           PARS,
       )
       // 2D lit a painted colour by multiplying it as painted (sRGB), not
@@ -548,15 +664,28 @@ export function lit(material, sky, floor, over) {
       .replace(
         "#include <lights_fragment_end>",
         "#include <lights_fragment_end>\n" +
-          "\tfloat skyDim = skyUnder( vSkyAt.xz );\n" +
-          // clouded(): never more than with no cloud
-          "\tif ( skyDim > 0.0 ) reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse,\n" +
-          "\t\tmin( reflectedLight.directDiffuse, skyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) *\n" +
-          "\t\tBRDF_Lambert( material.diffuseColor ) ), skyDim );",
+          // the relief's shadow, a cast shadow as a tree's is
+          "\treflectedLight.directDiffuse *= skyRelieved( vSkyAt );\n" +
+          "\tfloat skyDim = skyUnder( vSkyAt );\n" +
+          // clouded(): under a cloud no cast shadow, the cloud's share all
+          // round - never more than the sun's with nothing in its way
+          "#if NUM_DIR_LIGHTS > 0\n" +
+          "\tif ( skyDim > 0.0 ) {\n" +
+          "\t\tvec3 skyOpen = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color * skyHill;\n" +
+          "\t\treflectedLight.directDiffuse = mix( reflectedLight.directDiffuse,\n" +
+          "\t\t\tmin( skyOpen, skyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) ) *\n" +
+          "\t\t\tBRDF_Lambert( material.diffuseColor ), skyDim );\n" +
+          "\t}\n" +
+          "#endif",
       )
       .replace("#include <fog_fragment>", (over || "") + FOG_FRAGMENT);
   };
   material.customProgramCacheKey = function () {
-    return (key ? key.call(this) : "") + "view3d-lit" + (over ? "-over" : "");
+    return (
+      (key ? key.call(this) : "") +
+      "view3d-lit" +
+      (over ? "-over" : "") +
+      (ground ? "-ground" : "")
+    );
   };
 }

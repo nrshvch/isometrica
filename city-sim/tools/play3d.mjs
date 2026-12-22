@@ -269,6 +269,8 @@ function helpers() {
     // every chunk in sight meshed, a frame drawn after
     settle: async function () {
       for (var i = 0; i < 900 && v.progress() < 1; i++) await frames(1);
+      // and the relief's shadow for it shown (view3d shade.js)
+      for (i = 0; i < 300 && !v.shade.idle(); i++) await frames(1);
       await frames(2);
       return v.progress();
     },
@@ -603,7 +605,8 @@ function helpers() {
     // straight above x, y: by rings of ground `rings` ([from, to] tiles
     // off the middle, a square's) the share of the light they take
     // (1 - with them / without), and the share of the tiles with a tree
-    shadowed: function (x, y, rings) {
+    // (cloud: the sky all cloud meanwhile, 1)
+    shadowed: function (x, y, rings, cloud) {
       var core = window.world3d.core,
         gl = v.canvas,
         c = document.createElement("canvas"),
@@ -612,10 +615,12 @@ function helpers() {
         o = [0, 0, 0],
         corners = [0, 0, 0, 0],
         was = v.sun.shadow.intensity,
+        cover = v.sky.uniforms.skyCloud.value[0],
         pictures = [];
 
       c.width = gl.width;
       c.height = gl.height;
+      if (cloud) v.sky.uniforms.skyCloud.value[0] = cloud;
       [was, 0].forEach(function (intensity) {
         v.sun.shadow.intensity = intensity;
         v.stage.render();
@@ -623,6 +628,7 @@ function helpers() {
         pictures.push(g.getImageData(0, 0, c.width, c.height).data);
       });
       v.sun.shadow.intensity = was;
+      v.sky.uniforms.skyCloud.value[0] = cover;
       v.stage.render();
 
       return rings.map(function (ring) {
@@ -727,6 +733,162 @@ function helpers() {
         }
 
       return { to: to, away: away };
+    },
+    // of the ground within r tiles of x, y that does not slope away from
+    // the light now, the tile higher ground stands most in the way of
+    // (within 80 tiles towards the light; by 6 steps over the light's
+    // ray at the least): [x, y, h, how much towards, by how many steps],
+    // or null
+    behind: function (x, y, r) {
+      var core = window.world3d.core,
+        d = v.sky.dir,
+        flat = Math.hypot(d[0], d[2]) || 1,
+        // steps a tile the light's ray rises
+        rise = (d[1] / flat) * 4,
+        c = [0, 0, 0, 0],
+        best = null;
+
+      function high(px, py) {
+        core.terrain.tileCorners((Math.floor(py) << 16) ^ Math.floor(px), c);
+
+        return (c[0] + c[1] + c[2] + c[3]) / 4;
+      }
+
+      for (var j = -r; j <= r; j += 2)
+        for (var i = -r; i <= r; i += 2) {
+          var tx = Math.floor(x) + i,
+            ty = Math.floor(y) + j,
+            t = (ty << 16) ^ tx;
+
+          core.terrain.tileCorners(t, c);
+          if (
+            Math.min(c[0], c[1], c[2], c[3]) < 2 ||
+            c[0] + c[3] !== c[1] + c[2] ||
+            core.buildingService.get(t) !== null
+          )
+            continue;
+
+          var gx = (c[1] + c[3] - c[0] - c[2]) / 2,
+            gy = (c[2] + c[3] - c[0] - c[1]) / 2,
+            facing = -(gx * d[0] + gy * d[2]) / flat,
+            h = (c[0] + c[1] + c[2] + c[3]) / 4,
+            deep = 0;
+
+          if (facing < 0) continue;
+          for (var far = 2; far <= 80; far += 2)
+            deep = Math.max(
+              deep,
+              high(
+                tx + 0.5 + (d[0] / flat) * far,
+                ty + 0.5 + (d[2] / flat) * far,
+              ) -
+                h -
+                rise * far,
+            );
+          if (deep >= 6 && (best === null || deep > best[4]))
+            best = [tx + 0.5, ty + 0.5, h, facing, deep];
+        }
+
+      return best;
+    },
+    // the day run at its fastest for n frames, a 60th of a second of it a
+    // frame whatever the machine's (the view's own clock set, the game's
+    // 5 minutes a second): each frame's picture against the one before -
+    // how far the shadows' edges moved along the rows (the places a row's
+    // brightness crosses the middle between the picture's dark and light,
+    // to a share of a pixel, each matched to the nearest in the next
+    // frame), and how many frames were another picture
+    running: async function (hour, n) {
+      var gl = v.canvas,
+        c = document.createElement("canvas"),
+        g = c.getContext("2d", { willReadFrequently: true }),
+        at = 0,
+        was = null,
+        moves = [],
+        changed = 0,
+        hours = [],
+        held = v.held;
+
+      c.width = gl.width;
+      c.height = gl.height;
+      v.clockOf = function () {
+        return hour * 3600000 + at * 5000;
+      };
+      v.setHours(true);
+
+      function edges() {
+        g.drawImage(gl, 0, 0);
+
+        var data = g.getImageData(0, 0, c.width, c.height).data,
+          lum = new Float32Array(c.width * c.height),
+          sorted,
+          mid,
+          rows = [];
+
+        for (var q = 0; q < lum.length; q++)
+          lum[q] = data[q * 4] + data[q * 4 + 1] + data[q * 4 + 2];
+        sorted = Float32Array.from(lum).sort();
+        mid =
+          (sorted[Math.floor(sorted.length * 0.1)] +
+            sorted[Math.floor(sorted.length * 0.9)]) /
+          2;
+        for (var y = 100; y < c.height - 100; y += 4) {
+          var row = [];
+
+          for (var x = 20; x < c.width - 20; x++) {
+            var a = lum[y * c.width + x] - mid,
+              b = lum[y * c.width + x + 1] - mid;
+
+            if (a < 0 !== b < 0) row.push(x + a / (a - b));
+          }
+          rows.push(row);
+        }
+
+        return { rows: rows, sum: sorted.reduce((s, x) => s + x, 0) };
+      }
+
+      // the fields of the relief's shadow for the day's run there first
+      for (var w = 0; w < 600 && (v.shade.asked || v.shade.mix < 1); w++)
+        await frames(1);
+      for (var f = 0; f <= n; f++) {
+        at = f;
+        await frames(1);
+        v.stage.render();
+        hours.push(v.hours().hour);
+
+        var now = edges();
+
+        if (was !== null) {
+          if (now.sum !== was.sum) changed++;
+          for (var r = 0; r < now.rows.length; r++)
+            for (var e of was.rows[r]) {
+              var nearest = 1e9;
+
+              for (var e2 of now.rows[r])
+                nearest = Math.min(nearest, Math.abs(e2 - e));
+              if (nearest < 4) moves.push(nearest);
+            }
+        }
+        was = now;
+      }
+      v.clockOf = null;
+      // the hour held as it was
+      v.setHours(false, held);
+      moves.sort(function (a, b) {
+        return a - b;
+      });
+
+      return {
+        frames: n,
+        changed: changed,
+        edges: moves.length,
+        mean: +(moves.reduce((s, x) => s + x, 0) / (moves.length || 1)).toFixed(
+          3,
+        ),
+        p95: +(moves[Math.floor(moves.length * 0.95)] || 0).toFixed(3),
+        p99: +(moves[Math.floor(moves.length * 0.99)] || 0).toFixed(3),
+        hours: [hours[0], hours[hours.length - 1]],
+      };
     },
     screen: function (x, y, h) {
       return Array.from(v.toScreen(x, y, h, new Float64Array(3)));
@@ -1046,6 +1208,80 @@ async function switches(town, open) {
       lit[1].toFixed(2),
   );
 
+  // the relief's own shadow (Evening held): ground turned to the sun with
+  // higher ground in its way is lit by the sky alone - with the relief's
+  // shadow left out its slope has it plainly sunlit
+  // (a place for it: by the Earth's rough heights within 500 tiles of the
+  // town the ground a mountain stands most in the light's way of, then by
+  // the ground itself round there)
+  var rough = await page.evaluate(function (t) {
+      var view = window.world3d.view,
+        terrain = window.world3d.core.terrain,
+        d = view.sky.dir,
+        flat = Math.hypot(d[0], d[2]) || 1,
+        rise = (d[1] / flat) * 4,
+        best = null;
+
+      for (var j = -500; j <= 500; j += 8)
+        for (var i = -500; i <= 500; i += 8) {
+          var x = Math.floor(t[0] + i),
+            y = Math.floor(t[1] + j),
+            h = terrain.getRoughHeight(x, y),
+            deep = 0;
+
+          if (h < 2) continue;
+          for (var far = 16; far <= 64; far += 16)
+            deep = Math.max(
+              deep,
+              terrain.getRoughHeight(
+                Math.floor(x + (d[0] / flat) * far),
+                Math.floor(y + (d[2] / flat) * far),
+              ) -
+                h -
+                rise * far,
+            );
+          if (best === null || deep > best[2]) best = [x + 0.5, y + 0.5, deep];
+        }
+      window.__p.set({ x: best[0], y: best[1], yaw: 0, tilt: 90, scale: 30 });
+
+      return best;
+    }, town),
+    hidden = null;
+
+  await settle();
+
+  var hid = await page.evaluate(function (a) {
+    return window.__p.behind(a[0], a[1], 24);
+  }, rough);
+
+  if (hid !== null) {
+    await page.evaluate(function (a) {
+      window.__p.set({ x: a[0], y: a[1], yaw: 0, tilt: 90, scale: 30 });
+    }, hid);
+    await settle();
+    hidden = await page.evaluate(function (a) {
+      var u = window.world3d.view.sky.uniforms.skyRelief.value,
+        at = [a, [a[0] + 1, a[1], a[2]]],
+        out = {
+          with: window.__p.probe(at).middles[0],
+          sky: window.__p.probe(at, false).middles[0],
+        };
+
+      u[1] = 0;
+      out.without = window.__p.probe(at).middles[0];
+      u[1] = 1;
+
+      return out;
+    }, hid);
+  }
+  check(
+    "the hours: a mountain casts its shadow - ground turned to a low sun behind higher ground is lit by the sky alone",
+    hidden !== null &&
+      sum(hidden.without) > 1.1 * sum(hidden.sky) &&
+      sum(hidden.with) < 1.03 * sum(hidden.sky),
+    "at " + JSON.stringify(hid) + " " + JSON.stringify(hidden),
+  );
+
   // under a cloud never brighter than with none (flat open ground, the
   // sky all cloud): at the low sun, where 2D's share of the sun under one
   // was more than the ground got from the sun itself, and at noon darker
@@ -1093,14 +1329,52 @@ async function switches(town, open) {
   await settle();
 
   var rings = await page.evaluate(function (w) {
-    var view = window.world3d.view;
+      var view = window.world3d.view;
 
-    // out to what the screen shows of it: half its width in tiles
-    return window.__p.shadowed(w[0], w[1], [
-      [8, 34],
-      [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
-    ]);
+      // out to what the screen shows of it: half its width in tiles
+      return window.__p.shadowed(w[0], w[1], [
+        [8, 34],
+        [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
+      ]);
+    }, wood),
+    // and the same wood under a sky all cloud: nothing casts (2D)
+    covered = await page.evaluate(function (w) {
+      return window.__p.shadowed(w[0], w[1], [[0, 34]], 1);
+    }, wood);
+
+  check(
+    "the hours: no cast shadow under a full cloud (as 2D)",
+    rings[0].taken > 0.04 && Math.abs(covered[0].taken) < 0.004,
+    "the shadows take " +
+      rings[0].taken +
+      " of the light with no cloud, " +
+      covered[0].taken +
+      " under one",
+  );
+
+  // the day run at its fastest at the opening zoom over the wood at a
+  // low sun: every frame another light, a shadow's edge about a pixel a
+  // frame at the most
+  await page.evaluate(function (w) {
+    window.__p.set({ x: w[0], y: w[1], yaw: 0, tilt: 90, scale: 22 });
   }, wood);
+  await settle();
+
+  var ran = await page.evaluate("window.__p.running(7, 24)");
+
+  await page.evaluate(function (w) {
+    window.__p.set({ x: w[0], y: w[1], yaw: 0, tilt: 90, scale: 6 });
+  }, wood);
+  await settle();
+  check(
+    "the hours: the running day's shadows move every frame, an edge no more than about a pixel a frame",
+    ran.changed === ran.frames &&
+      ran.edges > 200 &&
+      ran.mean > 0.01 &&
+      ran.p95 <= 1 &&
+      ran.p99 <= 1.5,
+    JSON.stringify(ran),
+  );
 
   await menu("Night");
 

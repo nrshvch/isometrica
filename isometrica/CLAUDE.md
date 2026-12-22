@@ -77,12 +77,17 @@ the grid drawn there too, water's surface, streamed to the fog, re-meshed
 from the Feed), `chunkmesh.js` (a chunk's ground as numbers, whether
 the player touched it, and its stand-in from the Earth's unshaped heights,
 shown until the ground comes), `world.worker.js` + `remote.js` (the world as made
-on a worker: untouched chunks' ground and trees meshed there, Terragen's
+on a worker: untouched chunks' ground and trees meshed there, the relief's
+shadow worked out there, Terragen's
 blocks handed to the page, what came kept by bytes; touched chunks are
 meshed on the page), `sky.js` (2D's light by the hour and the north, the hours - the day
 going by or held, night by a moon's light - the
-clouds' shadows by the wind, the fog, the small noise texture the
-shaders read: on every material), `buildings.js` (converted models where `MODELS` has the code - the
+clouds' shadows by the wind and where the sun puts them, hiding what is
+cast under them as 2D's, the fog, the small noise texture the
+shaders read: on every material), `shade.js` + `shadefield.js` (the
+relief's shadow: fields of it from the heights - shared/sunshade - worked
+out on the worker, two textures the shaders go between; skill
+`rendering`, weather.md), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
