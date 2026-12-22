@@ -1,5 +1,13 @@
 import { test } from "vitest";
-import { palette, tile, speckle, courses, atlas, planarUV } from "./index.js";
+import {
+  palette,
+  tile,
+  speckle,
+  courses,
+  atlas,
+  planarUV,
+  shelves,
+} from "./index.js";
 
 // a building family's set: 32 tiles of 16 texels, 24 colours; and the UVs
 // of a 48-tile chunk's level 0 (about 60,000 vertices)
@@ -21,6 +29,14 @@ for (var i = 0; i < N; i++) {
   );
 }
 
+var SIZES = new Uint16Array(400),
+  AT = new Uint32Array(400);
+
+for (var s = 0; s < 200; s++) {
+  SIZES[s * 2] = 8 + ((s * 37) % 200);
+  SIZES[s * 2 + 1] = 8 + ((s * 53) % 100);
+}
+
 test("texel", async ({ bench }) => {
   await bench.compare(
     bench("paint 32 tiles (courses + speckle)", function () {
@@ -38,6 +54,9 @@ test("texel", async ({ bench }) => {
     }),
     bench("atlas of 32 tiles", function () {
       atlas(TILES, 16, PAL);
+    }),
+    bench("shelves, 200 charts", function () {
+      shelves(SIZES, 200, 1024, AT);
     }),
     bench("planarUV, 60k vertices", function () {
       planarUV(positions, normals, 0, N, 1, uvs, 0, 0, 0);

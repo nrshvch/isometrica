@@ -1396,4 +1396,13 @@ export function measurePlaced(boxes) {
 }
 
 //for whatever else is painted with cars in it: a car park full of them
-export { TYPES, COLORS, DIRECTIONS, place };
+// the colours of what every type is fitted with, for the 3D models
+// (view3d/carmodels: what is a tyre, what is glass)
+var PARTS = {
+  glass: GLASS,
+  tyre: TYRE,
+  chassis: CHASSIS,
+  headlight: HEADLIGHT,
+};
+
+export { TYPES, COLORS, DIRECTIONS, PARTS, place };

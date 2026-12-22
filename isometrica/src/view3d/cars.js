@@ -1,21 +1,34 @@
 /**
  * The traffic on 3D: every car whose region is in view (view/traffic/cars,
- * the records 2D drew too) as its own body type's model - the generator's
- * boxes (shared/gen/vehicles TYPES) converted, every one at the one scale
- * the buildings and the roads have (a unit a 32nd of a tile) - an
- * InstancePool a type, its paint by its record on the painted boxes only;
- * on the road's surface (groundHeight), turned the way its driver heads,
- * pitched up a ramp. Read once a frame; written, and a frame asked, only
- * when one moved half a pixel or more (docs/view.md, The world to a view).
+ * the records 2D drew too) as its own body type's model (carmodels.js: one
+ * lofted body, its glass, lamps and livery a texture on it, wheels and
+ * what else has depth as geometry), every one at the one scale the
+ * buildings and the roads have (a unit a 32nd of a tile) - an InstancePool
+ * a type, its paint and its look (a firm's livery) by its record; on the
+ * road's surface (groundHeight), turned the way its driver heads, pitched
+ * up a ramp. Read once a frame; written, and a frame asked, only when one
+ * moved half a pixel or more (docs/view.md, The world to a view).
  */
-import { BufferAttribute, Group, MeshLambertMaterial } from "three";
+import {
+  BufferAttribute,
+  DataTexture,
+  DynamicDrawUsage,
+  Group,
+  InstancedBufferAttribute,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  MeshLambertMaterial,
+  RGBAFormat,
+  UnsignedByteType,
+} from "three";
 import { InstancePool, geometryOf } from "engine-three";
 import { groundHeight } from "../view/traffic/cars";
-import { TYPES, COLORS } from "../shared/gen/vehicles";
+import { COLORS } from "../shared/gen/vehicles";
 import { BRANDS } from "../shared/gen/brands";
 import { STEP } from "./ground";
-import { convert } from "./models";
-import { linear } from "./sky";
+import { atlas, modelsOf, looksOf, NAMES } from "./carmodels";
+
+export { modelsOf };
 
 // units a tile (shared/gen/vehicles TILE): the one scale of every car
 export var UNITS = 32;
@@ -25,86 +38,90 @@ var CAPACITY = 64,
   // how far one moves on the screen before it is drawn again, CSS px
   MOVED_PX = 0.5,
   // the orbit distance past which a car is its simplified model, and twice
-  // that its box
+  // that its far one
   FAR = 55,
   // how far over the road's surface the road itself lies (roads.js LIFT)
-  ROAD = 0.02,
-  // the paint a type's boxes are made with twice, to tell what is painted
-  WHITE = [255, 255, 255],
-  BLACK = [0, 0, 0];
+  ROAD = 0.02;
 
-/**
- * A body type's boxes (shared/gen/vehicles: l along it from the front, w
- * across from its right, z up; units) as isobox boxes: its front towards
- * +x, its left towards +y, its middle over the origin - what 2D's place()
- * drew going "x+". With its lamps' first flash (a cab's sign).
- */
-export function boxesOf(name, paint) {
-  var T = TYPES[name],
-    L = T.length,
-    W = T.width,
-    list = T.build(paint, "");
+var TEXTURE = null;
 
-  if (T.lamps) list = list.concat(T.lamps()[0]);
-  return list.map(function (b) {
-    return {
-      x0: L / 2 - b.l1,
-      x1: L / 2 - b.l0,
-      y0: W / 2 - b.w1,
-      y1: W / 2 - b.w0,
-      z0: b.z0,
-      z1: b.z1,
-      color: b.color,
-    };
-  });
+/** The models' atlas (carmodels atlas()) as a texture, made once. */
+export function carTexture() {
+  if (TEXTURE === null) {
+    var a = atlas();
+
+    TEXTURE = new DataTexture(
+      a.data,
+      a.width,
+      a.height,
+      RGBAFormat,
+      UnsignedByteType,
+    );
+    // a texel is about a pixel at the nearest zoom: smooth both ways
+    TEXTURE.magFilter = LinearFilter;
+    TEXTURE.minFilter = LinearMipmapLinearFilter;
+    TEXTURE.generateMipmaps = true;
+    TEXTURE.needsUpdate = true;
+  }
+  return TEXTURE;
 }
 
 /**
- * A body type's models, [full, simplified, box] (models.js convert), in
- * tiles at the one scale: each with `paint`, a byte a vertex - how much of
- * its colour is the car's paint (255 the body, 0 glass and tyres, between
- * a shade of the paint) - its colours those it has unpainted.
+ * The cars' material: the atlas's texel under each fragment, its colour
+ * the texel's plus its alpha times the instance's paint (both as painted,
+ * sRGB), the texel a look further up the atlas where the vertex has a
+ * shift (carmodels: a firm's livery).
  */
-export function modelsOf(name) {
-  var white = convert(boxesOf(name, WHITE)),
-    black = convert(boxesOf(name, BLACK));
-
-  return black.map(function (g, k) {
-    var w = white[k],
-      n = g.positions.length / 3,
-      paint = new Uint8Array(n);
-
-    if (w.positions.length === g.positions.length)
-      for (var i = 0; i < n; i++)
-        paint[i] = Math.max(
-          w.colors[i * 3] - g.colors[i * 3],
-          w.colors[i * 3 + 1] - g.colors[i * 3 + 1],
-          w.colors[i * 3 + 2] - g.colors[i * 3 + 2],
-        );
-    g.paint = paint;
-    return g;
+export function carMaterial() {
+  var material = new MeshLambertMaterial({
+    color: 0xffffff,
+    map: carTexture(),
   });
+
+  material.onBeforeCompile = function (shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute float shift;\nattribute float look;\nvoid main() {",
+      )
+      .replace(
+        "#include <uv_vertex>",
+        "#include <uv_vertex>\n\tvMapUv.y += shift * look;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <map_fragment>", "")
+      .replace(
+        "#include <color_fragment>",
+        "vec4 carTexel = texture2D( map, vMapUv );\n" +
+          "\tvec3 carPaint = vec3( 1.0 );\n" +
+          "#if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n" +
+          "\tcarPaint = vColor.rgb;\n#endif\n" +
+          "\tdiffuseColor.rgb = sRGBTransferEOTF( vec4( carTexel.rgb + carTexel.a * carPaint, 1.0 ) ).rgb;",
+      );
+  };
+  material.customProgramCacheKey = function () {
+    return "view3d-car-texture";
+  };
+  return material;
 }
 
-function geometriesOf(name) {
+/** A type's levels as geometries the material draws (uv, shift). */
+export function geometriesOf(name) {
   return modelsOf(name).map(function (g) {
     var geometry = geometryOf(g);
 
-    geometry.setAttribute("paint", new BufferAttribute(g.paint, 1, true));
+    geometry.setAttribute("shift", new BufferAttribute(g.shifts, 1));
     return geometry;
   });
 }
 
 export default function Vehicles() {
-  this.material = new MeshLambertMaterial({
-    color: 0xffffff,
-    vertexColors: true,
-  });
-  painted(this.material);
+  this.material = carMaterial();
   // every type's pool hangs here
   this.group = new Group();
   this.group.matrixAutoUpdate = false;
-  // a body type's: {name, levels, pool, n} by name, made when first seen
+  // a body type's: {name, levels, pool, looks, n} by name, made when first
+  // seen
   this.kinds = new Map();
   this.list = [];
   this.level = 0;
@@ -113,24 +130,6 @@ export default function Vehicles() {
   // each drawn car's place, x, y (tiles) and height (steps), for tests
   this.places = new Float32Array(512 * 3);
   this.count = -1;
-}
-
-// a vertex's colour its own plus the instance's paint as far as it is
-// painted (modelsOf)
-function painted(material) {
-  material.onBeforeCompile = function (shader) {
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "attribute float paint;\nvoid main() {")
-      .replace(
-        "#include <color_vertex>",
-        "#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n" +
-          "\tvColor.xyz = color.rgb + paint * instanceColor.xyz;\n" +
-          "#endif",
-      );
-  };
-  material.customProgramCacheKey = function () {
-    return "view3d-car-paint";
-  };
 }
 
 /** The level cars are drawn at for an orbit distance: 0, 1 or 2 (a box). */
@@ -152,7 +151,14 @@ function kindOf(self, name) {
   var kind = self.kinds.get(name);
 
   if (kind === undefined) {
-    kind = { name: name, levels: geometriesOf(name), pool: null, n: 0 };
+    kind = {
+      name: name,
+      levels: geometriesOf(name),
+      keys: looksOf(name),
+      pool: null,
+      looks: null,
+      n: 0,
+    };
     self.kinds.set(name, kind);
     self.list.push(kind);
     grow(self, kind, CAPACITY);
@@ -161,7 +167,8 @@ function kindOf(self, name) {
 }
 
 function grow(self, kind, capacity) {
-  var old = kind.pool;
+  var old = kind.pool,
+    looks = new InstancedBufferAttribute(new Float32Array(capacity), 1);
 
   kind.pool = new InstancePool(
     kind.levels[self.level],
@@ -170,16 +177,24 @@ function grow(self, kind, capacity) {
     { colours: true },
   );
   self.group.add(kind.pool.mesh);
+  looks.setUsage(DynamicDrawUsage);
   if (old !== null) {
     kind.pool.matrices.set(old.matrices);
     kind.pool.colours.set(old.colours);
+    looks.array.set(kind.looks.array);
     old.mesh.removeFromParent();
     old.mesh.dispose();
   }
+  // each instance's look, on every level's geometry
+  kind.looks = looks;
+  kind.levels.forEach(function (g) {
+    g.setAttribute("look", looks);
+  });
 }
 
-// a car's paint (its record's colour: shared/gen/vehicles COLORS; a firm's
-// van or lorry is white under its emblem), as linear light
+// a car's paint as painted, 0..1 (its record's colour: shared/gen/vehicles
+// COLORS; a firm's truck goes in the firm's colour, as its van would were
+// it not white under the emblem - the texture's own white)
 var PAINT = new Map();
 
 function colourOf(car) {
@@ -188,10 +203,10 @@ function colourOf(car) {
 
   if (c === undefined) {
     var rgb = COLORS[key] ||
-      (BRANDS[key] ? COLORS.white : null) || [200, 200, 204];
+      (BRANDS[key] && BRANDS[key].main) || [200, 200, 204];
 
     c = rgb.map(function (v) {
-      return linear(v / 255);
+      return v / 255;
     });
     PAINT.set(key, c);
   }
@@ -277,7 +292,8 @@ Vehicles.prototype.update = function (traffic, scale) {
     if (c.asleep || dr === null || !made.has(region[c.slot])) continue;
 
     var type = c.type,
-      kind = kindOf(this, TYPES[type.name] ? type.name : "sedan"),
+      kind = kindOf(this, NAMES.indexOf(type.name) >= 0 ? type.name : "sedan"),
+      look = kind.keys.indexOf(c.color),
       yaw = Math.atan2(-dr.hy, dr.hx),
       colour = colourOf(c),
       at = n * 3,
@@ -316,10 +332,12 @@ Vehicles.prototype.update = function (traffic, scale) {
       1,
     );
     kind.pool.colour(k, colour[0], colour[1], colour[2]);
+    kind.looks.array[k] = look < 0 ? 0 : look;
     n++;
   }
   for (i = 0; i < list.length; i++) {
     list[i].pool.commit(list[i].n);
+    list[i].looks.needsUpdate = true;
     list[i].pool.mesh.visible = list[i].n > 0;
   }
   this.count = n;

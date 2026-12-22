@@ -85,14 +85,17 @@ clouds' shadows by the wind, the fog, the small noise texture the
 shaders read: on every material), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
-shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
+shared/boxmodel, three levels, what lies on a wall paint in its plane, the
+detail atlas; skill `generators`, models.md), `detail.js` (the painted
 detail and bump on a material), `roads.js` (a road tile as the
 generator's piece for its kind and joins, on the road's surface, through
 shared/layers), `trees.js` + `treemesh.js` (firs, crowns and dead trunks
 by 2D's kinds where core/ambient says, three levels to the fog, snow by
-the climate in the shader), `cars.js`
-(the traffic, each body type its generator's boxes converted, a pool a
-type, one scale),
+the climate in the shader), `carmodels.js` (a street type's model: one
+body lofted from `shared/gen/vehicleshapes.js`'s sections, its glass,
+lamps and liveries an atlas, wheels geometry, three levels; no three),
+`cars.js` (the traffic, a pool a type, paint and livery by instance, one
+scale),
 `words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,
 `input.js`.
 
@@ -106,7 +109,8 @@ into sprites - their next use is to be converted to 3D models, go3d step
 - Buildings: `houses.js`, `flats.js`, `offices.js`, `shops.js`, `civic.js`,
   `oldtown.js`, `parks.js`, `utilities.js`, `sites.js`, `brands.js`.
 - The rest: `roads.js`, `terrain.js`, `trees.js`, `stones.js`,
-  `vehicles.js`, `animals.js`, `smoke.js`, `looks.js`.
+  `vehicles.js` (+ `vehicleshapes.js`, the street types' bodies as
+  sections for 3D), `animals.js`, `smoke.js`, `looks.js`.
 - `catalog.js` - every picture and how to make it; `pack.js`.
 - Sound: `sounds.js`, `music.js`, `dsp.js`, `skyline.js`, `country.js`,
   `bells.js`, `blast.js`, `fire.js`, `wind.js`, `whistle.js` (the far
@@ -122,8 +126,9 @@ into sprites - their next use is to be converted to 3D models, go3d step
 ## lab/
 
 React + Tailwind pages, one bench each: sounds, music, doppler, woods,
-traffic, 3d, contract (the view contract's test page, its world
-`contract/world.js`). `cities/check.js` is `test:cities`'s check. Shared:
+traffic, 3d, models (every 3D model on a turntable, by level, with
+counts; `tools/go3d/turntable.mjs` its sheets), contract (the view
+contract's test page, its world `contract/world.js`). `cities/check.js` is `test:cities`'s check. Shared:
 `lab/ui` (`lab.css`, `kit.jsx`, `pages.js` lists the pages). A new page is
 an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 

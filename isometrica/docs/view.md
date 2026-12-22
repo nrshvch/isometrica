@@ -172,9 +172,9 @@ camera and the pointer go per frame.** So:
   the generator's body types). City-sim's `hold` steps it a frame;
   `View3D#drive(traffic)` hands it to the view, which writes every car
   whose region is in view into an `InstancePool` a body type
-  (`view3d/cars.js`: the generator's own boxes for the type converted,
-  every car at the one scale of a 32nd of a tile a unit, painted by its
-  record; on the road's surface, turned by its heading, pitched up a
+  (`view3d/cars.js`: the type's model - one lofted body, its glass and
+  livery a texture, `view3d/carmodels.js` - every car at the one scale of
+  a 32nd of a tile a unit, painted by its record; on the road's surface, turned by its heading, pitched up a
   ramp) - written and drawn only when one moved half a pixel.
 
 ### Streaming

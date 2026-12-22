@@ -50,6 +50,11 @@ lit bits are laid over, one picture per flash. `describe()` also gives speeds,
 pivots and where the exhaust smoke comes out. Units: a tile 32, a road about
 20, a lane 10; a car 13 by 6.
 
+On 3D a street type is one lofted body with these boxes' glass, lamps,
+bumpers and liveries painted on it: its sections are data in
+`shared/gen/vehicleshapes.js` (models.md). `PARTS` exports the colours
+that tell a part (glass, tyre, chassis, headlight).
+
 ## Animals (`shared/gen/animals.js`, `client/herds.js`)
 
 The farms' cows and sheep and the wild bears, live - no farm paints them any more. Out of

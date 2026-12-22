@@ -1,7 +1,7 @@
 /**
  * The generators' box models converted to 3D models (go3d step 09): a part's
  * boxes, cuts and materials (shared/gen isobox) through shared/boxmodel at
- * three levels - 0 every box (a board on a wall its face alone), the round
+ * three levels - 0 every box (a board on a wall paint in the wall's plane), the round
  * things (pre-lit columns: trees, hay, crops) as blobs or slabs; 1 the four
  * biggest boxes, a field one slab, a big blob a box; 2 one box round what
  * stands -
@@ -19,6 +19,7 @@ import {
   hulls,
   fallen,
   inside,
+  pressed,
 } from "shared/boxmodel";
 
 // units a tile (isobox TILE); a texture cell's texels a side
@@ -32,7 +33,11 @@ var SLIVER = 0.35,
   SLIVER_FAR = 1.2,
   TALL = 2,
   // rows of a field this near are one field at level 1, units
-  ROW_GAP = 1.5;
+  ROW_GAP = 1.5,
+  // how far a board may stand out of a wall and be paint on it, units: a
+  // frame, a pane, a shutter, a sill (0.6) - not a step (1.4) or a
+  // window box (1.2)
+  PRESS = 0.65;
 
 // materials with a cell each for tops, walls and slopes; cell 0 is plain
 var NAMES = Object.keys(MATERIALS).concat(["sheen"]);
@@ -215,6 +220,9 @@ function withBoxes(o, mask, bounds, colors) {
   }
   p.bounds.set(bounds, n * 6);
   p.colors.set(colors, n * 3);
+  // a field's rows are straw: the thatch's texels, not bare slabs
+  for (i = n; i < m; i++)
+    for (var s = 0; s < 3; s++) p.cells[i * 3 + s] = cellOf("thatch", s);
   p.cutFirst.fill(planes.length / 4, n);
   p.planes = Float32Array.from(planes);
   return p;
@@ -300,7 +308,18 @@ export function convert(boxes) {
     );
   }
 
-  var full = withBoxes(o, solid, slabs.bounds, slabs.colors),
+  // level 0: what lies on a wall (a window's frame and pane, a shutter, a
+  // beam, a door's leaf: no deeper than PRESS) is paint in the wall's
+  // plane, not a board standing out of it (boxmodel pressed; models.md)
+  var plain = new Uint8Array(n);
+
+  for (i = 0; i < n; i++)
+    plain[i] = solid[i] && o.cutFirst[i + 1] === o.cutFirst[i] ? 1 : 0;
+
+  var flat = Object.assign({}, o, {
+      bounds: pressed(o.bounds, n, PRESS, plain),
+    }),
+    full = withBoxes(flat, solid, slabs.bounds, slabs.colors),
     simple = withBoxes(o, anyOf(most) ? most : big, few.bounds, few.colors),
     box = oneBox(o, most);
 

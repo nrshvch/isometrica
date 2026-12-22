@@ -40,6 +40,10 @@ kept in git history and the 2D branches; read it there.
   `data/trees.js`, `data/rocks.js` - see [ground.md](ground.md).
 - `roads.js`, `vehicles.js`, `animals.js`, `smoke.js` - see
   [roads-vehicles-smoke.md](roads-vehicles-smoke.md).
+- How the 3D view makes a model of the boxes - a car's one lofted body
+  with its glass and trim as texture (`vehicleshapes.js`,
+  `view3d/carmodels.js`), a building's windows and trim as paint in the
+  wall's plane (`view3d/models.js`) - see [models.md](models.md).
 - Sound generators (`sounds.js`, `music.js`, `dsp.js`...) are the sound
   skill's.
 

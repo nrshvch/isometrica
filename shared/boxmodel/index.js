@@ -10,6 +10,7 @@
  * shared/mesh geometry layout (plus details, bounds).
  *   var g = model({n, bounds, colors, planes, cutFirst, cells, bases,
  *     periods, keep, floor, scale, exact, sliver, blobs, blobColors});
+ * Boxes lying on a wall pressed flat into it, to be paint on it: pressed.
  * A heap of the boxes come down: fallen; a model's part in a box: inside.
  * Masks for levels of detail: bySize, largest; clusters and hulls of many
  * small boxes (the round things a generator builds of columns).
@@ -924,4 +925,91 @@ export function inside(bounds, colors, n, box) {
     bounds: Float32Array.from(outB),
     colors: Uint8Array.from(outC),
   };
+}
+
+/**
+ * What lies on a wall pressed flat into it: a box (bounds 6 each, y up)
+ * standing out of an upright face of a thicker box by no more than `depth`
+ * - a window's frame, its pane, a shutter, a beam, a sign - and lying on
+ * that face (seven tenths of it or more), has its outer face moved back into the face's plane (and, all
+ * of it outside, becomes a plate `skin` thick just under the face). model()
+ * then keeps, of faces on one plane, the later box's: the board is paint
+ * in the wall's plane, in the order the boxes were laid. A box with cuts
+ * (mask[i] 0, where a mask is given) is neither pressed nor pressed on;
+ * nor is a host one thinner than twice the depth. Returns the new bounds;
+ * count (an Int32Array of one, optional) gets how many were pressed.
+ */
+// how much of a board must lie on a wall's face to be pressed into it (a
+// door's frame reaches down past the wall onto its plinth)
+var ON = 0.7;
+
+// the share of box k's extent along axis a that box q's covers
+function over(bounds, k, q, a) {
+  var lo = Math.max(bounds[k + a], bounds[q + a]),
+    hi = Math.min(bounds[k + a + 3], bounds[q + a + 3]),
+    d = bounds[k + a + 3] - bounds[k + a];
+
+  return d > 0 && hi > lo ? (hi - lo) / d : 0;
+}
+
+export function pressed(bounds, n, depth, mask, skin, count) {
+  var out = Float32Array.from(bounds.subarray(0, n * 6)),
+    t = skin || 0.05,
+    done = 0;
+
+  for (var i = 0; i < n; i++) {
+    if (mask && !mask[i]) continue;
+
+    var k = i * 6,
+      hit = false;
+
+    // along x, then along z; out of the face looking down the axis, then up
+    for (var a = 0; a < 3; a += 2) {
+      var u = a === 0 ? 2 : 0;
+
+      for (var dir = -1; dir <= 1; dir += 2) {
+        var outer = dir > 0 ? bounds[k + a + 3] : bounds[k + a],
+          inner = dir > 0 ? bounds[k + a] : bounds[k + a + 3],
+          best = -1,
+          least = Infinity;
+
+        for (var j = 0; j < n; j++) {
+          if (j === i || (mask && !mask[j])) continue;
+
+          var q = j * 6,
+            face = dir > 0 ? bounds[q + a + 3] : bounds[q + a],
+            p = dir * (outer - face);
+
+          if (
+            p > EPS &&
+            p <= depth + EPS &&
+            p < least &&
+            // not a thing of its own going through the wall: it starts at
+            // the face, or a little inside it
+            dir * (inner - face) >= -depth - EPS &&
+            bounds[q + a + 3] - bounds[q + a] > 2 * depth &&
+            over(bounds, k, q, 1) * over(bounds, k, q, u) >= ON
+          ) {
+            best = j;
+            least = p;
+          }
+        }
+        if (best < 0) continue;
+
+        var at = dir > 0 ? bounds[best * 6 + a + 3] : bounds[best * 6 + a];
+
+        if (dir > 0) {
+          out[k + a + 3] = at;
+          out[k + a] = Math.min(out[k + a], at - t);
+        } else {
+          out[k + a] = at;
+          out[k + a + 3] = Math.max(out[k + a + 3], at + t);
+        }
+        hit = true;
+      }
+    }
+    if (hit) done++;
+  }
+  if (count) count[0] = done;
+  return out;
 }

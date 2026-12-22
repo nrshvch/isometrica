@@ -1,5 +1,6 @@
 // view3d/cars: every car at one scale, its own body type's model (go3d
-// step 09c: "the cars for some reason have different scales").
+// step 09c: "the cars for some reason have different scales"); the models
+// themselves: carmodels.test.js.
 import { describe, expect, it } from "vitest";
 import Vehicles, { modelsOf, UNITS } from "./cars";
 import { TYPES } from "../shared/gen/vehicles";
@@ -28,29 +29,13 @@ describe("the cars' models (step 09c)", function () {
       expect(Math.abs(b[2] + b[5]) * UNITS).toBeLessThan(1e-3);
       expect(b[1]).toBeCloseTo(0, 5);
     });
-
-    it(
-      name + ": painted where its body is, not its glass and tyres",
-      function () {
-        var paint = modelsOf(name)[0].paint,
-          full = 0,
-          none = 0;
-
-        for (var i = 0; i < paint.length; i++) {
-          if (paint[i] === 255) full++;
-          if (paint[i] === 0) none++;
-        }
-        expect(full).toBeGreaterThan(0);
-        expect(none).toBeGreaterThan(0);
-      },
-    );
   });
 
   it("two body types of one length are not one model stretched", function () {
     var a = modelsOf("sedan")[0],
       b = modelsOf("van")[0];
 
-    // a van stands higher than a saloon: its own boxes
+    // a van stands higher than a saloon: its own body
     expect(b.bounds[4]).toBeGreaterThan(a.bounds[4] * 1.2);
   });
 });

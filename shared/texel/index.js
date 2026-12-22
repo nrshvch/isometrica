@@ -6,6 +6,8 @@
  *   var p = palette([[r, g, b], ...], [glowing indices]);
  *   var t = tile(16); courses(t, 16, {...}); var a = atlas([t, ...], 16, p);
  *   planarUV(positions, normals, first, count, density / 16, uvs, ox, oy, oz);
+ * shelves(sizes, n, width, at) - rectangles of any size packed into an
+ * atlas of one width, for charts painted to measure (a model's sides).
  */
 function hash(seed, i) {
   var h = Math.imul((seed ^ 0x9e3779b9) + Math.imul(i, 0x85ebca6b), 0xc2b2ae35);
@@ -157,6 +159,43 @@ export function atlas(tiles, size, pal) {
     size: size,
     cells: cells,
   };
+}
+
+/**
+ * n rectangles (sizes: width, height each, texels) laid on shelves across
+ * an atlas `width` texels wide, the tallest first: each one's corner into
+ * `at` (x, y each), none over another. Returns the height used; throws
+ * when one is wider than the atlas.
+ */
+export function shelves(sizes, n, width, at) {
+  var order = new Uint32Array(n),
+    x = 0,
+    y = 0,
+    shelf = 0,
+    i;
+
+  for (i = 0; i < n; i++) order[i] = i;
+  // tallest first, the first given first among equals: the same every run
+  order.sort(function (a, b) {
+    return sizes[b * 2 + 1] - sizes[a * 2 + 1] || a - b;
+  });
+  for (i = 0; i < n; i++) {
+    var k = order[i],
+      w = sizes[k * 2],
+      h = sizes[k * 2 + 1];
+
+    if (w > width) throw new Error("shelves: a rectangle wider than the atlas");
+    if (x + w > width) {
+      x = 0;
+      y += shelf;
+      shelf = 0;
+    }
+    at[k * 2] = x;
+    at[k * 2 + 1] = y;
+    x += w;
+    if (h > shelf) shelf = h;
+  }
+  return y + shelf;
 }
 
 /** Cell i's mean colour [r, g, b] - what a far level draws instead of it. */

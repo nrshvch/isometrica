@@ -9,6 +9,7 @@ import {
   atlas,
   average,
   planarUV,
+  shelves,
 } from "./index.js";
 
 var PAL = palette(
@@ -155,5 +156,51 @@ describe("planarUV", function () {
       0,
     );
     expect(Array.from(out)).toEqual([2, 3]);
+  });
+});
+
+describe("shelves", function () {
+  it("packs rectangles of any size, none over another, in the width", function () {
+    var n = 40,
+      sizes = new Uint16Array(n * 2),
+      at = new Uint32Array(n * 2),
+      i,
+      j;
+
+    for (i = 0; i < n; i++) {
+      sizes[i * 2] = 5 + ((i * 37) % 60);
+      sizes[i * 2 + 1] = 3 + ((i * 53) % 40);
+    }
+    var height = shelves(sizes, n, 128, at);
+
+    for (i = 0; i < n; i++) {
+      expect(at[i * 2] + sizes[i * 2]).toBeLessThanOrEqual(128);
+      expect(at[i * 2 + 1] + sizes[i * 2 + 1]).toBeLessThanOrEqual(height);
+      for (j = 0; j < i; j++)
+        expect(
+          at[i * 2] + sizes[i * 2] <= at[j * 2] ||
+            at[j * 2] + sizes[j * 2] <= at[i * 2] ||
+            at[i * 2 + 1] + sizes[i * 2 + 1] <= at[j * 2 + 1] ||
+            at[j * 2 + 1] + sizes[j * 2 + 1] <= at[i * 2 + 1],
+        ).toBe(true);
+    }
+    // no worse than a third of it empty
+    var area = 0;
+
+    for (i = 0; i < n; i++) area += sizes[i * 2] * sizes[i * 2 + 1];
+    expect(area / (128 * height)).toBeGreaterThan(0.6);
+  });
+
+  it("the same every time; one too wide throws", function () {
+    var sizes = Uint16Array.from([4, 4, 4, 4, 8, 2]),
+      a = new Uint32Array(6),
+      b = new Uint32Array(6);
+
+    expect(shelves(sizes, 3, 8, a)).toBe(shelves(sizes, 3, 8, b));
+    expect(Array.from(a)).toEqual(Array.from(b));
+    expect(Array.from(a)).toEqual([0, 0, 4, 0, 0, 4]);
+    expect(function () {
+      shelves(sizes, 3, 6, a);
+    }).toThrow();
   });
 });
