@@ -208,3 +208,10 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   the shadows, especially the terrain shading. ... I'm expecting that the
   higher mountain should drop a shadow maybe, or at least be kind of
   noticeable because one of its sides is much darker."
+- The cone, no compass (same day): "we don't need the compass in the
+  game ... I just open the Google Maps and I see exactly what I'm looking
+  on and in what direction should I go ... We just ... add this cone or
+  triangle ... It should show the direction my camera was looking at ...
+  And when I've moved somewhere as well, it should ... be kept. So ... it
+  always shows the direction I'm looking at." "we can drop the satellite
+  view button, because now we have this free camera."

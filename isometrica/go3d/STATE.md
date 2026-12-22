@@ -86,7 +86,9 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   drawn once and kept at levels so it pans fast; the map filling the
   dialog with axes and buttons over it, pinch to zoom in place of + and
   -, no go-to input; the player's dot with a cone the way the camera
-  looks. The generator is fine by the owner: nothing for terrain.
+  looks, kept after a jump on the map; no compass in the game. The
+  satellite view button goes (the camera is free; with `10b-tools`).
+  The generator is fine by the owner: nothing for terrain.
 
 Then the rest of breadth (sound, night, weather, street furniture).
 
