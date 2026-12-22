@@ -88,6 +88,10 @@ Rules that hold in every phase:
   step's folder (`2D.md`) with paths and numbers. A difference from 2D is
   listed for the owner; neither a builder nor a reviewer accepts one.
   The reviewer checks the result against 2D's code, not its memory of it.
+  `isometrica/go3d/LEDGER.md` lists every feature of 2D a player sees or
+  hears with where it was and what 3D has (same, differs, missing,
+  dropped as pixels' own): steps are planned from it, and a step that
+  migrates a row updates the row in the same commit.
 - Every step that changes what a player sees ends with a URL the owner can
   open and it works at once, no parameters needed: the branch's previews,
   city-sim `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`
