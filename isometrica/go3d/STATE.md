@@ -77,17 +77,21 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-- `11-models` - claude/beautiful-pasteur-4f8cho, in the main checkout,
-  not committed until it hands back - 2026-12-22. Review by
-  `go3d-model-verifier`.
-- `10c-light` - built in a git worktree (`.claude/worktrees/`), one local
-  commit to merge into the branch, not pushed - 2026-12-22. Brief plus a
-  fourth task sent after it: the day continuous, shadows redrawn every
-  frame, no jumps (CONSTRAINTS.md, last section).
+- `10e-handed` - the whole 3D world is 2D's mirror image (found by the
+  model verifier in 11): a builder is fixing the world-to-three mapping
+  at the root, not committed until it hands back - 2026-12-22. Its
+  `BRIEF.md` says what turns with it; the sun's side against 2D too
+  (10c's review).
+- `10c-light` - built, merged, pushed; review round 1 FAIL
+  (`steps/10c-light/REVIEW.md`): a cloud lights a mountain's shadow,
+  sunlit lines on shaded cliffs. The owner's four complaints are cured.
+  Fixes go to its builder once 10e is out of the tree.
+- `11-models` - built, merged, pushed; the model verifier's FAIL
+  (`steps/11-models/REVIEW.md`): cars cast and take no shadow in the
+  game, a board on edge on the croft's ridge, smaller seams; then the
+  farm. Fixes after 10e.
 
-Both live only in the session's container until committed and pushed: a
-new session that finds neither on the branch starts them again from
-their BRIEF.md.
+Every check passed on the merged light and models code (b2b36cc).
 
 ## Next step
 
