@@ -31,14 +31,25 @@ still to come.
 
 `view3d/sky.js` `daylight(h, north)`: 2D's `sun()` by day; by night (the
 sun MOON_BY under the horizon) a moon's light in its place - dim, blue,
-from MOON_DIR - and `dark`, how far the sky and the fog are the night's
-(`skyTint`). `Sky#set(north, now, hour)`: hour null is 2D's still light
+from MOON_DIR, the sky's own light no less than NIGHT_AMBIENT (a wood far
+out reads, not one black) - and `dark`, how far the sky and the fog are
+the night's (`skyTint`). `Sky#set(north, now, hour)`: hour null is 2D's still light
 (`sun(STILL)`, ten in the morning, the sky as ever). The view:
 `View3D#setHours(cycle, hour)` - cycle follows the world's clock
-(`core.time.now`, a tick at a time), else the hour held, or null;
-`hours()` says the hour shown and whether it is night. No lamps, windows
-or headlights yet. The ground does not cast the sun's shadow (measured in
-`go3d/steps/10b-tools/REPORT.md`): a slope is darker by its normal alone.
+(`core.time.now`), going on between its ticks as 2D's did (`clockHour`),
+in steps of about a pixel of a low sun's shadow (`sunSteps`: a couple of
+frames a second drawn for it far out, up to 30 at the nearest zoom, one a
+tick deep in the night), else the hour held, or null; `hours()` says the
+hour shown and whether it is night. No lamps, windows or headlights yet.
+
+The sun's shadow: a box round the point looked at as wide as the fog's
+start at every zoom (a texel about a pixel), fading out towards its edge
+(`skyFade` in every lit material) - no line where it ends. The ground does
+not cast it (measured in `go3d/steps/10b-tools/REPORT.md`): a slope is
+darker by its normal alone, and a tree by the slope it stands on
+(`trees.js hillShaded`, the slope in each vertex's detail). Under a cloud
+no more than CLOUD_LIGHT of the sun comes down, and never more than with
+no cloud (`clouded`: 2D's share lit the ground up at a low sun).
 
 ## Wind (`src/view/wind.js`)
 

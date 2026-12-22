@@ -9,6 +9,10 @@ import Sky, {
   lights,
   linear,
   STILL,
+  SHADOW_WHOLE,
+  LIGHTS_FADED,
+  clouded,
+  shadowLeft,
   WRAP,
 } from "./sky";
 import Weather from "../view/weather";
@@ -164,11 +168,13 @@ describe("the hours", function () {
     expect(night.sun[2]).toBeGreaterThan(night.sun[0]);
     expect(night.dir[1]).toBeGreaterThan(0.5);
     expect(Math.hypot.apply(null, night.dir)).toBeCloseTo(1, 1);
-    // flat ground a fifth as bright as at noon, or less; not black
-    expect(litBy(night, up) / litBy(noon, up)).toBeLessThan(0.3);
-    expect(litBy(night, up)).toBeGreaterThan(0.15);
+    // flat ground well under half as bright as at noon; not black
+    expect(litBy(night, up) / litBy(noon, up)).toBeLessThan(0.45);
+    expect(litBy(night, up)).toBeGreaterThan(0.3);
+    // and what the moon does not reach is not black either
+    expect(Math.min.apply(null, night.ambient)).toBeGreaterThan(0.12);
     expect(night.dark).toBe(1);
-    expect(skyTint(1, [])[0]).toBeLessThan(0.1);
+    expect(skyTint(1, [])[0]).toBeLessThan(0.12);
     expect(skyTint(0, [])).toEqual([1, 1, 1]);
   });
 
@@ -206,5 +212,68 @@ describe("the hours", function () {
     expect(sky.set(0, 0, null)).toBe(true);
     expect(sky.light.sun).toEqual(still);
     expect(sky.dark).toBe(0);
+  });
+});
+
+describe("a cloud's shadow", function () {
+  it("never leaves a face brighter than with no cloud, at any hour", function () {
+    var faces = [
+      [0, 1, 0],
+      [0.6, 0.8, 0],
+      [-0.6, 0.8, 0],
+      [0, 0.8, 0.6],
+      [0, 0.8, -0.6],
+      [1, 0, 0],
+      [0, 0, -1],
+    ];
+
+    [0, 0.3, 0.6].forEach(function (north) {
+      for (var h = 0; h < 24; h += 0.25) {
+        var sky = daylight(h, north),
+          l = lights(sky);
+
+        faces.forEach(function (n) {
+          var facing = Math.max(
+            0,
+            n[0] * sky.dir[0] + n[1] * sky.dir[1] + n[2] * sky.dir[2],
+          );
+
+          for (var k = 0; k < 3; k++)
+            // in the sun, and in a cast shadow (no direct light at all)
+            [l.sun[k] * facing, 0].forEach(function (direct) {
+              [0.25, 0.5, 1].forEach(function (dim) {
+                expect(
+                  clouded(direct, l.shade[k], n[1], dim),
+                ).toBeLessThanOrEqual(direct);
+              });
+              expect(clouded(direct, l.shade[k], n[1], 0)).toBe(direct);
+            });
+        });
+      }
+    });
+  });
+
+  it("still darkens ground in the mid-morning sun", function () {
+    var sky = daylight(10, 0),
+      l = lights(sky),
+      direct = l.sun[1] * sky.dir[1];
+
+    expect(clouded(direct, l.shade[1], 1, 1)).toBeLessThan(direct * 0.7);
+  });
+});
+
+describe("the sun's shadow towards its box's edge", function () {
+  it("is whole in the middle and gone at the edge, with no step", function () {
+    expect(shadowLeft(0)).toBe(1);
+    expect(shadowLeft(SHADOW_WHOLE)).toBe(1);
+    expect(shadowLeft(1)).toBe(0);
+    for (var e = 0; e < 1; e += 0.01)
+      expect(shadowLeft(e) - shadowLeft(e + 0.01)).toBeLessThan(0.06);
+  });
+
+  it("is in three's own lights, each directional light's shadow", function () {
+    expect(LIGHTS_FADED).toMatch(
+      /skyFade\( getShadow\( directionalShadowMap\[ i \]/,
+    );
   });
 });

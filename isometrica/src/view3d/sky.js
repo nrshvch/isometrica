@@ -14,6 +14,7 @@ import {
   LinearFilter,
   RepeatWrapping,
   RGBAFormat,
+  ShaderChunk,
   SRGBColorSpace,
   UnsignedByteType,
 } from "three";
@@ -137,12 +138,15 @@ export function sun(h, north) {
 
 // the night's moon (3D's own: 2D lit its nights by lamps): its light as a
 // light's colour where the sun is MOON_BY under the horizon or lower,
-// coming in from the horizon down; where it stands ([x, up, z]); and the
-// sky and the fog at night against by day's (view3d SKY), a colour
-var MOON = [0.15, 0.19, 0.31],
+// coming in from the horizon down; where it stands ([x, up, z]); the
+// sky's own light by night, coming in with it (2D's was for nights lit by
+// lamps: a forest far out was one black); and the sky and the fog at
+// night against by day's (view3d SKY), a colour
+var MOON = [0.2, 0.26, 0.4],
   MOON_BY = 0.25,
   MOON_DIR = [0.52, 0.64, 0.56],
-  NIGHT_SKY = [0.07, 0.1, 0.2];
+  NIGHT_AMBIENT = [0.15, 0.19, 0.31],
+  NIGHT_SKY = [0.09, 0.13, 0.25];
 
 /**
  * The light at hour h: sun()'s by day, and by night the moon's in the
@@ -158,6 +162,8 @@ export function daylight(h, north) {
   sky.dark = 1 - smooth(el * 2.5 + 0.55);
   if (by > 0) {
     sky.sun = [MOON[0] * by, MOON[1] * by, MOON[2] * by];
+    for (var k = 0; k < 3; k++)
+      sky.ambient[k] = Math.max(sky.ambient[k], NIGHT_AMBIENT[k] * by);
     sky.dir = MOON_DIR.slice();
   }
 
@@ -236,6 +242,36 @@ export function lights(sky) {
   return out;
 }
 
+/**
+ * The sun's light on a face under a cloud covering `dim` of it (0..1):
+ * direct what it gets with no cloud (nothing where a shadow is cast), shade
+ * the cloud's share of the sun (lights().shade), up how far the face looks
+ * up (its normal's y). Never more than direct: at a low sun the cloud's
+ * share all round is more than flat ground gets from the sun itself, and a
+ * cloud's shadow was a pale blotch. The shader's own sum (lit).
+ */
+export function clouded(direct, shade, up, dim) {
+  var under = Math.min(direct, shade * (0.75 + 0.25 * Math.max(up, 0)));
+
+  return direct + (under - direct) * Math.max(0, Math.min(1, dim));
+}
+
+// the sun's shadow let go towards its box's edge (view3d shine): whole to
+// SHADOW_WHOLE of the way out from the middle, none at the edge, round -
+// so where the box ends (far out, tilted low) no line shows. Three's chunk
+// with every directional light's shadow taken through skyFade
+export var SHADOW_WHOLE = 0.7;
+
+export var LIGHTS_FADED = ShaderChunk.lights_fragment_begin.replace(
+  /getShadow\( directionalShadowMap\[ i \][^;]*?vDirectionalShadowCoord\[ i \] \)/,
+  "skyFade( $&, vDirectionalShadowCoord[ i ] )",
+);
+
+/** How much of a cast shadow is left at e, 0 the box's middle, 1 its edge. */
+export function shadowLeft(e) {
+  return 1 - smooth((e - SHADOW_WHOLE) / (1 - SHADOW_WHOLE));
+}
+
 var BLOWN = [0, 0];
 
 /**
@@ -271,6 +307,8 @@ export default function Sky() {
     skyCloud: { value: new Float32Array(2) },
     // the sun's light under a cloud, as a light's colour
     skyShade: { value: new Float32Array(3) },
+    // the way to the sun (or the moon), in the world
+    skySun: { value: new Float32Array(3) },
   };
   this.set(0, 0);
 }
@@ -281,10 +319,11 @@ export default function Sky() {
  * at 2D's still light, ten in the morning). Whether it changed.
  */
 Sky.prototype.set = function (north, now, hour) {
-  // a step of north too small to see is no new light; nor a minute
+  // a step of north too small to see is no new light; nor a second of the
+  // game's (whoever runs the day says how fine it steps: view3d)
   north = Math.round(north * 200) / 200;
   hour =
-    hour === undefined || hour === null ? null : Math.round(hour * 60) / 60;
+    hour === undefined || hour === null ? null : Math.round(hour * 3600) / 3600;
   if (north === this.north && hour === this.hour) return false;
   this.north = north;
   this.hour = hour;
@@ -303,8 +342,10 @@ Sky.prototype.set = function (north, now, hour) {
       ? cover
       : 0;
   this.uniforms.skyCloud.value[0] = this.cover;
-  for (var k = 0; k < 3; k++)
+  for (var k = 0; k < 3; k++) {
     this.uniforms.skyShade.value[k] = this.light.shade[k] * Math.PI;
+    this.uniforms.skySun.value[k] = sky.dir[k];
+  }
 
   return true;
 };
@@ -415,6 +456,11 @@ var PARS =
   ", edge + " +
   f(CLOUD_SOFT / 2) +
   ", c);\n}\n" +
+  "float skyFade(float shadow, vec4 at) {\n" +
+  "\tvec2 e = abs(at.xy / at.w - 0.5) * 2.0;\n" +
+  "\treturn mix(shadow, 1.0, smoothstep(" +
+  f(SHADOW_WHOLE) +
+  ", 1.0, length(e)));\n}\n" +
   "float skyUnder(vec2 at) {\n" +
   "\tif (skyCloud.x <= 0.0) return 0.0;\n" +
   "\treturn max(skyClouded(at + skyClouds.xy, vec3(" +
@@ -441,8 +487,9 @@ var FOG_FRAGMENT =
  * A lit (Lambert) material in the view's air: lit as 2D lit (its colour
  * as painted times the lights' sum), the fog radial from the eye
  * (floor: the view's { value }), and sky's clouds keeping the sun off -
- * under one a share of it comes down all round, more on what looks up, and
- * nothing casts a shadow (2D's lit pass). Whatever onBeforeCompile the
+ * under one no more than a share of it comes down, more on what looks up
+ * (2D's lit pass, but never brighter than with no cloud: clouded) - and
+ * the sun's cast shadow fading out towards its box's edge (skyFade). Whatever onBeforeCompile the
  * material had runs first; over: GLSL put before the fog (the ground's
  * grid).
  */
@@ -497,13 +544,15 @@ export function lit(material, sky, floor, over) {
         "vec3 skyLit = min( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 1.0 ) );\n" +
           "\tvec3 outgoingLight = sRGBTransferEOTF( vec4( sRGBTransferOETF( vec4( skyAlbedo, 1.0 ) ).rgb * skyLit, 1.0 ) ).rgb + totalEmissiveRadiance;",
       )
+      .replace("#include <lights_fragment_begin>", LIGHTS_FADED)
       .replace(
         "#include <lights_fragment_end>",
         "#include <lights_fragment_end>\n" +
           "\tfloat skyDim = skyUnder( vSkyAt.xz );\n" +
+          // clouded(): never more than with no cloud
           "\tif ( skyDim > 0.0 ) reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse,\n" +
-          "\t\tskyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) *\n" +
-          "\t\tBRDF_Lambert( material.diffuseColor ), skyDim );",
+          "\t\tmin( reflectedLight.directDiffuse, skyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) *\n" +
+          "\t\tBRDF_Lambert( material.diffuseColor ) ), skyDim );",
       )
       .replace("#include <fog_fragment>", (over || "") + FOG_FRAGMENT);
   };

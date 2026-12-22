@@ -85,6 +85,9 @@ TREES.TREES.forEach(function (t) {
   if (KINDS[t.kind] !== undefined) KIND.set(t.code, KINDS[t.kind]);
 });
 
+// a slope of one (a tile up a tile along) in a vertex's detail
+export var SLOPE = 256;
+
 function hash(x, y, k) {
   var h =
     Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(k, 83492791);
@@ -511,6 +514,8 @@ export function treesOf(core, key, k, w, count) {
             c[3] * ox * oz) *
           STEP;
 
+      var v0 = w.v;
+
       tree(
         w,
         k,
@@ -525,6 +530,18 @@ export function treesOf(core, key, k, w, count) {
         tx,
         ty,
       );
+      // the slope it stands on (the ground's rise a tile along x and z,
+      // over SLOPE) on its every vertex: the shader has a tree on a hill's
+      // side away from a low sun as dark as the ground there (trees.js
+      // hillShaded)
+      var sx = Math.round(((c[1] + c[3] - c[0] - c[2]) / 2) * STEP * SLOPE),
+        sz = Math.round(((c[2] + c[3] - c[0] - c[1]) / 2) * STEP * SLOPE);
+
+      for (var v = v0; v < w.v; v++) {
+        w.details[v * 4 + 2] = sx;
+        w.details[v * 4 + 3] = sz;
+      }
+      w.detailed = true;
       n++;
     }
   count[0] = n;

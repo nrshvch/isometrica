@@ -14,6 +14,18 @@ export var GRID_PX = 3;
  * as painted (sRGB 0..1): blackish. */
 export var GRID_COVER = 0.5,
   GRID_COLOUR = [0.05, 0.06, 0.07];
+// by night the ground is as dark as the line: there it is drawn pale
+export var GRID_NIGHT = [0.32, 0.36, 0.48];
+
+/** The line's colour where the sky is `dark` (0 day .. 1 night), into out. */
+export function ink(dark, out) {
+  var k = Math.max(0, Math.min(1, dark));
+
+  for (var i = 0; i < 3; i++)
+    out[i] = GRID_COLOUR[i] * (1 - k) + GRID_NIGHT[i] * k;
+
+  return out;
+}
 
 /** The grid is whole where a tile is GRID_NEAR pixels across or more and
  * gone where it is under GRID_FAR. */

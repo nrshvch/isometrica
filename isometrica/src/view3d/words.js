@@ -27,6 +27,11 @@ function style() {
     ".view3d-word{position:absolute;left:0;top:0;white-space:nowrap;" +
     "font:600 13px system-ui,sans-serif;color:#fff;pointer-events:none;" +
     "text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform}" +
+    // a tool's words over its selection: on a dark plate, to read on pale
+    // roofs and snow, and stood clear of the handles under them
+    ".view3d-word.plate{margin-top:-14px;padding:2px 8px;border-radius:7px;" +
+    "background:rgba(16,20,26,.84);box-shadow:0 0 0 1px rgba(255,255,255,.14);" +
+    "text-shadow:none}" +
     ".view3d-word.float{animation:view3d-float " +
     FLOAT_MS +
     "ms ease-out forwards}";
@@ -57,12 +62,15 @@ function make(self, text, colour, cls) {
   return el;
 }
 
-/** A label that stays at x, y, h (tiles, steps) under key, until unlabel. */
-Words.prototype.label = function (key, x, y, h, text) {
+/**
+ * A label that stays at x, y, h (tiles, steps) under key, until unlabel;
+ * plate: on a dark plate (a tool's words).
+ */
+Words.prototype.label = function (key, x, y, h, text, plate) {
   var l = this.labels.get(key);
 
   if (l === undefined) {
-    l = { el: make(this, text), x: x, y: y, h: h };
+    l = { el: make(this, text, null, plate ? "plate" : ""), x: x, y: y, h: h };
     this.labels.set(key, l);
   }
   l.el.textContent = text;

@@ -415,7 +415,7 @@ function helpers() {
     // (sun false) the sky alone, as in a shadow: the mean colour round
     // each tile middle of `at` ([x, y, h] each), and of the darkest line
     // of pixels along the tiles' edge between each and the next
-    probe: function (at, sun) {
+    probe: function (at, sun, cloud) {
       var gl = v.canvas,
         c = document.createElement("canvas"),
         hidden = [v.buildings.group, v.trees.group, v.vehicles.group],
@@ -424,7 +424,8 @@ function helpers() {
       hidden.forEach(function (g) {
         g.visible = false;
       });
-      v.sky.uniforms.skyCloud.value[0] = 0;
+      // (cloud: the sky all cloud instead, 1)
+      v.sky.uniforms.skyCloud.value[0] = cloud || 0;
       v.sun.visible = sun !== false;
       v.stage.render();
       c.width = gl.width;
@@ -570,6 +571,101 @@ function helpers() {
         width: +(sum / 0.5).toFixed(2),
         most: +most.toFixed(2),
       };
+    },
+    // the wood with the most trees round x, y (looked for r tiles out,
+    // every 24): its middle, [x, y]
+    wood: function (x, y, r) {
+      var core = window.world3d.core,
+        best = null,
+        most = -1;
+
+      for (var j = -r; j <= r; j += 24)
+        for (var i = -r; i <= r; i += 24) {
+          var n = 0;
+
+          for (var b = -60; b < 60; b += 4)
+            for (var a = -60; a < 60; a += 4)
+              if (
+                core.envService.getTree(
+                  ((Math.floor(y) + j + b) << 16) ^ (Math.floor(x) + i + a),
+                ) !== null
+              )
+                n++;
+          if (n > most) {
+            most = n;
+            best = [Math.floor(x) + i, Math.floor(y) + j];
+          }
+        }
+
+      return best;
+    },
+    // how much the sun's cast shadows darken the picture drawn now, from
+    // straight above x, y: by rings of ground `rings` ([from, to] tiles
+    // off the middle, a square's) the share of the light they take
+    // (1 - with them / without), and the share of the tiles with a tree
+    shadowed: function (x, y, rings) {
+      var core = window.world3d.core,
+        gl = v.canvas,
+        c = document.createElement("canvas"),
+        g = c.getContext("2d", { willReadFrequently: true }),
+        k = gl.width / gl.clientWidth,
+        o = [0, 0, 0],
+        corners = [0, 0, 0, 0],
+        was = v.sun.shadow.intensity,
+        pictures = [];
+
+      c.width = gl.width;
+      c.height = gl.height;
+      [was, 0].forEach(function (intensity) {
+        v.sun.shadow.intensity = intensity;
+        v.stage.render();
+        g.drawImage(gl, 0, 0);
+        pictures.push(g.getImageData(0, 0, c.width, c.height).data);
+      });
+      v.sun.shadow.intensity = was;
+      v.stage.render();
+
+      return rings.map(function (ring) {
+        var lit = 0,
+          plain = 0,
+          trees = 0,
+          tiles = 0;
+
+        for (var j = -ring[1]; j < ring[1]; j++)
+          for (var i = -ring[1]; i < ring[1]; i++) {
+            if (Math.max(Math.abs(i + 0.5), Math.abs(j + 0.5)) < ring[0])
+              continue;
+
+            var tx = Math.floor(x) + i,
+              ty = Math.floor(y) + j;
+
+            core.terrain.tileCorners((ty << 16) ^ tx, corners);
+            v.toScreen(
+              tx + 0.5,
+              ty + 0.5,
+              (corners[0] + corners[1] + corners[2] + corners[3]) / 4,
+              o,
+            );
+
+            var px = Math.round(o[0] * k),
+              py = Math.round(o[1] * k);
+
+            if (px < 0 || py < 0 || px >= c.width || py >= c.height) continue;
+
+            var q = (py * c.width + px) * 4;
+
+            lit += pictures[0][q] + pictures[0][q + 1] + pictures[0][q + 2];
+            plain += pictures[1][q] + pictures[1][q + 1] + pictures[1][q + 2];
+            tiles++;
+            if (core.envService.getTree((ty << 16) ^ tx) !== null) trees++;
+          }
+
+        return {
+          tiles: tiles,
+          wooded: +(trees / (tiles || 1)).toFixed(3),
+          taken: +(1 - lit / (plain || 1)).toFixed(3),
+        };
+      });
     },
     // how bright the picture is, drawn now: its pixels' mean, 0..255
     bright: function () {
@@ -894,8 +990,8 @@ async function switches(town, open) {
       sNight.held === 1 &&
       sNight.night &&
       sNight.screens &&
-      night < 0.45 * noon &&
-      night > 4 &&
+      night < 0.6 * noon &&
+      night > 12 &&
       Math.abs(noon - still) < 0.35 * still,
     "still " +
       still +
@@ -948,6 +1044,83 @@ async function switches(town, open) {
       JSON.stringify(sides.away) +
       " " +
       lit[1].toFixed(2),
+  );
+
+  // under a cloud never brighter than with none (flat open ground, the
+  // sky all cloud): at the low sun, where 2D's share of the sun under one
+  // was more than the ground got from the sun itself, and at noon darker
+  var under = {};
+
+  await page.evaluate(function (a) {
+    window.__p.set({ x: a[0][0], y: a[0][1], yaw: 0, tilt: 90, scale: 30 });
+  }, at);
+  await settle();
+  // (Evening is held already: its button again would let the hour go)
+  for (var hour of ["Morning", "Noon", "Evening"]) {
+    await menu(hour);
+    under[hour] = await page.evaluate(function (a) {
+      if (window.world3d.view.hours().held === null) return null;
+
+      return [
+        window.__p.probe(a).middles[0],
+        window.__p.probe(a, true, 1).middles[0],
+      ];
+    }, at);
+  }
+  check(
+    "the hours: a cloud never brightens the ground, at a low sun neither; at noon it darkens it",
+    under.Evening !== null &&
+      under.Morning !== null &&
+      under.Noon !== null &&
+      sum(under.Evening[1]) <= sum(under.Evening[0]) + 1.5 &&
+      sum(under.Morning[1]) <= sum(under.Morning[0]) + 1.5 &&
+      sum(under.Noon[1]) < 0.9 * sum(under.Noon[0]),
+    JSON.stringify(under),
+  );
+
+  // far out over a wood at a low sun (Evening, held): the trees' shadows take
+  // their share of the light past 40 tiles off the middle as within it
+  // (the shadow's box ended there: a straight line across the wood), and
+  // the same wood at night is not one black
+  var wood = await page.evaluate(function (t) {
+    var w = window.__p.wood(t[0], t[1], 240);
+
+    window.__p.set({ x: w[0], y: w[1], yaw: 0, tilt: 90, scale: 6 });
+
+    return w;
+  }, town);
+
+  await settle();
+
+  var rings = await page.evaluate(function (w) {
+    var view = window.world3d.view;
+
+    // out to what the screen shows of it: half its width in tiles
+    return window.__p.shadowed(w[0], w[1], [
+      [8, 34],
+      [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
+    ]);
+  }, wood);
+
+  await menu("Night");
+
+  var dark = await page.evaluate("window.__p.bright()");
+
+  check(
+    "the hours: far out at a low sun the trees' shadows do not stop at a line; the wood at night not black",
+    rings[0].wooded > 0.05 &&
+      rings[1].wooded > 0.05 &&
+      rings[0].taken > 0.04 &&
+      rings[1].taken / rings[1].wooded >
+        0.5 * (rings[0].taken / rings[0].wooded) &&
+      dark > 14 &&
+      dark < 60,
+    "at " +
+      JSON.stringify(wood) +
+      " " +
+      JSON.stringify(rings) +
+      ", night " +
+      dark,
   );
 
   // the day going by with the clock, then held again at ten

@@ -21,15 +21,17 @@ import {
 import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
 import Feed from "../view/feed";
-import { wide as gridWide } from "../view/grid";
+import { wide as gridWide, ink as gridInk } from "../view/grid";
 import { SHOWS } from "../view/contract";
 import BuildingClassCode from "../data/classcode";
 import Climate from "../core/climate";
+import Config from "../core/config";
+import VTime from "../core/vtime";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
-import Trees from "./trees";
+import Trees, { hillShaded } from "./trees";
 import Words from "./words";
 import { render } from "./thumbnail";
 import { withDetail } from "./detail";
@@ -60,15 +62,22 @@ var RAD = Math.PI / 180,
 // how high over the ground words stand, steps
 var LIFT = 4;
 // the sun's shadow: a map this many texels across, over a square round
-// the point looked at as wide as the view's reach, but no wider than SHADOW_MAX
+// the point looked at as wide as the view's reach (the fog's start) at
+// every zoom, so a texel of it stays about a pixel - and fading out towards
+// its edge (sky.js skyFade): capped at 40 tiles, a low sun's tree shadows
+// stopped at a straight line far out. The sun stands SUN_AWAY off
 var SHADOW_MAP = 2048,
-  SHADOW_MAX = 40,
+  SHADOW_MAX = FURTHEST * FOG_NEAR,
+  SUN_AWAY = 400,
   SHADOW_HIGH = 24,
   SHADOW_BIAS = 0.02,
   SHADOW_NORMAL = 0.02,
   SHADOW_OFF = 2,
   // the least the sun stands up for its shadow's box, low in the north
-  SUN_LOW = 0.12;
+  SUN_LOW = 0.12,
+  // the running day: a step of the light a shadow's pixels, at most a tick
+  SUN_STEP = 1,
+  SUN_STEPS = 60;
 
 var DAY_MS = 86400000,
   TINT = [1, 1, 1];
@@ -140,6 +149,9 @@ export default function View3D(core) {
   // the hour the world is lit at: the clock's while the day goes by
   // (cycle), else the hour held (null: 2D's still ten in the morning)
   this.cycle = false;
+  // the clock's tick last seen and the page's clock then (clockHour)
+  this.clockAt = -1;
+  this.clockSince = 0;
   this.held = null;
   this.reach = 0;
   // the point looked at stands on ground not worked out yet (groundAt)
@@ -202,11 +214,37 @@ function sync(self) {
   self.moved = true;
 }
 
-// the hour by the world's clock (core/vtime: it goes on a tick at a time)
-function clockHour(self) {
-  var time = self.core.time;
+// the hour by the world's clock (core/vtime), going on between its ticks
+// as 2D's did (client/lighting clock) for the sun not to jump a tick at a
+// time - in `steps` steps a tick (none: as fine as it comes)
+function clockHour(self, steps) {
+  var time = self.core.time,
+    wall = performance.now();
 
-  return time ? (time.now % DAY_MS) / 3600000 : STILL;
+  if (!time) return STILL;
+  if (time.now !== self.clockAt) {
+    self.clockAt = time.now;
+    self.clockSince = wall;
+  }
+
+  var on = Math.min(1, (wall - self.clockSince) / Config.tickDelay);
+
+  if (steps > 0) on = Math.floor(on * steps) / steps;
+
+  return ((time.now + on * VTime.millisecondsPerTick) % DAY_MS) / 3600000;
+}
+
+// how many steps a tick the running day's light takes: one about every
+// SUN_STEP pixels a low sun's shadows move (a 2.5-tile tree's tip at seven
+// goes 0.3 of a tile a tick), so far out a few frames a second are drawn
+// for it and near to as many as the screen has - none it cannot show
+function sunSteps(self, o) {
+  // deep in the night nothing moves: the moon stands where it stands
+  if (self.sky.dark >= 1 && self.sky.hour !== null) return 1;
+
+  var scale = self.height / (2 * Math.tan((FOV / 2) * RAD) * o.distance);
+
+  return Math.max(1, Math.min(SUN_STEPS, Math.round((0.3 * scale) / SUN_STEP)));
 }
 
 // the light where the view looks (sky.js: 2D's, by how far north), and
@@ -220,7 +258,7 @@ function shine(self, o, r) {
     sky.set(
       Climate.northAt(Math.floor(o.x), Math.floor(o.z)),
       self.core.clock || 0,
-      self.cycle ? clockHour(self) : self.held,
+      self.cycle ? clockHour(self, sunSteps(self, o)) : self.held,
     ) ||
     self.lit !== sky
   ) {
@@ -242,10 +280,17 @@ function shine(self, o, r) {
     self.fog.color.g *= TINT[1];
     self.fog.color.b *= TINT[2];
     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
+    // the grid pale where the ground is dark (view/grid.js)
+    gridInk(sky.dark, TINT);
+    self.ground.gridInk.value.set(TINT[0], TINT[1], TINT[2]);
     self.dirty = true;
   }
   sun.target.position.set(o.x, o.y, o.z);
-  sun.position.set(o.x + SUN.x * 200, o.y + SUN.y * 200, o.z + SUN.z * 200);
+  sun.position.set(
+    o.x + SUN.x * SUN_AWAY,
+    o.y + SUN.y * SUN_AWAY,
+    o.z + SUN.z * SUN_AWAY,
+  );
   sun.target.updateMatrixWorld();
   sun.updateMatrixWorld();
   c.left = c.bottom = -r;
@@ -255,8 +300,8 @@ function shine(self, o, r) {
   // a deep box's bias let the sun in along a wall's foot
   var deep = 1.5 * r + SHADOW_HIGH;
 
-  c.near = 200 - deep;
-  c.far = 200 + deep;
+  c.near = SUN_AWAY - deep;
+  c.far = SUN_AWAY + deep;
   sun.shadow.bias = -SHADOW_BIAS / (2 * deep);
   // and what is lit stands off its own shadow by SHADOW_OFF of the map's
   // texels: buildings cast by their lit faces too (buildings.js), and a
@@ -299,6 +344,7 @@ View3D.prototype.attach = function (el) {
   snowed(this.buildings.material, this.ground);
   lit(this.buildings.material, this.sky, this.fogFloor);
   this.trees = new Trees(this.core, this.ground);
+  hillShaded(this.trees.material, this.sky);
   lit(this.trees.material, this.sky, this.fogFloor);
   this.vehicles = new Vehicles();
   lit(this.vehicles.material, this.sky, this.fogFloor);
@@ -446,11 +492,14 @@ View3D.prototype.say = function (x, y, text, colour) {
     this.words.say(x, y, groundAt(this, x, y) + LIFT, text, colour);
 };
 
-/** A label that stays over x, y under key (a city's name); text null: gone. */
-View3D.prototype.label = function (key, x, y, text) {
+/**
+ * A label that stays over x, y under key (a city's name); text null: gone.
+ * plate: on a dark plate (a tool's words over its selection).
+ */
+View3D.prototype.label = function (key, x, y, text, plate) {
   if (this.words === null) return;
   if (text === null) this.words.unlabel(key);
-  else this.words.label(key, x, y, groundAt(this, x, y) + LIFT, text);
+  else this.words.label(key, x, y, groundAt(this, x, y) + LIFT, text, plate);
 };
 
 View3D.prototype.progress = function () {

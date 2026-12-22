@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  GRID_COLOUR,
   GRID_COVER,
+  GRID_NIGHT,
   GRID_FAR,
   GRID_NEAR,
   GRID_PX,
   coverage,
+  ink,
   pixels,
   shown,
   wash,
@@ -82,5 +85,18 @@ describe("the grid's line", function () {
         wash(c.scaleMax, c.scaleMax),
       );
     });
+  });
+
+  it("is blackish by day and pale by night, where the ground is dark", function () {
+    expect(ink(0, [])).toEqual(GRID_COLOUR);
+    expect(ink(1, [])).toEqual(GRID_NIGHT);
+    // night's lit grass is under a fifth of white: the line stands off it
+    expect(
+      GRID_COVER * (Math.min.apply(null, GRID_NIGHT) - 0.2),
+    ).toBeGreaterThan(0.05);
+    expect(ink(0.5, [])[0]).toBeCloseTo(
+      (GRID_COLOUR[0] + GRID_NIGHT[0]) / 2,
+      6,
+    );
   });
 });

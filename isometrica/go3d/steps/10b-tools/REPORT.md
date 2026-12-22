@@ -212,3 +212,122 @@ passed, 791 s) before the run above, which compares against it.
   emulated touch.
 - The look of the handles, the preview's colours, the moon's strength and
   the four hours are my choices, not the owner's.
+
+## Review round 1 fixes
+
+The review (`REVIEW.md`) failed the hours only. What was done to each
+point, on top of 42e5142; shots `round2-*.jpg`.
+
+1. **Tree shadows ended at a straight line far out.** The shadow's box
+   was capped at 40 tiles round the point looked at. Now it is as wide as
+   the fog's start at every zoom (`SHADOW_MAX` = the furthest zoom's 150
+   tiles), so a texel of the 2048 map stays about a pixel of the screen
+   whatever the zoom, and the shadow fades out radially over the last 30 %
+   of the box (`sky.js skyFade`, put into three's own lights chunk for
+   every lit material: ground, buildings, trees, cars). The reviewer's
+   two views: `round2-box-top.jpg` (tilt 90, scale 6),
+   `round2-box-55.jpg` (yaw 45, tilt 55, scale 10); the furthest zoom
+   `round2-furthest.jpg`. Cost: pan3d's furthest zoom went from 75 calls and 396,468
+   triangles to 80 and 430,624 (+5 calls, +34,000 triangles: the trees
+   past 40 tiles now in the shadow pass; bounds 700 and 2.5 million). At
+   the reviewer's place, 1100x700: tilt 90 scale 6, 36 calls and 203,366
+   triangles. Not judged: how the wider box looks on a real GPU.
+2. **Clouds lit the ground up at a low sun.** Under a cloud the sun's
+   light is now `min(what it gets with no cloud, the cloud's share)`
+   (`sky.js clouded`, the shader's line the same). So a cast shadow under
+   a cloud stays a shadow (2D and round 1 lit it up to the cloud's share:
+   "nothing casts under a cloud" is gone), and flat ground at a low sun is
+   the same with and without a cloud - a cloud's shadow shows there on
+   what faces the sun only. Unit test over every quarter hour, three
+   norths, seven faces, sunlit and shadowed.
+3. **The running day jumped once a tick.** The clock goes on between ticks
+   by the page's time, as 2D's `lighting.clock` (`view3d.js clockHour`).
+   It is stepped so as not to draw more than can be seen: one step about
+   every pixel a low sun's shadow tip moves (`sunSteps`: 0.3 of a tile a
+   tick times the zoom's pixels a tile, at most 60 a tick, one a tick deep
+   in the night when the moon stands still). By that sum a running day
+   asks for about 2 frames a second at scale 6, 7 at the opening zoom
+   (22), 18 at scale 60, 29 at 96 (the nearest at 700 px high); held, none.
+   Measured here only as far as software GL goes (it draws 1-2 frames a
+   second with the suite running beside it): every frame it drew had a new
+   hour, 17 in 10 s at scale 22, 23 at 96; held, 0 of 301 frames drawn
+   over a wood. Over a town the cars already have every frame drawn. The
+   real frame rates were not seen.
+4. **Night too dark far out.** The moon up from (0.15, 0.19, 0.31) to
+   (0.2, 0.26, 0.4), and the sky's own light by night no less than
+   (0.15, 0.19, 0.31) (2D's 0.085, 0.1, 0.19 was for nights lit by lamps);
+   the night sky a little lighter. `round2-night-far.jpg`,
+   `round2-night-near.jpg`. The picture's mean over the town at night
+   17.6 -> 26.9 of 255 (noon 54.7); far out over a wood 23.1. The grid is
+   drawn pale by night (`grid.js ink`, `GRID_NIGHT`), blackish by day as
+   before.
+
+The lesser ones:
+
+- **Words over a selection**: on a dark plate, 14 px higher (clear of the
+  handles); a refusal stands over the middle one of the refused tiles, not
+  the run's last (`round2-road-long.jpg`).
+- **After Done**: when the order had anything in it that could go up, the
+  build tool's selection, its words and the preview go out of sight and
+  the hint says "Ordered! Tap the ground for the next, or leave." - the
+  selection comes back when it is touched (`round2-road-done.jpg`). The
+  tool stays up, as 2D's. The ground tool is as it was (its selection
+  stays and is quoted afresh: it did not read as a failure).
+- **Trees on a mountain's dark side**: found - a tree was lit by its own
+  faces alone, so with no shadow cast by the relief it stood bright on a
+  slope turned from the sun. Fixed cheaply: each tree's vertices carry the
+  slope it stands on (the free half of `detail`), and the shader gives the
+  tree the share of flat ground's sunlight that slope gets
+  (`trees.js hillShaded`): none where the ground is dark
+  (`round2-mount-evening.jpg`). No new attribute, no draw call.
+- Not done: Done's pale hover (older CSS, as the review says), 2D's keys
+  Q, E, T, N.
+
+Goldens: `play3d-ground.png` rewritten (5.9 % of pixels differed): the
+trees on the slopes turned from the ten o'clock sun are darker now, as the
+ground under them. test:3d's four are unchanged.
+
+play3d's new checks (88 in all, were 86): "a cloud never brightens the
+ground" (flat open ground, the sky all cloud against none: Morning green
+66.5 -> 64.1, Evening 59.4 -> 59.4, Noon 108.8 -> 66.3) and "far out at a
+low sun the trees' shadows do not stop at a line; the wood at night not
+black" (straight above a wood at scale 6, Evening: the shadows take 12.7 %
+of the light within 34 tiles and 14.2 % past 44, the wood as thick in
+both; the old box gave nothing past 40). The night check's bound moved
+with the brighter night (under 0.6 of noon, over 12).
+
+### Differs from 2D (round 2)
+
+- Under a cloud cast shadows stay (2D: none under a cloud), and a cloud
+  never brightens.
+- The night's sky light is 3D's own, brighter than 2D's.
+- After Done the selection is out of sight until touched (2D: it stayed,
+  quoted afresh).
+
+### Checks on the final code (round 2)
+
+All run here on the final code, one after another (4 cores, software GL).
+
+| check                           | result                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint`                  | clean                                                                                                                          |
+| `npm run format:check`          | clean                                                                                                                          |
+| `npm test`                      | shared 222 of 222, engine packages 37 of 37, isometrica 139 of 139                                                             |
+| `npm run bench`                 | ran, exit 0 (141 s)                                                                                                            |
+| `npm run build`                 | built                                                                                                                          |
+| `npm run build:lab`             | built                                                                                                                          |
+| `npm run test:3d`               | box, city, detail, detail-near ok: goldens unchanged                                                                           |
+| `npm run test:contract`         | all passed (32 checks, 115 s)                                                                                                  |
+| `npm run test:core`             | all ok                                                                                                                         |
+| `npm run test:cities`           | all ok                                                                                                                         |
+| `npm run test:traffic`          | all ok                                                                                                                         |
+| `npm run test:shares`           | all good                                                                                                                       |
+| `npm run test:play3d -- --prod` | all parts passed: 88 checks, 0 failed (747 s, two parts at a time)                                                             |
+| `npm run test:pan3d`            | all passed (605 s): the ground's part of a frame p99 3.8-10.3 ms, worst 17.9 ms; the furthest zoom 80 calls, 430,624 triangles |
+
+The golden was written by `test:play3d -- --prod --update` (all parts
+passed, 780 s) before the run above, which compares against it.
+
+Not verified in round 2: real frame rates of a running day and of the
+wider shadow box (software GL); the look on a real GPU or a phone; the
+moon's and the night grid's strength are my choices.

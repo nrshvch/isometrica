@@ -19,7 +19,7 @@ import { writer } from "shared/mesh";
 import { CHANGE } from "../view/contract";
 import { CHUNK, STEP, TREES, BLOCKS } from "./chunkmesh";
 import { linear as toLinear } from "./sky";
-import { treesOf } from "./treemesh";
+import { treesOf, SLOPE } from "./treemesh";
 
 export { tree, turnsOf, KINDS } from "./treemesh";
 
@@ -94,6 +94,46 @@ export function snowy(material, cover) {
   };
   material.customProgramCacheKey = function () {
     return (key ? key.call(this) : "") + "view3d-tree-snow";
+  };
+}
+
+/**
+ * A tree material shaded by the hill it stands on: the sun's light on it
+ * times how much of flat ground's light the slope under it gets (each
+ * vertex's detail: treemesh SLOPE) - none on a side turned from the sun,
+ * where the ground is dark too and, with no shadow cast by the relief, the
+ * trees stood lit bright at a low sun. After snowy (its `detail`); sky:
+ * view3d/sky's (skySun, the way to the sun).
+ */
+export function hillShaded(material, sky) {
+  var before = material.onBeforeCompile,
+    key = material.customProgramCacheKey;
+
+  material.onBeforeCompile = function (shader, renderer) {
+    if (before) before.call(this, shader, renderer);
+    shader.uniforms.skySun = sky.uniforms.skySun;
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "uniform vec3 skySun;\nvarying float vHill;\nvoid main() {",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n" +
+          "\tvec3 hillUp = normalize(vec3(-detail.z, " +
+          SLOPE.toFixed(1) +
+          ", -detail.w));\n" +
+          "\tvHill = smoothstep(0.0, 1.0, dot(hillUp, skySun) / max(skySun.y, 0.05));",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying float vHill;\nvoid main() {")
+      .replace(
+        "#include <lights_fragment_maps>",
+        "reflectedLight.directDiffuse *= vHill;\n#include <lights_fragment_maps>",
+      );
+  };
+  material.customProgramCacheKey = function () {
+    return (key ? key.call(this) : "") + "view3d-tree-hill";
   };
 }
 

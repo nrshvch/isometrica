@@ -120,20 +120,25 @@ answering true to keep a drag from the camera (a selection held: the
 camera still, but moved on under the drag at the canvas's edge, 2D's
 edgePan), `say(x, y, text, colour)` (words floated up over the ground:
 costs, errors, income; `tools.words` keeps the last for tests) and
-`label(key, x, y, text)` (words that stay: over a tool's selection what it
-comes to and why some of it cannot go, `tools.noted`).
+`label(key, x, y, text, plate)` (words that stay: over a tool's selection
+what it comes to and why some of it cannot go, on a dark plate, over the
+middle one of the tiles refused if any, `tools.noted`).
 
 What a tool shows (step 10b; 2D's `client/areaselector`): the selection
 on the ground's relief, its handles round it - an arrow the way each
 pulls, a square where it pulls more than one way - seen through what
 stands over them; a dragged road's run as it would be laid
 (`roadplan.js`: each new tile's surface, level across a slope on its
-concrete, `tools.planned`); the cost and the first refusal over it.
+concrete, `tools.planned`); the cost and the first refusal over it. After
+Done has ordered something the build tool's selection is out of sight
+until it is touched again (quoted over what it has just put there it
+stood red, as if the order had failed).
 
 The grid is the game's switch, not a tool's (as 2D's): `setGrid(on)`,
 off until asked for. Its numbers are `src/view/grid.js`: a line as wide
 in the world as `GRID_PX` (3) pixels at the nearest zoom, so it scales
-with the ground; blackish, half see-through; a pixel takes the share of
+with the ground; blackish (pale by night, where the ground is as dark as
+the line: `ink`), half see-through; a pixel takes the share of
 it the line covers (never widened to a pixel), and it fades out where a
 tile is under 8 pixels, gone under 4 (3D: in the ground's shader).
 

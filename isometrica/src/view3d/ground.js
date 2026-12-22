@@ -18,6 +18,7 @@ import {
   LinearMipmapLinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
   Frustum,
   Matrix4,
   MeshLambertMaterial,
@@ -30,7 +31,7 @@ import { bytesOf } from "shared/mesh";
 import { swatch } from "../shared/gen/terrain";
 import { CHANGE } from "../view/contract";
 import { linear } from "./sky";
-import { GRID_COLOUR, GRID_COVER, GRID_FAR, GRID_NEAR } from "../view/grid";
+import { GRID_COVER, GRID_FAR, GRID_NEAR } from "../view/grid";
 import {
   CHUNK,
   STEP,
@@ -282,9 +283,7 @@ function grid(at) {
     ", " +
     (1 / GRID_FAR).toFixed(4) +
     ", gridW));\n" +
-    "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(" +
-    GRID_COLOUR.map((v) => v.toFixed(3)).join(", ") +
-    "), " +
+    "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, gridInk, " +
     GRID_COVER.toFixed(2) +
     " * gridOn * max(gridL.x, gridL.y) * gridShown);\n"
   );
@@ -405,6 +404,7 @@ function grounded(material, self) {
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
     shader.uniforms.gridWide = self.gridWide;
+    shader.uniforms.gridInk = self.gridInk;
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
@@ -420,7 +420,7 @@ function grounded(material, self) {
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
-          "uniform float gridOn;\nuniform float gridWide;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
+          "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
           "void main() {",
       )
       .replace(
@@ -533,6 +533,7 @@ function watered(material, self) {
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
     shader.uniforms.gridWide = self.gridWide;
+    shader.uniforms.gridInk = self.gridInk;
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "varying vec2 vTile;\nvoid main() {")
       .replace(
@@ -544,7 +545,7 @@ function watered(material, self) {
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
-          "uniform float gridOn;\nuniform float gridWide;\nvarying vec2 vTile;\n" +
+          "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec2 vTile;\n" +
           "void main() {",
       )
       .replace(
@@ -681,6 +682,8 @@ export default function Ground(core) {
   // (view/grid.js wide, by the view's nearest zoom)
   this.grid = { value: 0 };
   this.gridWide = { value: 0.05 };
+  // its colour: blackish by day, pale by night (view/grid.js ink)
+  this.gridInk = { value: new Vector3(0.05, 0.06, 0.07) };
   this.material = new MeshLambertMaterial();
   grounded(this.material, this);
   this.batch = new ChunkBatch(this.material, { receiveShadow: true });

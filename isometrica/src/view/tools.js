@@ -133,6 +133,7 @@ function note(self, tile, text) {
       Terrain.extractX(Math.max(0, tile)) + 0.5,
       Terrain.extractY(Math.max(0, tile)) + 0.5,
       self.noted === null ? null : text,
+      true,
     );
 }
 
@@ -320,6 +321,8 @@ Tools.prototype.build = function (code, options) {
     turn = 0,
     start = -1,
     tokens = [],
+    // Done just sent an order: update() once
+    ordered = false,
     // a type's variant by the selection's slot, kept while it is dragged
     variants = Object.create(null),
     sel = new Selection({
@@ -386,6 +389,23 @@ Tools.prototype.build = function (code, options) {
 
   function update() {
     var anchors = sel.anchors();
+
+    // just ordered: the selection out of sight until it is touched again -
+    // quoted over what it has just put there it stood red, "too steep",
+    // as if the order had failed
+    if (ordered) {
+      ordered = false;
+      tokens.forEach(function (t) {
+        view.unhighlight(t);
+      });
+      tokens = [];
+      note(self, -1, null);
+      self.planned = null;
+      self.quotes = [];
+      if (w.play && w.play.placing) w.play.placing(null);
+      worldScreen.showHint("Ordered! Tap the ground for the next, or leave.");
+      return;
+    }
 
     if (oneWay() && anchors.length === 1) start = anchors[0];
 
@@ -458,12 +478,17 @@ Tools.prototype.build = function (code, options) {
       w.play.placing({ code: code, anchors: anchors, sizeX: sx, sizeY: sy });
 
     var cost = 0,
-      refused = "";
+      refused = "",
+      // the anchors the world will not have, in the run's order
+      bad = [];
 
     quotes.forEach(function (q) {
       if (q.error === ErrorCode.NONE) cost += q.cost || 0;
-      else if (refused === "")
-        refused = Orders.errorText[q.error] || "can't build";
+      else {
+        bad.push(q.tile);
+        if (refused === "")
+          refused = Orders.errorText[q.error] || "can't build";
+      }
     });
     // what the world would not even quote (the ground, something in the
     // way): its own reason for the first of them (the core's test)
@@ -473,17 +498,21 @@ Tools.prototype.build = function (code, options) {
       quotes.forEach(function (q) {
         quoted[q.tile] = true;
       });
-      for (var a = 0; a < anchors.length && refused === ""; a++)
-        if (quoted[anchors[a]] !== true)
-          refused =
-            Orders.errorText[
-              core.buildingService.test(code, anchors[a], rotation)
-            ] || "can't build";
+      for (var a = 0; a < anchors.length; a++)
+        if (quoted[anchors[a]] !== true) {
+          bad.push(anchors[a]);
+          if (refused === "")
+            refused =
+              Orders.errorText[
+                core.buildingService.test(code, anchors[a], rotation)
+              ] || "can't build";
+        }
     }
-    // over the selection: what it comes to, and why some of it cannot go
+    // over the selection: what it comes to, and why some of it cannot go -
+    // that over the middle one of those that cannot
     note(
       self,
-      anchors[anchors.length - 1],
+      bad.length > 0 ? bad[bad.length >> 1] : anchors[anchors.length - 1],
       (ok.length > 0 ? "$" + Math.round(cost) : "") +
         (ok.length > 0 && refused ? " · " : "") +
         refused,
@@ -624,6 +653,10 @@ Tools.prototype.build = function (code, options) {
       found(anchors);
       return;
     }
+    // whether any of it can go up: then it is ordered (update)
+    ordered = (self.quotes || []).some(function (q) {
+      return q.error === ErrorCode.NONE;
+    });
     submit(anchors);
     // a variant that went up is gone from its slot: the next is another
     anchors.forEach(function (t) {
