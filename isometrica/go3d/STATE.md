@@ -61,18 +61,26 @@ whole for the conversion.
 
 ## Next step
 
-`09c` and `09d` passed their reviews: the owner is asked to look.
-Then `10-world`: Terragen blocks and ground meshing off the main thread,
-a mesh cache, coarser ground further out, trees at scale, the climate
-cache, cars stepped only where seen; measured on long pans. With it: the
-ground shader's noise from a small texture (50-60 hashes a fragment now),
-`test:play3d` back under ~5 minutes (580 s; CI 17 minutes), the whitish
-smear along some kerbs in seed 9's town. Then breadth.
+`10-world` is with the reviewer (third round). The owner looked at 09c +
+09d on 2026-12-23: the ground, water, palette, roads, shore and the cars'
+scale are liked (CONSTRAINTS.md has the words). Next, by those words:
+
+- `11-models`, a phase of its own with its own verifier (an agent that
+  judges models: `.claude/agents/`, to write): how a generator's boxes
+  become a model without parts sticking out - windows and decoration as
+  texture or decals, a car one body with sloped glass and a narrower
+  roof. Cars first, then the buildings (the croft, then the farm).
+- `12-life`: the farm's sheep and cows and the world's other creatures
+  (`shared/gen/animals.js`), as 2D had them.
+- `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): drawn
+  once and kept at levels of detail so it scrolls, coloured as the world
+  looks (biomes, snow, ice, two depths of water, cliffs, slopes as a
+  gradient of the ground's own colour).
+
+Then the rest of breadth (sound, night, weather, street furniture).
 
 ## Waiting on the owner
 
-- A look at the demo: city-sim's preview,
-  `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log
@@ -155,3 +163,9 @@ smear along some kerbs in seed 9's town. Then breadth.
   numbers). `test:play3d -- --prod` 257 s. Open: a fast far pan outruns
   the one worker (holes at the edge a few frames), buffers 92 of 96 MB.
   With the reviewer.
+- 2026-12-23 - 10-world reviewed twice: FAIL (stipple on roofs from the
+  kerb fix, a blank screen on a fast pan), fixed (the sun's offset by the
+  shadow's texel, a stand-in chunk); FAIL (sky through slits at a
+  stand-in's edge), fixed (skirts, the stand-in's ice and snow). The owner
+  looked at 09c + 09d: liked; asks for a models phase with its own
+  verifier, the animals, the map (CONSTRAINTS.md).

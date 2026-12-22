@@ -127,3 +127,53 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   just to describe the idea, proper solution design is up to you."
   (Orchestrator's reading: this replaces "faceted" for the ground; models
   stay low poly.)
+
+## 2026-12-23, the owner's look at 09c + 09d
+
+- Liked: "The image in general looks okay. I like the terrain. I like the
+  water and tiles. They indeed look like something we had in a pixelated
+  game, yet made in a 3D. ... quite happy about the looks and the color
+  palette." "I also like the car scales and proportions." "The roads are
+  nice, I like them. The shore is nice."
+- Models (cars): "the issue is not ... that they're low poly or basic.
+  Issue is ... the way they're drawn. For example, the window on a car is
+  not a texture, it's another cube, and it's kind of sticking out of the
+  car." The body is two boxes, the upper narrower than the lower: "this
+  makes the visible ridge". Wanted: "either both boxes should be of same
+  width, like making it like seamless car body, and a windows as a texture
+  at least, or as a decals ... not seeing that the window is sticking
+  out. And ideally ... the one monolith body with the slightly sloped
+  windows, sides, and sloped windshield, and ... slope to the narrower
+  roof ... So like realistic model."
+- Models (buildings): the same: "sticking windows and sticking like
+  decorations of a building, where I would like to see more like on a
+  texture. Sometimes, not all of it". "All those defects on the models,
+  they were not visible in the pixelated game because they were ... hidden
+  behind the pixelation, but right now they're quite visible."
+- How: "there should be one specific phase where we are doing the models,
+  and one specific model based verifier, I believe. Otherwise, I'm not
+  sure we can get nice models."
+- Life: "we had a farm ... we also had the sheep on a farm, and cows, as
+  well as some other living creatures in the world, and these are missing.
+  I would like to see them because they're kind of part of the world."
+- The map dialog (was so before 3D):
+  - "I kinda can't normally scroll it." Speed it up: "leveraging the GPU
+    somehow ... or maybe creating some PNGs ... like a Google Maps, where
+    you have this pre-generated or cached ... map views on different
+    detail levels. Currently we draw it all the time, and even if we just
+    ... cache the thing that we draw ... locally on the user PC ... it
+    would make the map experience a lot better."
+  - "the map is not quite descriptive": high mountains on the map are "some
+    medium hill" on the ground, green grass, "only 10 steps maybe higher".
+  - "the map and the real world doesn't correspond with the colors. We
+    don't have the snow peaks on the mountains." "the map should show the
+    snowy, deserty ... biomes, as well as ice and water, and 2 steps of
+    water depth that we actually have in the world"; the stony cliffs
+    too; "so that the map dialog actually represents the real game view".
+  - Height on grass: "for a grassy land, a green gradient for the slopes,
+    rather than green going into brown".
+- "Continue with what you're working on, like the stuff you don't like."
+  (Orchestrator's reading: finish 10-world; then a models phase with its
+  own verifier - cars first, then buildings and the farm with its
+  animals - and a map step. The map's colours are view work; whether real
+  mountains are too low is the terrain program's question, not go3d's.)
