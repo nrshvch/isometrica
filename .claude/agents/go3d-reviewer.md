@@ -44,3 +44,13 @@ findings most serious first, each with the evidence (screenshot file
 beside the review, a number, a file:line) and what 2D did. Do not fix
 anything; do not edit code. Be plain: a FAIL with three real findings is
 worth more than a PASS.
+
+## 2D's code is the specification
+
+The owner, 2026-12-23: 3D is the rendering level only; everything 2D did
+is migrated as it was, and only what was specific to pixels is dropped.
+Check the result against 2D's own code (`git show 8032b30^:<path>`, or
+`git worktree add ../isometrica-2d 8032b30^` to grep it; the step's
+`2D.md` when it has one), not from memory. A difference from 2D that the
+owner has not asked for is a finding, never "acceptable": list it for
+the owner.

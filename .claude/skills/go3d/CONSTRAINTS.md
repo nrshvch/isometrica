@@ -311,3 +311,11 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   in the game."
 - Headlights' shadows: "maybe it's not that necessary. Maybe we should
   enable it only on the closest zoom, but for now we can skip it."
+- 2D's code is the specification: "From now on, please use the either the
+  deleted code or just use another branch where the existing 2D game is
+  still live and just replicate from it. Basically, this game in 3D is
+  only the rendering level, and only that features are dropped that were
+  specific to the pixelated game. Everything else in the end should be
+  migrated ... as it was, with all the booms, bangs, fire smokes, and
+  tools used, and weathers ... pay attention to the existing code of the
+  game when you take decisions."
