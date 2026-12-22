@@ -245,3 +245,25 @@ describe("a dead tree's trunk (step 09c, the reviews)", function () {
     });
   });
 });
+
+describe("a far tree (step 10)", function () {
+  it("is one open pyramid, three triangles, whatever its kind", function () {
+    for (var name of ["spruce", "oak"]) {
+      var far = grown(name, 2, 0.7),
+        near = grown(name, 0, 0.7);
+
+      if (far.indices.length !== 9) throw new Error(name);
+      expect(far.indices.length).toBeLessThan(near.indices.length);
+
+      // as tall and as wide as the near one, within a tenth of a tile
+      var top = (g) =>
+        Math.max(
+          ...triangles(g)
+            .flat()
+            .map((p) => p[1]),
+        );
+
+      expect(Math.abs(top(far) - top(near))).toBeLessThan(0.1);
+    }
+  });
+});

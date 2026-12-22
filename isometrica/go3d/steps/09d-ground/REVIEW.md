@@ -92,6 +92,7 @@ Checked again on seeds 9, 1, 14, with 2D run beside it again from an
      (`review2-town-before-after-s9.png`).
 4. Grid: fixed. It covers the whole opening view (`review2-start-s9.png`),
    shows on snow at 85 and 32 px a tile, and is gone by 9.
+
 - Re-run, still right: smooth slopes; chunk-edge normals after a Raise
   (49 pairs, worst 0); snow line; clouds (13% of pixels changed in 15 s);
   ice floes (`review2-ice-s9.png`).

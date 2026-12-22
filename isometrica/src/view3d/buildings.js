@@ -7,7 +7,7 @@
  * buildings or its ground changed. Not art (P3/P4). See docs/view.md and
  * go3d/knowledge/threejs.md (Levels of detail).
  */
-import { MeshLambertMaterial } from "three";
+import { DoubleSide, MeshLambertMaterial } from "three";
 import { ChunkLod } from "engine-three";
 import { writer, reset, finish, addBox, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
@@ -99,6 +99,10 @@ function hash(tile, code) {
 export default function Buildings(core, fov, height) {
   this.core = core;
   this.material = new MeshLambertMaterial({ vertexColors: true });
+  // what is built casts by all of its faces: by the far ones alone (three's
+  // way for a one-sided material) a wall the sun runs along casts a ragged
+  // edge - the whitish smear on the pavements of streets along the sun
+  this.material.shadowSide = DoubleSide;
   this.writer = writer(1 << 14, 1 << 15);
   this.lod = new ChunkLod({
     material: this.material,

@@ -5,9 +5,9 @@
  * BLOCK of tiles at a time with a MARGIN round it, so every block is the
  * same whoever asks first, and kept (the most recent KEEP blocks).
  *
- * A block costs tens of ms: the client works them out ahead of the camera
- * on a worker (ground.worker.js, client/groundahead.js) and hands them in
- * (put); one asked for before it came is worked out here. A tile's own
+ * A block costs tens of ms: the 3D view's worker works them out
+ * (view3d/world.worker.js, remote.js) and hands them in (put); one asked
+ * for before it came is worked out here (counts tells which). A tile's own
  * corners (the slopes up to MAX steps an edge, a wall where two tiles
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
@@ -72,7 +72,10 @@ export function makeGround(earth) {
   //to another block, not on every point (the hot path: tileCorners)
   var blocks = new Map(),
     lastKey = -1,
-    last = null;
+    last = null,
+    //blocks worked out here, on the asking thread, and handed in (put):
+    //for the tests and the pan's measure (tools/pan3d)
+    counts = { worked: 0, put: 0 };
 
   function keep(key, b) {
     if (blocks.size >= KEEP) blocks.delete(blocks.keys().next().value);
@@ -89,6 +92,7 @@ export function makeGround(earth) {
 
       if (b === undefined) {
         b = workBlock(earth, bx, by);
+        counts.worked++;
         keep(key, b);
       } else {
         blocks.delete(key);
@@ -116,8 +120,12 @@ export function makeGround(earth) {
     put: function (bx, by, b) {
       var key = keyOf(bx, by);
 
-      if (!blocks.has(key)) keep(key, b);
+      if (!blocks.has(key)) {
+        keep(key, b);
+        counts.put++;
+      }
     },
+    counts: counts,
     blocks: blocks,
     BLOCK: BLOCK,
   };

@@ -29,7 +29,8 @@
     "format:check": "prettier --check .",
     "test:3d": "npm run test:3d -w isometrica --",
     "test:contract": "npm run test:contract -w isometrica --",
-    "test:play3d": "npm run test:play3d -w city-sim --"
+    "test:play3d": "npm run test:play3d -w city-sim --",
+    "test:pan3d": "npm run test:pan3d -w city-sim --"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

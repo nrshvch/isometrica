@@ -73,6 +73,11 @@ shared/<lib>/
   over the regions), Cover (an observer's shares from its rings), Feed (a
   base and the frames since), Follower (frames played a little behind),
   Owners (an agent handed over, owned by exactly one).
+- `lru` - Lru: values kept to a budget of bytes, the least lately used
+  dropped first (a callback told), for caches of meshes and the like.
+- `jobs` - Jobs: asks to workers by urgency - a few in flight, the most
+  urgent next, an ask raised, dropped or pruned while it waits; the
+  transport is the caller's (a post callback, done when the answer came).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops - or smooth,
   vertices shared and normals the mean of the tiles round, the same either

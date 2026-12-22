@@ -349,7 +349,9 @@ function load() {
     generator = modules[5] || null;
     terragen = modules[6];
     //the world's ground Terragen's Earth, made once (a few seconds), before
-    //anything of the world asks how high it is
+    //anything of the world asks how high it is; the chunks' worker makes
+    //its own meanwhile (isometrica view3d/remote)
+    hold.warm();
     terragen.useTerragen();
 
     var options = {

@@ -11,6 +11,7 @@
     "dev:shares": "npm run build && wrangler dev --env shares --local",
     "test:server": "node tools/servertest.mjs",
     "test:play3d": "node tools/play3d.mjs",
+    "test:pan3d": "node tools/pan3d.mjs",
     "generate:logo": "node tools/genlogo.js",
     "generate:icons": "node tools/genicons.js"
   },

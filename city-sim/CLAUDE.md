@@ -42,7 +42,8 @@ isometrica's: look there, and put such changes there.
 - `tools/` - `servertest.mjs` (the world on the server, two pages),
   `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
   through its canvas and screens: `npm run test:play3d`, `-- --prod`
-  against a production build),
+  against a production build), `pan3d.mjs` (`npm run test:pan3d`: the
+  view's cost a frame while panning and zooming, against bounds),
   `precache.js` (the build writes the file list into sw.js),
   `genlogo.js` (logo and home-screen icons), `icons.js` + `genicons.js` (UI
   icons → `src/ui/icons/`).

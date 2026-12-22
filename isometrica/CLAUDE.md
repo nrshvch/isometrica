@@ -71,15 +71,21 @@ engine (but `events`).
 `ground.js` (the world's ground in chunks of 48, smooth, its kinds - grass,
 sand, snow, rock, shore, ice - mixed in the shader from a map of the tiles,
 the grid drawn there too, water's surface, streamed to the fog, re-meshed
-from the Feed), `sky.js` (2D's light by the hour and the north, the
-clouds' shadows by the wind, the fog: on every material), `buildings.js` (converted models where `MODELS` has the code - the
+from the Feed), `chunkmesh.js` (a chunk's ground as numbers, and whether
+the player touched it), `world.worker.js` + `remote.js` (the world as made
+on a worker: untouched chunks' ground and trees meshed there, Terragen's
+blocks handed to the page, what came kept by bytes; touched chunks are
+meshed on the page), `sky.js` (2D's light by the hour and the north, the
+clouds' shadows by the wind, the fog, the small noise texture the
+shaders read: on every material), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, the detail atlas), `detail.js` (the painted
 detail and bump on a material), `roads.js` (a road tile as the
 generator's piece for its kind and joins, on the road's surface, through
-shared/layers), `trees.js` (firs, crowns and dead trunks by 2D's kinds
-where core/ambient says, snow by the climate in the shader), `cars.js`
+shared/layers), `trees.js` + `treemesh.js` (firs, crowns and dead trunks
+by 2D's kinds where core/ambient says, three levels to the fog, snow by
+the climate in the shader), `cars.js`
 (the traffic, each body type its generator's boxes converted, a pool a
 type, one scale),
 `words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,

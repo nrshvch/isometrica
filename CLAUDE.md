@@ -135,7 +135,12 @@ Many files are 20-120 KB, a third of it comments.
   others the town, the fog, the road and its car, the counts, draw calls
   and triangles near and far within bounds; `-- --seeds=a,b` others,
   `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone;
-  `-- --prod` against a production build served as deployed;
+  `-- --prod` against a production build served as deployed; served
+  once, the seeds played by a process each at a time, about 280 s;
   `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
+- `npm run test:pan3d` - the game panned and zoomed over the big world
+  (seed 9): what the view's parts cost the page's thread a frame, chunks
+  meshed and kept, counts at the furthest zoom, against bounds (go3d step
+  10; `city-sim/tools/pan3d.mjs`; `-- --prod`, `-- --json=<file>`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).

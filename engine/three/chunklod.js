@@ -10,6 +10,13 @@ import { Group, Mesh } from "three";
 import { geometryOf } from "./chunkbatch.js";
 
 /**
+ * What build gives for a level that is not there yet (it is being made
+ * elsewhere): the chunk keeps the level it shows and build is asked again
+ * the next update.
+ */
+export var WAIT = { wait: true };
+
+/**
  * The level for distance d, given the one shown now (-1 none): limits[k]
  * is where level k ends; a switch waits until d is past the limit by the
  * hysteresis fraction, so a chunk on the line does not flicker.
@@ -43,7 +50,8 @@ function distance(b, o, px, py, pz) {
  *   castShadow?: boolean, shadowLevels?: number, receiveShadow?: boolean,
  *   onShow?: (chunk: number, level: number, was: number) => void}} o
  *   limits: where each level but the last ends (levels = limits.length + 1);
- *   build: shared/mesh geometry for a chunk's level (null: nothing there);
+ *   build: shared/mesh geometry for a chunk's level (null: nothing there;
+ *   WAIT: not yet);
  *   budget: bytes of geometry kept; maxBuilds: builds an update may do;
  *   shadowLevels: only levels under it cast (the far ones' shadows unseen)
  */
@@ -177,20 +185,25 @@ ChunkLod.prototype.force = function (k) {
   this.forced = k;
 };
 
-// builds chunk i's level k if it is not yet
+// builds chunk i's level k if it is not yet; false: it is not there yet
 ChunkLod.prototype.ensure = function (i, k) {
   var e = i * this.levels + k;
 
-  if (this.built[e]) return;
+  if (this.built[e]) return true;
 
-  var g = this.build(i, k),
-    geometry = g && g.triangles ? geometryOf(g) : null;
+  var g = this.build(i, k);
+
+  if (g === WAIT) return false;
+
+  var geometry = g && g.triangles ? geometryOf(g) : null;
 
   this.geometry[e] = geometry;
   this.size[e] = geometry ? sizeOf(geometry) : 0;
   this.bytes += this.size[e];
   this.built[e] = 1;
   this.builds++;
+
+  return true;
 };
 
 function sizeOf(geometry) {
@@ -246,7 +259,11 @@ ChunkLod.prototype.update = function (px, py, pz) {
           this.used[i * L + was] = stamp;
           continue;
         }
-        this.ensure(i, k);
+        if (!this.ensure(i, k)) {
+          this.pending++;
+          if (was >= 0) this.used[i * L + was] = stamp;
+          continue;
+        }
         builds++;
       }
       this.show(i, k);
@@ -295,7 +312,13 @@ ChunkLod.prototype.invalidate = function (i) {
 
   for (var l = 0; l < L; l++) if (this.built[i * L + l]) this.drop(i * L + l);
   if (k < 0) return 0;
-  this.ensure(i, k);
+  if (!this.ensure(i, k)) {
+    // not there yet: nothing shown until an update finds it
+    this.shown[i] = -1;
+    this.meshes[i].visible = false;
+
+    return 0;
+  }
   this.show(i, k);
 
   return this.size[i * L + k];

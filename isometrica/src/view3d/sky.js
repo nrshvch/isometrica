@@ -8,7 +8,15 @@
  */
 import Weather from "../view/weather";
 import Wind from "../view/wind";
-import { Color, SRGBColorSpace } from "three";
+import {
+  Color,
+  DataTexture,
+  LinearFilter,
+  RepeatWrapping,
+  RGBAFormat,
+  SRGBColorSpace,
+  UnsignedByteType,
+} from "three";
 
 // 2D's day: up at 5, down at 21.30; with no day and night going by the
 // world is drawn at ten in the morning
@@ -44,10 +52,42 @@ var CLOUD_EDGE = 0.83,
 // layer's cells: how many across WRAP, the big, middle and small (2D's
 // 560, 150 and 40 pixels at CLOUD_SIZE 1.2, and 1.15 times that)
 export var WRAP = 4096;
+// (whole multiples of the noise map's NOISE cells, for the noise to come
+// round with the world: 2D's 1.15 is 1 for the big, 1.33 and 1.23)
 var CELLS = [
-  [275, 1024, 4096],
-  [239, 890, 3357],
+  [256, 1024, 4096],
+  [256, 768, 3328],
 ];
+
+// the noise map: NOISE texels a side, wrapped, four channels each a noise
+// of its own - whole-number hashes worked out once, here, where the
+// shaders worked out fifty a fragment (go3d step 10)
+var NOISE = 256,
+  noiseMap = { value: null };
+
+function noise() {
+  if (noiseMap.value === null) {
+    var data = new Uint8Array(NOISE * NOISE * 4);
+
+    for (var i = 0; i < data.length; i++) {
+      var h = Math.imul(i + 1, 0x9e3779b1);
+
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      data[i] = (h ^ (h >>> 16)) >>> 24;
+    }
+
+    var t = new DataTexture(data, NOISE, NOISE, RGBAFormat, UnsignedByteType);
+
+    t.wrapS = t.wrapT = RepeatWrapping;
+    t.magFilter = t.minFilter = LinearFilter;
+    t.generateMipmaps = false;
+    t.needsUpdate = true;
+    noiseMap.value = t;
+  }
+
+  return noiseMap;
+}
 
 function mix(a, b, k) {
   k = Math.max(0, Math.min(1, k));
@@ -271,8 +311,9 @@ function f(v) {
 
 // GLSL every lit material gets: a place in the world that a float holds
 // (vSkyAt: x and z wrapped every WRAP tiles, a chunk's own corner taken
-// off first), whole-number hashes (2D's hashu: the same on every GPU),
-// value noise that wraps with the world, and the clouds over a place
+// off first), a whole-number hash (2D's hashu: the same on every GPU),
+// value noise that wraps with the world (the noise map), and the clouds
+// over a place
 var PARS =
   "varying vec3 vSkyAt;\n" +
   "uniform vec4 skyClouds;\nuniform vec2 skyCloud;\nuniform vec3 skyShade;\n" +
@@ -282,38 +323,38 @@ var PARS =
   "\tv ^= v >> 16u;\n" +
   "\tv.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;\n" +
   "\treturn v.x ^ v.y ^ v.z;\n}\n" +
-  "float skyHash(uint x, uint y, uint z) {\n" +
-  "\treturn float(skyHashU(uvec3(x, y, z)) >> 8u) / 16777216.0;\n}\n" +
-  // 0..1 over p, a cell a whole number, the same every `period` cells
-  "float skyNoise(vec2 p, uint period) {\n" +
-  "\tvec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);\n" +
-  "\tuvec2 a = uvec2(i) % period, b = (a + 1u) % period;\n" +
-  "\treturn mix(mix(skyHash(a.x, a.y, 0u), skyHash(b.x, a.y, 0u), u.x),\n" +
-  "\t\tmix(skyHash(a.x, b.y, 0u), skyHash(b.x, b.y, 0u), u.x), u.y);\n}\n" +
-  "float skyNoise3(vec3 p, uint period) {\n" +
-  "\tvec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);\n" +
-  "\tuvec2 a = uvec2(i.xy) % period, b = (a + 1u) % period;\n" +
-  "\tuint z = uint(i.z), y = z + 1u;\n" +
-  "\treturn mix(mix(mix(skyHash(a.x, a.y, z), skyHash(b.x, a.y, z), u.x),\n" +
-  "\t\tmix(skyHash(a.x, b.y, z), skyHash(b.x, b.y, z), u.x), u.y),\n" +
-  "\t\tmix(mix(skyHash(a.x, a.y, y), skyHash(b.x, a.y, y), u.x),\n" +
-  "\t\tmix(skyHash(a.x, b.y, y), skyHash(b.x, b.y, y), u.x), u.y), u.z);\n}\n" +
+  // value noise from the noise map, 0..1 over p, a cell a whole number,
+  // the same every NOISE cells: four noises at once, a channel each
+  "uniform sampler2D skyNoiseMap;\n" +
+  "vec4 skyNoise4(vec2 p) {\n" +
+  "\tvec2 i = floor(p), f = p - i;\n" +
+  "\treturn textureLod(skyNoiseMap, (i + f * f * (3.0 - 2.0 * f) + 0.5) / " +
+  NOISE.toFixed(1) +
+  ", 0.0);\n}\n" +
+  // and changing along z: two places in the map, mixed
+  "vec4 skyNoise4(vec3 p) {\n" +
+  "\tfloat z = floor(p.z), u = p.z - z;\n" +
+  "\tvec2 o = mod(z * vec2(37.0, 17.0), " +
+  NOISE.toFixed(1) +
+  ");\n" +
+  "\treturn mix(skyNoise4(p.xy + o), skyNoise4(p.xy + o + vec2(37.0, 17.0)), u * u * (3.0 - 2.0 * u));\n}\n" +
   // how much of the sun a cloud over `at` keeps off, 0..1, on a layer
-  "float skyClouded(vec2 at, vec3 cells, float sparser, float seed) {\n" +
+  // (k: which of the map's noises are its own)
+  "float skyClouded(vec2 at, vec3 cells, float sparser, float seed, int k) {\n" +
   "\tfloat t = skyCloud.y + seed;\n" +
-  "\tfloat c = skyNoise3(vec3(at * cells.x / " +
+  "\tfloat c = skyNoise4(vec3(at * cells.x / " +
   f(WRAP) +
   ", t / " +
   f(CLOUD_CHANGE[0]) +
-  "), uint(cells.x)) * 0.7 +\n" +
-  "\t\tskyNoise3(vec3(at * cells.y / " +
+  "))[k] * 0.7 +\n" +
+  "\t\tskyNoise4(vec3(at * cells.y / " +
   f(WRAP) +
   ", t / " +
   f(CLOUD_CHANGE[1]) +
-  "), uint(cells.y)) * 0.22 +\n" +
-  "\t\tskyNoise(at * cells.z / " +
+  "))[k + 1] * 0.22 +\n" +
+  "\t\tskyNoise4(at * cells.z / " +
   f(WRAP) +
-  ", uint(cells.z)) * 0.08;\n" +
+  ")[k + 2] * 0.08;\n" +
   "\tfloat edge = " +
   f(CLOUD_EDGE) +
   " - skyCloud.x * 0.95 + sparser;\n" +
@@ -326,10 +367,10 @@ var PARS =
   "\tif (skyCloud.x <= 0.0) return 0.0;\n" +
   "\treturn max(skyClouded(at + skyClouds.xy, vec3(" +
   CELLS[0].map(f).join(", ") +
-  "), 0.0, 0.0),\n" +
+  "), 0.0, 0.0, 0),\n" +
   "\t\tskyClouded(at + skyClouds.zw + vec2(1237.0, 557.0), vec3(" +
   CELLS[1].map(f).join(", ") +
-  "), 0.03, 5000.0));\n}\n";
+  "), 0.03, 5000.0, 1));\n}\n";
 
 // the fog a fragment is in: its distance from the eye rather than the
 // depth along the view, so nothing past FOG_FAR shows at the screen's edges
@@ -363,6 +404,7 @@ export function lit(material, sky, floor, over) {
     shader.uniforms.skyClouds = sky.uniforms.skyClouds;
     shader.uniforms.skyCloud = sky.uniforms.skyCloud;
     shader.uniforms.skyShade = sky.uniforms.skyShade;
+    shader.uniforms.skyNoiseMap = noise();
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",

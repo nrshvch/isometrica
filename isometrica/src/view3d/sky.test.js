@@ -10,6 +10,7 @@ import Sky, {
 } from "./sky";
 import Weather from "../view/weather";
 import Wind from "../view/wind";
+import { linear as plain } from "./srgb";
 
 describe("sky", function () {
   it("is 2D's sun at ten in the morning", function () {
@@ -117,5 +118,10 @@ describe("sky", function () {
     expect(sky.step(0, 2000, 20)).toBe(false);
     expect(Array.from(sky.uniforms.skyClouds.value)).toEqual([0, 0, 0, 0]);
     expect(sky.uniforms.skyCloud.value[1]).toBe(0);
+  });
+
+  it("srgb.js's linear (the worker's, no three) is three's", function () {
+    for (var i = 0; i <= 255; i++)
+      expect(plain(i / 255)).toBeCloseTo(linear(i / 255), 12);
   });
 });

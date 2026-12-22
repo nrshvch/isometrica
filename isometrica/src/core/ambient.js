@@ -267,6 +267,14 @@ Ambient.prototype.getTree = function (tile) {
   return null;
 };
 
+/**
+ * Whether the tile was built on or cleared: nothing of the world's own
+ * stands or grows there any more.
+ */
+Ambient.prototype.used = function (tile) {
+  return this._usedTiles[tile] !== undefined;
+};
+
 Ambient.prototype.hasTree = function (tile) {
   return hasTree(this, tile);
 };

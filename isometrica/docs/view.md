@@ -161,7 +161,9 @@ run to flat ground from the lowest tilt, where that is further than it is
   zoom: 36-38 chunks of 48 meshed (`npm run test:play3d` prints the
   counts). `progress()` stays under 1 from a camera move until the view has
   asked for what the new camera needs (a frame), so "1" always means the
-  ground now in sight is there.
+  ground now in sight is there. Ground and trees nobody touched are
+  meshed on a worker (`view3d/remote.js`) and arrive a few frames after
+  they are asked for: the view shows what it has and fills in.
 
 ## Deliberately not in the contract
 

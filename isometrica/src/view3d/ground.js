@@ -26,65 +26,77 @@ import {
   UnsignedByteType,
 } from "three";
 import { ChunkBatch } from "engine-three";
-import { ground, writer, reset, finish, addQuad, bytesOf } from "shared/mesh";
-import Terrain from "../core/terrain";
-import Climate from "../core/climate";
-import { rockOf } from "../shared/gen/slopes";
+import { bytesOf } from "shared/mesh";
 import { swatch } from "../shared/gen/terrain";
-import BuildingClassCode from "../data/classcode";
 import { CHANGE } from "../view/contract";
 import { linear } from "./sky";
+import {
+  CHUNK,
+  STEP,
+  ACROSS,
+  TEXELS,
+  LOW,
+  ROAD,
+  TILE,
+  SNOW,
+  ROCK,
+  BED,
+  SANDROCK,
+  ICE,
+  HIGH_SCALE,
+  HIGH_UNDER,
+  SHORE_WATER,
+  GROUND,
+  BLOCKS,
+  chunkOf,
+  touched,
+} from "./chunkmesh";
+import { remote } from "./remote";
 
-// tiles a chunk a side (go3d/knowledge/threejs.md: ground and buildings on
-// one grid); a step of height in tiles (city-data.md, Units)
-export var CHUNK = 48,
-  STEP = 0.25;
+export { CHUNK, STEP };
 
-// chunks across the world (65536 tiles)
-var ACROSS = Math.ceil(65536 / CHUNK),
-  // a chunk's corners and colours with a tile's margin round it, so walls
-  // and normals on its edges see the neighbours (shared/mesh ground)
-  SIDE = CHUNK + 2,
-  // how high a chunk not yet meshed may reach, steps: its box for the
-  // frustum test until its own is known
-  LOW = -64,
-  HIGH = 400,
-  // what one update may mesh at most, chunks and ms
+// how high a chunk not yet meshed may reach, steps: its box for the
+// frustum test until its own is known
+var HIGH = 400,
+  // what one update may mesh on this thread at most, chunks and ms, where
+  // there is no worker; with one, the chunks the player touched, one an
+  // update, and what it may put up of what the worker sent, ms
   BUILDS = 6,
-  BUILD_MS = 12;
+  BUILD_MS = 12,
+  HERE = 1,
+  APPLY_MS = 3,
+  // how many chunks an update may look over for the player's touch
+  LOOKS = 12,
+  // how far round a changed tile a chunk reads it, tiles (chunkmesh.js
+  // touched)
+  REACH = 4,
+  // chunks whose height is remembered (want), at the most
+  SPANS = 8192,
+  // asks ahead come after every wanted one's
+  AHEAD = 1000;
 
-// state a chunk: wanted, meshed (its mesh up), stale (the world changed it)
+// state a chunk: wanted, meshed (its mesh up), stale (the world changed
+// it); known whether the player touched it, and touched; asked of the
+// worker since it was wanted
 var WANTED = 1,
   MESHED = 2,
-  STALE = 4;
+  STALE = 4,
+  KNOWN = 8,
+  TOUCHED = 16,
+  ASKED = 32;
 
 // the map: tiles a side (a power of two, over twice the view's reach, so
-// no two tiles drawn share a texel), a texel a tile at (x, y) & MAP - 1:
-// r the land's kind (LAND, 3 bits), a road on it (ROAD), the water's kind
-// (from bit 4); g how much snow lies (core/climate snowAt); b the height
-// of the tile's grid point over the sea (HIGH_SCALE)
-var MAP = 1024,
-  ROAD = 8;
+// no two tiles drawn share a texel), a texel a tile at (x, y) & MAP - 1
+// (chunkmesh.js: a texel)
+var MAP = 1024;
 
 // what a road's vertices have over their details' period (buildings.js)
 export var ROAD_PERIOD = 1024;
 
-// the kinds of land in the map's order (their surfaces: SKINS), and the
-// water's: the shallows, deep water, ice
-var GRASS = 0,
-  SNOW = 3,
-  ROCK = 4,
-  BED = 5,
-  EARTH = 6,
-  SANDROCK = 7,
-  KIND = { grass: GRASS, savannah: 1, sand_dunes: 2, snow: SNOW },
-  DEEP = 1,
-  ICE = 2;
-
-// a shore (2D's SHORE, steps over the sea): how high the water comes, the
-// wet sand, the sand; how far noise moves the lines; how soft they are
-var SHORE_WATER = 0.3,
-  SHORE_WET = 0.42,
+// a shore (2D's SHORE, steps over the sea; how high the water comes:
+// chunkmesh.js SHORE_WATER): the wet sand, the sand; how far noise moves
+// the lines; how soft they are
+var SHORE_WET = 0.42,
   SHORE_SAND = 0.74,
   SHORE_RAGGED = 0.12,
   SHORE_SOFT = 0.035,
@@ -152,18 +164,7 @@ var SKIN = 48,
     ["ice"],
   ];
 
-// the map's b: a grid point's height over the sea, steps, from
-// -HIGH_UNDER, HIGH_SCALE to a step
-var HIGH_SCALE = 8,
-  HIGH_UNDER = 4;
-
-// the water's level in steps (2D draws it flat, and up a shore to
-// SHORE_WATER of a step)
-var SEA = 0,
-  LIFT = SHORE_WATER * STEP;
-
-var CORNERS = [0, 0, 0, 0],
-  BOX = new Box3(),
+var BOX = new Box3(),
   FRUSTUM = new Frustum(),
   M = new Matrix4();
 
@@ -209,12 +210,12 @@ function noises(at) {
     at +
     ".y));\n" +
     "\tfloat gNear = 1.0 - smoothstep(0.12, 0.4, gPx);\n" +
-    "\tvec4 gN = vec4(skyNoise(gW * 2.0, 8192u), skyNoise(gW * 2.0 + 31.7, 8192u),\n" +
-    "\t\tskyNoise(gW * 8.0, 32768u), skyNoise(gW * 8.0 + 17.3, 32768u));\n" +
+    "\tvec4 gN = vec4(skyNoise4(gW * 2.0).xy, skyNoise4(gW * 8.0).zw);\n" +
     "\tgN = mix(vec4(0.5), gN, gNear);\n" +
     // and cells of two tiles, to bend a line between kinds off the tiles
     "\tfloat gFar = 1.0 - smoothstep(0.5, 1.5, gPx);\n" +
-    "\tvec2 gBend = mix(vec2(0.5), vec2(skyNoise(gW * 0.5 + 7.3, 2048u), skyNoise(gW * 0.5 + 91.1, 2048u)), gFar);\n"
+    "\tvec4 gWide = skyNoise4(gW * 0.5);\n" +
+    "\tvec2 gBend = mix(vec2(0.5), gWide.xy, gFar);\n"
   );
 }
 
@@ -365,7 +366,7 @@ var SEA_COLOUR = [
     " + gVar, gWm, gUv, gDx, gDy);",
   "\tfloat gIce = dot(gWm, vec4(equal(gWl, ivec4(" + ICE + "))));",
   // a swell's lighter and darker
-  "\tgSea *= 0.92 + 0.16 * mix(0.5, 0.6 * skyNoise(gW * 0.5, 2048u) + 0.4 * gN.y, gFar);",
+  "\tgSea *= 0.92 + 0.16 * mix(0.5, 0.6 * gWide.z + 0.4 * gN.y, gFar);",
   "\tgSea = mix(gSea, " +
     glsl(SHALLOWS) +
     ", " +
@@ -429,7 +430,7 @@ function grounded(material, self) {
           ") * " +
           VARIANTS +
           " + gVar, vec2(gUv.x + gUv.y, vSkyAt.y * 2.0), gDx + gDy, vec2(0.0, 2.0 * dFdy(vSkyAt.y)))" +
-          " * (0.86 + 0.28 * skyNoise(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0), 8192u));\n" +
+          " * (0.86 + 0.28 * skyNoise4(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0)).w);\n" +
           "\t} else {\n" +
           round("vTile") +
           "\t\tivec4 gL = gK & 7;\n\t\tvec4 gM = groundMix(gL, gB4, gS);\n" +
@@ -437,7 +438,7 @@ function grounded(material, self) {
           VARIANTS +
           " + gVar, gM, gUv, gDx, gDy);\n" +
           // lighter and darker over a few tiles, so no tile repeats
-          "\t\tgCol *= 0.92 + 0.16 * mix(0.5, 0.6 * skyNoise(gW * 0.5, 2048u) + 0.4 * gN.x, gFar);\n" +
+          "\t\tgCol *= 0.92 + 0.16 * mix(0.5, 0.6 * gWide.z + 0.4 * gN.x, gFar);\n" +
           "\t\tgCol = mix(gCol, " +
           glsl(FLOOR) +
           ", " +
@@ -681,22 +682,31 @@ export default function Ground(core) {
   watered(this.waterMaterial, this);
   this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: true });
   this.group.add(this.water.group);
-  this.waterWriter = writer(1024, 1536);
   this.state = new Uint8Array(ACROSS * ACROSS);
   // the chunks wanted now, nearest the point looked at first
   this.wanted = new Int32Array(256);
+  this.was = new Int32Array(256);
+  // the chunks within reach and out of sight (want), asked of the worker
+  // ahead of a turn; and how high each chunk ever meshed reaches
+  this.ahead = new Int32Array(256);
+  this.aheadOrder = new Float64Array(256);
+  this.aheadCount = 0;
+  this.spans = new Map();
   this.order = new Float64Array(256);
   this.count = 0;
   // the chunks meshed (keys), for letting go of what is no longer wanted
   this.meshed = new Int32Array(256);
   this.meshedCount = 0;
-  // the corners of one chunk with its margin, and what the mesher shares
-  // out to its vertices as a colour (snow, a wood's floor), reused
-  this.corners = new Float32Array(SIDE * SIDE * 4);
-  this.colours = new Uint8Array(SIDE * SIDE * 3);
+  // the world as made, on a worker (remote.js): untouched chunks come
+  // from it; null: every chunk is meshed here
+  this.remote = remote();
   // the tile box of what is wanted: x0, y0, x1, y1
   this.box = new Float64Array(4);
+  // chunks put up; of them meshed on this thread, and come back from
+  // what the worker's were kept (no ask)
   this.builds = 0;
+  this.here = 0;
+  this.hits = 0;
   // the last chunk meshed: its vertices and bytes, for tests and counts
   this.last = { vertices: 0, tops: 0, triangles: 0, bytes: 0 };
 }
@@ -749,266 +759,75 @@ function skins() {
 }
 
 /**
- * What tile x, y is, corners c: its map texel into out at o (r: land,
- * road, water; g: snow), and what its vertices share into colours at p.
+ * Chunk key's ground put up from data (chunkmesh.js chunkOf: the page's
+ * own or the worker's): its mesh, the water's, its texels into the map.
  */
-function tileOf(core, x, y, c, out, o, colours, p) {
-  var a = c[0],
-    b = c[1],
-    d = c[2],
-    e = c[3],
-    top = Math.max(a, b, d, e),
-    zone = Climate.zoneAt(x, y),
-    snow = Math.round(Climate.snowAt(x, y) * 255),
-    tile = Terrain.convertToIndex(x, y),
-    built = core.buildingService.get(tile),
-    dry = zone.id === "desert" || zone.id === "savannah",
-    land,
-    wood = 0;
-
-  if (top <= SEA) land = BED;
-  else {
-    land = KIND[zone.ground];
-    if (land === undefined) land = GRASS;
-    // cleared down to the earth, not yet grown over (2D's BARE)
-    if (bare(core.terrain, tile, x, y)) land = EARTH;
-    else if (
-      // the steepest ground bare rock (2D's steepRock), an edge of the
-      // tile rising over a step
-      (Math.abs(a - b) > 1 ||
-        Math.abs(b - e) > 1 ||
-        Math.abs(e - d) > 1 ||
-        Math.abs(d - a) > 1) &&
-      rocky(core.terrain, x, y, zone)
-    )
-      land = dry ? SANDROCK : ROCK;
-    else if (
-      land === GRASS &&
-      built === null &&
-      core.envService.getTree(tile) !== null
-    )
-      wood = 255;
-  }
-  if (built !== null && built.data.classCode === BuildingClassCode.road)
-    land |= ROAD;
-
-  out[o] =
-    land | ((zone.water === "ice" ? ICE : top <= SEA - 1 ? DEEP : 0) << 4);
-  out[o + 1] = snow;
-  out[o + 2] = highOf(a);
-  colours[p] = snow;
-  colours[p + 1] = wood;
-  colours[p + 2] = dry ? 255 : 0;
-}
-
-// a grid point's height as the map's b
-function highOf(h) {
-  return Math.max(
-    0,
-    Math.min(255, Math.round((h - SEA + HIGH_UNDER) * HIGH_SCALE)),
-  );
-}
-
-/**
- * Whether steep tile x, y is bare rock (2D's client/terrain steepRock): by
- * how steep the ground is round it - its rise a tile over five tiles each
- * way - eased in and dithered (shared/gen/slopes rockOf); snow lies on all
- * but the steepest.
- */
-function rocky(t, x, y, zone) {
-  var p = Terrain.convertToIndex(x, y),
-    dy = Terrain.convertToIndex(x, y + 1) - p,
-    gx =
-      (t.getGridPointHeight(p + 3) +
-        t.getGridPointHeight(p + 3 + dy) -
-        t.getGridPointHeight(p - 2) -
-        t.getGridPointHeight(p - 2 + dy)) /
-      10,
-    gy =
-      (t.getGridPointHeight(p + 3 * dy) +
-        t.getGridPointHeight(p + 1 + 3 * dy) -
-        t.getGridPointHeight(p - 2 * dy) -
-        t.getGridPointHeight(p + 1 - 2 * dy)) /
-      10,
-    s = Math.sqrt(gx * gx + gy * gy) - (zone.ground === "snow" ? 0.5 : 0),
-    k = rockOf(s, hash(x >> 2, y >> 2));
-
-  return k > 0 && k >= hash(x, y);
-}
-
-// 2D's tileHash: 0..1 for a tile, always the same for it
-function hash(x, y) {
-  var h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ 0x6a09e667;
-
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-// 2D's share of the while the grass takes to grow back that the earth
-// lies bare (client/terrain BARE_SHARE, BARE_JITTER)
-var BARE_SHARE = 0.4,
-  BARE_JITTER = 0.25;
-
-function bare(terrain, tile, x, y) {
-  if (typeof terrain.bareFor !== "function") return false;
-
-  var t = terrain.bareFor(tile);
-
-  return (
-    t >= 0 &&
-    t < Terrain.REGROWS * (BARE_SHARE + BARE_JITTER * (hash(x, y) - 0.5))
-  );
-}
-
-/** Chunk key's ground meshed now, into the batch. */
-Ground.prototype.mesh = function (key) {
-  var terrain = this.core.terrain,
-    cx = key % ACROSS,
+function apply(self, key, data) {
+  var cx = key % ACROSS,
     cy = (key / ACROSS) | 0,
     x0 = cx * CHUNK - 1,
     y0 = cy * CHUNK - 1,
-    corners = this.corners,
-    colours = this.colours,
-    kinds = this.kinds,
+    kinds = self.kinds,
+    texels = data.texels,
+    g = data.ground,
     i,
     j;
 
-  for (j = 0; j < SIDE; j++) {
-    for (i = 0; i < SIDE; i++) {
-      var x = x0 + i,
-        y = y0 + j,
-        k = j * SIDE + i;
+  for (j = 0; j < TEXELS; j++) {
+    var y = y0 + j;
 
-      if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) {
-        corners[k * 4] = corners[k * 4 + 1] = LOW;
-        corners[k * 4 + 2] = corners[k * 4 + 3] = LOW;
-        colours[k * 3] = colours[k * 3 + 1] = colours[k * 3 + 2] = 0;
-        continue;
+    if (y < 0 || y > 0xffff) continue;
+
+    var row = (y & (MAP - 1)) * MAP;
+
+    for (i = 0; i < TEXELS; i++) {
+      var o = (j * TEXELS + i) * 4,
+        what = texels[o + 3];
+
+      if (what === 0) continue;
+
+      var k = (row + ((x0 + i) & (MAP - 1))) * 4;
+
+      if (what === TILE) {
+        kinds[k] = texels[o];
+        kinds[k + 1] = texels[o + 1];
       }
-      terrain.tileCorners(Terrain.convertToIndex(x, y), CORNERS);
-      corners[k * 4] = CORNERS[0];
-      corners[k * 4 + 1] = CORNERS[1];
-      corners[k * 4 + 2] = CORNERS[2];
-      corners[k * 4 + 3] = CORNERS[3];
-      tileOf(
-        this.core,
-        x,
-        y,
-        CORNERS,
-        kinds,
-        ((y & (MAP - 1)) * MAP + (x & (MAP - 1))) * 4,
-        colours,
-        k * 3,
-      );
+      kinds[k + 2] = texels[o + 2];
     }
-    // the grid point past the row's end, for the waterline's curve there
-    high(terrain, kinds, x0 + SIDE, y0 + j);
     // the row's texels go up: one run, or two where it wraps
-    if (y0 + j >= 0 && y0 + j <= 0xffff) rowUp(this.texture, x0, y0 + j);
+    rowUp(self.texture, x0, y);
   }
-  // and the row of them past the last
-  for (i = 0; i <= SIDE; i++) high(terrain, kinds, x0 + i, y0 + SIDE);
-  if (y0 + SIDE <= 0xffff) rowUp(this.texture, x0, y0 + SIDE);
 
-  var w = Math.min(CHUNK, 65536 - cx * CHUNK),
-    h = Math.min(CHUNK, 65536 - cy * CHUNK),
-    g = ground({
-      corners: corners,
-      colours: colours,
-      cols: SIDE,
-      rows: SIDE,
-      x: 1,
-      y: 1,
-      w: w,
-      h: h,
-      scale: STEP,
-      smooth: true,
-    });
+  self.last.vertices = g.vertices;
+  self.last.tops = g.tops;
+  self.last.triangles = g.triangles;
+  self.last.bytes = bytesOf(g);
+  var mesh = self.batch.set(key, g, cx * CHUNK, 0, cy * CHUNK),
+    box = mesh.geometry.boundingBox;
 
-  this.last.vertices = g.vertices;
-  this.last.tops = g.tops;
-  this.last.triangles = g.triangles;
-  this.last.bytes = bytesOf(g);
-  this.batch.set(key, g, cx * CHUNK, 0, cy * CHUNK);
-  meshWater(this, key, w, h);
-  this.builds++;
-};
-
-// the height of grid point x, y alone into its texel of the map (the
-// tile's there is another chunk's to say)
-function high(terrain, kinds, x, y) {
-  if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) return;
-  terrain.tileCorners(Terrain.convertToIndex(x, y), CORNERS);
-  kinds[((y & (MAP - 1)) * MAP + (x & (MAP - 1))) * 4 + 2] = highOf(CORNERS[0]);
+  if (self.spans.size > SPANS) self.spans.clear();
+  self.spans.set(key, [box.min.y, box.max.y]);
+  if (data.water !== null)
+    self.water.set(key, data.water, cx * CHUNK, 0, cy * CHUNK);
+  else self.water.remove(key);
+  self.builds++;
 }
 
-// row y of a chunk's SIDE + 1 texels from x0 marked to go up to the GPU
+/** Chunk key's ground meshed now, on this thread, into the batch. */
+Ground.prototype.mesh = function (key) {
+  apply(this, key, chunkOf(this.core, key));
+  this.here++;
+};
+
+// row y of a chunk's texels from x0 marked to go up to the GPU
 function rowUp(texture, x0, y) {
   var a = Math.max(0, x0) & (MAP - 1),
-    n = Math.min(SIDE + 1, MAP - a),
+    n = Math.min(TEXELS, MAP - a),
     row = (y & (MAP - 1)) * MAP;
 
   texture.addUpdateRange((row + a) * 4, n * 4);
-  if (n < SIDE + 1) texture.addUpdateRange(row * 4, (SIDE + 1 - n) * 4);
+  if (n < TEXELS) texture.addUpdateRange(row * 4, (TEXELS - n) * 4);
   texture.needsUpdate = true;
-}
-
-// the water over chunk key: per row, runs of tiles with ground under its
-// level as one quad each
-function meshWater(self, key, w, h) {
-  var corners = self.corners,
-    out = self.waterWriter,
-    // a little over the bed lying at its level, so the two never fight
-    level = SEA * STEP + LIFT,
-    i,
-    j;
-
-  reset(out);
-  for (j = 0; j < h; j++)
-    for (i = 0; i < w; i++) {
-      if (!under(corners, (j + 1) * SIDE + i + 1)) continue;
-
-      var i0 = i;
-
-      while (i + 1 < w && under(corners, (j + 1) * SIDE + i + 2)) i++;
-      addQuad(
-        out,
-        i0,
-        level,
-        j,
-        i0,
-        level,
-        j + 1,
-        i + 1,
-        level,
-        j + 1,
-        i + 1,
-        level,
-        j,
-        58,
-        96,
-        140,
-      );
-    }
-  if (out.t > 0) {
-    var cx = key % ACROSS,
-      cy = (key / ACROSS) | 0;
-
-    self.water.set(key, finish(out), cx * CHUNK, 0, cy * CHUNK);
-  } else self.water.remove(key);
-}
-
-// whether the tile at k of a chunk's corners is water or a shore the
-// water comes up (a corner at its level or under)
-function under(corners, k) {
-  var a = corners[k * 4],
-    b = corners[k * 4 + 1],
-    c = corners[k * 4 + 2],
-    d = corners[k * 4 + 3];
-
-  return Math.min(a, b, c, d) <= SEA;
 }
 
 function push(self, key, d) {
@@ -1061,8 +880,16 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
     cy,
     i;
 
-  for (i = 0; i < this.count; i++) state[this.wanted[i]] &= ~WANTED;
+  // what was wanted, to forget what of it is neither wanted nor meshed
+  var was = this.was,
+    wasCount = this.count;
+
+  if (was.length < wasCount)
+    was = this.was = new Int32Array(this.wanted.length);
+  was.set(this.wanted.subarray(0, wasCount));
+  for (i = 0; i < wasCount; i++) state[was[i]] &= ~WANTED;
   this.count = 0;
+  this.aheadCount = 0;
 
   camera.updateMatrixWorld();
   M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -1081,23 +908,31 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
 
       if (nx * nx + ny * ny > reach * reach) continue;
 
+      // how high it reaches: as last meshed, if it ever was - else a
+      // chunk in sight by the guess and out of it by its own box would
+      // come and go, frame after frame
       var key = cy * ACROSS + cx,
-        mesh = state[key] & MESHED ? this.batch.meshes.get(key) : null;
+        span = this.spans.get(key);
 
-      if (mesh && mesh.geometry.boundingBox) {
-        BOX.copy(mesh.geometry.boundingBox);
-        BOX.min.x += x0;
-        BOX.max.x += x0;
-        BOX.min.z += y0;
-        BOX.max.z += y0;
+      if (span !== undefined) {
+        BOX.min.set(x0, span[0], y0);
+        BOX.max.set(x1, span[1], y1);
       } else {
         BOX.min.set(x0, LOW * STEP, y0);
         BOX.max.set(x1, HIGH * STEP, y1);
       }
-      if (!FRUSTUM.intersectsBox(BOX)) continue;
 
       var mx = Math.max(x0 - tx, 0, tx - x1),
         my = Math.max(y0 - ty, 0, ty - y1);
+
+      if (!FRUSTUM.intersectsBox(BOX)) {
+        // out of sight but within reach: a turn of the camera away
+        if (this.aheadCount < this.ahead.length) {
+          this.ahead[this.aheadCount] = key;
+          this.aheadOrder[this.aheadCount++] = mx * mx + my * my;
+        }
+        continue;
+      }
 
       state[key] |= WANTED;
       push(this, key, mx * mx + my * my);
@@ -1108,6 +943,8 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
     }
 
   sort(this);
+  for (i = 0; i < wasCount; i++)
+    if (!(state[was[i]] & (WANTED | MESHED))) state[was[i]] = 0;
   if (this.count === 0) box[0] = box[1] = box[2] = box[3] = 0;
 };
 
@@ -1120,6 +957,7 @@ Ground.prototype.update = function () {
   var state = this.state,
     changed = false,
     built = 0,
+    applied = 0,
     start = performance.now(),
     i,
     n;
@@ -1138,14 +976,52 @@ Ground.prototype.update = function () {
   }
   this.meshedCount = n;
 
+  var far = this.remote,
+    looks = 0;
+
   for (i = 0; i < this.count; i++) {
     var key = this.wanted[i],
       s = state[key];
 
     if (s & MESHED && !(s & STALE)) continue;
-    if (built >= BUILDS || performance.now() - start > BUILD_MS) break;
-    this.mesh(key);
-    built++;
+    if (far === null) {
+      if (built >= BUILDS || performance.now() - start > BUILD_MS) break;
+      this.mesh(key);
+      built++;
+    } else {
+      if (!(s & KNOWN)) {
+        if (looks++ >= LOOKS) continue;
+        s = state[key] |= KNOWN | (touched(this.core, key) ? TOUCHED : 0);
+      }
+      if (s & TOUCHED) {
+        // the player's: meshed here, once the ground under it is here
+        if (!far.grounded(key)) {
+          far.ask(BLOCKS, key, i);
+          continue;
+        }
+        // one a frame, and in a frame that took none from the worker
+        if (built >= HERE || applied > 0) continue;
+        this.mesh(key);
+        built++;
+      } else {
+        var data = far.get(GROUND, key);
+
+        if (data === undefined) {
+          far.ask(GROUND, key, i);
+          state[key] |= ASKED;
+          continue;
+        }
+        if (!far.grounded(key)) {
+          far.ask(BLOCKS, key, i);
+          continue;
+        }
+        // none in a frame that meshed one here: that one took its time
+        if (built > 0 || performance.now() - start > APPLY_MS) continue;
+        apply(this, key, data);
+        applied++;
+        if (!(s & ASKED)) this.hits++;
+      }
+    }
     changed = true;
     if (!(s & MESHED)) {
       if (this.meshedCount === this.meshed.length) {
@@ -1156,8 +1032,18 @@ Ground.prototype.update = function () {
       }
       this.meshed[this.meshedCount++] = key;
     }
-    state[key] = WANTED | MESHED;
+    state[key] = (state[key] & (KNOWN | TOUCHED)) | WANTED | MESHED;
   }
+
+  // and what a turn of the camera would bring into sight, ahead of it
+  if (far !== null)
+    for (i = 0; i < this.aheadCount; i++) {
+      key = this.ahead[i];
+      if (far.get(GROUND, key) === undefined)
+        far.ask(GROUND, key, AHEAD + this.aheadOrder[i]);
+      else if (!far.grounded(key))
+        far.ask(BLOCKS, key, AHEAD + this.aheadOrder[i]);
+    }
 
   return changed;
 };
@@ -1187,6 +1073,29 @@ Ground.prototype.shows = function (tile) {
   return (this.state[key] & MESHED) !== 0;
 };
 
+// the chunk of tile x, y is no longer as the world made it (update)
+function touch(self, x, y) {
+  x = Math.max(0, Math.min(0xffff, x));
+  y = Math.max(0, Math.min(0xffff, y));
+
+  var key = ((y / CHUNK) | 0) * ACROSS + ((x / CHUNK) | 0);
+
+  if (self.state[key] !== 0) self.state[key] |= KNOWN | TOUCHED;
+}
+
+/**
+ * Whether the player touched chunk key (a wanted one), so that it is this
+ * thread's to mesh - looked up the first time it is asked.
+ */
+Ground.prototype.touched = function (key) {
+  var s = this.state[key];
+
+  if (!(s & KNOWN))
+    s = this.state[key] |= KNOWN | (touched(this.core, key) ? TOUCHED : 0);
+
+  return (s & TOUCHED) !== 0;
+};
+
 function stale(self, x, y) {
   if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) return;
 
@@ -1209,6 +1118,11 @@ Ground.prototype.read = function (feed) {
       x = t & 0xffff,
       y = t >>> 16;
 
+    // the chunks that read this tile are the player's from now on
+    touch(this, x - REACH, y - REACH);
+    touch(this, x + REACH, y - REACH);
+    touch(this, x - REACH, y + REACH);
+    touch(this, x + REACH, y + REACH);
     // a tree gone or built over: the wood's floor under it too
     if (kind === CHANGE.SCENERY || kind === CHANGE.BUILDING) {
       stale(this, x, y);

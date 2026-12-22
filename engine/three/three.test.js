@@ -10,7 +10,7 @@ import {
 import ChunkBatch from "./chunkbatch.js";
 import InstancePool from "./instancepool.js";
 import Orbit from "./orbit.js";
-import ChunkLod, { levelFor } from "./chunklod.js";
+import ChunkLod, { levelFor, WAIT } from "./chunklod.js";
 import { bufferBytes } from "./stage.js";
 
 // a geometry as shared/mesh hands one: one upward triangle
@@ -301,6 +301,37 @@ describe("ChunkLod", function () {
     l.update(0, 0, 0);
     expect(l.meshes[0].visible).toBe(false);
     expect(l.bytes).toBe(0);
+  });
+
+  it("keeps what it shows while a level is not made yet (WAIT)", function () {
+    var ready = false,
+      asked = 0,
+      l = new ChunkLod({
+        material: new MeshBasicMaterial(),
+        limits: [10],
+        build: function (i, k) {
+          asked++;
+          if (k === 0 && !ready) return WAIT;
+          return stub(3);
+        },
+      });
+
+    l.add(100, 0, 0, 100, 0, 0, 101, 1, 1);
+    // far: level 1 is made and shown
+    l.update(0, 0, 0);
+    expect(l.meshes[0].visible).toBe(true);
+
+    var far = l.meshes[0].geometry;
+
+    // near, its level not there yet: the far one stays, asked again each time
+    l.update(100, 0, 0);
+    l.update(100, 0, 0);
+    expect(l.meshes[0].visible).toBe(true);
+    expect(l.meshes[0].geometry).toBe(far);
+    expect(asked).toBe(3);
+    ready = true;
+    l.update(100, 0, 0);
+    expect(l.meshes[0].geometry).not.toBe(far);
   });
 
   it("removes a chunk, its levels let go, its slot taken by the next", function () {

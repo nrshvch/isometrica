@@ -10,10 +10,17 @@
  * view at the lowest tilt on the highest ground near the start; one golden
  * of the town (isometrica/go3d/goldens/play3d-ground.png, --update writes
  * it). See city-sim/.claude/skills/ui/SKILL.md (The view).
+ *
+ * The game is served once and played by several processes of this file at
+ * a time (a browser each: --base=<address> --part=play|tools): the first
+ * seed's play and its tools apart, the other seeds whole - software GL
+ * takes a core a page, and one after another they took ten minutes.
  */
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { availableParallelism } from "node:os";
 import { build, createServer, preview } from "vite";
 import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
@@ -47,14 +54,22 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   seed = seeds[0],
   full = true,
   failed = 0,
-  started = Date.now();
+  started = Date.now(),
+  last = started;
 
+// a check's line: its seed, and the seconds since the one before
 function check(name, ok, detail) {
+  var now = Date.now(),
+    took = ((now - last) / 1000).toFixed(1);
+
+  last = now;
   console.log(
     (ok ? "ok   " : "FAIL ") +
       "[" +
       seed +
-      "] " +
+      " +" +
+      took +
+      "s] " +
       name +
       (detail ? "  " + detail : ""),
   );
@@ -62,6 +77,9 @@ function check(name, ok, detail) {
 }
 
 var prod = process.argv.includes("--prod"),
+  // a player of a game served by another process, and which part it plays
+  served = flag("base", ""),
+  part = flag("part", process.argv.includes("--tools") ? "tools" : "both"),
   config = {
     root: root,
     configFile: path.join(root, "vite.config.js"),
@@ -69,7 +87,8 @@ var prod = process.argv.includes("--prod"),
   },
   server;
 
-if (prod) {
+if (served) server = null;
+else if (prod) {
   await build(config);
   server = await preview(
     Object.assign({}, config, { preview: { port: 0, host: "127.0.0.1" } }),
@@ -81,8 +100,20 @@ if (prod) {
   await server.listen();
 }
 
-var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
-  browser = await launch(["--hide-scrollbars"]),
+var base = served || server.resolvedUrls.local[0].replace(/\/$/, "");
+
+if (!served) {
+  var bad = await players();
+
+  console.log(
+    bad ? bad + " of the parts failed" : "all parts passed",
+    "(" + ((Date.now() - started) / 1000).toFixed(1) + " s)",
+  );
+  await server.close();
+  process.exit(bad ? 1 : 0);
+}
+
+var browser = await launch(["--hide-scrollbars"]),
   page,
   errors = [],
   // the saves server (/api) is not there under Vite's dev server: a city
@@ -120,8 +151,9 @@ for (seed of seeds) {
       { timeout: 90000 },
     );
     await page.evaluate(helpers);
-    if (!process.argv.includes("--tools")) await run();
-    await tools({ page, check, base, settle, drag, helpers, full });
+    if (part !== "tools") await run();
+    if (part !== "play")
+      await tools({ page, check, base, settle, drag, helpers, full });
   } catch (e) {
     check("ran", false, e.stack || String(e));
   }
@@ -137,8 +169,62 @@ console.log(
   "(" + ((Date.now() - started) / 1000).toFixed(1) + " s)",
 );
 await browser.close();
-await server.close();
 process.exit(failed ? 1 : 0);
+
+// The seeds played by processes of this file, as many at a time as there
+// are cores: what each printed, in order, once it ended; how many failed.
+async function players() {
+  var jobs = [],
+    brief = process.argv.includes("--brief");
+
+  seeds.forEach(function (s, i) {
+    var whole = i === 0 && !brief,
+      parts = part !== "both" ? [part] : whole ? ["play", "tools"] : ["both"];
+
+    for (var q of parts)
+      jobs.push(
+        ["--base=" + base, "--seeds=" + s, "--part=" + q]
+          .concat(whole ? [] : ["--brief"])
+          .concat(update ? ["--update"] : []),
+      );
+  });
+
+  var next = 0,
+    bad = 0,
+    shown = 0,
+    out = jobs.map(() => null);
+
+  function one() {
+    if (next >= jobs.length) return Promise.resolve();
+
+    var i = next++;
+
+    return new Promise(function (resolve) {
+      var child = spawn(
+          process.execPath,
+          [fileURLToPath(import.meta.url)].concat(jobs[i]),
+          { stdio: ["ignore", "pipe", "pipe"] },
+        ),
+        text = "";
+
+      child.stdout.on("data", (d) => (text += d));
+      child.stderr.on("data", (d) => (text += d));
+      child.on("close", function (code) {
+        out[i] = text;
+        if (code !== 0) bad++;
+        // in the seeds' order, as far as they have ended
+        while (shown < out.length && out[shown] !== null)
+          process.stdout.write(out[shown++]);
+        resolve(one());
+      });
+    });
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.max(1, availableParallelism()) }, one),
+  );
+  return bad;
+}
 
 // window.__p: what the scenarios ask of the page
 function helpers() {

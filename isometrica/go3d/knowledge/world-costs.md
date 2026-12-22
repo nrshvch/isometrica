@@ -2,6 +2,15 @@
 
 # What the big world costs today (read, not measured here)
 
+**Step 10 changed much of this** (measured: `steps/10-world/REPORT.md`):
+the ground worker and `groundahead` are gone; `view3d/world.worker.js`
+holds the world as made and meshes untouched chunks' ground and trees
+(`remote.js`, kept by bytes in `shared/lru`, asked by urgency through
+`shared/jobs`), the page meshes only chunks the player touched. Measured
+there: a block 71 ms, a chunk's ground 4.8 ms, its trees 4.6-6.6 ms a
+level, `touched` 0.05 ms; the climate cache's thrash 2.5 ms a chunk on
+the worker - not worth a change. What follows is the state before.
+
 - **Terragen's ground** (`terragen/ground.js`): blocks of 64×64 grid-point
   heights (Int16), each worked out from 97×97 `earth.height` samples -
   "tens of ms" a block, `earth.height` about 99% of it. An LRU of 1,024

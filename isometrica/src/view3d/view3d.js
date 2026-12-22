@@ -132,13 +132,33 @@ export default function View3D(core) {
   this.sun = null;
   this.ambient = null;
   this.reach = 0;
+  // the point looked at stands on ground not worked out yet (groundAt)
+  this.rough = false;
   this._frame = this.frame.bind(this);
   sync(this);
 }
 
-// the ground under x, y, steps: its tile's corners' middle
+// the ground under x, y, steps: its tile's corners' middle - or, where
+// Terragen's ground is not worked out yet (the worker's to do: remote.js),
+// the Earth's own height there, near enough until it is
 function groundAt(self, x, y) {
   if (x < 0 || y < 0 || x >= 65536 || y >= 65536) return 0;
+
+  var made = Terrain.ground();
+
+  if (
+    self.ground.remote !== null &&
+    made !== null &&
+    !(
+      made.has(Math.floor(x) >> 6, Math.floor(y) >> 6) &&
+      made.has((Math.floor(x) + 1) >> 6, (Math.floor(y) + 1) >> 6)
+    )
+  ) {
+    self.rough = true;
+
+    return self.core.terrain.getRoughHeight(Math.floor(x), Math.floor(y));
+  }
+  self.rough = false;
 
   var c = self.core.terrain.tileCorners(
     Terrain.convertToIndex(Math.floor(x), Math.floor(y)),
@@ -241,7 +261,7 @@ View3D.prototype.attach = function (el) {
   withDetail(this.buildings.material);
   snowed(this.buildings.material, this.ground);
   lit(this.buildings.material, this.sky, this.fogFloor);
-  this.trees = new Trees(this.core);
+  this.trees = new Trees(this.core, this.ground);
   lit(this.trees.material, this.sky, this.fogFloor);
   this.vehicles = new Vehicles();
   lit(this.vehicles.material, this.sky, this.fogFloor);
@@ -316,8 +336,14 @@ View3D.prototype.frame = function () {
   this.raf = requestAnimationFrame(this._frame);
 
   var o = this.orbit,
-    moved = this.moved,
-    feed = this.feed;
+    feed = this.feed,
+    far = this.ground.remote;
+
+  // the ground under the point looked at came: the camera onto it
+  if (this.rough && far !== null && far.arrived) this.setCamera({});
+  if (far !== null) far.arrived = false;
+
+  var moved = this.moved;
 
   if (feed.count > 0) {
     if (this.ground.read(feed)) this.dirty = true;
@@ -335,6 +361,7 @@ View3D.prototype.frame = function () {
   if (this.ground.update()) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
   if (this.trees.update(V.x, V.y, V.z)) this.dirty = true;
+  if (far !== null) far.pump();
   if (this.vehicles.setLevel(this.vehicles.levelFor(o.distance)))
     this.dirty = true;
   if (
@@ -579,6 +606,10 @@ View3D.prototype.stats = function () {
     wanted: this.ground.count,
     meshed: this.ground.meshedCount,
     builds: this.ground.builds,
+    // of them meshed on this thread, and come back from what was kept
+    here: this.ground.here,
+    hits: this.ground.hits,
+    kept: this.ground.remote === null ? 0 : this.ground.remote.bytes(),
     reach: this.reach,
     chunk: CHUNK,
     bytes: this.stage === null ? 0 : this.stage.bytes(),

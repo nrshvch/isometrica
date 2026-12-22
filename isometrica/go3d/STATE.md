@@ -146,3 +146,12 @@ smear along some kerbs in seed 9's town. Then breadth.
   fading at the opening zoom), fixed - the waterline in the shader, 2D's
   painting through `swatch()`, lit as 2D multiplied - PASS on the second
   round, 2D run beside it both times.
+- 2026-12-22 - 10-world built: the world as made on a worker (Terragen's
+  blocks, untouched chunks' ground and trees), kept by bytes (`shared/lru`,
+  `shared/jobs`), trees at three levels to the fog, the shaders' noise from
+  a texture, the kerb smear (buildings' shadows by both sides); the
+  ground on the page's thread 166-323 ms worst -> 3.5-8.3 ms
+  (`test:pan3d`, new). Not built: coarser far ground (not needed by the
+  numbers). `test:play3d -- --prod` 257 s. Open: a fast far pan outruns
+  the one worker (holes at the edge a few frames), buffers 92 of 96 MB.
+  With the reviewer.

@@ -19,6 +19,11 @@ import Tools from "isometrica/view/tools";
 import { startTraffic } from "isometrica/view/traffic/start";
 import { area } from "../client/cityarea";
 import { inspected } from "./inspected";
+import { warm } from "isometrica/view3d/remote";
+
+// the chunks' worker started as the game loads (session.js): its Earth
+// takes seconds to make, as the page's own does meanwhile
+export { warm };
 
 var CAM = cameraRecord(),
   // the view's footprint, tiles (the traffic's regions round it)

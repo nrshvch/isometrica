@@ -14,7 +14,10 @@ var BOUNDS = [
   // (step 09c: a pool a car's body type, up to 9 in a town, where step 09b
   // had one for all - measured 25-37 over three starts)
   { name: "near", tilt: 45, scale: 20, calls: 42, triangles: 480000 },
-  { name: "zoomed out", calls: 75, triangles: 340000 },
+  // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
+  // from the eye - a call a chunk and three triangles a tree more;
+  // measured 93-109 and 369,000-468,000 over three starts)
+  { name: "zoomed out", calls: 130, triangles: 560000 },
 ];
 
 // what the page is asked, in it
