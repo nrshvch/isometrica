@@ -58,3 +58,59 @@ seeds 9 and 14, zooms 85 to 7.15, tilts 30 to 90; pans by wall clock.
   and 211k to 388k (yaw 200, tilt 30). The bounds of 130 calls and 560k
   triangles are justified.
 - Memory: an Earth is ~70 MB in node, two before meshes. No phone run.
+
+# Round 2 (HEAD 45bfc25)
+
+Verdict: **FAIL**, on one new defect: sky shows through slits between a
+stand-in and a real chunk. Both round 1 findings are fixed.
+
+1. Acne: fixed. At scale 14 the stipple is gone and roofs look as they
+   did before the step (`review2-acne-s9.png`: parent, round 1, now).
+   Roof noise is 63.5 against 60.1 before the step and 72.2 in round 1
+   (scale 14); at 21.5 it is 52.0 against 52.4. I checked seeds 9 and
+   14 at 14, 21.5, 30, 60 and 85, yaws 45, 160 and 290, and from
+   straight down. I also set a low sun by hand (dir -0.9, 0.2, -0.35):
+   long shadows, no stipple (`review2-lowsun-s9.png`, `-s14.png`).
+   - normalBias is 0.078 at zooms of 21.5 and out, 0.025 at 85. Shadows
+     still meet the feet of buildings and trees at 14 and 21.5; I saw no
+     peter-panning.
+   - The kerb at 85 is the same as in round 1, still clean. The golden's
+     roofs are clean.
+2. Holes: fixed, none seen. Drags by wall clock at 45 and 90 tiles/s,
+   a screen in 2 s and a screen in 0.5 s at the furthest zoom: 0 frames
+   with a hole on seeds 9 and 14 (`review2-pan-n90-s9.png`). The swap
+   from stand-in to real ground took 1.4 to 7 s at the start zoom and
+   13 to 19 s at the furthest on this slower machine.
+   - A stand-in never stays: each was replaced.
+   - Over the town, a jump back gives 4 of 5 chunks as stand-ins for 3
+     frames, then the real ground. Buildings stand on the unshaped sheet
+     only that long.
+
+## Must fix
+
+- **Slits where a stand-in meets real ground** (`review2-slit-s9.png`).
+  A light-blue line of sky (174,200,220) runs along a chunk edge. It was
+  in 3 of 19 shots taken during seed 9's pans: the 90 tiles/s drag and
+  the furthest zoom. Cause: the skirt hangs only down from the stand-in's
+  edge. Where the real chunk's edge is higher, nothing fills the gap.
+  Measured in node on 36 fresh chunks: the real edge is above the
+  stand-in's at 574 of 1764 edge points, by more than a step at 83, and
+  by up to 8.5 steps. A skirt that also rises, or a skirt on the real
+  chunk, would close it.
+
+## Lesser
+
+- Stand-ins where the real ground differs most:
+  - Sea ice: the stand-in is all open dark sea, and the real ground has
+    white floes (`review2-standin-ice-s9.png`, 47427,24537). Seed 14's
+    fast pan north showed dark-blue squares against ice for 19 s.
+  - Snow: the stand-in is plain green where a snow band and rock come in
+    (`review2-standin-snow-s9.png`).
+- At the furthest zoom the forest arrives as squares of trees over bare
+  grass, one chunk at a time, for 13 to 19 s (`review2-pan-far-s9.png`).
+  It is honest about what one worker can do, but plain to see.
+- test:pan3d's ground bounds at 18 / 32 ms: acceptable. They pay for
+  stand-ins instead of blank ground (about 8 ms a frame at 60 Hz, more
+  on a slow device: STAND_SHARE goes up to 100 ms). The bound now covers
+  the plain phases too, so a regression there would pass unseen. A bound
+  of its own for the phases with no stand-ins would keep 8 / 16.
