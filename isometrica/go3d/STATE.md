@@ -100,7 +100,8 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   dialog with axes and buttons over it, pinch to zoom in place of + and
   -, no go-to input; the player's dot with a cone the way the camera
   looks, kept after a jump on the map; no compass in the game. The
-  satellite view button goes (the camera is free; with `10b-tools`).
+  satellite view button and the HUD's zoom buttons go (the camera is
+  free; with `10b-tools`).
   The generator is fine by the owner: nothing for terrain.
 
 Night's cycle (sun, shadows, the night forest) comes with `10b-tools`'

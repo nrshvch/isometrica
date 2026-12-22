@@ -267,3 +267,5 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   particles". Blizzards: "the previous variant ... was good as well. We
   can mimic that, or if you have another idea ... implement that, and
   we'll see how I like it."
+- The HUD's zoom buttons (same day): "zoom buttons on gui over terrain
+  can be dropped from now".
