@@ -330,3 +330,11 @@ was 30):
 > no q/e, no top view, no turning by drag from screen edge - all of this
 > ok! current pinch zoom is also good. views can open at 30deg tilt as it
 > was by default, but also should simply preserve last tilt
+
+## 2026-12-22, the owner on placeholder buildings
+
+> Don't waste much time on placeholder buildings. We care only about the
+> ones we actually use. Like the farm you had there, farmstead, or how is
+> it called, but the placeholders, just don't spend time on them. So make
+> sure the croft works okay, the cars are okay, the ones that actually
+> imported, the trees are okay.
