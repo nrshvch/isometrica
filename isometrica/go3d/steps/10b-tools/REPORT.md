@@ -331,3 +331,10 @@ passed, 780 s) before the run above, which compares against it.
 Not verified in round 2: real frame rates of a running day and of the
 wider shadow box (software GL); the look on a real GPU or a phone; the
 moon's and the night grid's strength are my choices.
+
+### Review round 2 fix
+
+After Done the hidden selection still took the pointer: `handling()` in
+`view/tools.js` now asks whether it is out of sight - then a tap anywhere
+(its own tiles too) puts it there and no drag is its own, so the map pans.
+Unit test `src/view/tools.test.js` (both, and the shown selection as before).

@@ -323,6 +323,8 @@ Tools.prototype.build = function (code, options) {
     tokens = [],
     // Done just sent an order: update() once
     ordered = false,
+    // and since then the selection is out of sight, until update() again
+    out = false,
     // a type's variant by the selection's slot, kept while it is dragged
     variants = Object.create(null),
     sel = new Selection({
@@ -393,6 +395,7 @@ Tools.prototype.build = function (code, options) {
     // just ordered: the selection out of sight until it is touched again -
     // quoted over what it has just put there it stood red, "too steep",
     // as if the order had failed
+    out = ordered;
     if (ordered) {
       ordered = false;
       tokens.forEach(function (t) {
@@ -666,11 +669,16 @@ Tools.prototype.build = function (code, options) {
   };
   controls.onDiscard = leave;
 
-  this.active = Object.assign(handling(sel, update), {
-    code: code,
-    selection: sel,
-    leave: leave,
-  });
+  this.active = Object.assign(
+    handling(sel, update, function () {
+      return out;
+    }),
+    {
+      code: code,
+      selection: sel,
+      leave: leave,
+    },
+  );
 
   // the selection in the middle of the screen
   sel.placeAt(middle(w), true);
@@ -691,17 +699,23 @@ function middle(w) {
 
 // a tool's pointer over a selection: a tap off it moves it there, a drag
 // on it moves it, on a handle pulls it; update() on every change
-function handling(sel, update) {
+// hidden(): whether the selection is out of sight (the build tool's after
+// Done) - then a tap anywhere puts it there, and no drag is its own (the
+// camera's: an unseen handle is not pulled)
+export function handling(sel, update, hidden) {
   var drag = null;
 
   return {
     click: function (tile) {
       if (tile < 0) return;
-      if (!sel.contains(Terrain.extractX(tile), Terrain.extractY(tile)))
+      if (hidden && hidden()) {
+        sel.placeAt(tile);
+        update();
+      } else if (!sel.contains(Terrain.extractX(tile), Terrain.extractY(tile)))
         if (sel.placeAt(tile)) update();
     },
     dragStart: function (tile) {
-      if (tile < 0) return false;
+      if (tile < 0 || (hidden && hidden())) return false;
 
       var x = Terrain.extractX(tile),
         y = Terrain.extractY(tile),
