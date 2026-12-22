@@ -57,3 +57,53 @@ shows neither a fault nor a pass: run it again alone.
 Real frame rates, a phone, a real GPU's shimmer. How long new ground stays unshaded: here the field fell behind a 60 tiles a second pan and took 15 s to settle, but at 2-3 frames a second that is no
 evidence; by the code a field reaches 32 tiles past the view and fades in over 400 ms. The clock between real ticks (too few frames; the code is 2D's scheme). Dawn. The grid was seen in every shot, no
 fault; the tools, the shadow box's edge, stand-ins and chunk seams were not tested for themselves. play3d and unit tests not run again.
+
+## Round 2 (f90904e)
+
+**Verdict: FAIL.** Both round 1 faults are gone, but the cure for the cliff lines draws false shadows on cliffs the sun is on: rows of dark spikes, seen at a glance.
+
+1. **Must fix: dark spikes on sunlit cliffs** (seed 1; `review2-sunlit-cliff-fangs-10h.jpg`, at the opening view's yaw and the hour the light is held at by default;
+   `-7h.jpg`). Each fold has a dark wedge, wide at the foot and narrowing up the wall, and dark teeth on the water below. I traced a ray from points on the drawn
+   walls to the sun against the drawn ground: the first four rows' shaded points have nothing in the sun's way, not one.
+
+   | place, hour, yaw      | wall points facing the sun | falsely shaded now | at 5d490d6 |
+   | --------------------- | -------------------------- | ------------------ | ---------- |
+   | 31875,22305 7:00 315  | 2241                       | 450 (20 %)         | 140 (6 %)  |
+   | 31875,22305 8:30 315  | 2241                       | 876 (39 %)         | -          |
+   | 32210,22375 10:00 225 | 1767                       | 450 (25 %)         | 120 (7 %)  |
+   | 32290,22370 20:00 135 | 1072                       | 53 (5 %)           | -          |
+   | 32210,22375 17:30 225 | 1217                       | 192 (16 %)         | -          |
+
+   Side by side with 5d490d6: `review2-sunlit-cliff-now-and-before.jpg` (left now, right before; a few dark stripes were there already, and I missed them in round 1).
+   Likely cause (from the code, not proved): the shadow's height at a fold's inner corner is the cliff's, at its outer corner the foot's, and the shader reads a straight
+   line between the two, which on the wall is a wedge. The unit test looks at corners, not between them. Test it on a wall between two corners, in the game too.
+
+### Round 1's findings
+
+- **A cloud in a mountain's shadow: cured.** Cliff, bay and wide view, seed 1, 7:00, 10:00, 20:00, sky 0.35, 0.7 and all cloud: 0 pixels brighter than with no cloud once trees'
+  shadows are left out (`review2-shaded-cliff-clouds.jpg`).
+- **A wood under a cloud at a low sun**: it reads as a cloud, not as a fault. Up to 53 levels on a pixel (the report says 38), but over a whole wooded view 81.8 against 87.9 at 7:00, 84.6
+  against 106.2 at 10:00, 71.1 against 69.3 at 20:00. Only near sunset is it paler, faintly (`review2-wood-under-cloud.jpg`). 2D's rule; the owner's to know.
+- **Lines on shaded cliffs, lit water at the foot: cured.** At 31925,22290, 7:00: 1493 wall points rightly dark, 30 wrongly lit, no line to see. The paler scallops still at the foot are
+  not sunlight (the same with the sun off): shallow water's colour.
+- **Weak sun**: no pop. Shadows go between about 21:05 and 21:20, back with the moon from about 22:00; the picture only darkens to 22:20, then the moon lifts it. About 21:20-22:00 has no shadows.
+- **Cloud's distance at a low sun**: 2D's: 22.1 tiles at 6:00 and 20:30, 21.7 at 7:00, 22.2 at 20:00.
+- **The anchor line: my round 1 reading was wrong.** The jump is still there with the hour held, and at a tile border off any anchor line too: the camera's own height steps there
+  (9.063 to 8.688 tiles at x 37600, 7.125 to 6.813 at 37605). Not the shadow's.
+- **Night at the opening view**: walls and roofs toward the viewer are the lit ones, shadows fall away; it reads as a blue moonlit night, trees and roads told apart (`review2-dusk-night.jpg`).
+- **Not broken by the fixes or 10e**: mountains' shadows with the trees' as a fringe (`review2-mountain.jpg`); tree shadows under a full cloud 0 at 7:00, noon, 20:00; the running day at 7:00
+  (40 frames) and through moonrise, no spike.
+
+### Differs from 2D - for the owner
+
+The report's 9 to 13 hold as written, but for the 53 levels above. Nothing new found.
+
+### Outside the step
+
+- Panning over sloped ground the camera hops up or down at tile borders (the numbers above).
+- The blue triangle of water at the cliff's foot is still there.
+
+### Not checked
+
+A real GPU or phone; timings and `test:pan3d`; play3d and the unit tests not run again; sunlit cliffs on seed 9 or inland; ground the player shaped; dawn; the running day near and far as widely
+as in round 1.
