@@ -215,3 +215,29 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   And when I've moved somewhere as well, it should ... be kept. So ... it
   always shows the direction I'm looking at." "we can drop the satellite
   view button, because now we have this free camera."
+- The world's things (same day): "we should check that we have the assets
+  we had in the pixelated game. ... I don't see rocks anywhere ... we
+  should have some rocks. Maybe not the ones replicated specifically ...
+  but more in the style that we have." "we don't have this fallen tree
+  trunk somewhere in the forest". "we don't have pine trees ... we also
+  had a lot more tree types in original game." "isometrica as well has
+  rocks, and snowy mountain tops ... to be added."
+- Weather (same day): "I would like to see some weather and some snow
+  falling ... let me know how the falling snow ... and wind should be
+  designed and visible in a 3D game". "we need those extreme weather
+  conditions. We don't need the weather that we've disabled in the
+  original game. Skip it entirely. There was some rain ... I'm speaking
+  here mostly about the snow."
+- Snow cover (same day): "how the roofs of the houses and the roads would
+  be snow covered when they are built in a snowy region, or if ... I ...
+  adjust the temperature setting and the snow area will move closer
+  towards the center ... cities in the greenlands ... would also start
+  ... be covered with the snow ... in some future we can create a climate
+  script ... which gradually moves the snow line".
+- Also named as the world's: "the forest sounds, the ocean sounds, the
+  wind sounds ... the animals ... the map". "let me know if you find
+  something else that was in the isometrica that I haven't mentioned."
+- Order (same day): "let's focus on this one [the world], and maybe a
+  car ... with 3D models. I will get back to this." "that terrain
+  generator tool as well done, but it's like the last after the
+  isometrica done."

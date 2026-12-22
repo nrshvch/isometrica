@@ -78,8 +78,17 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   become a model without parts sticking out - windows and decoration as
   texture or decals, a car one body with sloped glass and a narrower
   roof. Cars first, then the buildings (the croft, then the farm).
-- `12-life`: the farm's sheep and cows and the world's other creatures
-  (`shared/gen/animals.js`), as 2D had them.
+- `12-nature`: the world's own things 2D had and 3D lacks, from the
+  generators: every tree kind (`shared/gen/trees.js`: oak, beech, ash,
+  alder, birch, pine, spruce, snag, stump, log, logs, dead tree, saguaro,
+  prickly pear; 3D draws a fir, a crown and a dead trunk), fallen trunks,
+  the stones (`stones.js`) in the models' style, snow on the mountain
+  tops, the farm's sheep and cows and the other creatures (`animals.js`).
+- `14-weather`: snow falling and the wind seen (a design to the owner
+  first), the far north's storm; no rain (switched off in 2D: skipped);
+  snow lying on roofs and roads by the climate where they stand, moving
+  with the snow line when the temperature setting moves it. Then sound
+  (forest, ocean, wind, the town) on the 3D camera.
 - `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): the
   world's own colours in place of the height map (biomes, snow, ice, two
   depths of water, cliffs, slopes as a shade of the ground's colour),
