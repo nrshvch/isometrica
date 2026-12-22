@@ -381,3 +381,59 @@ zoom 3.9/9.0, far out 10.3/11.9, far back 9.3/11.4; bytes held at most
 87.0 MB (bound 96); the furthest zoom 76 calls, 400,153 triangles (was
 377,065: the skirts). One failure on the way, fixed before the final
 runs: play3d's golden with the first skirt (above).
+
+## Review round 3 fix
+
+Review 3: slits gone, the stand-in's ice and snow right; FAIL on the real
+chunk's skirt lying in the plane of a cliff's wall on a chunk's edge and
+fighting it (streaks of grass and snow on the rock; seed 14, x 41376.01,
+y 16775.5, yaw 270, tilt 30, scale 60). Only this was changed.
+
+- The skirt no longer hangs in the edge's plane. It hangs `BACK` (0.125
+  tile) inside the edge, from the tops themselves down `SKIRT`
+  (`chunkmesh.js` `skirted`, `topAt`): its upper vertices lie exactly on
+  the tile's top there (the two triangles shared/mesh splits a tile into;
+  a third vertex where the line crosses the diagonal of a twisted tile),
+  so it is behind a wall on the edge by 0.125 tile and under the ground
+  everywhere else - never in a wall's plane, and nothing of it above any
+  top. 0.125 because the depth buffer (near 0.1) tells about 0.05 apart
+  at 300 units.
+- The slit stays closed: the top runs unbroken from the edge to the
+  skirt's upper line, so a ray through the gap under the edge meets the
+  skirt 0.125 tile in.
+- The stand-in's skirt is set back the same way (`roughOf`), raised by
+  what a cell's twist may add (its upper line is straight between lattice
+  points): at most a sliver of the stand-in's own colour on the stand-in.
+- Cost: 4 vertices and 2 triangles an edge tile as before, 6 and 4 on a
+  twisted one. The skirt is still built and uploaded with every chunk: I
+  did not take the reviewer's other route (a skirt drawn only beside a
+  stand-in), so the cost on settled chunks is not taken back, and
+  test:pan3d's no-stand-in bound stays where the coordinator set it
+  (12 ms).
+- Check added, `chunkmesh.test.js` on the real Earth, over the three
+  chunks of the repro (cx 861-863, cy 349; it asserts walls do stand on
+  their edges): every skirt triangle lies in a plane BACK inside one
+  edge and faces out; every upper skirt vertex lies on a top triangle of
+  the chunk within 1e-4; each has its lower one SKIRT under it; lit as
+  the top.
+- Seen by me: the repro's two cameras and two more, no streak on the
+  rock (`/tmp/claude-0/s/761117998620/scratchpad/r1/r3-a.png`, `r3-b.png`);
+  a forced checkerboard of stand-ins and real chunks over those cliffs at
+  tilts 50, 60, 85 and 88: no sky inside the ground (3 sky-coloured
+  pixels in one frame, at the picture's top corners, the fog's horizon).
+  A pixel compare with skirts switched off was not conclusive: the
+  clouds' shadows move between shots.
+
+### Checks in this round, run by me on the final code
+
+lint, format:check, `npm test` (shared 222, engine 37, isometrica 113),
+bench, build, build:lab, test:3d (goldens unchanged), test:core,
+test:cities, test:traffic, test:shares, test:contract (122.6 s),
+`test:play3d -- --prod` (all parts passed, 431 s; the golden holds at
+0.002%, not rewritten), test:pan3d (649.4 s): all pass. test:pan3d:
+drags 0 frames with a hole, 0 sky pixels; the ground's part p99/worst
+ms: near out 3.9/4.8, near back 7.9/14.6 (bounds 12, 16: the worst is
+near its bound), zoom 7.1/9.8, far out 7.9/14.4, far back 12.4/12.8;
+bytes held at most 87.1 MB; the furthest zoom 76 calls, 402,537
+triangles. The pan3d bounds were not tightened: the fix earns nothing
+there.

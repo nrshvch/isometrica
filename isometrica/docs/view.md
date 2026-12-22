@@ -166,7 +166,7 @@ run to flat ground from the lowest tilt, where that is further than it is
   they are asked for. Until a chunk's ground comes the view shows its
   stand-in (`chunkmesh.js` `roughOf`: the Earth's unshaped heights every
   8 tiles, the climate's ground, snow, ice and rock by them, the sea; no
-  trees; it and every chunk of ground hang a skirt under their edges, so
+  trees; it and every chunk of ground hang a skirt just inside their edges, so
   the two never show the sky between them), made on the page
   the frame it is wanted, so a pan over unseen ground has no hole.
   `ground.covered()` is the share of the view with something to show,
