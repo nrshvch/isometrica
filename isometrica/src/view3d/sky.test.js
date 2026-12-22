@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import Sky, { sun, northern, weathered, lights, STILL, WRAP } from "./sky";
+import Sky, {
+  sun,
+  northern,
+  weathered,
+  lights,
+  linear,
+  STILL,
+  WRAP,
+} from "./sky";
 import Weather from "../view/weather";
 import Wind from "../view/wind";
-
-function srgb(v) {
-  return Math.pow(v, 1 / 2.2);
-}
 
 describe("sky", function () {
   it("is 2D's sun at ten in the morning", function () {
@@ -24,27 +28,26 @@ describe("sky", function () {
     expect(s.dir[2]).toBeLessThan(0);
   });
 
-  it("lights linear light so 2D's shadow, lit ground and cloud shade come out", function () {
+  it("hands a lit material 2D's own multipliers", function () {
     var s = sun(STILL, 0),
-      l = lights(s),
-      up = s.dir[1];
+      l = lights(s);
 
-    for (var k = 0; k < 3; k++) {
-      // a colour c shown is srgb(linear(c) * light): c * srgb(light)
-      expect(srgb(l.ambient[k])).toBeCloseTo(s.ambient[k], 6);
-      expect(srgb(l.ambient[k] + up * l.sun[k])).toBeCloseTo(
-        Math.min(1, s.ambient[k] + up * s.sun[k]),
-        6,
-      );
-      expect(srgb(l.ambient[k] + l.shade[k])).toBeCloseTo(
-        s.ambient[k] + 0.3 * s.sun[k],
-        6,
-      );
+    expect(l.ambient).toEqual([0.36, 0.39, 0.46]);
+    expect(l.sun).toEqual(s.sun);
+    for (var k = 0; k < 3; k++)
+      expect(l.shade[k]).toBeCloseTo(0.3 * s.sun[k], 9);
+  });
+
+  it("converts by the true sRGB curve, not a power", function () {
+    // IEC 61966-2-1, written out here: the renderer's output undone
+    function decode(v) {
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     }
-    // the sun's side is over twice the shade's: 2D's contrast
-    expect(
-      srgb(l.ambient[1] + up * l.sun[1]) / srgb(l.ambient[1]),
-    ).toBeGreaterThan(2.2);
+
+    for (var v of [0, 0.02, 0.04, 0.05, 0.1, 0.2, 0.5, 0.8, 1])
+      expect(linear(v)).toBeCloseTo(decode(v), 6);
+    // where a power of 2.2 is furthest off: a dark green's blue
+    expect(Math.abs(linear(0.06) - Math.pow(0.06, 2.2))).toBeGreaterThan(0.002);
   });
 
   it("clouds the sky over and takes the sun away in the north", function () {

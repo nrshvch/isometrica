@@ -141,22 +141,41 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   re-meshing for the other); a step in height stays a crease with a wall.
   2,401 vertices and 78 KB a chunk of unbroken ground (10,600 and 314 KB
   faceted).
-- What a tile is - land kind, road, water kind, snow - is a byte pair in
-  one 1024 x 1024 texture wrapped round the world (`ground.js` `tileOf`,
-  rows uploaded as chunks mesh). The fragment shader reads the four tiles
-  round it and gives the colour to the kind with most of the bilinear
-  weight (`groundMix`), the place bent by noise fixed to the world: no
-  square steps, corners round. Shore sand by height over the sea, the
-  wood's floor and snow by vertex, rock on the steepest (2D's steepRock).
+- What a tile is - land kind, road, water kind, snow, and its grid
+  point's height over the sea - is four bytes in one 1024 x 1024 texture
+  wrapped round the world (`ground.js` `tileOf`, rows uploaded as chunks
+  mesh). The fragment shader reads the four tiles round it and gives the
+  colour to the kind with most of the bilinear weight (`groundMix`), the
+  place bent by noise fixed to the world: no square steps, corners round.
+  The wood's floor and snow by vertex, rock on the steepest (2D's
+  steepRock).
+- The surface is 2D's own painting: `shared/gen/terrain` `swatch()`
+  paints a tileset from straight above, unlit, 48 texels a tile (2D's
+  density), four variants a kind that join at their edges; all of them
+  layers of one array texture with mipmaps (`skins()`, 0.4 MB, about
+  0.3 s to paint at start). Nearest close up, the mean colour far away.
+- The waterline is drawn, not cut: the water's flat mesh covers every tile
+  with a corner at the sea's level, and both shaders work out the same
+  height over the water from the map's heights eased between grid points
+  (`shoreHigh`: level at each point, so a pool at one low point is round;
+  a channel corner to corner stays water), ragged by noise. Under it the
+  ground draws the water itself, level; over it the water's alpha is 0
+  (alpha to coverage: a soft edge with nothing blended). Sand and wet
+  sand by that height, the shallows lighter by the depth.
 - The grid is drawn last in that shader from the tile's own coordinates
-  (`GRID_OVER`), over the lit colour and under the fog: a line one to two pixels wide that
-  fades out between 22 and 7 pixels a tile. Never from the lighting.
-- The light (`sky.js`): 2D lit albedo * (ambient + sun * n.l) in sRGB;
-  `lights()` gives the linear ambient and sun that land on the same
-  colours on a face in full sun and one in shadow (Lambert divides by pi:
-  intensity pi). The clouds are 2D's two layers of noise drifting by the
-  wind, a shade mixed into the direct light in each lit material (`lit`),
-  no pass of their own; `sky.still` holds them for a test's picture.
+  (`GRID_OVER`), over the lit colour and under the fog: a line one to two
+  pixels wide that fades out between 8 and 4 pixels a tile (the game
+  opens at 21.5). Never from the lighting.
+- The light (`sky.js` `lit`): 2D lit a painted colour by multiplying it
+  as painted - `albedo * (ambient + sun * n.l)` on sRGB values. Lighting
+  in linear light cannot give that for every colour (dark greens in
+  shadow came out near black), so the lights carry 2D's multipliers as
+  they are, are summed on a white surface, and the colour takes the sum
+  the way 2D's did, through three's own sRGB transfer both ways. Colours
+  go in by three's conversion (`linear()`), never a power of 2.2. The
+  clouds are 2D's two layers of noise drifting by the wind, a shade
+  mixed into the direct light in each lit material, no pass of their
+  own; `sky.still` holds them for a test's picture.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on
   what looks up, a road packed grey with banks from the open ground.
 

@@ -2,11 +2,13 @@
  * The 3D view's sky, by 2D's numbers (origin/main client/lighting.js, the
  * engine's lit pass): the sun and the sky's light by the hour and how far
  * north, the weather over them, the clouds' shadows drifting with the wind
- * - and `lit`, the patch every lit material takes: the fog and the clouds'
- * shadows in its shader. See isometrica/docs/view.md (Light).
+ * - and `lit`, the patch every lit material takes: 2D's way of lighting a
+ * painted colour, the fog and the clouds' shadows in its shader.
+ * go3d/knowledge/threejs.md (The ground and the light).
  */
 import Weather from "../view/weather";
 import Wind from "../view/wind";
+import { Color, SRGBColorSpace } from "three";
 
 // 2D's day: up at 5, down at 21.30; with no day and night going by the
 // world is drawn at ten in the morning
@@ -124,28 +126,28 @@ export function weathered(sky, w) {
   return Math.min(1, Math.max(0, (w.cloud - 0.02) / 0.78));
 }
 
-function linear(v) {
-  return Math.pow(Math.max(0, Math.min(1, v)), 2.2);
+var COLOUR = new Color();
+
+/**
+ * A painted (sRGB) value 0..1 in the linear light three works in, by
+ * three's own conversion - the inverse of what the renderer puts out.
+ */
+export function linear(v) {
+  return COLOUR.setRGB(Math.max(0, Math.min(1, v)), 0, 0, SRGBColorSpace).r;
 }
 
 /**
- * sky as lights for a renderer that lights in linear light and shows
- * sRGB: ambient, sun and shade (the sun's under a cloud) such that a
- * shadowed face, flat ground in the sun and flat ground under a cloud
- * come out 2D's `colour * (ambient + k * sun)` exactly; between them a
- * little lighter than 2D. Each [r, g, b], to multiply a linear colour.
+ * sky as a lit material's lights (lit): ambient, sun and shade (the sun's
+ * under a cloud), each [r, g, b] - 2D's own numbers, which multiply a
+ * painted colour as 2D's lit pass did: `colour * (ambient + n.l * sun)`.
  */
 export function lights(sky) {
-  var up = sky.dir[1],
-    out = { ambient: [0, 0, 0], sun: [0, 0, 0], shade: [0, 0, 0] };
+  var out = { ambient: [0, 0, 0], sun: [0, 0, 0], shade: [0, 0, 0] };
 
   for (var k = 0; k < 3; k++) {
-    var a = linear(sky.ambient[k]);
-
-    out.ambient[k] = a;
-    out.sun[k] =
-      up > 1e-3 ? (linear(sky.ambient[k] + up * sky.sun[k]) - a) / up : 0;
-    out.shade[k] = linear(sky.ambient[k] + CLOUD_LIGHT * sky.sun[k]) - a;
+    out.ambient[k] = sky.ambient[k];
+    out.sun[k] = sky.sun[k];
+    out.shade[k] = CLOUD_LIGHT * sky.sun[k];
   }
 
   return out;
@@ -343,7 +345,8 @@ var FOG_FRAGMENT =
   "#endif";
 
 /**
- * A lit (Lambert) material in the view's air: the fog radial from the eye
+ * A lit (Lambert) material in the view's air: lit as 2D lit (its colour
+ * as painted times the lights' sum), the fog radial from the eye
  * (floor: the view's { value }), and sky's clouds keeping the sun off -
  * under one a share of it comes down all round, more on what looks up, and
  * nothing casts a shadow (2D's lit pass). Whatever onBeforeCompile the
@@ -383,6 +386,22 @@ export function lit(material, sky, floor, over) {
         "#include <common>",
         "#include <common>\nuniform float fogFloor;\nvarying vec3 vFogRay;\n" +
           PARS,
+      )
+      // 2D lit a painted colour by multiplying it as painted (sRGB), not
+      // in linear light: the lights here sum to that multiplier (on a
+      // white surface), and the colour takes it as 2D's did, through
+      // three's own transfer both ways - the same picture, dark colours
+      // in shadow too
+      .replace(
+        "#include <lights_lambert_fragment>",
+        "#include <lights_lambert_fragment>\n" +
+          "\tvec3 skyAlbedo = material.diffuseColor;\n" +
+          "\tmaterial.diffuseColor = vec3( 1.0 );",
+      )
+      .replace(
+        "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;",
+        "vec3 skyLit = min( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 1.0 ) );\n" +
+          "\tvec3 outgoingLight = sRGBTransferEOTF( vec4( sRGBTransferOETF( vec4( skyAlbedo, 1.0 ) ).rgb * skyLit, 1.0 ) ).rgb + totalEmissiveRadiance;",
       )
       .replace(
         "#include <lights_fragment_end>",

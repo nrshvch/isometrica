@@ -1895,6 +1895,76 @@ function paintShore(set, slope, surf, light, seed, look, t) {
   return image;
 }
 
+/**
+ * A tileset's ground from straight above, as it is painted and lit by
+ * nothing: size x size pixels a tile (RGBA bytes, opaque), its noise and
+ * its decorations as on a base tile (paintBase) - for a view that lights
+ * the ground itself and lays this over it as a texture. Variants of one
+ * tileset are the same along their edges (PIN), so any two join, and a
+ * decoration over an edge comes round on the other side.
+ *
+ * @param id {string} the tileset's (TILESETS)
+ * @param size {number} pixels a tile's side
+ * @param [variant] {number} 0 unless given
+ * @param [seed] {string} "isometrica" unless given
+ * @returns {Uint8ClampedArray}
+ */
+export function swatch(id, size, variant, seed) {
+  var set = TILESETS[id],
+    sampler = new Sampler(
+      (seed || DEFAULTS.seed) + "/" + id,
+      variant || 0,
+      FLAT,
+      0,
+    ),
+    out = new Uint8ClampedArray(size * size * 4),
+    p = { u: 0, v: 0, x: 0, y: 0 },
+    x,
+    y;
+
+  for (y = 0; y < size; y++)
+    for (x = 0; x < size; x++) {
+      p.u = (x + 0.5) / size;
+      p.v = (y + 0.5) / size;
+      p.x = x;
+      p.y = y;
+
+      var c = set.albedo(sampler.at(p)),
+        i = (y * size + x) * 4;
+
+      out[i] = c[0];
+      out[i + 1] = c[1];
+      out[i + 2] = c[2];
+      out[i + 3] = 255;
+    }
+
+  (set.decorations || []).forEach(function (decoration, d) {
+    for (y = 0; y < size; y++)
+      for (x = 0; x < size; x++) {
+        if (hash(sampler.salt, x, y, 100 + d) >= decoration.density) continue;
+
+        var at = hash(sampler.salt, x, y, 200 + d),
+          cells = decoration.cells(function (list) {
+            return list[Math.floor(at * list.length)];
+          });
+
+        for (var k = 0; k < cells.length; k++) {
+          var cell = cells[k],
+            j =
+              (((y + cell[1] + size) % size) * size +
+                ((x + cell[0] + size) % size)) *
+              4;
+
+          for (var ch = 0; ch < 3; ch++)
+            out[j + ch] =
+              typeof cell[2] === "number" ? out[j + ch] * cell[2] : cell[2][ch];
+        }
+      }
+  });
+
+  return out;
+}
+
 /* --- Output ----------------------------------------------------------- */
 
 function hex(c) {

@@ -32,9 +32,11 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   SKY = [0xae, 0xc8, 0xdc],
   NEAR_SKY = 6,
   // 2D's grass lit at ten in the morning on flat ground (its lighting:
-  // albedo * (ambient + sun * up)), and a chunk of ground's mesh at most
+  // albedo * (ambient + sun * up)) and in a shadow (albedo * ambient), and
+  // a chunk of ground's mesh at most
   // (before 09d: 10,600 vertices, 314,000 bytes)
   GRASS_LIT = [53, 102, 34],
+  GRASS_SHADE = [21, 43, 17],
   CHUNK_VERTICES = 4000,
   CHUNK_BYTES = 130000,
   // the starts played (Math.random's seed, a town each): the first in
@@ -308,10 +310,11 @@ function helpers() {
 
       return null;
     },
-    // the ground alone, no clouds, drawn now: the colours at the tile
-    // middles `at` ([x, y, h] each) and the darkest pixel on the way from
-    // each to the next
-    probe: function (at) {
+    // the ground alone, no clouds, drawn now - by the sun and the sky, or
+    // (sun false) the sky alone, as in a shadow: the mean colour round
+    // each tile middle of `at` ([x, y, h] each), and of the darkest line
+    // of pixels along the tiles' edge between each and the next
+    probe: function (at, sun) {
       var gl = v.canvas,
         c = document.createElement("canvas"),
         hidden = [v.buildings.group, v.trees.group, v.vehicles.group],
@@ -321,6 +324,7 @@ function helpers() {
         g.visible = false;
       });
       v.sky.uniforms.skyCloud.value[0] = 0;
+      v.sun.visible = sun !== false;
       v.stage.render();
       c.width = gl.width;
       c.height = gl.height;
@@ -329,38 +333,70 @@ function helpers() {
         k = gl.width / gl.clientWidth;
 
       g.drawImage(gl, 0, 0);
+      v.sun.visible = true;
       v.sky.uniforms.skyCloud.value[0] = cover;
       hidden.forEach(function (g) {
         g.visible = true;
       });
 
-      function pixel(s) {
-        return Array.from(
-          g.getImageData(Math.round(s[0] * k), Math.round(s[1] * k), 1, 1).data,
-        ).slice(0, 3);
+      var data = g.getImageData(0, 0, c.width, c.height).data,
+        acc = [0, 0, 0, 0];
+
+      function add(x, y) {
+        var i = (Math.round(y * k) * c.width + Math.round(x * k)) * 4;
+
+        acc[0] += data[i];
+        acc[1] += data[i + 1];
+        acc[2] += data[i + 2];
+        acc[3]++;
       }
 
-      var out = { middles: [], lines: [], north: v.sky.north };
+      function mean() {
+        var m = [acc[0] / acc[3], acc[1] / acc[3], acc[2] / acc[3]];
+
+        acc = [0, 0, 0, 0];
+
+        return m.map(function (x) {
+          return +x.toFixed(1);
+        });
+      }
+
+      var out = { middles: [], lines: [], north: v.sky.north },
+        px = at.map(function (a) {
+          return window.__p.screen(a[0], a[1], a[2]);
+        });
 
       for (var i = 0; i < at.length; i++) {
-        var s = window.__p.screen(at[i][0], at[i][1], at[i][2]);
+        var s = px[i],
+          o = px[i + 1] || px[i - 1],
+          tile = Math.hypot(o[0] - s[0], o[1] - s[1]),
+          r = Math.floor(0.3 * tile),
+          a,
+          b;
 
-        out.middles.push(pixel(s));
-        if (i + 1 < at.length) {
-          var e = window.__p.screen(at[i + 1][0], at[i + 1][1], at[i + 1][2]),
-            steps = Math.ceil(Math.hypot(e[0] - s[0], e[1] - s[1]) * k * 2),
-            dark = [255, 255, 255];
+        for (b = -r; b <= r; b++)
+          for (a = -r; a <= r; a++) add(s[0] + a, s[1] + b);
+        out.middles.push(mean());
+        if (i + 1 === at.length) continue;
 
-          for (var q = 0; q <= steps; q++) {
-            var px = pixel([
-              s[0] + ((e[0] - s[0]) * q) / steps,
-              s[1] + ((e[1] - s[1]) * q) / steps,
-            ]);
+        // the edge: halfway, a line across the way from one to the other
+        var dx = (o[0] - s[0]) / tile,
+          dy = (o[1] - s[1]) / tile,
+          dark = null;
 
-            if (px[0] + px[1] + px[2] < dark[0] + dark[1] + dark[2]) dark = px;
-          }
-          out.lines.push(dark);
+        for (var q = -1.5; q <= 1.5; q += 0.5) {
+          for (b = -tile; b <= tile; b++)
+            add(
+              s[0] + dx * (tile / 2 + q) - dy * b,
+              s[1] + dy * (tile / 2 + q) + dx * b,
+            );
+
+          var m = mean();
+
+          if (dark === null || m[0] + m[1] + m[2] < dark[0] + dark[1] + dark[2])
+            dark = m;
         }
+        out.lines.push(dark);
       }
 
       return out;
@@ -486,7 +522,7 @@ async function ground(town) {
       p.lines.every(function (l, i) {
         var k = sum(l) / ((sum(mid[i]) + sum(mid[i + 1])) / 2);
 
-        return k > 0.78 && k < 0.94;
+        return k > 0.78 && k < 0.95;
       }),
       detail,
     );
@@ -497,19 +533,33 @@ async function ground(town) {
       }),
       detail,
     );
-    // 2D's grass (58, 110, 36) in the sun at ten: ambient + sun * n.l
-    if (p.north === 0)
+    // 2D's grass (58, 110, 36) at ten: in the sun (ambient + sun * n.l),
+    // and by the sky alone, as in a shadow (ambient)
+    if (p.north === 0) {
       check(
         "ground: grass in the sun 2D's colour, scale " + scale,
         mid.every(function (m) {
-          return (
-            near(m[0], GRASS_LIT[0], 8) &&
-            near(m[1], GRASS_LIT[1], 10) &&
-            near(m[2], GRASS_LIT[2], 8)
-          );
+          return m.every(function (c, i) {
+            return near(c, GRASS_LIT[i], 5);
+          });
         }),
         detail,
       );
+
+      var shade = await page.evaluate(function (a) {
+        return window.__p.probe(a, false);
+      }, at);
+
+      check(
+        "ground: grass in shadow 2D's colour, scale " + scale,
+        shade.middles.every(function (m) {
+          return m.every(function (c, i) {
+            return near(c, GRASS_SHADE[i], 4);
+          });
+        }),
+        JSON.stringify(shade.middles),
+      );
+    }
   }
 }
 

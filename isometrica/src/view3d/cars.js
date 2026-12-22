@@ -15,6 +15,7 @@ import { TYPES, COLORS } from "../shared/gen/vehicles";
 import { BRANDS } from "../shared/gen/brands";
 import { STEP } from "./ground";
 import { convert } from "./models";
+import { linear } from "./sky";
 
 // units a tile (shared/gen/vehicles TILE): the one scale of every car
 export var UNITS = 32;
@@ -190,7 +191,7 @@ function colourOf(car) {
       (BRANDS[key] ? COLORS.white : null) || [200, 200, 204];
 
     c = rgb.map(function (v) {
-      return Math.pow(v / 255, 2.2);
+      return linear(v / 255);
     });
     PAINT.set(key, c);
   }

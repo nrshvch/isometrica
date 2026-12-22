@@ -185,7 +185,8 @@ function shine(self, o, r) {
     var l = sky.light;
 
     self.lit = sky;
-    // three's Lambert takes a light's colour over pi
+    // 2D's multipliers as they are (sky.js lit); three's Lambert takes a
+    // light's colour over pi
     sun.color.setRGB(l.sun[0], l.sun[1], l.sun[2]);
     sun.intensity = Math.PI;
     self.ambient.color.setRGB(l.ambient[0], l.ambient[1], l.ambient[2]);

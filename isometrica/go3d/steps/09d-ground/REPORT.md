@@ -1,6 +1,8 @@
 # 09d - the ground smooth, its transitions, snow, ice, the light
 
-Status: BUILT, for review (nothing committed).
+Status: FIXED after the first review (FAIL, `REVIEW.md`), for the second.
+The fixes are not committed. Read "After the review" at the end first:
+it replaces parts of what is above.
 
 ## Design (written before the code)
 
@@ -172,3 +174,125 @@ edge in any of them.
 - Not built: waves on the shore, snow falling, the blizzard, night.
 - The grid on deep snow is faint (0.14 of white).
 - Frame times: none measured here (software GL).
+
+## After the review
+
+The four findings of `REVIEW.md`, in its order. 2D was not run again by
+me: the reference was the reviewer's own 2D captures (`review-2d-*.png`
+and the rest of that run's pictures), taken from `origin/main` the same
+day.
+
+### 1. Water to land - fixed
+
+The waterline is drawn by the shaders now, not cut by the water's mesh.
+Each tile's grid point height goes into the map (its b); both shaders
+work out the same height over the water between the four points round a
+fragment, eased from point to point (`shoreHigh`), ragged by 2D's noise.
+Under the line the ground draws the water itself (level, the water's
+colour); over it the water's mesh is not drawn (alpha to coverage). So:
+
+- a pool at one low grid point is round in a round ring of sand
+  (`fix-shore-pits-s14.png`, the reviewer's view at 41388,16708: its two
+  points, corner to corner, are one inlet now);
+- coasts bend round the grid points - no straight runs with corners
+  (`fix-coast-s14.png`, `fix-shore-s9.png`, `fix-shore-low-s9.png`);
+- the last of the shallows is lighter (2D's (120,176,196) at 0.3, to 0.16
+  of a step deep), wet sand and sand above it by 2D's heights;
+- a channel a tile wide stays water, also corner to corner
+  (`fix-creek-s9.png`). A first try (a B-spline of the heights) dried
+  such channels into puddles; that is why it is eased bilinear with a
+  term for diagonal pairs.
+
+### 2. The surface - fixed with 2D's own painting
+
+`shared/gen/terrain.js` `swatch(id, size, variant)` (new) paints a
+tileset as 2D's `paintBase` did - its albedo and decorations - from
+straight above and unlit. `ground.js` `skins()` paints 11 kinds x 4
+variants at 48 texels a tile (2D's tile is 45 across) into one array
+texture with mipmaps: grass, savannah, dunes, snow, earth, shallow and
+deep water, ice from their tilesets; beach sand from the dunes' and rock
+and sandstone from two rock tilesets, each brought to 2D's colour for it
+(the rocks at 0.4 of their contrast - at full they read as cobbles).
+The shader takes a kind's colour from its skin; a tile takes one of the
+four variants by its place (they join at the edges, 2D's PIN).
+`fix-grass-near-s9.png`, `fix-desert-s9.png`, `fix-ice-s9.png`,
+`fix-snow-s9.png`.
+
+- Open grass at 85 px a tile, straight down, 300 x 200 px, trees hidden:
+  std 14.0 / 13.7 / 8.6 a channel (was 1.9 / 3.7 / 1.2; the reviewer's
+  2D crop 20-33). The skin's own spread is 17 / 15 / 10 unlit - it is
+  2D's painting at 2D's density; what is left of the gap I put down to
+  2D's crop holding more than bare grass, not measured.
+- Far away: mipmaps (the kind's mean colour), level of detail worked out
+  by hand between the two screen axes; no moire seen at 21.5, 9 and 4.6
+  px a tile, tilt 30 and 45 (`fix-far-s9.png`).
+- Cost: 0.41 MB of texture (0.55 with mipmaps); painting it 0.33 s once
+  at start (node, all 44 layers); the map texture unchanged in size (its
+  b byte was spare). Per fragment: one texture read on open ground, up
+  to four where kinds meet, plus four map reads within four steps of the
+  sea's level. Software GL, the start view at 1000 x 625, a frame: the
+  ground 118 ms before the review's fixes, 205 ms after (the whole frame
+  278 -> 373 ms). `test:contract` takes 74 s where it took 33 s. No
+  hardware GPU here: its cost is not measured.
+- Not done: the water's ripples do not move (2D's three frames), no
+  blades standing up - it is a flat texture.
+
+### 3. Dark colours - fixed, differently from what was asked
+
+Asked: the exact sRGB transfer both ways. Done (`sky.js` `linear()`:
+three's own conversion; every `pow(v, 2.2)` in `view3d` gone - ground,
+sky, trees, roads, models, cars). But that alone does not give 2D's
+shadow: 2D multiplied the painted (sRGB) colour by its light, and
+lighting in linear light cannot do that for every colour - with exact
+conversions grass in shadow still came out (.., 38, ..) against 43. So
+`sky.js` `lit` now lights as 2D did: the lights carry 2D's multipliers
+unchanged, are summed on a white surface, and the fragment's colour is
+`decode(encode(albedo) * sum)` with three's own transfer functions. Every
+lit material (ground, water, buildings and roads, trees, cars).
+
+- Measured in the running game (`play3d`, rendered pixels, a production
+  build): flat grass in the sun (53.3, 100.7, 35.2), 2D (53, 102, 34);
+  by the sky alone - what a shadow gets - (21.1, 42.6, 17.0), 2D
+  (21, 43, 17). Before: (49, 101, 29) and the reviewer's (13, 38, 8).
+- `sky.test.js` no longer shares the code's power: it checks `linear()`
+  against the IEC curve written out, and that it is not a power of 2.2.
+  The shadow colour is checked in rendered pixels by `play3d` (the sun
+  switched off for a frame: a real tree's shadow was not sampled by the
+  test).
+- The blue of lit grass (29 against 34) was the same fault: fixed by it.
+
+### 4. The grid - fixed
+
+Fades between 8 and 4 px a tile (was 22 and 7); the game opens at 21.5.
+At the start view it is whole, the far half too (`fix-start-s9.png`). At
+the furthest zoom (4.6 px a tile) it is mostly faded.
+
+### Checks, after the last change to code, all by me, all passed
+
+`lint`, `format:check`, `npm test` (213 + 36 + 104), `test:3d` (no golden
+changed), `test:contract`, `bench` (the mesher: faceted 0.409 ms, smooth
+0.467 ms, as before), `build`, `build:lab`, `test:core`, `test:cities`,
+`test:traffic`, `test:shares`, `test:play3d -- --prod` (seeds 9, 1, 14; 604 s; the golden 0.000% off).
+Golden rewritten again: `go3d/goldens/play3d-ground.png`.
+
+`play3d`'s ground checks now average over pixels (the surface is not one
+colour any more): a tile's middle is a box of 0.6 of a tile, the grid's
+line a two-tile run along the edge; measured 0.86 (60 px) and 0.90
+(24 px) of the middles. New: grass in shadow.
+
+### Still weak, not verified
+
+- 2D not run by me this round (above).
+- A real GPU's frame cost of the new shader; `test:contract`'s time.
+- Where the ground stands over the water's level but under the drawn
+  line, the water is painted on the slope (lit level): seen from very
+  low it could show as water climbing a bank. Not seen in my views.
+- The pool at a single low point is still there, round (2D had water in
+  such tiles too); whether the owner wants pools there at all is not a
+  drawing question.
+- `swatch()` has no unit test (isometrica's `npm test` runs `src/view*`
+  only); it is exercised by every frame drawn.
+- Snow lying on grass is the snow skin where it lies, patch-edged as
+  before; snow crust on roofs and roads is still a flat colour.
+- Rock by slope may lag after a ground edit (as before); roads under
+  real deep snow not seen (as before).

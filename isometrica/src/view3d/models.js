@@ -10,6 +10,7 @@
  */
 import { MATERIALS } from "../shared/gen/isobox";
 import { partBoxes } from "../shared/gen/houses";
+import { linear as toLinear } from "./sky";
 import {
   model,
   bySize,
@@ -94,7 +95,7 @@ export function atlas() {
 
 // a colour as three takes vertex colours: linear light, as bytes
 function linear(c) {
-  return Math.round(Math.pow(Math.max(0, Math.min(255, c)) / 255, 2.2) * 255);
+  return Math.round(toLinear(c / 255) * 255);
 }
 
 /**

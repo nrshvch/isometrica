@@ -19,6 +19,7 @@ import Climate from "../core/climate";
 import TREES from "../data/trees";
 import { CHANGE } from "../view/contract";
 import { CHUNK, STEP } from "./ground";
+import { linear as toLinear } from "./sky";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
@@ -29,7 +30,7 @@ var ACROSS = Math.ceil(65536 / CHUNK),
 
 function linear(c) {
   return c.map(function (v) {
-    return Math.round(Math.pow(v / 255, 2.2) * 255);
+    return Math.round(toLinear(v / 255) * 255);
   });
 }
 
@@ -483,7 +484,7 @@ export function tree(w, k, q, x, y, z, size, a, t, lies, tx, ty) {
 // 2D's snow (engine lit pass, shaders.js look): its colour, and how much of
 // what lies a tree's leaves take at the most
 var SNOW_COLOUR = [0.93, 0.95, 0.98].map(function (v) {
-    return Math.pow(v, 2.2).toFixed(3);
+    return toLinear(v).toFixed(4);
   }),
   SNOW_LEAVES = 0.7;
 

@@ -15,6 +15,7 @@ import { boxesOf } from "../shared/gen/roads";
 import Surface from "../core/surface";
 import { cellOf } from "./models";
 import { STEP } from "./ground";
+import { linear as toLinear } from "./sky";
 
 // units a tile, and a step of the ground (shared/gen/roads)
 var TILE = 32,
@@ -28,7 +29,7 @@ var TILE = 32,
   SKIN = 0.2;
 
 function linear(v) {
-  return Math.round(Math.pow(v / 255, 2.2) * 255);
+  return Math.round(toLinear(v / 255) * 255);
 }
 
 // the concrete a road stands on (shared/gen/blocks CONCRETE)

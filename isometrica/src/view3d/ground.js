@@ -3,15 +3,21 @@
  * Terragen's where it is used) meshed smooth by shared/mesh ground() in
  * chunks of CHUNK tiles, streamed by what the camera sees up to full fog,
  * re-meshed when the world's Feed says a tile changed. What a tile is -
- * its land, its water, a road on it, its snow - is a texel of one map
- * wrapped round the world, which the shaders here read: the ground's
- * kinds mixed along ragged lines, sand up a shore, snow by the climate,
- * the grid; the water shallow, deep or ice; snow on what is built.
+ * its land, its water, a road on it, its snow, how high it lies - is a
+ * texel of one map wrapped round the world, which the shaders here read:
+ * the ground's kinds mixed along ragged lines, each 2D's painted surface
+ * (skins), the water's edge and the beach up from it, snow by the
+ * climate, the grid; the water shallow, deep or ice; snow on what is
+ * built. go3d/knowledge/threejs.md (The ground and the light).
  * See isometrica/docs/view.md (Ground).
  */
 import {
   Box3,
+  DataArrayTexture,
   DataTexture,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
+  SRGBColorSpace,
   Frustum,
   Matrix4,
   MeshLambertMaterial,
@@ -24,8 +30,10 @@ import { ground, writer, reset, finish, addQuad, bytesOf } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import { rockOf } from "../shared/gen/slopes";
+import { swatch } from "../shared/gen/terrain";
 import BuildingClassCode from "../data/classcode";
 import { CHANGE } from "../view/contract";
+import { linear } from "./sky";
 
 // tiles a chunk a side (go3d/knowledge/threejs.md: ground and buildings on
 // one grid); a step of height in tiles (city-data.md, Units)
@@ -53,15 +61,16 @@ var WANTED = 1,
 // the map: tiles a side (a power of two, over twice the view's reach, so
 // no two tiles drawn share a texel), a texel a tile at (x, y) & MAP - 1:
 // r the land's kind (LAND, 3 bits), a road on it (ROAD), the water's kind
-// (WATER, from bit 4); g how much snow lies (core/climate snowAt)
+// (from bit 4); g how much snow lies (core/climate snowAt); b the height
+// of the tile's grid point over the sea (HIGH_SCALE)
 var MAP = 1024,
   ROAD = 8;
 
 // what a road's vertices have over their details' period (buildings.js)
 export var ROAD_PERIOD = 1024;
 
-// the kinds of land, by 2D's tilesets' middle tones (shared/gen/terrain),
-// in the map's order
+// the kinds of land in the map's order (their surfaces: SKINS), and the
+// water's: the shallows, deep water, ice
 var GRASS = 0,
   SNOW = 3,
   ROCK = 4,
@@ -69,24 +78,8 @@ var GRASS = 0,
   EARTH = 6,
   SANDROCK = 7,
   KIND = { grass: GRASS, savannah: 1, sand_dunes: 2, snow: SNOW },
-  LAND = [
-    [58, 110, 36],
-    [196, 162, 88],
-    [220, 182, 116],
-    [229, 236, 246],
-    [128, 121, 112],
-    [214, 192, 140],
-    [116, 86, 58],
-    [176, 128, 86],
-  ],
-  // the water's: the shallows, deep water, ice
   DEEP = 1,
-  ICE = 2,
-  WATER = [
-    [2, 82, 162],
-    [1, 63, 136],
-    [184, 212, 228],
-  ];
+  ICE = 2;
 
 // a shore (2D's SHORE, steps over the sea): how high the water comes, the
 // wet sand, the sand; how far noise moves the lines; how soft they are
@@ -94,7 +87,7 @@ var SHORE_WATER = 0.3,
   SHORE_WET = 0.42,
   SHORE_SAND = 0.74,
   SHORE_RAGGED = 0.12,
-  SHORE_SOFT = 0.07,
+  SHORE_SOFT = 0.035,
   // dry and wet sand, and a frozen shore's beach under frost
   SAND = [214, 192, 140],
   WET_SAND = [150, 130, 92],
@@ -122,8 +115,47 @@ var FLOOR = [40, 70, 38],
 var GRID = 0.14,
   GRID_TOOL = 0.16,
   GRID_WIDE = 0.05,
-  GRID_NEAR = 22,
-  GRID_FAR = 7;
+  GRID_NEAR = 8,
+  GRID_FAR = 4;
+
+// the last of the shallows (2D's paintShore): this colour mixed in this
+// much, to this deep, steps
+var SHALLOWS = [120, 176, 196],
+  // ground this many steps over the sea and higher is no shore: not read
+  SHORE_NEAR = 4,
+  SHALLOWS_MIX = 0.3,
+  SHALLOWS_DEEP = 0.16,
+  // wet sand as a share of the dry sand's colour
+  WET_OF_SAND = WET_SAND.map(function (v, k) {
+    return (linear(v / 255) / linear(SAND[k] / 255)).toFixed(4);
+  });
+
+// the skins: the painted surface of every kind (shared/gen/terrain's
+// tilesets from straight above), SKIN texels a tile's side (2D's tile is
+// 45 across), VARIANTS of each, a layer each of one array texture: the
+// land's kinds in the map's order, then the water's from WATER_AT. A kind
+// 2D had no tileset for is another's brought to its colour
+var SKIN = 48,
+  VARIANTS = 4,
+  WATER_AT = 8,
+  SKINS = [
+    ["grass"],
+    ["savannah"],
+    ["sand_dunes"],
+    ["snow"],
+    ["rock_dolomite", [128, 121, 112], 0.4],
+    ["sand_dunes", [214, 192, 140]],
+    ["earth"],
+    ["rock_kopje", [176, 128, 86], 0.4],
+    ["water_shallow"],
+    ["water_deep"],
+    ["ice"],
+  ];
+
+// the map's b: a grid point's height over the sea, steps, from
+// -HIGH_UNDER, HIGH_SCALE to a step
+var HIGH_SCALE = 8,
+  HIGH_UNDER = 4;
 
 // the water's level in steps (2D draws it flat, and up a shore to
 // SHORE_WATER of a step)
@@ -141,28 +173,10 @@ function glsl(c, bytes) {
     "vec3(" +
     c
       .map(function (v) {
-        return Math.pow(bytes === false ? v : v / 255, 2.2).toFixed(4);
+        return linear(bytes === false ? v : v / 255).toFixed(5);
       })
       .join(", ") +
     ")"
-  );
-}
-
-function table(name, rows) {
-  return (
-    "const vec3 " +
-    name +
-    "[" +
-    rows.length +
-    "] = vec3[" +
-    rows.length +
-    "](" +
-    rows
-      .map(function (c) {
-        return glsl(c);
-      })
-      .join(", ") +
-    ");\n"
   );
 }
 
@@ -275,12 +289,112 @@ export var GRID_OVER = {
   water: "\tfloat gridShown = 1.0;\n" + grid("vTile"),
 };
 
+// GLSL: the painted surface (skins) of kind k's layer at a fragment, its
+// tile's own variant of it; gUv, gDx, gDy the place and its derivatives
+var SKIN_PARS = [
+  "uniform highp sampler2DArray groundSkin;",
+  // (its level of detail worked out once, by hand: a skin is read in
+  // branches, where the GPU's own would be undefined)
+  "vec3 skinOf(int layer, vec2 uv, vec2 dx, vec2 dy) {",
+  // between the axes' two: sharper than the longer one's on ground seen
+  // from low, where that alone would wash the surface out
+  "\tfloat lod = 0.25 * log2(dot(dx, dx) * dot(dy, dy) * " +
+    Math.pow(SKIN, 4).toFixed(1) +
+    ");",
+  "\treturn textureLod(groundSkin, vec3(uv, float(layer)), lod).rgb;",
+  "}",
+  "vec3 skinMix(ivec4 l, vec4 m, vec2 uv, vec2 dx, vec2 dy) {",
+  "\tvec3 c = skinOf(l.x, uv, dx, dy) * m.x;",
+  "\tif (m.y > 0.002) c += skinOf(l.y, uv, dx, dy) * m.y;",
+  "\tif (m.z > 0.002) c += skinOf(l.z, uv, dx, dy) * m.z;",
+  "\tif (m.w > 0.002) c += skinOf(l.w, uv, dx, dy) * m.w;",
+  "\treturn c;",
+  "}",
+  // the ground's height over the sea at a grid point, steps (the map's
+  // b), no higher than a beach cares about; and between the four points
+  // round `at` (a chunk's tiles, its corner o) eased from one to the
+  // next: level at every point, so a waterline bends round them - a pool
+  // at one low point is round - and a channel a tile wide stays water,
+  // along the tiles or corner to corner
+  "float groundHigh(ivec2 t) {",
+  "\treturn min(groundTile(t).b * " +
+    (255 / HIGH_SCALE).toFixed(4) +
+    " - " +
+    HIGH_UNDER.toFixed(1) +
+    ", 4.0);",
+  "}",
+  "float shoreHigh(vec2 at, ivec2 o) {",
+  "\tvec2 n = floor(at), f = at - n, e = f * f * (3.0 - 2.0 * f);",
+  "\tivec2 t = ivec2(n) + o;",
+  "\tfloat a = groundHigh(t), b = groundHigh(t + ivec2(1, 0)),",
+  "\t\tc = groundHigh(t + ivec2(0, 1)), d = groundHigh(t + ivec2(1, 1));",
+  "\tfloat h = mix(mix(a, b, e.x), mix(c, d, e.x), e.y);",
+  // two low points corner to corner: a channel between them, not two pools
+  "\treturn min(h, min(max(a, d) + 2.0 * abs(f.x - f.y), max(b, c) + 2.0 * abs(f.x + f.y - 1.0)));",
+  "}",
+  "",
+].join("\n");
+
+// GLSL: where the water's edge is at a fragment (after noises and round):
+// gShore the ground's height over the water's level there, steps, ragged
+// (2D's SHORE.ragged), under 0 in the water; gUv, gDx, gDy, gVar for the
+// skins
+function shore(at) {
+  return [
+    "\tvec2 gUv = " + at + ", gDx = dFdx(gUv), gDy = dFdy(gUv);",
+    "\tint gVar = int(skyHashU(uvec3(uvec2(ivec2(floor(gUv)) + ivec2(modelMatrix[3].xz)), 7u)) & " +
+      (VARIANTS - 1) +
+      "u);",
+    "\tfloat gRag = (gN.x - 0.5) * " +
+      (SHORE_RAGGED * 2).toFixed(2) +
+      " + (gN.z - 0.5) * 0.08 + (gBend.x - 0.5) * 0.16;",
+    "",
+  ].join("\n");
+}
+
+// GLSL: the water at a fragment gDeep steps deep (after round and shore):
+// gSea its colour - shallow, deep or ice by the map, lighter in the last
+// of the shallows (2D's paintShore), snow lying on the ice
+var SEA_COLOUR = [
+  "\tivec4 gWl = min(gK >> 4, ivec4(2));",
+  "\tvec4 gWm = groundMix(gWl, gB4, gS);",
+  "\tvec3 gSea = skinMix((gWl + " +
+    WATER_AT +
+    ") * " +
+    VARIANTS +
+    " + gVar, gWm, gUv, gDx, gDy);",
+  "\tfloat gIce = dot(gWm, vec4(equal(gWl, ivec4(" + ICE + "))));",
+  // a swell's lighter and darker
+  "\tgSea *= 0.92 + 0.16 * mix(0.5, 0.6 * skyNoise(gW * 0.5, 2048u) + 0.4 * gN.y, gFar);",
+  "\tgSea = mix(gSea, " +
+    glsl(SHALLOWS) +
+    ", " +
+    SHALLOWS_MIX.toFixed(2) +
+    " * (1.0 - gIce) * (1.0 - smoothstep(0.0, " +
+    SHALLOWS_DEEP.toFixed(2) +
+    ", gDeep + (gN.w - 0.5) * 0.08)));",
+  "\tfloat gIced = groundTile(gT).g * snowCover * gIce;",
+  "\tif (gIced > 0.0) {",
+  "\t\tfloat gSnowy = gIced, gUp = 1.0;",
+  "\t" + LIES.trim(),
+  "\t\tgSea = mix(gSea, " +
+    glsl(SNOW_COLOR, false) +
+    ", 0.8 * " +
+    white("gLies") +
+    ");",
+  "\t}",
+  "",
+].join("\n");
+
 // the ground's own shader: what a fragment's ground is, in place of a
-// colour a vertex. A vertex carries (as its colour) the snow there and
-// how much of a wood's floor; a wall is known by its level normal
+// colour a vertex. A vertex carries (as its colour) the snow there, how
+// much of a wood's floor and whether the land is dry; a wall is known by
+// its level normal. Under the water's ragged line it draws the water
+// itself, level, so the line is not where the mesh happens to cut it
 function grounded(material, self) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
+    shader.uniforms.groundSkin = self.skin;
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
     shader.vertexShader = shader.vertexShader
@@ -297,73 +411,103 @@ function grounded(material, self) {
       .replace(
         "void main() {",
         MAP_PARS +
+          SKIN_PARS +
           "uniform float gridOn;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
-          table("LAND", LAND) +
           "void main() {",
       )
       .replace(
         "#include <color_fragment>",
         noises("vTile") +
-          "\tvec3 gCol;\n" +
+          shore("vTile") +
+          "\tvec3 gCol;\n\tfloat gWet = 0.0;\n" +
           "\tif (vGround.w > 0.5) {\n" +
           // a wall: bare rock, in courses
-          "\t\tgCol = mix(" +
-          glsl(LAND[ROCK]) +
-          ", " +
-          glsl(LAND[SANDROCK]) +
-          ", step(0.5, vGround.z)) * (0.86 + 0.28 * skyNoise(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0), 8192u));\n" +
+          "\t\tgCol = skinOf((vGround.z > 0.5 ? " +
+          SANDROCK +
+          " : " +
+          ROCK +
+          ") * " +
+          VARIANTS +
+          " + gVar, vec2(gUv.x + gUv.y, vSkyAt.y * 2.0), gDx + gDy, vec2(0.0, 2.0 * dFdy(vSkyAt.y)))" +
+          " * (0.86 + 0.28 * skyNoise(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0), 8192u));\n" +
           "\t} else {\n" +
           round("vTile") +
           "\t\tivec4 gL = gK & 7;\n\t\tvec4 gM = groundMix(gL, gB4, gS);\n" +
-          "\t\tgCol = LAND[gL.x] * gM.x + LAND[gL.y] * gM.y + LAND[gL.z] * gM.z + LAND[gL.w] * gM.w;\n" +
-          // not one flat tone: lighter and darker over a few tiles
+          "\t\tgCol = skinMix(gL * " +
+          VARIANTS +
+          " + gVar, gM, gUv, gDx, gDy);\n" +
+          // lighter and darker over a few tiles, so no tile repeats
           "\t\tgCol *= 0.92 + 0.16 * mix(0.5, 0.6 * skyNoise(gW * 0.5, 2048u) + 0.4 * gN.x, gFar);\n" +
           "\t\tgCol = mix(gCol, " +
           glsl(FLOOR) +
           ", " +
           UNDER.toFixed(2) +
           " * smoothstep(0.3, 0.7, vGround.y + (gN.x - 0.5) * 0.5));\n" +
-          // a shore by its height over the sea, steps: wet sand, sand
-          "\t\tfloat gH = vSkyAt.y / " +
-          STEP.toFixed(2) +
+          "\t\tfloat gSnowy = vGround.x * snowCover;\n" +
+          // near the water's level: the beach by the height over it -
+          // sand, wet sand - then the water
+          "\t\tfloat gShore = 9.0, gEdge = 0.004;\n" +
+          "\t\tif (vSkyAt.y < " +
+          (SHORE_NEAR * STEP).toFixed(2) +
+          ") {\n" +
+          "\t\tgShore = shoreHigh(gUv, ivec2(modelMatrix[3].xz)) + gRag - " +
+          SHORE_WATER +
           ";\n" +
+          "\t\tgEdge = clamp(fwidth(gShore), 0.004, 0.5);\n" +
+          "\t\t}\n" +
+          "\t\tif (gShore < 1.0) {\n" +
           "\t\tfloat gSoft = max(" +
           SHORE_SOFT.toFixed(2) +
-          ", fwidth(gH));\n" +
-          "\t\tgH += (gN.x - 0.5) * " +
-          (SHORE_RAGGED * 2).toFixed(2) +
-          " + (gN.z - 0.5) * 0.08;\n" +
-          "\t\tfloat gFrost = smoothstep(0.15, 0.35, vGround.x * snowCover);\n" +
-          "\t\tgCol = mix(gCol, mix(" +
-          glsl(SAND) +
-          ", " +
+          ", gEdge);\n" +
+          "\t\tfloat gFrost = smoothstep(0.15, 0.35, gSnowy);\n" +
+          "\t\tvec3 gSand = skinOf(" +
+          BED +
+          " * " +
+          VARIANTS +
+          " + gVar, gUv, gDx, gDy);\n" +
+          "\t\tgCol = mix(gCol, mix(gSand, " +
           glsl(FROST) +
           ", gFrost), 1.0 - smoothstep(" +
-          SHORE_SAND +
+          (SHORE_SAND - SHORE_WATER).toFixed(2) +
           " - gSoft, " +
-          SHORE_SAND +
-          " + gSoft, gH));\n" +
-          "\t\tgCol = mix(gCol, mix(" +
-          glsl(WET_SAND) +
+          (SHORE_SAND - SHORE_WATER).toFixed(2) +
+          " + gSoft, gShore + (gN.y - 0.5) * 0.1));\n" +
+          "\t\tgCol = mix(gCol, mix(gSand * vec3(" +
+          WET_OF_SAND.join(", ") +
+          ")" +
           ", " +
           glsl(WET_FROST) +
           ", gFrost), 1.0 - smoothstep(" +
-          SHORE_WET +
+          (SHORE_WET - SHORE_WATER).toFixed(2) +
           " - gSoft, " +
-          SHORE_WET +
-          " + gSoft, gH));\n" +
-          "\t\tfloat gSnowy = vGround.x * snowCover;\n" +
+          (SHORE_WET - SHORE_WATER).toFixed(2) +
+          " + gSoft, gShore));\n" +
+          "\t\t}\n" +
           "\t\tif (gSnowy > 0.0) {\n" +
           "\t\t\tfloat gUp = vUp;\n\t" +
           LIES +
-          "\t\t\tgCol = mix(gCol, " +
-          glsl(SNOW_COLOR, false) +
-          ", " +
+          "\t\t\tgCol = mix(gCol, skinOf(" +
+          SNOW +
+          " * " +
+          VARIANTS +
+          " + gVar, gUv, gDx, gDy), " +
           white("gLies") +
           ");\n" +
           "\t\t}\n" +
+          "\t\tif (gShore < gEdge) {\n" +
+          "\t\t\tfloat gDeep = -gShore;\n" +
+          SEA_COLOUR +
+          "\t\t\tgWet = 1.0 - smoothstep(-gEdge, gEdge, gShore);\n" +
+          "\t\t\tgCol = mix(gCol, gSea, gWet);\n" +
+          "\t\t}\n" +
           "\t}\n" +
           "\tdiffuseColor.rgb = gCol;",
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        "#include <normal_fragment_maps>\n" +
+          // the water it draws lies level
+          "\tnormal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, gWet));",
       );
   };
   material.customProgramCacheKey = function () {
@@ -371,10 +515,13 @@ function grounded(material, self) {
   };
 }
 
-// the water's: shallow, deep or ice by the map, snow lying on the ice
+// the water's: shallow, deep or ice by the map, snow lying on the ice -
+// and none of it past the ragged line the ground draws its beach to (its
+// alpha there, for alpha to coverage: a soft edge, nothing blended)
 function watered(material, self) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
+    shader.uniforms.groundSkin = self.skin;
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
     shader.vertexShader = shader.vertexShader
@@ -387,32 +534,24 @@ function watered(material, self) {
       .replace(
         "void main() {",
         MAP_PARS +
+          SKIN_PARS +
           "uniform float gridOn;\nvarying vec2 vTile;\n" +
-          table("WATER", WATER) +
           "void main() {",
       )
       .replace(
         "#include <color_fragment>",
         noises("vTile") +
+          shore("vTile") +
           round("vTile") +
-          "\tivec4 gL = min(gK >> 4, ivec4(2));\n\tvec4 gM = groundMix(gL, gB4, gS);\n" +
-          "\tvec3 gCol = WATER[gL.x] * gM.x + WATER[gL.y] * gM.y + WATER[gL.z] * gM.z + WATER[gL.w] * gM.w;\n" +
-          "\tfloat gIce = dot(gM, vec4(equal(gL, ivec4(" +
-          ICE +
-          "))));\n" +
-          // a swell's lighter and darker; the ice its own, cracked finer
-          "\tgCol *= 0.9 + 0.2 * mix(0.5, 0.6 * skyNoise(gW * 0.5, 2048u) + 0.4 * gN.y, gFar);\n" +
-          "\tfloat gSnowy = groundTile(gT).g * snowCover * gIce;\n" +
-          "\tif (gSnowy > 0.0) {\n" +
-          "\t\tfloat gUp = 1.0;\n" +
-          LIES +
-          "\t\tgCol = mix(gCol, " +
-          glsl(SNOW_COLOR, false) +
-          ", 0.8 * " +
-          white("gLies") +
-          ");\n" +
-          "\t}\n" +
-          "\tdiffuseColor.rgb = gCol;",
+          "\tfloat gShore = shoreHigh(gUv, ivec2(modelMatrix[3].xz)) + gRag - " +
+          SHORE_WATER +
+          ";\n" +
+          "\tfloat gEdge = max(fwidth(gShore), 0.004);\n" +
+          "\tdiffuseColor.a = 1.0 - smoothstep(-gEdge, gEdge, gShore);\n" +
+          "\tif (diffuseColor.a <= 0.0) discard;\n" +
+          "\tfloat gDeep = -gShore;\n" +
+          SEA_COLOUR +
+          "\tdiffuseColor.rgb = gSea;",
       );
   };
   material.customProgramCacheKey = function () {
@@ -524,6 +663,9 @@ export default function Ground(core) {
   this.texture.generateMipmaps = false;
   this.texture.needsUpdate = true;
   this.map = { value: this.texture };
+  // every kind's painted surface (SKINS)
+  this.skins = skins();
+  this.skin = { value: this.skins };
   // how much of the climate's snow lies now, 0..1 (the weather's, in time)
   this.snow = { value: 1 };
   // the grid stronger: 1 while a tool wants it (the view's setGrid)
@@ -534,8 +676,10 @@ export default function Ground(core) {
   this.group = this.batch.group;
   // the sea and lakes: a flat surface at the water's level, a chunk a mesh
   this.waterMaterial = new MeshLambertMaterial();
+  // its edge is its alpha (watered), by coverage: soft, nothing blended
+  this.waterMaterial.alphaToCoverage = true;
   watered(this.waterMaterial, this);
-  this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: false });
+  this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: true });
   this.group.add(this.water.group);
   this.waterWriter = writer(1024, 1536);
   this.state = new Uint8Array(ACROSS * ACROSS);
@@ -555,6 +699,53 @@ export default function Ground(core) {
   this.builds = 0;
   // the last chunk meshed: its vertices and bytes, for tests and counts
   this.last = { vertices: 0, tops: 0, triangles: 0, bytes: 0 };
+}
+
+// SKINS painted into one array texture, a layer a kind's variant, with
+// its mipmaps: far away a kind is its mean colour, nothing shimmers
+function skins() {
+  var layers = SKINS.length * VARIANTS,
+    data = new Uint8Array(SKIN * SKIN * 4 * layers),
+    n = SKIN * SKIN;
+
+  SKINS.forEach(function (skin, k) {
+    for (var v = 0; v < VARIANTS; v++) {
+      var px = swatch(skin[0], SKIN, v),
+        to = skin[1],
+        i,
+        c;
+
+      if (to) {
+        // another kind's surface, brought to this one's colour
+        var mean = [0, 0, 0];
+
+        for (i = 0; i < n; i++)
+          for (c = 0; c < 3; c++) mean[c] += px[i * 4 + c] / n;
+        // and to less contrast (skin[2] of its own), where 2D had a tone
+        var k2 = skin[2] === undefined ? 1 : skin[2];
+
+        for (i = 0; i < n; i++)
+          for (c = 0; c < 3; c++)
+            px[i * 4 + c] =
+              to[c] * (1 + (k2 * (px[i * 4 + c] - mean[c])) / mean[c]);
+      }
+      data.set(px, (k * VARIANTS + v) * n * 4);
+    }
+  });
+
+  var t = new DataArrayTexture(data, SKIN, SKIN, layers);
+
+  t.format = RGBAFormat;
+  t.type = UnsignedByteType;
+  t.colorSpace = SRGBColorSpace;
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.magFilter = NearestFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 1;
+  t.needsUpdate = true;
+
+  return t;
 }
 
 /**
@@ -604,9 +795,18 @@ function tileOf(core, x, y, c, out, o, colours, p) {
   out[o] =
     land | ((zone.water === "ice" ? ICE : top <= SEA - 1 ? DEEP : 0) << 4);
   out[o + 1] = snow;
+  out[o + 2] = highOf(a);
   colours[p] = snow;
   colours[p + 1] = wood;
   colours[p + 2] = dry ? 255 : 0;
+}
+
+// a grid point's height as the map's b
+function highOf(h) {
+  return Math.max(
+    0,
+    Math.min(255, Math.round((h - SEA + HIGH_UNDER) * HIGH_SCALE)),
+  );
 }
 
 /**
@@ -703,9 +903,14 @@ Ground.prototype.mesh = function (key) {
         k * 3,
       );
     }
+    // the grid point past the row's end, for the waterline's curve there
+    high(terrain, kinds, x0 + SIDE, y0 + j);
     // the row's texels go up: one run, or two where it wraps
     if (y0 + j >= 0 && y0 + j <= 0xffff) rowUp(this.texture, x0, y0 + j);
   }
+  // and the row of them past the last
+  for (i = 0; i <= SIDE; i++) high(terrain, kinds, x0 + i, y0 + SIDE);
+  if (y0 + SIDE <= 0xffff) rowUp(this.texture, x0, y0 + SIDE);
 
   var w = Math.min(CHUNK, 65536 - cx * CHUNK),
     h = Math.min(CHUNK, 65536 - cy * CHUNK),
@@ -731,14 +936,22 @@ Ground.prototype.mesh = function (key) {
   this.builds++;
 };
 
-// row y of a chunk's SIDE texels from x0 marked to go up to the GPU
+// the height of grid point x, y alone into its texel of the map (the
+// tile's there is another chunk's to say)
+function high(terrain, kinds, x, y) {
+  if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) return;
+  terrain.tileCorners(Terrain.convertToIndex(x, y), CORNERS);
+  kinds[((y & (MAP - 1)) * MAP + (x & (MAP - 1))) * 4 + 2] = highOf(CORNERS[0]);
+}
+
+// row y of a chunk's SIDE + 1 texels from x0 marked to go up to the GPU
 function rowUp(texture, x0, y) {
   var a = Math.max(0, x0) & (MAP - 1),
-    n = Math.min(SIDE, MAP - a),
+    n = Math.min(SIDE + 1, MAP - a),
     row = (y & (MAP - 1)) * MAP;
 
   texture.addUpdateRange((row + a) * 4, n * 4);
-  if (n < SIDE) texture.addUpdateRange(row * 4, (SIDE - n) * 4);
+  if (n < SIDE + 1) texture.addUpdateRange(row * 4, (SIDE + 1 - n) * 4);
   texture.needsUpdate = true;
 }
 
@@ -1025,6 +1238,7 @@ Ground.prototype.dispose = function () {
   this.material.dispose();
   this.waterMaterial.dispose();
   this.texture.dispose();
+  this.skins.dispose();
   this.state.fill(0);
   this.count = this.meshedCount = 0;
 };
