@@ -89,6 +89,8 @@ scale are liked (CONSTRAINTS.md has the words). Next, by those words:
   snow lying on roofs and roads by the climate where they stand, moving
   with the snow line when the temperature setting moves it. Then sound
   (forest, ocean, wind, the town) on the 3D camera.
+  With it, living water: the surface moving in the shader (ripples by
+  the wind, the sun's glint), waves running up the shore.
 - `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): the
   world's own colours in place of the height map (biomes, snow, ice, two
   depths of water, cliffs, slopes as a shade of the ground's colour),

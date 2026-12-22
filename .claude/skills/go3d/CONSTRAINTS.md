@@ -241,3 +241,9 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   car ... with 3D models. I will get back to this." "that terrain
   generator tool as well done, but it's like the last after the
   isometrica done."
+- Water (same day): "We had this water animation ... making it feel less
+  like plain and more like a bit living. I'm not saying we should copy
+  paste that shimmering effect we had in the pixelated variant, but maybe
+  ... with the shaders or with the light, some effect making it ... more
+  realistic. And maybe we can add this waves hitting a shore a bit. ... I
+  believe all the games do this with the shaders."
