@@ -57,24 +57,17 @@ whole for the conversion.
 
 ## In flight
 
-- `10b-tools` - claude/beautiful-pasteur-4f8cho - 2026-12-23
+- `11-models` - claude/beautiful-pasteur-4f8cho - 2026-12-22
 
 ## Next step
 
-`10-world` passed its review (fourth round). The owner looked at 09c +
+`10b-tools` passed its review (second round) and waits for the owner's
+look. `10-world` passed its review (fourth round). The owner looked at 09c +
 09d on 2026-12-23: the ground, water, palette, roads, shore and the cars'
 scale are liked (CONSTRAINTS.md has the words). Next, by those words:
 
-- `10b-tools`, first (the owner cannot use them): the ground and road
-  tools' selection drawn on the ground with its handles, stretched and
-  resized by drag as in 2D (`view/selection.js`, `view3d/marks.js`), the
-  road's preview; the grid a toggle as 2D had, a line as wide in the
-  world as 3 px at the nearest zoom, blackish and half see-through.
-  With it: the day's cycle switched on and off and set by hand (the
-  light by the hour through `sky.js`), a mountain's dark side plain to
-  see and, if it can be had cheaply, its shadow cast on the ground.
-- `11-models`, a phase of its own with its own verifier (an agent that
-  judges models: `.claude/agents/`, to write): how a generator's boxes
+- `11-models`, a phase of its own with its own verifier
+  (`.claude/agents/go3d-model-verifier.md`): how a generator's boxes
   become a model without parts sticking out - windows and decoration as
   texture or decals, a car one body with sloped glass and a narrower
   roof. Cars first, then the buildings (the croft, then the farm).
@@ -111,6 +104,10 @@ blasts, ruins and bulldozers are the city's, after the world.
 
 ## Waiting on the owner
 
+- A look at `10b-tools` on the preview: the tools, the grid, the hours.
+  To judge: the grid pale by night (blackish would vanish), cast shadows
+  staying under a cloud. Whether the relief's cast shadow (baked from the
+  heights, a step of its own) should come sooner than the weather.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log
@@ -207,3 +204,12 @@ blasts, ruins and bulldozers are the city's, after the world.
   on a cliff seen exactly along a chunk's edge; the far forest comes a
   square at a time for 13-19 s after a fast far pan (one worker); the
   stand-in's water a little lighter at the shore; no phone measured.
+- 2026-12-22 - 10b-tools: PASS on the second round (review round 1
+  failed the hours: the shadow box's edge, clouds brightening, the sun's
+  jumps, the night). The ground and road tools on the relief with
+  handles, by mouse and touch; the grid a switch, 3 px at the nearest
+  zoom; the hours held or run, night by a moon; satellite and zoom
+  buttons gone. Open: the relief's cast shadow not built; touch not
+  replayed in round 2; the day's smoothness not seen on a real GPU; 2D's
+  keys Q, E, T, N; the city's border line through the fog at the furthest
+  zoom and lowest tilt.

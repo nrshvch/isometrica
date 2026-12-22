@@ -65,3 +65,11 @@ Lesser ones: words on their plate read on grass, earth and by night; "too steep"
 - The night grid is pale where the owner asked for "blackish": sensible, or it would vanish, but strong at the near zooms. Tell him.
 
 Outside the step: the city's border line shows through the fog on the sky at the furthest zoom, lowest tilt (its material takes no fog).
+
+## Round 2, the fix replayed (commit 284bdfe)
+
+**The after-Done fault is fixed; PASS stands with nothing left to mend.** Production build, software GL, seed 9, 1000x640, mouse.
+
+- (a) Road at (37797, 30115) pulled to 30109, Done, tap (37797, 30109): the selection is placed on that tile, shown with its handles and "too steep".
+- (b) After Done on a second run, (37801, 30115) to 30111 (so not the first repro's own tiles): a drag from the tile beside it, (37802, 30113), pans the map (3 tiles), and so does one on the new road itself; nothing red, the selection stays hidden. A tap on a built tile then places it there: "occupied".
+- (c) A shown road selection pulls by its handle and moves by its body, the camera still; the ground tool's too, before and after a Raise. No page errors.
