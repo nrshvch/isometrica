@@ -56,6 +56,11 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   and nature (steps 1-3 of Next step); weather, the map and sound are the
   owner's for later sessions, with more buildings and effects.
 
+- 2026-12-22, the camera: no Q/E turns, no top view, no turning by a
+  drag from the screen's edge - accepted as they are; 3D's pinch (zoom
+  about the middle, tilt) is good. The view opens at tilt 30 as 2D's did
+  and keeps the last tilt the player left (CONSTRAINTS.md, last section).
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address

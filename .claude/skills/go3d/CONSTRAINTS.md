@@ -319,3 +319,14 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   migrated ... as it was, with all the booms, bangs, fire smokes, and
   tools used, and weathers ... pay attention to the existing code of the
   game when you take decisions."
+
+## 2026-12-22, the owner on the camera's differences from 2D
+
+Asked about 10e's review list (no Q/E quarter turns, no top view with
+north up, no turning by a drag from the screen's edge; 3D's pinch zooms
+about the screen's middle and tilts; the view opens at tilt 45 where 2D's
+was 30):
+
+> no q/e, no top view, no turning by drag from screen edge - all of this
+> ok! current pinch zoom is also good. views can open at 30deg tilt as it
+> was by default, but also should simply preserve last tilt
