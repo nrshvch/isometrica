@@ -34,3 +34,34 @@ Played on a production build, software GL, seeds 9 and 1, by mouse (1100x700, 10
 
 - Relief's cast shadow left out: sound (about 85 tiles of shadow against an 80-tile box, so it would come and go with the camera). Shade from the heights, as its own step.
 - Keep the handles, marks through buildings, preview colours, hours in the menu. Change the moon's strength (4).
+
+# Round 2 (commit 3568847)
+
+**PASS.** All four findings of round 1 are fixed, looked at in the running game (production build, software GL, seed 9, 1000x640, mouse), the old build beside the new one. One small fault came with the "after Done" change; mend it before the owner looks if there is time.
+
+## Should fix (small)
+
+- **After Done the selection is hidden but still takes the pointer.** The hint says "Tap the ground for the next", but a tap on the hidden run's own tiles does nothing, its refused, still empty end included. A drag that starts on a tile beside the new road pulls an unseen handle instead of panning: a red block sprang up and the map stood still. Repro: Road at (37797, 30115), pulled to 30109, Done; tap (37797, 30109); drag from (37798, 30111). `handling()` in `view/tools.js` does not know it is hidden. While it is, a tap should place it anywhere and a drag should pan. A tap elsewhere works.
+
+## Round 1's findings
+
+1. **Shadow box: fixed.** No edge at Morning and Evening from above at scale 6 and 7.3 (the furthest), at 55 degrees scale 10, nor at the lowest tilt (`review2-box-top.jpg`).
+2. **Clouds: fixed.** Full cloud against none over a whole frame by the town, ten hours: no pixel's green up by more than 2. Flat grass, open/clouded: Noon 109/66, 10:00 100/66, 7:00 67/64, Evening 58/58. Cloud shadows read well by day, faintly at 7, and at Evening only on what faces the sun (`review2-clouds-evening.jpg`).
+3. **Running day: fixed.** Once the sky lightens the light moves several times a tick (17 changes in 8 s, as many as software GL drew); deep in the night once a tick, the moon standing still. Held over a wood: 0 frames drawn in 5 s. Smoothness on a real GPU not seen.
+4. **Night: fixed.** The wood reads far out and near, trees apart from ground (`review2-night-far.jpg`, `review2-night-town.jpg`). Open grass green 24 -> 39.
+
+Lesser ones: words on their plate read on grass, earth and by night; "too steep" stands over the refused tiles (`review2-road-refused.jpg`); no red road after Done (`review2-road-done.jpg`); trees on the mountain's dark side are dark at Evening, a few by the crest still white (`review2-mount-evening.jpg`).
+
+## Regressions looked for
+
+- Shadows at 7:00, 10:00, 13:15 and 20:00, scales 10 to 90, old and new side by side: same sharpness by buildings, no acne, nothing standing off its shadow; far out they now reach the fog. Trees on slopes at noon: no odd dark ones.
+- Ground tool: pulled by a corner, raised, quoted again, by day and night: as in round 1. Grid by day unchanged. Touch not played again. No page errors.
+
+## Differences from 2D
+
+- Cast shadows staying under a cloud: accept; it is what keeps a cloud from brightening.
+- Brighter night: accept; there are no lamps.
+- Selection hidden after Done: accept the look, with the fix above.
+- The night grid is pale where the owner asked for "blackish": sensible, or it would vanish, but strong at the near zooms. Tell him.
+
+Outside the step: the city's border line shows through the fog on the sky at the furthest zoom, lowest tilt (its material takes no fog).
