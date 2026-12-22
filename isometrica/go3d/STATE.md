@@ -1,6 +1,6 @@
 # The 3D program - state
 
-Read first by `/go3d`. Under 60 lines besides Decisions (the owner's, never
+Read first by `/go3d`, then `HANDOFF.md`. Short besides Decisions (the owner's, never
 pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 
 ## Decisions (the owner's)
@@ -33,81 +33,95 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 - 2026-12-20 - "depth first, and then we go wide": one of each thing all
   the way through before variety.
 
+- 2026-12-21 - The gate: a senior model verifies each step's result
+  before the owner is told to look, within the step's scope, that 3D
+  properly migrates 2D. The ground smooth-shaded, the grid still hard.
+- 2026-12-23 - After 09c + 09d: ground, water, palette, roads, shore,
+  cars' scale liked. Models a phase of their own with their own verifier
+  (one seamless body, glass and decoration as texture). The world first
+  (nature, animals, weather, water, map), "and maybe a car"; the city's
+  things (fire, blasts, ruins, bulldozers) after; the terrain generator
+  tool last. Skipped: rain, thunder, lightning, bells, the town's hum,
+  chimney smoke for now, lamps and headlights (their shadows too).
+- 2026-12-23 - After 10b: 2D's code is the specification. 3D is the
+  rendering level only; everything else is migrated as it was; only what
+  was pixels' own is dropped, and only the owner drops it. Clouds hide
+  cast shadows and their shadow falls by the sun; the sun and shadows
+  move smoothly; a mountain casts a shadow; a tap hides the overlays; the
+  border and the tools' marks as 2D's.
+- 2026-12-23 - Sessions: keep them small. State, decisions and tasks live
+  in these files (`HANDOFF.md` says how a session picks up).
+
+- 2026-12-23 - This session does the light, the models, the overlays
+  and nature (steps 1-3 of Next step); weather, the map and sound are the
+  owner's for later sessions, with more buildings and effects.
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
-plays it. 2D's engine, client views, sprite labs and tools, food-rider and
-the old perf bench are deleted (about 105k lines); the generators are kept
-whole for the conversion.
+plays it; 2D's code is at `8032b30^` and on `origin/main`. Passed senior
+review: 09, 09b, 09c, 09d (the look), 10-world (the big world streamed,
+worker meshing, stand-ins), 10b-tools (ground and road tools on relief,
+grid switch, hours, night by a moon).
 
-- Playable with stand-ins: found a town, build, roads, shaping, demolish,
-  inspect, save and reload; the world's traffic as box cars; words.
-- Layout and budgets: `knowledge/threejs.md`. The contract:
-  `isometrica/docs/view.md`. Costs of the big world as they stand:
-  `knowledge/world-costs.md`.
-- Known wrong, found by trying other start towns: the fog check fails on
-  seeds 1 and 14 (ground shows at the top on the highest ground); "a car
-  drives the new road" fails on seeds 5, 6, 14; 70 draw calls zoomed out
-  on one town (bound 60). The game is silent (soundman not wired to 3D).
-  The picture is rough: cyan road strips, teal border fill, pale cleared
-  lots, stripes on the water.
-- `city-sim/src/start.js` draws a new player's start seed before anything
-  else loads, so a seeded test starts in the same town in dev and in a
-  build.
+- `LEDGER.md`: 297 features of 2D against 3D - 132 missing, 49 differ,
+  77 same, 21 dropped as pixels' own (an agent's verdicts: the owner has
+  not confirmed them), 18 unchecked. The plan is made from it.
+- Layout and budgets: `knowledge/threejs.md`; costs:
+  `knowledge/world-costs.md`; the contract: `isometrica/docs/view.md`.
+- Open from 10-world: skirts cost ~3 ms a chunk meshed on the page
+  (pan3d's ground bound loosened to 12 / 24 ms, not re-measured); a far
+  forest fills 13-19 s after a fast far pan (one worker); two Earths in
+  memory; no phone measured; the city's border line shows through the fog
+  at the furthest zoom and lowest tilt.
 
 ## In flight
 
-- `11-models` - claude/beautiful-pasteur-4f8cho - 2026-12-22
+- `11-models` - claude/beautiful-pasteur-4f8cho, in the main checkout,
+  not committed until it hands back - 2026-12-22. Review by
+  `go3d-model-verifier`.
+- `10c-light` - built in a git worktree (`.claude/worktrees/`), one local
+  commit to merge into the branch, not pushed - 2026-12-22. Brief plus a
+  fourth task sent after it: the day continuous, shadows redrawn every
+  frame, no jumps (CONSTRAINTS.md, last section).
+
+Both live only in the session's container until committed and pushed: a
+new session that finds neither on the branch starts them again from
+their BRIEF.md.
 
 ## Next step
 
-`10b-tools` passed its review (second round) and waits for the owner's
-look. `10-world` passed its review (fourth round). The owner looked at 09c +
-09d on 2026-12-23: the ground, water, palette, roads, shore and the cars'
-scale are liked (CONSTRAINTS.md has the words). Next, by those words:
+In order; each reads 2D's code first and updates its LEDGER rows.
 
-- `11-models`, a phase of its own with its own verifier
-  (`.claude/agents/go3d-model-verifier.md`): how a generator's boxes
-  become a model without parts sticking out - windows and decoration as
-  texture or decals, a car one body with sloped glass and a narrower
-  roof. Cars first, then the buildings (the croft, then the farm).
-- `12-nature`: the world's own things 2D had and 3D lacks, from the
-  generators: every tree kind (`shared/gen/trees.js`: oak, beech, ash,
-  alder, birch, pine, spruce, snag, stump, log, logs, dead tree, saguaro,
-  prickly pear; 3D draws a fir, a crown and a dead trunk), fallen trunks,
-  the stones (`stones.js`) in the models' style, snow on the mountain
-  tops, the farm's sheep and cows and the wild creatures - bears and the
-  rest (`animals.js`); cacti, stumps, fallen trunks: all of it.
-- `14-weather`: snow falling and the wind seen (a design to the owner
-  as 2D's: in the world's space, staying put as the camera moves,
-  straight down from above unless the wind blows), the far north's storm; no rain (switched off in 2D: skipped);
-  snow lying on roofs and roads by the climate where they stand, moving
-  with the snow line when the temperature setting moves it. Then sound
-  (forest, ocean, wind, the town) on the 3D camera.
-  With it, living water: the surface moving in the shader (ripples by
-  the wind, the sun's glint), waves running up the shore.
-- `13-map`: the map dialog (`city-sim/src/ui/world/WorldMap.jsx`): the
-  world's own colours in place of the height map (biomes, snow, ice, two
-  depths of water, cliffs, slopes as a shade of the ground's colour),
-  drawn once and kept at levels so it pans fast; the map filling the
-  dialog with axes and buttons over it, pinch to zoom in place of + and
-  -, no go-to input; the player's dot with a cone the way the camera
-  looks, kept after a jump on the map; no compass in the game. The
-  satellite view button and the HUD's zoom buttons go (the camera is
-  free; with `10b-tools`).
-  The generator is fine by the owner: nothing for terrain.
-
-Night's cycle (sun, shadows, the night forest) comes with `10b-tools`'
-switch; lamps and headlights later. Skipped by the owner: thunder and
-lightning, rain, chimney smoke for now, bells and the town's hum; fire,
-blasts, ruins and bulldozers are the city's, after the world.
+1. Land `10c-light` and `11-models`: merge, every check re-run by the
+   orchestrator, review to PASS, then the owner looks.
+2. `10d-overlays` (brief and `2D.md` written): the tap that hides, the
+   dashed border, the tools' marks, ghosts, price tags, words over
+   buildings, keys Q/E/T/N. Touches the ground's drawing: after 10c.
+3. `12-nature`: every tree kind of `shared/gen/trees.js`, stumps, logs,
+   cacti, stones, snow on the tops, farm animals in their pens, wild
+   ones; trees felled.
+4. `14-weather`: falling snow in the world's space (stays put as the
+   camera moves, straight down unless the wind blows; 2D's effect liked),
+   the blizzard as 2D's, snow cover moving with the snow line, living
+   water and waves on the shore. No rain.
+5. `13-map`: the world's own colours, kept levels that pan fast, the map
+   filling the dialog with axes and buttons over it, pinch, no go-to, the
+   player's dot with the camera's cone kept after a jump; no compass.
+6. Sound wired to the 3D camera (all of it is silent: LEDGER).
+7. From the LEDGER, to be cut into steps then: camera (glide, where the
+   player left off, double tap), picking what is seen, the buildings'
+   models beyond the croft and farm, night lights, then the city's
+   things - fire, demolition and blasts, bulldozers and machines,
+   responders, smoke.
+8. Last: the terrain generator tool.
 
 ## Waiting on the owner
 
-- A look at `10b-tools` on the preview: the tools, the grid, the hours.
-  To judge: the grid pale by night (blackish would vanish), cast shadows
-  staying under a cloud. Whether the relief's cast shadow (baked from the
-  heights, a step of its own) should come sooner than the weather.
+- A second look at the light once `10c-light` passes; a look at the
+  models once `11-models` passes.
+- LEDGER's 21 "dropped as pixels' own" rows: his to confirm.
+- 10b's night grid is pale (a dark line vanishes at night): his call.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log
@@ -213,3 +227,6 @@ blasts, ruins and bulldozers are the city's, after the world.
   replayed in round 2; the day's smoothness not seen on a real GPU; 2D's
   keys Q, E, T, N; the city's border line through the fog at the furthest
   zoom and lowest tilt.
+- 2026-12-22 - the owner's look at 10b: four faults in the light
+  (`10c-light`), overlays missed (`10d-overlays`), and the rule that 2D's
+  code is the specification. `LEDGER.md` written. `11-models` started.

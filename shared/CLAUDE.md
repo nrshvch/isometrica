@@ -90,7 +90,11 @@ shared/<lib>/
 - `boxmodel` - a generator's boxes (with their cuts and round blobs)
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
-  bySize, largest, clusters, hulls pick the boxes of a simpler level.
+  bySize, largest, clusters, hulls pick the boxes of a simpler level;
+  pressed moves what lies thin on a wall into the wall's plane, paint on it.
+- `loft` - a closed, flat-shaded surface through rings of points (a car's
+  body from its sections): planar quads, capped ends, wound outward;
+  volume, openEdges, merge.
 - `layers` - flat rectangles laid over each other on a grid of cells (paint
   on asphalt, a pavement beside it) as the fewest rectangles that show
   (rects; `ring`: edges split by their own cells alone) and the walls
@@ -98,7 +102,8 @@ shared/<lib>/
 - `texel` - pixel textures at one texel density, painted by code: a small
   palette (some colours glow), tiles painted by fill, rect, speckle and
   courses (bricks, boards, shingles), one atlas whose alpha is the glow,
-  each cell's mean colour; planarUV, UVs a face projected at one density.
+  each cell's mean colour; planarUV, UVs a face projected at one density;
+  shelves, rectangles packed into an atlas of one width.
 - `tileray` - a ray cast over tiles that own four corner heights (mesh's
   ground: split tops, walls to the higher tile): the first tile it meets.
 - `sunshade` - sweep: over a grid of heights and a light far off, how

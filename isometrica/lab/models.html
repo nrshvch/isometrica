@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Models</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111;
+        overflow: hidden;
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+        color: #eee;
+      }
+      canvas {
+        display: block;
+      }
+      #panel {
+        position: fixed;
+        left: 8px;
+        top: 8px;
+        padding: 8px 10px;
+        background: #000a;
+        border-radius: 6px;
+        max-width: 22rem;
+      }
+      #panel label {
+        display: inline-block;
+        margin: 2px 8px 2px 0;
+      }
+      #panel select {
+        font: inherit;
+      }
+      #facts {
+        margin-top: 6px;
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        white-space: pre;
+      }
+      #panel a {
+        color: #9cf;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="panel"></div>
+    <script type="module" src="./models/main.js"></script>
+  </body>
+</html>

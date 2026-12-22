@@ -291,3 +291,31 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   itself, and it looks like the tree is hanging ... you even can't tell if
   it's from this specific tree or where did the shadow actually come
   from."
+- The day's steps: "you have a day cycle done in some small steps, and
+  then I actually can see ... how the tree shadows jump like a bit because
+  the time have shifted. It's not quite acceptable here because in a
+  pixelated game variant we had the smoothly going sun cycle all the time
+  ... the time should switch smoothly, shadows should move smoothly."
+- Dynamic shadows: "the lightning from the cars in the future can as well
+  drop shadows, so it's quite a dynamic shadows. We should try to do this."
+- What a tap hides: "we also had those features like if you tap a screen,
+  then even if the grid is toggled on, the grid still disappears and all
+  the texting disappears and the city borders disappear. We missed this
+  feature as well."
+- The city's border and the tools' marks: "the city borders itself was
+  dashed, and the thickness of it was even bigger than the grid had. But
+  right now it's thin, like 1 pixel, it doesn't look good. Same applies
+  maybe to tire [tile] selector tools, where you actually place the roads
+  and so on. They should also have the similar border, but just not
+  dashed with the filled in ... So you should replicate the stuff we had
+  in the game."
+- Headlights' shadows: "maybe it's not that necessary. Maybe we should
+  enable it only on the closest zoom, but for now we can skip it."
+- 2D's code is the specification: "From now on, please use the either the
+  deleted code or just use another branch where the existing 2D game is
+  still live and just replicate from it. Basically, this game in 3D is
+  only the rendering level, and only that features are dropped that were
+  specific to the pixelated game. Everything else in the end should be
+  migrated ... as it was, with all the booms, bangs, fire smokes, and
+  tools used, and weathers ... pay attention to the existing code of the
+  game when you take decisions."

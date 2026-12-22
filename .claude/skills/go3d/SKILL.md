@@ -78,6 +78,20 @@ Rules that hold in every phase:
 - 2D is dropped on this branch (the owner, 2026-12-20; it lives on in
   other branches): 3D is the default and only view, no URL switch; what
   only 2D needed is deleted, not kept working.
+- 3D is the rendering level only (the owner, 2026-12-23): everything 2D
+  did is migrated as it was - tools, overlays, light, weather, fire,
+  blasts, smoke, sound - and only what was specific to pixels is dropped.
+  2D's code is the specification. Before a step designs anything, it
+  reads how 2D did it - the tree before the deletion, `git show
+8032b30^:<path>` (`git worktree add ../isometrica-2d 8032b30^` for a
+  checkout to grep), or `origin/main` - and writes what it found in the
+  step's folder (`2D.md`) with paths and numbers. A difference from 2D is
+  listed for the owner; neither a builder nor a reviewer accepts one.
+  The reviewer checks the result against 2D's code, not its memory of it.
+  `isometrica/go3d/LEDGER.md` lists every feature of 2D a player sees or
+  hears with where it was and what 3D has (same, differs, missing,
+  dropped as pixels' own): steps are planned from it, and a step that
+  migrates a row updates the row in the same commit.
 - Every step that changes what a player sees ends with a URL the owner can
   open and it works at once, no parameters needed: the branch's previews,
   city-sim `https://claude-beautiful-pasteur-4f8cho-dev.isometrica.workers.dev`

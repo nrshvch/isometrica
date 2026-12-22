@@ -8,6 +8,7 @@ import {
   area,
   fallen,
   inside,
+  pressed,
 } from "./index.js";
 
 function boxes(list, cuts) {
@@ -309,5 +310,98 @@ describe("masks", function () {
     expect(part.n).toBeGreaterThan(0);
     for (i = 0; i < part.n; i++)
       expect(part.bounds[i * 6 + 3]).toBeLessThanOrEqual(15);
+  });
+});
+
+describe("pressed", function () {
+  // a wall, and on its +x face: a frame, a pane on the frame, a shutter;
+  // a step too deep to be paint; a band going round the wall; on its -z
+  // face a beam
+  var wall = [0, 0, 0, 4, 10, 20],
+    frame = [4, 3, 5, 4.25, 7, 9],
+    pane = [4.25, 3.5, 5.5, 4.35, 6.5, 8.5],
+    shutter = [4, 3, 9.5, 4.35, 7, 11],
+    step = [4, 0, 12, 5.4, 1, 16],
+    band = [-0.25, 0, -0.25, 4.25, 0.8, 20.25],
+    beam = [1, 0, -0.15, 1.7, 10, 0],
+    list = [wall, frame, pane, shutter, step, band, beam],
+    o = boxes(list);
+
+  it("moves what lies on a wall into the wall's plane, in its order", function () {
+    var count = new Int32Array(1),
+      b = pressed(o.bounds, o.n, 0.65, null, 0.05, count);
+
+    expect(count[0]).toBe(4);
+    // the frame, the pane on it and the shutter end at the wall's face
+    [1, 2, 3].forEach(function (i) {
+      expect(b[i * 6 + 3]).toBeCloseTo(4, 5);
+      expect(b[i * 6]).toBeCloseTo(3.95, 5);
+      // across and up as they were
+      expect(Array.from(b.subarray(i * 6 + 1, i * 6 + 3))).toEqual(
+        list[i].slice(1, 3),
+      );
+    });
+    // the beam on the face looking down z
+    expect(b[6 * 6 + 2]).toBeCloseTo(0, 5);
+    expect(b[6 * 6 + 5]).toBeCloseTo(0.05, 5);
+    // too deep, or not within the face: as they were
+    expect(Array.from(b.subarray(24, 30))).toEqual(
+      Array.from(o.bounds.subarray(24, 30)),
+    );
+    expect(Array.from(b.subarray(30, 36))).toEqual(
+      Array.from(o.bounds.subarray(30, 36)),
+    );
+    expect(Array.from(b.subarray(0, 6))).toEqual(wall);
+  });
+
+  it("the model then has them as paint: nothing stands out of the wall", function () {
+    var p = Object.assign({}, o, {
+        bounds: pressed(o.bounds, o.n, 0.65),
+        keep: Uint8Array.from([1, 1, 1, 1, 0, 0, 0]),
+      }),
+      g = model(p),
+      seen = new Set();
+
+    // every vertex within the wall
+    for (var v = 0; v < g.vertices; v++) {
+      expect(g.positions[v * 3]).toBeLessThanOrEqual(4 + 1e-5);
+      if (Math.abs(g.positions[v * 3] - 4) < 1e-5 && g.normals[v * 3] > 100)
+        seen.add(g.colors[v * 3]);
+    }
+    // on the wall's face the wall, the frame, the pane and the shutter
+    // each show, one plane
+    expect(seen.size).toBe(4);
+    // and the face's area is the wall's: each piece once, none twice
+    var m = measure(g);
+
+    expect(m.volume).toBeCloseTo(4 * 10 * 20, 2);
+  });
+
+  it("leaves boxes a mask rules out, and thin hosts", function () {
+    var mask = Uint8Array.from([1, 0, 1, 1, 1, 1, 1]),
+      b = pressed(o.bounds, o.n, 0.65, mask);
+
+    expect(Array.from(b.subarray(6, 12))).toEqual(
+      Array.from(Float32Array.from(frame)),
+    );
+    // a door's frame reaching a little under the wall is pressed; a
+    // board mostly off the face is not
+    var doors = boxes([
+        [0, 1, 0, 4, 10, 20],
+        [4, 0.2, 5, 4.25, 4, 8],
+        [4, 8, 19, 4.25, 9, 24],
+      ]),
+      d = pressed(doors.bounds, 3, 0.65);
+
+    expect(d[6 + 3]).toBeCloseTo(4, 5);
+    expect(d[12 + 3]).toBeCloseTo(4.25, 5);
+    // a plate on a plate is not pressed into it
+    var two = boxes([
+        [0, 0, 0, 0.5, 4, 4],
+        [0.5, 1, 1, 0.7, 2, 2],
+      ]),
+      c = pressed(two.bounds, 2, 0.65);
+
+    expect(Array.from(c)).toEqual(Array.from(two.bounds));
   });
 });

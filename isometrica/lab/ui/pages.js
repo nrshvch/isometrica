@@ -50,6 +50,14 @@ export var PAGES = [
       "?still=1&t=<seconds> freezes it at one frame for the golden tests.",
   },
   {
+    id: "models",
+    name: "Models",
+    about:
+      "Every model the 3D view draws as one thing - the cars, vans, lorries " +
+      "and the bus, the croft - alone on a turntable: by level of detail, " +
+      "in its colours and liveries, on a tile's grid, with its triangles.",
+  },
+  {
     id: "contract",
     name: "View contract",
     about:

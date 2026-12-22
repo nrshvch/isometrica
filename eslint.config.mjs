@@ -69,6 +69,8 @@ export default [
       "**/node_modules/**",
       "**/dist/**",
       "**/.wrangler/**",
+      // other checkouts of this repo (git worktrees)
+      "**/.claude/worktrees/**",
       "isometrica/assets/**",
       // written by city-sim/tools/genicons.js
       "city-sim/src/ui/icons/**",

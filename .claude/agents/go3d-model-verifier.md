@@ -58,3 +58,13 @@ and a picture beside it (a few, small), lesser notes apart. FAIL if any
 model in scope has a defect the owner named or would see at a glance. Do
 not change code. Stop any server you start. Do not read the files denied
 in `.claude/settings.json`.
+
+## 2D's code is the specification
+
+The owner, 2026-12-23: 3D is the rendering level only; everything 2D did
+is migrated as it was, and only what was specific to pixels is dropped.
+Check the result against 2D's own code (`git show 8032b30^:<path>`, or
+`git worktree add ../isometrica-2d 8032b30^` to grep it; the step's
+`2D.md` when it has one), not from memory. A difference from 2D that the
+owner has not asked for is a finding, never "acceptable": list it for
+the owner.

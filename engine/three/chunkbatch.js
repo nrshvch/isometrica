@@ -19,7 +19,8 @@ export default function ChunkBatch(material, options) {
   this.meshes = new Map();
 }
 
-// a three.js BufferGeometry over shared/mesh's arrays (not copied)
+// a three.js BufferGeometry over shared/mesh's arrays (not copied): colors
+// and uvs where the geometry has them
 export function geometryOf(g) {
   var geometry = new BufferGeometry();
 
@@ -30,7 +31,11 @@ export function geometryOf(g) {
     "normal",
     new BufferAttribute(g.normals, 3, !(g.normals instanceof Float32Array)),
   );
-  geometry.setAttribute("color", new BufferAttribute(g.colors, 3, true));
+  // vertex colours, where it has them (a model all texture has none)
+  if (g.colors)
+    geometry.setAttribute("color", new BufferAttribute(g.colors, 3, true));
+  // texture coordinates, where it has them (shared/loft's models)
+  if (g.uvs) geometry.setAttribute("uv", new BufferAttribute(g.uvs, 2));
   // a texture's detail a vertex (shared/boxmodel), where there is one
   if (g.details)
     geometry.setAttribute("detail", new BufferAttribute(g.details, 4));

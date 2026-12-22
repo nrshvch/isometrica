@@ -9,7 +9,7 @@ description: isometrica's lab - pages to look at the world without a game (sound
 made and played in the page, nothing beforehand. The 2D pages and benches
 (sprites, buildings, demolition, replace, explosion, fire, climate, snow,
 cities, lighting; `bench/stage.js`, `bench/world.js`) were deleted with the
-2D view (go3d step 08); an asset viewer for the 3D models is to come.
+2D view (go3d step 08).
 
 ## Pages
 
@@ -38,6 +38,14 @@ them all from `/`:
   `node tools/go3d/measure.mjs` prints its table of counts (`--detail`
   step 02b's). `npm run test:3d` draws each scene in
   `tools/go3d/scenes.mjs` and compares it to `go3d/goldens/`.
+- `/models.html` - the 3D models' viewer, plain JS (`lab/models/`): every
+  model in `catalogue.js` (the cars, the converted houses with their looks
+  and sites) on a turntable over a tile grid, lit as the game lights it,
+  by level, with triangles, vertices, bytes and draw calls; `?model=`,
+  `level`, `colour`, `yaw`, `tilt`, `d`, `all=1` (the set), `shade=1` (sun
+  behind), `still=1`; `window.__show({...})` for
+  `node tools/go3d/turntable.mjs` (a sheet a model: generators skill,
+  models.md).
 - `/contract.html` - the view contract's test page (`docs/view.md`), plain
   JS: a world of its own (`contract/world.js`: the core and an in-page
   host, out at sea, a city of nobody at ten in the morning) on a patch of
