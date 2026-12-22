@@ -114,3 +114,54 @@ stand-in and a real chunk. Both round 1 findings are fixed.
   on a slow device: STAND_SHARE goes up to 100 ms). The bound now covers
   the plain phases too, so a regression there would pass unseen. A bound
   of its own for the phases with no stand-ins would keep 8 / 16.
+
+# Round 3 (0884873; later commits change docs only)
+
+Verdict: **FAIL**. The skirts close the slits, and the stand-in's ice and
+snow are right. But at a cliff that runs along a chunk edge the new
+skirt is drawn on the rock wall.
+
+## Must fix
+
+- **The skirt shows on cliff walls at chunk edges**
+  (`review3-skirt-cliff-s14.png`, `review3-skirt-cliff2-s14.png`: left
+  45bfc25, right now).
+  - Repro: seed 14, camera at 41376.01,16775.5 (also 41424.01,16752.5),
+    yaw 270, tilt 30, scale 60.
+  - The rock wall at the edge gets vertical streaks of green grass and
+    white snow: the skirt is coloured and lit as its top vertex.
+  - Cause: the skirt hangs in the same plane as the wall and fights it.
+    It reaches 16 steps; this wall is 7-10.
+  - 2,978 to 3,795 pixels change against round 2 at yaw 270; 0 to 38 at
+    other yaws.
+  - How often (in node, 480 x 480 tiles round each place): 8 edge tiles
+    on 4 chunk edges round seed 14's town, about 160 tiles from it; none
+    round seed 9's town or massif. Rare, but rock that turns green is
+    plain to see.
+  - Possible fixes: no skirt along an edge tile that has a wall, or hang
+    it from the lower side of the break.
+
+## Checked and right
+
+- Slits: gone. Seed 9 drags, wall clock, 45 and 90 tiles/s at the start
+  zoom, a screen in 2 s and in 0.5 s at the furthest: 0 holes, and 0
+  sky-coloured pixels below the fog in all 22 shots (round 2: 174 in one
+  of them).
+- Stand-in ice and snow:
+  - Ice: at 47427,24537 the stand-in now shows ice floes, as 8-tile
+    squares against the real ragged edge (`review3-standin-ice-s9.png`).
+  - Snow: the snow band now shows on the stand-in
+    (`review3-standin-snow-s9.png`).
+  - Shore: on the stand-in the water is a little lighter than on the
+    real ground, with a straight edge, until the swap.
+- Skirts elsewhere: no wall shows between two real chunks, at a shore,
+  through water, or from tilt 30 at 4 yaws. Lowering 2x3 tiles 4 times
+  across two worker chunks' edge gives slopes and no wall; the seam is 0
+  (245 pairs).
+- No regression: seed 9's town at 14, 21.5, 30, 60, from straight down,
+  at 9, and under a low sun. Each shot differs from round 2 in at most
+  21 of 625,000 pixels. Acne stays gone and the kerb stays clean.
+- test:pan3d's "pan near, back" at p99 8.2 ms (6.3-6.8 before skirts):
+  a real but small cost of the skirt. That phase applies chunks from
+  the kept, and the skirt adds 768 vertices (about 18 KB) to each one
+  uploaded. A 12 ms bound is acceptable; 10 would leave less room.
