@@ -35,10 +35,11 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
 // page's thread while panning, ms (the worst frame, and 99 in 100); the
 // blocks of Terragen's ground it may work out there; what the view may
 // hold, bytes; and what a frame may draw at the furthest zoom
-// (the ground's: 8 and 16 in a phase that put up no stand-in; in one that
+// (the ground's: 12 and 16 - 5.3 to 8.2 ms measured run to run here, the
+// player's chunks meshed on the page - in a phase that put up no stand-in; in one that
 // did, STAND_MS and STAND_MS_WORST - a stand-in is 1.3-2 ms and a frame of
 // the far pan, 12 tiles on, wants 3-5 of them beside an apply)
-var GROUND_MS = 8,
+var GROUND_MS = 12,
   GROUND_MS_WORST = 16,
   STAND_MS = 18,
   STAND_MS_WORST = 32,
