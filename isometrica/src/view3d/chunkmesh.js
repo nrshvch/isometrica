@@ -60,6 +60,10 @@ export var HIGH_SCALE = 8,
 export var SEA = 0,
   SHORE_WATER = 0.3;
 
+// how far a chunk's skirt hangs under its edge, world units: a stand-in's
+// edge and the ground's beside it stood up to 9 steps apart where measured
+export var SKIRT = 4;
+
 var LIFT = SHORE_WATER * STEP,
   // how far round a tile `rocky` reads the ground, tiles
   ROCK_REACH = 3;
@@ -244,6 +248,8 @@ export function chunkOf(core, key) {
     }),
     water = waterOf(w, h);
 
+  g = skirted(g, w, h);
+
   return {
     key: key,
     ground: g,
@@ -252,6 +258,98 @@ export function chunkOf(core, key) {
     bytes:
       bytesOf(g) + (water === null ? 0 : bytesOf(water)) + texels.byteLength,
   };
+}
+
+// g, the chunk gathered last (w by h tiles), with a skirt hung SKIRT under
+// its edge, facing out: beside a chunk that is still its stand-in
+// (roughOf) the two edges stand apart, and whichever is the higher closes
+// the slit with its own skirt. Under the ground beside it once that is
+// there, and lit and coloured as the top it hangs from, so a pixel of it
+// on the edge's line is the ground's own; 4 vertices an edge tile.
+function skirted(g, w, h) {
+  var n = 2 * (w + h),
+    v = g.vertices,
+    t = g.triangles * 3,
+    out = {
+      positions: new Float32Array((v + n * 4) * 3),
+      normals: new Int16Array((v + n * 4) * 3),
+      colors: new Uint8Array((v + n * 4) * 3),
+      indices:
+        v + n * 4 <= 65535
+          ? new Uint16Array(t + n * 6)
+          : new Uint32Array(t + n * 6),
+      vertices: v + n * 4,
+      triangles: g.triangles + n * 2,
+      tops: g.tops,
+    };
+
+  out.positions.set(g.positions);
+  out.normals.set(g.normals);
+  out.colors.set(g.colors);
+  out.indices.set(g.indices);
+
+  // the tops on the edge, by where they are: z, x and height
+  var edge = new Map();
+
+  for (var e = 0; e < g.tops; e++) {
+    var ex = g.positions[e * 3],
+      ez = g.positions[e * 3 + 2];
+
+    if (ex === 0 || ex === w || ez === 0 || ez === h)
+      edge.set((ez * SIDE + ex) * 4096 + g.positions[e * 3 + 1] / STEP, e);
+  }
+
+  // the edge of tile i, j from corner a to corner b of it, facing out
+  // along nx, nz
+  function hang(i, j, a, b, nx, nz) {
+    var k = ((j + 1) * SIDE + i + 1) * 4,
+      ax = i + (a & 1),
+      az = j + (a >> 1),
+      bx = i + (b & 1),
+      bz = j + (b >> 1),
+      // wound to face out: a to b turns left about (nx, nz) or it is b to a
+      turn = (bx - ax) * nz - (bz - az) * nx > 0;
+
+    for (var q = 0; q < 4; q++) {
+      var far = q === 1 || q === 2,
+        x = far ? bx : ax,
+        z = far ? bz : az,
+        high = corners[k + (far ? b : a)],
+        from = edge.get((z * SIDE + x) * 4096 + high),
+        p = (v + q) * 3;
+
+      out.positions[p] = x;
+      out.positions[p + 1] = high * STEP - (q > 1 ? SKIRT : 0);
+      out.positions[p + 2] = z;
+      if (from === undefined) {
+        out.normals[p] = nx * 32767;
+        out.normals[p + 2] = nz * 32767;
+        continue;
+      }
+      for (var c = 0; c < 3; c++) {
+        out.normals[p + c] = g.normals[from * 3 + c];
+        out.colors[p + c] = g.colors[from * 3 + c];
+      }
+    }
+    out.indices[t++] = v;
+    out.indices[t++] = turn ? v + 2 : v + 1;
+    out.indices[t++] = turn ? v + 1 : v + 2;
+    out.indices[t++] = v;
+    out.indices[t++] = turn ? v + 3 : v + 2;
+    out.indices[t++] = turn ? v + 2 : v + 3;
+    v += 4;
+  }
+
+  for (var i = 0; i < w; i++) {
+    hang(i, 0, 0, 1, 0, -1);
+    hang(i, h - 1, 2, 3, 0, 1);
+  }
+  for (var j = 0; j < h; j++) {
+    hang(0, j, 0, 2, -1, 0);
+    hang(w - 1, j, 1, 3, 1, 0);
+  }
+
+  return out;
 }
 
 // the height of grid point x, y alone into texel k (the tile's there is
@@ -316,16 +414,12 @@ function under(k) {
   );
 }
 
-// a stand-in's cells: tiles a side, cells and grid points across, every
-// how many of those the climate is read (a height is 15-35 us, the
-// climate where it is not kept over 100: 49 heights a chunk, and its four
-// corners' climate, shared with the chunks beside it), and how far its
-// skirt hangs under its edge, world units
+// a stand-in's cells: tiles a side, cells and grid points across (a
+// height is 15-35 us: 49 a chunk, the edges' shared with the chunks
+// beside it)
 var CELL = 8,
   CELLS = CHUNK / CELL,
   LATTICE = CELLS + 1,
-  ZONES = CELLS,
-  SKIRT = 1.5,
   heights = new Float32Array(LATTICE * LATTICE),
   snows = new Uint8Array(LATTICE * LATTICE),
   lands = new Uint8Array(LATTICE * LATTICE),
@@ -362,7 +456,8 @@ function roughAt(terrain, x, y) {
  * Chunk key's stand-in, for the frames before its ground comes
  * (remote.js): the Earth's height unshaped (core/terrain getRoughHeight:
  * no block of the ground worked out for it) and the climate at every
- * CELL-th grid point (the climate at its corners), as a smooth sheet with a skirt hung from its edge
+ * CELL-th grid point, the climate's ground, snow and ice there by that
+ * height, rock where the sheet is steep, as a smooth sheet with a skirt hung from its edge
  * (the ground beside it, real or not, stands a step off), the sea over
  * it, and its own tiles' texels. chunkOf's shape; a tenth of its cost
  * where the blocks are there, a hundredth where they are not.
@@ -382,29 +477,20 @@ export function roughOf(core, key) {
         y = Math.min(0xffff, cy * CHUNK + j * CELL);
 
       q = j * LATTICE + i;
-      heights[q] = roughAt(terrain, x, y);
-      if (i % ZONES === 0 && j % ZONES === 0) {
-        var zone = Climate.zoneAt(x, y),
-          land = KIND[zone.ground];
+      // the climate by the height read here: the ground's own rule
+      // (core/climate zoneAt, snowAt), no height asked of the Earth again
+      var high = roughAt(terrain, x, y),
+        zone = Climate.zoneFor(x, y, high),
+        land = KIND[zone.ground];
 
-        snows[q] = Math.round(Climate.snowAt(x, y) * 255);
-        lands[q] =
-          (land === undefined ? GRASS : land) |
-          ((zone.water === "ice" ? ICE : 0) << 4);
-        dries[q] = zone.id === "desert" || zone.id === "savannah" ? 255 : 0;
-      }
-    }
-  // the climate of the points between: their nearest read one's
-  for (j = 0; j < LATTICE; j++)
-    for (i = 0; i < LATTICE; i++) {
-      var read =
-        Math.min(CELLS, Math.round(j / ZONES) * ZONES) * LATTICE +
-        Math.min(CELLS, Math.round(i / ZONES) * ZONES);
-
-      q = j * LATTICE + i;
-      snows[q] = snows[read];
-      lands[q] = lands[read];
-      dries[q] = dries[read];
+      heights[q] = high;
+      snows[q] = Math.round(Climate.snowAt(x, y, high) * 255);
+      lands[q] =
+        (land === undefined ? GRASS : land) |
+        ((zone.water === "ice" ? ICE : 0) << 4);
+      dries[q] =
+        (zone.id === "desert" || zone.id === "savannah" ? 1 : 0) |
+        (zone.ground === "snow" ? 2 : 0);
     }
 
   // the sheet's grid points, then the skirt's under the edge ones
@@ -435,7 +521,7 @@ export function roughOf(core, key) {
     normals[v * 3 + 1] = ny * l;
     normals[v * 3 + 2] = nz * l;
     colors[v * 3] = snows[q];
-    colors[v * 3 + 2] = dries[q];
+    colors[v * 3 + 2] = dries[q] & 1 ? 255 : 0;
 
     return v++;
   }
@@ -531,16 +617,39 @@ export function roughOf(core, key) {
       fy -= iy;
       q = iy * LATTICE + ix;
 
-      var h =
-          (heights[q] * (1 - fx) + heights[q + 1] * fx) * (1 - fy) +
-          (heights[q + LATTICE] * (1 - fx) + heights[q + LATTICE + 1] * fx) *
-            fy,
-        near = q + (fx >= 0.5 ? 1 : 0) + (fy >= 0.5 ? LATTICE : 0);
+      var h00 = heights[q],
+        h10 = heights[q + 1],
+        h01 = heights[q + LATTICE],
+        h11 = heights[q + LATTICE + 1],
+        h =
+          (h00 * (1 - fx) + h10 * fx) * (1 - fy) +
+          (h01 * (1 - fx) + h11 * fx) * fy,
+        near = q + (fx >= 0.5 ? 1 : 0) + (fy >= 0.5 ? LATTICE : 0),
+        kind = lands[near];
 
-      texels[o] =
-        h <= SEA
-          ? BED | (lands[near] & 0xf0) | (h <= SEA - 1 ? DEEP << 4 : 0)
-          : lands[near];
+      if (h <= SEA)
+        // frozen over, else deep or shallow: tileOf's rule
+        kind = BED | (kind & 0xf0 ? ICE << 4 : h <= SEA - 1 ? DEEP << 4 : 0);
+      else {
+        // rock where the sheet rises over a step a tile (the ground's
+        // steepRock, by the sheet's own slope)
+        var gx = ((h10 - h00) * (1 - fy) + (h11 - h01) * fy) / CELL,
+          gy = ((h01 - h00) * (1 - fx) + (h11 - h10) * fx) / CELL,
+          tx = cx * CHUNK + i - 1,
+          ty = cy * CHUNK + j - 1,
+          steep = Math.sqrt(gx * gx + gy * gy),
+          rock =
+            steep > 1
+              ? rockOf(
+                  steep - (dries[near] & 2 ? 0.5 : 0),
+                  hash(tx >> 2, ty >> 2),
+                )
+              : 0;
+
+        if (rock > 0 && rock >= hash(tx, ty))
+          kind = (kind & 0xf0) | (dries[near] & 1 ? SANDROCK : ROCK);
+      }
+      texels[o] = kind;
       texels[o + 1] = snows[near];
       texels[o + 2] = highOf(h);
       texels[o + 3] = TILE;

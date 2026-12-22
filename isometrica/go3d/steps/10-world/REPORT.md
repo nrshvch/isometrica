@@ -288,3 +288,96 @@ catalogue not open within 20 s with four pages at work: that wait is
 test:traffic, test:shares, test:pan3d (611 s): all pass. Order: the
 play3d run and everything after it ran on the final view code; after
 test:pan3d only its two bound numbers changed.
+
+## Review round 2 fixes
+
+Review 2 (REVIEW.md, "Round 2"): acne and holes fixed; FAIL on sky
+through slits where a stand-in meets a real chunk. One must-fix and two
+small ones asked for; nothing else changed.
+
+### 1. No sky between a stand-in and the ground - both hang a skirt
+
+- Measured first (node, the real Earth, 5 places of 16 chunks, 784 edge
+  points each): the two edges stand apart both ways - the ground above
+  the stand-in by up to 2.0 steps, the stand-in above the ground by up to
+  4.8 (the reviewer found 8.5 somewhere). The old skirt (the stand-in's
+  only, 1.5 units down) closed only the second case.
+- Now every chunk of ground hangs a skirt under its edge too
+  (`chunkmesh.js` `skirted`, in `chunkOf`, so the worker's and the page's
+  alike), and both skirts are `SKIRT` 4 units = 16 steps deep. Whichever
+  edge is the higher closes the slit with its own skirt; a skirt never
+  rises, so nothing stands above any ground. Beside real ground the skirt
+  is under it. It is lit and coloured as the top vertex it hangs from: a
+  first version with a wall's normal moved 0.089% of the golden's pixels
+  (single pixels on chunk edges' lines, play3d failed on it); with the
+  top's normal the golden holds (0.002%, tolerance 0.05%).
+- Cost: 4 vertices and 2 triangles an edge tile: 768 vertices, 384
+  triangles, about 18 KB a chunk.
+- Checks added:
+  - `chunkmesh.test.js`, on the real Earth (16 s): over 8 fresh chunks
+    in hills and under a massif, the stand-in's edge and the ground's
+    never stand further apart than half a skirt, and the ground's skirt
+    hangs from every edge corner, lit as its top.
+  - `test:pan3d`: in the two drags at the start's zoom (fog out of
+    sight) no pixel of the frame may be the sky's colour, read from the
+    drawn frame every drag frame. Proved to bite: with `SKIRT` set to
+    0.001 it fails with 315 sky pixels in the worst frame; with skirts, 0. `-- --drags` runs the drags alone.
+- Also seen by me: a checkerboard of stand-ins and real chunks forced in
+  the page (every other chunk's ground withheld), seed 9 and 14's
+  ground, tilt 45-50: 0 sky-coloured pixels.
+
+### 2. The stand-in's ice, snow and rock
+
+- The climate is now read at every one of the 49 lattice points, by the
+  height read there (`core/climate.js`: new `zoneFor(x, y, h)`, and
+  `snowAt` takes a height as `heat` does) - the ground's own rule, and
+  no second height asked of the Earth. Before: at the chunk's four
+  corners only. Its cost was not timed apart; the ground's part of a
+  frame in test:pan3d did not rise (below).
+- Ice: a frozen zone's sea is ice in the stand-in's map texels (and no
+  longer ICE or-ed with DEEP, which made a third kind). Rock: where the
+  sheet rises over a step a tile, by the ground's `rockOf` rule on the
+  sheet's own slope.
+- What it still is not: at 8 tiles a point the ice edge is a staircase
+  of 8-tile squares where the real one is ragged, and thin rock bands on
+  cliffs narrower than a cell are missed. Shots compared by me (ice at
+  47427,24537; the massif at 37906,30261).
+
+### 3. test:pan3d bounds by phase
+
+The ground's part of a frame: 8 ms (99 in 100) and 16 ms (worst) in
+every phase that put up no stand-in, zoom phases now included; 18 and 32
+only in a phase that did (counted per phase from the view's `roughs`).
+As run: only "pan near, back" put up none (p99 7.4, worst 12.0 against
+8 and 16 - it holds, but p99 is near its bound on this machine; it was
+6.3 in round 1's run). The zoom phase put up 7 and "pan far, back" 59,
+so those two are still judged by the looser pair (they measured 3.9/9.0
+and 9.3/11.4).
+
+### Also changed
+
+`ground.js`: a chunk whose real ground is already here but over the
+frame's apply budget is put up in a stand-in's place and time rather
+than a stand-in made for it (same cost, no second apply later).
+
+### Open, not asked for in this round
+
+- One worker: the far forest still arrives a square at a time after a
+  far drag (17.8 s until all of the ground is there at the furthest
+  zoom; 1.8 s and 3.5 s at the start's).
+- No second worker.
+- No phone run; memory as said in round 1.
+
+### Checks in this round, run by me on the final code
+
+lint, format:check, `npm test` (shared 222, engine 37, isometrica 112),
+bench, build, build:lab, test:3d (goldens unchanged), test:core,
+test:cities, test:traffic, test:shares, test:contract (125.7 s),
+`test:play3d -- --prod` (all parts passed, 481 s; the golden
+`play3d-ground.png` not rewritten), test:pan3d (672.6 s): all pass.
+test:pan3d: drags 0 frames with a hole (0 of 6, 7, 8), 0 sky pixels;
+the ground's part p99/worst ms: near out 4.6/5.6, near back 7.4/12.0,
+zoom 3.9/9.0, far out 10.3/11.9, far back 9.3/11.4; bytes held at most
+87.0 MB (bound 96); the furthest zoom 76 calls, 400,153 triangles (was
+377,065: the skirts). One failure on the way, fixed before the final
+runs: play3d's golden with the first skirt (above).

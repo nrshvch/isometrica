@@ -1053,8 +1053,14 @@ Ground.prototype.update = function () {
           built > 0 ||
           (applied > 0 && performance.now() - start > APPLY_MS)
         ) {
-          if (stand(this, key, start)) changed = true;
-          continue;
+          // with nothing to show yet, the ground itself in a stand-in's
+          // place and time: it is here, and costs no more to put up
+          if (
+            s & MESHED ||
+            (this.stood >= STANDS && performance.now() - start > this.standFor)
+          )
+            continue;
+          this.stood++;
         }
         apply(this, key, data);
         applied++;

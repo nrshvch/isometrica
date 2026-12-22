@@ -11,7 +11,8 @@
  * moved by the time gone, as a hand moves it) over ground never seen:
  * whether any frame had a chunk in view with nothing to show (a hole),
  * how much of the view was a stand-in, how long the ground took to come
- * after the drag stopped. --prod: against a production build;
+ * after the drag stopped, and at the start's zoom whether any pixel was
+ * the sky's (a slit in the ground). --drags: the drags alone. --prod: against a production build;
  * --seed=n; --json=<file> the rows written out.
  */
 import fs from "node:fs";
@@ -34,10 +35,18 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
 // page's thread while panning, ms (the worst frame, and 99 in 100); the
 // blocks of Terragen's ground it may work out there; what the view may
 // hold, bytes; and what a frame may draw at the furthest zoom
-// (the ground's: 8 and 16 before the stand-ins; one is 1.3-2 ms and a
-// frame of the far pan, 12 tiles on, wants 3-5 of them beside an apply)
-var GROUND_MS = 18,
-  GROUND_MS_WORST = 32,
+// (the ground's: 8 and 16 in a phase that put up no stand-in; in one that
+// did, STAND_MS and STAND_MS_WORST - a stand-in is 1.3-2 ms and a frame of
+// the far pan, 12 tiles on, wants 3-5 of them beside an apply)
+var GROUND_MS = 8,
+  GROUND_MS_WORST = 16,
+  STAND_MS = 18,
+  STAND_MS_WORST = 32,
+  // the sky's and the fog's colour (view3d SKY), and how near a pixel
+  // must be to count as it, per channel: none in a drag at the start's
+  // zoom, where the fog is out of sight - sky through the ground
+  SKY = [0xae, 0xc8, 0xdc],
+  NEAR_SKY = 6,
   HELD = 96e6,
   FAR_CALLS = 700,
   FAR_TRIANGLES = 2.5e6,
@@ -137,6 +146,7 @@ function probe() {
       cars: s.cars,
       held: s.kept || 0,
       hits: s.hits || 0,
+      roughs: s.roughs || 0,
       here: s.here === undefined ? s.builds : s.here,
     };
   }
@@ -171,6 +181,7 @@ function probe() {
       row.worked = c.worked - before.worked;
       row.put = c.put - before.put;
       row.hits = c.hits - before.hits;
+      row.roughs = c.roughs - before.roughs;
       row.here = c.here - before.here;
       row.bytes = c.bytes;
       row.held = c.held;
@@ -228,7 +239,7 @@ function summary(name, out) {
       max: a[a.length - 1],
     };
   }
-  ["builds", "worked", "put", "hits", "here"].forEach(function (k) {
+  ["builds", "worked", "put", "hits", "here", "roughs"].forEach(function (k) {
     s[k] = rows.reduce(function (x, r) {
       return x + r[k];
     }, 0);
@@ -335,7 +346,35 @@ async function drag(a) {
       holeMax: 0,
       roughMean: 0,
       roughMax: 0,
+      sky: 0,
     };
+
+  // the pixels of the frame as drawn that are the sky's colour c within d
+  function sky(c, d) {
+    var gl = v.canvas,
+      cv = document.createElement("canvas"),
+      n = 0;
+
+    v.stage.render();
+    cv.width = gl.width;
+    cv.height = gl.height;
+
+    var x = cv.getContext("2d");
+
+    x.drawImage(gl, 0, 0);
+
+    var p = x.getImageData(0, 0, cv.width, cv.height).data;
+
+    for (var i = 0; i < p.length; i += 4)
+      if (
+        Math.abs(p[i] - c[0]) <= d &&
+        Math.abs(p[i + 1] - c[1]) <= d &&
+        Math.abs(p[i + 2] - c[2]) <= d
+      )
+        n++;
+
+    return n;
+  }
 
   v.setCamera({ x: x0, y: y0, yaw: 45, tilt: 45, scale: a[2] });
   for (var i = 0; i < 3000 && v.progress() < 1; i++) await f();
@@ -350,6 +389,8 @@ async function drag(a) {
 
     var hole = 1 - g.covered(),
       rough = 1 - g.progress();
+
+    if (a[6]) o.sky = Math.max(o.sky, sky(a[6], a[7]));
 
     o.frames++;
     if (hole > 0) o.holeFrames++;
@@ -420,7 +461,7 @@ try {
       ],
     ];
 
-  for (var ph of phases) {
+  for (var ph of process.argv.includes("--drags") ? [] : phases) {
     var res = await page.evaluate(
         function (a) {
           return window.__pan(a[0], a[1]);
@@ -452,6 +493,8 @@ try {
       drags[k][2],
       4,
       k + 1,
+      drags[k][1] === start.scale ? SKY : null,
+      NEAR_SKY,
     ]);
 
     d.name = drags[k][0];
@@ -484,6 +527,12 @@ if (dragged && dragged.length === 3) {
   });
   console.log("");
   dragged.forEach(function (d) {
+    if (/start zoom/.test(d.name))
+      check(
+        d.name + ": no pixel of sky through the ground",
+        d.sky === 0,
+        d.sky + " pixels in the worst frame",
+      );
     check(
       d.name + ": " + (d.strict ? "no frame with a hole" : "holes in view"),
       d.strict ? d.holeFrames === 0 : d.holeMean <= FAST_HOLE,
@@ -503,20 +552,26 @@ if (out.length === 5) {
   out.forEach(function (s) {
     var g = s.parts.groundAll;
 
+    var stood = s.roughs > 0,
+      ms = stood ? STAND_MS : GROUND_MS,
+      worst = stood ? STAND_MS_WORST : GROUND_MS_WORST;
+
+    check(
+      s.name + ": the ground's part of a frame",
+      g.p99 <= ms && g.max <= worst,
+      "p99 " +
+        g.p99.toFixed(1) +
+        " ms, worst " +
+        g.max.toFixed(1) +
+        " ms (bounds " +
+        ms +
+        ", " +
+        worst +
+        ": " +
+        s.roughs +
+        " stand-ins put up)",
+    );
     if (/pan/.test(s.name)) {
-      check(
-        s.name + ": the ground's part of a frame",
-        g.p99 <= GROUND_MS && g.max <= GROUND_MS_WORST,
-        "p99 " +
-          g.p99.toFixed(1) +
-          " ms, worst " +
-          g.max.toFixed(1) +
-          " ms (bounds " +
-          GROUND_MS +
-          ", " +
-          GROUND_MS_WORST +
-          ")",
-      );
       check(
         s.name + ": no block of the ground worked out on the page's thread",
         s.worked === 0,

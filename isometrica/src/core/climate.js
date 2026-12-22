@@ -229,6 +229,19 @@ function zoneAt(x, y) {
 }
 
 /**
+ * The zone of tile x, y were the ground there h steps high: zoneAt's rule
+ * with the height given and nothing kept - for a look at ground whose
+ * height is known roughly (the 3D view's stand-in chunks).
+ */
+function zoneFor(x, y, h) {
+  var t = heat(x, y, h) + BLEND * patch(x, y);
+
+  for (var i = 0; i < ZONES.length - 1; i++) if (t >= ZONES[i].from) break;
+
+  return ZONES[i];
+}
+
+/**
  * What the ground of tile x, y is where it is land - a tileset of
  * shared/gen/terrain: "sand_dunes", "grass", "snow".
  *
@@ -256,13 +269,14 @@ var SNOW_DEEP = 6,
 /**
  * How much snow lies on what is built at tile x, y, 0..1 (the lit pass's
  * snow, engine rendering lit.md): none in the warm, from the edge of the
- * first zone whose ground is snow, all of it SNOW_DEEP colder.
+ * first zone whose ground is snow, all of it SNOW_DEEP colder. At h steps,
+ * or the ground's height there.
  *
  * @returns {number}
  */
-function snowAt(x, y) {
+function snowAt(x, y, h) {
   var line = SNOW_LINE.from,
-    t = (line + SNOW_EDGE - heat(x, y)) / (SNOW_DEEP + SNOW_EDGE);
+    t = (line + SNOW_EDGE - heat(x, y, h)) / (SNOW_DEEP + SNOW_EDGE);
 
   return t <= 0 ? 0 : t >= 1 ? 1 : t;
 }
@@ -389,6 +403,7 @@ export default {
   heightAt: heightAt,
   metres: metres,
   zoneAt: zoneAt,
+  zoneFor: zoneFor,
   groundAt: groundAt,
   frozenAt: frozenAt,
   snowAt: snowAt,
