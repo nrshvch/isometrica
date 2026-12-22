@@ -309,3 +309,5 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   and so on. They should also have the similar border, but just not
   dashed with the filled in ... So you should replicate the stuff we had
   in the game."
+- Headlights' shadows: "maybe it's not that necessary. Maybe we should
+  enable it only on the closest zoom, but for now we can skip it."
