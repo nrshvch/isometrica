@@ -5,7 +5,7 @@
  * (ground.js), highlights (marks.js), gestures (input.js). It draws when
  * its camera, the world's Feed or its chunks changed, nothing otherwise.
  * What stands on it (buildings.js: stand-ins, sites, rubble, roads as
- * strips) in the same chunks; the grid while a tool asks for it; the
+ * strips) in the same chunks; the grid when asked for (setGrid); the
  * traffic's cars as stand-ins (cars.js), read from their records once a
  * frame (drive). See isometrica/docs/view.md.
  */
@@ -21,11 +21,12 @@ import {
 import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
 import Feed from "../view/feed";
+import { wide as gridWide } from "../view/grid";
 import { SHOWS } from "../view/contract";
 import BuildingClassCode from "../data/classcode";
 import Climate from "../core/climate";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
-import Sky, { lit } from "./sky";
+import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Trees from "./trees";
@@ -69,7 +70,11 @@ var SHADOW_MAP = 2048,
   // the least the sun stands up for its shadow's box, low in the north
   SUN_LOW = 0.12;
 
-var V = new Vector3(),
+var DAY_MS = 86400000,
+  TINT = [1, 1, 1];
+
+var SKY_COLOUR = new Color(SKY),
+  V = new Vector3(),
   SUN = new Vector3(0, 1, 0),
   CORNERS = [0, 0, 0, 0],
   // a picture before there is a renderer to draw the stand-in with
@@ -90,8 +95,7 @@ export default function View3D(core) {
   this.kind = "3d";
   this.feed = new Feed(core);
   this.ground = new Ground(core);
-  // the grid over the ground, always there as 2D's: stronger (1) while a
-  // tool wants it (setGrid)
+  // the grid over the ground, shown when asked for (setGrid)
   this.grid = this.ground.grid;
   // the light by the hour and how far north, the clouds (sky.js)
   this.sky = new Sky();
@@ -133,6 +137,10 @@ export default function View3D(core) {
   this.fog = new Fog(SKY, 1, 2);
   this.sun = null;
   this.ambient = null;
+  // the hour the world is lit at: the clock's while the day goes by
+  // (cycle), else the hour held (null: 2D's still ten in the morning)
+  this.cycle = false;
+  this.held = null;
   this.reach = 0;
   // the point looked at stands on ground not worked out yet (groundAt)
   this.rough = false;
@@ -183,11 +191,22 @@ function sync(self) {
   self.fogFloor.value = d * Math.sin(TILT_MIN * RAD);
   // just past full fog: nothing nearer is cut off
   camera.far = d * FOG_FAR * 1.02;
+  // the grid's line GRID_PX wide at the nearest zoom (view/grid.js)
+  self.ground.gridWide.value = gridWide(
+    self.height / (2 * Math.tan((FOV / 2) * RAD) * NEAREST),
+  );
   camera.aspect = self.width / self.height;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   if (self.sun) shine(self, o, Math.min(SHADOW_MAX, d * FOG_NEAR));
   self.moved = true;
+}
+
+// the hour by the world's clock (core/vtime: it goes on a tick at a time)
+function clockHour(self) {
+  var time = self.core.time;
+
+  return time ? (time.now % DAY_MS) / 3600000 : STILL;
 }
 
 // the light where the view looks (sky.js: 2D's, by how far north), and
@@ -201,6 +220,7 @@ function shine(self, o, r) {
     sky.set(
       Climate.northAt(Math.floor(o.x), Math.floor(o.z)),
       self.core.clock || 0,
+      self.cycle ? clockHour(self) : self.held,
     ) ||
     self.lit !== sky
   ) {
@@ -215,6 +235,14 @@ function shine(self, o, r) {
     self.ambient.intensity = Math.PI;
     V.set(sky.dir[0], Math.max(sky.dir[1], SUN_LOW), sky.dir[2]).normalize();
     SUN.copy(V);
+    // the sky and the fog in its colour, the night's by night
+    skyTint(sky.dark, TINT);
+    self.fog.color.copy(SKY_COLOUR);
+    self.fog.color.r *= TINT[0];
+    self.fog.color.g *= TINT[1];
+    self.fog.color.b *= TINT[2];
+    if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
+    self.dirty = true;
   }
   sun.target.position.set(o.x, o.y, o.z);
   sun.position.set(o.x + SUN.x * 200, o.y + SUN.y * 200, o.z + SUN.z * 200);
@@ -350,6 +378,10 @@ View3D.prototype.frame = function () {
   // the ground under the point looked at came: the camera onto it
   if (this.rough && far !== null && far.arrived) this.setCamera({});
   if (far !== null) far.arrived = false;
+
+  // the day going by: the light again when the clock's hour has moved
+  if (this.cycle && this.sun !== null)
+    shine(this, o, Math.min(SHADOW_MAX, o.distance * FOG_NEAR));
 
   var moved = this.moved;
 
@@ -566,10 +598,43 @@ View3D.prototype.unhighlight = function (token) {
   this.dirty = true;
 };
 
-/** The grid over the ground stronger or as ever (a tool's). */
+/** The grid over the ground shown or not (the game's toggle). */
 View3D.prototype.setGrid = function (on) {
   this.grid.value = on ? 1 : 0;
   this.dirty = true;
+};
+
+/**
+ * The hours (beyond the contract): cycle true has the light follow the
+ * world's clock, the day and the night going by; else it is held at hour
+ * (0..24), or with null at 2D's still light, ten in the morning.
+ */
+View3D.prototype.setHours = function (cycle, hour) {
+  this.cycle = cycle === true;
+  this.held = this.cycle || hour === undefined ? null : hour;
+  if (this.sun !== null)
+    shine(
+      this,
+      this.orbit,
+      Math.min(SHADOW_MAX, this.orbit.distance * FOG_NEAR),
+    );
+  this.dirty = true;
+};
+
+/** The hour the world is lit at now, and whether that is the night. */
+View3D.prototype.hours = function () {
+  var hour = this.cycle
+    ? clockHour(this)
+    : this.held === null
+      ? STILL
+      : this.held;
+
+  return {
+    cycle: this.cycle,
+    held: this.held,
+    hour: hour,
+    night: isNight(hour),
+  };
 };
 
 View3D.prototype.setInput = function (input) {

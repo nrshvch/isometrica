@@ -127,7 +127,11 @@ Many files are 20-120 KB, a third of it comments.
   Chromium (`isometrica/tools/go3d/contract.mjs`).
 - `npm run test:play3d` - city-sim at its plain address played through its canvas
   and screens (go3d L6 scenarios 1-8 but 7's night: a town, panning,
-  turning, zoom and tilt by mouse and touch, a click's tile, the fog;
+  turning, zoom and tilt by mouse and touch, a click's tile, the fog; the
+  grid's line 3 px at the nearest zoom and its switch, the hours held and
+  run, a slope away from a low sun darker; the ground tool's selection
+  dragged by its handle and body by mouse and by a finger, a road's run
+  previewed;
   building on flat and sloped ground, a road across a slope and a car
   driving it, demolish, the ground shaped and built on, words over the
   city, save and reload; L4 counts and every car in view against the core
@@ -136,7 +140,8 @@ Many files are 20-120 KB, a third of it comments.
   and triangles near and far within bounds; `-- --seeds=a,b` others,
   `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone;
   `-- --prod` against a production build served as deployed; served
-  once, the seeds played by a process each at a time, about 280 s;
+  once, the seeds played by a process each, half the cores' worth at a
+  time (`-- --jobs=<n>`), about 800 s on four cores (two at a time);
   `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - `npm run test:pan3d` - the game panned and zoomed over the big world
   (seed 9): what the view's parts cost the page's thread a frame, chunks

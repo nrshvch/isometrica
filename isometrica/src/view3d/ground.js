@@ -30,6 +30,7 @@ import { bytesOf } from "shared/mesh";
 import { swatch } from "../shared/gen/terrain";
 import { CHANGE } from "../view/contract";
 import { linear } from "./sky";
+import { GRID_COLOUR, GRID_COVER, GRID_FAR, GRID_NEAR } from "../view/grid";
 import {
   CHUNK,
   STEP,
@@ -131,15 +132,8 @@ var SNOW_UP = 0.4,
 var FLOOR = [40, 70, 38],
   UNDER = 0.35;
 
-// the grid (2D's components/terraingridrenderer): black at this much over
-// every tile's edges, two pixels wide - and this much more while a tool
-// is up; gone where a tile is under GRID_FAR pixels, whole from
-// GRID_NEAR; GRID_WIDE of a tile wide (two pixels at most, one at least)
-var GRID = 0.14,
-  GRID_TOOL = 0.16,
-  GRID_WIDE = 0.05,
-  GRID_NEAR = 8,
-  GRID_FAR = 4;
+// the grid's numbers are view/grid.js's: a line GRID_PX wide at the
+// nearest zoom, scaling with the ground, blackish and half see-through
 
 // the last of the shallows (2D's paintShore): this colour mixed in this
 // much, to this deep, steps
@@ -268,30 +262,31 @@ function white(lies) {
   );
 }
 
-// GLSL: the grid over a fragment's finished colour, by its tile place: a
-// line GRID_WIDE of a tile wide but no wider than two pixels nor thinner
-// than one, fading out as the tiles get small
+// GLSL: the grid over a fragment's finished colour (as put out: sRGB), by
+// its tile place: a line gridWide of a tile wide (view/grid.js wide), a
+// pixel taking the share of it the line covers (coverage: never widened
+// to a pixel, so far off it is fainter, not thicker), fading out as the
+// tiles get small (shown)
 function grid(at) {
   return (
     "\tvec2 gridW = max(fwidth(" +
     at +
     "), vec2(1e-6));\n" +
-    "\tvec2 gridH = clamp(" +
-    (GRID_WIDE / 2).toFixed(3) +
-    " / gridW, 0.5, 1.0);\n" +
-    "\tvec2 gridL = (1.0 - smoothstep(gridH - 0.5, gridH + 0.5, abs(fract(" +
+    "\tvec2 gridD = abs(fract(" +
     at +
-    " + 0.5) - 0.5) / gridW)) *\n" +
+    " + 0.5) - 0.5);\n" +
+    "\tvec2 gridL = clamp((min(gridD + 0.5 * gridW, vec2(0.5 * gridWide)) -\n" +
+    "\t\tmax(gridD - 0.5 * gridW, vec2(-0.5 * gridWide))) / gridW, 0.0, 1.0) *\n" +
     "\t\t(1.0 - smoothstep(" +
-    (1 / GRID_NEAR).toFixed(3) +
+    (1 / GRID_NEAR).toFixed(4) +
     ", " +
-    (1 / GRID_FAR).toFixed(3) +
+    (1 / GRID_FAR).toFixed(4) +
     ", gridW));\n" +
-    "\tgl_FragColor.rgb *= 1.0 - (" +
-    GRID.toFixed(2) +
-    " + " +
-    GRID_TOOL.toFixed(2) +
-    " * gridOn) * max(gridL.x, gridL.y) * gridShown;\n"
+    "\tgl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(" +
+    GRID_COLOUR.map((v) => v.toFixed(3)).join(", ") +
+    "), " +
+    GRID_COVER.toFixed(2) +
+    " * gridOn * max(gridL.x, gridL.y) * gridShown);\n"
   );
 }
 
@@ -409,6 +404,7 @@ function grounded(material, self) {
     shader.uniforms.groundSkin = self.skin;
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
+    shader.uniforms.gridWide = self.gridWide;
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
@@ -424,7 +420,7 @@ function grounded(material, self) {
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
-          "uniform float gridOn;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
+          "uniform float gridOn;\nuniform float gridWide;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
           "void main() {",
       )
       .replace(
@@ -536,6 +532,7 @@ function watered(material, self) {
     shader.uniforms.groundSkin = self.skin;
     shader.uniforms.snowCover = self.snow;
     shader.uniforms.gridOn = self.grid;
+    shader.uniforms.gridWide = self.gridWide;
     shader.vertexShader = shader.vertexShader
       .replace("void main() {", "varying vec2 vTile;\nvoid main() {")
       .replace(
@@ -547,7 +544,7 @@ function watered(material, self) {
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
-          "uniform float gridOn;\nvarying vec2 vTile;\n" +
+          "uniform float gridOn;\nuniform float gridWide;\nvarying vec2 vTile;\n" +
           "void main() {",
       )
       .replace(
@@ -680,8 +677,10 @@ export default function Ground(core) {
   this.skin = { value: this.skins };
   // how much of the climate's snow lies now, 0..1 (the weather's, in time)
   this.snow = { value: 1 };
-  // the grid stronger: 1 while a tool wants it (the view's setGrid)
+  // the grid: 1 shown (the view's setGrid), and its line's width, tiles
+  // (view/grid.js wide, by the view's nearest zoom)
   this.grid = { value: 0 };
+  this.gridWide = { value: 0.05 };
   this.material = new MeshLambertMaterial();
   grounded(this.material, this);
   this.batch = new ChunkBatch(this.material, { receiveShadow: true });

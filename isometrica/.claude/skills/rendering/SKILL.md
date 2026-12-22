@@ -14,7 +14,9 @@ camera's quarter turns and the ground's sprite chunks were deleted with the
 to be redone on 3D (go3d ROADMAP: light by the hour and weather). Redone
 since (step 09d; `go3d/knowledge/threejs.md`, The ground and the light):
 2D's daytime light and the north's, the clouds' shadows, snow and ice,
-in `view3d/sky.js` and `view3d/ground.js`.
+in `view3d/sky.js` and `view3d/ground.js`; the hours (step 10b: the day
+going by with the clock or held at an hour, night by a moon's light:
+weather.md, The hours).
 
 ## Where
 

@@ -22,6 +22,37 @@ function debugWanted() {
   }
 }
 
+//where the grid over the ground and the day and the night going by are
+//kept on or off in the browser - 2D's own keys (isometrica client/terrain,
+//client/lighting), so a player's choice carries over
+var GRID_STORE = "isometrica.grid",
+  DAY_NIGHT_STORE = "isometrica.daynight";
+
+//what is kept under key, or null
+function kept(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function keep(key, on) {
+  try {
+    localStorage.setItem(key, on ? "on" : "off");
+  } catch {
+    //not kept: as it is now, then
+  }
+}
+
+/** The hours the light can be held at by hand (the menu), by name. */
+export var HOURS = [
+  { name: "Morning", hour: 7 },
+  { name: "Noon", hour: 13.25 },
+  { name: "Evening", hour: 20 },
+  { name: "Night", hour: 1 },
+];
+
 export var store = createStore(function () {
   return {
     //"loading" till the world is up and the city in it, then "ready"
@@ -43,7 +74,15 @@ export var store = createStore(function () {
     //buttons (WorldHud): {tile, code} of the core's building, or null
     inspected: null,
     //whether the world is drawn at night - the screens over it dark with it
+    //(hold.js, by the hour the view is lit at)
     night: false,
+    //the grid over the ground: as kept, or on (2D's)
+    grid: kept(GRID_STORE) !== "off",
+    //whether the day and the night go by with the clock: as kept, or the
+    //world lit at ten in the morning all the while (2D's)
+    dayNight: kept(DAY_NIGHT_STORE) === "on",
+    //the hour the light is held at by hand (HOURS), or null - not kept
+    hour: null,
     //asking the player for a word: {message, placeholder, submit(value),
     //discard()} - or null
     prompt: null,
@@ -81,6 +120,39 @@ export function setDebug(on) {
   }
 
   store.setState({ debug: debug });
+}
+
+/** The grid over the ground on or off - the other way round, unless told. */
+export function setGrid(on) {
+  var grid = on === undefined ? !store.getState().grid : on === true;
+
+  keep(GRID_STORE, grid);
+  store.setState({ grid: grid });
+}
+
+/**
+ * The day and the night going by with the clock, or not - the other way
+ * round, unless told; going by, no hour is held by hand.
+ */
+export function setDayNight(on) {
+  var dayNight = on === undefined ? !store.getState().dayNight : on === true;
+
+  keep(DAY_NIGHT_STORE, dayNight);
+  store.setState({ dayNight: dayNight, hour: null });
+}
+
+/**
+ * The light held at hour (HOURS), the day's cycle stopped there - or with
+ * null, or the hour it is held at already, let go: as before it was held.
+ */
+export function setHour(hour) {
+  var s = store.getState();
+
+  if (hour === null || hour === s.hour) store.setState({ hour: null });
+  else {
+    keep(DAY_NIGHT_STORE, false);
+    store.setState({ dayNight: false, hour: hour });
+  }
 }
 
 /**

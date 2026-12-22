@@ -13,8 +13,11 @@ night, corners all but square, colour kept for meaning.
 
 The city's money (opens and closes the city screen) and what comes in a
 tick; under it the city's name and population (back to the city); the time
-and the weather; the view from above; zoom in and out; the menu - sounds, the
-day and night going by, the grid over the ground (kept off if switched off),
+(a sun, or a moon while the world is lit by night); the map; the menu - the
+day and night going by with the clock or held (2D's switch, off to begin
+with: ten in the morning) and under it the hour held by hand (Morning 7,
+Noon 13.25, Evening 20, Night 1; pressed again it lets go), the grid over
+the ground (on to begin with as 2D's, kept off if switched off),
 the city's address at https://peeps.land shared or copied, the game put on
 the home screen where the browser can (`install.js`), a new city (on empty
 land, or generated

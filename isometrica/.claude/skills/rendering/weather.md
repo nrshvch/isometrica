@@ -24,8 +24,21 @@ northAt, coldAt, snowAt, blizzardAt - kept): shorter days and a polar night,
 the sky overcast, snow lying and falling, the blizzard. That was the 2D
 lighting's (deleted, go3d step 08); the 3D view reads the same numbers
 (`view3d/sky.js`: the sun lower and the sky overcast by northAt;
-`view3d/ground.js`: snow by snowAt). Snow falling, the blizzard and the
-night are still to come.
+`view3d/ground.js`: snow by snowAt). Snow falling and the blizzard are
+still to come.
+
+## The hours (3D, go3d step 10b)
+
+`view3d/sky.js` `daylight(h, north)`: 2D's `sun()` by day; by night (the
+sun MOON_BY under the horizon) a moon's light in its place - dim, blue,
+from MOON_DIR - and `dark`, how far the sky and the fog are the night's
+(`skyTint`). `Sky#set(north, now, hour)`: hour null is 2D's still light
+(`sun(STILL)`, ten in the morning, the sky as ever). The view:
+`View3D#setHours(cycle, hour)` - cycle follows the world's clock
+(`core.time.now`, a tick at a time), else the hour held, or null;
+`hours()` says the hour shown and whether it is night. No lamps, windows
+or headlights yet. The ground does not cast the sun's shadow (measured in
+`go3d/steps/10b-tools/REPORT.md`): a slope is darker by its normal alone.
 
 ## Wind (`src/view/wind.js`)
 

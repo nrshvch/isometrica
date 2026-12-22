@@ -135,6 +135,49 @@ export function sun(h, north) {
   };
 }
 
+// the night's moon (3D's own: 2D lit its nights by lamps): its light as a
+// light's colour where the sun is MOON_BY under the horizon or lower,
+// coming in from the horizon down; where it stands ([x, up, z]); and the
+// sky and the fog at night against by day's (view3d SKY), a colour
+var MOON = [0.15, 0.19, 0.31],
+  MOON_BY = 0.25,
+  MOON_DIR = [0.52, 0.64, 0.56],
+  NIGHT_SKY = [0.07, 0.1, 0.2];
+
+/**
+ * The light at hour h: sun()'s by day, and by night the moon's in the
+ * sun's place - dim, blue, from where the moon stands - with `dark`, how
+ * far the sky itself is the night's, 0..1.
+ */
+export function daylight(h, north) {
+  var sky = sun(h, north),
+    day = (h - SUNRISE) / (SUNSET - SUNRISE),
+    el = Math.sin(Math.PI * day) - (north || 0) * (1 - POLAR_NOON),
+    by = Math.max(0, Math.min(1, -el / MOON_BY));
+
+  sky.dark = 1 - smooth(el * 2.5 + 0.55);
+  if (by > 0) {
+    sky.sun = [MOON[0] * by, MOON[1] * by, MOON[2] * by];
+    sky.dir = MOON_DIR.slice();
+  }
+
+  return sky;
+}
+
+/** Whether hour h is the night's: the sun down (2D's lighting night). */
+export function isNight(h) {
+  h = ((h % 24) + 24) % 24;
+
+  return h < SUNRISE || h >= SUNSET;
+}
+
+/** The sky's colour as dark as `dark` says: [r, g, b] times by day's. */
+export function skyTint(dark, out) {
+  for (var k = 0; k < 3; k++) out[k] = 1 + (NIGHT_SKY[k] - 1) * dark;
+
+  return out;
+}
+
 /** 2D's northern(): the weather w as it is that far north - overcast. */
 export function northern(w, north) {
   var over = smooth(north / OVERCAST_BY);
@@ -202,6 +245,10 @@ var BLOWN = [0, 0];
  */
 export default function Sky() {
   this.north = -1;
+  // the hour the light is of (null: 2D's still light, ten in the morning)
+  this.hour = null;
+  // how far the sky and the fog are the night's, 0..1 (skyTint)
+  this.dark = 0;
   this.wind = 1;
   this.light = null;
   this.dir = [0, 1, 0];
@@ -230,15 +277,19 @@ export default function Sky() {
 
 /**
  * The light where the view looks: north (core/climate northAt) there, at
- * the world's clock now (ms). Whether it changed.
+ * the world's clock now (ms), at hour of the day (null or left out: held
+ * at 2D's still light, ten in the morning). Whether it changed.
  */
-Sky.prototype.set = function (north, now) {
-  // a step of north too small to see is no new light
+Sky.prototype.set = function (north, now, hour) {
+  // a step of north too small to see is no new light; nor a minute
   north = Math.round(north * 200) / 200;
-  if (north === this.north) return false;
+  hour =
+    hour === undefined || hour === null ? null : Math.round(hour * 60) / 60;
+  if (north === this.north && hour === this.hour) return false;
   this.north = north;
+  this.hour = hour;
 
-  var sky = sun(STILL, north),
+  var sky = hour === null ? sun(STILL, north) : daylight(hour, north),
     w = northern(Weather.at(now), north),
     cover = weathered(sky, w);
 
@@ -246,6 +297,7 @@ Sky.prototype.set = function (north, now) {
 
   this.light = lights(sky);
   this.dir = sky.dir;
+  this.dark = sky.dark || 0;
   this.cover =
     this.light.sun[0] + this.light.sun[1] + this.light.sun[2] > 0.02
       ? cover

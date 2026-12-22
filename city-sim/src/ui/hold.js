@@ -14,24 +14,19 @@ import View3D from "isometrica/view3d/view3d";
 import Events from "events";
 import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
-import { camera as cameraRecord } from "isometrica/view/contract";
 import Tools from "isometrica/view/tools";
 import { startTraffic } from "isometrica/view/traffic/start";
 import { area } from "../client/cityarea";
 import { inspected } from "./inspected";
 import { warm } from "isometrica/view3d/remote";
+import { store } from "./store";
 
 // the chunks' worker started as the game loads (session.js): its Earth
 // takes seconds to make, as the page's own does meanwhile
 export { warm };
 
-var CAM = cameraRecord(),
-  // the view's footprint, tiles (the traffic's regions round it)
+var // the view's footprint, tiles (the traffic's regions round it)
   BOX = new Float64Array(4),
-  // a zoom step: the scale times this
-  ZOOM_STEP = 1.5,
-  // the tilt the view from above goes back to
-  SIDE_TILT = 45,
   // the city's border
   BORDER = { border: "rgba(255,255,255,0.8)", outline: true };
 
@@ -132,9 +127,44 @@ export function attach(client, el) {
   });
   border(client);
   names(client);
+  light(client);
   home(client, false);
 
   return view;
+}
+
+// the grid and the hours as the screens have them (store.js: the menu's
+// Grid, Day and night and the hours held by hand), and whether the world
+// is drawn at night told back to them - again as the clock goes on while
+// the day goes by
+function light(client) {
+  var view = client.view,
+    time = client.core.time;
+
+  function night() {
+    var is = view.hours().night;
+
+    if (store.getState().night !== is) store.setState({ night: is });
+  }
+
+  function apply() {
+    var s = store.getState();
+
+    view.setGrid(s.grid);
+    view.setHours(s.dayNight, s.hour);
+    night();
+  }
+
+  apply();
+  store.subscribe(function (s, was) {
+    if (
+      s.grid !== was.grid ||
+      s.dayNight !== was.dayNight ||
+      s.hour !== was.hour
+    )
+      apply();
+  });
+  Events.on(time, time.constructor.events.advance, night);
 }
 
 /** What the view's pointer does: the tools', a click's tile kept. */
@@ -210,36 +240,6 @@ function names(client) {
   core.cities.onNewCity().on(draw);
 }
 
-export function seen(client) {
-  var view = client.view;
-
-  if (view === null) return { top: false, zoom: "" };
-
-  var c = view.getCamera(CAM),
-    caps = view.caps();
-
-  return {
-    top: c.tilt >= caps.tiltMax - 0.5,
-    zoom: Math.round(c.scale / caps.scaleMin) + "x",
-  };
-}
-
-export function zoomStep(client, dir) {
-  if (client.view === null) return;
-
-  client.view.setCamera({
-    scale: client.view.getCamera(CAM).scale * Math.pow(ZOOM_STEP, dir),
-  });
-}
-
-export function toggleTop(client) {
-  if (client.view === null) return;
-
-  var top = seen(client).top;
-
-  client.view.setCamera({ tilt: top ? SIDE_TILT : 90 });
-}
-
 /** The camera over the player's city, or where it is with none. */
 export function home(client) {
   var city = client.player.city();
@@ -249,11 +249,6 @@ export function home(client) {
 
     client.view.setCamera({ x: c.x + 0.5, y: c.y + 0.5 });
   }
-}
-
-// nothing beyond the camera: the contract's camera() says it all
-export function watch() {
-  return function () {};
 }
 
 // the ground in sight meshed: the splash goes once it is, or after a while

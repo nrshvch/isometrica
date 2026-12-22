@@ -52,7 +52,10 @@ is, its units), and what is not the view's own - `pick.js` (a screen point to a
 tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
 (the tiles whose buildings, ground or scenery changed, rows a frame),
 `selection.js` (a selection of footprints, its handles and drags; unit
-tests `selection.test.js`, `npm test`), `orders.js` (what a tool sends the
+tests `selection.test.js`, `npm test`), `relief.js` (marks lying on the
+ground's relief as numbers: a tile's top, a shape draped over it, a
+handle's arrow and square, a planned road's sides), `grid.js` (the grid's
+line as numbers: its one width, cover, fade), `orders.js` (what a tool sends the
 world: quotes, commands, error words), `roadplan.js` (a dragged run of
 road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `shaping.js` (clearing, raising,
 lowering the ground), `tools.js` (the player's tools over the contract),
@@ -76,7 +79,8 @@ the player touched it, and its stand-in from the Earth's unshaped heights,
 shown until the ground comes), `world.worker.js` + `remote.js` (the world as made
 on a worker: untouched chunks' ground and trees meshed there, Terragen's
 blocks handed to the page, what came kept by bytes; touched chunks are
-meshed on the page), `sky.js` (2D's light by the hour and the north, the
+meshed on the page), `sky.js` (2D's light by the hour and the north, the hours - the day
+going by or held, night by a moon's light - the
 clouds' shadows by the wind, the fog, the small noise texture the
 shaders read: on every material), `buildings.js` (converted models where `MODELS` has the code - the
 croft, its two looks and site - stand-ins - `standin.js` - for the rest, at

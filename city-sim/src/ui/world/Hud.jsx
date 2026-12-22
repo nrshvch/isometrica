@@ -1,6 +1,6 @@
 /**
- * What goes over the top of the world: money, name, time, the
- * view from above, zoom, and the menu.
+ * What goes over the top of the world: money, name, time, the map and
+ * the menu (with the grid's and the day's switches and the hours).
  * See city-sim/.claude/skills/ui/screens.md (Top).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,14 +11,21 @@ import { camera as cameraRecord } from "isometrica/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";
 import Game from "../../game";
 import { Container, HudButton, Icon, cx } from "../kit";
-import { setDebug, setWorldMap, useGame } from "../store";
+import {
+  HOURS,
+  setDayNight,
+  setDebug,
+  setGrid,
+  setHour,
+  setWorldMap,
+  useGame,
+} from "../store";
 import { install } from "../install";
 import {
   getClient,
   getHold,
   getView,
   goCity,
-  onCamera,
   goWorld,
   reopen,
   startFresh,
@@ -30,16 +37,9 @@ function money(amount) {
   return "$" + Numeral(amount).format("0,0");
 }
 
-//what the HUD shows of the view alone - from above or not, and the zoom:
-//all that the camera moving changes of it (hold.js seen)
-function view(client) {
-  return getHold().seen(client);
-}
-
 //what the HUD shows, as it reads now
 function read(client) {
   var city = client.player.city(),
-    seen = view(client),
     funds = city ? city.resources.getResources()[ResourceCode.money] || 0 : 0,
     net = city ? Math.round(city.getBudget().net) : 0;
 
@@ -57,8 +57,6 @@ function read(client) {
     population: city
       ? Numeral(city.population.getPopulation()).format("0,0")
       : "",
-    top: seen.top,
-    zoom: seen.zoom,
   };
 }
 
@@ -70,10 +68,8 @@ function same(a, b) {
 
 /**
  * What the HUD shows, read again whenever any of it may have changed: the
- * clock going on, the city changing, the view - and of the camera moving or zooming, the view alone,
- * which is all it changes: not the city's money and budget, gone through
- * building by building, on every move of a pan. Read at most once a frame,
- * however often it is asked - a day made up for at once is a read, not 576.
+ * clock going on, the city changing. Read at most once a frame, however
+ * often it is asked - a day made up for at once is a read, not 576.
  */
 function useWorld(client, hasCity) {
   var [now, setNow] = useState(function () {
@@ -86,47 +82,25 @@ function useWorld(client, hasCity) {
         time = client.core.time,
         city = client.player.city(),
         tokens = [],
-        //the frame it is read again in, if it is to be, and whether all of
-        //it is, or the view alone
-        asked = 0,
-        all = false;
+        //the frame it is read again in, if it is to be
+        asked = 0;
 
-      function ask(whole) {
-        if (!live) return;
-
-        all = all || whole;
-        if (asked !== 0) return;
+      function update() {
+        if (!live || asked !== 0) return;
 
         asked = requestAnimationFrame(function () {
           asked = 0;
           if (!live) return;
 
-          var whole = all,
-            fresh = whole ? read(client) : view(client);
-
-          all = false;
+          var fresh = read(client);
 
           setNow(function (was) {
-            var next = whole ? fresh : Object.assign({}, was, fresh);
-
-            return same(was, next) ? was : next;
+            return same(was, fresh) ? was : fresh;
           });
         });
       }
 
-      function update() {
-        ask(true);
-      }
-
-      function moved() {
-        ask(false);
-      }
-
-      var ticked = Events.on(time, time.constructor.events.advance, update),
-        //the view's own beyond the camera (hold.js watch), and the camera
-        //moved (the view contract's camera)
-        unwatch = getHold().watch(client, update, moved),
-        uncamera = onCamera(moved);
+      var ticked = Events.on(time, time.constructor.events.advance, update);
 
       if (city) tokens = [city.rename().on(update), city.update().on(update)];
 
@@ -136,8 +110,6 @@ function useWorld(client, hasCity) {
         live = false;
         if (asked !== 0) cancelAnimationFrame(asked);
         Events.off(time, time.constructor.events.advance, ticked);
-        unwatch();
-        uncamera();
         if (city) {
           city.rename().off(tokens[0]);
           city.update().off(tokens[1]);
@@ -190,15 +162,20 @@ function Funds({ world, onClick }) {
   );
 }
 
-//the time of day
-function Time({ world }) {
+//the time of day, and whether the world is lit by day or by night
+function Time({ world, night }) {
   return (
     <div className="card flex items-center gap-2 py-2 pr-3 pl-3.5">
       <div className="flex flex-col gap-1">
         <span className="label">Time</span>
         <span className="figure">{world.time}</span>
       </div>
-      <Icon name="sun" size={24} strokeWidth={1.75} className="text-gold" />
+      <Icon
+        name={night ? "moon" : "sun"}
+        size={24}
+        strokeWidth={1.75}
+        className="text-gold"
+      />
     </div>
   );
 }
@@ -225,39 +202,34 @@ function City({ world, onClick, className }) {
   );
 }
 
-//zooming in and out a step, and how close the camera is
-function Zoom({ client, zoom }) {
-  function step(dir) {
-    getHold().zoomStep(client, dir);
-  }
-
+//the hours the light is held at by hand, a button each: the one held is
+//on, pressed again it lets go (store.js setHour)
+function Hours({ held }) {
   return (
-    <div className="card pointer-events-auto flex w-12 flex-col items-center">
-      <button
-        type="button"
-        title="Closer"
-        aria-label="Zoom in"
-        onClick={function () {
-          step(1);
-        }}
-        className="grid h-11 w-12 cursor-pointer place-items-center"
-      >
-        <Icon name="plus" size={22} strokeWidth={2} />
-      </button>
-      <span aria-live="polite" className="text-xs font-black tabular-nums">
-        {zoom}
-      </span>
-      <button
-        type="button"
-        title="Further"
-        aria-label="Zoom out"
-        onClick={function () {
-          step(-1);
-        }}
-        className="grid h-11 w-12 cursor-pointer place-items-center"
-      >
-        <Icon name="minus" size={22} strokeWidth={2} />
-      </button>
+    <div
+      role="group"
+      aria-label="Hour"
+      className="grid grid-cols-4 gap-1 border-b-[1.5px] border-inset px-3 pt-1 pb-2.5"
+    >
+      {HOURS.map(function (h) {
+        return (
+          <button
+            key={h.name}
+            type="button"
+            aria-label={h.name}
+            aria-pressed={held === h.hour}
+            onClick={function () {
+              setHour(h.hour);
+            }}
+            className={cx(
+              "cursor-pointer rounded-md px-1 py-1.5 text-[11px] font-extrabold",
+              held === h.hour ? "bg-pick text-on-pick" : "bg-inset text-ink",
+            )}
+          >
+            {h.name}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -404,6 +376,18 @@ function Menu({ client, world, cityId, address, busy }) {
     debug = useGame(function (s) {
       return s.debug;
     }),
+    grid = useGame(function (s) {
+      return s.grid;
+    }),
+    dayNight = useGame(function (s) {
+      return s.dayNight;
+    }),
+    hour = useGame(function (s) {
+      return s.hour;
+    }),
+    night = useGame(function (s) {
+      return s.night;
+    }),
     //how the game is put on the home screen here, if it is (install.js) -
     //and, done by hand, whether the menu says how
     installHow = useGame(function (s) {
@@ -522,6 +506,30 @@ function Menu({ client, world, cityId, address, busy }) {
               </span>
             </div>
           )}
+          <Row
+            icon={night ? "moon" : "sun"}
+            label="Day and night"
+            sub={
+              dayNight
+                ? "Going by with the clock"
+                : hour !== null
+                  ? "Held at an hour"
+                  : "Held at ten in the morning"
+            }
+            on={dayNight}
+            onClick={function () {
+              setDayNight();
+            }}
+          />
+          <Hours held={hour} />
+          <Row
+            icon="grid"
+            label="Grid"
+            on={grid}
+            onClick={function () {
+              setGrid();
+            }}
+          />
           <Row
             icon="info"
             label="Debug panel"
@@ -650,16 +658,14 @@ export default function Hud() {
     worldMap = useGame(function (s) {
       return s.worldMap;
     }),
-    prompt = useGame(function (s) {
-      return s.prompt;
+    night = useGame(function (s) {
+      return s.night;
     }),
     cityId = useGame(function (s) {
       return s.cityId;
     }),
     world = useWorld(client, hasCity),
     onCity = useMatch("/:city/city/*") !== null,
-    //the world itself, no screen up over it - the camera's to be zoomed
-    onWorld = useMatch("/:city?") !== null && prompt === null,
     funds = hasCity && world.money !== null,
     //where the city is played for good, to be shared
     address = Game.url + "/" + cityId;
@@ -679,14 +685,14 @@ export default function Hud() {
   }
 
   return (
-    <Container className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pt-[max(0.625rem,env(safe-area-inset-top))] [grid-template-areas:'funds_time'_'city_tools'_'._zoom'] sm:grid-cols-[auto_1fr_auto_auto] sm:gap-3 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:[grid-template-areas:'funds_._time_tools'_'city_._._zoom']">
+    <Container className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pt-[max(0.625rem,env(safe-area-inset-top))] [grid-template-areas:'funds_time'_'city_tools'] sm:grid-cols-[auto_1fr_auto_auto] sm:gap-3 sm:pt-[max(1rem,env(safe-area-inset-top))] sm:[grid-template-areas:'funds_._time_tools'_'city_._._.']">
       {funds && (
         <div className="flex min-w-0 self-stretch [grid-area:funds] *:flex-1">
           <Funds world={world} onClick={openCity} />
         </div>
       )}
       <div className="flex self-stretch justify-self-end [grid-area:time] *:flex-1">
-        <Time world={world} />
+        <Time world={world} night={night} />
       </div>
       {funds && (
         <City
@@ -696,14 +702,6 @@ export default function Hud() {
         />
       )}
       <div className="flex gap-2 justify-self-end [grid-area:tools]">
-        <HudButton
-          icon="satellite"
-          label="View from above (T)"
-          on={world.top}
-          onClick={function () {
-            getHold().toggleTop(client);
-          }}
-        />
         {/* for debugging: players only ever pan (WorldMap) */}
         <HudButton
           icon="map"
@@ -721,11 +719,6 @@ export default function Hud() {
           busy={busy}
         />
       </div>
-      {onWorld && (
-        <div className="justify-self-end [grid-area:zoom]">
-          <Zoom client={client} zoom={world.zoom} />
-        </div>
-      )}
     </Container>
   );
 }

@@ -5,7 +5,10 @@
  * on flat and on sloped ground through its site, a road across a slope
  * joined to the network, a building demolished and its rubble cleared, the
  * view's buildings and road strips counted against the core's, the town
- * zoomed out within its counts, the city saved and reloaded. See city-sim/.claude/skills/ui/SKILL.md.
+ * zoomed out within its counts, the city saved and reloaded; a road's run
+ * previewed while dragged, by mouse and by a finger; the ground tool's
+ * selection drawn with its handles on a slope, pulled and moved by mouse
+ * and by a finger, the ground raised (step 10b). See city-sim/.claude/skills/ui/SKILL.md.
  */
 
 // the town's counts, at most: near (the eye 28 tiles off, tilt 45) and
@@ -273,6 +276,92 @@ export function helpers3() {
     corners: function (tile) {
       return Array.from(core().terrain.tileCorners(tile, [0, 0, 0, 0]));
     },
+    // the middle of tile x, y on the screen, on its own relief
+    at: function (x, y) {
+      var c = core().terrain.tileCorners(
+          (Math.floor(y) << 16) ^ Math.floor(x),
+          [0, 0, 0, 0],
+        ),
+        s = w.view.toScreen(
+          Math.floor(x) + 0.5,
+          Math.floor(y) + 0.5,
+          (c[0] + c[1] + c[2] + c[3]) / 4,
+          [0, 0, 0],
+        );
+
+      return [s[0], s[1]];
+    },
+    // sloped open ground near x, y: a sloped tile with nothing built for
+    // `far` tiles round it, every tile there land the city may raise, the
+    // ground under them not all at one height
+    slope: function (x, y, far) {
+      var city = core().cities.getCity(0),
+        c = [0, 0, 0, 0];
+
+      for (var r = 6; r < 60; r++)
+        for (var j = -r; j <= r; j++)
+          for (var i = -r; i <= r; i++) {
+            if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+
+            var tx = Math.floor(x + i),
+              ty = Math.floor(y + j),
+              low = Infinity,
+              high = -Infinity,
+              ok = true;
+
+            // the tile itself sloped, and the one the selection grows to
+            core().terrain.tileCorners((ty << 16) ^ tx, c);
+            if (
+              Math.max(c[0], c[1], c[2], c[3]) ===
+              Math.min(c[0], c[1], c[2], c[3])
+            )
+              continue;
+
+            for (var b = -far; ok && b <= far; b++)
+              for (var a = -far; ok && a <= far; a++) {
+                var tile = ((ty + b) << 16) ^ (tx + a);
+
+                core().terrain.tileCorners(tile, c);
+                low = Math.min(low, c[0], c[1], c[2], c[3]);
+                high = Math.max(high, c[0], c[1], c[2], c[3]);
+                ok =
+                  low > 0 &&
+                  core().buildingService.get(tile) === null &&
+                  city.quoteTerraform([tile], 1).error === 0;
+              }
+            if (ok && high - low >= 2 && high - low <= 6) return [tx, ty];
+          }
+
+      return null;
+    },
+    // the tool's selection and what the view shows of it: its bounds and
+    // tiles, the handles' tiles and whether each is marked, how many of
+    // the view's marks carry arrows or squares, the camera
+    tool: function () {
+      var t = w.buildman,
+        a = t.active;
+
+      if (a === null) return null;
+
+      var handles = a.selection.handleList().map((h) => h.tile),
+        arrows = 0;
+
+      w.view.markGroup.traverse(function (m) {
+        if (m.isMesh && m.renderOrder === 3) arrows++;
+      });
+
+      return {
+        bounds: a.selection.bounds(),
+        tiles: a.selection.tiles(),
+        handles: handles.length,
+        marked: handles.filter((h) => (w.view.probe(h) & 8) !== 0).length,
+        arrows: arrows,
+        quote: t.quote ? t.quote.error : -1,
+        noted: t.noted,
+        planned: t.planned,
+        camera: w.view.getCamera({}),
+      };
+    },
     active: function () {
       return w.buildman.active !== null;
     },
@@ -319,6 +408,32 @@ export function helpers3() {
       return out;
     },
   };
+}
+
+// one finger dragged from a to b ([x, y] each), through the CDP
+async function finger(page, a, b, steps) {
+  var cdp = await page.context().newCDPSession(page);
+
+  function point(t) {
+    return [
+      { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, id: 0 },
+    ];
+  }
+
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: point(0),
+  });
+  for (var i = 1; i <= steps; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: point(i / steps),
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await cdp.detach();
 }
 
 // L4 for the cars: every car in view an instance on its tile, a pool's one
@@ -639,15 +754,50 @@ export async function tools(o) {
       ];
     }, laid);
 
-    await o.drag(
-      ends[0][0],
-      ends[0][1],
-      ends[1][0] - ends[0][0],
-      ends[1][1] - ends[0][1],
-      "left",
-      12,
-    );
+    // by mouse on the first start, by a finger on the others
+    if (o.full)
+      await o.drag(
+        ends[0][0],
+        ends[0][1],
+        ends[1][0] - ends[0][0],
+        ends[1][1] - ends[0][1],
+        "left",
+        12,
+      );
+    else await finger(page, ends[0], ends[1], 12);
     await p("window.__p.frames(2)");
+
+    // the run previewed while it is held: each tile's planned surface
+    // drawn (level across the slope or a ramp up it, never under the
+    // ground), its cost over it
+    var held = await p(function (q) {
+      var t = window.__t.tool();
+
+      return {
+        noted: t.noted,
+        planned: t.planned,
+        ground: q.map((a) => window.__t.corners(a[0])),
+        marks: q.map((a) => window.__t.probe(a[0]) & 8),
+      };
+    }, laid);
+
+    check(
+      "5. a road's run previewed while dragged (" +
+        (o.full ? "mouse" : "touch") +
+        "): its surfaces, its cost",
+      held.planned !== null &&
+        laid.every((a) => held.planned.tiles.indexOf(a[0]) >= 0) &&
+        held.planned.surfaces.every((sf) => sf.length === 4) &&
+        laid.every(function (a, i) {
+          var sf = held.planned.surfaces[held.planned.tiles.indexOf(a[0])];
+
+          return sf && sf.every((h, k) => h >= held.ground[i][k]);
+        }) &&
+        held.marks.every((m) => m !== 0) &&
+        held.noted !== null &&
+        /^\$\d+/.test(held.noted.text),
+      JSON.stringify(held),
+    );
     await button("Done");
     await button("Cancel");
 
@@ -1150,6 +1300,173 @@ export async function tools(o) {
       JSON.stringify(words),
     );
   }
+
+  // 9 (step 10b). the ground tool by hand, as a player holds the camera
+  // (turned and tilted, the ground sloped): its selection and handles
+  // drawn on the relief; a handle dragged pulls it, its body dragged moves
+  // it, the camera still - by mouse, then by a finger; raised, the ground's
+  // low corners under it are a step higher
+  var VIEW = page.viewportSize();
+
+  // (whatever tool the scenarios before left up put away: the bar's own)
+  await p(function () {
+    window.world3d.buildman.leave();
+    window.world3d.buildman.inspect(null);
+  });
+  await p("window.__p.frames(2)");
+
+  // (room between the screens' bars for the drags)
+  await page.setViewportSize({ width: 960, height: 640 });
+
+  var spot9 = await p(function (t) {
+    return window.__t.slope(t[0], t[1], 5);
+  }, town);
+
+  if (spot9 === null)
+    check("9. the ground tool by hand", false, "no open slope near the town");
+  else {
+    await p(function (a) {
+      window.__p.set({
+        x: a[0] + 0.5,
+        y: a[1] + 0.5,
+        yaw: 45,
+        tilt: 50,
+        scale: 34,
+      });
+    }, spot9);
+    await o.settle();
+    await button("Terrain");
+
+    var t0 = await p("window.__t.tool()"),
+      steps9 = [],
+      b9 = t0.bounds;
+
+    async function pull(how, from, to) {
+      var ends = await p(function (q) {
+        return [window.__t.at(q[0], q[1]), window.__t.at(q[2], q[3])];
+      }, from.concat(to));
+
+      if (how === "mouse")
+        await o.drag(
+          ends[0][0],
+          ends[0][1],
+          ends[1][0] - ends[0][0],
+          ends[1][1] - ends[0][1],
+          "left",
+          10,
+        );
+      else await finger(page, ends[0], ends[1], 10);
+      await p("window.__p.frames(2)");
+
+      var t = await p("window.__t.tool()");
+
+      steps9.push(t.bounds);
+
+      return t;
+    }
+
+    // mouse: the handle off its +x side pulled two tiles on (the handle
+    // stays under the pointer, one past the end), then its body two down
+    var t1 = await pull("mouse", [b9.x1 + 1, b9.y0], [b9.x1 + 3, b9.y0]),
+      t2 = await pull("mouse", [b9.x0 + 1, b9.y0], [b9.x0 + 1, b9.y0 + 2]),
+      // a finger: the handle off its -y side pulled a tile out, then its
+      // body a tile back along x
+      t3 = await pull("touch", [b9.x0 + 1, b9.y0 + 1], [b9.x0 + 1, b9.y0]),
+      t4 = await pull("touch", [b9.x0 + 2, b9.y0 + 2], [b9.x0 + 1, b9.y0 + 2]);
+
+    check(
+      "9. a ground selection drawn with its handles on a slope",
+      t0.tiles.length === 1 &&
+        t0.handles === 8 &&
+        t0.marked === 8 &&
+        t0.arrows > 0 &&
+        t0.noted !== null,
+      JSON.stringify({
+        spot9: spot9,
+        bounds: t0.bounds,
+        handles: t0.handles,
+        marked: t0.marked,
+        arrows: t0.arrows,
+        noted: t0.noted,
+      }),
+    );
+    check(
+      "9. a handle dragged pulls it, its body dragged moves it (mouse)",
+      t1.bounds.x0 === b9.x0 &&
+        t1.bounds.x1 === b9.x0 + 2 &&
+        t1.bounds.y0 === b9.y0 &&
+        t1.bounds.y1 === b9.y0 &&
+        t2.bounds.x0 === b9.x0 &&
+        t2.bounds.x1 === b9.x0 + 2 &&
+        t2.bounds.y0 === b9.y0 + 2 &&
+        t2.bounds.y1 === b9.y0 + 2,
+      JSON.stringify(steps9.slice(0, 2)),
+    );
+    check(
+      "9. a handle dragged pulls it, its body dragged moves it (touch)",
+      t3.tiles.length === 4 &&
+        t3.bounds.y0 === b9.y0 + 1 &&
+        t3.bounds.y1 === b9.y0 + 2 &&
+        t4.tiles.length === 4 &&
+        t4.bounds.x0 === b9.x0 - 1 &&
+        t4.bounds.x1 === b9.x0 + 1 &&
+        t4.bounds.y0 === b9.y0 + 1,
+      JSON.stringify(steps9.slice(2)),
+    );
+    check(
+      "9. the camera still while the selection is dragged",
+      Math.abs(t4.camera.x - t0.camera.x) < 1e-6 &&
+        Math.abs(t4.camera.y - t0.camera.y) < 1e-6 &&
+        t4.camera.yaw === t0.camera.yaw,
+      [t0.camera.x, t0.camera.y, t4.camera.x, t4.camera.y].join(" "),
+    );
+
+    await button("Raise");
+
+    var q9 = await p("window.__t.tool()"),
+      was9 = await p(
+        (tiles) => tiles.map((t) => window.__t.corners(t)),
+        t4.tiles,
+      );
+
+    await button("Done");
+    for (var k9 = 0; k9 < 30; k9++) {
+      await p("window.__p.frames(2)");
+      if (
+        (await p("window.__t.corners(" + t4.tiles[0] + ")")).some(
+          (h, i) => h > was9[0][i],
+        )
+      )
+        break;
+    }
+
+    var now9 = await p(
+      (tiles) => tiles.map((t) => window.__t.corners(t)),
+      t4.tiles,
+    );
+
+    await button("Cancel");
+    // raised as 2D raised it: the picked ground's low corners a step up
+    // to its high ones, none more than a step, none down
+    var low9 = Math.min(...was9.flat());
+
+    check(
+      "9. the ground under it raised: its low corners a step up",
+      q9.quote === 0 &&
+        Math.min(...now9.flat()) === low9 + 1 &&
+        now9.every((c, i) =>
+          c.every((h, k) => h >= was9[i][k] && h <= was9[i][k] + 1),
+        ),
+      "quote " +
+        q9.quote +
+        ", " +
+        JSON.stringify(was9) +
+        " -> " +
+        JSON.stringify(now9),
+    );
+  }
+  await page.setViewportSize(VIEW);
+  await o.settle();
 
   // L4: what is drawn is what the core holds, in the chunks shown
   await p(function (t) {

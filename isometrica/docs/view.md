@@ -86,11 +86,23 @@ pick from 400 steps up (`npm run bench`).
 
 ### Marks: highlights, outlines, selectors
 
-`highlight(tiles, style)` marks tiles (fill, border, width, dash,
-`underwater` for shaping under water) and, with `style.outline`, the
+`highlight(tiles, style)` marks tiles and, with `style.outline`, the
 set's border (a city's border). A token per call, `unhighlight(token)`. A
 selection's model and drag rules are kept (`src/view/selection.js`, step
-06); its handles are a highlight (`src/view/tools.js`).
+06); its handles are a highlight (`src/view/tools.js` `handleMarks`).
+
+A style (all optional): `fill`, `border` (CSS colours); `width` (the
+border as a band that many tiles wide lying on the ground - without it a
+line a pixel wide); `outline`; `through` (0..1: what a building, a tree
+or a hill stands over is drawn that much fainter rather than hidden);
+`markers` (per tile: `[dx, dy]` an arrow that way, `0` a square, null
+none - a handle's, 2D's, always seen; `marker` their colour); `surfaces`
+(per tile: four corner heights - a road's planned surface drawn there in
+place of the ground, with its sides down to the ground in `wall`'s
+colour). What lies on the relief is worked out as numbers in
+`src/view/relief.js` (a tile's top as the ground draws it, a shape
+draped over it cut along the top's split; unit tests) and made meshes of
+by the view (`view3d/marks.js`).
 
 ### Tools (step 06)
 
@@ -103,11 +115,27 @@ founding, inspecting, demolish, blow up, fire, upgrade, replace, shaping
 the ground), `view/shaping.js` (clear, raise, lower: quotes, commands,
 refusals, the rings round the picked ground), `view/host.js` (where the
 world runs: in the page, on a worker, a share on a server).
-Through the contract only, plus two things a view may offer: `setGrid(on)`
-(3D: a shader over the ground) and `Input.dragStart` answering true to keep
-a drag from the camera (a selection held), and `say(x, y, text, colour)`
-(words floated up over the ground: costs, errors, income; `tools.words`
-keeps the last for tests).
+Through the contract only, plus what a view may offer: `Input.dragStart`
+answering true to keep a drag from the camera (a selection held: the
+camera still, but moved on under the drag at the canvas's edge, 2D's
+edgePan), `say(x, y, text, colour)` (words floated up over the ground:
+costs, errors, income; `tools.words` keeps the last for tests) and
+`label(key, x, y, text)` (words that stay: over a tool's selection what it
+comes to and why some of it cannot go, `tools.noted`).
+
+What a tool shows (step 10b; 2D's `client/areaselector`): the selection
+on the ground's relief, its handles round it - an arrow the way each
+pulls, a square where it pulls more than one way - seen through what
+stands over them; a dragged road's run as it would be laid
+(`roadplan.js`: each new tile's surface, level across a slope on its
+concrete, `tools.planned`); the cost and the first refusal over it.
+
+The grid is the game's switch, not a tool's (as 2D's): `setGrid(on)`,
+off until asked for. Its numbers are `src/view/grid.js`: a line as wide
+in the world as `GRID_PX` (3) pixels at the nearest zoom, so it scales
+with the ground; blackish, half see-through; a pixel takes the share of
+it the line covers (never widened to a pixel), and it fades out where a
+tile is under 8 pixels, gone under 4 (3D: in the ground's shader).
 
 ### The world to a view
 
@@ -174,11 +202,12 @@ run to flat ground from the lowest tilt, where that is further than it is
 
 ## Deliberately not in the contract
 
-- The camera's gestures (drag, pinch, wheel, easing): the view's own; the
-  UI's +/- buttons set `scale`.
+- The camera's gestures (drag, pinch, wheel, easing): the view's own.
 - How it draws: light, weather, smoke, sea, night (the view reads the kept
   numbers - `view/weather.js`, `view/wind.js` - itself); it draws when its
-  camera, Feed or records changed.
+  camera, Feed or records changed. The hours are the view's too, switched
+  by the game: `setHours(cycle, hour)` (the light by the world's clock, or
+  held at an hour, or with null at 2D's ten in the morning), `hours()`.
 - Words and lines over the city: DOM over the canvas placed by `toScreen`
   (`view3d/words.js`: `say`, `label`), placed again only when the camera
   moved or a word came, floating by CSS.
@@ -226,8 +255,12 @@ through the world's commands, in the Feed and shown. In CI after
 `test:3d`. About 10 s.
 
 `npm test` runs `src/view/*.test.js` (Vitest; `selection.test.js`: placing,
-handles, moving, pulling, corners, a road's turn, choosing, rotating).
+handles, moving, pulling, corners, a road's turn, choosing, rotating;
+`relief.test.js`: marks on the relief; `grid.test.js`: the grid's width by
+zoom, its cover and fade).
 `npm run test:play3d` (city-sim) plays the view through the game: the
-cars, the ground shaped and built on, the words (VERIFY.md L6), on three
+cars, the ground shaped and built on, the words, the tools by hand (a
+selection's handle and body dragged by mouse and by a finger, a road's run
+previewed), the grid's width and switch, the hours (VERIFY.md L6), on three
 starts (seeds 9, 1, 14: the first in full, the others the town, the fog, a
 road and a car on it, the counts near and far).

@@ -50,10 +50,14 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // full, with the golden; the rest the per-seed part - the town, the fog,
   // a road and a car on it, the counts (--seeds=a,b,c: others)
   GOLDEN_SEED = 9,
+  // how long the world's clock is given to move on, ms
+  CLOCK_MS = 30000,
   seeds = flag("seeds", "9,1,14").split(",").map(Number),
   seed = seeds[0],
   full = true,
   failed = 0,
+  // open flat grass near the start (ground), for the switches' checks
+  flatGrass = null,
   started = Date.now(),
   last = started;
 
@@ -220,8 +224,19 @@ async function players() {
     });
   }
 
+  // software GL takes a core a page and the server and the browsers' own
+  // processes the rest: half the cores' worth of parts at a time, so a
+  // runner of 2-4 cores is not starved (--jobs=<n>: another number)
   await Promise.all(
-    Array.from({ length: Math.max(1, availableParallelism()) }, one),
+    Array.from(
+      {
+        length: Math.max(
+          1,
+          Number(flag("jobs", "")) || Math.floor(availableParallelism() / 2),
+        ),
+      },
+      one,
+    ),
   );
   return bad;
 }
@@ -487,6 +502,136 @@ function helpers() {
 
       return out;
     },
+    // the grid's line between the tiles `a` and `b` ([x, y, h] middles,
+    // side by side): the ground alone drawn with the grid as it is and
+    // with it off, a pixel at a time from one middle to the other - how
+    // wide the line is, pixels (what it covers of each pixel, summed, over
+    // GRID_COVER: view/grid.js), and the most it covers of one
+    gridLine: function (a, b) {
+      var gl = v.canvas,
+        c = document.createElement("canvas"),
+        hidden = [v.buildings.group, v.trees.group, v.vehicles.group],
+        cover = v.sky.uniforms.skyCloud.value[0],
+        was = v.grid.value,
+        g = c.getContext("2d", { willReadFrequently: true }),
+        k = gl.width / gl.clientWidth,
+        s0 = window.__p.screen(a[0], a[1], a[2]),
+        s1 = window.__p.screen(b[0], b[1], b[2]),
+        n = Math.round(Math.hypot(s1[0] - s0[0], s1[1] - s0[1])),
+        rows = [];
+
+      hidden.forEach(function (o) {
+        o.visible = false;
+      });
+      v.sky.uniforms.skyCloud.value[0] = 0;
+      c.width = gl.width;
+      c.height = gl.height;
+      [was, 0].forEach(function (on) {
+        v.grid.value = on;
+        v.stage.render();
+        g.drawImage(gl, 0, 0);
+
+        var data = g.getImageData(0, 0, c.width, c.height).data,
+          row = [];
+
+        for (var i = 0; i <= n; i++) {
+          var x = Math.round((s0[0] + ((s1[0] - s0[0]) * i) / n) * k),
+            y = Math.round((s0[1] + ((s1[1] - s0[1]) * i) / n) * k);
+
+          // green: the grass's strongest
+          row.push(data[(y * c.width + x) * 4 + 1]);
+        }
+        rows.push(row);
+      });
+      v.grid.value = was;
+      v.sky.uniforms.skyCloud.value[0] = cover;
+      hidden.forEach(function (o) {
+        o.visible = true;
+      });
+      v.stage.render();
+
+      var sum = 0,
+        most = 0;
+
+      // the line's colour (view/grid.js GRID_COLOUR), green, 0..255
+      for (var q = 0; q <= n; q++) {
+        var covered = Math.max(
+          0,
+          (rows[1][q] - rows[0][q]) / (rows[1][q] - 0.06 * 255),
+        );
+
+        sum += covered;
+        most = Math.max(most, covered);
+      }
+
+      return {
+        on: was,
+        tile: n,
+        width: +(sum / 0.5).toFixed(2),
+        most: +most.toFixed(2),
+      };
+    },
+    // how bright the picture is, drawn now: its pixels' mean, 0..255
+    bright: function () {
+      var gl = v.canvas,
+        c = document.createElement("canvas"),
+        g = c.getContext("2d");
+
+      v.stage.render();
+      c.width = 64;
+      c.height = 40;
+      g.drawImage(gl, 0, 0, 64, 40);
+
+      var data = g.getImageData(0, 0, 64, 40).data,
+        sum = 0;
+
+      for (var i = 0; i < data.length; i += 4)
+        sum += (data[i] + data[i + 1] + data[i + 2]) / 3;
+
+      return +(sum / (data.length / 4)).toFixed(1);
+    },
+    // of the ground within r tiles of x, y the two tiles sloped most
+    // towards and away from the light now (ramps a step a tile and more,
+    // nothing built on them): [x, y, h, how much towards] each
+    sides: function (x, y, r) {
+      var core = window.world3d.core,
+        d = v.sky.dir,
+        flat = Math.hypot(d[0], d[2]) || 1,
+        c = [0, 0, 0, 0],
+        to = null,
+        away = null;
+
+      for (var j = -r; j <= r; j++)
+        for (var i = -r; i <= r; i++) {
+          var tx = Math.floor(x) + i,
+            ty = Math.floor(y) + j,
+            t = (ty << 16) ^ tx;
+
+          core.terrain.tileCorners(t, c);
+          if (
+            Math.min(c[0], c[1], c[2], c[3]) < 2 ||
+            c[0] + c[3] !== c[1] + c[2] ||
+            core.buildingService.get(t) !== null
+          )
+            continue;
+
+          // the way up the tile, and how much its top looks to the light
+          var gx = (c[1] + c[3] - c[0] - c[2]) / 2,
+            gy = (c[2] + c[3] - c[0] - c[1]) / 2,
+            facing = -(gx * d[0] + gy * d[2]) / flat,
+            spot = [
+              tx + 0.5,
+              ty + 0.5,
+              (c[0] + c[1] + c[2] + c[3]) / 4,
+              facing,
+            ];
+
+          if (to === null || facing > to[3]) to = spot;
+          if (away === null || facing < away[3]) away = spot;
+        }
+
+      return { to: to, away: away };
+    },
     screen: function (x, y, h) {
       return Array.from(v.toScreen(x, y, h, new Float64Array(3)));
     },
@@ -580,8 +725,13 @@ async function ground(town) {
   }, town);
 
   if (open === null) return check("ground: open flat grass", false, "none");
+  flatGrass = open;
 
-  for (var scale of [60, 24]) {
+  // the nearest zoom and half of it: the grid's line 3 pixels wide at the
+  // one and half that at the other, scaling with the ground (view/grid.js)
+  var nearest = (await page.evaluate("window.__p.caps()")).scaleMax;
+
+  for (var scale of [nearest, nearest / 2]) {
     await page.evaluate(function (a) {
       window.__p.set({
         x: a[0] + 2.5,
@@ -601,19 +751,29 @@ async function ground(town) {
       }, at),
       mid = p.middles,
       mean = sum(mid[0].map((c, i) => c + mid[1][i] + mid[2][i])) / 3,
-      detail = "at " + open + " scale " + scale + " " + JSON.stringify(p);
+      detail =
+        "at " + open + " scale " + scale.toFixed(1) + " " + JSON.stringify(p);
+
+    var line = await page.evaluate(function (a) {
+        return window.__p.gridLine(a[0], a[1]);
+      }, at),
+      wide = scale === nearest ? 3 : 1.5;
 
     check(
-      "ground: the grid's line at a tile's edge, scale " + scale,
-      p.lines.every(function (l, i) {
-        var k = sum(l) / ((sum(mid[i]) + sum(mid[i + 1])) / 2);
-
-        return k > 0.78 && k < 0.95;
-      }),
-      detail,
+      "ground: the grid's line " +
+        wide +
+        " px wide at " +
+        (scale === nearest ? "the nearest zoom" : "half the zoom") +
+        ", half see-through",
+      line.on === 1 &&
+        Math.abs(line.width - wide) <= wide / 3 &&
+        // a whole pixel of it lets half the ground through, never less
+        line.most > (scale === nearest ? 0.4 : 0.2) &&
+        line.most < 0.56,
+      "scale " + scale.toFixed(1) + " " + JSON.stringify(line),
     );
     check(
-      "ground: flat tiles side by side one shade, scale " + scale,
+      "ground: flat tiles side by side one shade, scale " + scale.toFixed(1),
       mid.every(function (m) {
         return Math.abs(sum(m) - mean) < 0.05 * mean;
       }),
@@ -623,7 +783,7 @@ async function ground(town) {
     // and by the sky alone, as in a shadow (ambient)
     if (p.north === 0) {
       check(
-        "ground: grass in the sun 2D's colour, scale " + scale,
+        "ground: grass in the sun 2D's colour, scale " + scale.toFixed(1),
         mid.every(function (m) {
           return m.every(function (c, i) {
             return near(c, GRASS_LIT[i], 5);
@@ -637,7 +797,7 @@ async function ground(town) {
       }, at);
 
       check(
-        "ground: grass in shadow 2D's colour, scale " + scale,
+        "ground: grass in shadow 2D's colour, scale " + scale.toFixed(1),
         shade.middles.every(function (m) {
           return m.every(function (c, i) {
             return near(c, GRASS_SHADE[i], 4);
@@ -647,6 +807,171 @@ async function ground(town) {
       );
     }
   }
+}
+
+// the menu's row or button named so, clicked (the menu opened for it)
+async function menu(name) {
+  if ((await page.locator('[role="menu"]').count()) === 0)
+    await page.locator('button[aria-label="Menu"]').first().click();
+  await page
+    .locator('[role="menu"] button')
+    .filter({ hasText: new RegExp("^" + name) })
+    .first()
+    .click();
+  await page.evaluate("window.__p.frames(2)");
+}
+
+// the menu's switches (step 10b): the grid on and off, kept; the hour
+// held at noon and at night, the picture's brightness apart, the screens
+// dark with the night; a mountain's side away from a low sun plainly
+// darker than the side towards it; the day's cycle run and held. Left as
+// found: the grid on, the light held at ten in the morning.
+async function switches(town, open) {
+  var state =
+    "(function () { var v = window.world3d.view, h = v.hours();" +
+    " return { grid: v.grid.value, kept: localStorage.getItem('isometrica.grid')," +
+    " cycle: h.cycle, held: h.held, night: h.night," +
+    " dayNight: localStorage.getItem('isometrica.daynight')," +
+    " screens: document.querySelector('.night') !== null }; })()";
+
+  var at = [
+      [open[0] + 1.5, open[1] + 1.5, open[2]],
+      [open[0] + 2.5, open[1] + 1.5, open[2]],
+    ],
+    s0 = await page.evaluate(state);
+
+  await menu("Grid");
+
+  var s1 = await page.evaluate(state),
+    off = await page.evaluate(function (a) {
+      return window.__p.gridLine(a[0], a[1]);
+    }, at);
+
+  await menu("Grid");
+
+  var s2 = await page.evaluate(state),
+    on = await page.evaluate(function (a) {
+      return window.__p.gridLine(a[0], a[1]);
+    }, at);
+
+  check(
+    "the menu's Grid: on as 2D's to begin with, off and on again, kept",
+    s0.grid === 1 &&
+      s1.grid === 0 &&
+      s1.kept === "off" &&
+      off.width === 0 &&
+      s2.grid === 1 &&
+      s2.kept === "on" &&
+      on.width > 1,
+    JSON.stringify([s0, s1, off, s2, on]),
+  );
+
+  // the hours over the highest ground near the start
+  await page.evaluate(function (t) {
+    var top = window.__p.highest(t[0], t[1], 160);
+
+    window.__p.set({ x: top[0], y: top[1], yaw: 45, tilt: 45, scale: 8 });
+  }, town);
+  await settle();
+
+  var still = await page.evaluate("window.__p.bright()");
+
+  await menu("Noon");
+
+  var noon = await page.evaluate("window.__p.bright()"),
+    sNoon = await page.evaluate(state);
+
+  await menu("Night");
+
+  var night = await page.evaluate("window.__p.bright()"),
+    sNight = await page.evaluate(state);
+
+  check(
+    "the hours: noon and night held by hand, the picture's brightness apart",
+    sNoon.held === 13.25 &&
+      !sNoon.night &&
+      !sNoon.screens &&
+      sNight.held === 1 &&
+      sNight.night &&
+      sNight.screens &&
+      night < 0.45 * noon &&
+      night > 4 &&
+      Math.abs(noon - still) < 0.35 * still,
+    "still " +
+      still +
+      ", noon " +
+      noon +
+      ", night " +
+      night +
+      " " +
+      JSON.stringify([sNoon, sNight]),
+  );
+
+  // a low sun: the ground alone, a slope towards it against one away
+  await menu("Evening");
+
+  var sides = await page.evaluate(function (t) {
+      var top = window.__p.highest(t[0], t[1], 160);
+
+      return window.__p.sides(top[0], top[1], 40);
+    }, town),
+    lit = [];
+
+  for (var side of [sides.to, sides.away]) {
+    await page.evaluate(function (a) {
+      window.__p.set({ x: a[0], y: a[1], yaw: 0, tilt: 90, scale: 30 });
+    }, side);
+    await settle();
+
+    // by the sun and the sky, over by the sky alone: the ground's own
+    // colour out of it
+    var both = await page.evaluate(function (a) {
+        return window.__p.probe([a, [a[0] + 1, a[1], a[2]]]);
+      }, side),
+      sky = await page.evaluate(function (a) {
+        return window.__p.probe([a, [a[0] + 1, a[1], a[2]]], false);
+      }, side);
+
+    lit.push(sum(both.middles[0]) / sum(sky.middles[0]));
+  }
+  check(
+    "the hours: at a low sun a slope away from it plainly darker than one towards it",
+    sides.to[3] > 0.5 &&
+      sides.away[3] < -0.5 &&
+      lit[1] < 0.85 * lit[0] &&
+      lit[0] > 1.1,
+    "towards " +
+      JSON.stringify(sides.to) +
+      " lit " +
+      lit[0].toFixed(2) +
+      " of the sky's alone, away " +
+      JSON.stringify(sides.away) +
+      " " +
+      lit[1].toFixed(2),
+  );
+
+  // the day going by with the clock, then held again at ten
+  await menu("Day and night");
+
+  var sCycle = await page.evaluate(state);
+
+  await menu("Day and night");
+
+  var sHeld = await page.evaluate(state);
+
+  check(
+    "the hours: the day's cycle run by the clock, and held again",
+    sCycle.cycle &&
+      sCycle.held === null &&
+      sCycle.dayNight === "on" &&
+      !sHeld.cycle &&
+      sHeld.held === null &&
+      sHeld.dayNight === "off" &&
+      !sHeld.night,
+    JSON.stringify([sCycle, sHeld]),
+  );
+  await page.keyboard.press("Escape");
+  await page.evaluate("window.__p.frames(2)");
 }
 
 function png(dataUrl) {
@@ -685,19 +1010,48 @@ async function run() {
     town ? town[2] + " at " + town.slice(0, 2) : "no city",
   );
 
-  var c0 = await page.evaluate("window.__p.clock()");
+  // (the clock moves on a frame, and a starved page - a runner of few
+  // cores, the parts side by side - may draw none for seconds: waited for
+  // up to CLOCK_MS, failed only if it never moves)
+  var c0 = await page.evaluate("window.__p.clock()"),
+    c1 = c0,
+    since = Date.now();
 
-  await page.waitForTimeout(2000);
+  while (c1 <= c0 && Date.now() - since < CLOCK_MS) {
+    await page.waitForTimeout(250);
+    c1 = await page.evaluate("window.__p.clock()");
+  }
 
-  var c1 = await page.evaluate("window.__p.clock()");
-
-  check("the world's clock goes on", c1 > c0, c0 + " -> " + c1 + " ms");
+  check(
+    "the world's clock goes on",
+    c1 > c0,
+    c0 +
+      " -> " +
+      c1 +
+      " ms in " +
+      ((Date.now() - since) / 1000).toFixed(1) +
+      " s",
+  );
 
   // the clouds' shadows drift by the page's clock: held still for pictures
   await page.evaluate("window.world3d.view.sky.still = true");
 
   if (full) {
     await ground(town);
+    if (flatGrass !== null) {
+      // (its checks are over flat grass at the nearest zoom, as ground's)
+      await page.evaluate(function (a) {
+        window.__p.set({
+          x: a[0] + 2.5,
+          y: a[1] + 2.5,
+          yaw: 0,
+          tilt: 90,
+          scale: 1000,
+        });
+      }, flatGrass);
+      await settle();
+      await switches(town, flatGrass);
+    }
 
     // the golden: the ground of the start, a fixed camera - without the
     // cars, which drive by the page's clock (L4 checks them)

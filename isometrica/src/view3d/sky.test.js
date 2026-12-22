@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import Sky, {
+  daylight,
+  isNight,
+  skyTint,
   sun,
   northern,
   weathered,
@@ -123,5 +126,85 @@ describe("sky", function () {
   it("srgb.js's linear (the worker's, no three) is three's", function () {
     for (var i = 0; i <= 255; i++)
       expect(plain(i / 255)).toBeCloseTo(linear(i / 255), 12);
+  });
+});
+
+// what a face looking along n ([x, up, z], unit) is lit by: 2D's lit pass
+function litBy(sky, n) {
+  var d = Math.max(
+    0,
+    n[0] * sky.dir[0] + n[1] * sky.dir[1] + n[2] * sky.dir[2],
+  );
+
+  return (
+    (sky.ambient[0] + sky.ambient[1] + sky.ambient[2]) / 3 +
+    (d * (sky.sun[0] + sky.sun[1] + sky.sun[2])) / 3
+  );
+}
+
+describe("the hours", function () {
+  it("by day is 2D's sun as it is", function () {
+    [7, 10, 13.25, 20].forEach(function (h) {
+      var a = daylight(h, 0),
+        b = sun(h, 0);
+
+      expect(a.sun).toEqual(b.sun);
+      expect(a.dir).toEqual(b.dir);
+      expect(a.ambient).toEqual(b.ambient);
+    });
+    expect(daylight(13.25, 0).dark).toBe(0);
+  });
+
+  it("by night is dark, lit by a moon: dim, blue, from above", function () {
+    var night = daylight(1, 0),
+      noon = daylight(13.25, 0),
+      up = [0, 1, 0];
+
+    expect(sun(1, 0).sun).toEqual([0, 0, 0]);
+    expect(night.sun[2]).toBeGreaterThan(night.sun[0]);
+    expect(night.dir[1]).toBeGreaterThan(0.5);
+    expect(Math.hypot.apply(null, night.dir)).toBeCloseTo(1, 1);
+    // flat ground a fifth as bright as at noon, or less; not black
+    expect(litBy(night, up) / litBy(noon, up)).toBeLessThan(0.3);
+    expect(litBy(night, up)).toBeGreaterThan(0.15);
+    expect(night.dark).toBe(1);
+    expect(skyTint(1, [])[0]).toBeLessThan(0.1);
+    expect(skyTint(0, [])).toEqual([1, 1, 1]);
+  });
+
+  it("knows the night by the hour", function () {
+    expect(isNight(1)).toBe(true);
+    expect(isNight(23)).toBe(true);
+    expect(isNight(7)).toBe(false);
+    expect(isNight(13.25)).toBe(false);
+    expect(isNight(20)).toBe(false);
+  });
+
+  it("at a low sun a slope facing away is plainly darker than one facing it", function () {
+    [7, 20].forEach(function (h) {
+      var sky = daylight(h, 0),
+        flat = Math.hypot(sky.dir[0], sky.dir[2]),
+        // a slope a step a tile (14 degrees) towards the sun and away
+        k = Math.sin(Math.atan(0.25)),
+        u = Math.cos(Math.atan(0.25)),
+        to = [(sky.dir[0] / flat) * k, u, (sky.dir[2] / flat) * k],
+        away = [-to[0], u, -to[2]];
+
+      expect(litBy(sky, away) / litBy(sky, to)).toBeLessThan(0.8);
+    });
+  });
+
+  it("holds 2D's still light until an hour is set, and takes the hour then", function () {
+    var sky = new Sky(),
+      still = sky.light.sun.slice();
+
+    expect(sky.hour).toBe(null);
+    expect(sky.set(0, 0, 1)).toBe(true);
+    expect(sky.dark).toBe(1);
+    expect(sky.light.sun[0]).toBeLessThan(still[0] / 3);
+    expect(sky.set(0, 0, 1)).toBe(false);
+    expect(sky.set(0, 0, null)).toBe(true);
+    expect(sky.light.sun).toEqual(still);
+    expect(sky.dark).toBe(0);
   });
 });

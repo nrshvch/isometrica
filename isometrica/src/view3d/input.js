@@ -3,7 +3,8 @@
  * drag), a right or shift drag turns and tilts, the wheel zooms; two
  * fingers pinch to zoom, twist to turn and move up or down together to
  * tilt; a tap is the Input's click (two quick taps, doubleTap); a drag
- * the Input's dragStart answers true to is its alone, the camera still. The camera
+ * the Input's dragStart answers true to is its alone, the camera still but
+ * at the canvas's edge, where it moves on under the drag. The camera
  * is the view's (view3d.js), the rest goes to the Input it was handed.
  * See isometrica/docs/view.md (Deliberately not in the contract).
  */
@@ -13,7 +14,12 @@
 var DRAG_MOUSE = 6,
   DRAG_TOUCH = 10,
   DOUBLE_MS = 300,
-  DOUBLE_PX = 24;
+  DOUBLE_PX = 24,
+  // a drag the Input holds (a selection moved or pulled) brought within
+  // EDGE px of the canvas's edge moves the camera on under it, EDGE_SPEED
+  // px a second at the very edge (2D's client/areaselector edgePan)
+  EDGE = 36,
+  EDGE_SPEED = 420;
 
 /**
  * @param element {HTMLElement} the canvas
@@ -42,6 +48,42 @@ export default function gestures(element, camera, input) {
     lastTap = -1e9,
     tapX = 0,
     tapY = 0;
+
+  // the held drag at the canvas's edge: the camera moved on a frame at a
+  // time, the drag told again where the finger is over the new ground
+  var edging = 0,
+    edgeAt = 0;
+
+  function edgeWay(v, size) {
+    return v < EDGE
+      ? (v - EDGE) / EDGE
+      : v > size - EDGE
+        ? (v - size + EDGE) / EDGE
+        : 0;
+  }
+
+  function edge(now) {
+    edging = 0;
+    if (!held || down !== 1) return;
+
+    var wx = Math.max(-1, Math.min(1, edgeWay(xs[0], element.clientWidth))),
+      wy = Math.max(-1, Math.min(1, edgeWay(ys[0], element.clientHeight)));
+
+    if (wx === 0 && wy === 0) return;
+
+    var dt = Math.min(0.1, Math.max(0, (now - edgeAt) / 1000));
+
+    edgeAt = now;
+    camera.pan(-wx * EDGE_SPEED * dt, -wy * EDGE_SPEED * dt);
+    call("drag", xs[0], ys[0], 0, 0);
+    edging = requestAnimationFrame(edge);
+  }
+
+  function edgeStart() {
+    if (edging !== 0) return;
+    edgeAt = performance.now();
+    edging = requestAnimationFrame(edge);
+  }
 
   function call(name, a, b, c, d) {
     var i = input();
@@ -130,6 +172,7 @@ export default function gestures(element, camera, input) {
     else {
       if (!held) camera.pan(dx, dy);
       call("drag", e.offsetX, e.offsetY, dx, dy);
+      if (held) edgeStart();
     }
   }
 
@@ -195,6 +238,7 @@ export default function gestures(element, camera, input) {
   element.addEventListener("contextmenu", onMenu);
 
   return function () {
+    cancelAnimationFrame(edging);
     element.removeEventListener("pointerdown", onDown);
     element.removeEventListener("pointermove", onMove);
     element.removeEventListener("pointerup", onUp);

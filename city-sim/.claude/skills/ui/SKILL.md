@@ -43,16 +43,21 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   with it, so the splash comes up first). `getView()` is it (camera reads
   and writes, `thumbnail`, `progress`, `stats` for the debug panel);
   `onCamera(fn)` hears it move (its `setInput` camera). What the screens
-  do with it beyond the contract is in `hold.js` (`getHold`): the zoom
-  steps and label, the view from above, the splash's progress, home, a
-  building's thumbnail.
+  do with it beyond the contract is in `hold.js` (`getHold`): the grid
+  and the hours as the store has them (`store.js` `grid`, `dayNight`,
+  `hour`: the menu's Grid, Day and night and Morning / Noon / Evening /
+  Night; the first two kept under 2D's keys `isometrica.grid`,
+  `isometrica.daynight`) put to the view (`setGrid`, `setHours`) and
+  `night` told back, the splash's progress, home, a building's
+  thumbnail. Zooming and the view from above are the camera's gestures
+  alone (the HUD's buttons for them went in go3d step 10b).
 - `hold.js` starts the world - the core, `view/host` (in the page,
   `?worker=on` or `?server=on`), a clock a frame, held while the page is
   hidden - and `window.world3d` for the tools and tests. The tools are
   isometrica's `view/tools` as `world3d.buildman`, so session.js's build,
   demolish, replace... reach them: the catalogue's cards and the bar's
-  Road place on the canvas (tap, drag the selection, pull the white handle
-  tiles, Done), the first one founds the city (the name asked), a tap on a
+  Road place on the canvas (tap, drag the selection, pull a handle - the
+  arrows and squares on the tiles round it - Done), the first one founds the city (the name asked), a tap on a
   building looks at it (`ui/inspected.js`) and WorldHud's buttons act on
   it. "Elsewhere" moves the camera to another start spot (session `roll`).
   The city's border is an outline of `client/cityarea`'s area. The
