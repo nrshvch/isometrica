@@ -291,3 +291,10 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   itself, and it looks like the tree is hanging ... you even can't tell if
   it's from this specific tree or where did the shadow actually come
   from."
+- The day's steps: "you have a day cycle done in some small steps, and
+  then I actually can see ... how the tree shadows jump like a bit because
+  the time have shifted. It's not quite acceptable here because in a
+  pixelated game variant we had the smoothly going sun cycle all the time
+  ... the time should switch smoothly, shadows should move smoothly."
+- Dynamic shadows: "the lightning from the cars in the future can as well
+  drop shadows, so it's quite a dynamic shadows. We should try to do this."
