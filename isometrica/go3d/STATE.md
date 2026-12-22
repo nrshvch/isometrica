@@ -61,6 +61,11 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   about the middle, tilt) is good. The view opens at tilt 30 as 2D's did
   and keeps the last tilt the player left (CONSTRAINTS.md, last section).
 
+- 2026-12-22, placeholders: no time spent on stand-in buildings (their
+  look, doors, thumbnails); builders and reviewers work on and judge what
+  is converted - the croft, the cars, the trees (CONSTRAINTS.md, last
+  section).
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
