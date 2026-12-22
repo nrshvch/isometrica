@@ -28,32 +28,50 @@ export var SIZE = 1024,
   ON_GROUND = [0.02, 0.4],
   ON_THINGS = [0.1, 0.6];
 
-var shadow = new Float32Array(0);
+var shadow = new Float32Array(0),
+  thrown = new Float32Array(0);
 
 /**
  * The field of light dir ([x, up, z], the way to it) over heights (tiles,
  * w * h of them row by row: the corners x0.., z0.., the sea's bed as the
  * sea's level), into bytes (SIZE * SIZE * 4, all of it written: nothing
- * outside the rectangle). A texel: how deep the ground lies in the shadow
- * (red and green, high byte first, UNIT a tile), and how high the shadow
- * stands (blue and alpha, BASE tiles added).
+ * outside the rectangle). floor: the lowest the ground stands at each
+ * corner, where tiles that meet there have heights of their own (a cliff:
+ * heights its top, floor its foot; heights itself where there is none).
+ * A texel: how deep the ground's floor lies in the shadow thrown at the
+ * corner (red and green, high byte first, UNIT a tile), and how high that
+ * shadow stands, no lower than the floor (blue and alpha, BASE tiles
+ * added) - the corner's own height casts on what is behind it but not on
+ * itself, so a cliff's lit wall and the ground at its foot are lit.
  */
-export function fieldInto(bytes, heights, x0, z0, w, h, dir) {
+export function fieldInto(bytes, heights, floor, x0, z0, w, h, dir) {
   var flat = Math.hypot(dir[0], dir[2]),
     n = w * h;
 
   bytes.fill(0);
   if (flat < 1e-6 || w > SIZE || h > SIZE) return bytes;
-  if (shadow.length < n) shadow = new Float32Array(n);
-  sweep(heights, w, h, dir[0], dir[2], Math.max(dir[1], LOW) / flat, shadow);
+  if (shadow.length < n) {
+    shadow = new Float32Array(n);
+    thrown = new Float32Array(n);
+  }
+  sweep(
+    heights,
+    w,
+    h,
+    dir[0],
+    dir[2],
+    Math.max(dir[1], LOW) / flat,
+    shadow,
+    thrown,
+  );
   for (var j = 0; j < h; j++) {
     var row = ((z0 + j) & (SIZE - 1)) * SIZE;
 
     for (var i = 0; i < w; i++) {
       var k = j * w + i,
         o = (row + ((x0 + i) & (SIZE - 1))) * 4,
-        s = shadow[k],
-        e = Math.min(65535, Math.round((s - heights[k]) * UNIT)),
+        s = Math.max(thrown[k], floor[k]),
+        e = Math.min(65535, Math.round((s - floor[k]) * UNIT)),
         t = Math.max(0, Math.min(65535, Math.round((s + BASE) * UNIT)));
 
       bytes[o] = e >> 8;

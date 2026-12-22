@@ -237,3 +237,122 @@ play part, then the full run above compared against it.
 - No tool was kept for the running day's measure (a scratch script).
 - Touched outside the light: `remote.js` (+12 lines), `world.worker.js`,
   `trees.js` (one line). None of step 11's files.
+
+## Review round 1 fixes
+
+On 5d490d6 (10c + step 11 + 10e's mirror), not committed. Where this
+section and the ones above disagree, this one is the code.
+
+### The two faults
+
+1. **A cloud lit up a mountain's shadow.** Cause as the review said:
+   `open` left the relief out, so `min(open, share)` gave the mountain's
+   sun back. Now `open = n.l * sun * skyHill * skyRelieved` (`sky.js lit`;
+   `clouded`'s words and a unit test with it). Trees' and buildings'
+   shadows are still hidden under a cloud (2D's rule).
+   Seed 1, 31925,22290, scale 6, clouds 0.7 against none in one frame,
+   pixels brighter by more than 2 levels: before 154,525 / 85,561 /
+   220,194 of 640,000 at 7:00 / 10:00 / 20:00; after 65,341 / 40,427 /
+   67,221, and with the shadow map's shadows switched off **0 / 0 / 0** -
+   so what is left is only trees' shadows hidden by the cloud.
+   `r1-cloud-7h-before-after.jpg`, `r1-cloud-20h-before-after.jpg` (top
+   before, bottom after; left no cloud, right clouds): before, the cloud
+   wiped the cliff's shadow off the water and lit the cliff.
+   play3d: new check "a cloud never brightens ground in a mountain's
+   shadow" at the mountain check's place (seed 9: under a cloud
+   18.8, 37.6, 16.9, with none the same).
+2. **Sunlit lines down shaded cliffs, lit teeth of water at the foot.**
+   Cause: a cliff is one line of corners with two heights (a tile too
+   steep is shaped, its corners its own; the wall hangs between). The
+   field had one height a corner - the top - and a point never shades
+   itself, so with the sun behind the cliff those corners' texels read
+   "0 deep, lit". The wall is drawn on exactly that line, so it took the
+   texel whole down its height at each such corner (the lines), and the
+   water next to it read it between texels (the teeth). The unit test
+   `shadefield.test.js` "shades a cliff's wall and foot..." has the old
+   field's 0 there and the new one's depth.
+   Cure: `shared/sunshade sweep` also gives `thrown` (the shadow at a
+   point before its own height counts); the worker gives the field the
+   corners' foot as well as their top (`world.worker.js floorOf`, from
+   `tileCorners` where the blocks are worked out); a texel is the foot's
+   depth under what is thrown at the corner, and the shader takes the
+   ground no deeper than it stands under the shadow's top (so the
+   cliff's top stays lit). Ground that is not a cliff gets the texel it
+   had. `r1-cliff-7h-before-after.jpg`, `r1-cliff-20h-before-after.jpg`
+   (same place and view, top before, bottom after),
+   `r1-cliff-7h-wide-after.jpg`.
+
+### The smaller ones
+
+- **The sun's side**: 2D - `sun()`: up behind -x +y, over -x -y at noon,
+  down behind +x -y, in the world; its unturned screen had +x up-right,
+  +y up-left, so the sun rose on the left, stood on the viewer's side at
+  noon and set on the right. 3D now, opening view (yaw 225), the way to
+  the sun on the screen from the point looked at, px: 6:30 -105,+22;
+  9:00 -65,+44; 13:00 -2,+35; 17:00 +55,+45; 20:00 +105,+22. 2D's;
+  nothing changed.
+- **The moon** (from 10e's review): 2D had no light of the sky's by
+  night - `sun()`'s strength is 0 under the horizon, the night was the
+  dark ambient and the lamps and windows. The moon is 3D's own (10b), so
+  there was no side of 2D's to take. It stood at +x +y, behind the scene
+  since 10e; now at -x -y (`MOON_DIR` [-0.52, 0.64, -0.56]), the opening
+  view's side, where 2D's noon sun stood: the walls seen from the opening
+  view are the lit ones and the shadows fall away from the viewer.
+- **No cast shadows at a weak sun**: 2D's `lum(sun) < 0.1` replicated
+  (`Sky#casts`): the shadow map's and the relief's shadows both off under
+  it. 2D switched them at once; here they fade in between 0.1 and 0.14,
+  for the day runs smoothly now. The moon's light as it comes and goes
+  passes through the same.
+- **The cloud's shadow at a low sun**: now 2D's distance to the tile.
+  2D's easing was on its screen; `slant` works it back onto the ground
+  of 2D's unturned view (unit test: lower layer 22.2 tiles at 20:00,
+  21.7 at 7:00). In 2D it changed as the view was turned; here it does
+  not.
+- **Panning over an anchor line**: the hour held, the shadow map's
+  texels are now counted from the world's corner - no line to cross, no
+  edge sampled afresh. The day running, the anchor every 64 tiles stays
+  (the texels turn with the sun, and must turn about a point near by),
+  so there the one sub-texel shift in 64 tiles of panning remains.
+
+### Checks
+
+Machine shared with another check run; timings mean nothing.
+`npm run lint`, `format:check` clean. `npm test`: shared 242, engine 41,
+isometrica 223, all passed. `test:3d` 4 scenes ok, goldens unchanged.
+`test:contract` all passed. `test:play3d -- --prod --jobs=2` on the
+final code: all parts passed, no check failed (916 s). `test:pan3d` not run (the coordinator's).
+
+- Golden `play3d-ground.png` rewritten: 1.7 % of pixels differed, all
+  thin lines on shadow edges (the texels' new origin); looked at, the
+  picture is the same town.
+- First whole play3d run of this round: seed 1 failed "10e. cars keep
+  right as seen..." (5 drawn, 5 not); run again alone it passed (8 and
+  0 on 14, passed on 1). The check counts a car's changed pixels; not
+  the light's.
+- Not in the suite, found by running seed 1 in full: "the running day's
+  shadows ... about a pixel a frame" fails there, p99 1.836 against 1.5
+  (mean 0.129, p95 0.602) - the same numbers at 5d490d6 without this
+  round's changes, so not from them; seed 9, the one the suite runs it
+  on: 0.074 / 0.325 / 1.292.
+
+### Differs from 2D, for the owner (added to the eight above)
+
+9. A wood at a low sun is brighter under a cloud than out of one: 2D's
+   rule hides the trees' shadows there (up to 38 levels on a pixel at
+   10:00 on seed 1). It is the rule asked for; it is also the one place
+   left where ground under a cloud is brighter.
+10. The relief's shadow is not hidden by a cloud (2D had none to hide).
+11. Cast shadows fade in over lum 0.1-0.14 instead of 2D's switch at 0.1.
+12. A cloud's shadow distance is 2D's at its unturned view and does not
+    change as the view turns (2D's did, being worked out on the screen).
+13. The moon's side is a choice (2D had no moon).
+
+### Not done / not learned
+
+- The blue triangle of water at the cliff's foot is still there
+  (`r1-cliff-*`): not looked into. The sky's colour at 21:00: not looked
+  into.
+- No lit cliff was photographed (this one faces away from the sun at
+  both ends of the day); that a cliff the sun is on stays lit is the
+  unit test's word only.
+- Ground the player shaped still has the worker's heights (as before).

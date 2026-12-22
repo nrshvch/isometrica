@@ -259,7 +259,7 @@ describe("a cloud's shadow", function () {
 
   it("hides what is cast under it: a shadow there is the ground round it (2D)", function () {
     everywhere(function (open, shade, up) {
-      // under a full cloud, in a tree's or a mountain's shadow or out of it
+      // under a full cloud, in a tree's or a building's shadow or out of it
       expect(clouded(open, 0, shade, up, 1)).toBeCloseTo(
         clouded(open, open, shade, up, 1),
         12,
@@ -271,6 +271,20 @@ describe("a cloud's shadow", function () {
       expect(half).toBeLessThanOrEqual(clouded(open, open, shade, up, 0.5));
       // and with no cloud it is the shadow it was
       expect(clouded(open, 0, shade, up, 0)).toBe(0);
+    });
+  });
+
+  it("gives back none of the sun a mountain took (the relief's shadow is of open)", function () {
+    everywhere(function (open, shade, up) {
+      // in the relief's shadow the face's open light is none: no cloud,
+      // thin or full, lights it
+      [0, 0.25, 0.5, 1].forEach(function (dim) {
+        expect(clouded(0, 0, shade, up, dim)).toBe(0);
+      });
+      // at the shadow's edge, half in it: never over what it has uncovered
+      expect(clouded(open / 2, open / 2, shade, up, 1)).toBeLessThanOrEqual(
+        open / 2,
+      );
     });
   });
 
@@ -292,9 +306,12 @@ describe("a cloud's shadow", function () {
 
     // straight overhead: under it
     expect(slant([0, 1, 0], o)).toEqual([0, 0]);
-    // at the day's middle the sun is 0.9 up: half a height off
+    // at the day's middle the sun is 0.9 up, towards 2D's viewer (its
+    // screen drew that way along the ground 0.707 as long): half a height
+    var seen = Math.sqrt(1 - 0.81) * Math.SQRT1_2;
+
     expect(Math.hypot(noon[0], noon[1])).toBeCloseTo(
-      2.2 * Math.tanh(Math.sqrt(1 - 0.81) / 0.9 / 2.2),
+      (Math.sqrt(1 - 0.81) * 2.2 * Math.tanh(seen / 0.9 / 2.2)) / seen,
       6,
     );
     // the cloud stands off towards the sun, further the lower it is
@@ -310,20 +327,32 @@ describe("a cloud's shadow", function () {
       expect(far).toBeGreaterThan(Math.hypot(noon[0], noon[1]));
       expect(far).toBeLessThan(2.2);
     });
+    // 2D's distances to the tile (its weatherSky worked out by hand, the
+    // lower layer): 22.2 tiles at 20:00, 21.7 at 7:00
+    expect(Math.hypot(evening[0], evening[1]) * CLOUD_HIGH[0]).toBeCloseTo(
+      22.2,
+      1,
+    );
+    expect(Math.hypot(morning[0], morning[1]) * CLOUD_HIGH[0]).toBeCloseTo(
+      21.7,
+      1,
+    );
     // morning and evening it lies on opposite sides: the shadow has slid
     expect(morning[0] * evening[0] + morning[1] * evening[1]).toBeLessThan(0);
     expect(Math.hypot(morning[0], morning[1])).toBeGreaterThan(1.5);
     // never in a rush as the sun goes down: at the horizon, the most
     o = slant(daylight(21.4, 0).dir, [0, 0]);
-    expect(Math.hypot(o[0], o[1])).toBeCloseTo(2.2, 2);
+    // (the sun sets across 2D's screen, drawn 1.414 as long: 2.2 / 1.414)
+    expect(Math.hypot(o[0], o[1])).toBeCloseTo(2.2 / Math.SQRT2, 2);
     // further north the sun is lower: the shadow further off
     expect(
       Math.hypot.apply(null, slant(daylight(13.25, 0.4).dir, [0, 0])),
     ).toBeGreaterThan(Math.hypot(noon[0], noon[1]) + 0.3);
     // by night the moon's way
     o = slant(daylight(1, 0).dir, [0, 0]);
-    expect(o[0]).toBeGreaterThan(0);
-    expect(o[1]).toBeGreaterThan(0);
+    // (the moon stands on the opening view's side: -x -y, 2D's noon sun's)
+    expect(o[0]).toBeLessThan(0);
+    expect(o[1]).toBeLessThan(0);
     // the layers stand where 2D's did: 450 and 520 pixels, 32 a tile
     expect(CLOUD_HIGH).toEqual([14.0625, 16.25]);
   });
@@ -338,6 +367,34 @@ describe("a cloud's shadow", function () {
     );
     expect(u[2]).toBe(CLOUD_HIGH[0]);
     expect(u[3]).toBe(CLOUD_HIGH[1]);
+  });
+});
+
+describe("what the light casts", function () {
+  it("is nothing once the sun is weak, as 2D's, and comes and goes softly", function () {
+    var sky = new Sky(),
+      none = 0;
+
+    for (var h = 0; h < 24; h += 1 / 60) {
+      var s = daylight(h, 0).sun,
+        l = (s[0] + s[1] + s[2]) / 3;
+
+      sky.set(0, 0, h);
+      // 2D: if (lum(sky.sun) < 0.1) no shadows
+      if (l < 0.1) {
+        expect(sky.casts).toBe(0);
+        none++;
+      }
+      if (l >= 0.14) expect(sky.casts).toBe(1);
+      expect(sky.casts).toBeGreaterThanOrEqual(0);
+      expect(sky.casts).toBeLessThanOrEqual(1);
+    }
+    // some minutes of the day have none; noon and the moon's night cast
+    expect(none).toBeGreaterThan(0);
+    sky.set(0, 0, 13);
+    expect(sky.casts).toBe(1);
+    sky.set(0, 0, 1);
+    expect(sky.casts).toBe(1);
   });
 });
 

@@ -53,7 +53,10 @@ var CLOUD_EDGE = 0.83,
   // how far from under a cloud, at the most, its shadow falls, in its
   // heights: a low sun's would be ever further and fly along - it comes up
   // to that softly (2D's CLOUD_SLANT)
-  CLOUD_SLANT = 2.2;
+  CLOUD_SLANT = 2.2,
+  // the most of the sun's light that casts no shadow (2D's), and by
+  // where it casts them whole (2D's came at once; the day runs: they fade)
+  CASTS = [0.1, 0.14];
 
 // how high the two layers stand, tiles: 2D's 450 and 520 pixels up the
 // screen, a tile's height 32 of them
@@ -154,7 +157,10 @@ export function sun(h, north) {
 // night against by day's (view3d SKY), a colour
 var MOON = [0.2, 0.26, 0.4],
   MOON_BY = 0.25,
-  MOON_DIR = [0.52, 0.64, 0.56],
+  // (on the opening view's side, -x -y, where 2D's noon sun stood: the
+  // walls seen from there are the lit ones. 2D had no light of the sky's
+  // by night to take a side from - its sun's strength was 0)
+  MOON_DIR = [-0.52, 0.64, -0.56],
   NIGHT_AMBIENT = [0.15, 0.19, 0.31],
   NIGHT_SKY = [0.09, 0.13, 0.25];
 
@@ -258,12 +264,14 @@ export function lights(sky) {
  * is lit more for facing the sun - the cloud's share of the sun comes down
  * all round instead (shade: lights().shade; more on what looks up: up, the
  * normal's y). open is what the face gets from the sun with no cloud and
- * nothing in the way, direct the same with what is cast on it (a tree's
- * shadow, a mountain's: 0 in one). Never more than open: at a low sun the
- * cloud's share is more than flat ground gets from the sun itself, and a
- * cloud's shadow was a pale blotch (10b) - so a shadow under a cloud comes
- * up to the ground round it and is gone, and open ground is never
- * brighter for a cloud. The shader's own sum (lit).
+ * nothing standing in the way - but the relief: a mountain's shadow is of
+ * open, 2D had none and a cloud gives none of that sun back - direct the
+ * same with what a tree or a building casts on it (0 in its shadow).
+ * Never more than open: at a low sun the cloud's share is more than flat
+ * ground gets from the sun itself, and a cloud's shadow was a pale blotch
+ * (10b) - so a tree's shadow under a cloud comes up to the ground round
+ * it and is gone, and open ground is never brighter for a cloud. The
+ * shader's own sum (lit).
  */
 export function clouded(open, direct, shade, up, dim) {
   var under = Math.min(open, shade * (0.75 + 0.25 * Math.max(up, 0)));
@@ -275,18 +283,26 @@ export function clouded(open, direct, shade, up, dim) {
  * Where a cloud's shadow falls: out[0], out[1] the x and z, in tiles, the
  * cloud over a place stands off towards the light for every tile it is
  * higher than the place (dir: the way to the sun or the moon, [x, up, z]).
- * Straight over it at a light overhead, CLOUD_SLANT heights off at the most
- * (2D's weatherSky: softly up to it as the sun goes down).
+ * Straight over it at a light overhead; as the light goes down, 2D's
+ * weatherSky to the tile: it eased the slant on its screen - the way to
+ * the sun as its side view drew it (x a pixel across and half of one up,
+ * y a pixel back and half up), CLOUD_SLANT heights up the screen at the
+ * most - so on the ground the most is 1.6 to 3.1 heights by which way
+ * the light stands.
  */
 export function slant(dir, out) {
   var flat = Math.hypot(dir[0], dir[2]),
+    // how long 2D's screen drew the way along the ground
+    seen = Math.hypot(dir[0] - dir[2], (dir[0] + dir[2]) / 2),
     far =
       flat > 1e-6
-        ? CLOUD_SLANT * Math.tanh(flat / Math.max(dir[1], 1e-6) / CLOUD_SLANT)
+        ? (CLOUD_SLANT *
+            Math.tanh(seen / Math.max(dir[1], 1e-6) / CLOUD_SLANT)) /
+          seen
         : 0;
 
-  out[0] = flat > 1e-6 ? (dir[0] / flat) * far : 0;
-  out[1] = flat > 1e-6 ? (dir[2] / flat) * far : 0;
+  out[0] = dir[0] * far;
+  out[1] = dir[2] * far;
 
   return out;
 }
@@ -325,6 +341,9 @@ export default function Sky() {
   this.dir = [0, 1, 0];
   // how much of the sky is cloud; none while still's shots are taken
   this.cover = 0;
+  // how much of a shadow the light casts, 0..1: none once it is weak
+  // (2D's rule)
+  this.casts = 1;
   // the clouds held where they are (a test's golden, a thumbnail)
   this.still = false;
   // where the layers' shadows have drifted to, tiles (wrapped), how fast
@@ -381,6 +400,12 @@ Sky.prototype.set = function (north, now, hour) {
   this.light = lights(sky);
   this.dir = sky.dir;
   this.dark = sky.dark || 0;
+  // 2D cast no shadows once the sun was weak (lighting weatherSky:
+  // lum(sky.sun) < 0.1 - dusk, the overcast north)
+  this.casts = Math.max(
+    0,
+    Math.min(1, (lum(sky.sun) - CASTS[0]) / (CASTS[1] - CASTS[0])),
+  );
   this.cover =
     this.light.sun[0] + this.light.sun[1] + this.light.sun[2] > 0.02
       ? cover
@@ -539,8 +564,8 @@ var PARS =
   // how much of the sun the relief lets through to p (shade.js: the
   // shadow's height over the ground from the heights, two fields of it
   // the light goes between; a texel a tile's corner, round every SIZE
-  // tiles). GROUND: by how deep in it the ground lies (never acne: lit
-  // ground is 0 deep to the bit); else by how high p stands in it
+  // tiles). GROUND: by how deep in it the ground's floor lies (never
+  // acne: lit ground is 0 deep to the bit); else by how high p stands in it
   "float skyRelieved(vec3 p) {\n" +
   "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
   "\tvec2 uv = (p.xz + 0.5) / " +
@@ -549,24 +574,27 @@ var PARS =
   "\tvec4 t = texture2D(skyReliefA, uv);\n" +
   "\tif (skyRelief.x > 0.0) t = mix(t, texture2D(skyReliefB, uv), skyRelief.x);\n" +
   "\tt *= 255.0;\n" +
-  "#ifdef SKY_GROUND\n" +
-  "\treturn 1.0 - smoothstep(" +
-  f(ON_GROUND[0]) +
-  ", " +
-  f(ON_GROUND[1]) +
-  ", (t.r * 256.0 + t.g) / " +
-  f(UNIT) +
-  ");\n" +
-  "#else\n" +
-  "\treturn 1.0 - smoothstep(" +
-  f(ON_THINGS[0]) +
-  ", " +
-  f(ON_THINGS[1]) +
-  ", (t.b * 256.0 + t.a) / " +
+  "\tfloat over = (t.b * 256.0 + t.a) / " +
   f(UNIT) +
   " - " +
   f(BASE) +
-  " - p.y);\n" +
+  " - p.y;\n" +
+  // the ground: no deeper than it stands under the shadow's top itself -
+  // a cliff's wall and its top are over the floor the depth is of
+  "#ifdef SKY_GROUND\n" +
+  "\treturn 1.0 - skyRelief.y * smoothstep(" +
+  f(ON_GROUND[0]) +
+  ", " +
+  f(ON_GROUND[1]) +
+  ", min((t.r * 256.0 + t.g) / " +
+  f(UNIT) +
+  ", over));\n" +
+  "#else\n" +
+  "\treturn 1.0 - skyRelief.y * smoothstep(" +
+  f(ON_THINGS[0]) +
+  ", " +
+  f(ON_THINGS[1]) +
+  ", over);\n" +
   "#endif\n}\n" +
   // the clouds over p, as the sun puts their shadows: each layer's cloud
   // stands off towards the sun by how much higher than p it is (slant)
@@ -670,13 +698,14 @@ export function lit(material, sky, floor, over, ground) {
         "#include <lights_fragment_end>",
         "#include <lights_fragment_end>\n" +
           // the relief's shadow, a cast shadow as a tree's is
-          "\treflectedLight.directDiffuse *= skyRelieved( vSkyAt );\n" +
+          "\tfloat skyHid = skyRelieved( vSkyAt );\n" +
+          "\treflectedLight.directDiffuse *= skyHid;\n" +
           "\tfloat skyDim = skyUnder( vSkyAt );\n" +
           // clouded(): under a cloud no cast shadow, the cloud's share all
           // round - never more than the sun's with nothing in its way
           "#if NUM_DIR_LIGHTS > 0\n" +
           "\tif ( skyDim > 0.0 ) {\n" +
-          "\t\tvec3 skyOpen = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color * skyHill;\n" +
+          "\t\tvec3 skyOpen = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color * skyHill * skyHid;\n" +
           "\t\treflectedLight.directDiffuse = mix( reflectedLight.directDiffuse,\n" +
           "\t\t\tmin( skyOpen, skyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) ) *\n" +
           "\t\t\tBRDF_Lambert( material.diffuseColor ), skyDim );\n" +

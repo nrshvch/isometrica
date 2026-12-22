@@ -31,7 +31,9 @@ still to come.
 
 `view3d/sky.js` `daylight(h, north)`: 2D's `sun()` by day; by night (the
 sun MOON_BY under the horizon) a moon's light in its place - dim, blue,
-from MOON_DIR, the sky's own light no less than NIGHT_AMBIENT (a wood far
+from MOON_DIR (the opening view's side, -x -y, as 2D's noon sun: the
+walls seen are the lit ones; 2D itself had no sky's light by night to
+take a side from, only lamps), the sky's own light no less than NIGHT_AMBIENT (a wood far
 out reads, not one black) - and `dark`, how far the sky and the fog are
 the night's (`skyTint`). `Sky#set(north, now, hour)`: hour null is 2D's still light
 (`sun(STILL)`, ten in the morning, the sky as ever). The view:
@@ -48,9 +50,15 @@ The sun's shadow map (trees, buildings, cars): a box round the point
 looked at as wide as the fog's start at every zoom (a texel about a
 pixel), fading out towards its edge (`skyFade` in every lit material) -
 no line where it ends. Its middle stands a whole number of texels, across
-and up the light's view, from a point of the world's every 64 tiles
-(`shine`, SHADOW_ANCHOR): the texels stay on the ground as the view
-moves, and as the sun turns they turn about a point near by.
+and up the light's view, from a fixed point (`shine`): the texels stay
+on the ground as the view moves. The hour held, that point is the world's
+corner (no edge is ever sampled afresh by panning); the day running, the
+nearest of the world's every 64 tiles (SHADOW_ANCHOR), so as the sun
+turns the texels turn about a point near by (crossing to the next, once
+in 64 tiles of panning, shifts them under a texel). Once the sun is weak
+(`Sky#casts`, 0..1: none under 2D's `lum(sun) < 0.1`, whole from 0.14 -
+the minutes round sunrise and sunset, the far north's noon) nothing is
+cast: no shadow map's shadow, no relief's. The moon's light casts.
 
 ## Clouds and what is cast (3D, go3d step 10c: 2D's, migrated)
 
@@ -61,14 +69,22 @@ it with `git show 8032b30^:engine/engine/render/shaders.js`):
 lit more for facing the sun; the cloud's share comes down all round. And
 `client/lighting.js weatherSky`: two layers 450 and 520 pixels up, each
 shadow as far from under its cloud, towards the sun, as its height times
-`CLOUD_SLANT * tanh(along / up / CLOUD_SLANT)` (2.2 heights at the most).
+`CLOUD_SLANT * tanh(along / up / CLOUD_SLANT)` (2.2 heights at the most)
+
+- on its screen: `along` is the way to the sun as the side view drew it.
 
 Here (`sky.js`): `clouded(open, direct, shade, up, dim)` - the same, but
 the share under a cloud never more than `open`, what the face gets from
 the sun with nothing in its way (10b: at a low sun the share lit flat
-ground up). So under a full cloud a tree's, a building's or a mountain's
-shadow is the ground round it; at a cloud's edge it fades with the cloud.
-`slant(dir)` - 2D's slant; `CLOUD_HIGH` 14 and 16.25 tiles (2D's pixels,
+ground up). So under a full cloud a tree's or a building's shadow is the
+ground round it; at a cloud's edge it fades with the cloud. (A wood at a
+low sun is therefore brighter under a cloud than out of one: 2D's rule.)
+The relief's shadow is not hidden: it is part of `open` (2D had no
+mountain's shadow; a cloud over it gave the sun back as a pale blotch),
+so ground in it is the same under a cloud.
+`slant(dir)` - 2D's slant to the tile, its screen's easing worked back
+onto the ground of the unturned view (1.6 to 3.1 heights at the most by
+where the light stands); `CLOUD_HIGH` 14 and 16.25 tiles (2D's pixels,
 32 a tile); the shader takes a cloud's shadow at a place from the cloud
 `slant * (CLOUD_HIGH - the place's own height)` towards the light
 (`skySlant`, `skyUnder`), the moon's by night. The wind drifts them as before.
@@ -85,7 +101,12 @@ shadow map:
   (the view's reach and LONG 128 tiles more towards the light), into the
   bytes of a 1024 x 1024 texture that comes round with the world (a
   corner a texel, no origin): how deep the ground lies in the shadow, and
-  how high the shadow stands.
+  how high the shadow stands. A corner has two heights where a cliff
+  stands on it (a tile too steep is shaped, its corners its own:
+  `world.worker.js floorOf`): the top casts, and the texel is of the foot
+  (`floor`) under what is thrown at the corner from elsewhere (`sweep`'s
+  `thrown`) - with one height the wall's line of corners read lit, bright
+  lines down a shaded cliff and lit teeth of water at its foot.
 - `world.worker.js` works a field out from the heights as made (the
   blocks it has; past them the Earth's rough height every 8 tiles - no
   block is worked out for a shadow); `remote.js` `shade`.
@@ -95,10 +116,12 @@ shadow map:
   seen coming; a field for a view moved on, an hour set or ground come
   takes over in FADE ms.
 - `sky.js skyRelieved` in every lit material: the ground and the water by
-  how deep they lie in it (lit ground is 0 deep to the bit: no acne),
-  what stands on them by its own height against the shadow's. It
-  multiplies the sun's light as a cast shadow does, so a cloud hides it
-  too. A tree's shadow-map shadow inside it is on ground with no sun: unseen.
+  how deep they lie in it (lit ground is 0 deep to the bit: no acne) and
+  no deeper than they stand under its top (a cliff's wall and top), what
+  stands on them by its own height against the shadow's. It takes the
+  sun's light as nothing in the way would (`open`): a cloud does not
+  hide it. A tree's shadow-map shadow inside it is on ground with no
+  sun: unseen.
 - Not in it: ground the player shaped (the worker's world is as made),
   trees and buildings (theirs is the shadow map), the lab's small worlds
   (no worker: no relief's shadow).

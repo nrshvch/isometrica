@@ -81,9 +81,10 @@ var SHADOW_MAP = 2048,
   // the least the sun stands up for its shadow's box, low in the north
   SUN_LOW = 0.12,
   // the shadow's box stands a whole number of its map's texels from a
-  // point of the world's every SHADOW_ANCHOR tiles: as the view moves the
-  // texels stay where they lie on the ground, and as the sun turns they
-  // turn about a point near by, not about the world's far corner
+  // fixed point: as the view moves the texels stay where they lie on the
+  // ground. With the day running that point is the nearest of the world's
+  // every SHADOW_ANCHOR tiles, so as the sun turns they turn about a point
+  // near by, not about the world's far corner
   SHADOW_ANCHOR = 64;
 
 var DAY_MS = 86400000,
@@ -310,9 +311,14 @@ function shine(self, o, r) {
   }
   // the box's middle: the point looked at, moved on to a whole texel of
   // the map from the anchor (SHADOW_ANCHOR) across and up the light's view
+  // (the hour held, the light does not turn: from the world's own corner,
+  // so no line is ever crossed and no edge sampled afresh as the view pans)
   var texel = (2 * r) / SHADOW_MAP,
-    ax = Math.round(o.x / SHADOW_ANCHOR) * SHADOW_ANCHOR,
-    az = Math.round(o.z / SHADOW_ANCHOR) * SHADOW_ANCHOR;
+    ax = self.cycle ? Math.round(o.x / SHADOW_ANCHOR) * SHADOW_ANCHOR : 0,
+    az = self.cycle ? Math.round(o.z / SHADOW_ANCHOR) * SHADOW_ANCHOR : 0;
+
+  // too weak a sun casts nothing (2D's; sky.js casts)
+  sun.shadow.intensity = sky.casts;
 
   ACROSS.crossVectors(UP, SUN).normalize();
   UPWARD.crossVectors(SUN, ACROSS);
@@ -478,8 +484,7 @@ View3D.prototype.frame = function () {
     shine(this, o, Math.min(SHADOW_MAX, o.distance * FOG_NEAR));
   // the relief's shadow for where the view looks and the light stands
   if (this.sun !== null) {
-    var sky = this.sky,
-      l = sky.light.sun;
+    var sky = this.sky;
 
     if (
       this.shade.update(
@@ -490,7 +495,7 @@ View3D.prototype.frame = function () {
         this.cycle ? dayClock(this) : null,
         this._dirAt,
         performance.now(),
-        l[0] + l[1] + l[2] > 0.02,
+        sky.casts,
       )
     )
       this.dirty = true;

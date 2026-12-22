@@ -132,8 +132,8 @@ function install(self, day, wall) {
  * A frame's look: cx, cz where the view looks, reach how far it sees;
  * dir the way to the light now; day the game's clock going on smoothly,
  * ms, with the day running (null: the hour is held), dirAt(ms) the way to
- * the light then; wall the page's clock; lit whether there is any light to
- * shade. Whether what the shaders read changed: a frame is due.
+ * the light then; wall the page's clock; lit how much of a shadow the
+ * light casts, 0..1 (sky.js casts; 0: none shown, none asked for). Whether what the shaders read changed: a frame is due.
  */
 Shade.prototype.update = function (cx, cz, reach, dir, day, dirAt, wall, lit) {
   var u = this.sky.uniforms.skyRelief.value,
@@ -172,12 +172,14 @@ Shade.prototype.update = function (cx, cz, reach, dir, day, dirAt, wall, lit) {
     b = this.b;
     changed = true;
   }
-  if (u[0] !== this.mix || u[1] !== (b === null ? 0 : 1)) {
+  var on = b === null ? 0 : Math.fround(lit);
+
+  if (u[0] !== this.mix || u[1] !== on) {
     u[0] = this.mix;
-    u[1] = b === null ? 0 : 1;
+    u[1] = on;
     changed = true;
   }
-  if (this.asked || this.next !== null || !this.remote.ready || !lit)
+  if (this.asked || this.next !== null || !this.remote.ready || lit <= 0)
     return changed;
 
   // what is wanted next: the light as it will be a KEY on from the field

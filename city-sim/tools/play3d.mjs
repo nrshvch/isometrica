@@ -1268,6 +1268,8 @@ async function switches(town, open) {
         out = {
           with: window.__p.probe(at).middles[0],
           sky: window.__p.probe(at, false).middles[0],
+          // the same ground under a sky all cloud
+          cloud: window.__p.probe(at, true, 1).middles[0],
         };
 
       u[1] = 0;
@@ -1283,6 +1285,19 @@ async function switches(town, open) {
       sum(hidden.without) > 1.1 * sum(hidden.sky) &&
       sum(hidden.with) < 1.03 * sum(hidden.sky),
     "at " + JSON.stringify(hid) + " " + JSON.stringify(hidden),
+  );
+
+  // and a cloud gives back none of the sun the mountain took: in the
+  // relief's shadow too the ground is no brighter under one
+  check(
+    "the hours: a cloud never brightens ground in a mountain's shadow",
+    hidden !== null && sum(hidden.cloud) <= sum(hidden.with) + 1.5,
+    hidden === null
+      ? ""
+      : "under a cloud " +
+          JSON.stringify(hidden.cloud) +
+          ", with none " +
+          JSON.stringify(hidden.with),
   );
 
   // under a cloud never brighter than with none (flat open ground, the

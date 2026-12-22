@@ -24,9 +24,15 @@ var NONE = -1e30,
  *   high the light stands, times a cell); 0 or less: level, never down
  * @param {Float32Array} out w * h: the shadow's height over each point,
  *   never under the point's own (equal: the point is lit)
+ * @param {Float32Array} [thrown] w * h: the same before the point's own
+ *   height counts - how high the shadow thrown at it from the rest stands,
+ *   under the point where it is lit (far under, about -1e30, where
+ *   nothing stands towards the light). For ground that has more
+ *   than one height at a point (a cliff: its top casts, its foot and its
+ *   wall are shaded by what is thrown at them)
  * @returns {Float32Array} out
  */
-export function sweep(heights, w, h, dx, dy, drop, out) {
+export function sweep(heights, w, h, dx, dy, drop, out, thrown) {
   var ax = Math.abs(dx),
     ay = Math.abs(dy),
     i,
@@ -34,6 +40,7 @@ export function sweep(heights, w, h, dx, dy, drop, out) {
 
   if (ax === 0 && ay === 0) {
     out.set(heights.subarray(0, w * h));
+    if (thrown) thrown.fill(NONE, 0, w * h);
 
     return out;
   }
@@ -93,6 +100,7 @@ export function sweep(heights, w, h, dx, dy, drop, out) {
       var own = heights[row + j * colStep];
 
       out[row + j * colStep] = v > own ? v : own;
+      if (thrown) thrown[row + j * colStep] = v;
     }
     for (i = first; i <= last; i++) {
       p = i + u0 + whole;

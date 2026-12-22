@@ -108,7 +108,8 @@ shared/<lib>/
   ground: split tops, walls to the higher tile): the first tile it meets.
 - `sunshade` - sweep: over a grid of heights and a light far off, how
   high the shadow of higher ground stands over every point, in one pass
-  along lines towards the light (a mountain's shadow, no march a point).
+  along lines towards the light (a mountain's shadow, no march a point);
+  and what is thrown at a point apart from its own height.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

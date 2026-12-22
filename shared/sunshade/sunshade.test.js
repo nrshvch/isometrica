@@ -126,6 +126,28 @@ describe("sweep", function () {
     );
   });
 
+  it("says what is thrown at a point apart from the point's own height", function () {
+    // a wall 10 high along column 60, the light from +x, 0.25 down a cell
+    var g = grid(function (i) {
+        return i === 60 ? 10 : 0;
+      }),
+      out = new Float32Array(W * H),
+      thrown = new Float32Array(W * H);
+
+    sweep(g, W, H, 1, 0, 0.25, out, thrown);
+    // behind it: the same as the shadow
+    expect(thrown[30 * W + 50]).toBeCloseTo(out[30 * W + 50], 5);
+    // at the wall itself nothing is thrown: its lit face goes down to the
+    // ground, though the shadow's height there is its top
+    expect(out[30 * W + 60]).toBe(10);
+    expect(thrown[30 * W + 60]).toBeLessThan(0);
+    // and before it only the flat ground's own, under the point: lit
+    expect(thrown[30 * W + 70]).toBeLessThan(0);
+    // a light straight up throws nothing
+    sweep(g, W, H, 0, 0, 0.25, out, thrown);
+    expect(thrown[30 * W + 50]).toBeLessThan(-1e20);
+  });
+
   it("moves a shadow's edge little by little as the light turns", function () {
     var g = grid(hill),
       a = sweep(g, W, H, 1, 0.3, 0.25, new Float32Array(W * H)),

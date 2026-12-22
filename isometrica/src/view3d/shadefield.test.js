@@ -37,7 +37,7 @@ describe("the relief's shadow", function () {
       up = 0.25 / Math.hypot(1, 0.25),
       dir = [Math.sqrt(1 - up * up), up, 0];
 
-    fieldInto(bytes, g, X0, Z0, W, H, dir);
+    fieldInto(bytes, g, g, X0, Z0, W, H, dir);
     // the side facing the sun and the ground before it: not in it at all
     for (var i = 101; i < W; i += 7)
       expect(fieldAt(bytes, X0 + i, Z0 + 80, AT)[0]).toBe(0);
@@ -66,7 +66,7 @@ describe("the relief's shadow", function () {
       shaded = function (h) {
         var n = 0;
 
-        fieldInto(bytes, g, X0, Z0, W, H, daylight(h, 0).dir);
+        fieldInto(bytes, g, g, X0, Z0, W, H, daylight(h, 0).dir);
         for (var j = 0; j < H; j++)
           for (var i = 0; i < W; i++)
             if (fieldAt(bytes, X0 + i, Z0 + j, AT)[0] > ON_GROUND[1]) n++;
@@ -78,7 +78,7 @@ describe("the relief's shadow", function () {
           sz = 0,
           n = 0;
 
-        fieldInto(bytes, g, X0, Z0, W, H, daylight(h, 0).dir);
+        fieldInto(bytes, g, g, X0, Z0, W, H, daylight(h, 0).dir);
         for (var j = 0; j < H; j++)
           for (var i = 0; i < W; i++)
             if (fieldAt(bytes, X0 + i, Z0 + j, AT)[0] > ON_GROUND[1]) {
@@ -101,7 +101,7 @@ describe("the relief's shadow", function () {
     expect(morning[0] * sun[0] + morning[1] * sun[2]).toBeLessThan(-5);
     expect(morning[0] * evening[0] + morning[1] * evening[1]).toBeLessThan(0);
     // a tick on the shadow has hardly moved: no step to see
-    fieldInto(bytes, g, X0, Z0, W, H, daylight(7, 0).dir);
+    fieldInto(bytes, g, g, X0, Z0, W, H, daylight(7, 0).dir);
 
     var was = [],
       worst = 0,
@@ -110,7 +110,7 @@ describe("the relief's shadow", function () {
 
     for (j = 0; j < H; j++)
       for (i = 0; i < W; i++) was.push(fieldAt(bytes, X0 + i, Z0 + j, AT)[0]);
-    fieldInto(bytes, g, X0, Z0, W, H, daylight(7 + 5 / 60, 0).dir);
+    fieldInto(bytes, g, g, X0, Z0, W, H, daylight(7 + 5 / 60, 0).dir);
     for (j = 0; j < H; j++)
       for (i = 0; i < W; i++)
         worst = Math.max(
@@ -123,10 +123,41 @@ describe("the relief's shadow", function () {
     expect(worst).toBeGreaterThan(0);
   });
 
+  it("shades a cliff's wall and foot by what is thrown at them, not by its own top", function () {
+    // a plateau 10 tiles up from x = 1100 on, its wall at that line of
+    // corners: their top 10 (heights), their foot 0 (floor)
+    var g = heights(function (i) {
+        return i >= 100 ? 10 : 0;
+      }),
+      floor = heights(function (i) {
+        return i > 100 ? 10 : 0;
+      }),
+      up = 0.25 / Math.hypot(1, 0.25),
+      flat = Math.sqrt(1 - up * up);
+
+    // the light behind the cliff: the wall's corners lie deep in the
+    // plateau's shadow, which stands just under its top - the wall is
+    // shaded all the way up, the top (10: not under it) lit
+    fieldInto(bytes, g, floor, X0, Z0, W, H, [flat, up, 0]);
+    fieldAt(bytes, X0 + 100, Z0 + 80, AT);
+    expect(AT[0]).toBeGreaterThan(9);
+    expect(AT[1]).toBeGreaterThan(9);
+    expect(AT[1]).toBeLessThan(10);
+    // (with the one height a corner the wall's line read lit: the fault)
+    fieldInto(bytes, g, g, X0, Z0, W, H, [flat, up, 0]);
+    expect(fieldAt(bytes, X0 + 100, Z0 + 80, AT)[0]).toBe(0);
+    // the light on the cliff: wall and foot lit, the plateau too
+    fieldInto(bytes, g, floor, X0, Z0, W, H, [-flat, up, 0]);
+    expect(fieldAt(bytes, X0 + 100, Z0 + 80, AT)[0]).toBe(0);
+    expect(AT[1]).toBeCloseTo(0, 1);
+    expect(fieldAt(bytes, X0 + 99, Z0 + 80, AT)[0]).toBe(0);
+    expect(fieldAt(bytes, X0 + 104, Z0 + 80, AT)[0]).toBe(0);
+  });
+
   it("writes nothing outside its rectangle, and comes round with the world", function () {
     var g = heights(ridge);
 
-    fieldInto(bytes, g, X0, Z0, W, H, [0.9, 0.2, 0.3]);
+    fieldInto(bytes, g, g, X0, Z0, W, H, [0.9, 0.2, 0.3]);
     expect(fieldAt(bytes, X0 - 5, Z0 + 80, AT)[0]).toBe(0);
     expect(fieldAt(bytes, X0 + 60, Z0 + H + 3, AT)[0]).toBe(0);
     // a place SIZE tiles on reads the same texel
@@ -134,7 +165,7 @@ describe("the relief's shadow", function () {
       fieldAt(bytes, X0 + 60, Z0 + 80, [0, 0])[0],
     );
     // no light along the ground: no shadow
-    fieldInto(bytes, g, X0, Z0, W, H, [0, 1, 0]);
+    fieldInto(bytes, g, g, X0, Z0, W, H, [0, 1, 0]);
     expect(fieldAt(bytes, X0 + 60, Z0 + 80, AT)[0]).toBe(0);
   });
 
