@@ -52,8 +52,9 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
 - 2026-12-23 - Sessions: keep them small. State, decisions and tasks live
   in these files (`HANDOFF.md` says how a session picks up).
 
-- 2026-12-23 - This session finishes what has been asked so far (steps
-  1-6 of Next step); more buildings and effects come in a later session.
+- 2026-12-23 - This session does the light, the models, the overlays
+  and nature (steps 1-3 of Next step); weather, the map and sound are the
+  owner's for later sessions, with more buildings and effects.
 
 ## Where it stands
 
