@@ -177,3 +177,16 @@ direction, the frozen 2D beside 3D, `?view=3d`):
   own verifier - cars first, then buildings and the farm with its
   animals - and a map step. The map's colours are view work; whether real
   mountains are too low is the terrain program's question, not go3d's.)
+- The grid (same day): "The grid is always shown on the terrain. I would
+  like it to be toggleable as we had it in the original game." "when fully
+  zoomed in, the grid looks too thin. It's like 1 px only ... not feeling
+  like a grid, but rather ... some kind of gap between the tiles. ...
+  let's start with 3 pixels width of the grid on a zoomed in, and as I
+  zoom out ... we don't keep the 3 pixels. We just scale it out with the
+  rest of the grid. So it's relative ... to the terrain." "semi-transparent,
+  blackish, so that the actual terrain is visible through it."
+- The tools (same day): "at least a terrain modifier tool and road tool,
+  because currently those don't work anymore. I can't stretch them and
+  resize, and they don't have those handles drawn on the ground ... Can't
+  use it, but I would like to see how it looks, how the road bases look.
+  So just to test the terrain as well, see how they play together."

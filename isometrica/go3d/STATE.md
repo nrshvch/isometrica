@@ -65,6 +65,11 @@ whole for the conversion.
 09d on 2026-12-23: the ground, water, palette, roads, shore and the cars'
 scale are liked (CONSTRAINTS.md has the words). Next, by those words:
 
+- `10b-tools`, first (the owner cannot use them): the ground and road
+  tools' selection drawn on the ground with its handles, stretched and
+  resized by drag as in 2D (`view/selection.js`, `view3d/marks.js`), the
+  road's preview; the grid a toggle as 2D had, a line as wide in the
+  world as 3 px at the nearest zoom, blackish and half see-through.
 - `11-models`, a phase of its own with its own verifier (an agent that
   judges models: `.claude/agents/`, to write): how a generator's boxes
   become a model without parts sticking out - windows and decoration as
