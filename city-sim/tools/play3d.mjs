@@ -1675,8 +1675,33 @@ async function run() {
     await twoFingers(cdp, [280, 200, 360, 200], [240, 200, 400, 200], 6);
     var t1 = await cam();
 
+    // the ground under each finger before they turn (the point of its ray
+    // at the height looked at), and where it is drawn after
+    var under = await page.evaluate(function (h) {
+      var v = window.world3d.view;
+
+      return [280, 360].map(function (sx) {
+        var r = v.ray(sx, 200, new Float64Array(6)),
+          k = (h - r[2]) / r[5];
+
+        return [r[0] + r[3] * k, r[1] + r[4] * k, h];
+      });
+    }, t1.h);
+
     await twoFingers(cdp, [280, 200, 360, 200], [292, 172, 348, 228], 6);
     var t2 = await cam();
+    var went = await page.evaluate(function (pts) {
+      return pts.map(function (p) {
+        return window.__p.screen(p[0], p[1], p[2]);
+      });
+    }, under);
+    // how far the ground that was under each finger is from it now, px;
+    // at this tilt 6-7 px with the ground turned their way, 50 against
+    var TWIST_PX = 10,
+      away = [
+        Math.hypot(went[0][0] - 292, went[0][1] - 172),
+        Math.hypot(went[1][0] - 348, went[1][1] - 228),
+      ];
 
     await twoFingers(cdp, [280, 260, 360, 260], [280, 160, 360, 160], 6);
     var t3 = await cam();
@@ -1688,10 +1713,26 @@ async function run() {
     );
     check(
       "touch: two fingers turned turn",
-      // the fingers turned 45 clockwise and the ground with them: the eye
-      // 45 the other way round it, the yaw up (2D's hand: space.js)
-      Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 - 45) < 2,
-      t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
+      // the fingers turned 45 clockwise and the ground went round with
+      // them: what was under each finger is still by it (the tilt squashes
+      // the ground's circle, so not to the pixel; turned the other way it
+      // is some 50 px away)
+      away[0] < TWIST_PX && away[1] < TWIST_PX,
+      "the ground under the fingers now at " +
+        went
+          .map(function (p) {
+            return p[0].toFixed(0) + "," + p[1].toFixed(0);
+          })
+          .join(" and ") +
+        ", the fingers at 292,172 and 348,228 (" +
+        away[0].toFixed(1) +
+        ", " +
+        away[1].toFixed(1) +
+        " px off; yaw " +
+        t1.yaw.toFixed(1) +
+        " -> " +
+        t2.yaw.toFixed(1) +
+        ")",
     );
     check(
       "touch: two fingers up together tilt",

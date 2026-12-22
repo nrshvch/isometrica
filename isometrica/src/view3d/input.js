@@ -151,7 +151,8 @@ export default function gestures(element, camera, input) {
       turn = angle - wasAngle;
       if (turn > 180) turn -= 360;
       if (turn < -180) turn += 360;
-      camera.pinch(span / wasSpan, -turn, (midY - wasMid) * 0.3);
+      // the ground round with the fingers (Orbit#swing: as seen, clockwise)
+      camera.pinch(span / wasSpan, turn, (midY - wasMid) * 0.3);
       return;
     }
 

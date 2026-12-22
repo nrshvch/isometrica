@@ -1,7 +1,9 @@
 /**
- * A catalogue code's picture on the 3D view (View#thumbnail): its stand-in
- * (buildings.js) at level 0 rendered once offscreen by the view's own
- * renderer, from the side, and kept as an image URL by code. Not art (P4).
+ * A catalogue code's picture on the 3D view (View#thumbnail): its model
+ * where it has one (buildings.js MODELS, the look its first), else its
+ * stand-in, unturned at level 0, rendered once offscreen by the view's own
+ * renderer from the side 2D's catalogue showed it (the unturned view: its
+ * front, -y, towards the eye), and kept as an image URL by code.
  */
 import {
   Color,
@@ -15,11 +17,12 @@ import {
   WebGLRenderTarget,
 } from "three";
 import { geometryOf } from "engine-three";
-import { Left } from "./space";
-import { writer, finish } from "shared/mesh";
+import { Left, mirror } from "./space";
+import { writer, finish, addTurned } from "shared/mesh";
 import BuildingData from "../data/buildings";
 import BuildingClassCode from "../data/classcode";
-import { building, storeys, STOREY } from "./buildings";
+import { building, storeys, STOREY, MODELS } from "./buildings";
+import { houseModels } from "./models";
 
 // pixels a side
 var SIZE = 128;
@@ -33,11 +36,23 @@ export function render(renderer, code) {
   var w = writer(1024, 2048),
     sx = data.sizeX,
     sy = data.sizeY,
-    h = storeys(data, 0) * STOREY + 0.6;
+    h = storeys(data, 0) * STOREY + 0.6,
+    made = MODELS[code];
 
-  building(w, 0, data, 0, -sx / 2, -sy / 2, sx, sy, 0, code & 0xffff);
+  if (made !== undefined)
+    addTurned(w, houseModels(made.looks[0])[0], -sx / 2, 0, -sy / 2, 0, sx, sy);
+  else building(w, 0, data, 0, -sx / 2, -sy / 2, sx, sy, 0, code & 0xffff, 0);
 
-  var geometry = geometryOf(finish(w)),
+  var mesh = finish(w);
+
+  // a model's own height
+  if (made !== undefined) {
+    h = 0;
+    for (var i = 0; i < mesh.vertices; i++)
+      h = Math.max(h, mesh.positions[i * 3 + 1]);
+  }
+
+  var geometry = geometryOf(mesh),
     material = new MeshLambertMaterial({ vertexColors: true }),
     scene = new Scene(),
     // the model in the world's own axes, under the mirror (space.js)
@@ -54,11 +69,12 @@ export function render(renderer, code) {
 
   scene.background = new Color(0xdfe8ef);
   // seen from 2D's unturned side, the eye over the corner where x and y
-  // are least (in three's space, z the mirror of y), lit from its left
-  sun.position.set(-0.3, 1, -0.45);
-  scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), sun, world);
-  world.add(new Mesh(geometry, material));
-  camera.position.set(-reach * 1.4, reach * 1.1, reach * 1.4);
+  // are least, lit from its left: both in the world's own axes, the sun
+  // under the mirror, the eye through it (space.js)
+  sun.position.set(-0.3, 1, 0.45);
+  scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), world);
+  world.add(new Mesh(geometry, material), sun);
+  mirror(camera.position.set(-reach * 1.4, reach * 1.1, -reach * 1.4));
   camera.lookAt(0, h / 2.5, 0);
 
   var was = renderer.getRenderTarget();

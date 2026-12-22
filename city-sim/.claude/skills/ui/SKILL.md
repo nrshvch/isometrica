@@ -69,7 +69,9 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   floatIncome), the names of cities not the player's. Left out until later
   phases: sound, light by the hour and weather (the HUD's Sounds, Day and
   night and Grid rows went with 2D), the bulldozers and blasts drawn, the
-  camera where it was left. `npm run test:play3d` (`tools/play3d.mjs`,
+  camera where it was left - but its tilt, kept in the browser
+  (`store.js` `keptTilt`, written by session's `cameraMoved` once the
+  camera rests) and opened at next time; without one at 2D's 30. `npm run test:play3d` (`tools/play3d.mjs`,
   `play3d/tools.mjs`, `play3d/handed.mjs`: the world the way round 2D
   showed it) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls

@@ -37,7 +37,9 @@ var INSET = 0.06,
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
-  ONE = {};
+  ONE = {},
+  // standin's side (0 +y, 1 -y, 2 +x, 3 -x) by the building's turns
+  FRONT = [1, 3, 0, 2];
 
 // storeys where a building's row has none (lab/3d city.js): a box's worth
 var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
@@ -291,6 +293,7 @@ Buildings.prototype.build = function (i, k) {
         sy,
         base,
         hash(tile, b.buildingCode),
+        Rotation.turns(b.rotation),
       );
       nb++;
     }
@@ -393,9 +396,11 @@ function span(terrain, tile, sx, sy, out) {
 
 /**
  * A building's stand-in at level k into writer w: its footprint sx by sy
- * tiles from x, y (world units, its chunk's), standing on base.
+ * tiles from x, y (world units, its chunk's), standing on base, its door
+ * on the side a building turned so many times faces (core/replacement
+ * FACES: -y, -x, +y, +x).
  */
-export function building(w, k, data, level, x, y, sx, sy, base, seed) {
+export function building(w, k, data, level, x, y, sx, sy, base, seed, turns) {
   var s = storeys(data, level);
 
   ONE.x0 = x + INSET;
@@ -407,6 +412,7 @@ export function building(w, k, data, level, x, y, sx, sy, base, seed) {
   ONE.storeys = s;
   ONE.pitched = s <= 3 && sx * sy <= 4 ? 1 : 0;
   ONE.seed = seed;
+  ONE.front = FRONT[turns & 3];
   ONE.grey = 170 + (seed % 60);
 
   return standin(w, k, ONE, null);

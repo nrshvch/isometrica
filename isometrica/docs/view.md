@@ -70,14 +70,15 @@ Kept code, not the view's (`src/view/`):
 - `yaw`: the eye stands off toward (sin yaw, cos yaw) on the ground
   (x, y), as `Orbit`'s numbers and as 2D's `getCamera` had it: 2D's four
   sides are 225 (unturned, where the view opens), 135, 45, 315; from
-  above, yaw 180 has north up. A drag's turn takes the ground round with
-  the finger (`Orbit#swing`). `tilt` over the horizon, 90 straight down. `scale`: CSS pixels a
+  above, yaw 180 has north up. A drag's turn and two fingers' twist take the
+  ground round with them (`Orbit#swing`). `tilt` over the horizon, 90 straight down. `scale`: CSS pixels a
   tile spans across the screen at the point - one unit for a pixel camera
   and a perspective one (3D: H / (2 tan(fov/2) distance)).
 - `caps()` says `yawStep` (0: any yaw) and the tilts: `setCamera` snaps
   to what the view can show and `getCamera` says what it did. Tilt 30-90
   (Orbit's caps): free but for the lower cap, fixed at 30, which with the
-  fog (Streaming) hides the horizon; the view from above is tilt 90. The
+  fog (Streaming) hides the horizon; the view from above is tilt 90; it
+  opens at 30, 2D's (`OPENING_TILT`; the game keeps the one left). The
   eye 10 to 120 tiles from the point; `h` the ground under it (its tile's
   corners' middle); a step 0.25 tiles high.
 - The UI is told the camera moved by one plain function
