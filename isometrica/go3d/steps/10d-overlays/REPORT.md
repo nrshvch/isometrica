@@ -407,9 +407,10 @@ few levels a pixel, on the tile's side only - pulls it: 3% of the
 line's fullest over 8 px is 0.4 px. It differs run to run because the
 ground under the tile does (the place the tool finds, the shadows by
 the clock). Now only pixels a tenth of the line's fullest and more
-count. The check prints both: in the last run -0.045 with it and 0.108
-the old way on the same pixels (a ground tool's line, no tint: -0.025
-both). The bound stays 0.4.
+count. The check prints both: in three runs -0.049, -0.045 and -0.038
+with it, where the old way gave 0.108 and 0.293 on the same pixels of
+the last two (a ground tool's line, no tint: -0.025 both ways). The
+bound stays 0.4.
 
 The tap check's points are in rows y 168 to 264 of 400: 80 px and more
 over the tap that went to the City button (at y 344), and under the top
@@ -423,7 +424,7 @@ with `GL_INVALID_`, `GL_OUT_OF_MEMORY`, `WebGL: `, `GL ERROR` or
 
 ### The merge
 
-`origin/claude/beautiful-pasteur-4f8cho` (6540cf2) merged into
+`origin/claude/beautiful-pasteur-4f8cho` (6540cf2, then 97eb222: notes and patches only) merged into
 `fix10d`. Only the golden conflicted (theirs taken, then drawn again);
 `view3d/buildings.js` merged without one - the models' round 3 did not
 touch the numbers moved to `view/stands.js`. Looked at for breaks in
@@ -448,7 +449,8 @@ lit as open flat ground is everywhere); the ground under it is dimmer.
 - `npm run build`, `npm run build:lab`: built.
 - `npm run test:3d`: all scenes ok, no golden moved.
 - `npm run test:contract`: all passed.
-- `npm run test:play3d -- --prod --jobs=2 --update`, then plain: PLAIN.
+- `npm run test:play3d -- --prod --jobs=2 --update`, then plain: all
+  parts passed both times, 163 ok lines, none failed.
   The golden was drawn again (the light step's clouds and this step's
   border in one picture) and looked at.
 - `npm run test:pan3d`: not run.
