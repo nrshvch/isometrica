@@ -304,7 +304,8 @@ run to flat ground from the lowest tilt, where that is further than it is
   the kinds of ground and the grid in its shader, the water's flat
   surface), `sky.js` (the light, the clouds' shadows, the fog), `shade.js` and
   `shadefield.js` (the relief's shadow from the heights, worked out on the
-  worker: skill `rendering`, weather.md), `buildings.js` (stand-ins from `standin.js` at
+  worker) and `castmap.js` (a cliff's own cast shadow, a depth map of the
+  walled ground: skill `rendering`, weather.md), `buildings.js` (stand-ins from `standin.js` at
   three levels through `ChunkLod` in the ground's chunks, sites, rubble,
   ruins; a chunk rebuilt from the Feed), `roads.js` (a road tile as 2D
   laid it: the generator's piece for its kind and joins - `buildings.js`

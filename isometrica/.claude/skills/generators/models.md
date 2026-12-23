@@ -40,14 +40,21 @@ One body, its glass and trim paint on it.
   from where each starts (`FAR_PX`: 1.56 and 0.33 pixels a unit, from
   buildings.js' limits): boxmodel `seen` keeps a box whose biggest face
   covers `SEEN` (2) pixels squared there, weighed by how far its colour
-  is from the box it lies on, and nothing finer than half a pixel. So the
-  lawn, the yard, every roof, trunks, chimneys, fences and beams stay at
-  level 1 (it drops hens, flowers, sills, frames: about a tenth of the
-  triangles); level 2 is the lot's ground, walls, roofs, sheds and crowns,
-  a field its rows and the earth between them in one mixed colour. Round
-  things stay round while 4 pixels across. Never choose a level's boxes
-  by rank ("the n biggest"): a farm lost its lot and roofs that way. Both
-  levels cast shadows up close (buildings.js `shadowLevels`). Budgets in
+  is from the box it lies on, and nothing finer than half a pixel; of a
+  kept box, `model` (`least`, `fine`) draws no face under a pixel squared
+  or half a pixel thin. What is dropped is mixed into what it was on
+  (boxmodel `tinted`: a wall takes its windows' and beams' colour by
+  cover), and a field is its rows' and its own earth's colour by cover
+  (`blended`), so a lot's colours hold across a switch (play3d "farm
+  levels": six farms a town; a field's rows alias in level 1's far half,
+  so the second switch's bound is 12% of a lot's pixels, the first 4%). Level 1
+  drops hens, flowers, sills, frames and unseen edges (a quarter of the
+  triangles); level 2 is the lot's ground, walls, roofs, sheds, crowns
+  and fields (a tenth). Round things stay round while 4 pixels across.
+  Never choose a level's boxes by rank ("the n biggest"): a farm lost
+  its lot and roofs that way. Both levels cast shadows up close
+  (buildings.js `shadowLevels`), each its own: level 2's boxes are not
+  inside level 1's shapes, so they cannot cast for it. Budgets in
   `models.test.js`: 1000, 650, 120 triangles a tile of footprint.
 - **Burnt down and come down** (`lookModels(look, 0, ruin)`,
   `rubbleModel`): 2D's own generator (`isobox.js` `ruined`: "k" gutted,
@@ -55,7 +62,8 @@ One body, its glass and trim paint on it.
   outcome - and "c" come down, the rubble, cut a tile at a time with
   isobox `clip`), with the lot's ground put back sooted under a burnt one
   (`sooted`: the generator burns the lawn away, and a sloped lot's
-  foundation would show).
+  foundation would show). What the generator marks `finish.worn` takes
+  its soot or dust (`worn`: 2D's painter's `wear`, one shade a box).
 - **A building's look** (`buildings.js` `lookOf`, `models.js`
   `lookModels`): the one the core keeps on it (`building.look`, as 2D
   picked and kept it: `shared/gen/houses` `lookFor`) or, none kept, one of
@@ -86,4 +94,6 @@ regions of the point looked at, while the eye is within 70 tiles; further
 out none is stepped or drawn. Only the pens in the camera's sight (a
 pen's box, `herds.boxes`, against the frustum, a tile and a half out for
 shadows cast into the picture: `sight`) are written to the pools, so the
-shadow pass draws no more than the picture needs.
+shadow pass draws no more than the picture needs. A pool that fills is
+replaced by engine-three's `InstancePool#grown` (the cars' too): never
+make the bigger pool by hand - an old mesh was left in the scene that way.

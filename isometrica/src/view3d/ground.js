@@ -56,6 +56,7 @@ import {
   touched,
 } from "./chunkmesh";
 import { remote } from "./remote";
+import { CAST_LAYER } from "./castmap";
 
 export { CHUNK, STEP };
 
@@ -791,6 +792,17 @@ function skins() {
  * Chunk key's ground put up from data (chunkmesh.js chunkOf: the page's
  * own or the worker's): its mesh, the water's, its texels into the map.
  */
+// the ground's shadow map (castmap.js: the one camera that is not the
+// eye's) is drawn a chunk's ground without its skirt
+function unskirted(renderer, scene, camera, geometry) {
+  if (camera.isOrthographicCamera)
+    geometry.setDrawRange(0, this.userData.drawn);
+}
+
+function whole(renderer, scene, camera, geometry) {
+  if (camera.isOrthographicCamera) geometry.setDrawRange(0, Infinity);
+}
+
 function apply(self, key, data, rough) {
   var cx = key % ACROSS,
     cy = (key / ACROSS) | 0,
@@ -833,6 +845,15 @@ function apply(self, key, data, rough) {
   self.last.bytes = bytesOf(g);
   var mesh = self.batch.set(key, g, cx * CHUNK, 0, cy * CHUNK),
     box = mesh.geometry.boundingBox;
+
+  // a chunk with walls casts into the ground's own shadow map (castmap.js),
+  // tops and walls without the skirt: a cliff's own shadow, exact where a
+  // field by tile is not. Ground with no wall is the field's alone
+  if (g.walled > 0) mesh.layers.enable(CAST_LAYER);
+  else mesh.layers.disable(CAST_LAYER);
+  mesh.userData.drawn = g.walls + g.walled;
+  mesh.onBeforeRender = unskirted;
+  mesh.onAfterRender = whole;
 
   if (self.spans.size > SPANS) self.spans.clear();
   self.spans.set(key, [box.min.y, box.max.y]);

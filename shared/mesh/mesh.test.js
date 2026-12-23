@@ -364,6 +364,11 @@ describe("ground, smooth", function () {
       } else expect(n.map(Math.round)).toEqual([-1, 0, 0]);
     });
     expect(g.vertices - g.tops).toBe(4);
+    // the walls' indices follow the tops', a range of their own
+    expect(g.walls).toBe(4 * 2 * 3);
+    expect(g.indices.length - g.walls).toBe(6);
+    for (var i = 0; i < g.indices.length; i++)
+      expect(g.indices[i] >= g.tops).toBe(i >= g.walls);
   });
 
   it("a vertex's colour is the mean of the tiles sharing it", function () {

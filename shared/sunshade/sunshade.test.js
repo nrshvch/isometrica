@@ -148,6 +148,41 @@ describe("sweep", function () {
     expect(thrown[30 * W + 50]).toBeLessThan(-1e20);
   });
 
+  it("takes a step between two points for a cliff, not a slope, when told", function () {
+    // a plateau 10 high from column 60 on for the rows from 30 on: its
+    // side runs along the light, which comes from -y and a little from -x
+    var g = grid(function (i, j) {
+        return j >= 30 && i >= 60 ? 10 : 0;
+      }),
+      out = new Float32Array(W * H),
+      thrown = new Float32Array(W * H),
+      beside = 0;
+
+    // the points beside its side, on the light's side of it: a slope
+    // from 0 to 10 between columns 59 and 60 throws a share of the
+    // plateau's height at them
+    sweep(g, W, H, -0.3, -1, 0.25, out, thrown);
+    for (var j = 32; j < 60; j++) beside = Math.max(beside, thrown[j * W + 59]);
+    expect(beside).toBeGreaterThan(0.5);
+    // a step there throws nothing at them: the light passes the cliff
+    sweep(g, W, H, -0.3, -1, 0.25, out, thrown, 1);
+    for (j = 32; j < 60; j++) expect(thrown[j * W + 59]).toBeLessThan(0);
+    // and what the cliff does shade is shaded as before: its own top lit, behind it
+    expect(thrown[40 * W + 64]).toBeLessThan(10);
+    sweep(g, W, H, 0.3, 1, 0.25, out, thrown, 1);
+    expect(thrown[20 * W + 64]).toBeGreaterThan(5);
+    // ground that slopes less than the step is read as ever
+    g = grid(function (i, j) {
+      return 0.5 * i + 4 * Math.sin(j / 9);
+    });
+    sweep(g, W, H, -0.3, -1, 0.25, out);
+
+    var plain = out.slice();
+
+    sweep(g, W, H, -0.3, -1, 0.25, out, undefined, 1);
+    expect(Array.from(out)).toEqual(Array.from(plain));
+  });
+
   it("moves a shadow's edge little by little as the light turns", function () {
     var g = grid(hill),
       a = sweep(g, W, H, 1, 0.3, 0.25, new Float32Array(W * H)),

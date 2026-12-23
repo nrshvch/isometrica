@@ -1,19 +1,20 @@
 /**
  * The relief's shadow as numbers (go3d 10c; docs/view.md, The relief's
- * shadow): over a rectangle of the world's tile corners and a light, how
- * high the shadow of the ground towards the light stands at each
- * (shared/sunshade), written into the bytes of a texture a texel a corner
- * that comes round every SIZE tiles - so a place in the world finds its
- * texel with no origin, and a field is good for wherever it was worked
- * out. No three, no DOM: the worker fills it (world.worker.js), the page
- * shows it (shade.js), the shaders read it (sky.js skyRelieved).
+ * shadow): over a rectangle of the world's tiles and a light, how high
+ * the shadow thrown by the ground towards the light stands over each
+ * tile's middle (shared/sunshade), written into the bytes of a texture a
+ * texel a tile that comes round every SIZE tiles - so a place in the
+ * world finds its texel with no origin, and a field is good for wherever
+ * it was worked out. No three, no DOM: the worker fills it
+ * (world.worker.js), the page shows it (shade.js), the shaders read it
+ * (sky.js skyRelieved).
  */
 import { sweep } from "shared/sunshade";
 
-// texels a side (a tile's corner each); a height's unit in the bytes, a
-// tile over UNIT; how far under 0 a height can be
+// texels a side (a tile each, its middle the texel's); a height's unit in
+// the bytes, a tile over UNIT; how far under 0 a height can be
 export var SIZE = 1024,
-  UNIT = 64,
+  UNIT = 256,
   BASE = 64,
   // how far towards the light the ground is looked at for what shades the
   // view, tiles: a shadow longer than that is cut (the sun as low as that
@@ -21,30 +22,56 @@ export var SIZE = 1024,
   LONG = 128,
   // the least the light stands up for it (level, a shadow has no end)
   LOW = 0.03,
-  // the shader's edges, tiles: the ground in shade from this deep in the
-  // shadow to that; what stands on it, from this far under the shadow's
-  // top to that (its foot stands where the ground's corners put it, not
-  // where the field's bilinear reading does: a little more room)
+  // the shader's edges, tiles: in shade from this far under the shadow's
+  // top to that - the ground, and what stands on it (its foot stands
+  // where the ground's corners put it, not where the field read between
+  // tiles does: a little more room)
   ON_GROUND = [0.02, 0.4],
-  ON_THINGS = [0.1, 0.6];
+  ON_THINGS = [0.1, 0.6],
+  // a tile whose top stands higher over a place than ground can rise that
+  // far (SLOPE tiles a tile along x and along y: core/terrain MAX_SLOPE
+  // steps; and ROOM more) is a cliff's top over it: its texel says how
+  // the plateau is shaded, not the air the place is in, and is left out
+  // of what the place reads - softly, over SOFT tiles more
+  SLOPE = 0.75,
+  ROOM = 0.35,
+  SOFT = 0.5,
+  // beside a cliff the field is too coarse (a tile's one ray, from its
+  // middle): there a point looks towards the light itself, STEPS steps
+  // of STRIDE tiles over the tiles' tops, for a cliff in the light's way
+  // - a fold of the cliff shading the wall beside it to the tile's part.
+  // Only a point with a tile's top CLIFF or more over it close by
+  STEPS = 8,
+  STRIDE = 0.3,
+  CLIFF = 1.5,
+  // (from this far off the point along x and z, on the light's side: a
+  // wall stands on the line between two tiles)
+  OFF = 0.02,
+  // a top this much over the one a step before is a wall crossed (more
+  // than ground rises from a tile to the next, cornerwise); from then on
+  // a top over the light's ray by NEAR[0] to NEAR[1] is in its way
+  JUMP = 1.25,
+  NEAR = [0.02, 0.15];
 
 var shadow = new Float32Array(0),
   thrown = new Float32Array(0);
 
 /**
- * The field of light dir ([x, up, z], the way to it) over heights (tiles,
- * w * h of them row by row: the corners x0.., z0.., the sea's bed as the
- * sea's level), into bytes (SIZE * SIZE * 4, all of it written: nothing
- * outside the rectangle). floor: the lowest the ground stands at each
- * corner, where tiles that meet there have heights of their own (a cliff:
- * heights its top, floor its foot; heights itself where there is none).
- * A texel: how deep the ground's floor lies in the shadow thrown at the
- * corner (red and green, high byte first, UNIT a tile), and how high that
- * shadow stands, no lower than the floor (blue and alpha, BASE tiles
- * added) - the corner's own height casts on what is behind it but not on
- * itself, so a cliff's lit wall and the ground at its foot are lit.
+ * The field of light dir ([x, up, z], the way to it) over tops (tiles
+ * high, w * h of them row by row: how high each tile's top stands at its
+ * middle, tiles x0.., z0.., the sea's bed as the sea's level), into bytes
+ * (SIZE * SIZE * 4, all of it written: nothing outside the rectangle).
+ * A texel: how high the shadow thrown at the tile's middle by the tiles
+ * towards the light stands (red and green, high byte first, UNIT a tile,
+ * BASE tiles added) - not the tile's own top: lit, it stands under it -
+ * and the tile's top itself (blue and alpha, the same). So the shadow is
+ * a sheet through the air, the same to a cliff's top, its wall and its
+ * foot; where it breaks - over a plateau just under its top, in the air
+ * before the cliff low - the reader leaves out the tiles whose top is a
+ * cliff over the place (fieldOver; reading straight across drew wedges
+ * on walls and teeth on the water).
  */
-export function fieldInto(bytes, heights, floor, x0, z0, w, h, dir) {
+export function fieldInto(bytes, tops, x0, z0, w, h, dir) {
   var flat = Math.hypot(dir[0], dir[2]),
     n = w * h;
 
@@ -54,8 +81,11 @@ export function fieldInto(bytes, heights, floor, x0, z0, w, h, dir) {
     shadow = new Float32Array(n);
     thrown = new Float32Array(n);
   }
+  // (tiles further apart in height than ground slopes: a cliff between
+  // them, a step - a slope there would throw a share of the cliff's
+  // height at the ground beside it)
   sweep(
-    heights,
+    tops,
     w,
     h,
     dir[0],
@@ -63,19 +93,24 @@ export function fieldInto(bytes, heights, floor, x0, z0, w, h, dir) {
     Math.max(dir[1], LOW) / flat,
     shadow,
     thrown,
+    SLOPE + ROOM,
   );
   for (var j = 0; j < h; j++) {
     var row = ((z0 + j) & (SIZE - 1)) * SIZE;
 
     for (var i = 0; i < w; i++) {
-      var k = j * w + i,
-        o = (row + ((x0 + i) & (SIZE - 1))) * 4,
-        s = Math.max(thrown[k], floor[k]),
-        e = Math.min(65535, Math.round((s - floor[k]) * UNIT)),
-        t = Math.max(0, Math.min(65535, Math.round((s + BASE) * UNIT)));
+      var o = (row + ((x0 + i) & (SIZE - 1))) * 4,
+        t = Math.max(
+          0,
+          Math.min(65535, Math.round((thrown[j * w + i] + BASE) * UNIT)),
+        );
 
-      bytes[o] = e >> 8;
-      bytes[o + 1] = e & 255;
+      bytes[o] = t >> 8;
+      bytes[o + 1] = t & 255;
+      t = Math.max(
+        0,
+        Math.min(65535, Math.round((tops[j * w + i] + BASE) * UNIT)),
+      );
       bytes[o + 2] = t >> 8;
       bytes[o + 3] = t & 255;
     }
@@ -84,14 +119,127 @@ export function fieldInto(bytes, heights, floor, x0, z0, w, h, dir) {
   return bytes;
 }
 
-/** A field's texel at corner x, z read back: out[0] how deep, out[1] how high. */
-export function fieldAt(bytes, x, z, out) {
+/** How high the shadow stands over tile x, z's middle in a field, tiles. */
+export function fieldAt(bytes, x, z) {
   var o = ((z & (SIZE - 1)) * SIZE + (x & (SIZE - 1))) * 4;
 
-  out[0] = (bytes[o] * 256 + bytes[o + 1]) / UNIT;
-  out[1] = (bytes[o + 2] * 256 + bytes[o + 3]) / UNIT - BASE;
+  return (bytes[o] * 256 + bytes[o + 1]) / UNIT - BASE;
+}
 
-  return out;
+/**
+ * A field read as the shaders read it (sky.js skyRelieved, the same sum):
+ * how high the shadow stands over the place x, z (tiles, any) for a point
+ * y high there - between the four tiles' middles round it, but for those
+ * whose top is a cliff over the point.
+ */
+export function fieldOver(bytes, x, y, z) {
+  var fx = x - 0.5,
+    fz = z - 0.5,
+    ix = Math.floor(fx),
+    iz = Math.floor(fz),
+    sum = 0,
+    all = 0,
+    plain = 0;
+
+  fx -= ix;
+  fz -= iz;
+  for (var k = 0; k < 4; k++) {
+    var dx = k & 1 ? 1 - fx : fx,
+      dz = k & 2 ? 1 - fz : fz,
+      o =
+        (((iz + (k >> 1)) & (SIZE - 1)) * SIZE +
+          ((ix + (k & 1)) & (SIZE - 1))) *
+        4,
+      t = (bytes[o] * 256 + bytes[o + 1]) / UNIT - BASE,
+      top = (bytes[o + 2] * 256 + bytes[o + 3]) / UNIT - BASE,
+      w = (1 - dx) * (1 - dz),
+      e = (top - y - SLOPE * (dx + dz) - ROOM) / SOFT;
+
+    e = Math.max(0, Math.min(1, e));
+    plain += w * t;
+    w *= 1 - e * e * (3 - 2 * e);
+    sum += w * t;
+    all += w;
+  }
+
+  return all > 0.001 ? sum / all : plain;
+}
+
+/**
+ * How much a cliff close by towards the light (dir: [x, up, z]) shades
+ * the point x, y, z, 0..1: the tiles' tops stepped over from the point's
+ * own, and once a wall is crossed (a top JUMP over the one before) every
+ * top that stands over the light's ray. The shader's own march (sky.js
+ * skyRelieved).
+ */
+export function fieldNear(bytes, x, y, z, dir) {
+  var flat = Math.hypot(dir[0], dir[2]),
+    most = 0,
+    walled = false;
+
+  if (flat < 1e-6) return 0;
+
+  var sx = dir[0] / flat,
+    sz = dir[2] / flat,
+    rise = Math.max(dir[1], LOW) / flat,
+    fx = x + Math.sign(sx) * OFF,
+    fz = z + Math.sign(sz) * OFF,
+    before = 0;
+
+  for (var k = 0; k <= STEPS; k++) {
+    var d = k === 0 ? 0 : (k - 0.5) * STRIDE,
+      o =
+        ((Math.floor(fz + sz * d) & (SIZE - 1)) * SIZE +
+          (Math.floor(fx + sx * d) & (SIZE - 1))) *
+        4,
+      top = (bytes[o + 2] * 256 + bytes[o + 3]) / UNIT - BASE;
+
+    if (k > 0) {
+      if (top - before > JUMP) walled = true;
+      if (walled) {
+        var e = (top - y - rise * d - NEAR[0]) / (NEAR[1] - NEAR[0]);
+
+        e = Math.max(0, Math.min(1, e));
+        most = Math.max(most, e * e * (3 - 2 * e));
+      }
+    }
+    before = top;
+  }
+
+  return most;
+}
+
+/**
+ * The sun's light left at the point x, y, z by the relief's shadow, 0..1,
+ * as the shaders have it (sky.js skyRelieved, the same sums): by how far
+ * it stands under the field's shadow (edges: ON_GROUND or ON_THINGS), and
+ * beside a cliff by what stands close in the light's way.
+ */
+export function fieldLight(bytes, x, y, z, dir, edges) {
+  var lit = shadeOf(fieldOver(bytes, x, y, z) - y, edges),
+    fx = x - 0.5,
+    fz = z - 0.5,
+    ix = Math.floor(fx),
+    iz = Math.floor(fz),
+    near = false;
+
+  for (var k = 0; k < 4; k++) {
+    var o =
+      (((iz + (k >> 1)) & (SIZE - 1)) * SIZE + ((ix + (k & 1)) & (SIZE - 1))) *
+      4;
+
+    if ((bytes[o + 2] * 256 + bytes[o + 3]) / UNIT - BASE - y > CLIFF)
+      near = true;
+  }
+
+  return near ? Math.min(lit, 1 - fieldNear(bytes, x, y, z, dir)) : lit;
+}
+
+/** How much of the light is left to a point `over` tiles under the shadow's top (edges: ON_GROUND or ON_THINGS). */
+export function shadeOf(over, edges) {
+  var k = Math.max(0, Math.min(1, (over - edges[0]) / (edges[1] - edges[0])));
+
+  return 1 - k * k * (3 - 2 * k);
 }
 
 /**

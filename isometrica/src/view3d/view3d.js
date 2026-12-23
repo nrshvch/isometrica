@@ -30,6 +30,7 @@ import VTime from "../core/vtime";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
+import CastMap, { CAST_LAYER } from "./castmap";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Animals from "./animals";
@@ -170,6 +171,8 @@ export default function View3D(core) {
   this.height = H0;
   this.opened = false;
   this.stage = null;
+  // the ground's own cast shadow, drawn each frame before it (castmap.js)
+  this.cast = null;
   this.canvas = null;
   // highlights (marks.js), ghosts of what is placed or looked at
   // (ghost.js), buildings fading round a selection (fade.js)
@@ -405,6 +408,8 @@ function shine(self, o, r) {
     (SHADOW_OFF * 2 * r) / SHADOW_MAP,
   );
   c.updateProjectionMatrix();
+  // the ground's own shadow map in the same box
+  if (self.cast !== null) self.cast.fit(sun, r, c.near, c.far, sky.casts);
 }
 
 View3D.prototype.attach = function (el) {
@@ -476,6 +481,20 @@ View3D.prototype.attach = function (el) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   this.sun = sun;
+  this.cast = new CastMap(this.sky, SHADOW_MAP);
+
+  var cast = this.cast,
+    chunks = this.ground.batch.meshes;
+
+  this.stage.passes.push(function (renderer, scene) {
+    var any = false;
+
+    // (a ground chunk with walls is on the map's layer: ground.js apply)
+    chunks.forEach(function (mesh) {
+      if (mesh.layers.isEnabled(CAST_LAYER)) any = true;
+    });
+    cast.render(renderer, scene, any);
+  });
   // the sky's light, the same on every face (2D's ambient)
   this.ambient = new AmbientLight(0xffffff, 1);
   this.lit = null;
@@ -530,6 +549,8 @@ View3D.prototype.detach = function () {
   this.fader.dispose();
   this.ground.dispose();
   this.shade.dispose();
+  if (this.cast !== null) this.cast.dispose();
+  this.cast = null;
   if (this.buildings !== null) this.buildings.dispose();
   if (this.trees !== null) this.trees.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();

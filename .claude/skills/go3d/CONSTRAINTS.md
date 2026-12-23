@@ -357,3 +357,9 @@ leaves the sky's diffuse light; a shadow, whoever casts it (tree,
 building, cliff, mountain), takes away direct light only. Under a thick
 cloud no shadow shows because there is no direct light to block; under a
 thin one shadows are faint.
+
+Asked how much of the sun a cloud takes (0.9 as built, the reviewer
+recommending 0.8 for a cloud's middle too dark at noon), the owner,
+2026-12-23:
+
+> go with 80%

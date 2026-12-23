@@ -97,21 +97,22 @@ function heightsOf(x0, z0, x1, z1) {
   return heights;
 }
 
-// the lowest the ground stands at each corner of the last heightsOf
-// (w * h of them): where a tile is too steep it is shaped, its corners
-// its own (core/terrain tileCorners) - a cliff, the heights its top, this
-// its foot; the top's too where a shaped tile stands over the grid's
-var floor = new Float32Array(0),
+// how high each tile's top stands at its middle over x0..x1 - 1,
+// z0..z1 - 1 (tiles, (w - 1) * (h - 1) of them, w and h the last
+// heightsOf's): the mean of its corners - its own where it is too steep
+// and shaped (core/terrain tileCorners: a cliff's top or its foot), read
+// only where the ground is worked out: none is for a shadow
+var tops = new Float32Array(0),
   CORNERS = [0, 0, 0, 0];
 
-function floorOf(x0, z0, x1, z1) {
+function topsOf(x0, z0, x1, z1) {
   var w = x1 - x0 + 1,
-    h = z1 - z0 + 1,
+    tw = w - 1,
+    th = z1 - z0,
     most = Terrain.MAX_SLOPE * STEP + 1e-6,
     blocks = ground.blocks;
 
-  if (floor.length < w * h) floor = new Float32Array(w * h);
-  floor.set(heights.subarray(0, w * h));
+  if (tops.length < tw * th) tops = new Float32Array(tw * th);
   for (var z = z0; z < z1; z++)
     for (var x = x0; x < x1; x++) {
       var k = (z - z0) * w + x - x0,
@@ -121,31 +122,25 @@ function floorOf(x0, z0, x1, z1) {
         d = heights[k + w + 1];
 
       if (
-        Math.abs(a - b) <= most &&
-        Math.abs(a - c) <= most &&
-        Math.abs(b - d) <= most &&
-        Math.abs(c - d) <= most
-      )
-        continue;
-      // (only where the ground is worked out: none is for a shadow)
-      if (
-        !blocks.has((z >> 6) * 4096 + (x >> 6)) ||
-        !blocks.has(((z + 1) >> 6) * 4096 + ((x + 1) >> 6)) ||
-        !blocks.has((z >> 6) * 4096 + ((x + 1) >> 6)) ||
-        !blocks.has(((z + 1) >> 6) * 4096 + (x >> 6))
-      )
-        continue;
-      core.terrain.tileCorners(Terrain.convertToIndex(x, z), CORNERS);
-      for (var q = 0; q < 4; q++) {
-        var at = k + (q & 1) + (q >> 1) * w,
-          v = Math.max(0, CORNERS[q] * STEP);
-
-        if (v < floor[at]) floor[at] = v;
-        if (v > heights[at]) heights[at] = v;
+        (Math.abs(a - b) > most ||
+          Math.abs(a - c) > most ||
+          Math.abs(b - d) > most ||
+          Math.abs(c - d) > most) &&
+        blocks.has((z >> 6) * 4096 + (x >> 6)) &&
+        blocks.has(((z + 1) >> 6) * 4096 + ((x + 1) >> 6)) &&
+        blocks.has((z >> 6) * 4096 + ((x + 1) >> 6)) &&
+        blocks.has(((z + 1) >> 6) * 4096 + (x >> 6))
+      ) {
+        core.terrain.tileCorners(Terrain.convertToIndex(x, z), CORNERS);
+        a = Math.max(0, CORNERS[0] * STEP);
+        b = Math.max(0, CORNERS[1] * STEP);
+        c = Math.max(0, CORNERS[2] * STEP);
+        d = Math.max(0, CORNERS[3] * STEP);
       }
+      tops[(z - z0) * tw + x - x0] = (a + b + c + d) / 4;
     }
 
-  return floor;
+  return tops;
 }
 
 self.onmessage = function (e) {
@@ -154,14 +149,14 @@ self.onmessage = function (e) {
   if (m.shade) {
     var box = m.box;
 
+    heightsOf(box[0], box[1], box[2], box[3]);
     fieldInto(
       m.bytes,
-      heightsOf(box[0], box[1], box[2], box[3]),
-      floorOf(box[0], box[1], box[2], box[3]),
+      topsOf(box[0], box[1], box[2], box[3]),
       box[0],
       box[1],
-      box[2] - box[0] + 1,
-      box[3] - box[1] + 1,
+      box[2] - box[0],
+      box[3] - box[1],
       m.dir,
     );
     m.rough = roughs;

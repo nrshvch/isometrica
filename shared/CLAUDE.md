@@ -102,7 +102,9 @@ shared/<lib>/
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
   seen picks the boxes that still show at so many pixels a unit (a
-  further level's), bySize, largest, clusters, hulls others;
+  further level's) and says what each is on, tinted mixes the dropped
+  ones' colours into those, model's least and fine drop faces too small
+  to see; bySize, largest, clusters, hulls others;
   pressed moves what lies thin on a wall into the wall's plane, paint on it.
 - `loft` - a closed, flat-shaded surface through rings of points (a car's
   body from its sections): planar quads, capped ends, wound outward;
@@ -121,7 +123,8 @@ shared/<lib>/
 - `sunshade` - sweep: over a grid of heights and a light far off, how
   high the shadow of higher ground stands over every point, in one pass
   along lines towards the light (a mountain's shadow, no march a point);
-  and what is thrown at a point apart from its own height.
+  what is thrown at a point apart from its own height; neighbours far
+  apart in height a cliff's step, not a slope.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

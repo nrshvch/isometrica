@@ -519,6 +519,14 @@ function paintBody(body, k, parts, shape) {
       charts.top.rect(p.l, b.w0, q.l, b.w1, b.col, function (l) {
         return body.at("zT", l) <= foot + (b.z1 - b.z0);
       });
+      // and on the end the screen faces, where its faces may be mapped
+      charts[q.zT > p.zT ? "front" : "back"].rect(
+        b.w0,
+        foot,
+        b.w1,
+        foot + (b.z1 - b.z0),
+        b.col,
+      );
     });
   });
   return charts;

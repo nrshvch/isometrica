@@ -93,12 +93,12 @@ shadow worked out there, Terragen's
 blocks handed to the page, what came kept by bytes; touched chunks are
 meshed on the page), `sky.js` (2D's light by the hour and the north, the hours - the day
 going by or held, night by a moon's light - the
-clouds' shadows by the wind and where the sun puts them, hiding what is
-cast under them as 2D's, the fog, the small noise texture the
+clouds' shadows by the wind and where the sun puts them, taking the sun's direct light by their thickness, the fog, the small noise texture the
 shaders read: on every material), `shade.js` + `shadefield.js` (the
 relief's shadow: fields of it from the heights - shared/sunshade - worked
-out on the worker, two textures the shaders go between; skill
-`rendering`, weather.md), `buildings.js` (converted models where `MODELS` has the code - the
+out on the worker, two textures the shaders go between; `castmap.js`, a
+cliff's own cast shadow, the walled ground chunks in a depth map of their
+own; skill `rendering`, weather.md), `buildings.js` (converted models where `MODELS` has the code - the
 village's six farms, each in the look the core keeps or one by its tile,
 and going up - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through

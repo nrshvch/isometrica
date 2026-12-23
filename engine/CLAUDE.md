@@ -13,10 +13,12 @@ history and the 2D branches.
 - Importable in Node with no `window`: nothing touches `window` or
   `document` on import - `namespace()` hangs `Isometrica` on `globalThis`.
 - `three/` - the generic three.js layer of the 3D program: `Stage` (the
-  renderer, scene, camera, light, `info()`), `ChunkBatch` (one mesh a
-  chunk), `InstancePool` (one draw for many of a kind), `ChunkLod` (a
-  chunk's levels by distance), `Orbit` (the camera that orbits), `Lines`
-  (lines a width on the screen, dashed, one batch from `shared/strokes`), `left.js`
+  renderer, scene, camera, light, `passes` drawn before each frame,
+  `info()` of the frame with them), `ChunkBatch` (one mesh a
+  chunk), `InstancePool` (one draw for many of a kind; `grown` a bigger
+  one in its place), `ChunkLod` (a chunk's levels by distance), `Orbit`
+  (the camera that orbits), `Lines` (lines a width on the screen, dashed,
+  one batch from `shared/strokes`), `left.js`
   (a left-handed scene under one mirror at its root: `Left`, `MIRROR`,
   `Stage`'s `left` and `world`, `Orbit`'s `left`). How the
   world uses it: isometrica `src/view3d` and `go3d/knowledge/threejs.md`.
