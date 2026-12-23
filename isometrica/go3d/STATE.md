@@ -87,8 +87,8 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-PAUSED by the owner, 2026-12-23, until the builders' model is available
-again (its limit resets 2026-12-28, 10:00 UTC). Nothing is running.
+Resumed 2026-12-23 on another model (the owner: "use opus 5.6 instead
+fable now"); the three below run in parallel, a checkout each.
 
 On the branch: 10e-handed (PASS), 10c-light (PASS, round 5), 10d-overlays
 (PASS, round 3), 11-models with its round 4 fixes (not verified yet).
