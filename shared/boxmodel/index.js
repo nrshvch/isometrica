@@ -350,7 +350,12 @@ function emit(w, o, i, poly, nx, ny, nz) {
           : SIDE_SLOPE,
     cell = o.cells ? o.cells[i * 3 + kind] : -1,
     base = o.bases ? o.bases[i] : 0,
-    period = kind === SIDE_WALL && o.periods ? o.periods[i] : 32,
+    period =
+      kind === SIDE_WALL && o.periods
+        ? o.periods[i]
+        : kind === SIDE_TOP && o.tops
+          ? o.tops[i]
+          : 32,
     v0 = w.v,
     D = DETAIL_SCALE;
 
@@ -498,7 +503,7 @@ function blob(w, b, k, r, g, bl, s, floor) {
  * d, keeping n.p <= d) cutFirst[i]..cutFirst[i+1]-1; cells (3 each, the
  * atlas cell of its top, walls and slopes, -1 none), bases and periods (a
  * wall's v counted from bases[i], repeating every periods[i]; tops and
- * slopes every 32); floor: faces looking down at or under it dropped;
+ * slopes every 32, or a top every tops[i] where tops is given); floor: faces looking down at or under it dropped;
  * scale: positions times it (details stay in model units, DETAIL_SCALE a
  * unit); sliver: faces square to an axis and narrower than it dropped (the
  * edges of a board laid on a wall: its face is all that shows); least,

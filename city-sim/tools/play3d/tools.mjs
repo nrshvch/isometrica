@@ -37,16 +37,25 @@ var BOUNDS = [
 
 // a farm's lot across a switch of level (farmLevels), at the most: the
 // share of its pixels changed and its mean colour's move, 0 to 1 then 1 to
-// 2, the sun and the clouds held (the same twice running). Measured over
-// six farms a town on seeds 9, 1, 14: 0 to 1 at most 1.2%; 1 to 2 at most
-// 5.8% on sixteen of the lots, 7.0% and 10.2% on two - the last a field of
-// wheat (its rows are 0.86 of a pixel apart where level 2 starts: level 1
-// draws them a chequer of row and shade, level 2 the field in one colour). The levels the
-// review failed gave 12.8% and 16.4% on a lot with no field - its lawn
-// gone to concrete, the shed's roof and the trunks gone.
-var FARM_SWITCH = { changed: [4, 12], mean: [6, 12] };
-// how many farms a town it is measured on: those furthest from other buildings
-var FARMS = 6;
+// 2, the sun and the clouds held (the same twice running). Measured on
+// every converted farm of the town (15-24) on seeds 9, 1, 14: 0 to 1 at
+// most 3.2% (the eight clearest); 1 to 2 at most 5.6%, 6.5%, 6.9% and the
+// mean 8.2, 7.4, 7.1. With a field's rows drawn as boxes at level 1 (the
+// fourth review) the same lots gave 12.9% and 11.5; the levels the second
+// review failed 16.4% on a lot with no field.
+var FARM_SWITCH = { changed: [4, 9], mean: [6, 10] };
+// how many farms a town it is measured on at the most (a town has 15-17),
+// and how many of them, the clearest standing, at the first switch too
+var FARMS = 24,
+  FIRST = 8;
+// how much further a field's pixels (straw: thatch too) may move, of 255
+// on average, under half a pixel of camera where level 2 starts, at level
+// 1 than at level 2 - over the lots with a field on average, and on the
+// worst. Measured 1.9, 1.7, 1.0 and 5.5, 4.0, 2.4 on seeds 9, 1, 14; with
+// the rows drawn as boxes 5.5 and 16.5 on seed 9. A lot has a field with
+// this many pixels of it.
+var FARM_PAN = { mean: 3.5, most: 9 },
+  FIELD_PIXELS = 40;
 
 // what the page is asked, in it
 export function helpers3() {
@@ -228,7 +237,7 @@ export function helpers3() {
   // A farm (a converted model: a village's) of the town, and
   // its picture kept or compared (farmLevels): the pixels of its lot on
   // the screen, with what stands on it
-  var kept = null;
+  var kept = {};
 
   // the converted farms (view3d/buildings.js MODELS): the rest of the
   // village's buildings are stand-ins still
@@ -289,7 +298,7 @@ export function helpers3() {
     return found.slice(0, most);
   }
 
-  function lot(f) {
+  function lot(f, rect) {
     var v = window.world3d.view,
       gl = v.canvas,
       cv = document.createElement("canvas"),
@@ -320,6 +329,13 @@ export function helpers3() {
       y0 = Math.min(y0, s[1] - 0.7 * c.scale);
       y1 = Math.max(y1, s[1]);
     });
+    // the same pixels as another picture's (a camera half a pixel on)
+    if (rect) {
+      x0 = rect[0];
+      x1 = rect[1];
+      y0 = rect[2];
+      y1 = rect[3];
+    }
     v.stage.render();
     cv.width = gl.width;
     cv.height = gl.height;
@@ -327,43 +343,61 @@ export function helpers3() {
     var g = cv.getContext("2d");
 
     g.drawImage(gl, 0, 0);
-    return g.getImageData(
-      Math.floor(x0 * k),
-      Math.floor(y0 * k),
-      Math.max(2, Math.ceil((x1 - x0) * k)),
-      Math.max(2, Math.ceil((y1 - y0) * k)),
-    ).data;
+    return {
+      rect: [x0, x1, y0, y1],
+      data: g.getImageData(
+        Math.floor(x0 * k),
+        Math.floor(y0 * k),
+        Math.max(2, Math.ceil((x1 - x0) * k)),
+        Math.max(2, Math.ceil((y1 - y0) * k)),
+      ).data,
+    };
   }
 
-  // the lot's picture kept (no `before`), or against the one kept: the
-  // share of its pixels that changed by more than a sixth of the range,
-  // and how far its mean colour moved, of 255
-  function lotDiff(f, first) {
-    var now = lot(f);
+  // the lot's picture kept under a name (in `like`'s pixels where given:
+  // the camera moved a part of a pixel), or two kept ones against each
+  // other: the share of pixels that changed by more than a sixth of the
+  // range, how far the mean colour moved, of 255, and how far a pixel of
+  // a field (straw) moved on average (its most changed channel)
+  function lotKeep(f, name, like) {
+    kept[name] = lot(f, like ? kept[like].rect : null);
+  }
 
-    if (first) {
-      kept = now;
-      return null;
-    }
-
-    var changed = 0,
+  function lotDiff(a, b) {
+    var now = kept[b].data,
+      was = kept[a].data,
+      changed = 0,
+      step = 0,
+      field = 0,
       mean = [0, 0, 0],
       n = now.length / 4;
 
     for (var i = 0; i < now.length; i += 4) {
       var d = Math.max(
-        Math.abs(now[i] - kept[i]),
-        Math.abs(now[i + 1] - kept[i + 1]),
-        Math.abs(now[i + 2] - kept[i + 2]),
+        Math.abs(now[i] - was[i]),
+        Math.abs(now[i + 1] - was[i + 1]),
+        Math.abs(now[i + 2] - was[i + 2]),
       );
 
       if (d > 42) changed++;
+      // a field's pixels: straw
+      if (
+        was[i] > 150 &&
+        was[i + 1] > 120 &&
+        was[i] > was[i + 2] + 50 &&
+        was[i + 1] > was[i + 2] + 25
+      ) {
+        field++;
+        step += d;
+      }
       for (var ch = 0; ch < 3; ch++)
-        mean[ch] += (now[i + ch] - kept[i + ch]) / n;
+        mean[ch] += (now[i + ch] - was[i + ch]) / n;
     }
     return {
       pixels: n,
       changed: +((changed / n) * 100).toFixed(1),
+      field: field,
+      step: +(step / Math.max(1, field)).toFixed(1),
       mean: +Math.max(
         Math.abs(mean[0]),
         Math.abs(mean[1]),
@@ -376,6 +410,7 @@ export function helpers3() {
     counts: counts,
     roofs: roofs,
     farms: farms,
+    lotKeep: lotKeep,
     lotDiff: lotDiff,
     cars: cars,
     cityId: function () {
@@ -870,10 +905,16 @@ async function animalsGrown(p, check, settle) {
   );
 }
 
-// A farm across each switch of its level (step 11, the review's must-fix):
-// from where the level starts (buildings.js limits), the same camera with
-// the nearer level forced and then the further - the lot's pixels must
-// stay what they were. Bounds: FARM_SWITCH.
+// The farms across each switch of their level and under a camera moving
+// (step 11, the reviews' must-fixes). Every converted farm of the town
+// (FARMS at most), cars and animals out, the sun and the clouds held:
+// - from where a level starts (buildings.js limits), the same camera with
+//   the nearer level forced and then the further: the lot's pixels must
+//   stay what they were (FARM_SWITCH);
+// - where the furthest starts, the camera moved half a pixel: a pixel of
+//   a field must move little more at the nearer level than at the further,
+//   which has nothing finer than a pixel in it (FARM_PAN) - a field's rows
+//   drawn as boxes shimmered there.
 async function farmLevels(p, check, settle) {
   var list = await p("window.__t.farms(" + FARMS + ")");
 
@@ -882,14 +923,16 @@ async function farmLevels(p, check, settle) {
     return;
   }
 
-  // the most each switch changed over the farms, and on which
+  // the most each switch changed over the farms, and on which; the most
+  // a pixel moved under the half pixel at each level
   var worst = [
-    { changed: 0, mean: 0 },
-    { changed: 0, mean: 0 },
-  ];
+      { changed: 0, mean: 0 },
+      { changed: 0, mean: 0 },
+    ],
+    pan = { over: -Infinity },
+    over = 0,
+    fields = 0;
 
-  // nothing that moves by the clock in the picture: no cars, no animals,
-  // the sun and the clouds held where they are
   var hours = await p(function () {
     var v = window.world3d.view,
       h = v.hours();
@@ -902,46 +945,80 @@ async function farmLevels(p, check, settle) {
     return h;
   });
 
-  for (var f of list)
-    for (var k = 0; k < 2; k++) {
-      for (var level of [k, k + 1]) {
-        await p(
-          function (a) {
-            var v = window.world3d.view,
-              c = v.getCamera({}),
-              // the distance the level starts at, a little in
-              d = v.buildings.lod.limits[a.k] * 1.02;
+  // the camera over farm f where level k starts, `level` forced, moved
+  // `off` pixels across; then the lot's picture kept as `name`
+  async function shot(f, k, level, off, name, like) {
+    await p(
+      function (a) {
+        var v = window.world3d.view,
+          c = v.getCamera({}),
+          // the distance the level starts at, a little in
+          d = v.buildings.lod.limits[a.k] * 1.02,
+          scale = (c.scale * v.orbit.distance) / d;
 
-            v.buildings.lod.forced = a.level;
-            window.__p.set({
-              x: a.f.x,
-              y: a.f.y,
-              yaw: 225,
-              tilt: 30,
-              scale: (c.scale * v.orbit.distance) / d,
-            });
-          },
-          { f: f, k: k, level: level },
-        );
-        await settle();
+        v.buildings.lod.forced = a.level;
+        // at yaw 225 a tile along x is 0.71 of a tile across the screen
+        window.__p.set({
+          x: a.f.x + a.off / (0.7071 * scale),
+          y: a.f.y,
+          yaw: 225,
+          tilt: 30,
+          scale: scale,
+        });
+      },
+      { f: f, k: k, level: level, off: off },
+    );
+    await settle();
+    await p(
+      function (a) {
+        window.__t.lotKeep(a.f, a.name, a.like);
+      },
+      { f: f, name: name, like: like || null },
+    );
+  }
 
-        var d = await p(
-          function (a) {
-            return window.__t.lotDiff(a.f, a.first);
-          },
-          { f: f, first: level === k },
-        );
-
-        if (d !== null) {
-          if (d.changed > worst[k].changed) {
-            worst[k].changed = d.changed;
-            worst[k].at = [f.x, f.y];
-            worst[k].pixels = d.pixels;
-          }
-          worst[k].mean = Math.max(worst[k].mean, d.mean);
-        }
-      }
+  function most(into, d, f) {
+    if (d.changed > into.changed) {
+      into.changed = d.changed;
+      into.at = [f.x, f.y];
+      into.pixels = d.pixels;
     }
+    into.mean = Math.max(into.mean, d.mean);
+  }
+
+  for (var n = 0; n < list.length; n++) {
+    var f = list[n];
+
+    // the first switch on the farms standing clearest (the nearer the
+    // eye, the more of its neighbours a lot's picture takes in)
+    if (n < FIRST) {
+      await shot(f, 0, 0, 0, "a");
+      await shot(f, 0, 1, 0, "b");
+      most(worst[0], await p("window.__t.lotDiff('a', 'b')"), f);
+    }
+    await shot(f, 1, 1, 0, "a");
+    await shot(f, 1, 2, 0, "b");
+    most(worst[1], await p("window.__t.lotDiff('a', 'b')"), f);
+    await shot(f, 1, 2, 0.5, "d", "a");
+    await shot(f, 1, 1, 0.5, "c", "a");
+
+    var moved = [
+      await p("window.__t.lotDiff('a', 'c')"),
+      await p("window.__t.lotDiff('b', 'd')"),
+    ];
+
+    // lots with a field in the picture (FIELD_PIXELS of it at the least)
+    if (moved[0].field >= FIELD_PIXELS && moved[1].field >= FIELD_PIXELS) {
+      fields++;
+      over += moved[0].step - moved[1].step;
+      if (moved[0].step - moved[1].step > pan.over)
+        pan = {
+          over: +(moved[0].step - moved[1].step).toFixed(1),
+          steps: [moved[0].step, moved[1].step],
+          at: [f.x, f.y],
+        };
+    }
+  }
   await p(function (h) {
     var v = window.world3d.view;
 
@@ -966,6 +1043,18 @@ async function farmLevels(p, check, settle) {
         d.changed <= FARM_SWITCH.changed[i] && d.mean <= FARM_SWITCH.mean[i],
     ),
     JSON.stringify(worst),
+  );
+  pan.mean = +(over / Math.max(1, fields)).toFixed(1);
+  check(
+    "farm levels: a field does not shimmer as the camera moves half a pixel where the furthest level starts (" +
+      fields +
+      " lots with a field: its pixels move at the nearer level little more than at the further, <= " +
+      FARM_PAN.mean +
+      " of 255 over the lots, <= " +
+      FARM_PAN.most +
+      " on the worst)",
+    fields === 0 || (pan.mean <= FARM_PAN.mean && pan.over <= FARM_PAN.most),
+    JSON.stringify(pan),
   );
 }
 

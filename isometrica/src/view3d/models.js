@@ -21,8 +21,9 @@ export var CELL = 32;
 // faces narrower than this are not drawn at the full level (boxmodel
 // sliver), and what stands lower is the lot's ground, not the box, units
 var SLIVER = 0.35,
-  // rows of a field this near are one field at level 1, units
-  ROW_GAP = 1.5,
+  // rows of like colour no further apart than this are one field, units
+  // (wheat's stand 0.7 apart, two fields' a unit or more)
+  ROW_GAP = 0.9,
   // how far a board may stand out of a wall and be paint on it, units: a
   // frame, a pane, a shutter, a sill (0.6) - not a step (1.4) or a
   // window box (1.2)
@@ -278,7 +279,7 @@ function rounds(a) {
 
 // the boxes mask keeps, plus extra ones (bounds 6 each, colors 3 each: the
 // slabs, a level's blobs as boxes), as model input
-function withBoxes(o, mask, bounds, colors) {
+function withBoxes(o, mask, bounds, colors, rows) {
   var n = 0,
     extra = bounds.length / 6,
     i;
@@ -292,6 +293,7 @@ function withBoxes(o, mask, bounds, colors) {
       cells: new Int16Array(m * 3),
       bases: new Float32Array(m),
       periods: new Int16Array(m).fill(12),
+      tops: new Int16Array(m).fill(32),
       cutFirst: new Uint32Array(m + 1),
       planes: null,
       floor: o.floor,
@@ -315,8 +317,14 @@ function withBoxes(o, mask, bounds, colors) {
   p.bounds.set(bounds, n * 6);
   p.colors.set(colors, n * 3);
   // a field's rows are straw: the thatch's texels, not bare slabs
-  for (i = n; i < m; i++)
+  for (i = n; i < m; i++) {
     for (var s = 0; s < 3; s++) p.cells[i * 3 + s] = cellOf("thatch", s);
+    // a field as one slab: its rows a pattern on its top (rowsCell)
+    if (rows && rows[(i - n) * 2] > 0) {
+      p.cells[i * 3] = rows[(i - n) * 2];
+      p.tops[i] = rows[(i - n) * 2 + 1];
+    }
+  }
   p.cutFirst.fill(planes.length / 4, n);
   p.planes = Float32Array.from(planes);
   return p;
@@ -334,84 +342,116 @@ function slabsOf(r) {
   return { bounds: bounds, colors: colors };
 }
 
-// boxes that touch (within gap) and are of like colour as one box each: a
-// field's rows as the field
-function merged(bounds, colors, gap) {
-  var n = bounds.length / 6;
+/**
+ * A top's cell that says rows to the material (detail.js): rows across u
+ * (dir 1) or v (0), `pitch` units apart from `phase`, each `duty` of the
+ * pitch wide - [cell, top period] for withBoxes. The shader draws the
+ * rows while they are pixels apart and their mean as they close up.
+ */
+export var ROWS = 4096,
+  // how bright what shows between a field's rows is beside the rows: the
+  // rows' sides and the earth in their shade (set by eye and by play3d's
+  // farm levels against the rows as boxes)
+  ROWS_GAP = 0.15;
 
-  if (n < 2) return { bounds: bounds, colors: colors };
+export function rowsCell(dir, pitch, phase, duty) {
+  return [
+    ROWS +
+      (dir ? 2048 : 0) +
+      Math.min(15, Math.max(1, Math.round(duty * 16))) * 128 +
+      Math.min(127, Math.round(phase * 16)),
+    Math.min(1023, Math.max(1, Math.round(pitch * 64))),
+  ];
+}
 
-  var b = Float32Array.from(bounds),
-    c = Uint8Array.from(colors),
+/** What rowsCell's cell and period say: {dir, pitch, phase, duty}. */
+export function rowsOf(cell, period) {
+  var c = cell - ROWS;
+
+  return {
+    dir: c >= 2048 ? 1 : 0,
+    duty: (((c % 2048) / 128) | 0) / 16,
+    phase: (c % 128) / 16,
+    pitch: period / 64,
+  };
+}
+
+// The fields a model's rows make: rows of like colour within a row's gap
+// of one another are one field - a slab round them, in their colour, with
+// the rows as a pattern on its top (rows: [cell, period] a field, 0 for
+// a field that is no even run of rows: then its colour by cover). Rows as
+// boxes would be finer than a pixel from afar, and draw false patterns.
+function fieldsOf(slabs) {
+  var n = slabs.bounds.length / 6,
+    b = Float32Array.from(slabs.bounds),
+    c = Uint8Array.from(slabs.colors),
     ids = new Int32Array(n),
-    count = clusters(b, c, n, new Uint8Array(n).fill(1), gap, 40, ids),
-    h = hulls(b, c, n, ids, count);
+    count = clusters(b, c, n, new Uint8Array(n).fill(1), ROW_GAP, 40, ids),
+    h = hulls(b, c, n, ids, count),
+    out = {
+      bounds: Array.from(h.bounds),
+      colors: Array.from(h.colors),
+      rows: [],
+    };
 
-  return { bounds: Array.from(h.bounds), colors: Array.from(h.colors) };
-}
-
-// A field's rows as the field (merged) in the colour the rows and the
-// earth between them make together from afar: each field's colour mixed
-// with that of the box it lies on - the smallest of those as high, the
-// field's own earth, not the lawn round it - by how much of it the rows
-// cover.
-function plan(b, k) {
-  return (b[k + 3] - b[k]) * (b[k + 5] - b[k + 2]);
-}
-
-function blended(fields, rows, o, solid) {
-  var fb = fields.bounds,
-    rb = rows.bounds,
-    colors = fields.colors.slice();
-
-  for (var f = 0; f < fb.length / 6; f++) {
-    var k = f * 6,
-      covered = 0,
-      under = -1,
+  for (var g = 0; g < count; g++) {
+    var along = 0,
+      across = 0,
+      own = [],
       i;
 
-    for (i = 0; i < rb.length / 6; i++) {
-      var q = i * 6,
-        cx = (rb[q] + rb[q + 3]) / 2,
-        cz = (rb[q + 2] + rb[q + 5]) / 2;
+    for (i = 0; i < n; i++)
+      if (ids[i] === g) {
+        own.push(i);
+        along += b[i * 6 + 3] - b[i * 6];
+        across += b[i * 6 + 5] - b[i * 6 + 2];
+      }
 
-      if (cx >= fb[k] && cx <= fb[k + 3] && cz >= fb[k + 2] && cz <= fb[k + 5])
-        covered += (rb[q + 3] - rb[q]) * (rb[q + 5] - rb[q + 2]);
+    // rows run along x: the pattern goes across z (v), and the other way
+    var dir = along < across ? 1 : 0,
+      a = dir ? 0 : 2,
+      starts = own
+        .map(function (i) {
+          return b[i * 6 + a];
+        })
+        .sort(function (p, q) {
+          return p - q;
+        }),
+      wide = (dir ? along : across) / own.length,
+      pitch =
+        own.length > 1
+          ? (starts[starts.length - 1] - starts[0]) / (own.length - 1)
+          : 0,
+      even = pitch > wide;
+
+    for (i = 1; i < starts.length && even; i++)
+      even = Math.abs(starts[i] - starts[i - 1] - pitch) < 0.3;
+    if (even) {
+      var cell = rowsCell(dir, pitch, starts[0] % pitch, wide / pitch);
+
+      out.rows.push(cell[0], cell[1]);
+      continue;
     }
-    // what it lies on: the highest solid box under its middle
-    for (i = 0; i < o.n; i++) {
-      var b = o.bounds,
-        h = i * 6,
-        mx = (fb[k] + fb[k + 3]) / 2,
-        mz = (fb[k + 2] + fb[k + 5]) / 2;
+    out.rows.push(0, 0);
 
-      if (
-        solid[i] &&
-        mx >= b[h] &&
-        mx <= b[h + 3] &&
-        mz >= b[h + 2] &&
-        mz <= b[h + 5] &&
-        b[h + 4] <= fb[k + 1] + 0.5 &&
-        (under < 0 ||
-          b[h + 4] > b[under * 6 + 4] + 0.01 ||
-          (b[h + 4] > b[under * 6 + 4] - 0.01 &&
-            plan(b, h) < plan(b, under * 6)))
-      )
-        under = i;
-    }
-    if (under < 0) continue;
+    // not rows: the slab in what its boxes and the gaps between them make
+    var hull =
+        (h.bounds[g * 6 + 3] - h.bounds[g * 6]) *
+        (h.bounds[g * 6 + 5] - h.bounds[g * 6 + 2]),
+      covered = 0;
 
-    var share = Math.min(
-      1,
-      covered / ((fb[k + 3] - fb[k]) * (fb[k + 5] - fb[k + 2])),
-    );
+    own.forEach(function (i) {
+      covered += (b[i * 6 + 3] - b[i * 6]) * (b[i * 6 + 5] - b[i * 6 + 2]);
+    });
+
+    var share = Math.min(1, covered / Math.max(1e-6, hull));
 
     for (i = 0; i < 3; i++)
-      colors[f * 3 + i] = Math.round(
-        colors[f * 3 + i] * share + o.colors[under * 3 + i] * (1 - share),
+      out.colors[g * 3 + i] = Math.round(
+        out.colors[g * 3 + i] * (share + (1 - share) * ROWS_GAP),
       );
   }
-  return { bounds: fields.bounds, colors: colors };
+  return out;
 }
 
 /**
@@ -450,6 +490,7 @@ export function convert(boxes) {
       bounds: pressed(o.bounds, n, PRESS, plain),
     }),
     slabs = slabsOf(r),
+    fields = fieldsOf(slabs),
     full = withBoxes(flat, solid, slabs.bounds, slabs.colors);
 
   full.sliver = SLIVER;
@@ -489,11 +530,8 @@ export function convert(boxes) {
           new Uint8Array(n * 3),
         ),
       }),
-      // a field's rows closer than a pixel are the field
-      rows =
-        px * ROW_GAP < 1
-          ? blended(merged(slabs.bounds, slabs.colors, 1 / px), slabs, o, solid)
-          : slabs,
+      // a field's rows are the field, the rows a pattern on it
+      rows = fields,
       extra = {
         bounds: Array.from(rows.bounds),
         colors: Array.from(rows.colors),
@@ -536,7 +574,13 @@ export function convert(boxes) {
       );
     }
 
-    var level = withBoxes(mixed, shows, extra.bounds, extra.colors);
+    var level = withBoxes(
+      mixed,
+      shows,
+      extra.bounds,
+      extra.colors,
+      fields.rows,
+    );
 
     // a face narrower than half a pixel there is not drawn
     level.sliver = Math.max(SLIVER, FINE / px);
@@ -570,18 +614,79 @@ var LOOKS = new Map();
 // a look's houses' boxes in the footprint's place; stage: their frames';
 // ruin: each house a ruin of itself (isobox ruined: "k" gutted, "s" its
 // walls standing, "b" burnt and fallen in, "c" come down), as 2D painted it
-function lookBoxes(look, stage, ruin) {
+export function lookBoxes(look, stage, ruin) {
   var boxes = [];
 
   housesOf(look).forEach(function (h) {
     var own = houseBoxes(stage ? frameOf(h.id, stage) : h.id);
 
-    if (ruin) own = sooted(own, ruined(own, ruin, 0).map(worn));
+    if (ruin) own = sooted(own, propped(own, ruined(own, ruin, 0)).map(worn));
     own.forEach(function (b) {
       boxes.push(h.x || h.y ? moved(b, h.x * TILE, h.y * TILE, 0) : b);
     });
   });
   return boxes;
+}
+
+// whether box t holds box g up: a post (a trunk) under it, reaching its
+// foot or into it
+function holds(t, g) {
+  return (
+    t.color !== undefined &&
+    Math.min(t.x1 - t.x0, t.y1 - t.y0) <= 1.5 &&
+    t.x0 < g.x1 &&
+    t.x1 > g.x0 &&
+    t.y0 < g.y1 &&
+    t.y1 > g.y0 &&
+    t.z0 < g.z0 &&
+    t.z1 >= g.z0 - 1.1
+  );
+}
+
+/**
+ * A ruin's boxes with no crown left in the air: where the generator kept
+ * a tree's crown as it was and broke its trunk off with the wall beside
+ * it, the trunk is put back whole in place of its stub. 2D's picture had
+ * the gap too, two pixels of it; here the crown hung over the stub.
+ */
+export function propped(boxes, ruin) {
+  var kept = new Set(boxes),
+    out = ruin.slice(),
+    back = new Set();
+
+  ruin.forEach(function (g) {
+    if (!kept.has(g) || g.z0 <= 1.5 || !leafy(g)) return;
+    boxes.forEach(function (t) {
+      if (t !== g && !leafy(t) && holds(t, g)) back.add(t);
+    });
+  });
+  if (back.size === 0) return ruin;
+  back.forEach(function (t) {
+    if (out.indexOf(t) >= 0) return;
+    // its stub out, itself in
+    out = out.filter(function (r) {
+      return !(
+        r.x0 >= t.x0 &&
+        r.x1 <= t.x1 &&
+        r.y0 >= t.y0 &&
+        r.y1 <= t.y1 &&
+        r.z0 >= t.z0 &&
+        r.z1 <= t.z1
+      );
+    });
+    out.push(t);
+  });
+  return out;
+}
+
+function leafy(b) {
+  var c = b.color;
+
+  return c !== undefined && c[1] > c[0] + 18 && c[1] > c[2] + 18;
+}
+
+function rubbleOf(boxes) {
+  return propped(boxes, ruined(boxes, "c", 0)).map(worn);
 }
 
 // A ruin's box as 2D's painter ran it down (isobox wear, finish.worn: the
@@ -676,7 +781,7 @@ export function rubbleModel(of, sx, sy, i, j) {
     heap = {
       boxes:
         typeof of === "string"
-          ? ruined(partBoxes(name + "/0/0"), "c", 0).map(worn)
+          ? rubbleOf(partBoxes(name + "/0/0"))
           : lookBoxes(of, 0, "c"),
       tiles: new Map(),
     };

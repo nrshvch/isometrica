@@ -678,3 +678,153 @@ dots on the farms at the town's upper right edge, at their middle level.
   46 calls and 490,000 triangles after that run, from its numbers; nothing
   else changed after it.
 - Sheets regenerated: every `farm-*` (levels, ruins) and `car-police`.
+
+## Verifier round 4 fixes
+
+### 1. A field's rows are not geometry past level 0
+
+The cause: level 1 runs from 19 to 91 tiles and drew wheat's rows as
+boxes all the way; rows 2.6 units apart are 4 pixels apart where it
+starts and 0.86 where it ends, so from about 45 tiles they drew stripes,
+dots and bands, and at 91 snapped to level 2's flat colour.
+
+Now, from level 1 on, a field is one slab (`models.js` `fieldsOf`) and
+its rows are drawn by the material (`detail.js`): the slab's top says
+"rows" in its detail cell (`rowsCell`: direction, pitch, phase, duty -
+the top's period through boxmodel's new `tops`), and the shader takes
+the exact share of each pixel the rows cover from the pixel's size in the
+pattern (`fwidth`), going to the rows' mean as a pixel takes in a pitch.
+Level 1 and level 2 hold the same slab and the same pattern, so nothing
+of a field changes at 91 tiles, and its mean colour is one number at
+every distance: `duty + (1 - duty) * ROWS_GAP` of the rows' colour
+(`ROWS_GAP` 0.15: the earth between rows 2-2.6 units high and 0.7 apart
+is in their shade; set by play3d's first switch, where rows as boxes and
+rows as a pattern are compared directly). `blended` and `merged` are
+gone.
+
+The verifier's camera (seed 9, 1000x700, pixel ratio 1, 37781,30113, yaw
+225, tilt 30, the clouds and the sun held, the buildings' limits as a
+700 px canvas has them), the camera moved half a pixel: how far a pixel
+of the fields (straw-coloured pixels of the 290x200 middle of the
+picture at 45 tiles, in proportion further off) moves on average, of
+255, and the fields' mean colour. `fix4-wheat.jpg`: before above, after
+below, at 45, 60, 80, 90, 100 tiles.
+
+| tiles | level | before: moved | mean       | after: moved | mean       |
+| ----- | ----- | ------------- | ---------- | ------------ | ---------- |
+| 45    | 1     | 9.9           | 186,161,98 | 6.0          | 189,163,98 |
+| 60    | 1     | 11.8          | 187,162,98 | 8.1          | 190,164,98 |
+| 80    | 1     | 15.6          | 188,163,99 | 10.3         | 187,162,96 |
+| 90    | 1     | 17.4          | 188,163,98 | 11.0         | 187,161,96 |
+| 100   | 2     | 16.0          | 185,160,97 | 11.4         | 186,161,96 |
+
+(What is left after is the fields' edges against lawn and roofs, which
+grow as a share of a field as it shrinks; level 1 at 90 tiles now moves
+as level 2 does at 100. The measure is mine, on straw-coloured pixels;
+the verifier's 17-25 against 3-7 was on the field alone. Before, at 100
+tiles, the picture still held level 1 by the switch's hysteresis.)
+
+Whatever else repeats on the farms, checked over 30 looks a kind: of the
+boxes level 1 keeps, the runs of four or more alike in a line are fence
+posts (0.5 units, 4 apart), a wall's timbers (5.3 apart) and shutters (4
+apart) - none closer than a pixel anywhere in level 1 (1.3 pixels at 91
+tiles). Picket fences' pickets, vegetables' plants and beds, sills and
+rails are already dropped where level 1 starts (boxmodel `seen`), mixed
+into what they stand on. So nothing else needed the pattern.
+
+### 2. The olive field
+
+It was `blended`: the colour under a field was taken under the field's
+middle. The 4023 farm's large field is two fields side by side whose rows
+are one run (the slab spans x 1.5-62.5, two tiles), each on its own
+earth, and the middle of the two is the strip of lawn between the two
+earths - by the boxes; I did not run the old code again to see it pick
+the lawn. With
+1 there is no such mixing: a field's colour at levels 1 and 2 is its
+rows' own and the pattern's mean. `models.test.js` holds it: over every
+farm's every design and layout, each field's colour at the further
+levels against what level 0 shows from above over the same plan (the
+rows' tops by area, the earth between them at 0.35, in their shade):
+within 4 of 255 a channel (measured 1.7 at the most; 12 fields).
+
+### 3. The crown over the cut trunk
+
+The generator's ruin keeps what is green as it was and cuts everything
+else near a wall to the wall's stub: a tree beside the house kept its
+crown and lost its trunk above 5.4 units (2D: two pixels of air, hardly
+seen). `models.js` `propped` puts the whole trunk back where a kept
+crown's post was broken off or taken, in lookBoxes' ruins and in
+rubble. Checked on all six kinds, every design and layout, the four
+ruins ("k", "s", "b", "c"): `models.test.js` (a crown that stood on a
+post still does); only "c" had it - the burnt ones lose the crown too.
+
+### play3d's level check
+
+"farm levels" now takes every converted farm of the town (24 at the
+most; 24, 24, 24 on seeds 9, 1, 14), the first switch on the eight
+standing clearest, the second on all, and a new check: the camera half a
+pixel on where level 2 starts, a lot's field pixels at level 1 against
+level 2.
+
+| seed | first switch | second: pixels changed | mean colour | field under half a pixel: lots' mean, worst |
+| ---- | ------------ | ---------------------- | ----------- | ------------------------------------------- |
+| 9    | 3.2%, 1.1    | 5.6%                   | 8.2         | 1.9, 5.5 (15 lots)                          |
+| 1    | 0.3%, 0.3    | 6.5%                   | 7.4         | 1.7, 4.0 (14 lots)                          |
+| 14   | 0.7%, 0.6    | 6.9%                   | 7.1         | 1.0, 2.4 (8 lots)                           |
+
+Before, seed 9, the same measure: second switch 12.9% and 11.5; field
+5.5 and 16.5 (the 4023 farm the review named: 22.6 at level 1 against
+6.1 at level 2; now 9.0 against 6.7). Bounds: first 4% and 6, second 9%
+and 10 (were 12 and 12), field 3.5 over the lots and 9 on the worst.
+The check adds about five minutes a seed (six pictures a farm).
+
+### Noted, not done
+
+- Farms are 40-58% of a town chunk's triangles, because level 0 is drawn
+  for a whole 48-tile chunk at once; a level by lot or smaller chunks
+  would be a step of its own (LEDGER, section 4).
+- The buildings' limits (where a level starts) are worked out once, from
+  the canvas's height when the view is made, and not again when the
+  window is resized (`buildings.js`): seen while reproducing at 1000x700
+  in a page opened at 640x400. Not touched.
+- The second switch still moves a lot's mean colour by 7-8 of 255 on the
+  worst lots (houses with gardens, no field): walls taking their windows'
+  colour, gardens' small things gone.
+
+### What still differs from 2D after round 4
+
+Item 24 is gone (no aliasing). Changed or new:
+
+21. (changed) At level 2 a wall is one colour; a field is not mixed with
+    its earth any more: it is its rows as a pattern, at every level past 0.
+22. From 19 tiles a field's rows are a flat pattern on a slab: no sides
+    to the rows, no shadow of one row on the next (the gap's shade is a
+    constant, 0.15 of the rows' colour), the rows' tops level (2D's and
+    level 0's are 3 to 3.6 units, a box each unit). Two fields whose
+    rows are one run are one slab, over the strip of lawn between them.
+23. A ruin's tree keeps its whole trunk where 2D's generator leaves a
+    stub and the crown in the air above it.
+
+### Checks (round 4)
+
+- `npm run lint`, `npm run format:check`, `npm run bench`,
+  `npm run test:3d` (4 scenes, no golden moves), `npm run test:contract`:
+  pass.
+- `npm test`: `shared/interest` "observers wandering" timed out at 5 s in
+  the root run (the machine under load; not touched here; `interest`
+  alone with `--testTimeout=30000`: 7 of 7). `engine-packages` 47 and
+  `isometrica` 277 pass run on their own; `shared/boxmodel` 26.
+- `npm run test:play3d -- --prod --jobs=2`: seeds 1 and 14 and seed 9's
+  second part all passed; seed 9's first part failed on the golden alone,
+  1.383% of pixels. Looked at old, new and the difference: 2,913 of the
+  3,540 pixels are the city's border - solid in the golden, dashed now:
+  the golden was last written in round 3, before step 10d's overlays
+  were merged into this branch, so it was stale at the tip - and 627
+  (0.24%) are three wheat fields at the town's upper right, at level 1:
+  a moire of row boxes before, even gold now. Golden rewritten from that
+  run's picture; `-- --prod --seeds=9` after it: the golden at 0.000%,
+  all passed.
+- Sheets regenerated: every `farm-*`; new `fix4-wheat.jpg`.
+- Edited outside the code, by the same-change rule:
+  `isometrica/.claude/skills/generators/models.md`, `shared/CLAUDE.md`,
+  `go3d/LEDGER.md`. The root `.claude/` is untouched.

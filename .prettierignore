@@ -5,4 +5,3 @@ package-lock.json
 isometrica/assets/
 # written by city-sim/tools/genicons.js
 city-sim/src/ui/icons/
-isometrica/go3d/wip
