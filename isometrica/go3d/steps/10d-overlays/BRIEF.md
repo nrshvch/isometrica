@@ -41,3 +41,18 @@ state's transitions). play3d: the tap hides and each way back; the
 border dashed and its width in pixels at two zooms; a ghost while
 placing; price tags. Shots (jpg) of each item beside 2D.md's numbers.
 All checks of the house; docs and skills made wrong fixed.
+
+## Added 2026-12-23 (from 10e's review, round 2)
+
+- 2D's save held the quarter turn and the tile looked at, and the game
+  reopened there (`client/cityman.js`: keepTurns, keepView,
+  openWhereLeft at `8032b30^`). 3D does not: a city reopens at its start.
+  Replicate: the place and the yaw (3D's free yaw, not a quarter) kept
+  with the city the way 2D kept them, and reopened there; the tilt stays
+  as 10e keeps it (the owner: "should simply preserve last tilt").
+- A twist at the lowest tilt nudges the tilt up (30 to 31.3 on a 30
+  degree twist: the fingers' midpoint wobbles against the cap). The
+  opening tilt is that cap, so it drifts: a twist must not tilt.
+- The tilt is saved 300 ms after the camera rests; save it on the page
+  being hidden too.
+- The owner, 2026-12-22: no time on placeholder buildings.

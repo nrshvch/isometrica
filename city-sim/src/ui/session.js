@@ -5,7 +5,8 @@
  */
 import Game from "../game";
 import { createBridge } from "./bridge";
-import { store } from "./store";
+import { store, keptTilt, keepTilt } from "./store";
+import { camera as cameraRecord } from "isometrica/view/contract";
 import { start as first } from "../start";
 
 //the id of a new city to start from the initial city, rather than from
@@ -157,8 +158,23 @@ export function onCamera(fn) {
   };
 }
 
+//the tilt last kept (store keptTilt), what waits to keep the next, and
+//how long after the camera last moved it is kept, ms
+var tiltKept = null,
+  tiltTimer = null,
+  TILT_AFTER = 300,
+  CAM = cameraRecord();
+
 function cameraMoved() {
   for (var i = 0; i < watchers.length; i++) watchers[i]();
+
+  //the tilt the player leaves it at is the one it opens at next time
+  if (view === null || view.getCamera(CAM).tilt === tiltKept) return;
+  clearTimeout(tiltTimer);
+  tiltTimer = setTimeout(function () {
+    tiltKept = view.getCamera(CAM).tilt;
+    keepTilt(tiltKept);
+  }, TILT_AFTER);
 }
 
 var bridge = createBridge({
@@ -392,6 +408,12 @@ function inAddress(what) {
 //screens, the pointer to the tools (isometrica view/tools)
 function attach(el) {
   view = hold.attach(client, el);
+
+  //at the tilt the player left it at, or the view's own (2D's 30)
+  var tilt = keptTilt();
+
+  if (tilt !== null) view.setCamera({ tilt: tilt });
+  tiltKept = view.getCamera(CAM).tilt;
   view.setInput(Object.assign({ camera: cameraMoved }, hold.input(client)));
 }
 

@@ -1709,6 +1709,12 @@ export async function tools(o) {
   // 8. saved and reloaded: the same buildings, drawn
   var before = await p("window.__t.signature()");
 
+  // and the tilt the player left the camera at is the one it opens at
+  // (kept in the browser a moment after the camera rests: session.js)
+  await p(function () {
+    window.__p.set({ tilt: 55 });
+  });
+  await page.waitForTimeout(800);
   await page.reload();
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
@@ -1720,6 +1726,13 @@ export async function tools(o) {
 
   var again = await p("window.__t.signature()");
 
+  var tilt = await p("window.world3d.view.getCamera({}).tilt");
+
+  check(
+    "8. reloaded: opens at the tilt it was left at",
+    Math.abs(tilt - 55) < 0.1,
+    "left at 55, " + tilt + " after",
+  );
   check(
     "8. saved and reloaded: the same city",
     before.length > 0 && before.join() === again.join(),

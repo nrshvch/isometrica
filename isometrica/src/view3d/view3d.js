@@ -63,7 +63,10 @@ var RAD = Math.PI / 180,
   H0 = 400;
 
 // the yaw the view opens at: 2D's unturned side (docs/view.md, Camera)
-export var OPENING_YAW = 225;
+export var OPENING_YAW = 225,
+  // and at 2D's tilt (the game keeps the one a player left: city-sim
+  // session.js)
+  OPENING_TILT = 30;
 
 // how high over the ground words stand, steps
 var LIFT = 4;
@@ -148,7 +151,7 @@ export default function View3D(core) {
   this.orbit = new Orbit({
     left: true,
     yaw: OPENING_YAW,
-    tilt: 45,
+    tilt: OPENING_TILT,
     distance: 40,
     minTilt: TILT_MIN,
     maxTilt: TILT_MAX,
@@ -664,6 +667,8 @@ View3D.prototype.turn = function (dx, dy) {
   this.setCamera({});
 };
 
+// two fingers: dyaw the degrees they turned, clockwise on the screen - the
+// ground goes round with them
 View3D.prototype.pinch = function (scale, dyaw, dtilt) {
   this.orbit.swing(dyaw, dtilt);
   this.orbit.zoom(this.orbit.distance / scale);
@@ -777,7 +782,7 @@ View3D.prototype.setInput = function (input) {
   this.input = input || null;
 };
 
-// a code's picture: its stand-in rendered once offscreen (thumbnail.js),
+// a code's picture: its model or stand-in rendered once offscreen (thumbnail.js),
 // kept by code; the grey box before the view is up or for a road
 View3D.prototype.thumbnail = function (code) {
   var made = this.thumbnails.get(code);
