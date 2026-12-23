@@ -110,7 +110,7 @@ export function carMaterial() {
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-car-texture-3";
+    return "view3d-car-texture-4";
   };
   return material;
 }
@@ -178,26 +178,23 @@ function kindOf(self, name) {
 }
 
 function grow(self, kind, capacity) {
-  var old = kind.pool,
-    looks = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+  var looks = new InstancedBufferAttribute(new Float32Array(capacity), 1);
 
-  kind.pool = new InstancePool(
-    kind.levels[self.level],
-    self.material,
-    capacity,
-    // in the sun's shadows like the buildings and the trees; the far
-    // model, a few pixels, throws none
-    { colours: true, castShadow: self.level < 2, receiveShadow: true },
-  );
-  self.group.add(kind.pool.mesh);
-  looks.setUsage(DynamicDrawUsage);
-  if (old !== null) {
-    kind.pool.matrices.set(old.matrices);
-    kind.pool.colours.set(old.colours);
+  if (kind.pool === null) {
+    kind.pool = new InstancePool(
+      kind.levels[self.level],
+      self.material,
+      capacity,
+      // in the sun's shadows like the buildings and the trees; the far
+      // model, a few pixels, throws none
+      { colours: true, castShadow: self.level < 2, receiveShadow: true },
+    );
+    self.group.add(kind.pool.mesh);
+  } else {
     looks.array.set(kind.looks.array);
-    old.mesh.removeFromParent();
-    old.mesh.dispose();
+    kind.pool = kind.pool.grown(capacity);
   }
+  looks.setUsage(DynamicDrawUsage);
   // each instance's look, on every level's geometry
   kind.looks = looks;
   kind.levels.forEach(function (g) {

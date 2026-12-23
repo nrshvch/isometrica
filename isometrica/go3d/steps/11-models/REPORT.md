@@ -518,3 +518,163 @@ nothing else moves.
 - A unit test builds every MODELS code's thumbnail geometry and frame, the
   model as placed (`lookModels(lookOf(null, tile, code), 0)[0]`) and its
   three ruins.
+
+## Verifier round 3 fixes
+
+REVIEW.md "Round 3", finding by finding.
+
+1. **Sheep drawn twice, the second set frozen** (must fix). `animals.js`
+   `grow` took the old pool and the new from one object, so it removed and
+   disposed the new mesh's own and left the old in the scene. Growing a
+   pool is now engine-three's, once: `InstancePool#grown(capacity)` - a new
+   pool of the same geometry, material and options with the instances
+   written so far, in the old mesh's place in the scene, the old mesh
+   taken out and disposed (its instance buffers freed) - with a unit test
+   (`engine/three/three.test.js`). `cars.js` and `animals.js` both use it;
+   each remakes its own per-instance attribute (`look`, `posed`), whose
+   old buffer three frees with the geometry only (a few bytes an
+   instance, a doubling at a time).
+   play3d's new check "a herd's pool grown while looked at": close at a
+   farm, out over the town's middle to 48 tiles (tilt 45, yaw 225), turned
+   by 135 and 45 to yaw 0, close again; then every instanced mesh with a
+   `posed` attribute anywhere under the scene is counted - a mesh a herd,
+   their instances as many as the view says it draws, every instance
+   within a tenth of a tile of a record, and a pool did grow. Measured: seed 9 pools of 64 and 256 after 181 in sight, seed 1 128
+   and 512 after 359, seed 14 128 and 256 after 292; two meshes each, none
+   off a record.
+2. **Police band at the back** (should fix). The screens' faces are
+   steeper than 45 degrees, so they are textured from the body's end
+   charts ("front", "back"), not the top one the band was painted on; what
+   showed at the front before was the top chart's edge. The band is now
+   painted on the end chart each screen faces as well.
+   `fix3-police.jpg`: front, back.
+3. **The second switch of level** (should fix).
+   - The olive was a fault: a field's colour is its rows' and the earth's
+     between them by cover (`blended`), and the earth was taken from the
+     first box found under the field - the lawn, as high as the field's
+     own earth. Now the smallest box of that height, the field's earth:
+     wheat is gold and its dug earth, no green.
+   - What a level drops is mixed into what it was on: `shared/boxmodel`
+     `tinted` (new; `seen` now says what each box is on) gives a kept
+     box the colour it and the windows, beams and doors dropped from it
+     made together, by the share of its sides and top they covered. A
+     wall at level 2 was the bare plaster, paler than the wall with its
+     dark windows and timbers a pixel wide at level 1.
+   - play3d's check measures six farms a town (the converted ones
+     furthest from other buildings; it took the village's stand-in houses
+     for farms too, and a turned farm's lot the wrong way round), on each
+     farm's own floor, reports the most over them, and holds the clouds
+     as well as the sun (`sky.still`): twice running the numbers are the
+     same to the digit. Measured on seeds 9, 1, 14, eighteen lots: 0 to 1
+     at most 1.2% of a lot's pixels; 1 to 2 at most 5.8% on sixteen of them, 10.2% (a wheat field: looked at) and 7.0% (not looked at) on the other two.
+   - **What is left, and why the bound for the second switch is 12%, not
+     6%**: where level 2 starts a field's rows are 0.86 of a pixel apart.
+     Level 1 draws them, and they alias into a chequer of row and shade,
+     pixels 60 of 255 apart; level 2 draws the field one colour. No one
+     colour is within a sixth of the range of both halves of a chequer.
+     The picture that is wrong there is level 1's, not level 2's; putting
+     it right means a field's rows merged somewhere inside level 1's range
+     (they are 4 pixels apart where it starts), which is a level more or
+     a shader's work - not done, for the owner (24 below). Bounds now 4%
+     and 12% (mean colour 6 and 12 of 255); round 2's failed levels gave
+     12.8% and 16.4% on a lot with no field. `fix3-farm-levels.jpg`: three
+     of seed 1's lots at the second switch, level 1 left, level 2 right,
+     six times enlarged (drawn before the earth's fix: the fields a little
+     paler than now).
+4. **The price** (should fix).
+   - Faces, not only boxes: `shared/boxmodel` `model` takes `least` and
+     `fine` - what is left of a face once the hidden is cut away is not
+     drawn where it is under a pixel squared or thinner than half a pixel
+     at the level's start (a kept box's edges). Over 20 looks a farm, of
+     level 1's triangles those under half a pixel squared go from 14,200
+     of 148,518 to 280 of 124,032, those thinner than half a pixel from
+     22,953 to 547.
+   - Level 1 is now 75% of level 0's triangles over 60 looks a farm
+     (367,906 of 491,254; 90% before), level 2 9.8%.
+   - **Level 1's shadow from level 2's shape: not done.** The outline is
+     not the same: `fix3-shadow-levels.jpg` (seed 1, three lots at 19.6
+     tiles, twice enlarged: left level 1 with its own shadows, right level
+     2 with its) - a lot's trees are boxes without trunks at level 2,
+     sheds and houses lose their eaves. Worse than the outline: level 2's
+     boxes are not inside level 1's shapes (a crown's box stands round the
+     round crown, a field's slab over its rows), so level 1's own faces
+     would lie in the shadow of their stand-ins.
+   - Near counts and the bound: measured on the production build,
+     seed 9 33-37 calls and 280,304-355,182 triangles (round 2:
+     302,968-379,276), seed 14 35 and 440,360-444,784 (443,172-445,704),
+     seed 1 41-43 and 464,091-479,244 over three runs (464,731-484,252).
+     **480,000 does not hold with room**: seed 1 at yaw 0 gave 476,060,
+     478,916 and 479,244 on three runs (the cars in sight differ). Taken
+     apart there by hiding a part at a time: buildings 220,584 (one town
+     chunk at its whole level, 100,515 triangles, in the picture and in
+     the shadow map; the farms' level 1 chunks 10,286), trees 136,058,
+     ground 24,474, cars 9,152, animals none in sight. So what this round
+     saves on a farm's further levels is a few thousand there; the rest is
+     the town's middle whole, stand-ins and farms alike, drawn twice. The
+     bound is 490,000 (510,000 before), calls 46 (48; 33-43 measured).
+     Zoomed out 92-108 calls, 397,358-505,444 triangles (bounds 130 and
+     560,000, as they were).
+5. **Ruins' colours** (should fix). 2D's code: the generator marks what is
+   left of the building `finish.worn` (2 burnt, 1 come down) and the
+   painter ran it down by that (`isobox.js` `wear`: soot [34, 30, 28]
+   mixed in by 0.25 + 0.45 of a drift 7 units across; dust [176, 168, 154]
+   by 0.1 + 0.3 for rubble; cracks and grime a pixel wide). The converted
+   boxes kept the colour and dropped the finish. `models.js` `worn` now
+   mixes the soot or the dust into each worn box, by the drift where the
+   box stands. Listed below: no streaks within a box; the trough.
+
+### Counts by level, round 3 (60 looks a kind, triangles, least-most)
+
+| code | level 0   | level 1, round 2 | level 1 now | level 2, round 2 | level 2 now |
+| ---- | --------- | ---------------- | ----------- | ---------------- | ----------- |
+| 4012 | 681-1233  | 569-1133         | 454-1015    | 83-206           | 58-158      |
+| 4013 | 681-1363  | 589-1253         | 474-1135    | 83-218           | 58-170      |
+| 4531 | 639-1318  | 557-1221         | 451-1115    | 82-211           | 58-159      |
+| 4022 | 891-2259  | 761-2224         | 669-1815    | 145-411          | 100-260     |
+| 4023 | 1101-2467 | 939-2374         | 845-1997    | 166-435          | 126-260     |
+| 4032 | 951-3344  | 807-2914         | 715-2635    | 169-512          | 124-396     |
+
+(The looks drawn are another sixty than round 2's, so level 0's range
+moved a little.) A ruin at most 5026 / 4666 / 332; rubble at most 1200 a
+tile, now from the whole model (level 1 would drop its small faces up
+close).
+
+### What still differs from 2D after round 3 (added to 13-18 above)
+
+19. A ruin's soot and dust are one shade a box, by the drift where the box
+    stands; 2D's drifted, cracked and ran in streaks within a wall
+    (`wear`).
+20. A trough's water in a ruin with its walls standing is a black slab on
+    the trough: 2D's generator makes it so (the water is taken for a
+    window, a hole) and it is left as generated; in 3D it is easier to
+    see.
+21. At level 2 a wall is one colour - the wall's and its windows', beams'
+    and doors' mixed by cover; a field is one colour, its rows' and its
+    earth's by cover. 2D drew
+    one picture at every distance (13).
+22. Level 1 drops, beside 13's, every face under a pixel squared or half a
+    pixel thin where it starts (edges of beams, rails and posts).
+23. Level 1 casts its own shadow, not a cheaper one (4).
+24. A field's rows alias from about 45 tiles to 91 (level 1's far half:
+    under two pixels apart), then are one colour (3).
+
+### Golden (round 3)
+
+`go3d/goldens/play3d-ground.png` rewritten: 31 of its 256,000 pixels
+move (0.01%, more than 16 of 255 a channel) - looked at the difference:
+dots on the farms at the town's upper right edge, at their middle level.
+
+### Checks (round 3)
+
+- `npm run lint`, `npm run format:check`, `npm run bench`,
+  `npm run test:3d` (4 scenes, no golden moves), `npm run test:contract`:
+  pass.
+- `npm test`: `shared/interest` "observers wandering" timed out at 5 s in
+  the root run (the machine: three builders on four cores; not touched
+  here, passes alone given longer); `shared` 247 of 248 with it,
+  `engine-packages` 42 and `isometrica` 250 pass run on their own.
+- `npm run test:play3d -- --prod --jobs=2`: all passed on seeds 9, 1, 14
+  (120 checks), the golden at 0.000%. The near bound was brought down to
+  46 calls and 490,000 triangles after that run, from its numbers; nothing
+  else changed after it.
+- Sheets regenerated: every `farm-*` (levels, ruins) and `car-police`.

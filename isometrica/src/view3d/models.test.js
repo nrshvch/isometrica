@@ -27,6 +27,10 @@ import { pensFor } from "./animals";
 // be seen from where it starts, boxmodel seen, so the middle one saves
 // little; a site's are its timbers, all seen)
 var BUDGET = [1200, 1150, 170];
+// how far a level's colour over all its surface may be from the whole's,
+// of 255 (the furthest is darker by surface: a field's rows count their
+// gold sides in the whole, and are one slab with the earth mixed in there)
+var MEAN = [3, 22];
 
 describe("the converted house (step 09)", function () {
   var made = MODELS[4013];
@@ -297,7 +301,17 @@ describe("the farms (step 11)", function () {
         var whole = shares(levels[0]);
 
         [1, 2].forEach(function (k) {
-          var part = shares(levels[k]);
+          var part = shares(levels[k]),
+            m0 = meanOf(whole),
+            m1 = meanOf(part);
+
+          // and all of it together is the colour it was: what is dropped
+          // is mixed into what it was on (boxmodel tinted)
+          for (var ch = 0; ch < 3; ch++)
+            expect(
+              Math.abs(m1[ch] - m0[ch]),
+              code + " level " + k + " mean " + m0 + " " + m1,
+            ).toBeLessThan(MEAN[k - 1]);
 
           Object.keys(whole).forEach(function (c) {
             // (the furthest drops a plinth, half a pixel high there; a
@@ -312,7 +326,8 @@ describe("the farms (step 11)", function () {
 
               // (the furthest: a field is its rows and the earth between
               // them mixed)
-              var off = k === 1 ? 30 : 70;
+              // (and a wall its windows' and beams' colour mixed in)
+              var off = k === 1 ? 30 : 110;
 
               if (
                 Math.abs(o[0] - rgb[0]) <= off &&
@@ -383,6 +398,18 @@ describe("the farms (step 11)", function () {
     expect(meshFor(4011)).not.toBe(null);
   }, 30000);
 });
+
+// a model's colour over all its surface, from shares
+function meanOf(part) {
+  var m = [0, 0, 0];
+
+  Object.keys(part).forEach(function (c) {
+    c.split(",").forEach(function (v, i) {
+      m[i] += v * part[c];
+    });
+  });
+  return m.map(Math.round);
+}
 
 // the share of a model's surface each colour covers, by "r,g,b"
 function shares(g) {

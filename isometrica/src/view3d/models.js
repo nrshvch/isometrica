@@ -11,7 +11,7 @@ import { MATERIALS } from "../shared/gen/isobox";
 import { partBoxes, housesOf, houseBoxes, frameOf } from "../shared/gen/houses";
 import { moved, clip, ruined } from "../shared/gen/isobox";
 import { linear as toLinear } from "./sky";
-import { model, seen, clusters, hulls, pressed } from "shared/boxmodel";
+import { model, seen, tinted, clusters, hulls, pressed } from "shared/boxmodel";
 
 // units a tile (isobox TILE); a texture cell's texels a side
 var TILE = 32;
@@ -351,8 +351,14 @@ function merged(bounds, colors, gap) {
 }
 
 // A field's rows as the field (merged) in the colour the rows and the
-// ground between them make together from afar: each field's colour mixed
-// with that of the box it lies on, by how much of it the rows cover.
+// earth between them make together from afar: each field's colour mixed
+// with that of the box it lies on - the smallest of those as high, the
+// field's own earth, not the lawn round it - by how much of it the rows
+// cover.
+function plan(b, k) {
+  return (b[k + 3] - b[k]) * (b[k + 5] - b[k + 2]);
+}
+
 function blended(fields, rows, o, solid) {
   var fb = fields.bounds,
     rb = rows.bounds,
@@ -386,7 +392,10 @@ function blended(fields, rows, o, solid) {
         mz >= b[h + 2] &&
         mz <= b[h + 5] &&
         b[h + 4] <= fb[k + 1] + 0.5 &&
-        (under < 0 || b[h + 4] > b[under * 6 + 4])
+        (under < 0 ||
+          b[h + 4] > b[under * 6 + 4] + 0.01 ||
+          (b[h + 4] > b[under * 6 + 4] - 0.01 &&
+            plan(b, h) < plan(b, under * 6)))
       )
         under = i;
     }
@@ -454,7 +463,8 @@ export function convert(boxes) {
   // colour is from what it lies on, so a level is the one before less
   // what cannot be seen from there
   FAR_PX.forEach(function (px, k) {
-    var shows = seen(
+    var hosts = new Int32Array(n),
+      shows = seen(
         o.bounds,
         srgb,
         n,
@@ -464,7 +474,21 @@ export function convert(boxes) {
         REACH,
         FINE,
         new Uint8Array(n),
+        hosts,
       ),
+      // a wall without its windows and beams is the colour they made
+      // together (boxmodel tinted)
+      mixed = Object.assign({}, flat, {
+        colors: tinted(
+          o.bounds,
+          o.colors,
+          n,
+          solid,
+          shows,
+          hosts,
+          new Uint8Array(n * 3),
+        ),
+      }),
       // a field's rows closer than a pixel are the field
       rows =
         px * ROW_GAP < 1
@@ -512,10 +536,13 @@ export function convert(boxes) {
       );
     }
 
-    var level = withBoxes(flat, shows, extra.bounds, extra.colors);
+    var level = withBoxes(mixed, shows, extra.bounds, extra.colors);
 
     // a face narrower than half a pixel there is not drawn
     level.sliver = Math.max(SLIVER, FINE / px);
+    // nor what is left of one under a pixel squared or half a pixel thin
+    level.least = 1 / (px * px);
+    level.fine = FINE / px;
     level.blobs = Float32Array.from(blobs);
     level.blobColors = Uint8Array.from(blobColors);
     level = model(level);
@@ -549,12 +576,36 @@ function lookBoxes(look, stage, ruin) {
   housesOf(look).forEach(function (h) {
     var own = houseBoxes(stage ? frameOf(h.id, stage) : h.id);
 
-    if (ruin) own = sooted(own, ruined(own, ruin, 0));
+    if (ruin) own = sooted(own, ruined(own, ruin, 0).map(worn));
     own.forEach(function (b) {
       boxes.push(h.x || h.y ? moved(b, h.x * TILE, h.y * TILE, 0) : b);
     });
   });
   return boxes;
+}
+
+// A ruin's box as 2D's painter ran it down (isobox wear, finish.worn: the
+// soot of a fire, 2, or the dust of a blast, 1, in drifts 7 units across):
+// here a box's one colour, by the drift where it stands - no streaks
+// within a box.
+var WORN = [null, [176, 168, 154], [34, 30, 28]];
+
+function worn(b) {
+  var w = b.finish && b.finish.worn;
+
+  if (!w || !b.color || !WORN[w]) return b;
+
+  var h =
+      Math.imul(Math.floor((b.x0 + b.x1) / 14) + 7 * w, 374761393) ^
+      Math.imul(Math.floor((b.y0 + b.y1) / 14), 668265263),
+    drift = ((Math.imul(h ^ (h >>> 13), 1274126177) >>> 8) & 0xffff) / 65535,
+    k = w === 2 ? 0.25 + 0.45 * drift : 0.1 + 0.3 * drift;
+
+  return Object.assign({}, b, {
+    color: b.color.map(function (c, i) {
+      return i < 3 ? Math.round(c + (WORN[w][i] - c) * k) : c;
+    }),
+  });
 }
 
 // A ruin's boxes with the lot's ground put back under them: the
@@ -625,7 +676,7 @@ export function rubbleModel(of, sx, sy, i, j) {
     heap = {
       boxes:
         typeof of === "string"
-          ? ruined(partBoxes(name + "/0/0"), "c", 0)
+          ? ruined(partBoxes(name + "/0/0"), "c", 0).map(worn)
           : lookBoxes(of, 0, "c"),
       tiles: new Map(),
     };
@@ -643,7 +694,7 @@ export function rubbleModel(of, sx, sy, i, j) {
 
       if (c !== null) part.push(c);
     });
-    made = part.length === 0 ? null : convert(part)[1];
+    made = part.length === 0 ? null : convert(part)[0];
     if (made !== null && made.triangles === 0) made = null;
     heap.tiles.set(key, made);
   }

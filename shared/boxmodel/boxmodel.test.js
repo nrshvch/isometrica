@@ -10,6 +10,7 @@ import {
   inside,
   pressed,
   seen,
+  tinted,
 } from "./index.js";
 
 function boxes(list, cuts) {
@@ -277,6 +278,27 @@ describe("masks", function () {
     expect(model(o).triangles).toBe(12);
   });
 
+  it("least and fine: what is left of a face too small or too thin is not drawn", function () {
+    // a wall, a rail 0.3 thick along it (its sides 6 x 0.3) and a small
+    // block (faces 0.5 x 0.5)
+    var o = boxes([
+        [0, 0, 0, 10, 10, 2],
+        [2, 12, 0, 8, 12.3, 3],
+        [20, 0, 0, 20.5, 0.5, 0.5],
+      ]),
+      whole = model(o).triangles;
+
+    expect(whole).toBe(36);
+    // thinner than 0.4 (area over length): the rail's long narrow faces
+    // go (its top and bottom 6 x 3 stay), and the block's ends are small
+    o.fine = 0.4;
+    expect(model(o).triangles).toBe(12 + 4);
+    // under one unit squared: the rail's ends (0.3 x 3) and the block
+    o.fine = 0;
+    o.least = 1;
+    expect(model(o).triangles).toBe(12 + 8);
+  });
+
   it("fallen: boxes laid flat in the lot, piled, the same twice; inside cuts", function () {
     var o = boxes([
         [0, 0, 0, 30, 1, 30],
@@ -433,6 +455,38 @@ describe("seen", function () {
 
   it("far off, the lawn and the house are left: what is small or fine is gone", function () {
     expect(at(0.33)).toEqual([1, 1, 0, 0, 0, 0, 0]);
+  });
+
+  it("says what each is on, and a wall takes the colour of the window dropped from it", function () {
+    var hosts = new Int32Array(N),
+      shows = seen(B, C, N, null, 0.33, 3, 0.7, 0.5, new Uint8Array(N), hosts),
+      out = tinted(B, C, N, null, shows, hosts, new Uint8Array(N * 3));
+
+    // what is behind each: the bigger box it touches - the house for the
+    // lawn, the window and the sill, the lawn for the flower
+    expect(Array.from(hosts)).toEqual([1, -1, 1, 1, -1, 0, -1]);
+    // the window (14 of the house's 1352 of sides and top) and the sill
+    // (1.4) mixed into the wall
+    var share = (14 + 3.5 * 0.4) / 1352,
+      mixed = (14 * 70 + 1.4 * 236) / 15.4;
+
+    expect(out[3]).toBe(Math.round(240 * (1 - share) + mixed * share));
+    // nothing dropped on it: as it was
+    expect(Array.from(out.subarray(18, 21))).toEqual([110, 80, 50]);
+    // and with all kept, every colour as it was
+    expect(
+      Array.from(
+        tinted(
+          B,
+          C,
+          N,
+          null,
+          new Uint8Array(N).fill(1),
+          hosts,
+          new Uint8Array(N * 3),
+        ),
+      ),
+    ).toEqual(Array.from(C));
   });
 
   it("the same face shows sooner the further its colour is from what it lies on", function () {

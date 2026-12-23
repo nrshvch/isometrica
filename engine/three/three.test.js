@@ -196,6 +196,47 @@ describe("InstancePool", function () {
   });
 });
 
+describe("InstancePool grown", function () {
+  it("takes the old pool's place with what it held, the old one gone", function () {
+    var parent = new Group(),
+      depth = new MeshBasicMaterial(),
+      pool = new InstancePool(new BoxGeometry(), new MeshBasicMaterial(), 2, {
+        colours: true,
+        castShadow: true,
+      }),
+      old = pool.mesh,
+      gone = 0;
+
+    old.customDepthMaterial = depth;
+    old.addEventListener("dispose", function () {
+      gone++;
+    });
+    parent.add(old);
+    pool.pose(1, 3, 1, -2, 0.7, 1, 2, 3);
+    pool.colour(1, 0.25, 0.5, 0.75);
+    pool.commit(2);
+
+    var grown = pool.grown(8);
+
+    expect(grown).not.toBe(pool);
+    expect(grown.capacity).toBe(8);
+    expect(grown.count).toBe(2);
+    expect(grown.mesh.count).toBe(2);
+    expect(Array.from(grown.matrices.subarray(16, 32))).toEqual(
+      Array.from(pool.matrices.subarray(16, 32)),
+    );
+    expect(Array.from(grown.colours.subarray(3, 6))).toEqual([0.25, 0.5, 0.75]);
+    expect(grown.mesh.geometry).toBe(old.geometry);
+    expect(grown.mesh.material).toBe(old.material);
+    expect(grown.mesh.castShadow).toBe(true);
+    expect(grown.mesh.customDepthMaterial).toBe(depth);
+    // one mesh in the scene, the new one; the old one's buffers let go
+    expect(parent.children).toEqual([grown.mesh]);
+    expect(old.parent).toBe(null);
+    expect(gone).toBe(1);
+  });
+});
+
 describe("ChunkBatch", function () {
   it("keeps a mesh a chunk, its geometry replaced on set", function () {
     var batch = new ChunkBatch(new MeshBasicMaterial(), { castShadow: true }),

@@ -9,7 +9,8 @@
  * atlas by. Blobs (low-poly ellipsoids) for what is round. Out: the
  * shared/mesh geometry layout (plus details, bounds).
  *   var g = model({n, bounds, colors, planes, cutFirst, cells, bases,
- *     periods, keep, floor, scale, exact, sliver, blobs, blobColors});
+ *     periods, keep, floor, scale, exact, sliver, least, fine, blobs,
+ *     blobColors});
  * Boxes lying on a wall pressed flat into it, to be paint on it: pressed.
  * A heap of the boxes come down: fallen; a model's part in a box: inside.
  * Masks for levels of detail: seen (what shows at so many pixels a unit),
@@ -500,7 +501,10 @@ function blob(w, b, k, r, g, bl, s, floor) {
  * slopes every 32); floor: faces looking down at or under it dropped;
  * scale: positions times it (details stay in model units, DETAIL_SCALE a
  * unit); sliver: faces square to an axis and narrower than it dropped (the
- * edges of a board laid on a wall: its face is all that shows); blobs (6
+ * edges of a board laid on a wall: its face is all that shows); least,
+ * fine: what is left of a face once the hidden is cut away is dropped
+ * where its area is under least or it is thinner than fine (its area over
+ * its length) - a further level's, what cannot be seen from there; blobs (6
  * each) and blobColors (3 each).
  */
 export function model(o) {
@@ -510,6 +514,8 @@ export function model(o) {
     floor = o.floor === undefined ? -Infinity : o.floor,
     exact = !!o.exact,
     sliver = o.sliver || 0,
+    least = o.least || 0,
+    fine = o.fine || 0,
     w = out(n * 24, n * 36),
     solids = new Array(n),
     counts = new Int32Array(n),
@@ -581,8 +587,16 @@ export function model(o) {
         }
         pieces = next;
       }
-      for (var k = 0; k < pieces.length; k++)
+      for (var k = 0; k < pieces.length; k++) {
+        // what of a face is left too small or too thin to be seen (a kept
+        // box's edge): not drawn
+        if (least > 0 || fine > 0) {
+          var ar = area(pieces[k], nx, ny, nz);
+
+          if (ar < least || ar < fine * span(pieces[k])) continue;
+        }
         emit(w, o, i, pieces[k], nx, ny, nz);
+      }
     }
   }
 
@@ -624,6 +638,23 @@ function narrow(poly, nx, ny, nz) {
     least = Math.min(least, hi - lo);
   }
   return least;
+}
+
+// how long a piece of a face is: its bounds' diagonal
+function span(poly) {
+  var d = 0;
+
+  for (var c = 0; c < 3; c++) {
+    var lo = Infinity,
+      hi = -Infinity;
+
+    for (var i = c; i < poly.length; i += 3) {
+      if (poly[i] < lo) lo = poly[i];
+      if (poly[i] > hi) hi = poly[i];
+    }
+    d += (hi - lo) * (hi - lo);
+  }
+  return Math.sqrt(d);
 }
 
 function below(poly, floor) {
@@ -714,9 +745,21 @@ export function largest(bounds, n, k, mask, res) {
  * is bigger than it; a box that touches none stands against anything (1).
  * A face narrower than `thin` pixels is a line too fine to show. colors: 3
  * bytes a box, as the eye sees them (sRGB); mask: the boxes asked about
- * (all may be behind one).
+ * (all may be behind one); hosts (Int32 a box, optional): what each of
+ * them is on, -1 none.
  */
-export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
+export function seen(
+  bounds,
+  colors,
+  n,
+  mask,
+  scale,
+  least,
+  reach,
+  thin,
+  res,
+  hosts,
+) {
   var volume = new Float64Array(n),
     i,
     j;
@@ -731,6 +774,7 @@ export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
   }
   for (i = 0; i < n; i++) {
     res[i] = 0;
+    if (hosts) hosts[i] = -1;
     if (mask && !mask[i]) continue;
 
     var k = i * 6,
@@ -741,9 +785,6 @@ export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
       ].sort(function (a, b) {
         return a - b;
       });
-
-    // its biggest face: the two longer sides
-    if (d[1] * scale < thin) continue;
 
     var host = -1;
 
@@ -765,6 +806,10 @@ export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
       host = j;
     }
 
+    if (hosts) hosts[i] = host;
+    // its biggest face: the two longer sides
+    if (d[1] * scale < thin) continue;
+
     var off = 1;
 
     if (host >= 0)
@@ -777,6 +822,64 @@ export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
     if (d[1] * d[2] * scale * scale * (0.3 + 0.7 * off) >= least) res[i] = 1;
   }
   return res;
+}
+
+/**
+ * The colours (3 a box, into out) of the boxes `shows` keeps with those of
+ * the boxes it drops mixed in: a dropped box's colour into the kept box it
+ * is on (hosts, as seen gives them; on a dropped one, that one's host and
+ * so on), by the share its biggest face covers of the kept box's sides
+ * and top - a wall without its windows the colour wall and windows make
+ * from afar. mask: the boxes that count. colors as light adds (linear).
+ */
+export function tinted(bounds, colors, n, mask, shows, hosts, out) {
+  var sum = new Float64Array(n * 3),
+    cover = new Float64Array(n),
+    i,
+    c,
+    k,
+    dx,
+    dy,
+    dz;
+
+  for (i = 0; i < n; i++) {
+    if ((mask && !mask[i]) || shows[i]) continue;
+
+    var h = hosts[i],
+      steps = 0;
+
+    while (h >= 0 && !shows[h] && steps++ < 8) h = hosts[h];
+    if (h < 0 || !shows[h]) continue;
+    k = i * 6;
+    dx = bounds[k + 3] - bounds[k];
+    dy = bounds[k + 4] - bounds[k + 1];
+    dz = bounds[k + 5] - bounds[k + 2];
+
+    var face = Math.max(dx * dy, dy * dz, dx * dz);
+
+    cover[h] += face;
+    for (c = 0; c < 3; c++) sum[h * 3 + c] += face * colors[i * 3 + c];
+  }
+  for (i = 0; i < n; i++) {
+    k = i * 6;
+    dx = bounds[k + 3] - bounds[k];
+    dy = bounds[k + 4] - bounds[k + 1];
+    dz = bounds[k + 5] - bounds[k + 2];
+
+    // its sides and its top; what is on it covers no more than most of it
+    var all = 2 * (dx + dz) * dy + dx * dz,
+      share = all > 0 ? Math.min(0.8, cover[i] / all) : 0;
+
+    for (c = 0; c < 3; c++)
+      out[i * 3 + c] =
+        cover[i] > 0
+          ? Math.round(
+              colors[i * 3 + c] * (1 - share) +
+                (sum[i * 3 + c] / cover[i]) * share,
+            )
+          : colors[i * 3 + c];
+  }
+  return out;
 }
 
 /**

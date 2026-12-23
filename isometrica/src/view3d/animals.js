@@ -175,10 +175,10 @@ function sight(self, camera) {
 
 // pool p made, or made bigger, its instances kept
 function grow(self, p, capacity) {
-  var old = self.pools[p],
-    kind = old,
-    was = old ? old.posed.array : null;
+  var kind = self.pools[p],
+    posed = new InstancedBufferAttribute(new Float32Array(capacity), 1);
 
+  posed.setUsage(DynamicDrawUsage);
   if (kind === null) {
     var g = herdModel(NAMES[p]);
 
@@ -190,23 +190,20 @@ function grow(self, p, capacity) {
     kind.geometry.setAttribute("to1", new BufferAttribute(g.to1, 3));
     kind.geometry.setAttribute("to2", new BufferAttribute(g.to2, 3));
     kind.geometry.setAttribute("to3", new BufferAttribute(g.to3, 3));
+    kind.pool = new InstancePool(kind.geometry, self.material, capacity, {
+      castShadow: true,
+      receiveShadow: true,
+    });
+    kind.pool.mesh.customDepthMaterial = self.depth;
+    self.group.add(kind.pool.mesh);
+    self.pools[p] = kind;
+  } else {
+    // the old pool's mesh out of the scene and let go (engine-three grown)
+    posed.array.set(kind.posed.array);
+    kind.pool = kind.pool.grown(capacity);
   }
-  kind.posed = new InstancedBufferAttribute(new Float32Array(capacity), 1);
-  kind.posed.setUsage(DynamicDrawUsage);
-  kind.geometry.setAttribute("posed", kind.posed);
-  kind.pool = new InstancePool(kind.geometry, self.material, capacity, {
-    castShadow: true,
-    receiveShadow: true,
-  });
-  kind.pool.mesh.customDepthMaterial = self.depth;
-  if (old !== null) {
-    kind.pool.matrices.set(old.pool.matrices);
-    kind.posed.array.set(was);
-    old.pool.mesh.removeFromParent();
-    old.pool.dispose();
-  }
-  self.group.add(kind.pool.mesh);
-  self.pools[p] = kind;
+  kind.posed = posed;
+  kind.geometry.setAttribute("posed", posed);
   return kind;
 }
 

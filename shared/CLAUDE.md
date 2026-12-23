@@ -91,7 +91,9 @@ shared/<lib>/
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
   seen picks the boxes that still show at so many pixels a unit (a
-  further level's), bySize, largest, clusters, hulls others;
+  further level's) and says what each is on, tinted mixes the dropped
+  ones' colours into those, model's least and fine drop faces too small
+  to see; bySize, largest, clusters, hulls others;
   pressed moves what lies thin on a wall into the wall's plane, paint on it.
 - `loft` - a closed, flat-shaded surface through rings of points (a car's
   body from its sections): planar quads, capped ends, wound outward;
