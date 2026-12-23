@@ -9,7 +9,8 @@
  * Made when first asked for, kept. See go3d/STYLE.md, docs/view.md.
  */
 import { MATERIALS } from "../shared/gen/isobox";
-import { partBoxes } from "../shared/gen/houses";
+import { partBoxes, housesOf, houseBoxes, frameOf } from "../shared/gen/houses";
+import { moved } from "../shared/gen/isobox";
 import { linear as toLinear } from "./sky";
 import {
   model,
@@ -37,7 +38,17 @@ var SLIVER = 0.35,
   // how far a board may stand out of a wall and be paint on it, units: a
   // frame, a pane, a shutter, a sill (0.6) - not a step (1.4) or a
   // window box (1.2)
-  PRESS = 0.65;
+  PRESS = 0.65,
+  // the least a painted board is across to be kept at level 1, units
+  PAINT_FAR = 1.3,
+  // a ridge: a plain box no wider than this and at least this long, its
+  // top no more than RIDGE_HIGH over the slopes it stands in; as a cap it
+  // lies RIDGE_UP over them, RIDGE_OUT down each
+  RIDGE_WIDE = 1.2,
+  RIDGE_LONG = 6,
+  RIDGE_HIGH = 3,
+  RIDGE_UP = 0.3,
+  RIDGE_OUT = 1.5;
 
 // materials with a cell each for tops, walls and slopes; cell 0 is plain
 var NAMES = Object.keys(MATERIALS).concat(["sheen"]);
@@ -101,6 +112,88 @@ export function atlas() {
 // a colour as three takes vertex colours: linear light, as bytes
 function linear(c) {
   return Math.round(toLinear(c / 255) * 255);
+}
+
+// how high a sloped slab's top is at x, y (isobox boxes: z up), or
+// -Infinity where it has none there
+function slopeAt(b, x, y) {
+  if (!b.cuts || x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return -Infinity;
+
+  var top = b.z1,
+    sloped = false;
+
+  for (var i = 0; i < b.cuts.length; i++) {
+    var c = b.cuts[i];
+
+    if (c.n[2] <= 0) continue;
+    sloped = sloped || c.n[0] !== 0 || c.n[1] !== 0;
+    top = Math.min(top, (c.d - c.n[0] * x - c.n[1] * y) / c.n[2]);
+  }
+  return sloped && top > b.z0 ? top : -Infinity;
+}
+
+/**
+ * Nothing stands off a roof (models.md): the generator's ridge - a plain
+ * box a unit across standing on edge along the top of two slopes, a line
+ * of pixels on 2D - becomes a low cap following both slopes, RIDGE_UP over
+ * them and RIDGE_OUT down each. Any plain box that narrow and long whose
+ * foot is in sloped slabs and whose top is over them is one. Returns the
+ * boxes, the ridges replaced.
+ */
+export function ridged(boxes) {
+  return boxes.map(function (b) {
+    var dx = b.x1 - b.x0,
+      dy = b.y1 - b.y0;
+
+    if (
+      b.cuts ||
+      Math.min(dx, dy) > RIDGE_WIDE ||
+      Math.max(dx, dy) < RIDGE_LONG
+    )
+      return b;
+
+    var cx = (b.x0 + b.x1) / 2,
+      cy = (b.y0 + b.y1) / 2,
+      peak = -Infinity,
+      planes = [];
+
+    boxes.forEach(function (c) {
+      var top = slopeAt(c, cx, cy);
+
+      if (top > peak + 1e-3) {
+        peak = top;
+        planes = [];
+      }
+      if (top > -Infinity && Math.abs(top - peak) <= 1e-3)
+        c.cuts.forEach(function (q) {
+          var d = q.d + RIDGE_UP * q.n[2];
+
+          // each slope once, though both slabs have both
+          if (
+            q.n[2] > 0 &&
+            (q.n[0] !== 0 || q.n[1] !== 0) &&
+            !planes.some(function (p) {
+              return p.n[0] === q.n[0] && p.n[1] === q.n[1] && p.d === d;
+            })
+          )
+            planes.push({ n: q.n, d: d });
+        });
+    });
+    // on the slopes: its foot in them, its top over them, not a wall
+    if (peak <= b.z0 || peak >= b.z1 || b.z1 - peak > RIDGE_HIGH) return b;
+
+    var along = dx >= dy;
+
+    return Object.assign({}, b, {
+      x0: along ? b.x0 : cx - RIDGE_OUT,
+      x1: along ? b.x1 : cx + RIDGE_OUT,
+      y0: along ? cy - RIDGE_OUT : b.y0,
+      y1: along ? cy + RIDGE_OUT : b.y1,
+      z0: peak - 0.9,
+      z1: peak + RIDGE_UP,
+      cuts: planes,
+    });
+  });
 }
 
 /**
@@ -262,9 +355,11 @@ function merged(bounds, colors, gap) {
  */
 export function convert(boxes) {
   // an interior to carve out (isobox indoor) is not a thing to draw
-  boxes = boxes.filter(function (b) {
-    return b.color && !(b.finish && b.finish.indoors);
-  });
+  boxes = ridged(
+    boxes.filter(function (b) {
+      return b.color && !(b.finish && b.finish.indoors);
+    }),
+  );
   var a = arrays(boxes),
     o = a.o,
     n = o.n,
@@ -278,7 +373,9 @@ export function convert(boxes) {
   for (i = 0; i < n; i++) solid[i] = a.lit[i] ? 0 : 1;
   bySize(o.bounds, n, 0.9, 6, solid, big);
   bySize(o.bounds, n, 2, 10, solid, thick);
-  largest(o.bounds, n, 4, thick, most);
+  // the four biggest a tile of the lot: a farm of three houses keeps each
+  // one's walls and roof
+  largest(o.bounds, n, 4 * tilesOf(boxes), thick, most);
 
   // level 1: a field's rows one slab; the big blobs (a tree's crown, a
   // haystack - not a flower) boxes, drawn in from their bounds as a blob is
@@ -320,7 +417,28 @@ export function convert(boxes) {
       bounds: pressed(o.bounds, n, PRESS, plain),
     }),
     full = withBoxes(flat, solid, slabs.bounds, slabs.colors),
-    simple = withBoxes(o, anyOf(most) ? most : big, few.bounds, few.colors),
+    // level 1 keeps the paint that reads from afar - a window, its
+    // shutters, a door (PAINT_FAR across or more; not a beam or a sill) -
+    // so a house does not go blind a chunk at a time
+    far = Uint8Array.from(anyOf(most) ? most : big);
+
+  for (i = 0; i < n; i++) {
+    var q = i * 6,
+      was = o.bounds,
+      now = flat.bounds,
+      moved = false,
+      dims = [];
+
+    for (var c = 0; c < 6; c++) moved = moved || was[q + c] !== now[q + c];
+    if (!moved) continue;
+    for (c = 0; c < 3; c++) dims.push(was[q + c + 3] - was[q + c]);
+    dims.sort(function (x, y) {
+      return x - y;
+    });
+    if (dims[1] >= PAINT_FAR) far[i] = 1;
+  }
+
+  var simple = withBoxes(flat, far, few.bounds, few.colors),
     box = oneBox(o, most);
 
   // a board on a wall (a beam, a shutter, a pane) is its face alone; at
@@ -334,6 +452,25 @@ export function convert(boxes) {
   // nothing big enough for a box (a site's slab and timbers): level 1's
   if (levels[2] === null || levels[2].triangles === 0) levels[2] = levels[1];
   return levels;
+}
+
+// how many tiles the boxes' lot covers (32 units a tile)
+function tilesOf(boxes) {
+  var x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity;
+
+  boxes.forEach(function (b) {
+    x0 = Math.min(x0, b.x0);
+    x1 = Math.max(x1, b.x1);
+    y0 = Math.min(y0, b.y0);
+    y1 = Math.max(y1, b.y1);
+  });
+  return (
+    Math.max(1, Math.round((x1 - x0) / 32)) *
+    Math.max(1, Math.round((y1 - y0) / 32))
+  );
 }
 
 function anyOf(mask) {
@@ -382,6 +519,45 @@ export function houseModels(name) {
   return made;
 }
 
+var LOOKS = new Map();
+
+// a look's houses' boxes in the footprint's place; stage: their frames'
+function lookBoxes(look, stage) {
+  var boxes = [];
+
+  housesOf(look).forEach(function (h) {
+    houseBoxes(stage ? frameOf(h.id, stage) : h.id).forEach(function (b) {
+      boxes.push(h.x || h.y ? moved(b, h.x * TILE, h.y * TILE, 0) : b);
+    });
+  });
+  return boxes;
+}
+
+/** A look's name: its houses and where each stands, for a cache's key. */
+export function lookKey(look) {
+  return housesOf(look)
+    .map(function (h) {
+      return h.id + "@" + h.x + "," + h.y;
+    })
+    .join("|");
+}
+
+/**
+ * A building's look (the core's: {tiles: [{x, y, parts}]}, shared/gen
+ * houses lookFor) as its model's three levels, every house of it in its
+ * place on the footprint; stage (1, 2): as it goes up. Made once a look.
+ */
+export function lookModels(look, stage) {
+  var key = lookKey(look) + "#" + (stage || 0),
+    made = LOOKS.get(key);
+
+  if (made === undefined) {
+    made = convert(lookBoxes(look, stage || 0));
+    LOOKS.set(key, made);
+  }
+  return made;
+}
+
 var RUBBLE = new Map();
 
 /**
@@ -391,11 +567,15 @@ var RUBBLE = new Map();
  * tile - a tile's rubble is cleared on its own. One geometry for every
  * level (a few boxes); null where nothing of it lies on the tile.
  */
-export function rubbleModel(name, sx, sy, i, j) {
-  var heap = RUBBLE.get(name);
+export function rubbleModel(of, sx, sy, i, j) {
+  // a house's name, or a building's look (lookModels)
+  var name = typeof of === "string" ? of : lookKey(of),
+    heap = RUBBLE.get(name);
 
   if (heap === undefined) {
-    var boxes = partBoxes(name + "/0/0").filter(function (b) {
+    var boxes = (
+        typeof of === "string" ? partBoxes(name + "/0/0") : lookBoxes(of, 0)
+      ).filter(function (b) {
         return b.color && !(b.finish && b.finish.indoors);
       }),
       a = arrays(boxes),

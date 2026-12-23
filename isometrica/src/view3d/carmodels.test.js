@@ -265,7 +265,9 @@ describe("the atlas", function () {
       PARTS.glass,
     );
     // its pillar beside it is the body's paint
-    expect(at(front, 3 - s[3].hT + 0.1, (s[2].zT + s[3].zT) / 2)[3]).toBe(255);
+    expect(
+      at(front, 3 - (s[2].hT + s[3].hT) / 2 + 0.1, (s[2].zT + s[3].zT) / 2)[3],
+    ).toBe(255);
     // the bonnet and the roof are paint
     expect(at(top, 2, 3)[3]).toBe(255);
     expect(at(top, 7, 3)[3]).toBe(255);

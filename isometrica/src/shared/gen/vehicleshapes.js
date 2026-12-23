@@ -44,14 +44,19 @@ function car(L, W, z0, deck, top, cowl, roof, tail, pillars) {
   function s(l, zF, zB, zT, w, hT, minor) {
     return sec(l, zF, zM, zB, zT, w[0], w[1], w[2], hT || w[3], minor);
   }
+  // the cabin's side is one plane from the belt to the roof's edge, the
+  // screens' feet on it: a pane across two sections has no crease
+  function side(z) {
+    return full[2] - ((full[2] - (h - 0.8)) * (z - deck)) / (top - deck);
+  }
   return {
     sections: [
       s(0, z0 + 0.3, deck - 0.6, deck - 0.5, end),
       s(0.9, z0, deck - 0.25, deck - 0.1, full, 0, true),
-      s(cowl, z0, deck - 0.05, deck + 0.1, full),
+      s(cowl, z0, deck, deck + 0.1, full, side(deck + 0.1)),
       s(roof[0], z0, deck, top, full, h - 0.8),
       s(roof[1], z0, deck, top, full, h - 0.8),
-      s(tail, z0, deck - 0.05, deck + 0.15, full),
+      s(tail, z0, deck, deck + 0.15, full, side(deck + 0.15)),
       s(
         Math.max(tail + 0.1, L - 0.8),
         z0,

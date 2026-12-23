@@ -68,6 +68,12 @@ each kind's length, width and speed in tiles, its call, and the picture and
 pivot (its middle, on the ground) of every pose every way; names
 `gen/animals/<kind>/<pose>/<dir>`.
 
+- On 3D (go3d step 11): the records and the walking below are
+  `src/view/herds.js` (no view; `herds.test.js`), the models
+  `view3d/animalmodels.js`, the drawing and the farms' pens
+  `view3d/animals.js` (models.md, Animals); `houses.js` gives a house's
+  pens as `pensOf(id)`. The bears are step 12's. What follows names 2D's
+  files.
 - Pens: a farm painted in `houses.js` says where its animals may walk -
   `pen(kind, n, rects)` beside the barn, the shed, the byre's hay plot, the
   farmyard; each rectangle kept off what stands in it by half the animal's

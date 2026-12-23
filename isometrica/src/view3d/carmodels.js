@@ -207,6 +207,18 @@ export function partsOf(name, key) {
         b.z1 <= top + 0.05
       ) {
         inside = true;
+        // a band round the cabin's foot (a police car's): thin, from side
+        // to side, under the roof - paint along both sides
+        if (
+          b.z1 - b.z0 <= 1 &&
+          b.w1 - b.w0 >= 0.7 * W &&
+          b.z0 > body.floor + 1 &&
+          b.z1 < top - 0.5 &&
+          !same(b.src, PARTS.glass)
+        ) {
+          decal("a");
+          decal("b");
+        }
 
         var v = (b.l1 - b.l0) * (b.w1 - b.w0) * (b.z1 - b.z0);
 
@@ -855,6 +867,57 @@ function boxOf(t, L, W, b) {
   });
 }
 
+// how far a kept box is sunk into what it stands on or against, units
+var SEAT = 0.12,
+  HAIR = 0.04;
+
+/**
+ * The kept boxes seated: one standing on a body goes SEAT down into it,
+ * and of two that meet face to face the first goes SEAT into the second -
+ * surfaces that cross, not edges that meet without shared corners (a
+ * hairline of the sky shows along those). Heaps as they are.
+ */
+function seated(parts) {
+  var list = parts.kept.map(function (b) {
+    return b.heap ? b : Object.assign({}, b);
+  });
+
+  list.forEach(function (b, i) {
+    if (b.heap) return;
+
+    var src = parts.kept[i];
+
+    parts.bodies.forEach(function (body) {
+      if (src.l1 <= body.l0 || src.l0 >= body.l1) return;
+      if (Math.abs(src.z0 - body.topOver(src.l0, src.l1)) >= 0.3) return;
+      b.z0 -= SEAT;
+      // and a hair out all round, its sides not in the body's own planes
+      b.l0 -= HAIR;
+      b.l1 += HAIR;
+      b.w0 -= HAIR;
+      b.w1 += HAIR;
+    });
+    parts.kept.forEach(function (c, j) {
+      if (j === i || c.heap) return;
+      [
+        ["l0", "l1", "w0", "w1", "z0", "z1"],
+        ["w0", "w1", "l0", "l1", "z0", "z1"],
+        ["z0", "z1", "l0", "l1", "w0", "w1"],
+      ].forEach(function (a) {
+        var over =
+          Math.min(src[a[3]], c[a[3]]) - Math.max(src[a[2]], c[a[2]]) > 1e-3 &&
+          Math.min(src[a[5]], c[a[5]]) - Math.max(src[a[4]], c[a[4]]) > 1e-3;
+
+        if (!over) return;
+        // the first of the two alone moves: once, not both into each other
+        if (Math.abs(src[a[1]] - c[a[0]]) < 1e-3 && i < j) b[a[1]] += SEAT;
+        if (Math.abs(src[a[0]] - c[a[1]]) < 1e-3 && i < j) b[a[0]] -= SEAT;
+      });
+    });
+  });
+  return list;
+}
+
 /**
  * A type's bodies alone at a level, each its own closed surface - what
  * the tests measure (closed, wound outward, its widths).
@@ -902,7 +965,7 @@ export function modelsOf(name) {
           wheelOf(t, L, W, wh.l, wh.r, level ? 6 : 8, false),
         );
       });
-    parts.kept.forEach(function (b) {
+    seated(parts).forEach(function (b) {
       var dl = b.l1 - b.l0,
         dw = b.w1 - b.w0,
         dz = b.z1 - b.z0,

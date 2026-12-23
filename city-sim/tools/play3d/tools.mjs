@@ -16,7 +16,12 @@
 var BOUNDS = [
   // (step 09c: a pool a car's body type, up to 9 in a town, where step 09b
   // had one for all - measured 25-37 over three starts)
-  { name: "near", tilt: 45, scale: 20, calls: 42, triangles: 480000 },
+  // (step 11: the cars in the sun's shadows - a pool drawn once more into
+  // the shadow map, up to 9 - and the farms' animals, a pool a herd and
+  // its shadow, up to 4: 42 before; measured 33-43 over three starts)
+  // the buildings' middle level casts shadows too (the review: half a
+  // town's houses had none) - measured to 480,619 on seed 1: 480,000 before
+  { name: "near", tilt: 45, scale: 20, calls: 52, triangles: 540000 },
   // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
   // from the eye - a call a chunk and three triangles a tree more;
   // measured 93-109 and 369,000-468,000 over three starts)
@@ -125,6 +130,8 @@ export function helpers3() {
       firstOff: off[0] || null,
       calls: calls,
       types: pools.length,
+      // near, a pool is drawn again into the sun's shadow map (step 11)
+      passes: ve.level < 2 ? 2 : 1,
       scale: [low, high],
     };
   }
@@ -150,8 +157,14 @@ export function helpers3() {
     Object.values(core().world.buildings.buildings).forEach(function (b) {
       var d = b.data;
 
-      // a stand-in's roof is flat over more than four tiles
-      if (d.classCode === 1 || b.getState() !== 2 || d.sizeX * d.sizeY <= 4)
+      // a stand-in's roof is flat over more than four tiles (a farm is
+      // its model since step 11: a yard, not a roof)
+      if (
+        d.classCode === 1 ||
+        b.getState() !== 2 ||
+        d.sizeX * d.sizeY <= 4 ||
+        (d.compound && /^village/.test(d.compound.footprint || ""))
+      )
         return;
 
       var s = v.toScreen(
@@ -436,6 +449,127 @@ async function finger(page, a, b, steps) {
   await cdp.detach();
 }
 
+// The farms' animals (step 11): near a farm with a pen they are out, every
+// one on its farm's pens, walking on as frames go by; zoomed far out none
+// is drawn
+async function animalsCheck(p, check, settle) {
+  await p(function () {
+    var c = window.world3d.player.city().center();
+
+    window.__p.set({
+      x: c.x + 0.5,
+      y: c.y + 0.5,
+      yaw: 225,
+      tilt: 45,
+      scale: 20,
+    });
+    // the farms round it read at the next frame, not in a while
+    window.world3d.view.animals.read = -Infinity;
+  });
+  await settle();
+
+  var a = await p(function () {
+    var v = window.world3d.view,
+      core = window.world3d.core,
+      at = [0, 0, 0, 0],
+      n = v.animals.herds.count(),
+      off = 0;
+
+    for (var i = 0; i < n; i++) {
+      v.animals.at(i, at);
+
+      var b = core.buildings.get(Math.round(at[0]), Math.round(at[1]));
+
+      if (
+        !b ||
+        !b.data.compound ||
+        !/^village/.test(b.data.compound.footprint || "")
+      )
+        off++;
+    }
+    if (n > 0) {
+      v.animals.at(0, at);
+      window.__p.set({
+        x: at[0] + 0.5,
+        y: at[1] + 0.5,
+        yaw: 225,
+        tilt: 45,
+        scale: 60,
+      });
+    }
+    return { n: n, off: off, visible: v.animals.group.visible };
+  });
+
+  if (a.n === 0) {
+    check(
+      "animals: no farm with a pen near this town",
+      true,
+      JSON.stringify(a),
+    );
+    return;
+  }
+  await settle();
+
+  var before = await p(function () {
+    var v = window.world3d.view,
+      out = [],
+      at = [0, 0, 0, 0];
+
+    for (var i = 0; i < v.animals.herds.count(); i++) {
+      v.animals.at(i, at);
+      out.push(at[0], at[1]);
+    }
+    return out;
+  });
+
+  await new Promise((r) => setTimeout(r, 12000));
+
+  var after = await p(function () {
+    var v = window.world3d.view,
+      out = [],
+      at = [0, 0, 0, 0],
+      drawn = 0;
+
+    for (var i = 0; i < v.animals.herds.count(); i++) {
+      v.animals.at(i, at);
+      out.push(at[0], at[1]);
+    }
+    v.animals.pools.forEach(function (k) {
+      if (k !== null && k.pool.mesh.visible) drawn += k.pool.mesh.count;
+    });
+    // far out, none is drawn
+    window.__p.set({ scale: 4 });
+    return { at: out, drawn: drawn };
+  });
+
+  await settle();
+  after.far = await p("window.world3d.view.animals.group.visible");
+
+  var moved = 0;
+
+  for (var i = 0; i < before.length; i += 2)
+    if (
+      Math.hypot(after.at[i] - before[i], after.at[i + 1] - before[i + 1]) >
+      0.02
+    )
+      moved++;
+  check(
+    "animals: the farms' cows and sheep out on their own farms, walking, none drawn far out",
+    a.off === 0 &&
+      a.visible &&
+      after.drawn === after.at.length / 2 &&
+      moved > 0 &&
+      after.far === false,
+    JSON.stringify({
+      n: a.n,
+      off: a.off,
+      moved: moved,
+      drawn: after.drawn,
+      far: after.far,
+    }),
+  );
+}
+
 // L4 for the cars: every car in view an instance on its tile, a pool's one
 // draw call however many (calls with all, one, none)
 async function carsCheck(p, check, label) {
@@ -451,9 +585,10 @@ async function carsCheck(p, check, label) {
     c.inView > 0 &&
       c.drawn === c.inView &&
       c.off === 0 &&
-      // a draw call a body type in view, every car at the one scale
-      c.calls[0] === c.calls[2] + c.types &&
-      c.calls[1] === c.calls[2] + 1 &&
+      // a draw call a body type in view (and one more into the shadow
+      // map, near), every car at the one scale
+      c.calls[0] === c.calls[2] + c.types * c.passes &&
+      c.calls[1] === c.calls[2] + c.passes &&
       Math.abs(c.scale[0] - 1) < 1e-5 &&
       Math.abs(c.scale[1] - 1) < 1e-5,
     JSON.stringify(c),
@@ -1490,6 +1625,8 @@ export async function tools(o) {
     check,
     "L4: every car in view drawn on its tile at one scale, a draw call a body type",
   );
+
+  await animalsCheck(p, check, o.settle);
 
   // the town near and zoomed out: draw calls and triangles held, at four
   // yaws each (two on a start played in part) (BOUNDS: measured on seven starts, with headroom)

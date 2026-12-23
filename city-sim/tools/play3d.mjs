@@ -1519,17 +1519,25 @@ async function run() {
     }
 
     // the golden: the ground of the start, a fixed camera - without the
-    // cars, which drive by the page's clock (L4 checks them)
+    // cars and the farms' animals, which go by the page's clock (L4 and
+    // the tools' part check them)
     await page.evaluate(function (t) {
       // from the side the view opens at (2D's unturned side)
       window.__p.set({ x: t[0], y: t[1], yaw: 225, tilt: 45, scale: 14 });
     }, town);
     await settle();
-    await page.evaluate("window.world3d.view.vehicles.group.visible = false");
+    await page.evaluate(function () {
+      window.world3d.view.vehicles.group.visible = false;
+      // (its update shows it again each frame: out of the scene instead)
+      window.world3d.view.animals.group.removeFromParent();
+    });
 
     var shot = png((await page.evaluate("window.__p.grab()")).png);
 
-    await page.evaluate("window.world3d.view.vehicles.group.visible = true");
+    await page.evaluate(function () {
+      window.world3d.view.vehicles.group.visible = true;
+      window.world3d.view.stage.world.add(window.world3d.view.animals.group);
+    });
 
     if (seed !== GOLDEN_SEED) {
       // another start's picture is not the golden's

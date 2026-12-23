@@ -4134,7 +4134,99 @@ export function paint(name) {
   return iso.toImage(picture);
 }
 
-export { PARTS, STOREY, cover };
+export { PARTS, STOREY, cover, FOOTPRINTS };
+
+/**
+ * A look for a house of a footprint (FOOTPRINTS' key: data/houses
+ * compound.footprint) - one of its designs, as likely as its weight, every
+ * option of it by `random` (0..1) - as the core keeps it on a building:
+ * {tiles: [{x, y, parts}]}; null for a footprint there is none for. What
+ * 2D's client/compoundbuilding pickDesign did.
+ */
+export function lookFor(footprint, random) {
+  var designs = FOOTPRINTS[footprint];
+
+  if (!designs || designs.length === 0) return null;
+
+  var total = 0,
+    roll,
+    d,
+    i;
+
+  designs.forEach(function (x) {
+    total += x.weight;
+  });
+  roll = random() * total;
+  for (i = 0; i < designs.length - 1 && roll >= designs[i].weight; i++)
+    roll -= designs[i].weight;
+  d = designs[i];
+
+  var options = {};
+
+  Object.keys(d.axes).forEach(function (axis) {
+    options[axis] = d.axes[axis][Math.floor(random() * d.axes[axis].length)];
+  });
+
+  function fill(template) {
+    for (var pass = 0; pass < 2; pass++)
+      template = template.replace(/\{(\w+)\}/g, function (m, axis) {
+        return options[axis];
+      });
+
+    return template;
+  }
+
+  return {
+    tiles: d.tiles.map(function (t) {
+      return { x: t.x, y: t.y, parts: t.parts.map(fill) };
+    }),
+  };
+}
+
+/**
+ * The houses a look is made of, each whole: [{id, x, y}] - a house's name
+ * without its tile, and the tile of the footprint its corner is on (a farm
+ * beside another stands a tile over).
+ */
+export function housesOf(look) {
+  var seen = {},
+    out = [];
+
+  look.tiles.forEach(function (tile) {
+    var p = tile.parts[0].split("/"),
+      id = p.slice(0, -2).join("/"),
+      x = tile.x - +p[p.length - 2],
+      y = tile.y - +p[p.length - 1],
+      key = id + "@" + x + "," + y;
+
+    if (PARTS[tile.parts[0]] === undefined || seen[key]) return;
+    seen[key] = true;
+    out.push({ id: id, x: x, y: y });
+  });
+
+  return out;
+}
+
+/** A house's boxes whole (its name without the tile), in its own place. */
+export function houseBoxes(id) {
+  return house(id).boxes;
+}
+
+/**
+ * A house's pens (its name without the tile): [{kind, n, rects: [[x0, x1,
+ * y0, y1]]}], units on its footprint as it is painted - where the middle
+ * of an animal may be (pen).
+ */
+export function pensOf(id) {
+  return house(id).pens || [];
+}
+
+/** What a house goes up as at a stage (1, 2): its frame's name. */
+export function frameOf(id, stage) {
+  var p = id.split("/");
+
+  return ["houses/frame", p[1], p[2], stage].join("/");
+}
 
 //what a house is drawn with, for the old town (shared/gen/oldtown) and the
 //town's own buildings (shared/gen/civic)
