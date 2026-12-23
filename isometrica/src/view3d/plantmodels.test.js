@@ -148,4 +148,59 @@ describe("a plant's model", function () {
     for (v = 0; v < s.vertices; v++)
       if (s.normals[v * 3 + 1] > 110) expect(s.details[v * 4 + 1]).toBe(255);
   });
+
+  it("every face is wound the way it is lit, at every level", function () {
+    KINDS.concat(STONES).forEach(function (name) {
+      [0, 1, 2].forEach(function (k) {
+        var g = plantModel(name, k),
+          p = g.positions,
+          n = g.normals,
+          bad = 0;
+
+        for (var t = 0; t < g.indices.length; t += 3) {
+          var a = g.indices[t] * 3,
+            b = g.indices[t + 1] * 3,
+            c = g.indices[t + 2] * 3,
+            u = [p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]],
+            v = [p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]];
+
+          if (
+            (u[1] * v[2] - u[2] * v[1]) * n[a] +
+              (u[2] * v[0] - u[0] * v[2]) * n[a + 1] +
+              (u[0] * v[1] - u[1] * v[0]) * n[a + 2] <=
+            0
+          )
+            bad++;
+        }
+        expect([name, k, bad]).toEqual([name, k, 0]);
+      });
+    });
+  });
+
+  it("a spruce's tiers all have the one turn (the owner's)", function () {
+    ["spruce-1", "spruce-2"].forEach(function (name) {
+      [0, 1].forEach(function (k) {
+        var g = plantModel(name, k),
+          first = null;
+
+        // where a tier's sides look, round the trunk, in degrees: three
+        // sides a third of a turn apart, one way modulo that
+        for (var v = 0; v < g.vertices; v++) {
+          var x = g.normals[v * 3],
+            y = g.normals[v * 3 + 1],
+            z = g.normals[v * 3 + 2];
+
+          if (g.details[v * 4] !== MATERIAL.LEAVES || y <= 0) continue;
+
+          var turn = (Math.atan2(z, x) * 180) / Math.PI;
+
+          if (first === null) first = turn;
+          expect(
+            Math.abs(((((turn - first) % 120) + 180) % 120) - 60),
+          ).toBeLessThan(2);
+        }
+        expect(first).not.toBe(null);
+      });
+    });
+  });
 });
