@@ -136,7 +136,8 @@ Many files are 20-120 KB, a third of it comments.
   run, a slope away from a low sun darker, a mountain's shadow on the
   ground behind it, no cast shadow under a full cloud, the running day's
   shadows moving every frame, a cliff's sunlit walls out of the relief's
-  shadow and its others in it (every seed with a cliff within 800 tiles);
+  shadow and its others in it (every seed with a cliff within 800 tiles;
+  seed 1's shaded cliff without a lit line);
   the ground tool's selection
   dragged by its handle and body by mouse and by a finger, a road's run
   previewed;

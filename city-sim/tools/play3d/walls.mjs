@@ -1,10 +1,11 @@
 /**
- * play3d's check of the relief's shadow on cliffs (go3d 10c, review round
- * 2), run in the page: points on the walls the ground is drawn with that
- * face the sun, each traced to the sun against the drawn ground (the
- * tiles' own corners) - nothing in the way: sunlit - and looked up in
- * the picture drawn with the relief's shadow, without it and by the sky
- * alone: shaded there or not. Installs window.__walls.
+ * play3d's check of the relief's shadow on cliffs (go3d 10c, review
+ * rounds 2 and 3), run in the page: points on the walls the ground is
+ * drawn with that face the sun, each traced to the sun against the drawn
+ * ground (the tiles' own corners) - nothing in the way: sunlit - and
+ * looked up in the picture drawn with the ground's shadows (the relief's
+ * field and what the ground casts in the shadow map), without them and
+ * by the sky alone: shaded there or not. Installs window.__walls.
  */
 export function walls() {
   var v = window.world3d.view,
@@ -247,6 +248,64 @@ export function walls() {
   };
 }
 
+// a cliff by seed that stands in the shade at both ends of the day, where
+// thin lit lines ran down the walls once (10c review round 1): x, y
+var SHADED = { 1: [31925, 22290] },
+  // points along a tile's edge there: lines thinner than a quarter tile
+  DENSE = 16;
+
+/**
+ * The seed's shaded cliff, if it has one named: at 7:00 and 20:00 no lit
+ * line down its walls - the points 16 a tile's edge.
+ */
+async function lines({ page, check, settle, seed }) {
+  var at = SHADED[seed],
+    sum = { shaded: 0, falseLit: 0 };
+
+  if (at === undefined) return;
+
+  var was = await page.evaluate(function () {
+    var v = window.world3d.view;
+
+    return { hours: v.hours(), camera: v.getCamera({}) };
+  });
+
+  for (var hour of [7, 20]) {
+    await page.evaluate(
+      function (a) {
+        var v = window.world3d.view;
+
+        v.setHours(false, a[2]);
+        v.setCamera({ x: a[0], y: a[1], yaw: 45, tilt: 40, scale: 12 });
+      },
+      [at[0], at[1], hour],
+    );
+    await settle();
+
+    var r = await page.evaluate(
+      function (a) {
+        return window.__walls(a[0], a[1], 34, false, a[2]);
+      },
+      [at[0], at[1], DENSE],
+    );
+
+    sum.shaded += r.shaded;
+    sum.falseLit += r.falseLit;
+  }
+  await page.evaluate(function (w) {
+    var v = window.world3d.view;
+
+    v.setHours(w.hours.cycle, w.hours.held === null ? undefined : w.hours.held);
+    v.setCamera(w.camera);
+  }, was);
+  await settle();
+  check(
+    "the hours: no lit line down a shaded cliff (sunlit <= 1% of its wall points, 16 a tile's edge)",
+    sum.shaded >= 2000 && sum.falseLit <= 0.01 * sum.shaded,
+    "at " + at + " " + JSON.stringify(sum),
+  );
+}
+
 // the hours and the sides a cliff is looked at from
 var HOURS = [7, 10, 20],
   YAWS = [45, 225],
@@ -261,8 +320,9 @@ var HOURS = [7, 10, 20],
  * hours - the walls the sun is on are not in the relief's shadow, those
  * it does not reach are.
  */
-export async function cliffs({ page, check, settle, town }) {
+export async function cliffs({ page, check, settle, town, seed }) {
   await page.evaluate(walls);
+  await lines({ page, check, settle, seed });
 
   var at = await page.evaluate(
       function (a) {
@@ -351,8 +411,8 @@ export async function cliffs({ page, check, settle, town }) {
     console.log("     cliffs: too few shaded wall points seen  " + detail);
   else
     check(
-      "the hours: a cliff's walls the sun does not reach are shaded (sunlit <= 20% of those points)",
-      sum.falseLit <= 0.2 * sum.shaded,
+      "the hours: a cliff's walls the sun does not reach are shaded (sunlit <= 5% of those points)",
+      sum.falseLit <= 0.05 * sum.shaded,
       detail,
     );
 }

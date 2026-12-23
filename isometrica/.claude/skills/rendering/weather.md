@@ -116,11 +116,20 @@ shadow map:
   shaded cliffs (round 1); foot and top a corner, read straight across -
   dark wedges on sunlit walls and teeth on the water (round 2).
   Beside a cliff a tile's one ray is too coarse (a fold of the cliff
-  shades the wall beside it to a part of a tile): there the reader
-  also steps towards the light over the tiles' tops (`fieldNear`: STEPS
-  of STRIDE; once a wall is crossed, a top JUMP over the one before,
-  whatever stands over the light's ray is in its way). `fieldLight` is
-  the two together, what the tests ask.
+  shades the wall beside it to a part of a tile), and a march over the
+  tiles' tops drew that shadow in steps (round 3). So a cliff's own
+  shadow near by is the shadow map's: a ground chunk with walls casts
+  into it, tops and walls without the skirt (`ground.js apply`), by the
+  faces turned from the sun (three's default side) - what is lit is not
+  in the map, so no acne - and the ground is looked up in it with no
+  normal offset (`sky.js GROUND_SHADOW`: stood off, a wall let a low sun
+  in beside a fold). On the ground's walls no cloud hides that shadow
+  (it is the relief's). Chunks with no wall cast nothing: open ground
+  is the field's alone. Past the map's box (`skyMapped` 0, its fading
+  edge) the field's march stands in (`fieldNear`: STEPS of STRIDE over
+  the tiles' tops; once a wall is crossed, a top JUMP over the one
+  before, whatever stands over the light's ray is in its way).
+  `fieldLight` is the field's two together, what the tests ask.
 - `world.worker.js` works a field out from the heights as made (the
   blocks it has; past them the Earth's rough height every 8 tiles - no
   block is worked out for a shadow); `remote.js` `shade`.
@@ -133,7 +142,8 @@ shadow map:
   (ground, water, a wall, a tree), by how far it stands under the
   shadow's top there - four texels fetched, a cliff's tops left out
   (`fieldOver`'s sum), and where one of the four tops stands CLIFF over
-  the point nine more towards the light (`fieldNear`'s march). Lit ground stands over the sheet by what the light
+  the point, past the shadow map's box, nine more towards the light
+  (`fieldNear`'s march). Lit ground stands over the sheet by what the light
   falls in a tile (LOW at the least), more than the edge (ON_GROUND)
   starts at: no acne. It takes the
   sun's light as nothing in the way would (`open`): a cloud does not
