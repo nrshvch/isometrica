@@ -87,21 +87,31 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-- `10e-handed` - the whole 3D world is 2D's mirror image (found by the
-  model verifier in 11): a builder is fixing the world-to-three mapping
-  at the root, not committed until it hands back - 2026-12-22. Its
-  `BRIEF.md` says what turns with it; the sun's side against 2D too
-  (10c's review).
-- `10c-light` - built, merged, pushed; review round 1 FAIL
-  (`steps/10c-light/REVIEW.md`): a cloud lights a mountain's shadow,
-  sunlit lines on shaded cliffs. The owner's four complaints are cured.
-  Fixes go to its builder once 10e is out of the tree.
-- `11-models` - built, merged, pushed; the model verifier's FAIL
-  (`steps/11-models/REVIEW.md`): cars cast and take no shadow in the
-  game, a board on edge on the croft's ridge, smaller seams; then the
-  farm. Fixes after 10e.
+As of 2026-12-23, the branch's tip holds: 10e-handed (PASS), 10c-light
+(PASS at round 5: one light model, a cloud takes 0.8 of the sun's direct
+light, cliffs cast through a ground depth map), 11-models to its round 3
+fixes (the farm, cows and sheep), 10d-overlays as first built.
 
-Every check passed on the merged light and models code (b2b36cc).
+- `11-models` - verifier round 4 FAIL (`steps/11-models/REVIEW.md`):
+  wheat rows alias from 55 to 91 tiles, one field olive at level 2, a
+  crown over its cut trunk in the rubble; the level check's bound to be
+  set from lots with fields. The builder's unfinished fixes are not on
+  the branch: `wip/11-models-round4-wip.patch` (code only, on 966eee0).
+- `10d-overlays` - review round 1's findings fixed, round 2 FAIL on one
+  point (`steps/10d-overlays/REVIEW.md` on the fix branch): the outline
+  of a building looked at runs across its houses on a raised lot. Also
+  owed: a steady line-middle check, play3d failing on WebGL warnings,
+  the merge with the tip (a conflict expected in `view3d/buildings.js`:
+  `MODELS`, `lookOf`... moved to `view/stands.js`). The fixes so far are
+  not on the branch: `wip/10d-overlays-fix.patch` (code only, on
+  0b680c5; pictures and the golden left out - redraw the golden).
+- A session that finds the container gone: `git checkout <base>`,
+  `git apply` the patch, carry on from the REVIEW.md; delete `wip/` once
+  both are landed.
+- Owed by the orchestrator once both land: every check on a quiet
+  machine, `test:pan3d` alone (its timing bounds failed under load, never
+  run clean since 10e), CI green, then the owner looks.
+- Then `12-nature` (not started: 2D audit, brief, build, model verifier).
 
 ## Next step
 
