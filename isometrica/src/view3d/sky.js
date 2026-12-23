@@ -336,7 +336,7 @@ export var LIGHTS_FADED = ShaderChunk.lights_fragment_begin.replace(
 
 var GROUND_SHADOW = ShaderChunk.shadowmap_vertex.replace(
   /directionalLightShadows\[ i \]\.shadowNormalBias/g,
-  "0.0",
+  "( $& * step( 0.5, abs( shadowWorldNormal.y ) ) )",
 );
 
 /** How much of a cast shadow is left at e, 0 the box's middle, 1 its edge. */
@@ -772,10 +772,11 @@ export function lit(material, sky, floor, over, ground) {
           f(WRAP) +
           " ) );",
       );
-    // the ground is looked up in the shadow map where it is, not stood
-    // off along its normal: it casts by its faces turned from the sun
-    // (ground.js), so what is lit is not in the map to shade itself, and
-    // stood off, a wall let the sun in beside a fold - a low sun far
+    // the ground's walls are looked up in the shadow map where they are,
+    // not stood off along their normal: the ground casts by its faces
+    // turned from the sun (ground.js), so what is lit is not in the map
+    // to shade itself, and stood off, a wall let the sun in beside a
+    // fold - a low sun far. Its tops stand off as ever
     if (ground)
       shader.vertexShader = shader.vertexShader.replace(
         "#include <shadowmap_vertex>",

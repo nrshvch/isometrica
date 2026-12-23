@@ -204,8 +204,8 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   call and the chunk's triangles more each in the shadow pass - at a
   big cliff 4-6 calls and 20-30 thousand triangles near, 14 and 66
   thousand at the furthest zoom, a fifth more; none away from cliffs),
-  by their faces turned from the sun, the ground read with no normal
-  offset. A field: 16-40 ms of the worker's
+  by their faces turned from the sun, the ground's walls read with no
+  normal offset. A field: 16-40 ms of the worker's
   time, a 4 MB upload on the page; one a game tick while the day runs,
   one when the view has moved 32 tiles, the hour is set or ground came.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on

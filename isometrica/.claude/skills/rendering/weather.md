@@ -121,8 +121,8 @@ shadow map:
   shadow near by is the shadow map's: a ground chunk with walls casts
   into it, tops and walls without the skirt (`ground.js apply`), by the
   faces turned from the sun (three's default side) - what is lit is not
-  in the map, so no acne - and the ground is looked up in it with no
-  normal offset (`sky.js GROUND_SHADOW`: stood off, a wall let a low sun
+  in the map, so no acne - and the ground's walls are looked up in it with no
+  normal offset (`sky.js GROUND_SHADOW`; its tops as ever: stood off, a wall let a low sun
   in beside a fold). On the ground's walls no cloud hides that shadow
   (it is the relief's). Chunks with no wall cast nothing: open ground
   is the field's alone. Past the map's box (`skyMapped` 0, its fading

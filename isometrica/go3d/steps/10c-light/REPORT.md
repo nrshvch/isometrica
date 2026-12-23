@@ -512,11 +512,13 @@ evidence agreed:
   then not in the map at all, so it cannot shade itself: no acne, no
   bias to tune by slope. Chunks with no wall cast nothing, so open
   ground is the field's alone, as before.
-- The ground is read in the map with no normal offset (the offset is
-  for buildings, which cast by their lit faces): stood off 2 texels, a
-  wall let a low sun in beside every fold, a lit triangle a fifth of a
-  tile wide at scale 12. Trees' and buildings' shadows on the ground do
-  not need it either.
+- The ground's walls are read in the map with no normal offset (the
+  offset is for buildings, which cast by their lit faces): stood off 2
+  texels, a wall let a low sun in beside every fold, a lit triangle a
+  fifth of a tile wide at scale 12. Its tops keep the offset: without
+  it every tree's shadow edge on the ground moved a little (play3d's
+  golden of the start, 4.7 % of pixels) - nothing for this fix to
+  change.
 - On the ground's walls no cloud hides the map's shadow (elsewhere a
   cloud hides cast shadows, 2D's rule): there it is the cliff's own, the
   relief's. A tree's shadow on a cliff's wall under a cloud now shows
