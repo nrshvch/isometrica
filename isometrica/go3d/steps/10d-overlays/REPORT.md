@@ -241,3 +241,120 @@ Checks changed because the game now does what 2D did: a tap on nothing
 in `handed.mjs` and `play3d.mjs` hides the overlays, so they are shown
 again before the grid is measured; "a town, the camera over it" looks
 where the save's view says (a generated town has one).
+
+## Review round 1 fixes
+
+What `REVIEW.md` found, and what was done. Before pictures are the
+review's (`review-*.jpg`), after pictures taken at 1000 x 625, seed 9.
+
+### Must fix
+
+1. **Cars and animals vanished while something was placed**
+   (`review-vanish.jpg` -> `after-vanish.jpg`). The ghosts' depth pass
+   cleared the depth at the end of the opaque pass, so every see-through
+   thing drawn after it (the faded buildings, the roads) lay over all
+   else. The pass is now in the transparent list, after all of it by its
+   order; `view3d/ghost.js` says what must be drawn before what. Checked
+   with a selection among farms: cows, sheep, cars, trees, water and the
+   words stay.
+2. **The border over trees and buildings** (`review-border-over-trees.jpg`
+   -> `after-border-under-trees.jpg`). The same cause, and more: the
+   border is now part of the ground - drawn straight after the ground and
+   its water and before everything that stands on it (engine-three
+   `Lines` `ground`, `marks.js` `GROUND_ORDER`), so whatever stands there
+   covers it, ghost or no ghost.
+3. **A building looked at was a slab without its line**
+   (`review-looked-at-slab.jpg` -> `after-looked-at.jpg`). The copy drawn
+   over everything is gone: the building as it stands, its animals with
+   it, the white line over everything. The LEDGER row is now `differs`
+   (2D's copy was a sprite).
+4. **A tap missed the building** (`review-barn-tap.jpg` ->
+   `after-barn-tap.jpg`). `Tools#click` now takes the ray against what
+   stands before the ground: `shared/raybox` (a ray against boxes, a box
+   cut by planes; 9 tests, a bench: 5 us a ray against 400 boxes),
+   `view/solids.js` over it (a farm or croft its generator's own boxes,
+   roofs under their slopes, turned as it stands; a stand-in its walls
+   and roof; the concrete under one on a slope), `view/stands.js` the
+   numbers the view and the pick share (`MODELS`, `lookOf`, `storeys`,
+   moved out of `view3d/buildings.js`, which re-exports them). A new
+   play3d check taps points where a building's own triangles are the
+   nearest thing drawn, in two poses, three in four by mouse and one by a
+   finger: the numbers are under Checks.
+5. **The border missing over water** (`review-border-water.jpg` ->
+   `after-border-water.jpg`). A mark not asked under water lies on the
+   water as it is drawn (`view/outline.js` `SEA`, 0.3 of a step), not at
+   height 0 under it.
+
+### Should fix
+
+6. **Sinking into slopes.** The ground's lines are tested against the
+   ground's depth from 0.15 of a tile nearer the eye (the same pixel, so
+   nothing floats). On 27 sloped stretches of the border, two sides each,
+   the ground alone drawn: 0.4% of the line's pixels hidden on average,
+   3.3% at worst; without the pull 8.7% and 20.4%.
+7. **A building gone stays looked at.** Let go of each tick once the
+   world's building on its tile is another (2D `refreshInfo`).
+8. **The border ignored the light** (`review-night.jpg` ->
+   `after-night.jpg`). Lit as flat ground is - the ambient and the sun on
+   what looks up, no brighter than white - so it is dim by night. Tool
+   marks and words unlit, as 2D's layers over the lit ones.
+9. **Differences not in the report.** Words float over the middle of a
+   footprint; what went up floats its cost (it did not at all: the
+   LEDGER's `same` was wrong), a site's from a tile up; a storey more
+   floats its cost; a building stays looked at after Fire up and after a
+   storey more, without the reach it no longer has; a road beside a
+   planned run is shown in place, opaque, not as a ghost; a one-way
+   road's hints are 2D's. The Turn button: 2D showed none where the
+   road's toggles are (`canRotate(!roadTools && ...)`), so 3D's is 2D's;
+   the LEDGER row is `same` now.
+
+### The opening
+
+It opens with a tile 45.25 px on screen whatever the window, 2D's zoom 1
+(`OPENING_SCALE`; measured 45.25 at 640 x 400, 844 x 390, 1000 x 625 and
+1920 x 950: `after-opening-1920x950.jpg`), and the border is never drawn
+under 1.5 px, 2D's at its furthest zoom, nor fainter for being thin.
+play3d's checks written at the old opening (40 tiles off) set that
+scale themselves now; pan3d sets it before it measures (not run).
+
+### Left for the owner
+
+- **After Done the selection goes out of sight** ("Ordered!"); 2D's
+  stayed. Not changed: step 10b's second review round made it so on
+  purpose (quoted over what it had just put there it stood red, as if
+  the order had failed), and the LEDGER has the row as `differs`.
+- **A stand-in's chimney and roof unit are not in the pick**, nor a
+  round thing's shape (its box is): a tap on one may go to what is
+  behind. Stand-ins were not given more than picking needs.
+- **The zoom is not kept on reopening**, nor was 2D's.
+- Still missing, as before: town limit signs, the one-way preview
+  arrow, "Another".
+
+### Checks (round 1 fixes)
+
+On the shared machine, from the checkout's root:
+
+- `npm run lint`, `npm run format:check`: clean.
+- `npm test`: `shared/interest`'s wandering-observers test ran over its
+  5 s limit in the full run (the machine: other builders' browsers) and
+  stopped the chain; alone with a longer limit it passed (7 of 7), and
+  the rest run by workspace passed: shared 271 of 272 in the full run
+  (the one above), engine 48, isometrica 284. New: `shared/raybox` 9,
+  `view/solids` 9, `Lines` 2 more, `outline`'s water.
+- `npm run bench`: 26 files (new: `raybox`).
+- `npm run build`, `npm run build:lab`: built.
+- `npm run test:3d`: 5 scenes, no golden moved.
+- `npm run test:contract`: all passed.
+- `npm run test:play3d -- --prod --jobs=2`: all parts passed. New
+  checks: "it opens with a tile 45.25 px on screen" and "a tap on a
+  building drawn picks it, by mouse and by a finger": 102 taps (77 by
+  mouse, 25 by a finger; 45 on farms and crofts, 57 on stand-ins), 101
+  right, 1 a neighbour, none nothing, none hid the overlays. Its bound
+  is 90% right of each kind and none hiding: the boxes are not the
+  drawn triangles (a round thing's corner, a stand-in's chimney), and
+  the review's 144 of 352 is far under it. The taps keep to the band of
+  the canvas clear of the screens' panels.
+- `npm run test:pan3d`: not run.
+
+The golden `play3d-ground.png` moved by 0.58% of its pixels and was
+written again: the border alone, now under the trees and lit; looked at.

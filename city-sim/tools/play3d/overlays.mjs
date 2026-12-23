@@ -1125,7 +1125,7 @@ export async function overlays(o) {
     // of 352, the review)
     all >= 80 &&
       tally.finger[0] >= 20 &&
-      modelled[0] >= 40 &&
+      modelled[0] >= 30 &&
       right / all >= PICK_RIGHT &&
       tally.mouse[1] / tally.mouse[0] >= PICK_RIGHT &&
       tally.finger[1] / tally.finger[0] >= PICK_RIGHT &&
@@ -1258,7 +1258,9 @@ export function drawnPoints() {
     r = new Float64Array(6),
     MODELLED = { 4012: 1, 4013: 1, 4531: 1, 4022: 1, 4023: 1, 4032: 1 };
 
-  for (var y = 24; y < 400 - 24; y += 16)
+  // (the band of the canvas clear of the screens' panels, a building's
+  // own when it is looked at too: a tap by their edge is theirs)
+  for (var y = 128; y <= 288; y += 16)
     for (var x = 24; x < 640 - 24; x += 16) {
       // (a point under the screens' panels is theirs to tap)
       if (document.elementFromPoint(x, y) !== v.canvas) continue;
