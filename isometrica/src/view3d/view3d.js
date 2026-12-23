@@ -463,7 +463,7 @@ View3D.prototype.attach = function (el) {
 
     return m;
   });
-  this.trees = new Trees(this.core, this.ground);
+  this.trees = new Trees(this.core, this.ground, this.height);
   hillShaded(this.trees.material, this.sky);
   lit(this.trees.material, this.sky, this.fogFloor);
   this.vehicles = new Vehicles();
@@ -620,7 +620,7 @@ View3D.prototype.frame = function () {
   }
   if (this.ground.update()) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
-  if (this.trees.update(V.x, V.y, V.z)) this.dirty = true;
+  if (this.trees.update(V.x, V.y - o.y, V.z)) this.dirty = true;
   if (far !== null) far.pump();
   if (this.vehicles.setLevel(this.vehicles.levelFor(o.distance)))
     this.dirty = true;

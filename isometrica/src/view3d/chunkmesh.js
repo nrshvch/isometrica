@@ -800,6 +800,7 @@ export function buffersOf(g, list) {
   list.push(g.positions.buffer, g.normals.buffer, g.colors.buffer);
   list.push(g.indices.buffer);
   if (g.details) list.push(g.details.buffer);
+  if (g.cells) list.push(g.cells.buffer);
 
   return list;
 }

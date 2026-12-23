@@ -1,550 +1,316 @@
 /**
- * The trees' meshes, with no three about (the page and the chunks' worker
- * both make them): each kind by 2D's own (shared/gen/trees KINDS) - a fir
- * of pyramids on one trunk, a crown on a trunk, a dead trunk broken off -
- * at two levels, and a chunk's trees where core/ambient getTree says
- * (treesOf). See trees.js, which draws them.
+ * The meshes of what grows and lies on the land, with no three about (the
+ * page and the chunks' worker both make them): a chunk's trees, plants,
+ * dead wood and stones, each the model of its code (plantmodels.js) where
+ * core/ambient says (getTree, getRock) - and what stands in the way of
+ * those in the buildings' own list: a tree planted, one knocked down by a
+ * blast (treesOf). See trees.js, which draws them.
  */
-import { reset, finish, addTriangle } from "shared/mesh";
+import { reset, finish, writer, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
+import Rotation from "../core/rotation";
+import BuildingClassCode from "../data/classcode";
 import TREES from "../data/trees";
+import Rocks from "../data/rocks";
 import { CHUNK, STEP } from "./chunkmesh";
-import { linear as toLinear } from "./srgb";
+import { plantModel, MATERIAL } from "./plantmodels";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
-  CORNERS = [0, 0, 0, 0],
-  // units a tile (shared/gen/trees: a tree's sizes are in them)
-  TILE = 32;
+  CORNERS = [0, 0, 0, 0];
 
-function linear(c) {
-  return c.map(function (v) {
-    return Math.round(toLinear(v / 255) * 255);
-  });
-}
+// a chunk's nearest level is cut into SPLIT by SPLIT cells, each drawn at
+// the first level or the second by how near it is (trees.js)
+export var SPLIT = 3;
 
-// the shapes: a fir of so many tiers, one crown, a bare trunk
-var FIR = 1,
-  CROWN = 2,
-  BARE = 3;
-
-// each kind as 2D grew it (shared/gen/trees KINDS, units): how tall, how
-// wide its leaves reach from the trunk, where they start up it, the trunk
-// at its foot; its leaves (the middle tones) and bark; snow: what a kind
-// of the cold has on it whatever the climate says
-function kind(shape, tall, reach, from, foot, leaves, bark, more) {
-  return Object.assign(
-    {
-      shape: shape,
-      tall: tall / TILE,
-      reach: reach / TILE,
-      from: from / TILE,
-      foot: foot / TILE,
-      leaves: linear(leaves),
-      bark: linear(bark),
-      tiers: 3,
-      snow: 0,
-    },
-    more,
-  );
-}
-
-var SPRUCE = kind(FIR, 54, 13, 7, 1.8, [44, 93, 62], [82, 66, 54]),
-  PINE = kind(FIR, 48, 12, 17, 2, [51, 92, 61], [156, 96, 60], { tiers: 2 }),
-  // a dead trunk broken off aslant, the stubs of its branches (gen/trees
-  // snag: 18-26 tall, 2.2 at the foot, 1.5 at the top, its bark in the light)
-  SNAG = kind(BARE, 22, 7, 0, 2.2, [0, 0, 0], [146, 138, 126], {
-    top: 1.5 / TILE,
-    stubs: 3,
-  });
-
-export var KINDS = {
-  oak: kind(CROWN, 38, 16, 14, 2.6, [69, 107, 39], [78, 64, 50]),
-  beech: kind(CROWN, 35, 14, 11, 2, [82, 129, 46], [128, 130, 126]),
-  ash: kind(CROWN, 40, 12, 14, 1.9, [95, 126, 64], [104, 104, 96]),
-  alder: kind(CROWN, 47, 9, 12, 1.6, [62, 105, 49], [74, 66, 58]),
-  birch: kind(CROWN, 47, 9, 14, 1.5, [118, 158, 56], [218, 214, 202]),
-  pine: PINE,
-  spruce: SPRUCE,
-  snag: SNAG,
-  snowspruce: Object.assign({}, SPRUCE, { snow: 0.85 }),
-  snowpine: Object.assign({}, PINE, { snow: 0.85 }),
-  snowsnag: Object.assign({}, SNAG, { snow: 0.1 }),
-  // the tall one of gen/trees DEADTREE: thinner, four longer branches
-  deadtree: kind(BARE, 26, 8, 0, 1.7, [0, 0, 0], [148, 134, 114], {
-    top: 0.9 / TILE,
-    stubs: 4,
-  }),
-};
-
-// a tree's kind by its code (data/trees); what lies or is low (stumps,
-// logs, cactus) is not drawn yet
-var KIND = new Map();
-
-TREES.TREES.forEach(function (t) {
-  if (KINDS[t.kind] !== undefined) KIND.set(t.code, KINDS[t.kind]);
-});
+var CELL = CHUNK / SPLIT;
 
 // a slope of one (a tile up a tile along) in a vertex's detail
 export var SLOPE = 256;
 
-function hash(x, y, k) {
-  var h =
-    Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(k, 83492791);
+// a tree's name (gen/trees) by its code, and a rock's by its; what lies
+// follows the ground's slope, what stands stands
+var NAME = new Map(),
+  ROCK = Rocks.map(function (r) {
+    return r.path.replace("gen/scenery/", "").replace(/^snow/, "");
+  }),
+  LIES = /log|stump|stone|pear/,
+  // the kinds of the cold have snow on them whatever the climate says
+  COLD = /^snow/;
 
-  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
-  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+TREES.TREES.forEach(function (t) {
+  NAME.set(t.code, t.sprite);
+});
+
+/** A tree's model's name by its code, undefined for no tree. */
+export function nameOf(code) {
+  return NAME.get(code);
 }
 
-// the last triangle's vertices' snow: how much lies there (0..1; none on
-// bark) and how open to the sky each vertex is (0 under the leaves, 1 their
-// top) - the detail the shader reads (snowy)
-function snow(w, amount, e0, e1, e2) {
-  var d = w.details,
-    o = (w.v - 3) * 4,
-    a = Math.round(amount * 255);
+// the ways a tree goes over, along the tiles
+var WAYS = { "x+": [1, 0], "x-": [-1, 0], "y+": [0, 1], "y-": [0, -1] };
 
-  d[o] = d[o + 4] = d[o + 8] = a;
-  d[o + 1] = Math.round(e0 * 255);
-  d[o + 5] = Math.round(e1 * 255);
-  d[o + 9] = Math.round(e2 * 255);
+/**
+ * A tree `name` lying as it fell `way`: its nearest level's model,
+ * over by `angle` (radians from standing) about its foot, on its trunk as
+ * thick as that is (gen/trees felled), turned `turns` before it fell -
+ * into writer w, its foot at x, y, z, the ground sloping sx, sz.
+ */
+export function felled(w, name, turns, way, angle, x, y, z, sx, sz) {
+  var d = WAYS[way],
+    m = plantModel(name, 0),
+    v0 = w.v,
+    // the way it lies: along the ground, however that slopes
+    rise = Math.atan(d[0] * sx + d[1] * sz),
+    over = Math.min(angle, Math.PI / 2 - rise),
+    c = Math.cos(over),
+    s = Math.sin(over),
+    lift = ((m.foot + 1) / 32) * s;
+
+  addTurned(w, m, 0, 0, 0, turns, 0, 0);
+  for (var v = v0; v < w.v; v++) {
+    var p = v * 3,
+      along = w.positions[p] * d[0] + w.positions[p + 2] * d[1],
+      side = w.positions[p + 2] * d[0] - w.positions[p] * d[1],
+      up = w.positions[p + 1],
+      a = along * c + up * s,
+      h = up * c - along * s + lift;
+
+    w.positions[p] = x + a * d[0] - side * d[1];
+    w.positions[p + 1] = y + h;
+    w.positions[p + 2] = z + a * d[1] + side * d[0];
+
+    along = w.normals[p] * d[0] + w.normals[p + 2] * d[1];
+    side = w.normals[p + 2] * d[0] - w.normals[p] * d[1];
+    up = w.normals[p + 1];
+    a = along * c + up * s;
+    w.normals[p] = Math.round(a * d[0] - side * d[1]);
+    w.normals[p + 1] = Math.round(up * c - along * s);
+    w.normals[p + 2] = Math.round(a * d[1] + side * d[0]);
+  }
+}
+
+/**
+ * Model g into writer w: turned `turns` quarter turns, its foot at x, y, z
+ * on ground sloping sx, sz (tiles up a tile along), `lies` the snow there
+ * (0..1); lying: it follows the slope.
+ */
+export function plant(w, g, x, y, z, turns, lies, sx, sz, lying) {
+  var v0 = w.v;
+
+  addTurned(w, g, x, y, z, turns, 0, 0);
+  if (lying && (sx !== 0 || sz !== 0))
+    for (var v = v0; v < w.v; v++)
+      w.positions[v * 3 + 1] +=
+        (w.positions[v * 3] - x) * sx + (w.positions[v * 3 + 2] - z) * sz;
+  dressed(w, v0, lies, sx, sz);
+}
+
+// what the shader reads of the vertices from v0 on (trees.js snowy,
+// hillShaded): their material and the snow there, the slope they stand on
+function dressed(w, v0, lies, sx, sz) {
+  var d = w.details,
+    snow = Math.round(Math.max(0, Math.min(1, lies)) * 255),
+    gx = Math.round(sx * SLOPE),
+    gz = Math.round(sz * SLOPE);
+
+  for (var v = v0; v < w.v; v++) {
+    var o = v * 4;
+
+    d[o] = d[o] * 256 + snow;
+    d[o + 2] = gx;
+    d[o + 3] = gz;
+  }
   w.detailed = true;
 }
 
-// a three-sided pyramid on (x, y, z), radius r, height h, turned a, its
-// base closed (seen from under, and it casts as a whole); lies: snow
-function pyramid(w, x, y, z, r, h, a, rgb, base, lies) {
-  var p = PTS;
+/** A model by itself, as the material reads it; lies: the snow on it. */
+export function alone(g, lies) {
+  var w = writer(g.vertices, g.indices.length);
 
-  for (var i = 0; i < 3; i++) {
-    var t = a + (i * Math.PI * 2) / 3;
+  plant(w, g, 0, 0, 0, 0, lies, 0, 0, false);
 
-    p[i * 2] = x + Math.cos(t) * r;
-    p[i * 2 + 1] = z + Math.sin(t) * r;
-  }
-  for (i = 0; i < 3; i++) {
-    var j = (i + 1) % 3;
+  var out = finish(w);
 
-    // counter-clockwise from outside: round the base the other way
-    addTriangle(
-      w,
-      p[j * 2],
-      y,
-      p[j * 2 + 1],
-      p[i * 2],
-      y,
-      p[i * 2 + 1],
-      x,
-      y + h,
-      z,
-      rgb[0],
-      rgb[1],
-      rgb[2],
-    );
-    snow(w, lies, 0, 0, 1);
-  }
-  if (!base) return;
-  addTriangle(
-    w,
-    p[0],
-    y,
-    p[1],
-    p[2],
-    y,
-    p[3],
-    p[4],
-    y,
-    p[5],
-    rgb[0] * 0.8,
-    rgb[1] * 0.8,
-    rgb[2] * 0.8,
-  );
-  snow(w, 0, 0, 0, 0);
-}
-
-var PTS = new Float64Array(16),
-  RING = new Float64Array(24);
-
-// one crown: n-sided, a low point under it, a wide ring a third of the way
-// up, a smaller ring turned half a side over it, a point on top - 4n
-// triangles; plain (level 1): the wide ring and the two points, 2n. Its
-// rings pulled in and out a little by the tree's own numbers (tx, ty).
-function crown(w, x, y, z, r, h, a, n, plain, rgb, lies, tx, ty) {
-  var y1 = y + h * 0.36,
-    y2 = y + h * 0.78,
-    top = y + h,
-    i,
-    j;
-
-  for (i = 0; i < n; i++) {
-    var t = a + (i * Math.PI * 2) / n,
-      r1 = r * (0.88 + 0.24 * hash(tx, ty, 10 + i)),
-      r2 = r * 0.6 * (0.85 + 0.3 * hash(tx, ty, 20 + i)),
-      t2 = t + Math.PI / n;
-
-    RING[i * 4] = x + Math.cos(t) * r1;
-    RING[i * 4 + 1] = z + Math.sin(t) * r1;
-    RING[i * 4 + 2] = x + Math.cos(t2) * r2;
-    RING[i * 4 + 3] = z + Math.sin(t2) * r2;
-  }
-  for (i = 0; i < n; i++) {
-    j = (i + 1) % n;
-
-    var ax = RING[i * 4],
-      az = RING[i * 4 + 1],
-      bx = RING[j * 4],
-      bz = RING[j * 4 + 1],
-      cx = RING[i * 4 + 2],
-      cz = RING[i * 4 + 3],
-      dx = RING[j * 4 + 2],
-      dz = RING[j * 4 + 3];
-
-    // under the wide ring, in the shade
-    addTriangle(
-      w,
-      ax,
-      y1,
-      az,
-      bx,
-      y1,
-      bz,
-      x,
-      y,
-      z,
-      rgb[0] * 0.72,
-      rgb[1] * 0.72,
-      rgb[2] * 0.72,
-    );
-    snow(w, 0, 0, 0, 0);
-    if (plain) {
-      addTriangle(w, bx, y1, bz, ax, y1, az, x, top, z, rgb[0], rgb[1], rgb[2]);
-      snow(w, lies, 0.25, 0.25, 1);
-      continue;
-    }
-    // the band between the rings: a triangle up, a triangle down
-    addTriangle(w, bx, y1, bz, ax, y1, az, cx, y2, cz, rgb[0], rgb[1], rgb[2]);
-    snow(w, lies, 0.25, 0.25, 0.8);
-    addTriangle(w, bx, y1, bz, cx, y2, cz, dx, y2, dz, rgb[0], rgb[1], rgb[2]);
-    snow(w, lies, 0.25, 0.8, 0.8);
-    // the top, a shade lighter
-    addTriangle(
-      w,
-      dx,
-      y2,
-      dz,
-      cx,
-      y2,
-      cz,
-      x,
-      top,
-      z,
-      Math.min(255, rgb[0] * 1.12),
-      Math.min(255, rgb[1] * 1.12),
-      Math.min(255, rgb[2] * 1.12),
-    );
-    snow(w, lies, 0.8, 0.8, 1);
-  }
-}
-
-function shade(rgb, k, out) {
-  out[0] = Math.min(255, Math.round(rgb[0] * k));
-  out[1] = Math.min(255, Math.round(rgb[1] * k));
-  out[2] = Math.min(255, Math.round(rgb[2] * k));
+  out.bounds = g.bounds;
   return out;
 }
 
-var TINT = [0, 0, 0],
-  TIER = [0, 0, 0];
-
-// a fir's tiers, of its height from the foot: [base, radius of its reach,
-// height] each, the lowest first - each starting inside the one under it
-var TIERS = {
-  3: [
-    [0, 1, 0.42],
-    [0.3, 0.74, 0.36],
-    [0.56, 0.48, 0.44],
-  ],
-  2: [
-    [0, 1, 0.56],
-    [0.4, 0.66, 0.6],
-  ],
-};
-
-/**
- * Every tier of a fir of `tiers` (2 or 3) turned `a`: [turn, ...] - one
- * rotation a tree (the owner: tiers at different turns look weird).
- */
-export function turnsOf(tiers, a) {
-  return TIERS[tiers].map(function () {
-    return a;
-  });
-}
-
-// a triangle facing away from the point (ox, oy, oz), no snow on it
-function away(w, c, i, j, k, ox, oy, oz, rgb) {
-  var ax = c[i],
-    ay = c[i + 1],
-    az = c[i + 2],
-    ux = c[j] - ax,
-    uy = c[j + 1] - ay,
-    uz = c[j + 2] - az,
-    vx = c[k] - ax,
-    vy = c[k + 1] - ay,
-    vz = c[k + 2] - az,
-    out =
-      (uy * vz - uz * vy) * (ax - ox) +
-      (uz * vx - ux * vz) * (ay - oy) +
-      (ux * vy - uy * vx) * (az - oz);
-
-  if (out < 0) {
-    var t = j;
-
-    j = k;
-    k = t;
-  }
-  addTriangle(
-    w,
-    ax,
-    ay,
-    az,
-    c[j],
-    c[j + 1],
-    c[j + 2],
-    c[k],
-    c[k + 1],
-    c[k + 2],
-    rgb[0],
-    rgb[1],
-    rgb[2],
-  );
-  snow(w, 0, 0, 0, 0);
-}
-
-var STEM = new Float32Array(21);
-
-// A dead tree: a three-sided trunk leaning a little, narrower at the top
-// and broken off there aslant (a flat top, the snow's), and at level 0 the
-// stubs of its branches, a spike each. 7 triangles and 3 a stub.
-function bare(w, k, q, x, y, z, tall, foot, reach, size, a, lies, tx, ty) {
-  var c = STEM,
-    lx = (hash(tx, ty, 30) - 0.5) * 0.12 * size,
-    lz = (hash(tx, ty, 31) - 0.5) * 0.12 * size,
-    top = q.top * size,
-    i,
-    t;
-
-  for (i = 0; i < 3; i++) {
-    t = a + (i * Math.PI * 2) / 3;
-    c[i * 3] = x + Math.cos(t) * foot;
-    c[i * 3 + 1] = y;
-    c[i * 3 + 2] = z + Math.sin(t) * foot;
-    c[9 + i * 3] = x + lx + Math.cos(t) * top;
-    // broken off aslant: each corner at its own height
-    c[10 + i * 3] = y + tall * (0.84 + 0.16 * hash(tx, ty, 32 + i));
-    c[11 + i * 3] = z + lz + Math.sin(t) * top;
-  }
-  // judged from the middle of its six corners: inside the trunk however it
-  // leans and tapers (the axis over the foot is not, near a leaning top)
-  var mx = 0,
-    my = 0,
-    mz = 0;
-
-  for (i = 0; i < 6; i++) {
-    mx += c[i * 3] / 6;
-    my += c[i * 3 + 1] / 6;
-    mz += c[i * 3 + 2] / 6;
-  }
-  for (i = 0; i < 3; i++) {
-    var j = (i + 1) % 3;
-
-    away(w, c, i * 3, j * 3, 9 + j * 3, mx, my, mz, q.bark);
-    away(w, c, i * 3, 9 + j * 3, 9 + i * 3, mx, my, mz, q.bark);
-  }
-  away(w, c, 9, 12, 15, mx, my, mz, q.bark);
-  snow(w, lies, 1, 1, 1);
-  if (k > 0) return;
-
-  for (var b = 0; b < q.stubs; b++) {
-    var at = 0.4 + 0.42 * hash(tx, ty, 40 + b),
-      turn = a + Math.PI * 2 * (b / q.stubs + 0.3 * hash(tx, ty, 50 + b)),
-      d = reach * (0.7 + 0.6 * hash(tx, ty, 60 + b)) * (1 - at / 2),
-      r = 1.2 * (foot / 2.2),
-      cx = x + lx * at,
-      cy = y + tall * at,
-      cz = z + lz * at,
-      dx = Math.cos(turn),
-      dz = Math.sin(turn);
-
-    // its root inside the trunk: a triangle standing across the way it goes
-    c[0] = cx;
-    c[1] = cy + r;
-    c[2] = cz;
-    c[3] = cx - dz * r;
-    c[4] = cy - r * 0.6;
-    c[5] = cz + dx * r;
-    c[6] = cx + dz * r;
-    c[7] = cy - r * 0.6;
-    c[8] = cz - dx * r;
-    c[9] = cx + dx * d;
-    c[10] = cy + d * (0.4 + 0.6 * hash(tx, ty, 70 + b));
-    c[11] = cz + dz * d;
-    for (i = 0; i < 3; i++)
-      away(w, c, i * 3, ((i + 1) % 3) * 3, 9, cx, cy, cz, q.bark);
-  }
+/** What tree lies on tile, knocked down by a blast (core/city): or null. */
+export function fallenOn(b) {
+  return b !== null && b.look && b.look.fallen ? b.look.fallen : null;
 }
 
 /**
- * A tree of kind q (KINDS) at level k (0, 1; 2 far off), its foot at (x, y, z), sized
- * `size` (1: 2D's), turned `a` as a whole, `t` 0..1 for its tint, `lies`
- * how much snow the climate has there (0..1); tx, ty its tile, for the
- * numbers that are its own. Level 0: a fir 4 triangles a tier and 3 its
- * trunk (11 or 15), a crown 20 and 3, a dead one 7 and 3 a stub; level 1:
- * 4, 10, and 7; level 2: 3, 3, and 7.
+ * What a tile has that is drawn here, into out: whether there is any.
+ * out: {name, turns, way (lying: the way it fell, else null)}.
  */
-export function tree(w, k, q, x, y, z, size, a, t, lies, tx, ty) {
-  var tall = q.tall * size,
-    reach = q.reach * size,
-    from = q.from * size,
-    foot = q.foot * size,
-    leaves = shade(q.leaves, 0.9 + t * 0.2, TINT);
+export function plantOn(core, tile, out) {
+  var b = core.buildingService.get(tile),
+    code;
 
-  lies = Math.max(lies, q.snow);
-  // into the ground a little: a foot on a slope shows no gap
-  if (q.shape === BARE) {
-    bare(w, k, q, x, y - 0.05, z, tall, foot, reach, size, a, lies, tx, ty);
-    return;
+  out.way = null;
+  if (b !== null) {
+    var fallen = fallenOn(b);
+
+    if (fallen !== null) {
+      out.name = NAME.get(fallen.code);
+      out.turns = fallen.world
+        ? TREES.tileTurns(tile)
+        : Rotation.turns(fallen.rotation);
+      out.way = fallen.way;
+
+      return out.name !== undefined;
+    }
+    if (b.data.classCode !== BuildingClassCode.tree) return false;
+    out.name = NAME.get(b.data.buildingCode);
+    out.turns = Rotation.turns(b.rotation);
+
+    return out.name !== undefined;
   }
-  // far off, a few pixels tall: its leaves one pyramid, open under
-  if (k > 1) {
-    pyramid(w, x, y + from, z, reach, tall - from, a, leaves, false, lies);
-    return;
+  code = core.envService.getTree(tile);
+  if (code !== null) {
+    out.name = NAME.get(code);
+    out.turns = TREES.tileTurns(tile);
+
+    return out.name !== undefined;
   }
-  if (q.shape === CROWN) {
-    if (k === 0)
-      pyramid(
+  code = core.envService.getRock(tile);
+  if (code === null) return false;
+  out.name = ROCK[code];
+  out.turns = 0;
+
+  return true;
+}
+
+// a chunk's plants, found once and put down a level at a time: columns,
+// by cell
+var MOST = CHUNK * CHUNK,
+  found = {
+    n: 0,
+    name: new Array(MOST),
+    way: new Array(MOST),
+    turns: new Uint8Array(MOST),
+    x: new Uint8Array(MOST),
+    y: new Uint8Array(MOST),
+    high: new Float32Array(MOST),
+    sx: new Float32Array(MOST),
+    sz: new Float32Array(MOST),
+    lies: new Float32Array(MOST),
+  },
+  ON = { name: "", turns: 0, way: null };
+
+function find(core, cx, cy, i0, j0, size) {
+  var F = found;
+
+  F.n = 0;
+  for (var j = j0; j < j0 + size; j++)
+    for (var i = i0; i < i0 + size; i++) {
+      var tx = cx + i,
+        ty = cy + j,
+        tile = Terrain.convertToIndex(tx, ty);
+
+      if (!plantOn(core, tile, ON)) continue;
+
+      var c = core.terrain.tileCorners(tile, CORNERS),
+        n = F.n++;
+
+      F.name[n] = ON.name;
+      F.way[n] = ON.way;
+      F.turns[n] = ON.turns;
+      F.x[n] = i;
+      F.y[n] = j;
+      F.high[n] = ((c[0] + c[1] + c[2] + c[3]) / 4) * STEP;
+      F.sx[n] = ((c[1] + c[3] - c[0] - c[2]) / 2) * STEP;
+      F.sz[n] = ((c[2] + c[3] - c[0] - c[1]) / 2) * STEP;
+      F.lies[n] = COLD.test(ON.name) ? 0.85 : Climate.snowAt(tx, ty);
+    }
+}
+
+function put(w, k) {
+  var F = found;
+
+  for (var n = 0; n < F.n; n++) {
+    var name = F.name[n],
+      v0 = w.v;
+
+    if (F.way[n] !== null) {
+      felled(
         w,
-        x,
-        y - 0.05,
-        z,
-        foot,
-        from + (tall - from) * 0.5,
-        a,
-        q.bark,
-        false,
-        0,
+        name,
+        F.turns[n],
+        F.way[n],
+        Math.PI / 2,
+        F.x[n] + 0.5,
+        F.high[n],
+        F.y[n] + 0.5,
+        F.sx[n],
+        F.sz[n],
       );
-    crown(
+      dressed(w, v0, F.lies[n], F.sx[n], F.sz[n]);
+      continue;
+    }
+    plant(
       w,
-      x,
-      y + from,
-      z,
-      reach,
-      tall - from,
-      a,
-      5,
-      k > 0,
-      leaves,
-      lies,
-      tx,
-      ty,
+      plantModel(name, k),
+      F.x[n] + 0.5,
+      F.high[n],
+      F.y[n] + 0.5,
+      F.turns[n],
+      F.lies[n],
+      F.sx[n],
+      F.sz[n],
+      LIES.test(name),
     );
-    return;
   }
-  if (k > 0) {
-    pyramid(w, x, y + from, z, reach, tall - from, a, leaves, true, lies);
-    return;
-  }
-
-  // the fir: one tall trunk, its tiers each inside the one under it, all
-  // turned the same
-  var tiers = TIERS[q.tiers],
-    turns = turnsOf(q.tiers, a),
-    span = tall - from;
-
-  pyramid(w, x, y - 0.05, z, foot, from + span * 0.6, a, q.bark, false, 0);
-  for (var i = 0; i < tiers.length; i++)
-    pyramid(
-      w,
-      x,
-      y + from + tiers[i][0] * span,
-      z,
-      reach * tiers[i][1],
-      // the top one ends at the tree's top
-      i === tiers.length - 1 ? span * (1 - tiers[i][0]) : span * tiers[i][2],
-      turns[i],
-      shade(leaves, 0.94 + i * 0.07, TIER),
-      true,
-      lies,
-    );
 }
+
 /**
- * Chunk key's trees at level k (0, 1, 2) of the world `core` through writer
- * w: the geometry (shared/mesh), or null with none; count[0] how many.
+ * Chunk key's plants and stones at level k (0, 1, 2) of the world `core`
+ * through writer w: the geometry (shared/mesh), or null with none;
+ * count[0] how many. Level 0 holds both the first two, by cell: its
+ * `cells`, where each cell's indices start at the first level, then each's
+ * at the second, and the end of all.
  */
 export function treesOf(core, key, k, w, count) {
   var cx = (key % ACROSS) * CHUNK,
     cy = ((key / ACROSS) | 0) * CHUNK,
-    ambient = core.envService,
-    terrain = core.terrain,
-    n = 0;
+    cells = null,
+    all = 0,
+    c;
 
   reset(w);
-  for (var j = 0; j < CHUNK; j++)
-    for (var i2 = 0; i2 < CHUNK; i2++) {
-      var tx = cx + i2,
-        ty = cy + j,
-        tile = Terrain.convertToIndex(tx, ty);
+  if (k > 0) {
+    find(core, cx, cy, 0, 0, CHUNK);
+    all = found.n;
+    put(w, k);
+  } else {
+    var rest = CELLS;
 
-      if (core.buildingService.get(tile) !== null) continue;
-      var code = ambient.getTree(tile);
-
-      if (code === null) continue;
-      var q = KIND.get(code);
-
-      if (q === undefined) continue;
-      var c = terrain.tileCorners(tile, CORNERS),
-        h0 = hash(tx, ty, 1),
-        h1 = hash(tx, ty, 2),
-        ox = 0.5 + (h0 - 0.5) * 0.2,
-        oz = 0.5 + (h1 - 0.5) * 0.2,
-        y =
-          (c[0] * (1 - ox) * (1 - oz) +
-            c[1] * ox * (1 - oz) +
-            c[2] * (1 - ox) * oz +
-            c[3] * ox * oz) *
-          STEP;
-
-      var v0 = w.v;
-
-      tree(
-        w,
-        k,
-        q,
-        i2 + ox,
-        y,
-        j + oz,
-        0.88 + hash(tx, ty, 3) * 0.24,
-        h0 * 6.283,
-        h1,
-        Climate.snowAt(tx, ty),
-        tx,
-        ty,
-      );
-      // the slope it stands on (the ground's rise a tile along x and z,
-      // over SLOPE) on its every vertex: the shader has a tree on a hill's
-      // side away from a low sun as dark as the ground there (trees.js
-      // hillShaded)
-      var sx = Math.round(((c[1] + c[3] - c[0] - c[2]) / 2) * STEP * SLOPE),
-        sz = Math.round(((c[2] + c[3] - c[0] - c[1]) / 2) * STEP * SLOPE);
-
-      for (var v = v0; v < w.v; v++) {
-        w.details[v * 4 + 2] = sx;
-        w.details[v * 4 + 3] = sz;
-      }
-      w.detailed = true;
-      n++;
+    reset(rest);
+    cells = new Uint32Array(SPLIT * SPLIT * 2 + 1);
+    // the second level apart, after all of the first
+    for (c = 0; c < SPLIT * SPLIT; c++) {
+      find(core, cx, cy, (c % SPLIT) * CELL, ((c / SPLIT) | 0) * CELL, CELL);
+      all += found.n;
+      cells[c] = w.t;
+      put(w, 0);
+      cells[SPLIT * SPLIT + c] = rest.t;
+      put(rest, 1);
     }
-  count[0] = n;
+    for (c = 0; c < SPLIT * SPLIT; c++) cells[SPLIT * SPLIT + c] += w.t;
+    if (rest.t > 0) addTurned(w, finish(rest), 0, 0, 0, 0, 0, 0);
+    cells[SPLIT * SPLIT * 2] = w.t;
+  }
+  count[0] = all;
+  if (w.t === 0) return null;
 
-  return w.t > 0 ? finish(w) : null;
+  var g = finish(w);
+
+  if (cells !== null) g.cells = cells;
+  return g;
 }
+
+var CELLS = writer(1 << 12, 1 << 13);
+
+export { MATERIAL };

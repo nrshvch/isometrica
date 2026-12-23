@@ -1,52 +1,76 @@
 /**
- * The world's trees on 3D (go3d steps 09, 09c; the owner's notes in
- * STYLE.md): where core/ambient getTree says, each kind by 2D's own
- * (shared/gen/trees KINDS: its size, its leaves' and bark's colours) -
- * conifers as the fir, two or three three-sided pyramids stacked and
- * overlapping on one tall three-sided trunk, every tier turned the same;
- * broadleaves as the oak, one low-poly crown on a trunk; dead ones a grey
- * trunk broken off aslant with its branches' stubs (the shapes:
- * treemesh.js). Merged per chunk of 48 through ChunkLod at three levels: 0
- * the trees, 1 each one pyramid or a plainer crown, 2 each one open
- * pyramid of three triangles, to the fog. A chunk nobody touched has its
- * trees made on the worker (remote.js), the rest here. Snow lies on them by the climate (core/climate
- * snowAt, as 2D's lit pass laid it) in the material's shader. Gone where
- * something was built or cleared (the Feed's rows).
+ * What grows and lies on the land, on 3D (go3d step 12): trees, plants, dead
+ * wood and stones where the core says, planted and knocked down ones too
+ * (treemesh.js), each kind 2D's own (plantmodels.js), merged per chunk of
+ * 48 through ChunkLod - a draw call a chunk, whatever grows there - at three
+ * levels to the fog. A chunk near the eye holds the first two, and draws
+ * each of its nine cells at the one it is near enough for, so the first
+ * level reaches no further than it can be told from the second. A chunk
+ * nobody touched has its plants made on the worker (remote.js), the rest
+ * here. Snow lies on them by the climate (core/climate snowAt, as 2D's lit
+ * pass laid it) in the material's shader. Gone where something was built or
+ * cleared (the Feed's rows). See isometrica/.claude/skills/generators/
+ * models.md (Nature).
  */
 import { DoubleSide, MeshLambertMaterial } from "three";
 import { ChunkLod, WAIT, levelFor } from "engine-three";
 import { writer } from "shared/mesh";
 import { CHANGE } from "../view/contract";
-import { CHUNK, STEP, TREES, BLOCKS } from "./chunkmesh";
+import { CHUNK, TREES, BLOCKS } from "./chunkmesh";
 import { linear as toLinear } from "./sky";
-import { FLIP_GLSL } from "./space";
-import { treesOf, SLOPE } from "./treemesh";
-
-export { tree, turnsOf, KINDS } from "./treemesh";
+import { MATERIAL } from "./plantmodels";
+import { treesOf, SLOPE, SPLIT } from "./treemesh";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
-  // where each level ends, world units from the eye
-  // (a tree far off, level 2, is a few pixels: under 6 a tile's side on a
-  // screen 625 high)
-  LIMITS = [30, 160],
+  // where the first level of a cell and the second of a chunk end, tiles
+  // from the eye on a canvas TALL CSS px high: there a pixel is a unit of
+  // the generators' (1/32 of a tile: 2D's own pixel), and two and a half.
+  // Further on a higher canvas, whose pixels are smaller
+  NEAR = 28,
+  FAR = 70,
+  TALL = 625,
+  // how far off a chunk's plants still cast shadows, tiles (the shadow's
+  // own box is no wider: view3d SHADOW_MAX)
+  CAST = 160,
+  // how much nearer or further a level comes back than it went
+  STAY = 0.1,
+  // how far over and under the ground looked at a chunk's plants may stand
+  // and still be as near as they look, tiles
+  SPREAD = 6,
   // chunks' trees an update may make on this thread, with a worker
   HERE = 1,
   // asks ahead come after every wanted one's (ground.js)
   AHEAD = 1000,
   COUNT = [0];
 
-// 2D's snow (engine lit pass, shaders.js look): its colour, and how much of
-// what lies a tree's leaves take at the most
-var SNOW_COLOUR = [0.93, 0.95, 0.98].map(function (v) {
-    return toLinear(v).toFixed(4);
-  }),
+// 2D's colours (engine lit pass, shaders.js look; gen/trees), linear: the
+// snow, a birch's flecks, the grooves of a cactus, the moss on a log
+function glsl(r, g, b) {
+  return (
+    "vec3(" +
+    [r, g, b]
+      .map(function (v) {
+        return toLinear(v / 255).toFixed(4);
+      })
+      .join(", ") +
+    ")"
+  );
+}
+
+var SNOW_COLOUR = glsl(237, 242, 250),
+  FLECK = glsl(44, 42, 40),
+  GROOVE = glsl(72, 104, 68),
+  MOSS = glsl(98, 122, 52),
+  // how much of what lies a tree's leaves take at the most
   SNOW_LEAVES = 0.7;
 
 /**
- * Snow on a tree material: each vertex's detail (snow: how much lies, how
- * open to the sky) laid white where the leaves are open enough for what
- * lies there, in clumps by where it is in the world - before it is lit, so
- * it is lit and shadowed as the tree is. cover: {value} 0..1, all of it 1.
+ * What lies and grows on a plant's faces (plantmodels MATERIAL, a vertex's
+ * detail): a birch's flecks, a cactus's grooves, a log's moss, and 2D's
+ * snow - white where what looks up is open enough for how much lies there,
+ * in clumps - before it is lit, so it is lit and shadowed as the plant is.
+ * Each runs out into its mean where a clump of it is less than a pixel.
+ * cover: {value} 0..1, the snow, all of it 1.
  */
 export function snowy(material, cover) {
   var before = material.onBeforeCompile,
@@ -58,19 +82,18 @@ export function snowy(material, cover) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute vec4 detail;\nvarying vec2 vSnow;\nvarying vec3 vSnowAt;\nvoid main() {",
+        "attribute vec4 detail;\nvarying vec3 vPlant;\nvarying vec3 vPlantAt;\nvoid main() {",
       )
       .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\n\tvSnow = detail.xy / 255.0;\n" +
-          "\tvSnowAt = (modelMatrix * vec4(transformed, 1.0)).xyz * " +
-          FLIP_GLSL +
-          ";",
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n" +
+          "\tvPlant = vec3(floor(detail.x / 256.0), mod(detail.x, 256.0) / 255.0, detail.y / 255.0);\n" +
+          "\tvPlantAt = position;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "uniform float snowCover;\nvarying vec2 vSnow;\nvarying vec3 vSnowAt;\n" +
+        "uniform float snowCover;\nvarying vec3 vPlant;\nvarying vec3 vPlantAt;\n" +
           "float snowHash(vec3 p) {\n" +
           "\tp = fract(p * 0.3183099 + 0.1);\n\tp *= 17.0;\n" +
           "\treturn fract(p.x * p.y * p.z * (p.x + p.y + p.z));\n}\n" +
@@ -84,19 +107,42 @@ export function snowy(material, cover) {
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n" +
-          "\tfloat snowLies = vSnow.x * snowCover * " +
-          SNOW_LEAVES.toFixed(2) +
-          ";\n" +
-          "\tif (snowLies > 0.0) {\n" +
-          "\t\tfloat snowOpen = 0.6 * vSnow.y + 0.4 * snowNoise(vSnowAt * 7.0);\n" +
-          "\t\tif (snowOpen > 1.0 - snowLies) diffuseColor.rgb = vec3(" +
-          SNOW_COLOUR.join(", ") +
-          ");\n\t}",
+        `#include <color_fragment>
+	{
+		int plant = int(vPlant.x + 0.5);
+		// how wide a pixel is here, tiles
+		float px = length(fwidth(vPlantAt));
+		if (plant == ${MATERIAL.BIRCH}) {
+			float up = vPlant.z * 40.0;
+			float gone = smoothstep(0.02, 0.045, px);
+			float foot = clamp(1.0 - up / 6.0, 0.0, 1.0);
+			float fleck = smoothstep(-0.03, 0.03, snowNoise(vPlantAt * vec3(26.0, 45.0, 26.0)) - 0.56 + 0.16 * foot);
+			diffuseColor.rgb = mix(diffuseColor.rgb, ${FLECK}, mix(fleck, 0.36 + 0.28 * foot, gone));
+		} else if (plant == ${MATERIAL.RIBS}) {
+			float rib = min(vPlant.z, 1.0 - vPlant.z), wide = fwidth(vPlant.z);
+			float groove = 1.0 - smoothstep(0.085 - wide * 0.5, 0.085 + wide * 0.5 + 0.001, rib);
+			diffuseColor.rgb = mix(diffuseColor.rgb, ${GROOVE}, mix(groove, 0.17, smoothstep(0.25, 0.6, wide)));
+		} else {
+			if (plant == ${MATERIAL.MOSS}) {
+				float moss = snowNoise(vPlantAt * 14.4 + 7.0) - 0.56, soft = 0.03 + min(0.3, px * 4.0);
+				diffuseColor.rgb = mix(diffuseColor.rgb, ${MOSS}, step(0.6, vPlant.z) * smoothstep(-soft, soft, moss));
+			}
+			bool leafy = plant == ${MATERIAL.LEAVES};
+			float snow = vPlant.y * snowCover * (leafy ? ${SNOW_LEAVES.toFixed(2)} : 1.0);
+			if (snow > 0.0) {
+				float gone = smoothstep(0.03, 0.12, px);
+				float lies = leafy ? snowNoise(vPlantAt * 8.0) :
+					0.45 + 0.55 * (0.6 * snowNoise(vPlantAt * 1.5) + 0.4 * snowNoise(vPlantAt * 5.3));
+				lies = vPlant.z * mix(lies, leafy ? 0.5 : 0.72, gone);
+				float soft = mix(0.02, 0.28, gone);
+				diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_COLOUR}, smoothstep(0.01, 0.06, vPlant.z) * smoothstep(1.0 - snow - soft, 1.0 - snow + soft, lies));
+			}
+		}
+	}`,
       );
   };
   material.customProgramCacheKey = function () {
-    return (key ? key.call(this) : "") + "view3d-tree-snow";
+    return (key ? key.call(this) : "") + "view3d-plant";
   };
 }
 
@@ -144,9 +190,15 @@ export function hillShaded(material, sky) {
  * @param core {Object} the world (core/logic Logic): its ambient's trees
  * @param ground {Object} the view's ground (ground.js): its worker, and
  *        which chunks the player touched
+ * @param [height] {number} the canvas's, CSS px
  */
-export default function Trees(core, ground) {
+export default function Trees(core, ground, height) {
+  var k = Math.max(1, Math.min(1.6, (height || TALL) / TALL));
+
   this.core = core;
+  // where a cell's first level ends, and a chunk's second
+  this.near = NEAR * k;
+  this.limits = [NEAR * k, FAR * k];
   this.ground = ground;
   this.remote = ground.remote;
   // made on this thread this update; `must`: whatever it takes (a chunk
@@ -163,24 +215,29 @@ export default function Trees(core, ground) {
   this.writer = writer(1 << 14, 1 << 15);
   this.lod = new ChunkLod({
     material: this.material,
-    limits: LIMITS,
-    hysteresis: 0.1,
-    budget: 64 * 1048576,
+    limits: this.limits,
+    hysteresis: STAY,
+    budget: 96 * 1048576,
     maxBuilds: 3,
     castShadow: true,
-    // both levels that are trees cast: a wood's shadows do not stop where
-    // its trees get plainer
-    shadowLevels: 2,
+    // every level casts: a wood's shadows do not stop where its trees get
+    // plainer
     receiveShadow: true,
     build: this.build.bind(this),
+    onShow: this.show.bind(this),
   });
   this.group = this.lod.group;
   this.slots = new Map();
+  // slot -> a near chunk's cells: {cells, all (its indices), at (the level
+  // of each shown), geometry}
+  this.cells = new Map();
   this.keys = new Int32Array(64);
   this.counts = new Int32Array(64);
   // how near the point looked at a slot's chunk is among those wanted
   this.rank = new Float64Array(64);
   this.stale = new Set();
+  // where the eye is, y over the ground looked at
+  this.eye = new Float64Array(3);
 }
 
 /**
@@ -204,7 +261,7 @@ Trees.prototype.build = function (i, k) {
       }
       this.counts[i] = data.count;
 
-      return data.trees;
+      return celled(this, i, k, data.trees);
     }
     if (!far.grounded(key)) {
       far.ask(BLOCKS, key, this.rank[i]);
@@ -217,7 +274,78 @@ Trees.prototype.build = function (i, k) {
   g = treesOf(this.core, key, k, this.writer, COUNT);
   this.counts[i] = COUNT[0];
 
-  return g;
+  return celled(this, i, k, g);
+};
+
+// a near chunk's geometry g to draw (its indices its own to rewrite: what
+// is kept of the worker's stays as it came), its cells remembered
+function celled(self, i, k, g) {
+  if (k > 0) return g;
+  self.cells.delete(i);
+  if (g === null) return g;
+  self.cells.set(i, {
+    cells: g.cells,
+    all: g.indices,
+    at: new Int8Array(SPLIT * SPLIT).fill(-1),
+    mesh: null,
+  });
+
+  return Object.assign({}, g, { indices: g.indices.slice() });
+}
+
+// ChunkLod's: slot i shows level k now
+Trees.prototype.show = function (i, k) {
+  var c = this.cells.get(i);
+
+  if (k > 0 || c === undefined) return;
+  c.mesh = this.lod.meshes[i];
+  c.at.fill(-1);
+  this.cut(i, c);
+};
+
+// which level each cell of near chunk i shows from the eye: its indices
+// put together of them; whether any changed
+Trees.prototype.cut = function (i, c) {
+  var size = CHUNK / SPLIT,
+    n = SPLIT * SPLIT,
+    x0 = (this.keys[i] % ACROSS) * CHUNK - this.eye[0],
+    z0 = ((this.keys[i] / ACROSS) | 0) * CHUNK - this.eye[2],
+    up = Math.max(0, Math.abs(this.eye[1]) - SPREAD),
+    changed = false,
+    j;
+
+  for (j = 0; j < n; j++) {
+    var x = x0 + (j % SPLIT) * size,
+      z = z0 + ((j / SPLIT) | 0) * size,
+      dx = Math.max(x, 0, -x - size),
+      dz = Math.max(z, 0, -z - size),
+      d = Math.sqrt(dx * dx + dz * dz + up * up),
+      was = c.at[j],
+      k =
+        d < this.near * (was < 0 ? 1 : was === 0 ? 1 + STAY : 1 - STAY) ? 0 : 1;
+
+    if (k !== was) {
+      c.at[j] = k;
+      changed = true;
+    }
+  }
+  if (!changed) return false;
+
+  var g = c.mesh.geometry,
+    index = g.index,
+    t = 0;
+
+  for (j = 0; j < n; j++) {
+    var from = c.cells[c.at[j] * n + j],
+      to = c.cells[c.at[j] * n + j + 1];
+
+    index.array.set(c.all.subarray(from, to), t);
+    t += to - from;
+  }
+  index.needsUpdate = true;
+  g.setDrawRange(0, t);
+
+  return true;
 };
 
 function slotOf(self, key) {
@@ -228,10 +356,10 @@ function slotOf(self, key) {
       0,
       cy,
       cx,
-      -16 * STEP,
+      -SPREAD,
       cy,
       cx + CHUNK,
-      400 * STEP,
+      SPREAD,
       cy + CHUNK,
     );
 
@@ -262,6 +390,7 @@ Trees.prototype.follow = function (ground) {
       self.lod.remove(i);
       self.slots.delete(key);
       self.stale.delete(i);
+      self.cells.delete(i);
     }
   });
   for (var n = 0; n < ground.count; n++) {
@@ -276,7 +405,7 @@ Trees.prototype.follow = function (ground) {
 // asked of the worker ahead, for the eye at x, z: the trees of the chunks
 // a turn of the camera would bring into sight (ground.js ahead), at the
 // level they would show
-function ahead(self, x, z) {
+function ahead(self, x, y, z) {
   var far = self.remote,
     ground = self.ground;
 
@@ -286,7 +415,8 @@ function ahead(self, x, z) {
       z0 = ((key / ACROSS) | 0) * CHUNK,
       dx = Math.max(x0 - x, 0, x - x0 - CHUNK),
       dz = Math.max(z0 - z, 0, z - z0 - CHUNK),
-      k = levelFor(Math.sqrt(dx * dx + dz * dz), -1, LIMITS, 0);
+      dy = Math.max(0, Math.abs(y) - SPREAD),
+      k = levelFor(Math.sqrt(dx * dx + dy * dy + dz * dz), -1, self.limits, 0);
 
     far.ask(TREES + k, key, AHEAD + ground.aheadOrder[n] + 0.5);
   }
@@ -312,12 +442,28 @@ Trees.prototype.read = function (feed) {
   }
 };
 
-/** Levels for the eye at (x, y, z), changed chunks rebuilt: whether drawn changed. */
+// whether chunk key is near enough the eye at x, z to cast
+function casts(key, x, z) {
+  var x0 = (key % ACROSS) * CHUNK - x,
+    z0 = ((key / ACROSS) | 0) * CHUNK - z,
+    dx = Math.max(x0, 0, -x0 - CHUNK),
+    dz = Math.max(z0, 0, -z0 - CHUNK);
+
+  return dx * dx + dz * dz < CAST * CAST;
+}
+
+/**
+ * Levels for the eye at (x, z), y over the ground looked at, changed chunks
+ * rebuilt: whether drawn changed.
+ */
 Trees.prototype.update = function (x, y, z) {
   var changed = false,
     lod = this.lod;
 
   this.here = 0;
+  this.eye[0] = x;
+  this.eye[1] = y;
+  this.eye[2] = z;
   if (this.stale.size > 0) {
     this.must = true;
     this.stale.forEach(function (i) {
@@ -328,7 +474,13 @@ Trees.prototype.update = function (x, y, z) {
     changed = true;
   }
   if (lod.update(x, y, z) > 0) changed = true;
-  if (this.remote !== null) ahead(this, x, z);
+  this.cells.forEach(function (c, i) {
+    if (lod.shown[i] === 0 && c.mesh !== null && this.cut(i, c)) changed = true;
+  }, this);
+  this.slots.forEach(function (i, key) {
+    if (lod.shown[i] === 2) lod.meshes[i].castShadow = casts(key, x, z);
+  });
+  if (this.remote !== null) ahead(this, x, y, z);
 
   return changed;
 };

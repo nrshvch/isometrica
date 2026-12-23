@@ -56,6 +56,9 @@ shared/<lib>/
   budget, counted by system and tier).
 - `interest` - observers and their rings: a level a region (view, near,
   coarse, keep, unloaded), up at once, down after a while, what changed.
+- `skin` - a low-poly skin over anything given by its distance (a crown of
+  leaves out of lobes): felt once by rays, then meshes of it at any detail,
+  each as big and as tall as the shape.
 - `draw` - Pictures (a table by number), DrawList (rows a system writes),
   Visible (culled by a world-to-screen matrix, sorted by layer then depth).
 - `integral` - Integral: a function of time held a step at a time and

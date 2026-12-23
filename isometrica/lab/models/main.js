@@ -11,6 +11,7 @@ import {
   BufferAttribute,
   Color,
   DirectionalLight,
+  DoubleSide,
   DataTexture,
   HemisphereLight,
   InstancedBufferAttribute,
@@ -25,6 +26,7 @@ import {
 } from "three";
 import { Stage, Orbit, InstancePool, geometryOf } from "engine-three";
 import { carMaterial } from "../../src/view3d/cars.js";
+import { snowy } from "../../src/view3d/trees.js";
 import { withDetail } from "../../src/view3d/detail.js";
 import { catalogue } from "./catalogue.js";
 
@@ -50,6 +52,7 @@ var params = new URLSearchParams(location.search),
   list = catalogue(),
   cars = carMaterial(),
   houses = withDetail(new MeshLambertMaterial({ vertexColors: true })),
+  plants = plantMaterial(),
   state = {
     model: params.get("model") || list[0].id,
     level: +(params.get("level") || 0),
@@ -115,6 +118,15 @@ function tiles() {
   return t;
 }
 
+function plantMaterial() {
+  var m = new MeshLambertMaterial({ vertexColors: true });
+
+  m.shadowSide = DoubleSide;
+  snowy(m, { value: 1 });
+
+  return m;
+}
+
 function byId(id) {
   return (
     list.find(function (m) {
@@ -143,6 +155,14 @@ function meshOf(m, level, colour, x, z) {
     pool.colour(0, c[0], c[1], c[2]);
     pool.commit(1);
     mesh = pool.mesh;
+  } else if (m.kind === "nature") {
+    // on its foot, where it stands on its tile
+    mesh = new Mesh(
+      geometryOf((colour === "snow" ? m.snowed : m.levels)[level]),
+      plants,
+    );
+    mesh.position.set(x, 0, z);
+    mesh.updateMatrix();
   } else {
     mesh = new Mesh(geometryOf(g), houses);
     mesh.position.set(
@@ -175,7 +195,7 @@ function show() {
 
     kin.forEach(function (x, i) {
       var b = x.levels[0].bounds,
-        gap = m.kind === "car" ? 0.5 : 2;
+        gap = m.kind === "car" ? 0.5 : m.kind === "nature" ? 1.2 : 2;
 
       shown.push(
         meshOf(

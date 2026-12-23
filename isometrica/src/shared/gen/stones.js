@@ -776,6 +776,34 @@ function pileFrame(slope, turns) {
 }
 
 /**
+ * The stones of a picture (paint) as they lie, for whoever makes a model of
+ * them (view3d/plantmodels): [{x, y, r, long, turn, high, colours (light to
+ * dark), seed}, ...] - x, y along the tile, 0..TILE; "-m" the mirrored.
+ */
+export function layout(name) {
+  var turned = /-m$/.test(name),
+    stones = stonesOf(PLANS[name.replace(/-m$/, "")]);
+
+  if (turned) stones.forEach(mirrored);
+
+  return stones;
+}
+
+//how high a stone stands over x, y along the tile, by itself
+export function stoneAt(stone, x, y) {
+  return heightAt([stone], x, y).z;
+}
+
+//a stone of the picture laid out the other way across the tile
+function mirrored(s) {
+  var x = s.x;
+
+  s.x = s.y;
+  s.y = x;
+  s.turn = Math.PI / 2 - s.turn;
+}
+
+/**
  * One picture: name "stone" or "stone0", "-m" after it for the other way
  * round - its stones laid out the other way across the tile, lit by the
  * same sun - and "/r1" to "/r3" after that for it seen from another side,
@@ -805,14 +833,7 @@ export function paint(name) {
     px,
     py;
 
-  if (turned)
-    stones.forEach(function (s) {
-      var x = s.x;
-
-      s.x = s.y;
-      s.y = x;
-      s.turn = Math.PI / 2 - s.turn;
-    });
+  if (turned) stones.forEach(mirrored);
 
   //seen from another side: the stones turned round the middle of the tile
   //a quarter turn at a time, the way client/view turns what is seen -

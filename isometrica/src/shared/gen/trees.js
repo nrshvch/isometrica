@@ -1319,6 +1319,13 @@ function grow(kind, seed, turns, v) {
     );
   };
 
+  //what it is made of, for a model of it (model): its plan, in units before
+  //scale, and how far q is from its leaves alone
+  tree.plan = plan;
+  tree.scale = scale;
+  tree.crown = function (q) {
+    return crown([q[0] / scale, q[1] / scale, q[2] / scale]) * scale;
+  };
   tree.kind = k;
   tree.seed = seed;
   //how thick it is at its foot, for it to lie on that much of itself
@@ -1639,6 +1646,16 @@ export function describe(o) {
 }
 
 /**
+ * A tree as it is grown, unpainted, for whoever makes a model of it
+ * (view3d/plantmodels): {kind (its colours), plan (trunk, branches, lobes),
+ * scale, seed, shape(p), crown(p) the leaves alone, marked(p, n)} - seed v
+ * of a kind, seen `turns` quarter turns round.
+ */
+export function model(kind, v, turns) {
+  return grow(kind, hashSeed(kind) + v * 101, turns || 0, v);
+}
+
+/**
  * One tree, by sprite name.
  *
  * @returns {{width, height, data}}
@@ -1652,7 +1669,7 @@ export function paint(name, look, v) {
   if (m === null || KINDS[m[1]] === undefined)
     throw new Error("no such tree: " + name);
 
-  var tree = grow(m[1], hashSeed(m[1]) + +m[2] * 101, +(m[3] || 0), +m[2]);
+  var tree = model(m[1], +m[2], +(m[3] || 0));
 
   //going over, in a picture big enough for it
   if (m[4] !== undefined) {
@@ -1745,4 +1762,4 @@ function hashSeed(s) {
   return Math.abs(h) % 10000;
 }
 
-export { W, H, PIVOT_X, PIVOT_Y, TOP_FRAME, FALL_FRAME };
+export { W, H, PIVOT_X, PIVOT_Y, TOP_FRAME, FALL_FRAME, FALLING, openness };
