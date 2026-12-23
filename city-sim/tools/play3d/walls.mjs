@@ -4,7 +4,7 @@
  * drawn with that face the sun, each traced to the sun against the drawn
  * ground (the tiles' own corners) - nothing in the way: sunlit - and
  * looked up in the picture drawn with the ground's shadows (the relief's
- * field and what the ground casts in the shadow map), without them and
+ * field and the ground's own shadow map), without them and
  * by the sky alone: shaded there or not. Installs window.__walls.
  */
 export function walls() {
@@ -115,7 +115,8 @@ export function walls() {
       list = [],
       // how many points along a tile's edge (more: a thin line is met)
       each = 1 / (along || 4),
-      cast = v.sun.shadow.intensity;
+      ground = v.sky.uniforms.skyGround.value,
+      cast = ground[2];
 
     if (where) out.where = [];
     kept.clear();
@@ -159,9 +160,9 @@ export function walls() {
 
     var withIt = picture();
 
-    // without: neither the field's shadow nor the map's (the walls cast)
+    // without: neither the field's shadow nor the ground's own map's
     u[1] = 0;
-    v.sun.shadow.intensity = 0;
+    ground[2] = 0;
 
     var without = picture();
 
@@ -172,7 +173,7 @@ export function walls() {
       s = [0, 0, 0];
 
     v.sun.visible = true;
-    v.sun.shadow.intensity = cast;
+    ground[2] = cast;
     u[1] = on;
     cloud[0] = cover;
     hidden.forEach(function (g) {

@@ -30,6 +30,7 @@ import {
   Color,
   DataTexture,
   LinearFilter,
+  Matrix4,
   RepeatWrapping,
   RGBAFormat,
   ShaderChunk,
@@ -334,11 +335,6 @@ export var LIGHTS_FADED = ShaderChunk.lights_fragment_begin.replace(
   "skyFade( $&, vDirectionalShadowCoord[ i ] )",
 );
 
-var GROUND_SHADOW = ShaderChunk.shadowmap_vertex.replace(
-  /directionalLightShadows\[ i \]\.shadowNormalBias/g,
-  "( $& * step( 0.5, abs( shadowWorldNormal.y ) ) )",
-);
-
 /** How much of a cast shadow is left at e, 0 the box's middle, 1 its edge. */
 export function shadowLeft(e) {
   return 1 - smooth((e - SHADOW_WHOLE) / (1 - SHADOW_WHOLE));
@@ -392,6 +388,13 @@ export default function Sky() {
     skyReliefA: { value: null },
     skyReliefB: { value: null },
     skyRelief: { value: new Float32Array(2) },
+    // the ground's own cast shadow (castmap.js): its depth map, the
+    // scene's places into it, and how far a look-up stands off along the
+    // normal (tiles; 0: no map) and before its own depth, how much of a
+    // shadow the light casts
+    skyGroundMap: { value: null },
+    skyGroundMatrix: { value: new Matrix4() },
+    skyGround: { value: new Float32Array(3) },
   };
   // the light as last set, to tell a change by
   this.was = new Float64Array(14);
@@ -527,6 +530,10 @@ var PARS =
   "varying vec3 vSkyAt;\n" +
   "uniform vec4 skyClouds;\nuniform vec2 skyCloud;\nuniform vec3 skyShade;\n" +
   "uniform vec4 skySlant;\n" +
+  "uniform highp sampler2DShadow skyGroundMap;\n" +
+  "uniform mat4 skyGroundMatrix;\n" +
+  "uniform vec3 skyGround;\n" +
+  "varying vec3 vSkyCast;\n" +
   "uniform vec3 skySun;\n" +
   "uniform sampler2D skyReliefA;\nuniform sampler2D skyReliefB;\nuniform vec2 skyRelief;\n" +
   // the share of the sun a thing gets for the slope it stands on (the
@@ -578,19 +585,34 @@ var PARS =
   ", edge + " +
   f(CLOUD_SOFT / 2) +
   ", c);\n}\n" +
-  // (skyCast: what the shadow map leaves of the sun's light here, and
-  // skyMapped: how much of the map there is here, 0 past its box - where
-  // the map is, a cliff's own shadow on its walls is the map's, exact;
-  // the field's march is for where it is not)
-  "float skyCast = 1.0;\nfloat skyMapped = 0.0;\n" +
   "float skyFade(float shadow, vec4 at) {\n" +
   "\tvec2 e = abs(at.xy / at.w - 0.5) * 2.0;\n" +
+  "\treturn mix(shadow, 1.0, smoothstep(" +
+  f(SHADOW_WHOLE) +
+  ", 1.0, length(e)));\n}\n" +
+  // how much of the sun's light the ground's own cast shadow takes at
+  // this fragment, 0..1 (castmap.js: the chunks with walls from the sun,
+  // by their faces turned from it; vSkyCast: the place in that map, n:
+  // the face's normal in the scene) - and skyMapped, how much of the map
+  // there is here, 0 past its box: the field's march is for there. The
+  // ground is looked up a second time stood off along its normal: a
+  // wall's foot in a fold's corner is within a texel of the fold's edge
+  // in the map, half lit; stood off alone, a wall beside a fold let a
+  // low sun in. The darker of the two
+  "float skyMapped = 0.0;\n" +
+  "float skyGrounded(vec3 n) {\n" +
+  "\tvec2 e = abs(vSkyCast.xy - 0.5) * 2.0;\n" +
   "\tfloat past = smoothstep(" +
   f(SHADOW_WHOLE) +
   ", 1.0, length(e));\n" +
+  "\tif (skyGround.x <= 0.0 || past >= 1.0 || vSkyCast.z >= 1.0) return 0.0;\n" +
   "\tskyMapped = 1.0 - past;\n" +
-  "\tskyCast = mix(shadow, 1.0, past);\n" +
-  "\treturn skyCast;\n}\n" +
+  "\tfloat left = texture(skyGroundMap, vec3(vSkyCast.xy, vSkyCast.z - skyGround.y));\n" +
+  "#ifdef SKY_GROUND\n" +
+  "\tvec3 off = mat3(skyGroundMatrix) * n * skyGround.x;\n" +
+  "\tleft = min(left, texture(skyGroundMap, vec3(vSkyCast.xy + off.xy, vSkyCast.z + off.z - skyGround.y)));\n" +
+  "#endif\n" +
+  "\treturn (1.0 - left) * skyMapped * skyGround.z;\n}\n" +
   // the sun's light left at p by the relief's shadow (shade.js: how high
   // the shadow thrown by the ground towards the light stands, two fields
   // of it the light goes between; a texel a tile's middle, round every
@@ -750,10 +772,14 @@ export function lit(material, sky, floor, over, ground) {
     shader.uniforms.skyReliefA = sky.uniforms.skyReliefA;
     shader.uniforms.skyReliefB = sky.uniforms.skyReliefB;
     shader.uniforms.skyRelief = sky.uniforms.skyRelief;
+    shader.uniforms.skyGroundMap = sky.uniforms.skyGroundMap;
+    shader.uniforms.skyGroundMatrix = sky.uniforms.skyGroundMatrix;
+    shader.uniforms.skyGround = sky.uniforms.skyGround;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec3 vFogRay;\nvarying vec3 vSkyAt;",
+        "#include <common>\nvarying vec3 vFogRay;\nvarying vec3 vSkyAt;\n" +
+          "uniform mat4 skyGroundMatrix;\nvarying vec3 vSkyCast;",
       )
       .replace(
         "#include <fog_vertex>",
@@ -770,17 +796,9 @@ export function lit(material, sky, floor, over, ground) {
           f(WRAP) +
           " ), skyO.y, mod( skyO.z, " +
           f(WRAP) +
-          " ) );",
-      );
-    // the ground's walls are looked up in the shadow map where they are,
-    // not stood off along their normal: the ground casts by its faces
-    // turned from the sun (ground.js), so what is lit is not in the map
-    // to shade itself, and stood off, a wall let the sun in beside a
-    // fold - a low sun far. Its tops stand off as ever
-    if (ground)
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <shadowmap_vertex>",
-        GROUND_SHADOW,
+          " ) );\n" +
+          // and in the ground's own shadow map (castmap.js)
+          "\tvSkyCast = ( skyGroundMatrix * ( modelMatrix * skyP ) ).xyz;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -810,7 +828,9 @@ export function lit(material, sky, floor, over, ground) {
         "#include <lights_fragment_end>",
         "#include <lights_fragment_end>\n" +
           // the relief's shadow, a cast shadow as a tree's is
-          "\tfloat skyHid = skyRelieved( vSkyAt );\n" +
+          // (the ground's own cast shadow first: it says where its map is)
+          "\tfloat skyCliff = skyGrounded( inverseTransformDirection( normal, viewMatrix ) );\n" +
+          "\tfloat skyHid = min( skyRelieved( vSkyAt ), 1.0 - skyCliff );\n" +
           "\treflectedLight.directDiffuse *= skyHid;\n" +
           "\tfloat skyDim = skyUnder( vSkyAt );\n" +
           // clouded(): under a cloud no cast shadow, the cloud's share all
@@ -818,11 +838,6 @@ export function lit(material, sky, floor, over, ground) {
           "#if NUM_DIR_LIGHTS > 0\n" +
           "\tif ( skyDim > 0.0 ) {\n" +
           "\t\tvec3 skyOpen = saturate( dot( normal, directionalLights[ 0 ].direction ) ) * directionalLights[ 0 ].color * skyHill * skyHid;\n" +
-          // (but on a cliff's wall, where the cast shadow is the cliff's
-          // own: the relief's, which no cloud hides)
-          "#ifdef SKY_GROUND\n" +
-          "\t\tif ( abs( inverseTransformDirection( normal, viewMatrix ).y ) < 0.05 ) skyOpen *= skyCast;\n" +
-          "#endif\n" +
           "\t\treflectedLight.directDiffuse = mix( reflectedLight.directDiffuse,\n" +
           "\t\t\tmin( skyOpen, skyShade * ( 0.75 + 0.25 * max( inverseTransformDirection( normal, viewMatrix ).y, 0.0 ) ) ) *\n" +
           "\t\t\tBRDF_Lambert( material.diffuseColor ), skyDim );\n" +
