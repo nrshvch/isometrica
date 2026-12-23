@@ -113,6 +113,22 @@ function spanOf(terrain, b, sx, sy) {
   SPAN[1] = high;
 }
 
+/**
+ * How high the lot of building b stands, steps: its own surface or the
+ * highest corner of the ground under it - its concrete's top where the
+ * ground slopes (what a mark round it lies on: view/outline.js).
+ */
+export function lotHeight(terrain, b) {
+  spanOf(
+    terrain,
+    b,
+    Rotation.sizeX(b.data, b.rotation),
+    Rotation.sizeY(b.data, b.rotation),
+  );
+
+  return SPAN[1];
+}
+
 /** Whether building b is drawn standing: something a tap can land on. */
 export function stands(b) {
   var state = b.getState();

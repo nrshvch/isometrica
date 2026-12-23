@@ -24,8 +24,17 @@ function clamp01(v) {
 export var SEA = 0.3;
 
 /** The corners of tile as marks lie on them: the water's surface over the
- * sea's bed and the shore under it, unless underwater. Into out. */
-export function cornersOf(terrain, tile, underwater, out) {
+ * sea's bed and the shore under it, unless underwater; with lots (a
+ * function of a tile: how high the lot of what stands there is, steps, or
+ * null), a lot's own top, level - the ground under a building levelled up
+ * on its concrete is buried. Into out. */
+export function cornersOf(terrain, tile, underwater, out, lots) {
+  var lot = lots ? lots(tile) : null;
+
+  if (lot !== null && lot !== undefined) {
+    out[0] = out[1] = out[2] = out[3] = lot;
+    return out;
+  }
   terrain.tileCorners(tile, out);
   if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
 
@@ -46,7 +55,7 @@ export function slopeOf(c, out) {
  * tiles) n of them, closed; slopes the ground's at each (steps a tile
  * along x and along y), for a line to lie on it.
  */
-export function rings(terrain, tiles, inset, underwater) {
+export function rings(terrain, tiles, inset, underwater, lots) {
   var n = tiles.length,
     xs = new Int32Array(n),
     ys = new Int32Array(n),
@@ -74,7 +83,7 @@ export function rings(terrain, tiles, inset, underwater) {
         tx = o.tx[k],
         ty = o.ty[k];
 
-      cornersOf(terrain, Terrain.convertToIndex(tx, ty), underwater, C);
+      cornersOf(terrain, Terrain.convertToIndex(tx, ty), underwater, C, lots);
       slopeOf(C, S);
       // the edge's two ends, each pulled in between its edges
       for (var e = 0; e < 2; e++) {

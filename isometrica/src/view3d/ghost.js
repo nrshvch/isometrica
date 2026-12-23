@@ -263,12 +263,15 @@ Ghosts.prototype.set = function (key, items) {
       return;
     }
 
+    // opacity 0: its depth alone, for what it is to cover (the line round
+    // the building looked at: marks.js covered)
     var depth = new Mesh(geometry, self.depth),
-      colour = new Mesh(geometry, materialAt(self, opacity));
+      colour =
+        opacity === 0 ? null : new Mesh(geometry, materialAt(self, opacity));
 
     geometries.push(geometry);
     depth.renderOrder = ORDER;
-    colour.renderOrder = ORDER + 1;
+    if (colour !== null) colour.renderOrder = ORDER + 1;
     // over everything: the depth of the world behind them forgotten, once
     // a frame, before the first of them
     depth.onBeforeRender = function (renderer) {
@@ -277,6 +280,7 @@ Ghosts.prototype.set = function (key, items) {
       renderer.clearDepth();
     };
     [depth, colour].forEach(function (m) {
+      if (m === null) return;
       m.position.set(ox, 0, oy);
       m.matrixAutoUpdate = false;
       m.updateMatrix();

@@ -39,6 +39,7 @@ import { render } from "./thumbnail";
 import { withDetail } from "./detail";
 import Marks, { GROUND_ORDER } from "./marks";
 import { FRAME_TILE } from "../view/frame";
+import { lotHeight } from "../view/solids";
 import Ghosts from "./ghost";
 import Fade from "./fade";
 import gestures from "./input";
@@ -172,7 +173,18 @@ export default function View3D(core) {
   this.canvas = null;
   // highlights (marks.js), ghosts of what is placed or looked at
   // (ghost.js), buildings fading round a selection (fade.js)
-  this.marks = new Marks(core.terrain);
+  // (the marks over everything on a lot's own top where a building stands
+  // levelled up: the ground under it is buried)
+  this.marks = new Marks(core.terrain, function (tile) {
+    var b = core.buildingService.get(tile),
+      c = b === null ? -1 : b.data.classCode;
+
+    return b === null ||
+      c === BuildingClassCode.road ||
+      c === BuildingClassCode.tree
+      ? null
+      : lotHeight(core.terrain, b);
+  });
   this.markGroup = this.marks.group;
   // the ground and its water are drawn first of all, the marks that lie
   // on the ground (a city's border) straight after, then what stands on

@@ -13,6 +13,10 @@
  * canvas, blended as a 2D canvas blends), times `light` (linear, as a lit
  * surface's albedo is: white leaves them be).
  *
+ * `pull`: tested against the depth so far from that many scene units
+ * nearer the eye along the line of sight (the same pixel), so what a line
+ * lies on never swallows it.
+ *
  * `ground`: lines that lie on the ground under what stands on it. They go
  * in the opaque pass - give their mesh (or its group) an order after the
  * ground's and before everything else's - tested against the depth so far
@@ -105,7 +109,7 @@ export default function Lines(options) {
       viewport: { value: this.viewport },
       light: { value: this.light },
       least: { value: options.least > 1 ? options.least : 1 },
-      pull: { value: options.ground ? options.pull || 0 : 0 },
+      pull: { value: options.pull || 0 },
     },
     transparent: !options.ground,
     depthTest: options.depthTest !== false,

@@ -48,6 +48,7 @@ var RAY = new Float64Array(6),
   // the building looked at: a white line round its footprint, on the
   // tiles' edges (client/serviceman outlineFootprint)
   LOOKED_AT = { border: "rgb(255,255,255)", outline: true, width: 2 },
+  LOOKED_COVERED = Object.assign({ layer: "covered" }, LOOKED_AT),
   // what a water tower waters (components/tileareaborderrenderer's own
   // look, client/serviceman showCoverage)
   REACH = {
@@ -331,6 +332,7 @@ Tools.prototype.inspect = function (building, noReach) {
     view.unhighlight(t);
   });
   this.lookedTokens = [];
+  if (view.ghost) view.ghost("looked", null);
   this.looked = keep;
   if (keep !== null) {
     var radius = CityWater.radius(keep);
@@ -339,7 +341,31 @@ Tools.prototype.inspect = function (building, noReach) {
       this.lookedTokens.push(
         view.highlight(CityWater.coverage(keep.tile, radius), REACH),
       );
-    this.lookedTokens.push(view.highlight(tilesOf(keep), LOOKED_AT));
+    // the line round its lot, the building itself covering what of it
+    // lies behind (2D drew the building once more over the line, and both
+    // over the neighbours): its depth alone drawn for the line to be
+    // tested against. Nothing finished to cover it with of a site, nor of
+    // a block a storey more is going up on (2D serviceman raise)
+    var covers =
+      view.ghost !== undefined &&
+      keep.getState() === BuildingState.ready &&
+      !(keep.upgrading !== undefined && keep.upgrading());
+
+    if (covers)
+      view.ghost("looked", [
+        {
+          tile: keep.tile,
+          code: keep.buildingCode,
+          rotation: keep.rotation,
+          level: keep.level,
+          surface: keep.surface,
+          look: keep.look,
+          opacity: 0,
+        },
+      ]);
+    this.lookedTokens.push(
+      view.highlight(tilesOf(keep), covers ? LOOKED_COVERED : LOOKED_AT),
+    );
   }
   if (w.play && w.play.inspecting) w.play.inspecting(keep);
 };

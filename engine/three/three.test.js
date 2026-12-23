@@ -548,9 +548,10 @@ describe("Lines", function () {
     // the canvas's alpha stays whole under a see-through line
     expect(m.blendSrcAlpha).toBe(OneFactor);
     expect(m.uniforms.pull.value).toBe(0.15);
-    // any other line is see-through, in its order, not pulled
+    // any other line is see-through, in its order, pulled only if asked
     expect(new Lines().material.transparent).toBe(true);
-    expect(new Lines({ pull: 0.15 }).material.uniforms.pull.value).toBe(0);
+    expect(new Lines().material.uniforms.pull.value).toBe(0);
+    expect(new Lines({ pull: 0.1 }).material.uniforms.pull.value).toBe(0.1);
     // lit by a colour the caller sets: white leaves the colours be
     expect(m.uniforms.light.value).toBe(l.light);
     expect(l.light.getHex()).toBe(0xffffff);
