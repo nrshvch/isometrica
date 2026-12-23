@@ -61,7 +61,8 @@ that puts the overlays away), `labels.js` (the words over the buildings),
 `fade.js` (the buildings round a selection see-through), `grid.js` (the grid's
 line as numbers: its one width, cover, fade), `orders.js` (what a tool sends the
 world: quotes, commands, error words), `roadplan.js` (a dragged run of
-road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `shaping.js` (clearing, raising,
+road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `herds.js` (the farms' cows and sheep as records: pens, grazing, walking -
+2D's client/herds; `herds.test.js`), `shaping.js` (clearing, raising,
 lowering the ground), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
@@ -95,7 +96,8 @@ shaders read: on every material), `shade.js` + `shadefield.js` (the
 relief's shadow: fields of it from the heights - shared/sunshade - worked
 out on the worker, two textures the shaders go between; skill
 `rendering`, weather.md), `buildings.js` (converted models where `MODELS` has the code - the
-croft, its two looks and site - stand-ins - `standin.js` - for the rest, at
+village's six farms, each in the look the core keeps or one by its tile,
+and going up - stand-ins - `standin.js` - for the rest, at
 three levels by `ChunkLod`, rubble), `models.js` (shared/gen boxes through
 shared/boxmodel, three levels, what lies on a wall paint in its plane, the
 detail atlas; skill `generators`, models.md), `detail.js` (the painted
@@ -107,7 +109,9 @@ the climate in the shader), `carmodels.js` (a street type's model: one
 body lofted from `shared/gen/vehicleshapes.js`'s sections, its glass,
 lamps and liveries an atlas, wheels geometry, three levels; no three),
 `cars.js` (the traffic, a pool a type, paint and livery by instance, one
-scale),
+scale, in the sun's shadows, one leaving dissolved), `animalmodels.js` +
+`animals.js` (the farms' animals: a pool a herd, posed and coloured in
+the shader, near farms only),
 `words.js` (words over the city, a 2D canvas over it, as 2D drew them),
 `thumbnail.js`, `marks.js` (highlights: 2D's lines and fills on the
 relief), `ghost.js` (what is being placed, see-through), `fade.js`,

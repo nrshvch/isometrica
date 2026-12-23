@@ -21,8 +21,8 @@ import { Left, mirror } from "./space";
 import { writer, finish, addTurned } from "shared/mesh";
 import BuildingData from "../data/buildings";
 import BuildingClassCode from "../data/classcode";
-import { building, storeys, STOREY, MODELS } from "./buildings";
-import { houseModels } from "./models";
+import { building, storeys, STOREY, MODELS, lookOf } from "./buildings";
+import { lookModels } from "./models";
 
 // pixels a side
 var SIZE = 128;
@@ -40,7 +40,16 @@ export function render(renderer, code) {
     made = MODELS[code];
 
   if (made !== undefined)
-    addTurned(w, houseModels(made.looks[0])[0], -sx / 2, 0, -sy / 2, 0, sx, sy);
+    addTurned(
+      w,
+      lookModels(lookOf(null, 0, code), 0)[0],
+      -sx / 2,
+      0,
+      -sy / 2,
+      0,
+      sx,
+      sy,
+    );
   else building(w, 0, data, 0, -sx / 2, -sy / 2, sx, sy, 0, code & 0xffff, 0);
 
   var mesh = finish(w);

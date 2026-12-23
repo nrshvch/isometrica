@@ -40,6 +40,14 @@ One body, its glass and trim paint on it.
   gone; 2 a body of six points a ring down to the road, no wheels (its
   texture has them painted). Budgets (`carmodels.test.js`): 450, 400, 160
   triangles. One draw call a type (`view3d/cars.js`).
+- Kept boxes are seated (`seated`): sunk a little into the body they
+  stand on and into each other, a hair proud of its sides - surfaces that
+  cross, never edges that only meet (a hairline shows along those).
+- The cabin's side is one plane from belt to roof edge (`car()` `side`),
+  so a pane across two sections has no crease.
+- In the game the pools cast and take shadows (not the far model), and a
+  car leaving dissolves by a dither (`CarAgent.opacity`, in the fraction
+  of the instance's `look`).
 - A new type: its sections in `SHAPES` (start from `car()`, `tall()`), its
   boxes in `vehicles.js` as before; look at its sheet from every side.
   `carmodels.test.js` holds it closed, wound outward, its widths as
@@ -47,7 +55,8 @@ One body, its glass and trim paint on it.
 
 ## Buildings (`view3d/models.js`, `shared/boxmodel`)
 
-Walls and roofs are geometry; what lies on a wall is paint in its plane.
+Walls and roofs are geometry; what lies on a wall is paint in its plane;
+nothing stands off a roof.
 
 - **The rule, from the boxes' own sizes** (boxmodel `pressed`, PRESS 0.65
   units): a plain box standing no more than 0.65 out of an upright face of
@@ -59,8 +68,42 @@ Walls and roofs are geometry; what lies on a wall is paint in its plane.
   floating before the wall, nothing to fight in the depth buffer.
 - **Depth stays where it is deeper than that**: a door's step (1.4), a
   window box (1.2), a porch, a chimney, a dormer, the roof's overhang.
-- Level 0 only; levels 1 and 2 are the big boxes, as before. The price:
-  the wall's face is cut round each piece (the croft 828 → about 1160
-  triangles at level 0; `models.test.js` budgets 1200, 70, 20).
-- Converted so far: the croft (4013: its two looks and its site). A
-  building is added in `view3d/buildings.js` MODELS, then looked at.
+- **A ridge is a cap** (`ridged`): the generator's ridge - a plain box a
+  unit across, two high, on edge along the top of two slopes (a line of
+  pixels on 2D) - becomes a cap three across following both slopes, 0.3
+  over them. Any plain box no wider than 1.2, 6 long or more, its foot in
+  sloped slabs and its top no more than 3 over them is one.
+- **Levels**: 0 whole; 1 the big boxes and the paint that reads from afar
+  (a pressed board 1.3 across or more: windows, shutters, doors - not
+  beams or sills), a field's rows one slab in the thatch's texels; 2 one
+  box. Level 1 casts shadows too (buildings.js `shadowLevels`). The price
+  of paint in the plane: the wall's face is cut round each piece (the croft
+  about 1160 / 290 / 12 triangles; `models.test.js` budgets 1200, 320, 20,
+  and a farm 1000, 200, 12 a tile of its footprint).
+- **A building's look** (`buildings.js` `lookOf`, `models.js`
+  `lookModels`): the one the core keeps on it (`building.look`, as 2D
+  picked and kept it: `shared/gen/houses` `lookFor`) or, none kept, one of
+  its footprint's designs and options by its tile and code; every house of
+  the look (`housesOf`) in its place on the footprint, one model. Going
+  up: the houses' frames (`frameOf`) at stage 1 or 2. Rubble: the same
+  look's boxes come down.
+- Converted so far (`view3d/buildings.js` MODELS, by code): the village's
+  six farms - farmstead, croft, croft along the street, farm, long farm,
+  wide farm - in every design, layout (barn or cows, field, sheep), wall
+  and roof. A building is added there by its footprint, then looked at.
+
+## Animals (`view3d/animalmodels.js`, `view3d/animals.js`, `view/herds.js`)
+
+The farms' cows and sheep are the generator's boxes as they are (blocky is
+2D's own look for them). A herd (cows; sheep) is one geometry and one
+InstancePool: each part that moves on its own (body, a leg, the neck, the
+head) a closed model (boxmodel), a vertex carrying its way to each other
+pose and its colour on the herd's second kind (`herdModel`: `to1`-`to3`,
+`colorsb`), put on in the vertex shader by the instance's `posed` (pose +
+4 x coat), in the shadow pass too. `animalModel(kind, pose)` is one whole
+(the lab's page). Where they stand and walk is
+`view/herds.js` - 2D's records and rules (roads-vehicles-smoke.md,
+Animals) - fed a farm's pens by `animals.js` (`pensFor`: the look's
+houses' `pensOf`, turned with the building) for the farms within two
+regions of the point looked at, while the eye is within 70 tiles; further
+out none is stepped or drawn.

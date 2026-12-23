@@ -144,3 +144,126 @@ Not a difference: exhaust puffs were switched off in 2D as well.
 
 Snow on the models, cars under a cloud's shadow, frame rates, and the fire
 engine and the croft's site in the game.
+
+## Round 2 (commit a35a5bc)
+
+**FAIL**, on one thing: a farm changes in front of the player as the camera
+moves out, its green lot turning to bare concrete (finding 1). Near, the
+farms, animals and cars are right, and round 1's must-fixes are fixed.
+
+Looked at: 15 farm looks at levels 0 and 1 from two sides, 12 close-ups
+and sites, the animals' 16 poses and 19 car views on the models page; every
+look there painted by 2D's generator from its boxes (`gen/houses`,
+`isobox`) for comparison; the game on seeds 9, 1 and 14 at 1000x700,
+software GL. The unit tests of `src/view` and `src/view3d` pass (246).
+
+### Round 1's findings
+
+| finding                 | now                                                                                                                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mirrored world          | fixed: cars keep right                                                                                                                                                                                    |
+| cars' shadows           | fixed: they cast, and stand in trees' shadows. A car under a cloud's or a hill's shade: not caught                                                                                                        |
+| emblems                 | fixed: orchard van and truck read the same way on both sides                                                                                                                                              |
+| ridge board             | fixed: a low cap that follows the slopes, on every house and barn seen                                                                                                                                    |
+| pickup seam, crease     | fixed                                                                                                                                                                                                     |
+| croft detail far off    | partly: windows, doors and shadows stay; the lot does not (1)                                                                                                                                             |
+| police band             | sides only (should fix, 5)                                                                                                                                                                                |
+| a leaving car dissolves | works: `review2-car-leaving.jpg`, held at 100, 75, 50, 25 and 5%. The game's own `leave()` ran the same way, and 9 to 15 cars a start left by themselves in 45 s. Its shadow stays whole until it is gone |
+
+### Models
+
+| model              | reads as                                        | triangles 0 / 1 / 2 (report's) | defects | verdict  |
+| ------------------ | ----------------------------------------------- | ------------------------------ | ------- | -------- |
+| 4012 farmstead     | a cottage with its barn, field or sheep         | 701-1233 / 304-382 / 12        | 1, 3    | FAIL (1) |
+| 4013 croft         | the same, longer lot                            | 713-1363 / 304-407 / 12        | 1, 3    | FAIL (1) |
+| 4531 side croft    | the same, along the street                      | 671-1331 / 290-393 / 12        | 1, 3    | FAIL (1) |
+| 4022 farm          | two cottages, or a farmyard                     | 891-2404 / 296-763 / 12        | 1, 3    | FAIL (1) |
+| 4023 long farm     | the same, longer                                | 1101-2604 / 308-813 / 12       | 1, 3    | FAIL (1) |
+| 4032 wide farm     | three cottages, or a farmyard                   | 951-3280 / 330-1118 / 12       | 1, 3    | FAIL (1) |
+| sites 1, 2         | footings; walls, rafters, scaffold (4012, 4032) | not measured                   | none    | PASS     |
+| farm rubble        | flat coloured slabs                             | not measured                   | 4       | see 4    |
+| burnt-out farm     | a plain grey box                                | 12                             | 2       | see 2    |
+| cow, brown cow     | a cow, at once, near and at the opening zoom    | 180                            | none    | PASS     |
+| sheep, black sheep | a sheep                                         | 136                            | none    | PASS     |
+| ten cars           | as round 1                                      | as round 1                     | 5       | PASS     |
+
+Level 0 against 2D: the same houses, walls, roofs, yards, pens, hens,
+hives, troughs and chimneys in the same places; thatched houses have no
+chimney in both. Nothing floats, sticks out or fails to join. Windows,
+shutters, beams and doors lie in the wall.
+
+Animals: `view/herds.js` steps, waits, turns and keeps apart by 2D's
+rules, read line by line; the differences are the ones the report lists.
+In 15 s 17 to 22% of them moved, 0.31 tiles at most.
+
+### Must fix
+
+1. **Farms lose their lot, roofs and trunks at level 1**
+   (`review2-farm-levels.jpg`; top: nothing forced, seed 9's town, yaw 225,
+   tilt 30, the eye 27.4 then 28.7 tiles off; bottom: one camera, level 0
+   and 1 forced). A whole chunk changes at once:
+   - the green lawn and brown yard go. The report says the ground shows;
+     on a sloped lot it is the pale concrete foundation that shows, and 33
+     of seed 9's 38 farms stand on one, so green turns to near white;
+   - sheds lose their slate roof and become plain brown cubes;
+   - the lot's trees lose their trunks, and the crowns hang in the air;
+   - timber framing, chimneys, fences and the field's rows go.
+
+   The level starts 19.2 tiles from the eye to the chunk's box at 700 px,
+   so it is in the first view: seeds 1 and 14 show level 1 chunks with the
+   eye 24 tiles off. Least fix: keep the lawn and yard as flat faces, the
+   shed's roof and the trunks. Level 2 starts at 91 tiles and has the same
+   bare concrete round its box.
+
+### Should fix
+
+2. **A burnt-out farm is a flat grey box** over the whole lot, its animals
+   gone (`review2-ruin.jpg`; state set by hand). 2D gutted it, left its
+   walls standing or let it fall in, by what it was built of
+   (`c/ruin.js`). The ledger has it as differing; the step's report does
+   not list it. I leave it out of the verdict as a state, not a model
+   named for this step.
+3. **Level 2 is one mixed-colour box**, for three houses too. Forced near,
+   it is a different thing; at its own distance (seed 1, 120 tiles) it is
+   small, and the concrete is what is seen.
+4. **Rubble reads as coloured rugs**: whole roof slabs lying flat on a
+   tidy lawn (`review2-rubble.jpg`). 2D drew one heap a building. I put
+   the rubble down by hand on every tile of the lot; in play the yard's
+   tiles get none, and I did not catch it there.
+5. **Police band across under the screens**: missing at the front and
+   back. In 2D it is a line one pixel high under the glass. Not a must:
+   the car reads as police from every side.
+6. **Thumbnails** show the right model, but it fills about half of the
+   picture's width, at 128 px without smoothing, so windows break up.
+
+### Counts
+
+Near (tilt 45, scale 20, town's middle, four yaws, 1000x700; play3d
+measures at 640x400, so these do not test its bounds):
+
+| seed | draw calls | triangles       | cars' shadows | animals' shadows | buildings' shadows, both levels |
+| ---- | ---------- | --------------- | ------------- | ---------------- | ------------------------------- |
+| 9    | 36-48      | 329,108-433,580 | 3,980-5,084   | 28,508-28,532    | 44,724-96,443                   |
+| 1    | 40-53      | 408,207-524,130 | 3,016-4,120   | 54,036           | 40,133-115,309                  |
+| 14   | 42-56      | 382,744-420,288 | 2,524-4,140   | 46,674-46,676    | 35,826-97,819                   |
+
+- Cars' shadows: 6 to 9 calls, about 1% of the triangles. Worth it.
+- Buildings' middle level: worth it, or shadows stop at a chunk's edge.
+- **Animals: drawn when they need not be.** Their shadow costs the same at
+  every yaw, so every animal within two regions is drawn, seen or not, and
+  drawn again in the main pass: about 108,000 triangles on seed 1, a fifth
+  of the frame. Leaving out those off the screen and far from it should
+  give back most of what the bound was raised by. Do that before
+  accepting 540,000.
+
+### Different from 2D, for the owner
+
+The report's twelve stand; I accept none for the owner. Not in its list:
+the ruin (2), the rubble (4), and what level 1 drops (1; the report names
+the lawn only). 2D drew one picture at every distance.
+
+### Not checked
+
+`play3d`, `test:3d` and `pan3d` runs; timings; the farms at levels 0 to 1
+under snow and at night; an animal's shadow on a slope; a car in cloud or
+relief shade; the catalogue card itself (only the picture it is given).

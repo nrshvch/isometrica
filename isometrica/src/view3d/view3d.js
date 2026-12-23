@@ -32,6 +32,7 @@ import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
+import Animals from "./animals";
 import Trees, { hillShaded } from "./trees";
 import Words from "./words";
 import { render } from "./thumbnail";
@@ -142,6 +143,8 @@ export default function View3D(core) {
   // the traffic's records drawn (drive), and their stand-ins
   this.traffic = null;
   this.vehicles = null;
+  // the farms' animals (animals.js)
+  this.animals = null;
   // words over the city (words.js), once attached
   this.words = null;
   this.thumbnails = new Map();
@@ -420,6 +423,8 @@ View3D.prototype.attach = function (el) {
   lit(this.trees.material, this.sky, this.fogFloor);
   this.vehicles = new Vehicles();
   lit(this.vehicles.material, this.sky, this.fogFloor);
+  this.animals = new Animals(this.core);
+  lit(this.animals.material, this.sky, this.fogFloor);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
   // every frame drawn: the marks asked for since the last are made, and
@@ -442,6 +447,7 @@ View3D.prototype.attach = function (el) {
     this.buildings.group,
     this.trees.group,
     this.vehicles.group,
+    this.animals.group,
     this.markGroup,
     this.ghosts.group,
   );
@@ -487,6 +493,7 @@ View3D.prototype.detach = function () {
   if (this.buildings !== null) this.buildings.dispose();
   if (this.trees !== null) this.trees.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();
+  if (this.animals !== null) this.animals.dispose();
   if (this.words !== null) this.words.dispose();
   this.words = null;
   this.feed.dispose();
@@ -559,6 +566,17 @@ View3D.prototype.frame = function () {
   if (
     this.traffic !== null &&
     this.vehicles.update(this.traffic, this.getCamera(CAM).scale)
+  )
+    this.dirty = true;
+  // the farms' animals near the point looked at, walking their pens
+  if (
+    this.animals.update(
+      performance.now(),
+      o.x,
+      o.z,
+      o.distance,
+      this.getCamera(CAM).scale,
+    )
   )
     this.dirty = true;
   // the clouds' shadows drift: a frame when they have moved a pixel
@@ -881,6 +899,7 @@ View3D.prototype.stats = function () {
     standing: this.buildings === null ? null : this.buildings.totals(),
     levels: this.buildings === null ? null : this.buildings.lod.stats().at,
     cars: this.vehicles === null ? 0 : Math.max(0, this.vehicles.count),
+    animals: this.animals === null ? 0 : this.animals.herds.count(),
     trees: this.trees === null ? 0 : this.trees.total(),
     // fields of the relief's shadow shown so far (shade.js)
     shades: this.shade.fields,
