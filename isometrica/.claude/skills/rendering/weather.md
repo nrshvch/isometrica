@@ -60,28 +60,49 @@ in 64 tiles of panning, shifts them under a texel). Once the sun is weak
 the minutes round sunrise and sunset, the far north's noon) nothing is
 cast: no shadow map's shadow, no relief's. The moon's light casts.
 
-## Clouds and what is cast (3D, go3d step 10c: 2D's, migrated)
+## Light under a cloud, and what is cast (3D, go3d step 10c)
 
-2D's lit pass (`engine/render/shaders.js litFS`, deleted in step 08; read
-it with `git show 8032b30^:engine/engine/render/shaders.js`):
-`if (under < 1) sun *= 1 - shadowed; sun = mix(sun, CLOUD_LIGHT * (0.75 +
-0.25 * up), under)` - under a cloud nothing casts a shadow and no face is
-lit more for facing the sun; the cloud's share comes down all round. And
-`client/lighting.js weatherSky`: two layers 450 and 520 pixels up, each
-shadow as far from under its cloud, towards the sun, as its height times
-`CLOUD_SLANT * tanh(along / up / CLOUD_SLANT)` (2.2 heights at the most)
+One model, for every caster (the owner, review round 4: realistic, not
+2D's rule - 2D hid what was cast under a cloud because it could do no
+more):
 
-- on its screen: `along` is the way to the sun as the side view drew it.
+    light = the sky's (ambient) + the sun's direct x n.l
+            x (1 - shadow) x (1 - CLOUD_TAKES x the cloud's thickness)
 
-Here (`sky.js`): `clouded(open, direct, shade, up, dim)` - the same, but
-the share under a cloud never more than `open`, what the face gets from
-the sun with nothing in its way (10b: at a low sun the share lit flat
-ground up). So under a full cloud a tree's or a building's shadow is the
-ground round it; at a cloud's edge it fades with the cloud. (A wood at a
-low sun is therefore brighter under a cloud than out of one: 2D's rule.)
-The relief's shadow is not hidden: it is part of `open` (2D had no
-mountain's shadow; a cloud over it gave the sun back as a pale blotch),
-so ground in it is the same under a cloud.
+- The sky's light comes from all round and nothing here takes it: not a
+  cloud, not a shadow. Under the thickest cloud a thing is lit by it
+  nearly alone - flat and cooler (2D's ambient is blue-grey, its sun
+  warm), not black.
+- A shadow takes direct light only, and all shadows are one: a tree's, a
+  building's, a car's (the sun's shadow map), a cliff's (the ground's
+  map), a mountain's (the field). `shadow` is their product.
+- A cloud takes direct light only, by its thickness (`skyUnder`, 0..1:
+  0 outside, soft over its edge, 1 in its middle): `CLOUD_TAKES` 0.9 of
+  it under the thickest.
+- So nothing is ever brighter under a cloud than out of it, anywhere;
+  what is cast fades with the cloud - whole outside, faint at its edge,
+  a tenth under its middle - whoever cast it; and a cloud's own shadow
+  is as dark on the ground at a low sun as its share of the little
+  direct light there, no rule needed.
+- With no cloud the picture is what it was: 2D's numbers by the hour
+  (ambient 0.36 0.39 0.46 all day, the sun 0.75 0.73 0.68 from nine to
+  half past six, warmer and weaker towards the ends).
+- Not done: a shadow's edge softer under thin cloud (the map is one
+  hard-edged depth; a wider filter by the cloud would be a second
+  lookup pattern on every fragment), and more of the sky's light under
+  a cloud (it would light a shadow under a cloud above the same shadow
+  in the clear).
+
+`sky.js`: `clouded(direct, dim)` is the sum's last factor, the shader's
+own line in `lit`; `lights()` the two lights. 2D's (`engine/render/shaders.js litFS`, deleted in step 08; `git show
+8032b30^:engine/engine/render/shaders.js`) was `if (under < 1) sun *= 1 -
+shadowed; sun = mix(sun, CLOUD_LIGHT * (0.75 + 0.25 * up), under)`: under
+a cloud no shadow and 0.3 of the sun all round, which lit a wood at a
+low sun brighter under a cloud than out of one. Where the clouds are is
+2D's still (`client/lighting.js weatherSky`): two layers 450 and 520
+pixels up, each shadow as far from under its cloud, towards the sun, as
+its height times `CLOUD_SLANT * tanh(along / up / CLOUD_SLANT)` (2.2
+heights at the most) on its screen.
 `slant(dir)` - 2D's slant to the tile, its screen's easing worked back
 onto the ground of the unturned view (1.6 to 3.1 heights at the most by
 where the light stands); `CLOUD_HIGH` 14 and 16.25 tiles (2D's pixels,
@@ -119,14 +140,14 @@ shadow map:
   shades the wall beside it to a part of a tile), and a march over the
   tiles' tops drew that shadow in steps (round 3). So a cliff's own
   shadow near by is a shadow map's - a map of the ground's own
-  (`castmap.js`), not the sun's, which holds what things cast and which
-  a cloud hides (round 4: the ground cast into the sun's map, and a
-  cloud took the cliff's shadow off the ground at its foot). A ground
+  (`castmap.js`), not the sun's (round 3 cast the ground into the sun's map; the
+  lookup below, which keeps a lit line out of the folds' corners, is
+  this map's own). A ground
   chunk with walls is drawn into it (`ground.js apply`: the map's layer),
   tops and walls without the skirt, by the faces turned from the sun -
   what is lit is not in the map, so no acne - a pass before each frame
   (`Stage.passes`), in the sun's map's box. `sky.js skyGrounded` reads it
-  in every lit material as the relief's shadow (no cloud hides it): once
+  in every lit material as the relief's shadow: once
   where the fragment is, and the ground once more stood off 1.5 texels
   along its normal across the light, the darker of the two (stood off
   alone a wall beside a fold let a low sun in; not stood off, a wall in

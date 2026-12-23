@@ -137,7 +137,8 @@ Many files are 20-120 KB, a third of it comments.
   ground behind it, no cast shadow under a full cloud, the running day's
   shadows moving every frame, a cliff's sunlit walls out of the relief's
   shadow and its others in it (every seed with a cliff within 800 tiles;
-  a cloud over it taking none of its shadow; seed 1's shaded cliff
+  nothing brighter under a cloud over it and its shadow fading with
+  the cloud; seed 1's shaded cliff
   without a lit line, seed 9's folds close up without one down their
   corners);
   the ground tool's selection

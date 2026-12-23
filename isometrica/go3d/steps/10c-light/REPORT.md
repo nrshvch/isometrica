@@ -641,47 +641,81 @@ Round 4 failed on a cloud taking a cliff's shadow off the ground at its
 foot, a lit line a pixel wide down the folds' shaded corners, and the
 wall check's edge rule hiding that line.
 
-### The choice: the ground's own depth map
+### 1. Light under a cloud: one model (the owner's new rule)
 
-Round 3 cast the ground into the sun's shadow map, where one depth
-cannot say who cast it, and excepted the walls from the cloud's rule in
-the shader; the ground at a cliff's foot was not excepted. Now the
-ground has a depth map of its own (`view3d/castmap.js`), as the review
-proposed:
+While this round was in work the owner replaced 2D's rule ("a cloud
+hides what things cast, never the relief's dark") with a realistic one.
+What is in the code now (`sky.js clouded`, written once in the rendering
+skill's weather.md, "Light under a cloud"):
+
+    light = the sky's (ambient) + the sun's direct x n.l
+            x (1 - shadow) x (1 - 0.9 x the cloud's thickness)
+
+- A cloud takes direct light by its thickness and nothing else; a
+  shadow takes direct light and nothing else; every shadow is the same
+  (the sun's map, the ground's map, the field: their product). No rule
+  tells who cast and none hides a shadow.
+- So nothing is brighter under a cloud than out of it, what is cast
+  fades with the cloud whoever cast it, and under the thickest a thing
+  is lit by the sky's light nearly alone.
+- `CLOUD_TAKES` is 0.9, not 1: a tenth of the direct light is left
+  under the thickest cloud, so a shadow there is barely seen, not gone,
+  and the ground under it is a little over a shadow's own dark. It is
+  one number; 1 makes "no shadow at all" exact.
+- The clear sky is untouched: 2D's numbers (ambient 0.36 0.39 0.46 all
+  day; the sun 0.75 0.73 0.68 from nine to half past six, 0.75 0.66
+  0.57 at seven, 0.75 0.61 0.50 at eight in the evening), no golden
+  moved.
+- Differences 9 and 10 of this report are gone with it: a wood is not
+  brighter under a cloud, and the relief's shadow fades under one as a
+  tree's does.
+- Not done, as I could not do them honestly and cheaply: a shadow's
+  edge softer under thin cloud; more or cooler sky light under a cloud
+  (any light added under a cloud lights a shadow there above the same
+  shadow in the clear). Under a thick cloud the picture is darker than
+  it was: flat ground at noon is 0.39 + 0.06 of white now, 0.61 before.
+  If that reads too heavy, the honest lever is `CLOUD_TAKES`, at the
+  price of shadows showing more under cloud.
+
+The ground's own depth map (`view3d/castmap.js`) stays, though the new
+rule no longer needs it for the cloud: it was built and measured before
+the rule changed, and the cure of the lit line (2 below) is in its
+lookup. It costs what round 3's casting into the sun's map cost in
+calls and triangles (below), and a second 2048 depth target more.
+Folding it back into the sun's map is possible and not done.
 
 - Ground chunks with walls are on a layer of their own; a camera in the
   sun's shadow box draws that layer alone (tops and walls, no skirt, by
-  the faces turned from the sun, no colour) into a 2048 depth target, a
-  pass before each frame (`Stage.passes`, new in `engine/three`).
-- Every lit material reads it (`sky.js skyGrounded`) as the relief's
-  shadow, with the field: no cloud hides it. The sun's map is three's
-  own again and holds only what things cast, which a cloud hides. Round
-  3's exception for walls is gone - no rule in the shader tells who
-  cast, the two maps do.
-- Past the box the field's march stands in, as before.
+  the faces turned from the sun, no colour) into a depth target, a pass
+  before each frame (`Stage.passes`, new in `engine/three`).
+- Every lit material reads it (`sky.js skyGrounded`) with the field.
+  Past the box the field's march stands in, as before.
 
-### 1. A cloud over a cliff
+Measured, seed 9, things hidden, pixels brighter under a cloud than
+under none (a channel by more than 2; cloud 0.35 / sky all cloud):
+round 3 (ba3a242) 7,061 / 21,523 at 37459,30642 20:00 yaw 225 scale 22,
+18,767 / 28,751 at scale 38, 9,942 / 13,180 at 7:00, 11,699 / 12,555 at
+37095,29334 20:00, 12,636 / 16,714 at 18:30 scale 60; now 0 / 0 at all
+five, the most any pixel rose 0 levels. In play3d, trees and all:
+0 pixels brighter over each seed's cliff at 7:00 and 20:00, and the
+light the cliff's shadow takes from the picture, clear / patchy / all
+cloud: seed 9 81,073 / 19,312 / 8,262 (10.2 % left under the thickest),
+seed 14 218,520 / 151,579 / 21,777 (10.0 %).
 
-Pixels brighter under a cloud than under none, trees, buildings and
-cars hidden (a channel by more than 2; cloud 0.35 / cloud 1):
+Unit tests (`sky.test.js`): nothing brighter under a cloud lit, half
+shadowed or shadowed, every quarter hour, three norths, seven faces;
+less the thicker; a shadow's contrast `1 - 0.9 x thickness` of clear's;
+the sky's light left under the thickest.
 
-| view (tilt 30)                         | round 3 (ba3a242) | now   |
-| -------------------------------------- | ----------------- | ----- |
-| seed 9, 37459,30642 20:00 yaw 225 s 22 | 7,061 / 21,523    | 0 / 0 |
-| the same, scale 38                     | 18,767 / 28,751   | 0 / 0 |
-| the same, 7:00, scale 22               | 9,942 / 13,180    | 0 / 0 |
-| seed 9, 37095,29334 20:00 yaw 45       | 11,699 / 12,555   | 0 / 0 |
-| seed 9, 37459,30642 18:30 scale 60     | 12,636 / 16,714   | 0 / 0 |
-| seed 14, 41319,16305 20:00 yaw 45      | not measured      | 0 / 0 |
-| seed 14, 40903,16161 10:00 yaw 225     | not measured      | 0 / 0 |
-| seed 1, 31875,22305 8:30 yaw 315       | not measured      | 0 / 0 |
-| seed 1, 32210,22375 17:30 yaw 225      | not measured      | 0 / 0 |
-| seed 1, 31925,22290 20:00 yaw 45       | not measured      | 0 / 0 |
-
-The most any pixel rose is 0 levels, so the count is exact, not a
-threshold's. `r4-cloud-over-cliff-20h-before-after.jpg`: the first view,
-clear and under full cloud; round 3 above, now below. These views hold
-walls, their feet, open ground and, on seed 1, water.
+Pictures (no cloud, patchy cloud - cover 0.35, edges and thin parts in
+view -, the sky all cloud at its thickest):
+`r4-cloud-wood-none-patchy-thick.jpg` (a wood on a cliff, 18:30),
+`r4-cloud-cliff-none-patchy-thick.jpg` (20:00),
+`r4-cloud-town-none-patchy-thick.jpg` (17:30),
+`r4-cloud-edge-across-shadows.jpg` (a cloud's edge across trees' and
+folds' shadows: whole to the left, fading across the edge). I have no
+way to set one even thin cloud over a whole view - the thickness is the
+clouds' noise - so "thin" is shown by the edges.
 
 ### 2. The lit line down the folds' corners
 
@@ -728,9 +762,14 @@ scale 110 above, 20:00 at scale 60 below; round 3 left, now right.
 - New check, seed 9's folds at the nearest zoom, 18:30 and 20:00: thin
   sunlit pixels at most 200 a view. Now 24 and 124; round 3's build
   1,070 and fails it.
-- New check, each seed's cliff at 7:00 and 20:00, tilt 30, yaw 225,
-  things hidden, cloud 0.35 and 1: 0 pixels brighter. Round 3's build
-  8,924 on seed 9 and fails it.
+- The cloud checks, to the new rule: over each seed's cliff at 7:00 and
+  20:00, tilt 30, yaw 225, trees and all, cloud 0.35 and 1, no pixel
+  brighter (round 3's build: 8,924 on seed 9, things hidden, and fails
+  it); the cliff's shadow under the thickest cloud at most 20 % of what
+  it takes clear, under a patchy one between the two; over a wood what
+  trees cast under the thickest at most 25 % of the share it takes clear
+  (it was "none, as 2D"); open ground and ground in a mountain's shadow
+  never brighter under a cloud (kept).
 
 Rays from the drawn walls to the sun on the final code (falsely shaded
 of sunlit / drawn sunlit of shaded / left out as edge), at earlier
