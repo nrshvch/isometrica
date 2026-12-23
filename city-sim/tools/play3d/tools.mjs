@@ -38,7 +38,7 @@ var BOUNDS = [
 // a farm's lot across a switch of level (farmLevels), at the most: the
 // share of its pixels changed and its mean colour's move, 0 to 1 then 1 to
 // 2, the sun and the clouds held (the same twice running). Measured on
-// every converted farm of the town (15-24) on seeds 9, 1, 14: 0 to 1 at
+// the converted farms standing clearest (24 at most of a town's 38-60) on seeds 9, 1, 14: 0 to 1 at
 // most 3.2% (the eight clearest); 1 to 2 at most 5.6%, 6.5%, 6.9% and the
 // mean 8.2, 7.4, 7.1. With a field's rows drawn as boxes at level 1 (the
 // fourth review) the same lots gave 12.9% and 11.5; the levels the second
@@ -906,7 +906,7 @@ async function animalsGrown(p, check, settle) {
 }
 
 // The farms across each switch of their level and under a camera moving
-// (step 11, the reviews' must-fixes). Every converted farm of the town
+// (step 11, the reviews' must-fixes). The 24 converted farms standing clearest of the town
 // (FARMS at most), cars and animals out, the sun and the clouds held:
 // - from where a level starts (buildings.js limits), the same camera with
 //   the nearer level forced and then the further: the lot's pixels must
