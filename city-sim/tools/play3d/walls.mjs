@@ -10,6 +10,7 @@ export function walls() {
   var v = window.world3d.view,
     terrain = window.world3d.core.terrain,
     STEP = 0.25,
+    NEAR = 0.2,
     kept = new Map();
 
   function corners(x, y) {
@@ -63,6 +64,12 @@ export function walls() {
     return true;
   }
 
+  // whether x, y, h is in the air and the sun reaches it otherwise than
+  // `sunny` says
+  function other(x, y, h, d, sunny) {
+    return top(x, y) <= h + 0.02 && open(x, y, h, d, 140) !== sunny;
+  }
+
   function picture() {
     var gl = v.canvas,
       c = document.createElement("canvas");
@@ -85,7 +92,7 @@ export function walls() {
    * (falseShade), how many it does not reach (shaded) and how many of
    * those the picture has sunlit (falseLit).
    */
-  window.__walls = function (x, y, r, where) {
+  window.__walls = function (x, y, r, where, along) {
     var d = v.sky.dir,
       u = v.sky.uniforms.skyRelief.value,
       cloud = v.sky.uniforms.skyCloud.value,
@@ -96,8 +103,18 @@ export function walls() {
       ex = eye.x,
       ey = -eye.z,
       eh = eye.y,
-      out = { points: 0, lit: 0, falseShade: 0, shaded: 0, falseLit: 0 },
-      list = [];
+      out = {
+        points: 0,
+        lit: 0,
+        falseShade: 0,
+        shaded: 0,
+        falseLit: 0,
+        edge: 0,
+      },
+      list = [],
+      // how many points along a tile's edge (more: a thin line is met)
+      each = 1 / (along || 4),
+      cast = v.sun.shadow.intensity;
 
     if (where) out.where = [];
     kept.clear();
@@ -108,7 +125,7 @@ export function walls() {
           var a = corners(tx, ty),
             b = side === 0 ? corners(tx + 1, ty) : corners(tx, ty + 1);
 
-          for (var t = 0.125; t < 1; t += 0.25) {
+          for (var t = each / 2; t < 1; t += each) {
             var ha =
                 side === 0
                   ? a[1] + (a[3] - a[1]) * t
@@ -128,6 +145,7 @@ export function walls() {
                 side === 0 ? tx + 1 + n * 0.02 : tx + t,
                 side === 0 ? ty + t : ty + 1 + n * 0.02,
                 lo + (hi - lo) * f,
+                side,
               ]);
           }
         }
@@ -140,7 +158,9 @@ export function walls() {
 
     var withIt = picture();
 
+    // without: neither the field's shadow nor the map's (the walls cast)
     u[1] = 0;
+    v.sun.shadow.intensity = 0;
 
     var without = picture();
 
@@ -151,6 +171,7 @@ export function walls() {
       s = [0, 0, 0];
 
     v.sun.visible = true;
+    v.sun.shadow.intensity = cast;
     u[1] = on;
     cloud[0] = cover;
     hidden.forEach(function (g) {
@@ -185,11 +206,29 @@ export function walls() {
 
       // (too little of the sun on it to tell)
       if (b - c < 12) return;
+      // within NEAR of the true shadow's edge (the sun reaches it and
+      // not a point NEAR along the wall or up it, or the other way
+      // round): not judged - an edge a pixel or two out is not seen, a
+      // line or a block on a wall all in the sun or all out of it is
+      var sunny = open(p[0], p[1], p[2], d, 140),
+        ax = p[3] === 0 ? 0 : NEAR,
+        ay = p[3] === 0 ? NEAR : 0;
+
+      if (
+        other(p[0] + ax, p[1] + ay, p[2], d, sunny) ||
+        other(p[0] - ax, p[1] - ay, p[2], d, sunny) ||
+        other(p[0], p[1], p[2] + NEAR, d, sunny) ||
+        other(p[0], p[1], p[2] - NEAR, d, sunny)
+      ) {
+        out.edge++;
+
+        return;
+      }
       out.points++;
 
       var dark = (b - a) / (b - c) > 0.5;
 
-      if (open(p[0], p[1], p[2], d, 140)) {
+      if (sunny) {
         out.lit++;
         if (dark) {
           out.falseShade++;
@@ -252,7 +291,7 @@ export async function cliffs({ page, check, settle, town }) {
       },
       [town, FAR],
     ),
-    sum = { points: 0, lit: 0, falseShade: 0, shaded: 0, falseLit: 0 };
+    sum = { points: 0, lit: 0, falseShade: 0, shaded: 0, falseLit: 0, edge: 0 };
 
   if (at === null || at[2] < FALL) {
     console.log(

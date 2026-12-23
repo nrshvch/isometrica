@@ -791,6 +791,15 @@ function skins() {
  * Chunk key's ground put up from data (chunkmesh.js chunkOf: the page's
  * own or the worker's): its mesh, the water's, its texels into the map.
  */
+// the shadow pass draws a chunk's ground without its skirt
+function unskirted(renderer, mesh, camera, light, geometry) {
+  geometry.setDrawRange(0, mesh.userData.drawn);
+}
+
+function whole(renderer, mesh, camera, light, geometry) {
+  geometry.setDrawRange(0, Infinity);
+}
+
 function apply(self, key, data, rough) {
   var cx = key % ACROSS,
     cy = (key / ACROSS) | 0,
@@ -833,6 +842,16 @@ function apply(self, key, data, rough) {
   self.last.bytes = bytesOf(g);
   var mesh = self.batch.set(key, g, cx * CHUNK, 0, cy * CHUNK),
     box = mesh.geometry.boundingBox;
+
+  // a chunk with walls casts into the sun's shadow map, tops and walls
+  // (by the faces turned from the sun, three's way: what is lit is not
+  // in the map, so never in its own shadow): a cliff's own shadow on
+  // its walls, exact where a field by tile is not (sky.js skyRelieved;
+  // the rendering skill). Ground with no wall is the field's alone
+  mesh.castShadow = g.walled > 0;
+  mesh.userData.drawn = g.walls + g.walled;
+  mesh.onBeforeShadow = unskirted;
+  mesh.onAfterShadow = whole;
 
   if (self.spans.size > SPANS) self.spans.clear();
   self.spans.set(key, [box.min.y, box.max.y]);

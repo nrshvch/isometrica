@@ -72,7 +72,9 @@ function normal(px, py, pz, qx, qy, qz, sx, sy, sz) {
  * it, so a step stays a crease; walls keep their flat normals and their
  * tile's colour. Tiles past the stretch are read from the grid as for the
  * walls, so two stretches of one grid agree along their shared edge.
- * `tops`: how many of the vertices are the tops' (the walls' follow).
+ * `tops`: how many of the vertices are the tops' (the walls' follow);
+ * `walls`: how many of the indices are the tops' (the walls' follow too,
+ * to the end: a range of their own to draw).
  */
 export function ground(o) {
   var corners = o.corners,
@@ -382,7 +384,8 @@ function smoothGround(o) {
       t += 6;
     }
 
-  var tops = v;
+  var tops = v,
+    walls = t;
 
   // the walls, as ground() puts them up
   CURSOR[0] = v;
@@ -415,6 +418,7 @@ function smoothGround(o) {
     vertices: v,
     triangles: t / 3,
     tops: tops,
+    walls: walls,
   };
 
   for (i = 0; i < v * 3; i++) out.normals[i] = Math.round(g.normals[i] * 32767);
