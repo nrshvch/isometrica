@@ -525,12 +525,12 @@ export function helpers3() {
 
       if (a === null) return null;
 
-      var handles = a.selection.handleList().map((h) => h.tile),
-        arrows = 0;
+      // the marks as they are now (made a frame after they were asked for)
+      w.view.marks.update();
 
-      w.view.markGroup.traverse(function (m) {
-        if (m.isMesh && m.renderOrder === 3) arrows++;
-      });
+      var handles = a.selection.handleList().map((h) => h.tile),
+        // the handles' arrows and squares, triangles (view3d marks.js)
+        arrows = w.view.marks.made.markers;
 
       return {
         bounds: a.selection.bounds(),
@@ -539,7 +539,8 @@ export function helpers3() {
         marked: handles.filter((h) => (w.view.probe(h) & 8) !== 0).length,
         arrows: arrows,
         quote: t.quote ? t.quote.error : -1,
-        noted: t.noted,
+        // the price tag over the selection's first footprint (2D's)
+        noted: t.tags.length > 0 ? t.tags[0] : null,
         planned: t.planned,
         camera: w.view.getCamera({}),
       };
@@ -1328,7 +1329,7 @@ export async function tools(o) {
         }) &&
         held.marks.every((m) => m !== 0) &&
         held.noted !== null &&
-        /^\$\d+/.test(held.noted.text),
+        /^-\$[\d,]+$/.test(held.noted.text),
       JSON.stringify(held),
     );
     await button("Done");
@@ -1765,48 +1766,63 @@ export async function tools(o) {
     var words = await p(async function (t) {
       var w = window.world3d,
         v = w.view,
-        words = v.words,
-        placed = 0,
-        place = words.place;
+        words = v.words;
 
-      words.place = function (view) {
-        placed++;
-        place.call(words, view);
-      };
       w.income(w.player.city(), 1234);
       v.label("test", t[0], t[1], "Testville");
       await window.__p.frames(2);
 
       function where(text) {
-        var el = Array.from(words.layer.children).find(
-            (e) => e.textContent === text,
-          ),
-          r = el ? el.getBoundingClientRect() : null,
-          c = v.canvas.getBoundingClientRect();
+        var d = words.drawn.find((e) => e.text === text);
 
-        return r ? [r.left + r.width / 2 - c.left, r.bottom - c.top] : null;
+        return d ? [d.x, d.y, d.colour, d.px] : null;
       }
 
       var label = where("Testville"),
         income = where("+$1,234"),
-        // the label's anchor on the screen (its bottom middle)
+        // the label's anchor on the screen (its middle, as 2D's)
         want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
-        afterAdd = placed;
+        afterAdd = words.draws;
 
-      placed = 0;
+      // a floating word rises, and is gone after 1800 ms (2D's) - by the
+      // word's own clock, drawn at 600 ms and at 1799 of its life: frames
+      // on a busy machine come seconds apart, and a word measured by the
+      // wall clock was gone before it was looked at
+      var word = words.floating.find((f) => f.text === "+$1,234"),
+        scale = v.getCamera({}).scale,
+        born = word ? word.at : 0,
+        from = null,
+        risen = null,
+        last = null;
+
+      if (word) {
+        words.draw(v, scale, born);
+        from = where("+$1,234");
+        words.draw(v, scale, born + 600);
+        risen = where("+$1,234");
+        words.draw(v, scale, born + 1799);
+        last = where("+$1,234");
+      }
+      // and by the page's clock it is gone once that long has passed
+      while (performance.now() - born <= 1850)
+        await new Promise((r) => setTimeout(r, 50));
+      await window.__p.frames(3);
+
+      var gone = where("+$1,234") === null,
+        draws = words.draws;
+
       await window.__p.frames(10);
 
-      var still = placed;
+      var still = words.draws - draws;
 
       window.__p.set({ x: t[0] + 3 });
       await window.__p.frames(2);
 
-      var moved = placed,
+      var moved = words.draws - draws,
         label2 = where("Testville"),
         want2 = window.__p.screen(t[0], t[1], v.words.labels.get("test").h);
 
       v.label("test", 0, 0, null);
-      words.place = place;
 
       return {
         label: label,
@@ -1814,9 +1830,15 @@ export async function tools(o) {
         label2: label2,
         want2: want2,
         income: income,
+        from: from,
+        risen: risen,
+        last: last,
+        gone: gone,
         afterAdd: afterAdd,
         still: still,
         moved: moved,
+        font: words.ctx.font,
+        zoom: v.getCamera({}).scale / (32 * Math.SQRT2),
       };
     }, town);
     var near2 = (a, b) =>
@@ -1830,6 +1852,26 @@ export async function tools(o) {
         words.afterAdd > 0 &&
         words.still === 0 &&
         words.moved > 0,
+      JSON.stringify(words),
+    );
+    check(
+      "10d. words as 2D's: bold Courier, 16 px at 2D's zoom (8 at its furthest), income green, rising, gone in 1800 ms",
+      words.income !== null &&
+        words.income[2] === "rgb(96,224,96)" &&
+        Math.abs(
+          words.income[3] - 16 * Math.max(0.5, Math.min(2, words.zoom)),
+        ) < 0.01 &&
+        /^bold [\d.]+px "Courier New"/.test(words.font) &&
+        words.from !== null &&
+        words.risen !== null &&
+        words.last !== null &&
+        words.risen[1] < words.from[1] - 1 &&
+        // a third of its way up after a third of its life
+        Math.abs(
+          (words.from[1] - words.risen[1]) / (words.from[1] - words.last[1]) -
+            600 / 1799,
+        ) < 0.02 &&
+        words.gone,
       JSON.stringify(words),
     );
   }
@@ -2106,15 +2148,27 @@ export async function tools(o) {
 
   if (!o.full) return;
 
+  // the overlays as 2D drew them (go3d 10d: play3d/overlays.mjs)
+  if (o.overlays) await o.overlays();
+
   // 8. saved and reloaded: the same buildings, drawn
   var before = await p("window.__t.signature()");
 
   // and the tilt the player left the camera at is the one it opens at
   // (kept in the browser a moment after the camera rests: session.js)
-  await p(function () {
-    window.__p.set({ tilt: 55 });
-  });
+  // and the place and the way it was turned, kept with the city (2D's
+  // cityman keepView: the save's view)
+  var left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
+
+  await p(function (l) {
+    window.__p.set({ tilt: 55, x: l[0], y: l[1], yaw: l[2] });
+  }, left);
   await page.waitForTimeout(800);
+
+  var keptView = await p("window.world3d.core.persistence.view()");
+
+  // the world's clock saves the city with it (a tick or two)
+  await page.waitForTimeout(2500);
   await page.reload();
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
@@ -2132,6 +2186,26 @@ export async function tools(o) {
     "8. reloaded: opens at the tilt it was left at",
     Math.abs(tilt - 55) < 0.1,
     "left at 55, " + tilt + " after",
+  );
+
+  var back = await p("window.world3d.view.getCamera({})");
+
+  check(
+    "10d. reloaded: opens where it was left, turned as it was (the save's view)",
+    keptView !== null &&
+      keptView.at[0] === left[0] - 0.5 &&
+      keptView.at[1] === left[1] - 0.5 &&
+      keptView.yaw === left[2] &&
+      keptView.turns === 1 &&
+      Math.abs(back.x - left[0]) < 0.01 &&
+      Math.abs(back.y - left[1]) < 0.01 &&
+      Math.abs(back.yaw - left[2]) < 0.1,
+    "left at " +
+      left.join(", ") +
+      "; kept " +
+      JSON.stringify(keptView) +
+      "; reopened at " +
+      [back.x, back.y, back.yaw].join(", "),
   );
   check(
     "8. saved and reloaded: the same city",

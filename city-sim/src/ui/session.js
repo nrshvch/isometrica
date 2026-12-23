@@ -158,24 +158,94 @@ export function onCamera(fn) {
   };
 }
 
-//the tilt last kept (store keptTilt), what waits to keep the next, and
-//how long after the camera last moved it is kept, ms
+//the tilt last kept (store keptTilt), what waits to keep the camera, and
+//how long after it last moved it is kept, ms
 var tiltKept = null,
-  tiltTimer = null,
-  TILT_AFTER = 300,
+  keepTimer = null,
+  KEEP_AFTER = 300,
   CAM = cameraRecord();
+
+//How the world is looked at now, kept for next time: the tilt in the
+//browser (the owner: "should simply preserve last tilt"), and with the
+//city, in its save, where 2D kept them (its client/cityman keepView:
+//core CityPersistence#view) the place looked at - the tile under the
+//middle of the screen, to a hundredth, as 2D wrote it: a tile's middle a
+//whole number - and the way it is turned: 3D's free yaw, and the nearest
+//of 2D's quarter turns beside it for what reads only those.
+function keepCamera() {
+  clearTimeout(keepTimer);
+  keepTimer = null;
+  if (view === null) return;
+
+  var c = view.getCamera(CAM);
+
+  if (c.tilt !== tiltKept) {
+    tiltKept = c.tilt;
+    keepTilt(tiltKept);
+  }
+  if (core !== null && core.persistence)
+    core.persistence.setView({
+      turns: turnsOf(c.yaw),
+      yaw: Math.round(c.yaw * 10) / 10,
+      at: [
+        Math.round((c.x - 0.5) * 100) / 100,
+        Math.round((c.y - 0.5) * 100) / 100,
+      ],
+    });
+}
+
+//2D's quarter turns and the yaw each is seen from (isometrica docs/view.md,
+//Camera: unturned from 225, then 135, 45, 315)
+function turnsOf(yaw) {
+  return (((Math.round((225 - yaw) / 90) % 4) + 4) % 4) | 0;
+}
+
+function yawOf(turns) {
+  return (((225 - 90 * turns) % 360) + 360) % 360;
+}
+
+//The camera where the save says the player left off (2D's cityman
+//keepTurns, openWhereLeft): turned as it was - by the yaw, or for a save
+//of 2D's by its quarter turns - and over the tile it was over. A save
+//from before that was kept, or one that makes no sense, opens unturned
+//over the city (hold.js home). Whether it was put anywhere.
+function openWhereLeft() {
+  var kept = core !== null && core.persistence ? core.persistence.view() : null,
+    to = {},
+    at = kept !== null ? kept.at : null;
+
+  if (kept === null) return false;
+  if (typeof kept.yaw === "number" && isFinite(kept.yaw)) to.yaw = kept.yaw;
+  else if (
+    typeof kept.turns === "number" &&
+    isFinite(kept.turns) &&
+    kept.turns % 1 === 0
+  )
+    to.yaw = yawOf(kept.turns);
+  if (Array.isArray(at) && isFinite(at[0]) && isFinite(at[1])) {
+    to.x = at[0] + 0.5;
+    to.y = at[1] + 0.5;
+  }
+  view.setCamera(to);
+
+  return to.x !== undefined;
+}
 
 function cameraMoved() {
   for (var i = 0; i < watchers.length; i++) watchers[i]();
 
-  //the tilt the player leaves it at is the one it opens at next time
-  if (view === null || view.getCamera(CAM).tilt === tiltKept) return;
-  clearTimeout(tiltTimer);
-  tiltTimer = setTimeout(function () {
-    tiltKept = view.getCamera(CAM).tilt;
-    keepTilt(tiltKept);
-  }, TILT_AFTER);
+  //how it is left is how it opens next time: kept once it rests
+  clearTimeout(keepTimer);
+  keepTimer = setTimeout(keepCamera, KEEP_AFTER);
 }
+
+//and as the page is put away, whatever waits to be kept is kept now
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && keepTimer !== null) keepCamera();
+});
+window.addEventListener("pagehide", function () {
+  if (keepTimer !== null) keepCamera();
+});
 
 var bridge = createBridge({
   client: function () {
@@ -414,6 +484,8 @@ function attach(el) {
 
   if (tilt !== null) view.setCamera({ tilt: tilt });
   tiltKept = view.getCamera(CAM).tilt;
+  //and where the player left off, turned as it was (the city's save)
+  openWhereLeft();
   view.setInput(Object.assign({ camera: cameraMoved }, hold.input(client)));
 }
 

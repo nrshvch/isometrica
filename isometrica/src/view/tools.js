@@ -6,6 +6,11 @@
  * looking at a building and what its buttons do (demolish, blow up, fire,
  * upgrade, replace), shaping the ground (view/shaping). The view's tools (go3d step 06). They talk to the game's screens through the ui it was handed, as
  * the 2D buildman did (worldScreen, showActionControls, showPrompt).
+ * What they draw over the world is 2D's (go3d step 10d): the marks'
+ * colours and widths, the ghost of what is placed, a price tag over every
+ * footprint, the buildings round a selection fading, a water tower's
+ * reach, the words over the buildings (view/labels) and the tap that puts
+ * the overlays away (view/hidden).
  * See isometrica/docs/view.md (Tools) and the buildings skill.
  */
 import Core from "../core/main";
@@ -20,36 +25,45 @@ import { castRay } from "./pick";
 import * as Orders from "./orders";
 import * as Shaping from "./shaping";
 import * as RoadPlan from "./roadplan";
+import CityWater from "../core/city/citywater";
+import BuildingState from "../core/buildingstate";
+import Surface from "../core/surface";
+import Hidden from "./hidden";
+import Labels from "./labels";
+import { fadeAround } from "./fade";
 
 var Terrain = Core.Terrain,
   TileIterator = Core.TileIterator;
 
 var RAY = new Float64Array(6),
   HIT = new Float64Array(4),
-  // a mark's border, tiles wide; how much of a mark shows through what
-  // stands over it (a building, a tree, a hill)
-  LINE = 0.06,
-  THROUGH = 0.45,
-  // a handle: its tile faintly, its arrow or square white (markers)
-  HANDLE = {
-    fill: "rgba(255,255,255,0.14)",
-    border: "rgba(255,255,255,0.55)",
-    marker: "rgb(255,255,255)",
-    width: LINE / 2,
-    through: THROUGH,
+  // 2D's marks, in its frame's pixels (view/frame.js). A selection's
+  // tiles: a line 2 wide round each (client/buildman updateHilite)
+  WIDTH = 2,
+  // a handle: its arrow or square alone, white (client/areaselector)
+  HANDLE = { fill: "none", border: "none", marker: "rgb(255,255,255)" },
+  // the building looked at: a white line round its footprint, on the
+  // tiles' edges (client/serviceman outlineFootprint)
+  LOOKED_AT = { border: "rgb(255,255,255)", outline: true, width: 2 },
+  // what a water tower waters (components/tileareaborderrenderer's own
+  // look, client/serviceman showCoverage)
+  REACH = {
+    fill: "rgba(0,160,255,0.35)",
+    border: "rgba(0,192,255,0.9)",
+    outline: true,
+    width: 2,
+    dash: [6, 4],
+    inset: 3,
   },
-  // a road's planned surface while dragged, by what it is laid in, and
-  // the concrete under it where it stands over the ground
-  PLANNED = {
-    gravel: "rgba(176,160,132,0.85)",
-    cobbles: "rgba(140,138,134,0.85)",
-    asphalt: "rgba(74,76,84,0.85)",
-  },
-  CONCRETE = "rgba(186,184,176,0.9)",
-  LOOKED_AT = { border: "rgba(255,230,120,1)", outline: true },
-  // words' colours: income (2D buildman showIncome's), a refusal
-  INCOME = "rgb(96,224,96)",
-  ERROR = "rgb(255,170,150)";
+  // how see-through what is being placed is drawn: one that would go up,
+  // one that could not (client/buildman PREVIEW_OPACITY)
+  PREVIEW = 0.75,
+  PREVIEW_BLOCKED = 0.35,
+  // words' colours: a cost, a refusal and a price tag (2D's showText,
+  // createTag), a tag for what cannot be paid or done, income (showIncome)
+  COST = "rgb(255,64,64)",
+  GREY = "rgb(160,160,160)",
+  INCOME = "rgb(96,224,96)";
 
 /**
  * @param world {{core, host, view, ui, play}} the world (core/logic), where
@@ -65,12 +79,79 @@ export default function Tools(world) {
   this.lastShape = "clear";
   // what was said over the world last (floated by the view), for tests
   this.words = [];
-  // the words over the tool's selection now (note), a road's run as it
-  // would be laid ({tiles, surfaces}), for tests
-  this.noted = null;
+  // a road's run as it would be laid ({tiles, surfaces}), for tests
   this.planned = null;
   this.looked = null;
-  this.lookedToken = 0;
+  this.lookedTokens = [];
+  // the price tags up over a tool's selection: [{tile, text, grey}]
+  this.tags = [];
+  // the tiles whose buildings are drawn see-through, and how (view/fade)
+  this.faded = new Map();
+  // the overlays put away by a tap on nothing (view/hidden), and the
+  // words over the buildings (view/labels)
+  this.hidden = new Hidden();
+
+  var self = this;
+
+  this.labels = new Labels(world, this.hidden, function (tile) {
+    var o = self.faded.get(tile);
+
+    return o === undefined ? 1 : o;
+  });
+}
+
+// "1,234": money as 2D wrote it (numeral's "0,0")
+function money(amount) {
+  return Math.round(amount).toLocaleString("en-US");
+}
+
+// price tags over footprints, by a view that can (View3D label): list
+// [{tile, sizeX, sizeY, text, grey}], in the place of those up; kept for
+// tests (tags). 2D's buildman createTag: a tile over the ground
+function tag(self, list) {
+  var view = self.world.view,
+    was = self.tags.length;
+
+  self.tags = list.map(function (t) {
+    return { tile: t.tile, text: t.text, grey: t.grey === true };
+  });
+  if (!view.label) return;
+  for (var i = 0; i < Math.max(was, list.length); i++) {
+    var t = list[i];
+
+    if (t === undefined) view.label("tag" + i, 0, 0, null);
+    else
+      view.label(
+        "tag" + i,
+        Terrain.extractX(t.tile) + t.sizeX / 2,
+        Terrain.extractY(t.tile) + t.sizeY / 2,
+        t.text,
+        { colour: t.grey ? GREY : COST },
+      );
+  }
+}
+
+// the buildings round tiles drawn see-through, so that a tower in front
+// of the selection does not hide it (view/fade; null: all solid again)
+function fade(self, tiles) {
+  var view = self.world.view,
+    was = self.faded.size;
+
+  self.faded =
+    tiles === null
+      ? new Map()
+      : fadeAround(self.world.core.buildingService, tiles);
+  if (was === 0 && self.faded.size === 0) return;
+  if (view.fade) view.fade(self.faded);
+  // the words over them fade with them
+  self.labels.refresh();
+}
+
+// a tool took the world over: what was put away comes back, what was
+// looked at is let go (2D serviceman onBusyChange)
+function busy(self) {
+  self.inspect(null);
+  self.hidden.busy(true);
 }
 
 // the tile under screen point sx, sy and where on it (HIT x, y), or -1
@@ -102,8 +183,8 @@ export function handleMarks(sel) {
   };
 }
 
-function handleStyle(markers) {
-  return Object.assign({ markers: markers }, HANDLE);
+function handleStyle(markers, underwater) {
+  return Object.assign({ markers: markers, underwater: underwater }, HANDLE);
 }
 
 // words over tile, floated by a view that can (View3D say), kept for tests
@@ -117,32 +198,34 @@ function say(self, tile, text) {
       Terrain.extractX(tile) + 0.5,
       Terrain.extractY(tile) + 0.5,
       text,
-      /^\+\$/.test(text) ? INCOME : /^-\$/.test(text) ? null : ERROR,
-    );
-}
-
-// words that stay over tile while a tool is up (its cost, why not), by a
-// view that can (View3D label); text null: gone. Kept for tests (noted)
-function note(self, tile, text) {
-  var view = self.world.view;
-
-  self.noted = text === null || text === "" ? null : { tile: tile, text: text };
-  if (view.label)
-    view.label(
-      "tool",
-      Terrain.extractX(Math.max(0, tile)) + 0.5,
-      Terrain.extractY(Math.max(0, tile)) + 0.5,
-      self.noted === null ? null : text,
-      true,
+      /^\+\$/.test(text) ? INCOME : COST,
     );
 }
 
 /** Income floated over tile (the game's: a city's takings). */
 Tools.prototype.income = function (tile, amount) {
-  say(this, tile, "+$" + Math.round(amount).toLocaleString("en-US"));
+  say(this, tile, "+$" + money(amount));
 };
 
-/** A tap: the tool's, or a building looked at (or let go). */
+// whether there is anything to show for a building clicked: not for a
+// tree or a road, nor before it has a city (2D serviceman hasInfo) - but a
+// water tower's reach always
+function shows(building) {
+  var c = building.data.classCode;
+
+  return (
+    CityWater.radius(building) > 0 ||
+    (c !== BuildingClassCode.tree &&
+      c !== BuildingClassCode.road &&
+      building.getCity() !== null)
+  );
+}
+
+/**
+ * A tap: the tool's, or a building looked at - the same one again, or
+ * anything else, lets it go - and on nothing, with nothing looked at, the
+ * overlays put away or brought back (2D serviceman onClick).
+ */
 Tools.prototype.click = function (sx, sy) {
   var tile = tileAt(this, sx, sy);
 
@@ -150,7 +233,13 @@ Tools.prototype.click = function (sx, sy) {
     this.active.click(tile);
     return;
   }
-  this.inspect(tile < 0 ? null : this.world.core.buildingService.get(tile));
+
+  var looking = this.looked !== null,
+    b = tile < 0 ? null : this.world.core.buildingService.get(tile),
+    shown = b !== null && shows(b);
+
+  this.inspect(shown && b !== this.looked ? b : null);
+  this.hidden.tap(shown, looking, false);
 };
 
 Tools.prototype.dragStart = function (sx, sy) {
@@ -165,19 +254,51 @@ Tools.prototype.dragEnd = function () {
   if (this.active !== null) this.active.dragEnd();
 };
 
-/** The building looked at (null: none), outlined, its buttons up. */
+/**
+ * The building looked at (null: none): a white line round its footprint,
+ * itself drawn once more over its neighbours where it stands finished, a
+ * water tower's reach under both; its buttons up (the game's inspecting).
+ */
 Tools.prototype.inspect = function (building) {
   var w = this.world,
+    view = w.view,
     keep =
       building && building.data.classCode !== BuildingClassCode.road
         ? building
         : null;
 
-  if (this.lookedToken) w.view.unhighlight(this.lookedToken);
-  this.lookedToken = 0;
+  this.lookedTokens.forEach(function (t) {
+    view.unhighlight(t);
+  });
+  this.lookedTokens = [];
+  if (view.ghost) view.ghost("looked", null);
   this.looked = keep;
-  if (keep !== null)
-    this.lookedToken = w.view.highlight(tilesOf(keep), LOOKED_AT);
+  if (keep !== null) {
+    var radius = CityWater.radius(keep);
+
+    if (radius > 0)
+      this.lookedTokens.push(
+        view.highlight(CityWater.coverage(keep.tile, radius), REACH),
+      );
+    this.lookedTokens.push(view.highlight(tilesOf(keep), LOOKED_AT));
+    // nothing finished to draw of a site, nor of a block a storey more is
+    // going up on (2D serviceman raise)
+    if (
+      view.ghost &&
+      keep.getState() === BuildingState.ready &&
+      !(keep.upgrading !== undefined && keep.upgrading())
+    )
+      view.ghost("looked", [
+        {
+          tile: keep.tile,
+          code: keep.buildingCode,
+          rotation: keep.rotation,
+          level: keep.level,
+          surface: keep.surface,
+          opacity: 1,
+        },
+      ]);
+  }
   if (w.play && w.play.inspecting) w.play.inspecting(keep);
 };
 
@@ -211,7 +332,7 @@ Tools.prototype.demolish = function (tile) {
     return order.error;
   }
   send(this, order.command, function (result) {
-    if (result && result.cost > 0) say(self, tile, "-$" + result.cost);
+    if (result && result.cost > 0) say(self, tile, "-$" + money(result.cost));
   });
 
   return ErrorCode.NONE;
@@ -305,7 +426,7 @@ Tools.prototype.replace = function (tile, code) {
  */
 Tools.prototype.build = function (code, options) {
   if (this.active !== null) this.active.leave();
-  this.inspect(null);
+  busy(this);
 
   var self = this,
     w = this.world,
@@ -314,6 +435,8 @@ Tools.prototype.build = function (code, options) {
     gameScreen = w.ui.gameScreen(),
     worldScreen = gameScreen.worldScreen(),
     data = BuildingData[code],
+    // what a tower of this kind would water (0: not one)
+    waterRadius = CityWater.radius(code),
     isRoad = data.classCode === BuildingClassCode.road,
     material = (options && options.material) || this.lastRoad.material,
     way = !isRoad ? "two" : (options && options.way) || this.lastRoad.way,
@@ -389,6 +512,16 @@ Tools.prototype.build = function (code, options) {
         );
   }
 
+  // what is drawn over the world beside the marks, gone: the ghosts, the
+  // price tags, the buildings faded, the game's border as it would be
+  function clear() {
+    tag(self, []);
+    fade(self, null);
+    if (view.ghost) view.ghost("placing", null);
+    self.planned = null;
+    if (w.play && w.play.placing) w.play.placing(null);
+  }
+
   function update() {
     var anchors = sel.anchors();
 
@@ -402,10 +535,8 @@ Tools.prototype.build = function (code, options) {
         view.unhighlight(t);
       });
       tokens = [];
-      note(self, -1, null);
-      self.planned = null;
+      clear();
       self.quotes = [];
-      if (w.play && w.play.placing) w.play.placing(null);
       worldScreen.showHint("Ordered! Tap the ground for the next, or leave.");
       return;
     }
@@ -431,13 +562,14 @@ Tools.prototype.build = function (code, options) {
       view.unhighlight(t);
     });
     tokens = [];
+    // green under what would go up, red under what would not: a line
+    // round every tile and a tint (2D buildman updateHilite)
     if (ok.length > 0)
       tokens.push(
         view.highlight(ok, {
           fill: Orders.HILITE.fill,
           border: Orders.HILITE.border,
-          width: LINE,
-          through: THROUGH,
+          width: WIDTH,
         }),
       );
     if (blocked.length > 0)
@@ -445,86 +577,110 @@ Tools.prototype.build = function (code, options) {
         view.highlight(blocked, {
           fill: Orders.HILITE.blockedFill,
           border: Orders.HILITE.blockedBorder,
-          width: LINE,
-          through: THROUGH,
+          width: WIDTH,
         }),
       );
+    // so that a tower in front of the selection does not hide it
+    fade(self, sel.tiles());
 
-    // a road's run where it will lie: each new tile's planned surface -
-    // level across a slope, a ramp up one - on its concrete
+    // what is being placed as it would stand, see-through: fainter where
+    // it could not go up (2D buildman previewBuildings, previewRoads)
+    var ghosts = [],
+      can = Object.create(null);
+
+    quotes.forEach(function (q) {
+      can[q.tile] = q.error === ErrorCode.NONE;
+    });
     self.planned = null;
     if (isRoad && !Orders.founding(core)) {
+      // a road's run where it will lie: each new tile's planned surface -
+      // level across a slope, a ramp up one - its pieces joined to each
+      // other and the roads there
       var surfaces = planned(anchors, quotes),
+        ways = oneWay() ? looks(anchors) : null,
         laid = anchors.filter(function (t, i) {
           return surfaces[i] !== undefined;
         });
 
       self.planned = { tiles: laid, surfaces: surfaces.filter(Boolean) };
-      if (laid.length > 0)
-        tokens.push(
-          view.highlight(laid, {
-            surfaces: self.planned.surfaces,
-            fill: PLANNED[material] || PLANNED.asphalt,
-            wall: CONCRETE,
-            border: Orders.HILITE.border,
-            width: LINE,
-            through: THROUGH,
-          }),
-        );
-    }
+      anchors.forEach(function (t, i) {
+        if (can[t] === undefined) return;
+
+        var surface = surfaces[i],
+          any;
+
+        // one that cannot go down is shown on its own, as it would be laid
+        if (surface === undefined) {
+          any = RoadPlan.surfaces(core.terrain, t);
+          surface = any.length > 0 ? any[0] : Surface.ground(core.terrain, t);
+        }
+        ghosts.push({
+          tile: t,
+          opacity: can[t] ? PREVIEW : PREVIEW_BLOCKED,
+          road: {
+            surface: surface,
+            material: material,
+            way: ways !== null && ways[i].way !== undefined ? ways[i].way : -1,
+            joins: surfaces[i] !== undefined,
+          },
+        });
+      });
+    } else if (!isRoad)
+      anchors.forEach(function (t) {
+        ghosts.push({
+          tile: t,
+          code: variantAt(t),
+          rotation: rotation,
+          opacity: can[t] ? PREVIEW : PREVIEW_BLOCKED,
+        });
+      });
+    if (view.ghost) view.ghost("placing", ghosts);
 
     var handles = handleMarks(sel);
 
     if (handles.tiles.length > 0)
       tokens.push(view.highlight(handles.tiles, handleStyle(handles.markers)));
+    // what these towers would water, outlined as a tower's reach is
+    if (waterRadius > 0)
+      tokens.push(
+        view.highlight(
+          anchors.reduce(function (all, t) {
+            return all.concat(CityWater.coverage(t, waterRadius));
+          }, []),
+          REACH,
+        ),
+      );
     if (w.play && w.play.placing)
       w.play.placing({ code: code, anchors: anchors, sizeX: sx, sizeY: sy });
 
-    var cost = 0,
-      refused = "",
-      // the anchors the world will not have, in the run's order
-      bad = [];
+    var cost = 0;
 
+    // a price tag over every footprint that costs anything, as a submit
+    // would charge it - grey where it cannot go up (2D updatePriceTags)
+    tag(
+      self,
+      quotes
+        .filter(function (q) {
+          return q.cost > 0;
+        })
+        .map(function (q) {
+          return {
+            tile: q.tile,
+            sizeX: sx,
+            sizeY: sy,
+            text: "-$" + money(q.cost),
+            grey: q.error !== ErrorCode.NONE,
+          };
+        }),
+    );
     quotes.forEach(function (q) {
       if (q.error === ErrorCode.NONE) cost += q.cost || 0;
-      else {
-        bad.push(q.tile);
-        if (refused === "")
-          refused = Orders.errorText[q.error] || "can't build";
-      }
     });
-    // what the world would not even quote (the ground, something in the
-    // way): its own reason for the first of them (the core's test)
-    if (refused === "" && quotes.length < anchors.length) {
-      var quoted = Object.create(null);
-
-      quotes.forEach(function (q) {
-        quoted[q.tile] = true;
-      });
-      for (var a = 0; a < anchors.length; a++)
-        if (quoted[anchors[a]] !== true) {
-          bad.push(anchors[a]);
-          if (refused === "")
-            refused =
-              Orders.errorText[
-                core.buildingService.test(code, anchors[a], rotation)
-              ] || "can't build";
-        }
-    }
-    // over the selection: what it comes to, and why some of it cannot go -
-    // that over the middle one of those that cannot
-    note(
-      self,
-      bad.length > 0 ? bad[bad.length >> 1] : anchors[anchors.length - 1],
-      (ok.length > 0 ? "$" + Math.round(cost) : "") +
-        (ok.length > 0 && refused ? " · " : "") +
-        refused,
-    );
     worldScreen.showHint(
       Orders.founding(core)
         ? "What goes up first founds the city - drag it where it should be!"
         : ok.length > 0
-          ? "Drag to place, pull the arrows to resize! $" + Math.round(cost)
+          ? "Drag to place, pull the arrows to resize! $" + money(cost)
           : "Nothing of it can go up here - drag it elsewhere!",
     );
     self.quotes = quotes;
@@ -609,9 +765,7 @@ Tools.prototype.build = function (code, options) {
       view.unhighlight(t);
     });
     tokens = [];
-    note(self, -1, null);
-    self.planned = null;
-    if (w.play && w.play.placing) w.play.placing(null);
+    clear();
     self.active = null;
     gameScreen.showWorld();
     worldScreen.hideHint();
@@ -747,17 +901,24 @@ export function handling(sel, update, hidden) {
   };
 }
 
-// the rings round picked ground, nearest first (2D: city-sim terrainman)
-var RINGS = [
-    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.45)" },
-    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.25)" },
-    { fill: "rgba(0,0,0,0)", border: "rgba(255,255,255,0.1)" },
-  ],
+// the rings round picked ground, nearest first: no tint, a dashed line a
+// pixel wide round each tile, fading outwards; the picked tiles a solid
+// white line 2 wide; all on the sea's bed, where it is shaped (2D:
+// city-sim terrainman hiliteData)
+var RINGS = [0.45, 0.25, 0.1].map(function (alpha) {
+    return {
+      fill: "none",
+      border: "rgba(255,255,255," + alpha + ")",
+      width: 1,
+      dash: [4, 4],
+      underwater: true,
+    };
+  }),
   PICKED = {
-    fill: "rgba(255,255,255,0.22)",
+    fill: "none",
     border: "rgba(255,255,255,1)",
-    width: LINE,
-    through: THROUGH,
+    width: WIDTH,
+    underwater: true,
   };
 
 /**
@@ -783,7 +944,7 @@ Tools.prototype.shape = function (mode) {
     pending = mode || this.lastShape,
     controls;
 
-  this.inspect(null);
+  busy(this);
 
   function city() {
     return core.cities.getCity(0);
@@ -811,7 +972,9 @@ Tools.prototype.shape = function (mode) {
 
     var handles = handleMarks(sel);
 
-    mark(handles.tiles, handleStyle(handles.markers));
+    mark(handles.tiles, handleStyle(handles.markers, true));
+    // so that a tower in front of the picked ground does not hide it
+    fade(self, tiles);
     if (!c) {
       worldScreen.showHint("Found a city first!");
       controls.canSubmit(false);
@@ -819,7 +982,7 @@ Tools.prototype.shape = function (mode) {
     }
 
     var q = Shaping.quote(c, pending, tiles),
-      price = "$" + Math.round(q.cost || 0),
+      price = "$" + money(q.cost || 0),
       reason = Shaping.errorText[q.error] || "can't do that",
       question = Shaping.QUESTIONS[pending];
 
@@ -827,17 +990,24 @@ Tools.prototype.shape = function (mode) {
       mark(q.blocked, {
         fill: Orders.HILITE.blockedFill,
         border: Orders.HILITE.blockedBorder,
-        width: LINE,
-        through: THROUGH,
+        width: WIDTH,
       });
-    // over the picked ground: what it comes to, or why not
-    note(
-      self,
-      tiles[tiles.length - 1],
-      q.error === ErrorCode.NONE || q.error === ErrorCode.NOT_ENOUGH_RES
-        ? price
-        : reason,
-    );
+
+    // over the picked ground's box: what it comes to (grey when it cannot
+    // be paid), or why not (2D terrainman updateQuote)
+    var where = Shaping.areaOf(sel.bounds()),
+      priced =
+        q.error === ErrorCode.NONE || q.error === ErrorCode.NOT_ENOUGH_RES;
+
+    tag(self, [
+      {
+        tile: where.tile,
+        sizeX: where.sizeX,
+        sizeY: where.sizeY,
+        text: priced ? "-$" + money(q.cost || 0) : reason,
+        grey: q.error !== ErrorCode.NONE,
+      },
+    ]);
     worldScreen.showHint(
       q.error === ErrorCode.NONE
         ? question + " for " + price + "?"
@@ -871,7 +1041,8 @@ Tools.prototype.shape = function (mode) {
       view.unhighlight(t);
     });
     tokens = [];
-    note(self, -1, null);
+    tag(self, []);
+    fade(self, null);
     self.active = null;
     gameScreen.showWorld();
     worldScreen.hideHint();
@@ -900,7 +1071,7 @@ Tools.prototype.shape = function (mode) {
           Shaping.errorText[result.error] || "can't do that",
         );
       else if (result && result.cost > 0)
-        say(self, area.tile, "-$" + result.cost);
+        say(self, area.tile, "-$" + money(result.cost));
       update();
     });
   };

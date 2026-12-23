@@ -13,8 +13,8 @@ import {
   Color,
   DirectionalLight,
   Fog,
-  Group,
   AmbientLight,
+  MeshLambertMaterial,
   PerspectiveCamera,
   Vector3,
 } from "three";
@@ -37,7 +37,9 @@ import Trees, { hillShaded } from "./trees";
 import Words from "./words";
 import { render } from "./thumbnail";
 import { withDetail } from "./detail";
-import { mark, dispose as disposeMark } from "./marks";
+import Marks from "./marks";
+import Ghosts from "./ghost";
+import Fade from "./fade";
 import gestures from "./input";
 import { place, tiles, mirror } from "./space";
 
@@ -68,8 +70,9 @@ export var OPENING_YAW = 225,
   // session.js)
   OPENING_TILT = 30;
 
-// how high over the ground words stand, steps
-var LIFT = 4;
+// how high over the ground a label stands, tiles (2D's: a tile, to clear
+// what it sits over)
+var LIFT = 1;
 // the sun's shadow: a map this many texels across, over a square round
 // the point looked at as wide as the view's reach (the fog's start) at
 // every zoom, so a texel of it stays about a pixel - and fading out towards
@@ -162,8 +165,12 @@ export default function View3D(core) {
   this.height = H0;
   this.stage = null;
   this.canvas = null;
-  this.marks = new Map();
-  this.markGroup = new Group();
+  // highlights (marks.js), ghosts of what is placed or looked at
+  // (ghost.js), buildings fading round a selection (fade.js)
+  this.marks = new Marks(core.terrain);
+  this.markGroup = this.marks.group;
+  this.ghosts = null;
+  this.fader = new Fade();
   this.token = 0;
   this.input = null;
   this.moved = true;
@@ -381,6 +388,8 @@ View3D.prototype.attach = function (el) {
   this.canvas = canvas;
   this.width = canvas.offsetWidth || W0;
   this.height = canvas.offsetHeight || H0;
+  this.words.resize(this.width, this.height, window.devicePixelRatio || 1);
+  this.marks.resize(this.width, this.height);
   this.stage = Stage({
     canvas: canvas,
     width: this.width,
@@ -399,6 +408,16 @@ View3D.prototype.attach = function (el) {
   withDetail(this.buildings.material);
   snowed(this.buildings.material, this.ground);
   lit(this.buildings.material, this.sky, this.fogFloor);
+  this.fader.teach(this.buildings.material);
+  // a ghost is drawn as the buildings are: their material, see-through
+  this.ghosts = new Ghosts(this.core, function () {
+    var m = new MeshLambertMaterial({ vertexColors: true });
+
+    withDetail(m);
+    lit(m, self.sky, self.fogFloor);
+
+    return m;
+  });
   this.trees = new Trees(this.core, this.ground);
   hillShaded(this.trees.material, this.sky);
   lit(this.trees.material, this.sky, this.fogFloor);
@@ -408,6 +427,12 @@ View3D.prototype.attach = function (el) {
   lit(this.animals.material, this.sky, this.fogFloor);
   scene.background = new Color(SKY);
   scene.fog = this.fog;
+  // every frame drawn: the marks asked for since the last are made, and
+  // the ghosts clear the depth under them once (ghost.js)
+  scene.onBeforeRender = function () {
+    self.marks.update();
+    self.ghosts.begin();
+  };
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   this.sun = sun;
@@ -424,6 +449,7 @@ View3D.prototype.attach = function (el) {
     this.vehicles.group,
     this.animals.group,
     this.markGroup,
+    this.ghosts.group,
   );
   this.setCamera({});
 
@@ -435,6 +461,8 @@ View3D.prototype.attach = function (el) {
     self.width = w;
     self.height = h;
     self.stage.resize(w, h);
+    self.words.resize(w, h, window.devicePixelRatio || 1);
+    self.marks.resize(w, h);
     sync(self);
   });
 
@@ -456,10 +484,10 @@ View3D.prototype.detach = function () {
     stop();
   });
   this.stops = [];
-  this.marks.forEach(function (m) {
-    disposeMark(m);
-  });
-  this.marks.clear();
+  this.marks.dispose();
+  if (this.ghosts !== null) this.ghosts.dispose();
+  this.ghosts = null;
+  this.fader.dispose();
   this.ground.dispose();
   this.shade.dispose();
   if (this.buildings !== null) this.buildings.dispose();
@@ -517,6 +545,8 @@ View3D.prototype.frame = function () {
     if (this.ground.read(feed)) this.dirty = true;
     this.buildings.read(feed, this.ground);
     this.trees.read(feed);
+    // the ground or what stands on it changed: the marks laid on it again
+    this.marks.stale();
     feed.clear();
   }
   this.camera.updateMatrixWorld();
@@ -559,8 +589,10 @@ View3D.prototype.frame = function () {
     )
   )
     this.dirty = true;
+  if (this.marks.update()) this.dirty = true;
   if (moved || this.dirty) this.stage.render();
-  if (moved || this.words.dirty) this.words.place(this);
+  if (moved || this.words.dirty || this.words.active())
+    this.words.draw(this, this.getCamera(CAM).scale, performance.now());
   this.dirty = false;
   this.moved = false;
   if (moved && this.input !== null && typeof this.input.camera === "function")
@@ -578,23 +610,59 @@ View3D.prototype.drive = function (traffic) {
   if (this.vehicles !== null) this.vehicles.count = -1;
 };
 
+// the ground under x, y as words stand on it: the water's surface over
+// the sea (2D's placeOverArea)
+function floorAt(self, x, y) {
+  return Math.max(0, groundAt(self, x, y));
+}
+
 /**
- * Words floating up over x, y (tiles; at the ground there) and gone: a
- * cost, an error, income. colour a CSS colour, or white.
+ * Words floating up from the ground at x, y (tiles) and gone: a cost, an
+ * error, income (2D's EvaporatingText). colour a CSS colour, or white.
  */
 View3D.prototype.say = function (x, y, text, colour) {
   if (this.words !== null)
-    this.words.say(x, y, groundAt(this, x, y) + LIFT, text, colour);
+    this.words.say(x, y, floorAt(this, x, y), text, colour);
 };
 
 /**
- * A label that stays over x, y under key (a city's name); text null: gone.
- * plate: on a dark plate (a tool's words over its selection).
+ * A label that stays over x, y under key (a price tag, what a building
+ * goes without, a city's name); text null: gone. style: {colour, opacity,
+ * lift: how high over the ground, tiles (1: 2D's, to clear what it is over)}.
  */
-View3D.prototype.label = function (key, x, y, text, plate) {
+View3D.prototype.label = function (key, x, y, text, style) {
   if (this.words === null) return;
   if (text === null) this.words.unlabel(key);
-  else this.words.label(key, x, y, groundAt(this, x, y) + LIFT, text, plate);
+  else
+    this.words.label(
+      key,
+      x,
+      y,
+      floorAt(this, x, y) +
+        (style && style.lift !== undefined ? style.lift : LIFT) / STEP,
+      text,
+      style,
+    );
+};
+
+/**
+ * Ghosts under key (ghost.js set): what is being placed as it would
+ * stand, or the building looked at once more over its neighbours; null:
+ * gone. Beyond the contract, as say and label.
+ */
+View3D.prototype.ghost = function (key, items) {
+  if (this.ghosts === null) return;
+  this.ghosts.set(key, items);
+  this.dirty = true;
+};
+
+/**
+ * Buildings drawn see-through (fade.js set): a Map from a tile to its
+ * building's opacity, or null for none.
+ */
+View3D.prototype.fade = function (map) {
+  this.fader.set(map);
+  this.dirty = true;
 };
 
 View3D.prototype.progress = function () {
@@ -668,10 +736,21 @@ View3D.prototype.turn = function (dx, dy) {
   this.setCamera({});
 };
 
+// two fingers came down: the tilt they find, for theirs to be taken from
+View3D.prototype.pinchStart = function () {
+  this.pinchTilt = this.orbit.tilt;
+};
+
 // two fingers: dyaw the degrees they turned, clockwise on the screen - the
-// ground goes round with them
-View3D.prototype.pinch = function (scale, dyaw, dtilt) {
-  this.orbit.swing(dyaw, dtilt);
+// ground goes round with them; tilt how far they tilted it from where
+// they found it (not a step more: at a cap nothing of a wobble is kept)
+View3D.prototype.pinch = function (scale, dyaw, tilt) {
+  this.orbit.swing(
+    dyaw,
+    (this.pinchTilt === undefined ? this.orbit.tilt : this.pinchTilt) +
+      tilt -
+      this.orbit.tilt,
+  );
   this.orbit.zoom(this.orbit.distance / scale);
   this.setCamera({});
 };
@@ -720,24 +799,15 @@ View3D.prototype.footprint = function (out) {
 };
 
 View3D.prototype.highlight = function (tiles, style) {
-  var token = ++this.token,
-    m = mark(this.core.terrain, Array.prototype.slice.call(tiles), style);
+  var token = ++this.token;
 
-  this.marks.set(token, m);
-  this.markGroup.add(m.group);
-  this.dirty = true;
+  this.marks.add(token, Array.prototype.slice.call(tiles), style);
 
   return token;
 };
 
 View3D.prototype.unhighlight = function (token) {
-  var m = this.marks.get(token);
-
-  if (m === undefined) return;
-  this.marks.delete(token);
-  this.markGroup.remove(m.group);
-  disposeMark(m);
-  this.dirty = true;
+  this.marks.remove(token);
 };
 
 /** The grid over the ground shown or not (the game's toggle). */
@@ -804,9 +874,7 @@ View3D.prototype.probe = function (tile) {
     flags |=
       b.data.classCode === BuildingClassCode.road ? SHOWS.ROAD : SHOWS.BUILDING;
 
-  this.marks.forEach(function (m) {
-    if (m.tiles.has(tile)) flags |= SHOWS.HIGHLIGHT;
-  });
+  if (this.marks.has(tile)) flags |= SHOWS.HIGHLIGHT;
 
   return flags;
 };

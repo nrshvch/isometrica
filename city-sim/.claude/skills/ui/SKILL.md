@@ -60,7 +60,15 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   arrows and squares on the tiles round it - Done), the first one founds the city (the name asked), a tap on a
   building looks at it (`ui/inspected.js`) and WorldHud's buttons act on
   it. "Elsewhere" moves the camera to another start spot (session `roll`).
-  The city's border is an outline of `client/cityarea`'s area. The
+  The city's border is 2D's (`hold.js` border, from 2D's
+  `client/cityborder`): an outline of `client/cityarea`'s area - white at
+  0.55, 3 wide, dashed, on the ground under the roads - as it would be
+  with what is being placed while a tool is up, amber round a part that
+  would stand apart (APART), faint round what is detached (DETACHED). A
+  tap on nothing puts it, the grid, the cities' names and the words over
+  the buildings away until the next (isometrica `view/hidden.js`,
+  `buildman.hidden`; a press on any screen brings them back: `attach`'s
+  pointerdown). N switches the day's cycle (`keys`). The
   address keeps its query as the screens change (`kept`). Terrain is
   `view/tools` shape (`world3d.terrainman.enter`); the cars are
   isometrica's `view/traffic` started in `attach` and stepped in `start`'s
@@ -69,9 +77,12 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   floatIncome), the names of cities not the player's. Left out until later
   phases: sound, light by the hour and weather (the HUD's Sounds, Day and
   night and Grid rows went with 2D), the bulldozers and blasts drawn, the
-  camera where it was left - but its tilt, kept in the browser
-  (`store.js` `keptTilt`, written by session's `cameraMoved` once the
-  camera rests) and opened at next time; without one at 2D's 30. `npm run test:play3d` (`tools/play3d.mjs`,
+  rest. The camera opens where it was left: its tilt kept in the browser
+  (`store.js` `keptTilt`), its place and the way it was turned with the
+  city in its save (core `persistence.view()`: `at`, `yaw`, and 2D's
+  quarter `turns`, as 2D's `client/cityman` kept them) - all written by
+  session's `keepCamera` once the camera rests and as the page is put
+  away, read by `attach` and `openWhereLeft`; without one at 2D's 30. `npm run test:play3d` (`tools/play3d.mjs`,
   `play3d/tools.mjs`, `play3d/handed.mjs`: the world the way round 2D
   showed it) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls

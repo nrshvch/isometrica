@@ -809,3 +809,75 @@ Buildings.prototype.dispose = function () {
   this.material.dispose();
   this.slots.clear();
 };
+
+/**
+ * One building as it would stand on tile - code's model or stand-in at
+ * its nearest level, turned by rotation, on its foundation over sloping
+ * ground - into writer w, its place taken from ox, oy (tiles): for a
+ * ghost of what is being placed, or a copy of one looked at (ghost.js).
+ * surface: the building's own (core/surface), where it keeps one.
+ */
+export function standing(
+  w,
+  terrain,
+  code,
+  tile,
+  rotation,
+  level,
+  surface,
+  ox,
+  oy,
+) {
+  var data = BuildingData[code],
+    x = Terrain.extractX(tile) - ox,
+    y = Terrain.extractY(tile) - oy,
+    sx = Rotation.sizeX(data, rotation),
+    sy = Rotation.sizeY(data, rotation),
+    made = MODELS[data.buildingCode],
+    base;
+
+  span(terrain, tile, sx, sy, SPAN);
+  if (Array.isArray(surface)) SPAN[1] = Math.max.apply(null, surface);
+  base = SPAN[1] * STEP;
+  if (SPAN[0] < SPAN[1])
+    addBox(
+      w,
+      x + 0.02,
+      SPAN[0] * STEP - 0.05,
+      y + 0.02,
+      x + sx - 0.02,
+      base,
+      y + sy - 0.02,
+      FOUNDATION[0],
+      FOUNDATION[1],
+      FOUNDATION[2],
+    );
+  if (made !== undefined)
+    addTurned(
+      w,
+      lookModels(lookOf(null, tile, code), 0)[0],
+      x,
+      base,
+      y,
+      Rotation.turns(rotation),
+      data.sizeX,
+      data.sizeY,
+    );
+  else
+    building(
+      w,
+      0,
+      data,
+      level || 0,
+      x,
+      y,
+      sx,
+      sy,
+      base,
+      hash(tile, code),
+      Rotation.turns(rotation),
+    );
+}
+
+/** A road's surface: its own, or the one it has on its own (core/surface). */
+export { surfaceOf };

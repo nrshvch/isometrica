@@ -147,7 +147,9 @@ was by default, but also should simply preserve last tilt".
 - The view opens at tilt 30 (`view3d.js` `OPENING_TILT`), 2D's.
 - The tilt a player leaves is kept and opened at next time. Neither 2D
   nor the game kept anything of the camera (2D's zoom and side were not
-  saved; read at `8032b30^`), so it is kept the way the grid's and the
+  saved; read at `8032b30^` - corrected by 10d: 2D kept its quarter turns
+  and the tile looked at in the city's save, `client/cityman.js`
+  keepView, and reopened there; 10d keeps them so again), so it is kept the way the grid's and the
   day and night's switches are: in the browser (`store.js`
   `isometrica.tilt`), written by `session.js` 300 ms after the camera
   rests. Yaw and zoom are not kept (they were not, and were not asked).

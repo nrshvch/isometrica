@@ -71,7 +71,7 @@ export function measure() {
     };
 
   // a tile of dry ground a few along +x from the middle, nothing built on
-  // it (a tree may stand there: the mark is drawn through it), marked:
+  // it (a tree may stand there: a mark is drawn over everything), marked:
   // its pixels
   var corners = [0, 0, 0, 0];
 
@@ -87,7 +87,7 @@ export function measure() {
     if (Math.min.apply(null, corners) <= 0) continue;
 
     var before = pixels(),
-      token = v.highlight([t], { fill: "rgba(255,0,255,1)", through: 1 }),
+      token = v.highlight([t], { fill: "rgba(255,0,255,1)" }),
       d = differ(before, pixels());
 
     v.unhighlight(token);
@@ -422,6 +422,10 @@ export async function handed(o) {
     await page.mouse.click(mark.drawn[0], mark.drawn[1]);
 
     var picked = await page.evaluate("window.world3d.picked");
+
+    // (a tap on nothing puts the overlays away, as 2D's did - go3d 10d:
+    // back for what is played next)
+    await page.evaluate("window.world3d.buildman.hidden.show()");
 
     check(
       "10e. a tap on a tile's pixels picks it",
