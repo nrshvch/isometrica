@@ -43,3 +43,35 @@
 ## Not checked
 
 A phone or GPU; 2D's widths measured in pixels (compared by eye, `near` zoom only); a word's rise; "no water" words; a border on a cliff (none near); founding a city; double tap; play3d, contract, 3d and pan3d suites and the benches (not rerun).
+
+## Round 2 (commit 39d7920)
+
+**FAIL, on one point.** Round 1's findings are fixed but for the look of a building looked at, which its fix changed into another fault. Replayed on seed 9 beside 2D; picking and slopes on seeds 1 and 14 too.
+
+### Must fix
+
+1. **The white line round a farm or croft runs across its houses** (`review2-outline-on-raised-lot.jpg`, 2D left). It is laid on the ground's relief, which is buried where the lot is levelled up on its concrete, and drawn over everything (`marks.js`, `over`, no depth test). So its back edge crosses the barn's roof and its front edge crosses sheds and the yard, 9.8 px off the lot's edge at 45 px a tile; which croft was chosen is hard to tell. In seed 9's village 37 of 48 farm lots stand on such ground. 2D: the line follows the foot of the lot in front and is hidden behind the building. Suggested: lay it round the lot's own top, or its foot, and let the building looked at cover its far side.
+
+### Fixed, checked
+
+- **Nothing vanishes** with a croft's ghost, a road's run, a selection, a building looked at: cars, cows, sheep, trees, words, shadows stay, and the sea behind a ghost (`review2-nothing-vanishes.jpg`). Car pixels with a road tool up and without: 1439/1439, 1503/1502, 1733/1730, 2584/2521. The 0.75 and 0.35 ghosts read.
+- **Border**: under trees and buildings; on the sea (`review2-border-water.jpg`); 10 spots a seed, tilts 30 and 88, ground alone drawn: 99.2% or more of it seen everywhere. Dim at night, clear by day.
+- **Let go of** when blown up; kept after Fire up and after an upgrade.
+- **Picking**, points on drawn buildings, building picked: seed 9 tilt 30 414 of 430, tilt 55 576 of 582, tilt 88 643 of 650; seed 1 637/668 and 611/628; seed 14 584/605 and 631/644. Most misses looked at lie on a lot's edge. Seven real taps, by mouse and finger, right; 14 taps on ground between buildings picked nothing. A tree in front picks the building behind, as in 2D. A tool among tall buildings took the ground tile under the pointer.
+- **Opening**: 45.25 px a tile at 844x390, 390x844, 1000x700, 1920x950, 2D's zoom 1. The border reads as 2D's, no longer "1 pixel" (`review2-opening-2d-3d.jpg`). Furthest zoom at 1000x700 still 8 px a tile, 95-101 draw calls (93 on seed 14 in round 1).
+- **Costs** float on a build (a tile up), a road and a storey more, over the footprint's middle. A road beside a run is drawn in place, joined (`review2-road-run-joined.jpg`).
+
+### The tap at 104,344 (640x400): not a fault
+
+The point is 6 px left of the City button (110-215). A mouse there reaches the canvas and later taps work. A finger is moved by Chromium to the nearest button: City opens, and its screen covers the world. `elementFromPoint` knows nothing of that. The bar's CSS is unchanged from 2D. The check should keep a finger's width off the bar.
+
+### Differences from 2D, for the owner
+
+- The line above. No raised copy of the building looked at (the builder's choice; the LEDGER has it as `differs`).
+- **After Done the selection hides.** Recommend keeping 3D's: "Ordered!" is clear, and by step 10b's review a selection kept there stood red, as if the order had failed. The cost is one more tap for a row of houses.
+- Zoom not kept on reopening (nor in 2D); town limit signs, the one-way preview's arrow, "Another" still missing.
+- Round 1 was wrong on one thing: 2D has no Turn button for a one-way road either.
+
+### Not checked
+
+A phone or GPU; a tap on a moving car; the cost words caught in a picture as they float (read from the calls); night beside 2D again; a border behind a sharp ridge (by the code only one thinner than 0.15 of a tile could let it through); the suites, lint and benches (not rerun).
