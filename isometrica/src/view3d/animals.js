@@ -32,6 +32,7 @@ import BuildingState from "../core/buildingstate";
 import Rotation from "../core/rotation";
 import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { STEP } from "./ground";
+import { groundAt } from "./treemesh";
 import { MIRROR } from "./space";
 import { MODELS, lookOf } from "./buildings";
 import { KINDS, HERDS, herdModel } from "./animalmodels";
@@ -149,16 +150,7 @@ function landOf(core) {
       );
     },
     height: function (x, y) {
-      var ix = Math.floor(x + 0.5),
-        iy = Math.floor(y + 0.5),
-        fx = x + 0.5 - ix,
-        fy = y + 0.5 - iy,
-        c = terrain.tileCorners(Terrain.convertToIndex(ix, iy), CORNERS);
-
-      return (
-        (c[0] * (1 - fx) + c[1] * fx) * (1 - fy) +
-        (c[2] * (1 - fx) + c[3] * fx) * fy
-      );
+      return groundAt(terrain, x, y) / STEP;
     },
   };
 }

@@ -26,6 +26,8 @@ import BuildingData from "../data/buildings";
 import BuildingClassCode from "../data/classcode";
 import { building, MODELS, lookOf } from "./buildings";
 import { lookModels } from "./models";
+import { nameOf, plain, plant } from "./treemesh";
+import { plantModel } from "./plantmodels";
 
 // pixels a side (a card shows it at about half that, CSS px); how much of
 // the picture's side the model fills
@@ -82,9 +84,14 @@ export function meshFor(code) {
 
   var w = writer(1024, 2048),
     sx = data.sizeX,
-    sy = data.sizeY;
+    sy = data.sizeY,
+    tree = nameOf(+code);
 
-  if (MODELS[code] !== undefined)
+  if (tree !== undefined) {
+    plant(w, plantModel(tree, 0), 0, 0, 0, 0, 0, 0, 0);
+    // its colours alone: the picture's material knows nothing more of it
+    plain(w, 0, false);
+  } else if (MODELS[code] !== undefined)
     addTurned(
       w,
       lookModels(lookOf(null, 0, code), 0)[0],

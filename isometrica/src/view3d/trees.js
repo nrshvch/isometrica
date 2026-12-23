@@ -5,7 +5,8 @@
  * 48 through ChunkLod - a draw call a chunk, whatever grows there - at three
  * levels to the fog. A chunk near the eye holds the first two, and draws
  * each of its nine cells at the one it is near enough for, so the first
- * level reaches no further than it can be told from the second. A chunk
+ * level reaches no further than it can be told from the second; past that
+ * a plant casts as its far level. A chunk
  * nobody touched has its plants made on the worker (remote.js), the rest
  * here. Snow lies on them by the climate (core/climate snowAt, as 2D's lit
  * pass laid it) in the material's shader. Gone where something was built or
@@ -24,10 +25,10 @@ import { treesOf, SLOPE, SPLIT } from "./treemesh";
 var ACROSS = Math.ceil(65536 / CHUNK),
   // where the first level of a cell and the second of a chunk end, tiles
   // from the eye on a canvas TALL CSS px high: there a pixel is a unit of
-  // the generators' (1/32 of a tile: 2D's own pixel), and two and a half.
+  // the generators' (1/32 of a tile: 2D's own pixel), and over two.
   // Further on a higher canvas, whose pixels are smaller
-  NEAR = 28,
-  FAR = 70,
+  NEAR = 26,
+  FAR = 62,
   TALL = 625,
   // how far off a chunk's plants still cast shadows, tiles (the shadow's
   // own box is no wider: view3d SHADOW_MAX)
@@ -196,6 +197,8 @@ export default function Trees(core, ground, height) {
   var k = Math.max(1, Math.min(1.6, (height || TALL) / TALL));
 
   this.core = core;
+  // {has(tile)} the plants drawn apart (felling.js), or null
+  this.except = null;
   // where a cell's first level ends, and a chunk's second
   this.near = NEAR * k;
   this.limits = [NEAR * k, FAR * k];
@@ -228,8 +231,9 @@ export default function Trees(core, ground, height) {
   });
   this.group = this.lod.group;
   this.slots = new Map();
-  // slot -> a near chunk's cells: {cells, all (its indices), at (the level
-  // of each shown), geometry}
+  // slot * 2 + level -> a near chunk's cells or a second level's: {cells,
+  // all (its indices), at (the level of each cell shown), mesh, shown (how
+  // many indices are drawn), from and casts (those that cast)}
   this.cells = new Map();
   this.keys = new Int32Array(64);
   this.counts = new Int32Array(64);
@@ -271,34 +275,66 @@ Trees.prototype.build = function (i, k) {
     if (this.here >= HERE) return WAIT;
   }
   this.here++;
-  g = treesOf(this.core, key, k, this.writer, COUNT);
+  g = treesOf(this.core, key, k, this.writer, COUNT, this.except);
   this.counts[i] = COUNT[0];
 
   return celled(this, i, k, g);
 };
 
 // a near chunk's geometry g to draw (its indices its own to rewrite: what
-// is kept of the worker's stays as it came), its cells remembered
+// is kept of the worker's stays as it came), its cells remembered - or a
+// second level's, where what it casts starts
 function celled(self, i, k, g) {
-  if (k > 0) return g;
-  self.cells.delete(i);
+  if (k === 2) return g;
+  self.cells.delete(i * 2 + k);
   if (g === null) return g;
-  self.cells.set(i, {
-    cells: g.cells,
+  self.cells.set(i * 2 + k, {
+    cells: k === 0 ? g.cells : null,
     all: g.indices,
-    at: new Int8Array(SPLIT * SPLIT).fill(-1),
+    at: k === 0 ? new Int8Array(SPLIT * SPLIT).fill(-1) : null,
     mesh: null,
+    // how many indices are drawn; where those that cast start, how many
+    shown: k === 0 ? 0 : g.cast,
+    from: k === 0 ? 0 : g.cast,
+    casts: k === 0 ? 0 : g.indices.length - g.cast,
   });
 
-  return Object.assign({}, g, { indices: g.indices.slice() });
+  return k === 0 ? Object.assign({}, g, { indices: g.indices.slice() }) : g;
+}
+
+// a mesh's own indices drawn, or what casts for them (three's own hooks
+// round the shadow map's draw of it)
+function shaded() {
+  var d = this.userData;
+
+  if (d.casts > 0) this.geometry.setDrawRange(d.from, d.casts);
+}
+
+function unshaded() {
+  var d = this.userData;
+
+  if (d.casts > 0) this.geometry.setDrawRange(0, d.shown);
+}
+
+function ranged(mesh, c) {
+  var d = mesh.userData;
+
+  mesh.onBeforeShadow = shaded;
+  mesh.onAfterShadow = unshaded;
+  d.shown = c === null ? 0 : c.shown;
+  d.from = c === null ? 0 : c.from;
+  d.casts = c === null ? 0 : c.casts;
+  if (c !== null) mesh.geometry.setDrawRange(0, d.shown);
 }
 
 // ChunkLod's: slot i shows level k now
 Trees.prototype.show = function (i, k) {
-  var c = this.cells.get(i);
+  var c = k === 2 ? undefined : this.cells.get(i * 2 + k),
+    mesh = this.lod.meshes[i];
 
-  if (k > 0 || c === undefined) return;
-  c.mesh = this.lod.meshes[i];
+  if (c === undefined) return ranged(mesh, null);
+  c.mesh = mesh;
+  if (k === 1) return ranged(mesh, c);
   c.at.fill(-1);
   this.cut(i, c);
 };
@@ -335,15 +371,28 @@ Trees.prototype.cut = function (i, c) {
     index = g.index,
     t = 0;
 
-  for (j = 0; j < n; j++) {
-    var from = c.cells[c.at[j] * n + j],
-      to = c.cells[c.at[j] * n + j + 1];
+  function lot(at, m) {
+    for (var j = 0; j < n; j++) {
+      if (c.at[j] !== at) continue;
 
-    index.array.set(c.all.subarray(from, to), t);
-    t += to - from;
+      var from = c.cells[m * n + j],
+        to = c.cells[m * n + j + 1];
+
+      index.array.set(c.all.subarray(from, to), t);
+      t += to - from;
+    }
   }
+
+  // the second level's, the first's, then what casts for the second: the
+  // first casts itself, so what is drawn and what casts are a run each
+  lot(1, 1);
+  c.from = t;
+  lot(0, 0);
+  c.shown = t;
+  lot(1, 2);
+  c.casts = t - c.from;
   index.needsUpdate = true;
-  g.setDrawRange(0, t);
+  ranged(c.mesh, c);
 
   return true;
 };
@@ -390,7 +439,8 @@ Trees.prototype.follow = function (ground) {
       self.lod.remove(i);
       self.slots.delete(key);
       self.stale.delete(i);
-      self.cells.delete(i);
+      self.cells.delete(i * 2);
+      self.cells.delete(i * 2 + 1);
     }
   });
   for (var n = 0; n < ground.count; n++) {
@@ -433,13 +483,39 @@ Trees.prototype.read = function (feed) {
       kind !== CHANGE.GROUND
     )
       continue;
-    var t = feed.tiles[r],
-      i = this.slots.get(
-        (((t >>> 16) / CHUNK) | 0) * ACROSS + (((t & 0xffff) / CHUNK) | 0),
-      );
-
-    if (i !== undefined) this.stale.add(i);
+    this.touch(feed.tiles[r]);
   }
+};
+
+function chunkOf(tile) {
+  return (
+    (((tile >>> 16) / CHUNK) | 0) * ACROSS + (((tile & 0xffff) / CHUNK) | 0)
+  );
+}
+
+/** A tile's plant is drawn here again, or no more: its chunk anew. */
+Trees.prototype.touch = function (tile) {
+  var i = this.slots.get(chunkOf(tile));
+
+  if (i !== undefined) this.stale.add(i);
+};
+
+/** The level tile's plants show now: 0, 1, 2, or -1 for none. */
+Trees.prototype.levelAt = function (tile) {
+  var i = this.slots.get(chunkOf(tile));
+
+  if (i === undefined) return -1;
+
+  var k = this.lod.shown[i],
+    c = this.cells.get(i * 2),
+    size = CHUNK / SPLIT;
+
+  if (k !== 0 || c === undefined) return k;
+
+  return c.at[
+    ((((tile >>> 16) % CHUNK) / size) | 0) * SPLIT +
+      ((((tile & 0xffff) % CHUNK) / size) | 0)
+  ];
 };
 
 // whether chunk key is near enough the eye at x, z to cast
@@ -474,8 +550,9 @@ Trees.prototype.update = function (x, y, z) {
     changed = true;
   }
   if (lod.update(x, y, z) > 0) changed = true;
-  this.cells.forEach(function (c, i) {
-    if (lod.shown[i] === 0 && c.mesh !== null && this.cut(i, c)) changed = true;
+  this.cells.forEach(function (c, e) {
+    if (e % 2 === 0 && lod.shown[e / 2] === 0 && c.mesh !== null)
+      if (this.cut(e / 2, c)) changed = true;
   }, this);
   this.slots.forEach(function (i, key) {
     if (lod.shown[i] === 2) lod.meshes[i].castShadow = casts(key, x, z);

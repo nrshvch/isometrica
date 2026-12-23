@@ -17,7 +17,8 @@ import { CHUNK, STEP } from "./chunkmesh";
 import { plantModel, MATERIAL } from "./plantmodels";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
-  CORNERS = [0, 0, 0, 0];
+  CORNERS = [0, 0, 0, 0],
+  LAID = [0, 0, 0];
 
 // a chunk's nearest level is cut into SPLIT by SPLIT cells, each drawn at
 // the first level or the second by how near it is (trees.js)
@@ -45,6 +46,50 @@ TREES.TREES.forEach(function (t) {
 /** A tree's model's name by its code, undefined for no tree. */
 export function nameOf(code) {
   return NAME.get(code);
+}
+
+/** A rock's by its. */
+export function rockOf(code) {
+  return ROCK[code];
+}
+
+/** The snow on a plant `name` of tile tx, ty, 0..1. */
+export function snowOn(name, tx, ty) {
+  return COLD.test(name) ? 0.85 : Climate.snowAt(tx, ty);
+}
+
+/** Whether a plant lies on the ground, however that slopes. */
+export function lies(name) {
+  return LIES.test(name);
+}
+
+/**
+ * How high the ground is at x, y (the middle of tile x, y is x, y), tiles:
+ * between its tile's corners, as it is drawn.
+ */
+export function groundAt(terrain, x, y) {
+  var ix = Math.floor(x + 0.5),
+    iy = Math.floor(y + 0.5),
+    fx = x + 0.5 - ix,
+    fy = y + 0.5 - iy,
+    c = terrain.tileCorners(Terrain.convertToIndex(ix, iy), CORNERS);
+
+  return (
+    ((c[0] * (1 - fx) + c[1] * fx) * (1 - fy) +
+      (c[2] * (1 - fx) + c[3] * fx) * fy) *
+    STEP
+  );
+}
+
+/** How a tile's ground lies, into out: its middle's height, its slope (tiles). */
+export function lie(terrain, tile, out) {
+  var c = terrain.tileCorners(tile, CORNERS);
+
+  out[0] = ((c[0] + c[1] + c[2] + c[3]) / 4) * STEP;
+  out[1] = ((c[1] + c[3] - c[0] - c[2]) / 2) * STEP;
+  out[2] = ((c[2] + c[3] - c[0] - c[1]) / 2) * STEP;
+
+  return out;
 }
 
 // the ways a tree goes over, along the tiles
@@ -106,9 +151,20 @@ export function plant(w, g, x, y, z, turns, lies, sx, sz, lying) {
   dressed(w, v0, lies, sx, sz);
 }
 
-// what the shader reads of the vertices from v0 on (trees.js snowy,
-// hillShaded): their material and the snow there, the slope they stand on
-function dressed(w, v0, lies, sx, sz) {
+/** The vertices from v0 on without their detail (shared/mesh's none). */
+export function plain(w, v0, detailed) {
+  for (var v = v0; v < w.v; v++) {
+    w.details.fill(0, v * 4, v * 4 + 4);
+    w.details[v * 4 + 2] = -1;
+  }
+  w.detailed = detailed;
+}
+
+/**
+ * What the shader reads of the vertices from v0 on (trees.js snowy,
+ * hillShaded): their material and the snow there, the slope they stand on.
+ */
+export function dressed(w, v0, lies, sx, sz) {
   var d = w.details,
     snow = Math.round(Math.max(0, Math.min(1, lies)) * 255),
     gx = Math.round(sx * SLOPE),
@@ -183,6 +239,45 @@ export function plantOn(core, tile, out) {
   return true;
 }
 
+/**
+ * A planted tree by its code - or, look: what is kept of one knocked down,
+ * that - as it stands on tile, into writer w, its place taken from ox, oy
+ * (tiles), for a ghost of one (buildings.js standing): false for no tree.
+ * Its colours alone: a ghost's material knows nothing of a plant's detail.
+ */
+export function plantedAt(w, terrain, code, look, tile, rotation, ox, oy) {
+  var fallen = (look && look.fallen) || null,
+    name = NAME.get(fallen ? fallen.code : code),
+    at = lie(terrain, tile, LAID),
+    x = Terrain.extractX(tile) - ox + 0.5,
+    z = Terrain.extractY(tile) - oy + 0.5,
+    y = at[0],
+    sx = at[1],
+    sz = at[2],
+    v0 = w.v,
+    was = w.detailed;
+
+  if (name === undefined) return false;
+  if (fallen)
+    felled(
+      w,
+      name,
+      fallen.world ? TREES.tileTurns(tile) : Rotation.turns(fallen.rotation),
+      fallen.way,
+      Math.PI / 2,
+      x,
+      y,
+      z,
+      sx,
+      sz,
+    );
+  else
+    plant(w, plantModel(name, 0), x, y, z, Rotation.turns(rotation), 0, 0, 0);
+  plain(w, v0, was);
+
+  return true;
+}
+
 // a chunk's plants, found once and put down a level at a time: columns,
 // by cell
 var MOST = CHUNK * CHUNK,
@@ -200,7 +295,7 @@ var MOST = CHUNK * CHUNK,
   },
   ON = { name: "", turns: 0, way: null };
 
-function find(core, cx, cy, i0, j0, size) {
+function find(core, cx, cy, i0, j0, size, except) {
   var F = found;
 
   F.n = 0;
@@ -210,9 +305,10 @@ function find(core, cx, cy, i0, j0, size) {
         ty = cy + j,
         tile = Terrain.convertToIndex(tx, ty);
 
+      if (except && except.has(tile)) continue;
       if (!plantOn(core, tile, ON)) continue;
 
-      var c = core.terrain.tileCorners(tile, CORNERS),
+      var at = lie(core.terrain, tile, LAID),
         n = F.n++;
 
       F.name[n] = ON.name;
@@ -220,14 +316,29 @@ function find(core, cx, cy, i0, j0, size) {
       F.turns[n] = ON.turns;
       F.x[n] = i;
       F.y[n] = j;
-      F.high[n] = ((c[0] + c[1] + c[2] + c[3]) / 4) * STEP;
-      F.sx[n] = ((c[1] + c[3] - c[0] - c[2]) / 2) * STEP;
-      F.sz[n] = ((c[2] + c[3] - c[0] - c[1]) / 2) * STEP;
-      F.lies[n] = COLD.test(ON.name) ? 0.85 : Climate.snowAt(tx, ty);
+      F.high[n] = at[0];
+      F.sx[n] = at[1];
+      F.sz[n] = at[2];
+      F.lies[n] = snowOn(ON.name, tx, ty);
     }
 }
 
-function put(w, k) {
+// how much of its size a plant's far level casts as, for the nearer ones:
+// within them, or it would darken their own faces
+var SLIM = 0.84;
+
+function slimmed(w, v0, x, y, z) {
+  for (var v = v0; v < w.v; v++) {
+    var p = v * 3;
+
+    w.positions[p] = x + (w.positions[p] - x) * SLIM;
+    w.positions[p + 1] = y + (w.positions[p + 1] - y) * 0.94;
+    w.positions[p + 2] = z + (w.positions[p + 2] - z) * SLIM;
+  }
+}
+
+// what was found at level k; casting: as it casts for the nearer levels
+function put(w, k, casting) {
   var F = found;
 
   for (var n = 0; n < F.n; n++) {
@@ -252,7 +363,7 @@ function put(w, k) {
     }
     plant(
       w,
-      plantModel(name, k),
+      plantModel(name, casting ? 2 : k),
       F.x[n] + 0.5,
       F.high[n],
       F.y[n] + 0.5,
@@ -262,45 +373,68 @@ function put(w, k) {
       F.sz[n],
       LIES.test(name),
     );
+    if (casting) slimmed(w, v0, F.x[n] + 0.5, F.high[n], F.y[n] + 0.5);
   }
 }
 
 /**
  * Chunk key's plants and stones at level k (0, 1, 2) of the world `core`
  * through writer w: the geometry (shared/mesh), or null with none;
- * count[0] how many. Level 0 holds both the first two, by cell: its
- * `cells`, where each cell's indices start at the first level, then each's
- * at the second, and the end of all.
+ * count[0] how many. Level 1 holds after its own what casts for it, the
+ * far level's shapes: `cast`, where those indices start. Level 0 holds the
+ * first two levels and that, by cell: its `cells`, where each cell's
+ * indices start at the first level, then each's at the second, then each's
+ * casting, and the end of all. except: {has(tile)} the tiles whose plants
+ * someone else draws (view/fells).
  */
-export function treesOf(core, key, k, w, count) {
+export function treesOf(core, key, k, w, count, except) {
   var cx = (key % ACROSS) * CHUNK,
     cy = ((key / ACROSS) | 0) * CHUNK,
     cells = null,
+    cast = -1,
     all = 0,
     c;
 
   reset(w);
   if (k > 0) {
-    find(core, cx, cy, 0, 0, CHUNK);
+    find(core, cx, cy, 0, 0, CHUNK, except);
     all = found.n;
     put(w, k);
+    if (k === 1) {
+      cast = w.t;
+      put(w, 2, true);
+    }
   } else {
-    var rest = CELLS;
+    var n = SPLIT * SPLIT,
+      rest = CELLS;
 
-    reset(rest);
-    cells = new Uint32Array(SPLIT * SPLIT * 2 + 1);
-    // the second level apart, after all of the first
-    for (c = 0; c < SPLIT * SPLIT; c++) {
-      find(core, cx, cy, (c % SPLIT) * CELL, ((c / SPLIT) | 0) * CELL, CELL);
+    cells = new Uint32Array(n * 3 + 1);
+    reset(rest[0]);
+    reset(rest[1]);
+    for (c = 0; c < n; c++) {
+      find(
+        core,
+        cx,
+        cy,
+        (c % SPLIT) * CELL,
+        ((c / SPLIT) | 0) * CELL,
+        CELL,
+        except,
+      );
       all += found.n;
       cells[c] = w.t;
       put(w, 0);
-      cells[SPLIT * SPLIT + c] = rest.t;
-      put(rest, 1);
+      cells[n + c] = rest[0].t;
+      put(rest[0], 1);
+      cells[n * 2 + c] = rest[1].t;
+      put(rest[1], 2, true);
     }
-    for (c = 0; c < SPLIT * SPLIT; c++) cells[SPLIT * SPLIT + c] += w.t;
-    if (rest.t > 0) addTurned(w, finish(rest), 0, 0, 0, 0, 0, 0);
-    cells[SPLIT * SPLIT * 2] = w.t;
+    // each lot after all of the one before
+    for (var l = 0; l < 2; l++) {
+      for (c = 0; c < n; c++) cells[n * (l + 1) + c] += w.t;
+      if (rest[l].t > 0) addTurned(w, finish(rest[l]), 0, 0, 0, 0, 0, 0);
+    }
+    cells[n * 3] = w.t;
   }
   count[0] = all;
   if (w.t === 0) return null;
@@ -308,9 +442,10 @@ export function treesOf(core, key, k, w, count) {
   var g = finish(w);
 
   if (cells !== null) g.cells = cells;
+  if (cast >= 0) g.cast = cast;
   return g;
 }
 
-var CELLS = writer(1 << 12, 1 << 13);
+var CELLS = [writer(1 << 12, 1 << 13), writer(1 << 12, 1 << 13)];
 
 export { MATERIAL };

@@ -27,6 +27,7 @@ import Burning from "../core/burning";
 import { STOREY, MODELS, lookOf, storeys, hash } from "../view/stands";
 import Surface from "../core/surface";
 import { road, profile } from "./roads";
+import { fallenOn, nameOf, plantedAt } from "./treemesh";
 
 // the walls in from the lot's edge
 var INSET = 0.06,
@@ -58,6 +59,11 @@ export function limitsFor(fov, height) {
   return ERRORS.map(function (e) {
     return e / (PX * perPixel);
   });
+}
+
+// a tree planted, or one a blast knocked down: trees.js draws those
+function grows(b) {
+  return nameOf(b.data.buildingCode) !== undefined || fallenOn(b) !== null;
 }
 
 function isRubble(data) {
@@ -156,6 +162,8 @@ Buildings.prototype.build = function (i, k) {
       sy = Rotation.sizeY(data, b.rotation),
       state = b.getState(),
       base = top(terrain, tile) * STEP;
+
+    if (grows(b)) continue;
 
     var made = MODELS[data.buildingCode];
 
@@ -755,6 +763,7 @@ export function standing(
     made = MODELS[data.buildingCode],
     base;
 
+  if (plantedAt(w, terrain, code, look, tile, rotation, ox, oy)) return;
   span(terrain, tile, sx, sy, SPAN);
   if (Array.isArray(surface)) SPAN[1] = Math.max.apply(null, surface);
   base = SPAN[1] * STEP;
