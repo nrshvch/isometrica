@@ -37,6 +37,8 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   update = process.argv.includes("--update"),
   W = 640,
   H = 400,
+  // WebGL's and the driver's refusals in the console, whatever their level
+  GL_REFUSAL = /GL_INVALID_|GL_OUT_OF_MEMORY|WebGL: |GL ERROR|CONTEXT_LOST/,
   // what the view opened at before it opened at 2D's size: 40 tiles off
   OPENED = H / (2 * Math.tan((20 * Math.PI) / 180) * 40),
   // the sky and the fog (isometrica view3d SKY), and how near a pixel must
@@ -148,7 +150,10 @@ for (seed of seeds) {
     errors.push(e.message);
   });
   page.on("console", function (m) {
-    if (m.type() === "error") errors.push(m.text());
+    // an error - and what the graphics driver refuses, which comes as a
+    // warning (a draw refused is a blank picture, not a thrown error)
+    if (m.type() === "error" || GL_REFUSAL.test(m.text()))
+      errors.push(m.text());
   });
 
   try {

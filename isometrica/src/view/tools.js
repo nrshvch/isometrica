@@ -47,7 +47,12 @@ var RAY = new Float64Array(6),
   HANDLE = { fill: "none", border: "none", marker: "rgb(255,255,255)" },
   // the building looked at: a white line round its footprint, on the
   // tiles' edges (client/serviceman outlineFootprint)
-  LOOKED_AT = { border: "rgb(255,255,255)", outline: true, width: 2 },
+  LOOKED_AT = {
+    border: "rgb(255,255,255)",
+    outline: true,
+    lot: true,
+    width: 2,
+  },
   LOOKED_COVERED = Object.assign({ layer: "covered" }, LOOKED_AT),
   // what a water tower waters (components/tileareaborderrenderer's own
   // look, client/serviceman showCoverage)
@@ -314,11 +319,11 @@ Tools.prototype.dragEnd = function () {
 };
 
 /**
- * The building looked at (null: none): a white line round its footprint
- * over everything, the building as it stands, a water tower's reach under
- * the line; its buttons up (the game's inspecting). 2D drew the building
- * once more over its neighbours - a sprite; a 3D copy over everything
- * brought its foundation's walls across the road and hid the line.
+ * The building looked at (null: none): a white line round its lot over
+ * its neighbours and under the building itself, a water tower's reach
+ * under the line; its buttons up (the game's inspecting). 2D drew the
+ * building once more over its neighbours - a sprite; a 3D copy over
+ * everything brought its foundation's walls across the road.
  */
 Tools.prototype.inspect = function (building, noReach) {
   var w = this.world,

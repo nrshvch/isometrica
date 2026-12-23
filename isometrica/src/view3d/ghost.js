@@ -229,6 +229,7 @@ Ghosts.prototype.set = function (key, items) {
           it.surface,
           ox,
           oy,
+          it.look,
         );
     }
     if (w.t === 0) return;

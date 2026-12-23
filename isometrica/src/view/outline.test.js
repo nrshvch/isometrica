@@ -117,6 +117,24 @@ describe("an outline on the relief (2D client/tileoutline)", () => {
     ).toEqual([SEA, 1, SEA, 1]);
   });
 
+  it("round a lot levelled up: level, at the lot's own height", () => {
+    // a slope along x under a lot two tiles long that stands at 5
+    var g = ground((x) => x),
+      lots = (tile) => (Terrain.extractX(tile) < 5 ? 5 : null),
+      r = rings(g, [T(3, 7), T(4, 7)], 0, false, lots),
+      c = [0, 0, 0, 0];
+
+    expect(r.length).toBe(1);
+    pts(r[0]).forEach((p) => expect(p[1]).toBeCloseTo(5, 5));
+    expect(Array.from(cornersOf(g, T(4, 7), false, c, lots))).toEqual([
+      5, 5, 5, 5,
+    ]);
+    // a tile nothing stands on is the ground's
+    expect(Array.from(cornersOf(g, T(5, 7), false, c, lots))).toEqual([
+      5, 6, 5, 6,
+    ]);
+  });
+
   it("a hole is a ring of its own, pulled away from the hole", () => {
     var tiles = [];
 

@@ -732,7 +732,8 @@ Buildings.prototype.dispose = function () {
  * its nearest level, turned by rotation, on its foundation over sloping
  * ground - into writer w, its place taken from ox, oy (tiles): for a
  * ghost of what is being placed, or a copy of one looked at (ghost.js).
- * surface: the building's own (core/surface), where it keeps one.
+ * surface: the building's own (core/surface), where it keeps one; look:
+ * the look the core keeps on it, for a copy of one standing.
  */
 export function standing(
   w,
@@ -744,6 +745,7 @@ export function standing(
   surface,
   ox,
   oy,
+  look,
 ) {
   var data = BuildingData[code],
     x = Terrain.extractX(tile) - ox,
@@ -772,7 +774,7 @@ export function standing(
   if (made !== undefined)
     addTurned(
       w,
-      lookModels(lookOf(null, tile, code), 0)[0],
+      lookModels(lookOf(look || null, tile, code), 0)[0],
       x,
       base,
       y,

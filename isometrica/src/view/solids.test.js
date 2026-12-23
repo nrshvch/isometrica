@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";
-import { castSolids, meetSolid, stands } from "./solids";
+import { castSolids, lotHeight, meetSolid, stands } from "./solids";
 import { MODELS, STOREY, roofOf } from "./stands";
 
 var T = Terrain.convertToIndex;
@@ -150,6 +150,15 @@ describe("what stands, as boxes for a tap (view/solids)", () => {
     expect(meetSolid(slope, b, [15, 20.5, 9, -1, 0, 0])).toBeCloseTo(3, 5);
     // under the concrete's foot (the low end's ground at 8): nothing
     expect(meetSolid(slope, b, [15, 20.5, 7.5, -1, 0, 0])).toBe(-1);
+    // its lot stands at the ground's highest corner under it, or at its
+    // own surface where it keeps one
+    expect(lotHeight(slope, b)).toBe(10);
+    expect(
+      lotHeight(
+        slope,
+        building({ tile: T(10, 20), data: BLOCK, surface: [12] }),
+      ),
+    ).toBe(12);
   });
 
   it("a ray over the ground behind a building lands on the building", () => {

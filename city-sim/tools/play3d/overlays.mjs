@@ -81,10 +81,24 @@ function helpers4() {
       var sum = 0,
         max = 0,
         mid = 0,
-        my = 0;
+        my = 0,
+        k,
+        d;
 
-      for (var k = -reach; k <= reach; k++) {
-        var d = Math.max(0, diff(pair, x, Math.round(y) + k) - (floor || 0));
+      for (k = -reach; k <= reach; k++)
+        max = Math.max(max, diff(pair, x, Math.round(y) + k) - (floor || 0));
+      // Only the line's own pixels count: a tenth of its fullest and
+      // more. What a tint under it leaves beside it once `floor` is off -
+      // the ground's grain, a shadow's edge across the tile, a few levels
+      // a pixel on one side only - summed over the reach is enough to
+      // move the middle by 0.4 px (3% of the line's fullest over 8 px),
+      // and differs from one run to the next: the shadows go by the clock.
+      var least = max * 0.1;
+
+      max = 0;
+      for (k = -reach; k <= reach; k++) {
+        d = Math.max(0, diff(pair, x, Math.round(y) + k) - (floor || 0));
+        if (d < least) continue;
 
         sum += d;
         // (a pixel's middle is half a pixel on from its number)
@@ -152,6 +166,7 @@ function helpers4() {
         border: w.border.tokens(),
         under: v.marks.made.under.slice(),
         over: v.marks.made.over.slice(),
+        covered: v.marks.made.covered,
         markers: v.marks.made.markers,
         words: Array.from(v.words.labels.keys()),
         looked: t.inspected() !== null,
@@ -769,7 +784,8 @@ export async function overlays(o) {
     );
     check(
       "10d. hidden: a tap on a building brings them back, and looks at it",
-      back(s5) && s5.looked && s5.over[0] > 0,
+      // (its line among those its building covers, or over everything)
+      back(s5) && s5.looked && s5.over[0] + s5.covered > 0,
       JSON.stringify(s5),
     );
     check(
@@ -1014,6 +1030,55 @@ export async function overlays(o) {
     window.world3d.buildman.inspect(null);
   });
 
+  await p("window.__caster = " + drawnCaster.toString());
+
+  // 8a. the line round a building looked at whose lot is levelled up on
+  // its concrete (most farms' and crofts'): on the lot's own edge, at the
+  // height the lot stands at, and none of it over the building's own
+  // pixels - the building covers what lies behind it, as 2D's copy did
+  var lots = await p(lotsRaised),
+    rounds = [];
+
+  for (var li = 0; li < lots.length; li++) {
+    await p(
+      function (a) {
+        var w = window.world3d,
+          l = a[0];
+
+        window.__p.set({
+          x: l.x + l.sx / 2,
+          y: l.y + l.sy / 2,
+          yaw: a[1],
+          tilt: 30,
+          scale: 45.2548,
+        });
+        w.buildman.inspect(w.core.buildingService.get(l.tile));
+      },
+      [lots[li], li % 2 ? 45 : 225],
+    );
+    await o.settle();
+    rounds.push(await p(lotOutline, lots[li]));
+  }
+  await p("window.world3d.buildman.inspect(null)");
+  check(
+    "10d. the line round a building looked at on a raised lot: on the lot's edge, none of it over the building",
+    // within a pixel and a half of the lot's edge beyond the line's own
+    // half width (a pixel's corner, the antialiased rim); over the
+    // building only a rim's worth; most of it seen, and on some lot a
+    // part of it covered
+    rounds.length >= 4 &&
+      rounds.every(
+        (r) =>
+          r.pixels > 100 &&
+          r.far <= r.pixels * 0.01 &&
+          r.worst <= 3 &&
+          r.over <= r.pixels * 0.02 &&
+          r.seen > 0.3,
+      ) &&
+      rounds.some((r) => r.seen < 0.9),
+    JSON.stringify(rounds),
+  );
+
   // 8. a tap picks what is drawn (2D picked by the sprite): points of the
   // screen where a building's own triangles are the nearest thing drawn,
   // tapped - by mouse, and some by a finger - look at that building, and
@@ -1147,9 +1212,11 @@ var PICK_RIGHT = 0.9;
 // drawn of the buildings' meshes belongs to a building that shows when
 // looked at: [{x, y, tile, modelled}] - by the triangles drawn, not by
 // the boxes the pick uses
-export function drawnPoints() {
-  var w = window.world3d,
-    v = w.view,
+// in the page: the buildings' meshes as they are drawn now, and the
+// nearest of their triangles along a ray (the contract's): how far, or
+// Infinity - what is drawn, not the boxes the pick uses
+function drawnCaster() {
+  var v = window.world3d.view,
     STEP = 0.25,
     meshes = [];
 
@@ -1244,6 +1311,14 @@ export function drawnPoints() {
     return best;
   }
 
+  return nearest;
+}
+
+export function drawnPoints() {
+  var w = window.world3d,
+    v = w.view,
+    nearest = window.__caster();
+
   function shows(b) {
     return (
       b !== null &&
@@ -1258,9 +1333,10 @@ export function drawnPoints() {
     r = new Float64Array(6),
     MODELLED = { 4012: 1, 4013: 1, 4531: 1, 4022: 1, 4023: 1, 4032: 1 };
 
-  // (the band of the canvas clear of the screens' panels, a building's
-  // own when it is looked at too: a tap by their edge is theirs)
-  for (var y = 128; y <= 288; y += 16)
+  // (the band of the canvas a finger's width and more clear of the
+  // screens' panels: Chromium moves a finger's tap by a button's edge onto
+  // the button)
+  for (var y = 168; y <= 264; y += 16)
     for (var x = 24; x < 640 - 24; x += 16) {
       // (a point under the screens' panels is theirs to tap)
       if (document.elementFromPoint(x, y) !== v.canvas) continue;
@@ -1295,6 +1371,147 @@ export function drawnPoints() {
         modelled: MODELLED[found.buildingCode] === 1,
       });
     }
+
+  return out;
+}
+
+// in the page: farms and crofts standing on ground that slopes under
+// them (levelled up on their concrete), the nearest to the town's middle
+// first, six of them: [{tile, x, y, sx, sy, h (the lot's height), raised}]
+function lotsRaised() {
+  var w = window.world3d,
+    c = w.player.city().center(),
+    cs = [0, 0, 0, 0],
+    out = [];
+
+  w.player
+    .city()
+    .buildings.getBuildings()
+    .forEach(function (b) {
+      if (
+        [4012, 4013, 4531, 4022, 4023, 4032].indexOf(b.buildingCode) < 0 ||
+        b.getState() !== 2
+      )
+        return;
+
+      var odd = b.rotation & 1,
+        sx = odd ? b.data.sizeY : b.data.sizeX,
+        sy = odd ? b.data.sizeX : b.data.sizeY,
+        x = b.tile & 0xffff,
+        y = b.tile >>> 16,
+        lo = Infinity,
+        hi = -Infinity;
+
+      for (var j = 0; j < sy; j++)
+        for (var i = 0; i < sx; i++) {
+          w.core.terrain.tileCorners(((y + j) << 16) ^ (x + i), cs);
+          lo = Math.min(lo, cs[0], cs[1], cs[2], cs[3]);
+          hi = Math.max(hi, cs[0], cs[1], cs[2], cs[3]);
+        }
+      if (Array.isArray(b.surface)) hi = Math.max.apply(null, b.surface);
+      if (hi > lo)
+        out.push({
+          tile: b.tile,
+          x: x,
+          y: y,
+          sx: sx,
+          sy: sy,
+          h: hi,
+          raised: hi - lo,
+          far: Math.hypot(x - c.x, y - c.y),
+        });
+    });
+  out.sort((a, b) => a.far - b.far);
+
+  return out.slice(0, 6);
+}
+
+// in the page: the marks' pixels with lot l's building looked at, against
+// the lot's edge at its height: how many, how many further than the
+// line's half width and a pixel and a half from the edge (and the
+// furthest, px), how many over the building's own drawn triangles where
+// those stand before the lot's top, and the share of the edge's length
+// drawn
+function lotOutline(l) {
+  var w = window.world3d,
+    v = w.view,
+    // (the line alone: not the city's border beside it)
+    pair = window.__o.both(v.marks.covered.lines.mesh),
+    nearest = window.__caster(),
+    corners = [
+      [l.x, l.y],
+      [l.x + l.sx, l.y],
+      [l.x + l.sx, l.y + l.sy],
+      [l.x, l.y + l.sy],
+    ].map((p) => window.__p.screen(p[0], p[1], l.h)),
+    // 2 of 2D's px at 2D's zoom 1: its half, the rim, a pixel's corner
+    reach = 1 + 1.5,
+    r = new Float64Array(6),
+    out = { raised: l.raised, pixels: 0, far: 0, worst: 0, over: 0, seen: 0 },
+    length = 0;
+
+  function off(x, y) {
+    var best = Infinity;
+
+    for (var k = 0; k < 4; k++) {
+      var a = corners[k],
+        b = corners[(k + 1) % 4],
+        dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        t = Math.max(
+          0,
+          Math.min(
+            1,
+            ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy),
+          ),
+        );
+
+      best = Math.min(best, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t));
+    }
+
+    return best;
+  }
+
+  for (var k = 0; k < 4; k++)
+    length += Math.hypot(
+      corners[(k + 1) % 4][0] - corners[k][0],
+      corners[(k + 1) % 4][1] - corners[k][1],
+    );
+  for (var y = 0; y < pair[0].height; y++)
+    for (var x = 0; x < pair[0].width; x++) {
+      if (window.__o.diff(pair, x, y) < 90) continue;
+      out.pixels++;
+
+      var d = off(x + 0.5, y + 0.5);
+
+      out.worst = Math.max(out.worst, d);
+      if (d > reach) out.far++;
+      // the building's own, drawn before the lot's top along this
+      // pixel's ray: its houses and sheds, not its lawn at the edge
+      v.ray(x + 0.5, y + 0.5, r);
+
+      var t = nearest(r),
+        top = r[5] < 0 ? (l.h - r[2]) / r[5] : Infinity;
+
+      if (t === Infinity) continue;
+
+      var px = r[0] + r[3] * (t + 0.05),
+        py = r[1] + r[4] * (t + 0.05),
+        up = (r[2] + r[5] * t - l.h) * 0.25;
+
+      if (
+        px >= l.x &&
+        px < l.x + l.sx &&
+        py >= l.y &&
+        py < l.y + l.sy &&
+        up > 0.15 &&
+        t < top - 0.3
+      )
+        out.over++;
+    }
+  // (a line 2 px wide: its pixels over twice its length)
+  out.seen = +(out.pixels / (2 * length)).toFixed(3);
+  out.worst = +out.worst.toFixed(2);
 
   return out;
 }

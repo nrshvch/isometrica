@@ -121,7 +121,9 @@ outline's); `dash` (`[on, off]` along the line, `[4]`: 4 and 4);
 `outline` and its `inset` (the line that far inside the set's edge);
 `layer: "ground"` (on the ground under the roads and the buildings,
 hidden by what stands in front: a city's border - without it over
-everything, as 2D's tool marks were); `underwater` (on the sea's bed:
+everything, as 2D's tool marks were; `"covered"`: an outline's line
+over everything but the one building it goes round, below); `lot` (an
+outline round a building's lot); `underwater` (on the sea's bed:
 without it a mark lies on the water as it is drawn, `outline.js` `SEA`);
 `markers` (per tile: `[dx, dy]` an arrow that way, `0` a square, null
 none - a handle's; `marker` their colour).
@@ -153,6 +155,18 @@ swallows a line lying on it and whatever stands there covers it; lit as
 flat ground is (the ambient and the sun: dim by night, as 2D lit its
 layers 0-4); never thinner than 1.5 px, 2D's border at its furthest zoom.
 The marks over everything are unlit, as 2D's layers above were.
+
+Where a building stands levelled up on its concrete the ground under it
+is buried: a tile's own mark and an outline with `lot` lie on the lot's
+top there (`view/solids.js` `lotHeight`, the base the view stands the
+building on; `outline.js` `cornersOf` `lots`), an area's outline (a
+reach, a border) on the ground all the way. The line round the building
+looked at is `covered`: the tools give `ghost("looked")` that building
+at opacity 0 - its depth alone, drawn after the ghosts' pass has
+forgotten the world's - and the line is tested against it from 0.1 tile
+nearer the eye (`marks.js` `COVERED_PULL`), so the building covers what
+of the line lies behind it and no neighbour hides any, as 2D drew the
+building once more over its line and both over the neighbours.
 
 A view may also offer (2D's, used by the tools when there):
 `ghost(key, items)` - buildings and road pieces drawn see-through at an

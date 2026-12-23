@@ -242,8 +242,10 @@ function one(self, m) {
     list = m.list,
     terrain = self.terrain,
     layer = style.layer === "ground" ? self.under : self.over,
-    // (the ground's own marks lie on the ground: a lot stands over them)
-    lots = style.layer === "ground" ? null : self.lots,
+    // a tile's own mark, or a line round a building's lot (style.lot),
+    // lies on the lot's top where a building stands levelled up; a line
+    // round an area (a reach, a border) on the ground all the way
+    lots = style.outline && !style.lot ? null : self.lots,
     lined = style.layer === "covered" ? self.covered : layer,
     fill = parse(style.fill, "rgba(0,160,255,0.35)"),
     border = parse(style.border, "rgba(0,192,255,0.9)"),
