@@ -215,3 +215,60 @@ cliff's shadow. Seeds 1, 9 and 14; 7:00 to 20:00; zooms 7 to the nearest; yaw 22
 - A real GPU, a phone, frame times, pan3d, the test suites; the steps past the map's box in the fog; buildings and cars at a cliff's foot.
 - A tree's shadow on a cliff's wall under a cloud: read in the code (it stays), not looked at.
 - Chunks changing under the eye while streaming: only read in the code (a stand-in is replaced with its shadow in one go) and by the test above.
+
+## Round 5 (2e03692): PASS
+
+Under a cloud nothing is brighter than in the clear any more, the light reads as a real sky, and the lit corner lines are gone to what a player
+can see. Two notes, neither wrong at a glance: a cloud at noon is a little too dark, and a cliff's shadow on bright ground has small saw teeth.
+Judged by the owner's new rule (realistic light), not by 2D's. Seeds 1, 9, 14, against ba3a242. The variants below were drawn in a scratch copy.
+
+### Findings, by weight
+
+1. **A cloud's middle is on the dark side at noon** (for the owner; not a fault). The wood at noon under the thickest cloud is 0.54 of its clear
+   light (whole picture), at 10:00 the town 0.70, at 17:00 the wood 0.75. Buildings read well; grass and firs come near to dusk. I recommend
+   `CLOUD_TAKES` 0.8: the cloud's middle is lighter and trees' shadows in it are just there, his "barely visible".
+2. **New: a cliff's shadow on the ground has saw teeth, one to three pixels**, and is a texel or two wider. Seed 14's snow (40903,16161 10:00),
+   scale 22 to 90; round 4's build had them smooth. The ground's map is read at one point (and once stood off) where three's lookup takes
+   several. Only by cliffs, seen on snow if looked for. `review5-saw-edges-now-round4-truth.jpg` (now, round 4, the truth; 3x).
+3. **A trace of the corner line is left** on a few folds at scale 60, 18:30: dotted, much fainter; none at the nearest zoom. My count of thin
+   lit pixels the truth has not: 1,253 to 177 (scale 60), 1,846 to 72 (110), 1,281 to 3 (20:00, 60), 693 to 1 (opening view, 20:00).
+   `review5-corner-lines-round4-now.jpg`.
+
+### How the light under a cloud reads (question 2)
+
+- Look at `review5-cloud-clear-now-takes08-thick.jpg` (across: clear, a cloud's edge now, the same at 0.8, all cloud; town 10:00, wood 17:00,
+  cliff 18:30). Shadows of trees, buildings and the cliff fade together across the edge; I see no seam between the maps and the field.
+- The tenth left over reads as right: the folds keep a little shape, no tree's shadow stands out. Nobody would call it a leftover.
+- Not too blue, but at the limit: white roofs go blue-grey. No cooler, please.
+- A softer edge under thin cloud: tried six times as wide; cannot be told apart at play's zooms, and it stipples roofs. Not worth it.
+- More sky light under a cloud: tried a seventh more; it helps the dark grass, about as much as 0.8 does, but lights a shadow under a cloud
+  above the same shadow in the clear. 0.8 is the simpler way. `review5-cloud-now-moresky-softedge.jpg`.
+- An all-cloud sky over a green town, as in the report's "thick" pictures, does not occur in the game now: the weather is held at clear
+  (cover 0.13, small clouds). In the overcast north the ambient is raised to 0.67-0.73 and it is light grey. When the weather is switched on,
+  the same raise applies further south.
+- At night the thickest cloud leaves woods near black (0.77 of the moonlit picture). Small clouds only, for now.
+
+### Checked and right
+
+- Round 4's finding 1: 0 pixels brighter, by 0 levels, in 13 views of seed 9 (cliff's foot 7:00 and 20:00, mountain, wood, town, night, dusk)
+  at covers 0.35, 0.6, 1 with things shown, and at 0.35 and 1 with them hidden.
+- The clear sky: identical to ba3a242 to the pixel in the town 10:00 and 18:30, woods 7:00 and 12:00, night, seed 1's bay and snow. Near cliffs only
+  the ground shadow's edges differ (mean 0.004 to 0.28). Hours' light 0.36 0.39 0.46 and 0.75 0.73 0.68, as 2D's.
+- The wall check's edge rule: honest now. It leaves out 5.7 to 8.0 % at five views close to and far; with none left out falsely lit is at most
+  2.8 %, so it hides no line. Falsely shaded with the rule 0.1 to 3.9 %: the wider shadow of finding 2.
+- The running day, played, clouds and all: 0.12 a frame at most 0.20 at the cliff, 0.14 / 0.37 in the wood; clouds alone at most 0.22 and no
+  pixel by more than 6. No jump.
+- Rounds 1-4: folds' steps, wedges, lit lines, mountain's shadow, trees' shadows thrown over a cliff (two places), dusk and night: hold.
+
+### The ground's own depth map (question 5)
+
+Calls / triangles with the pass and without: seed 9's cliff 28 / 236,106 and 24 / 216,552; seed 1's 35 / 173,654 and 29 / 144,832; seed 14's
+28 / 84,071 and 23 / 60,912; town and wood the same either way. Equal to round 4's build. I would keep it: the corner's cure is in its
+lookup, and trees' shadows stay as they were. But where no chunk is drawn into it the map is still cleared and read at every fragment: skip
+both there. Fold it back only if a phone shows the 16 MB or the lookup.
+
+### Not checked
+
+- A real GPU, a phone, frame times, pan3d, the suites. Changing weather (switched off in the game). Cars at a cliff's foot. The fog past the box.
+- Water, seeds 1 and 14 under a cloud: not measured this round (the same shader line; nothing in it can add light).
+- One thin even cloud over a whole view: as the builder says, it cannot be set.
