@@ -1,0 +1,277 @@
+/**
+ * Ghosts: buildings and road pieces drawn as their own models, see-through
+ * and over everything - what is being placed, as it would stand (2D's
+ * client/buildman previews: 0.75 where it would go up, 0.35 where it
+ * could not; a road's pieces joined to each other and the roads there,
+ * the roads beside them as they would turn out), and the building looked
+ * at once more over its neighbours (2D's serviceman copyBuilding). Each
+ * set is merged into a mesh an opacity; drawn after all else on a cleared
+ * depth, depth first and then colour, so a ghost shows through evenly as
+ * a see-through sprite did. See isometrica/docs/view.md (Marks).
+ */
+import { Group, LessEqualDepth, Mesh, MeshBasicMaterial } from "three";
+import { geometryOf } from "engine-three";
+import { writer, reset, finish } from "shared/mesh";
+import Terrain from "../core/terrain";
+import BuildingClassCode from "../data/classcode";
+import * as RoadRules from "../core/roadrules";
+import { standing, kindOf, pieceAt, surfaceOf } from "./buildings";
+import { road, profile } from "./roads";
+
+// the tiles at a tile's sides, -x, -y, +x, +y (core/roadrules)
+var SIDES = [
+    [-1, 0],
+    [0, -1],
+    [1, 0],
+    [0, 1],
+  ],
+  CORNERS = [0, 0, 0, 0],
+  ORDER = 30;
+
+/**
+ * @param core the world
+ * @param material {function(number): Material} a material of the
+ *   buildings' kind drawn at an opacity (the view's: lit as they are)
+ */
+export default function Ghosts(core, material) {
+  this.core = core;
+  this.material = material;
+  this.group = new Group();
+  this.writer = writer(1 << 12, 1 << 13);
+  // depth alone, before the colour
+  this.depth = new MeshBasicMaterial({ colorWrite: false });
+  this.materials = new Map();
+  // key -> its meshes
+  this.sets = new Map();
+  // the depth cleared this frame (begin)
+  this.cleared = false;
+  // what each set holds, for tests: key -> [{opacity, triangles, items}]
+  this.made = new Map();
+}
+
+/** A frame is about to be drawn. */
+Ghosts.prototype.begin = function () {
+  this.cleared = false;
+};
+
+function materialAt(self, opacity) {
+  var m = self.materials.get(opacity);
+
+  if (m === undefined) {
+    m = self.material(opacity);
+    m.transparent = true;
+    m.opacity = opacity;
+    m.depthWrite = false;
+    m.depthFunc = LessEqualDepth;
+    self.materials.set(opacity, m);
+  }
+
+  return m;
+}
+
+function roadAt(core, tile) {
+  var b = core.buildingService.get(tile);
+
+  return b !== null && b.data.classCode === BuildingClassCode.road ? b : null;
+}
+
+// a road piece's name as a planned road of material is laid (2D's
+// buildman kindAt: asphalt plain until there are buildings along it)
+function kindFor(material) {
+  return material === "asphalt" || !material ? "plain" : material;
+}
+
+// what is at side of tile: a planned road, else the road there
+function aroundOf(core, planned, tile) {
+  var x = Terrain.extractX(tile),
+    y = Terrain.extractY(tile);
+
+  return function (side) {
+    var t = Terrain.convertToIndex(x + SIDES[side][0], y + SIDES[side][1]),
+      p = planned.get(t);
+
+    if (p !== undefined && p.joins !== false)
+      return { surface: p.surface, kind: kindFor(p.material) };
+
+    var o = roadAt(core, t);
+
+    return o === null
+      ? null
+      : { surface: surfaceOf(core.terrain, o), kind: kindOf(core, o) };
+  };
+}
+
+function alone() {
+  return null;
+}
+
+function same(a, b) {
+  return a.name === b.name && a.open === b.open && a.flush === b.flush;
+}
+
+/**
+ * The ghosts under key: items [{tile, opacity, code, rotation, level,
+ * surface} a building | {tile, opacity, road: {surface, material, way,
+ * joins}} a road piece (joins false: one that cannot be laid, on its own)],
+ * or none. What was there under key goes.
+ */
+Ghosts.prototype.set = function (key, items) {
+  var self = this,
+    core = this.core,
+    terrain = core.terrain,
+    w = this.writer;
+
+  this.clear(key);
+  if (!items || items.length === 0) return;
+
+  var ox = Terrain.extractX(items[0].tile),
+    oy = Terrain.extractY(items[0].tile),
+    planned = new Map(),
+    by = new Map(),
+    i;
+
+  for (i = 0; i < items.length; i++)
+    if (items[i].road) planned.set(items[i].tile, items[i].road);
+
+  // the roads beside planned ones, as they would turn out joined to them
+  var beside = [];
+
+  planned.forEach(function (p, tile) {
+    if (p.joins === false) return;
+    for (var s = 0; s < 4; s++) {
+      var t = tile + SIDES[s][0] * Terrain.dx + SIDES[s][1] * Terrain.dy,
+        b = planned.has(t) ? null : roadAt(core, t);
+
+      if (b === null || beside.indexOf(b) >= 0) continue;
+      beside.push(b);
+    }
+  });
+
+  function group(opacity) {
+    var list = by.get(opacity);
+
+    if (list === undefined) by.set(opacity, (list = []));
+
+    return list;
+  }
+
+  for (i = 0; i < items.length; i++) group(items[i].opacity).push(items[i]);
+  for (i = 0; i < beside.length; i++) {
+    var b = beside[i],
+      piece = profile(
+        surfaceOf(terrain, b),
+        aroundOf(core, planned, b.tile),
+        kindOf(core, b),
+        RoadRules.wayOf(b),
+      );
+
+    if (!same(piece, pieceAt(core, b)))
+      group(1).push({ tile: b.tile, opacity: 1, piece: piece, of: b });
+  }
+
+  var meshes = [],
+    made = [];
+
+  by.forEach(function (list, opacity) {
+    reset(w);
+    for (var j = 0; j < list.length; j++) {
+      var it = list[j],
+        x = Terrain.extractX(it.tile) - ox,
+        y = Terrain.extractY(it.tile) - oy;
+
+      if (it.of)
+        road(
+          w,
+          0,
+          terrain.tileCorners(it.tile, CORNERS),
+          surfaceOf(terrain, it.of),
+          x,
+          y,
+          it.piece,
+        );
+      else if (it.road)
+        road(
+          w,
+          0,
+          terrain.tileCorners(it.tile, CORNERS),
+          it.road.surface,
+          x,
+          y,
+          profile(
+            it.road.surface,
+            it.road.joins === false ? alone : aroundOf(core, planned, it.tile),
+            kindFor(it.road.material),
+            it.road.way === undefined ? -1 : it.road.way,
+          ),
+        );
+      else
+        standing(
+          w,
+          terrain,
+          it.code,
+          it.tile,
+          it.rotation || 0,
+          it.level,
+          it.surface,
+          ox,
+          oy,
+        );
+    }
+    if (w.t === 0) return;
+
+    var geometry = geometryOf(finish(w)),
+      depth = new Mesh(geometry, self.depth),
+      colour = new Mesh(geometry, materialAt(self, opacity));
+
+    depth.renderOrder = ORDER;
+    colour.renderOrder = ORDER + 1;
+    // over everything: the depth of the world behind them forgotten, once
+    // a frame, before the first of them
+    depth.onBeforeRender = function (renderer) {
+      if (self.cleared) return;
+      self.cleared = true;
+      renderer.clearDepth();
+    };
+    [depth, colour].forEach(function (m) {
+      m.position.set(ox, 0, oy);
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      m.frustumCulled = false;
+      m.receiveShadow = true;
+      self.group.add(m);
+      meshes.push(m);
+    });
+    made.push({
+      opacity: opacity,
+      triangles: geometry.index.count / 3,
+      items: list.length,
+    });
+  });
+  this.sets.set(key, meshes);
+  this.made.set(key, made);
+};
+
+Ghosts.prototype.clear = function (key) {
+  var meshes = this.sets.get(key),
+    self = this;
+
+  if (meshes === undefined) return;
+  meshes.forEach(function (m, i) {
+    self.group.remove(m);
+    if (i % 2 === 0) m.geometry.dispose();
+  });
+  this.sets.delete(key);
+  this.made.delete(key);
+};
+
+Ghosts.prototype.dispose = function () {
+  var self = this;
+
+  Array.from(this.sets.keys()).forEach(function (key) {
+    self.clear(key);
+  });
+  this.depth.dispose();
+  this.materials.forEach(function (m) {
+    m.dispose();
+  });
+};

@@ -78,6 +78,14 @@ shared/<lib>/
 - `jobs` - Jobs: asks to workers by urgency - a few in flight, the most
   urgent next, an ask raised, dropped or pruned while it waits; the
   transport is the caller's (a post callback, done when the answer came).
+- `outline` - trace: the border of a set of grid tiles as closed rings
+  along their edges (the tiles on the left, holes the other way round),
+  each edge with its tile and way; inward, the way into the set at a
+  corner.
+- `strokes` - lines with a width as ribbons in typed arrays for a GL
+  layer: two vertices a point, the way across lying in the line's surface
+  (mitred, capped), how far along (a dash), width and colour a vertex;
+  many lines a batch (engine-three `Lines` draws one).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops - or smooth,
   vertices shared and normals the mean of the tiles round, the same either

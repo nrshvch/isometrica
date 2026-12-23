@@ -26,6 +26,7 @@ import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
+import { overlays } from "./play3d/overlays.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -159,8 +160,23 @@ for (seed of seeds) {
     // which way round the world is shown, at the opening view (go3d 10e)
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
-    if (part !== "play")
-      await tools({ page, check, base, settle, drag, helpers, full });
+    // the overlays as 2D drew them (go3d 10d), the first seed's: after the
+    // tools' scenarios in the town, before it is saved and reloaded
+    // (--overlays: alone)
+    var over = () => overlays({ page, check, settle, drag });
+
+    if (part !== "play" && process.argv.includes("--overlays")) await over();
+    else if (part !== "play")
+      await tools({
+        page,
+        check,
+        base,
+        settle,
+        drag,
+        helpers,
+        full,
+        overlays: over,
+      });
   } catch (e) {
     check("ran", false, e.stack || String(e));
   }
@@ -1467,12 +1483,30 @@ async function run() {
     return m ? [m.x + 0.5, m.y + 0.5, c.name()] : null;
   });
 
+  // where its save says it was last looked at (2D's: a generated town's
+  // save has a view of its own; go3d 10d), else over its middle
+  var kept = await page.evaluate(function () {
+    var v = window.world3d.core.persistence.view();
+
+    return v && Array.isArray(v.at) ? [v.at[0] + 0.5, v.at[1] + 0.5] : null;
+  });
+  var over = kept || town;
+
   check(
     "a town, the camera over it",
     town !== null &&
-      near(start.x, town[0], 0.01) &&
-      near(start.y, town[1], 0.01),
-    town ? town[2] + " at " + town.slice(0, 2) : "no city",
+      near(start.x, over[0], 0.01) &&
+      near(start.y, over[1], 0.01) &&
+      Math.hypot(start.x - town[0], start.y - town[1]) < 12,
+    town
+      ? town[2] +
+          " at " +
+          town.slice(0, 2) +
+          ", its save's view " +
+          kept +
+          ", the camera " +
+          [start.x, start.y]
+      : "no city",
   );
 
   // (the clock moves on a frame, and a starved page - a runner of few
@@ -1576,6 +1610,12 @@ async function run() {
       await page.mouse.click(at.s[0], at.s[1]);
       picks.push([at.tile, await page.evaluate("window.world3d.picked")]);
     }
+    // (taps on nothing put the overlays away and brought them back, as
+    // 2D's did - go3d 10d: shown for what is played next)
+    await page.evaluate(function () {
+      window.world3d.buildman.inspect(null);
+      window.world3d.buildman.hidden.show();
+    });
     check(
       "a click picks the tile under it",
       picks.every(function (p) {
@@ -1738,6 +1778,44 @@ async function run() {
       "touch: two fingers up together tilt",
       t3.tilt < t2.tilt - 10,
       t2.tilt.toFixed(1) + " -> " + t3.tilt.toFixed(1),
+    );
+
+    // a twist must not tilt (go3d 10d): one finger held, the other taken
+    // 30 degrees round it - the spot between them goes up and down 20 px -
+    // at the lowest tilt, where the cap kept every wobble up, and above it
+    var twists = [];
+
+    for (var tilt0 of [caps.tiltMin, 50]) {
+      await page.evaluate(function (t) {
+        window.__p.set({ tilt: t, scale: 12, yaw: 0 });
+      }, tilt0);
+
+      var w0 = await cam();
+
+      // from (400, 200) round (280, 200) by 30 degrees, in three strokes
+      await twoFingers(cdp, [280, 200, 400, 200], [280, 200, 396, 231], 4);
+      await twoFingers(cdp, [280, 200, 396, 231], [280, 200, 384, 260], 4);
+      await twoFingers(cdp, [280, 200, 384, 260], [280, 200, 396, 231], 4);
+
+      var w1 = await cam();
+
+      twists.push([tilt0, w1.tilt, w0.yaw, w1.yaw]);
+    }
+    check(
+      "10d. touch: a twist does not tilt (at the lowest tilt, and at 50)",
+      twists.every(function (t) {
+        return (
+          Math.abs(t[1] - t[0]) < 1e-9 &&
+          Math.abs(((t[3] - t[2] + 540) % 360) - 180) > 10
+        );
+      }),
+      twists
+        .map(function (t) {
+          return (
+            "tilt " + t[0] + " -> " + t[1] + ", yaw " + t[2] + " -> " + t[3]
+          );
+        })
+        .join("; "),
     );
 
     // one finger drags the ground (and is a tap when it does not move)

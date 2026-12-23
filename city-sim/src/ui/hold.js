@@ -4,7 +4,9 @@
  * the view (isometrica view3d) - and what the screens do with it that the
  * view contract leaves to each view; the player's tools (isometrica view/tools: placing
  * and roads, founding, looking at a building and its buttons, shaping
- * the ground), the city's border (an outline, client/cityarea) and the
+ * the ground), the city's border (2D's, client/cityarea), the tap that
+ * puts the overlays away (isometrica view/hidden: the grid, the border,
+ * the names), the N key and the
  * traffic (isometrica view/traffic, stepped here, drawn by the view). Left
  * out for later phases: sound.
  * See city-sim/.claude/skills/ui/SKILL.md (The view).
@@ -16,10 +18,10 @@ import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
 import Tools from "isometrica/view/tools";
 import { startTraffic } from "isometrica/view/traffic/start";
-import { area } from "../client/cityarea";
+import { areaOf, areaOfTiles, footprints, tilesOf } from "../client/cityarea";
 import { inspected } from "./inspected";
 import { warm } from "isometrica/view3d/remote";
-import { store } from "./store";
+import { store, setDayNight } from "./store";
 
 // the chunks' worker started as the game loads (session.js): its Earth
 // takes seconds to make, as the page's own does meanwhile
@@ -27,8 +29,26 @@ export { warm };
 
 var // the view's footprint, tiles (the traffic's regions round it)
   BOX = new Float64Array(4),
-  // the city's border
-  BORDER = { border: "rgba(255,255,255,0.8)", outline: true };
+  // the city's border as 2D drew it (its client/cityborder; numbers in
+  // 2D's frame pixels, isometrica view/frame): a line 3 wide, dashed 4 on
+  // and 4 off, 3 inside the area's edge, lying on the ground under roads
+  // and buildings - the city's white; what is being put down that would
+  // stand apart, or the part standing apart that is looked at, amber;
+  // every part standing apart, faint, while something is put down
+  CITY = "rgba(255,255,255,0.55)",
+  APART = "rgba(255,190,70,0.9)",
+  DETACHED = "rgba(255,255,255,0.25)";
+
+function lineOf(colour) {
+  return {
+    border: colour,
+    outline: true,
+    width: 3,
+    dash: [4],
+    inset: 3,
+    layer: "ground",
+  };
+}
 
 /**
  * The world as the screens read it (session.js getClient): the core, where
@@ -118,19 +138,54 @@ export function attach(client, el) {
   view.attach(el);
   client.traffic = startTraffic(client.core, client.host);
   view.drive(client.traffic);
+  // what the tools tell the game: the building looked at (the buttons
+  // along the bottom, the border of the part it stands apart in), what is
+  // being put down and where (the border as it would be with it)
+  var play = {
+    inspecting: function (building) {
+      inspected(building);
+      if (play.border) play.border.inspecting(building);
+    },
+    placing: function (what) {
+      if (play.border) play.border.placing(what);
+    },
+    border: null,
+  };
+
   client.buildman = new Tools({
     core: client.core,
     host: client.host,
     view: view,
     ui: client.ui,
-    play: { inspecting: inspected },
+    play: play,
   });
-  border(client);
+  play.border = client.border = border(client);
   names(client);
   light(client);
   home(client, false);
+  keys();
+  // a press on anything of the page that is not the world brings back
+  // what a tap on nothing put away (2D serviceman init)
+  document.addEventListener(
+    "pointerdown",
+    function (e) {
+      if (e.target !== view.canvas) client.buildman.hidden.press();
+    },
+    true,
+  );
 
   return view;
+}
+
+// N has the day and the night go by, or not (2D's client/cameracontrol;
+// its Q, E and T are dropped: the owner, 2026-12-22)
+function keys() {
+  window.addEventListener("keydown", function (e) {
+    var target = e.target && e.target.tagName;
+
+    if (target === "INPUT" || target === "TEXTAREA" || e.repeat) return;
+    if (e.key === "n" || e.key === "N") setDayNight();
+  });
 }
 
 // the grid and the hours as the screens have them (store.js: the menu's
@@ -150,7 +205,8 @@ function light(client) {
   function apply() {
     var s = store.getState();
 
-    view.setGrid(s.grid);
+    // the grid goes with the tap that puts the overlays away
+    view.setGrid(s.grid && !client.buildman.hidden.hidden);
     view.setHours(s.dayNight, s.hour);
     night();
   }
@@ -164,6 +220,7 @@ function light(client) {
     )
       apply();
   });
+  client.buildman.hidden.on(apply);
   Events.on(time, time.constructor.events.advance, night);
 }
 
@@ -188,13 +245,111 @@ export function input(client) {
   };
 }
 
-// the player's city's area outlined, again when its roads changed (the
-// city's update, a second at most)
+// The player's city's border (2D's city-sim client/cityborder): its area
+// outlined, again when what hangs together changed (the city's update, a
+// second at most); put away by the tap on nothing, but while something is
+// put down - then as the city would be with it, what would stand apart
+// with it amber and every part standing apart already faint; the part
+// standing apart a building looked at is in, amber. Other cities have no
+// border. Returns {placing(what), inspecting(building)}.
 function border(client) {
   var core = client.core,
-    token = 0,
+    view = client.view,
+    hidden = client.buildman.hidden,
+    tokens = [0, 0, 0],
     version = -1,
-    watched = null;
+    watched = null,
+    cityArea = {},
+    detached = [],
+    detachedAreas = [],
+    placing = null,
+    inspecting = null,
+    // what the city would be with what is put down, and what was asked
+    planned = "",
+    plan = null,
+    stale = false;
+
+  function put(i, tiles, colour, shown) {
+    if (tokens[i]) view.unhighlight(tokens[i]);
+    tokens[i] =
+      shown && tiles.length > 0 ? view.highlight(tiles, lineOf(colour)) : 0;
+  }
+
+  // the area of the part standing apart that what is looked at is in
+  function lookedAt() {
+    if (inspecting !== null)
+      for (var i = 0; i < detached.length; i++)
+        if (detached[i].indexOf(inspecting) !== -1) return detachedAreas[i];
+
+    return {};
+  }
+
+  function lines() {
+    var city = client.player.city(),
+      shown = placing !== null || !hidden.hidden;
+
+    stale = false;
+    if (placing === null) {
+      put(0, tilesOf(cityArea), CITY, shown);
+      put(1, tilesOf(lookedAt()), APART, inspecting !== null);
+      put(2, [], DETACHED, false);
+      return;
+    }
+    // before there is a city, what is put down is the city
+    if (!city) {
+      put(
+        0,
+        tilesOf(
+          areaOfTiles(
+            footprints(placing.anchors, placing.sizeX, placing.sizeY),
+          ),
+        ),
+        CITY,
+        true,
+      );
+      put(1, [], APART, false);
+      put(2, [], DETACHED, false);
+      return;
+    }
+
+    var asked =
+      placing.code +
+      " " +
+      placing.sizeX +
+      " " +
+      placing.sizeY +
+      " " +
+      placing.anchors.join(",") +
+      " " +
+      city.roads.version();
+
+    if (asked !== planned) {
+      plan = city.roads.plan(
+        placing.code,
+        placing.anchors,
+        placing.sizeX,
+        placing.sizeY,
+      );
+      planned = asked;
+    }
+
+    var added = {},
+      rest = {};
+
+    plan.apart.forEach(function (part) {
+      areaOfTiles(part.tiles, part.added ? added : rest);
+    });
+    put(0, tilesOf(areaOfTiles(plan.city)), CITY, true);
+    put(1, tilesOf(added), APART, true);
+    put(2, tilesOf(rest), DETACHED, true);
+  }
+
+  // traced once a frame at most, however often what is put down moves
+  function later() {
+    if (stale) return;
+    stale = true;
+    requestAnimationFrame(lines);
+  }
 
   function draw() {
     var city = client.player.city();
@@ -206,18 +361,41 @@ function border(client) {
     }
     if (city.roads.version() === version) return;
     version = city.roads.version();
-    if (token) client.view.unhighlight(token);
-    token = client.view.highlight(area(city), BORDER);
+    cityArea = areaOf(city.roads.members());
+    detached = city.roads.detached();
+    detachedAreas = detached.map(function (part) {
+      return areaOf(part);
+    });
+    later();
   }
 
   draw();
   core.cities.onNewCity().on(draw);
+  hidden.on(later);
+
+  return {
+    placing: function (what) {
+      placing = what && what.anchors.length > 0 ? what : null;
+      later();
+    },
+    inspecting: function (building) {
+      inspecting = building;
+      later();
+    },
+    // the tokens of the lines up now: the city's, what is put down, what
+    // stands apart (0: not up), for tests
+    tokens: function () {
+      return tokens.slice();
+    },
+  };
 }
 
 // the names of the cities other than the player's over them (the player's
-// is on the HUD), again as one is made or renamed
+// is on the HUD), again as one is made or renamed - put away with the
+// rest by the tap on nothing
 function names(client) {
-  var core = client.core;
+  var core = client.core,
+    hidden = client.buildman.hidden;
 
   function draw() {
     var cities = core.cities.getCities(),
@@ -231,13 +409,14 @@ function names(client) {
         "city" + city.id(),
         c.x + 0.5,
         c.y + 0.5,
-        city === mine ? null : city.name(),
+        city === mine || hidden.hidden ? null : city.name(),
       );
     }
   }
 
   draw();
   core.cities.onNewCity().on(draw);
+  hidden.on(draw);
 }
 
 /** The camera over the player's city, or where it is with none. */

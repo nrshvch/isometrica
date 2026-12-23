@@ -36,16 +36,23 @@
  */
 
 /**
- * How a highlight looks: CSS colours, a width in CSS pixels; outline
- * traces the set's border rather than every tile.
+ * How a highlight looks, as 2D drew it: CSS colours ("none": nothing); a
+ * line's width, dash and inset in 2D's frame pixels (view/frame.js: a
+ * tile's edge 45.25 of them face on, so they scale with the ground);
+ * outline traces the set's border rather than every tile.
  *
  * @typedef {Object} Style
  * @property {string} [fill]
  * @property {string} [border]
- * @property {number} [width]
- * @property {number[]} [dash]
+ * @property {number} [width] the line's (1 a tile's, 2 an outline's)
+ * @property {number[]} [dash] on, off along the line ([4]: 4 on, 4 off)
  * @property {boolean} [outline]
+ * @property {number} [inset] an outline's line this far inside its edge
+ * @property {string} [layer] "ground": under roads and buildings, hidden
+ *   by what stands in front (a city's border); else over everything
  * @property {boolean} [underwater] on the ground under the water
+ * @property {Array} [markers] per tile [dx, dy] an arrow, 0 a square, null
+ * @property {string} [marker] their colour
  */
 
 /**

@@ -14,6 +14,8 @@ import Orbit from "./orbit.js";
 import ChunkLod, { levelFor, WAIT } from "./chunklod.js";
 import { bufferBytes } from "./stage.js";
 import { Left, MIRROR, mirror } from "./left.js";
+import Lines, { drawn } from "./lines.js";
+import { strokes, stroke, reset } from "shared/strokes";
 
 // a geometry as shared/mesh hands one: one upward triangle
 function triangle() {
@@ -432,5 +434,94 @@ describe("ChunkLod", function () {
     t.lod.update(0, 0, 5);
     expect(t.log).toEqual(["0:2"]);
     expect(t.lod.meshes[0].visible).toBe(true);
+  });
+});
+
+describe("Lines", function () {
+  var STYLE = { width: 0.5, r: 255, g: 0, b: 0, a: 128, on: 1, period: 2 };
+
+  function batch(n) {
+    var w = strokes(8);
+
+    for (var k = 0; k < n; k++)
+      stroke(w, [0, 0, k, 4, 0, k, 4, 0, k + 0.5], 3, false, null, STYLE);
+
+    return w;
+  }
+
+  it("draws nothing until it holds a line, then what a batch holds", function () {
+    var l = new Lines(),
+      w = batch(2);
+
+    expect(l.mesh.visible).toBe(false);
+    l.set(w);
+    expect(l.mesh.visible).toBe(true);
+    expect(l.count).toBe(w.v);
+    expect(l.mesh.geometry.drawRange.count).toBe(w.i);
+    expect(l.mesh.geometry.attributes.position.count).toBe(w.cap);
+    expect(l.mesh.geometry.attributes.tint.normalized).toBe(true);
+    // the width and the dash go with every vertex
+    expect(Array.from(l.mesh.geometry.attributes.params.array.slice(1, 4))).toEqual([
+      0.5, 1, 2,
+    ]);
+  });
+
+  it("copies the batch: emptied and filled again, the mesh is as it was", function () {
+    var l = new Lines(),
+      w = batch(1);
+
+    l.set(w);
+
+    var held = Array.from(l.mesh.geometry.attributes.position.array.slice(0, 9));
+
+    reset(w);
+    stroke(w, [9, 9, 9, 8, 8, 8], 2, false, null, STYLE);
+    expect(Array.from(l.mesh.geometry.attributes.position.array.slice(0, 9))).toEqual(
+      held,
+    );
+  });
+
+  it("keeps its buffers while the batch has the same room, new ones when it grew", function () {
+    var l = new Lines(),
+      w = batch(1);
+
+    l.set(w);
+
+    var g = l.mesh.geometry;
+
+    reset(w);
+    stroke(w, [0, 0, 0, 1, 0, 0], 2, false, null, STYLE);
+    l.set(w);
+    expect(l.mesh.geometry).toBe(g);
+    // (two vertices a point: the second point's first)
+    expect(g.attributes.position.array[6]).toBe(1);
+    w = batch(40);
+    l.set(w);
+    expect(l.mesh.geometry).not.toBe(g);
+    expect(l.mesh.geometry.attributes.position.count).toBe(w.cap);
+    // and empty again: nothing drawn
+    l.set(reset(w));
+    expect(l.mesh.visible).toBe(false);
+  });
+
+  it("is drawn over what stands in front of it only when asked to be", function () {
+    expect(new Lines().material.depthTest).toBe(true);
+    expect(new Lines({ depthTest: false, renderOrder: 7 }).material.depthTest).toBe(
+      false,
+    );
+    expect(new Lines({ renderOrder: 7 }).mesh.renderOrder).toBe(7);
+    expect(new Lines().material.depthWrite).toBe(false);
+  });
+
+  it("a width in scene units is that many pixels at the depth it lies at; under one it stays one, fainter", function () {
+    var out = [0, 0];
+
+    // 3/45.25 of a tile where a tile is 64 px: 4.24 px, whole
+    expect(drawn(3 / 45.2548, 64, out)[0]).toBeCloseTo(4.243, 3);
+    expect(out[1]).toBe(1);
+    // where a tile is 8 px: half a pixel's worth, drawn a pixel at 0.53
+    drawn(3 / 45.2548, 8, out);
+    expect(out[0]).toBe(1);
+    expect(out[1]).toBeCloseTo(0.53, 2);
   });
 });

@@ -141,7 +141,8 @@ describe("relief: a shape draped over a tile", function () {
     var out = [];
 
     drape([3, 4, 4, 3], square(), 0, 0, 0.5, out);
-    expect(area(out)).toBeCloseTo(0.34 * 0.34, 9);
+    // 2D's square: 0.11 of a tile either way from the middle
+    expect(area(out)).toBeCloseTo(0.22 * 0.22, 9);
     triangles(out).forEach(function (t) {
       t.forEach(function (p) {
         expect(p[1]).toBeCloseTo(heightAt([3, 4, 4, 3], p[0], p[2]) + 0.5, 9);
@@ -160,8 +161,10 @@ describe("relief: a shape draped over a tile", function () {
         tip = [a[0] - 0.5, a[1] - 0.5],
         base = [(a[2] + a[4]) / 2 - 0.5, (a[3] + a[5]) / 2 - 0.5];
 
-      expect(tip[0] * d[0] + tip[1] * d[1]).toBeGreaterThan(0.2);
-      expect(base[0] * d[0] + base[1] * d[1]).toBeLessThan(-0.1);
+      // 2D's arrow: the tip 0.11 of a tile out, the base 0.11 back, 0.44 wide
+      expect(tip[0] * d[0] + tip[1] * d[1]).toBeCloseTo(0.11, 9);
+      expect(base[0] * d[0] + base[1] * d[1]).toBeCloseTo(-0.11, 9);
+      expect(Math.hypot(a[2] - a[4], a[3] - a[5])).toBeCloseTo(0.44, 9);
       a.forEach(function (v) {
         expect(v).toBeGreaterThan(0);
         expect(v).toBeLessThan(1);

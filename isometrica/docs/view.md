@@ -106,18 +106,43 @@ set's border (a city's border). A token per call, `unhighlight(token)`. A
 selection's model and drag rules are kept (`src/view/selection.js`, step
 06); its handles are a highlight (`src/view/tools.js` `handleMarks`).
 
-A style (all optional): `fill`, `border` (CSS colours); `width` (the
-border as a band that many tiles wide lying on the ground - without it a
-line a pixel wide); `outline`; `through` (0..1: what a building, a tree
-or a hill stands over is drawn that much fainter rather than hidden);
+Marks are 2D's (go3d 10d): what it drew, when, in its colours, widths
+and dashes. A style (all optional): `fill`, `border` (CSS colours,
+`"none"`); `width` (the line's, in 2D's frame pixels: 1 a tile's, 2 an
+outline's); `dash` (`[on, off]` along the line, `[4]`: 4 and 4);
+`outline` and its `inset` (the line that far inside the set's edge);
+`layer: "ground"` (on the ground under the roads and the buildings,
+hidden by what stands in front: a city's border - without it over
+everything, as 2D's tool marks were); `underwater` (on the sea's bed);
 `markers` (per tile: `[dx, dy]` an arrow that way, `0` a square, null
-none - a handle's, 2D's, always seen; `marker` their colour); `surfaces`
-(per tile: four corner heights - a road's planned surface drawn there in
-place of the ground, with its sides down to the ground in `wall`'s
-colour). What lies on the relief is worked out as numbers in
-`src/view/relief.js` (a tile's top as the ground draws it, a shape
-draped over it cut along the top's split; unit tests) and made meshes of
-by the view (`view3d/marks.js`).
+none - a handle's; `marker` their colour).
+
+A frame pixel is 2D's at its zoom 1 (`src/view/frame.js`): a tile's edge
+was 45.25 of them face on and 35.78 long as it lay on 2D's screen. A
+width is its share of a tile (`wide`: 3 px is 0.066 of a tile), so the
+line is 2D's size where a tile is and grows and shrinks with the ground,
+as 2D's did with its zoom; a dash is its share of a tile's edge
+(`along`), fixed to the ground. Words are sized by `wordZoom`: 2D's zoom
+kept to its range (0.5 to 2).
+
+How they are made: the outline of a set of tiles is traced by
+`shared/outline` (rings along tile edges), put on the relief by
+`src/view/outline.js` (each edge on its inside tile's top, inset; both
+heights at a cliff), shapes draped by `src/view/relief.js`; lines are
+ribbons from `shared/strokes` drawn by engine-three's `Lines` (one batch
+a layer: a vertex shader gives each its width on the screen and undoes
+the foreshortening, the fragment cuts the dash by the way along); fills
+and handles one mesh each. `view3d/marks.js` keeps the tokens and makes
+the batches again when one came or went or the ground under them
+changed. Fills are drawn before lines in a layer.
+
+A view may also offer (2D's, used by the tools when there):
+`ghost(key, items)` - buildings and road pieces drawn see-through at an
+opacity, as they would stand (`view3d/ghost.js`: after everything else,
+on a cleared depth, a depth pass first so a ghost blends evenly like a
+sprite); `fade(map)` - buildings by tile drawn at an opacity
+(`src/view/fade.js` the rings round a selection, `view3d/fade.js` a
+texture of them read by the buildings' material).
 
 ### Tools (step 06)
 
@@ -135,9 +160,16 @@ answering true to keep a drag from the camera (a selection held: the
 camera still, but moved on under the drag at the canvas's edge, 2D's
 edgePan), `say(x, y, text, colour)` (words floated up over the ground:
 costs, errors, income; `tools.words` keeps the last for tests) and
-`label(key, x, y, text, plate)` (words that stay: over a tool's selection
-what it comes to and why some of it cannot go, on a dark plate, over the
-middle one of the tiles refused if any, `tools.noted`).
+`label(key, x, y, text, {colour, opacity, lift})` (words that stay: a
+price tag over every footprint of a tool's selection, `tools.tags`; what
+a building lacks over it, `view/labels.js`; a city's name).
+
+The overlays are put away by a tap on nothing and come back as 2D's did
+(`view/hidden.js`, `tools.hidden`: the next such tap, a tap on a
+building, a tool starting, a press on the screens; never by moving
+about): the words over the buildings (`view/labels.js`), and for the
+game's part the grid, the city's border and the cities' names (city-sim
+`ui/hold.js`).
 
 What a tool shows (step 10b; 2D's `client/areaselector`): the selection
 on the ground's relief, its handles round it - an arrow the way each
@@ -230,9 +262,11 @@ run to flat ground from the lowest tilt, where that is further than it is
   held at an hour, or with null at 2D's ten in the morning), `hours()`.
   With the day running the hour is continuous: light and shadows move
   every drawn frame; held, nothing is drawn for them.
-- Words and lines over the city: DOM over the canvas placed by `toScreen`
-  (`view3d/words.js`: `say`, `label`), placed again only when the camera
-  moved or a word came, floating by CSS.
+- Words over the city: a 2D canvas over the GL one, drawn as 2D drew
+  them (`view3d/words.js`: bold 16 px Courier New, a black stroke 4 wide
+  with round joins, sized by `wordZoom`; `say` floats 16 world units a
+  second for 1800 ms, no fade), each placed by `toScreen`; drawn again
+  only when the camera moved, a word came or one is floating.
 - Debug numbers: the view's `stats()` (city-sim's debug panel).
 - Sound: `src/audio/soundman` was written against 2D's camera; it moves to
   `getCamera` and `toScreen` when the game plays sound again.
@@ -258,8 +292,9 @@ run to flat ground from the lowest tilt, where that is further than it is
   straight up its slope, paved by buildings in a city's network - on the
   road's own surface, concrete under it), `trees.js`, `thumbnail.js`
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
-  `input.js` (gestures), `cars.js` (the traffic's cars), `words.js`
-  (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
+  `ghost.js` (what is being placed, see-through), `fade.js` (buildings
+  faded round a selection), `input.js` (gestures), `cars.js` (the
+  traffic's cars), `words.js` (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
   `shared`, `engine-three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).
 - `shared/tileray` - the cast, generic.
@@ -281,7 +316,10 @@ through the world's commands, in the Feed and shown. In CI after
 `npm test` runs `src/view/*.test.js` (Vitest; `selection.test.js`: placing,
 handles, moving, pulling, corners, a road's turn, choosing, rotating;
 `relief.test.js`: marks on the relief; `grid.test.js`: the grid's width by
-zoom, its cover and fade).
+zoom, its cover and fade; `frame.test.js`, `outline.test.js`,
+`hidden.test.js`, `fade.test.js`, `labels.test.js`: 2D's pixels as
+shares of a tile, an outline on the relief, the tap that hides, the
+rings of faded buildings, the words over a building).
 `npm run test:play3d` (city-sim) plays the view through the game: the
 cars, the ground shaped and built on, the words, the tools by hand (a
 selection's handle and body dragged by mouse and by a finger, a road's run

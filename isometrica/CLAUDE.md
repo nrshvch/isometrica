@@ -54,7 +54,11 @@ tile: the view's ray cast over the ground, `shared/tileray`), `feed.js`
 `selection.js` (a selection of footprints, its handles and drags; unit
 tests `selection.test.js`, `npm test`), `relief.js` (marks lying on the
 ground's relief as numbers: a tile's top, a shape draped over it, a
-handle's arrow and square, a planned road's sides), `grid.js` (the grid's
+handle's arrow and square, a planned road's sides), `frame.js` (2D's
+frame pixels as shares of a tile: a line's width, a dash, words' size),
+`outline.js` (a set of tiles' border on the relief), `hidden.js` (the tap
+that puts the overlays away), `labels.js` (the words over the buildings),
+`fade.js` (the buildings round a selection see-through), `grid.js` (the grid's
 line as numbers: its one width, cover, fade), `orders.js` (what a tool sends the
 world: quotes, commands, error words), `roadplan.js` (a dragged run of
 road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `shaping.js` (clearing, raising,
@@ -104,7 +108,9 @@ body lofted from `shared/gen/vehicleshapes.js`'s sections, its glass,
 lamps and liveries an atlas, wheels geometry, three levels; no three),
 `cars.js` (the traffic, a pool a type, paint and livery by instance, one
 scale),
-`words.js` (words over the city, DOM), `thumbnail.js`, `marks.js`,
+`words.js` (words over the city, a 2D canvas over it, as 2D drew them),
+`thumbnail.js`, `marks.js` (highlights: 2D's lines and fills on the
+relief), `ghost.js` (what is being placed, see-through), `fade.js`,
 `input.js`.
 
 `shared/gen/` - the generators: every building, road, vehicle, tree and

@@ -2,7 +2,8 @@
  * The 3D view's gestures on its canvas: a drag pans (and is the Input's
  * drag), a right or shift drag turns and tilts, the wheel zooms; two
  * fingers pinch to zoom, twist to turn and move up or down together to
- * tilt; a tap is the Input's click (two quick taps, doubleTap); a drag
+ * tilt (together: what both go the same way - a twist or a pinch, the
+ * fingers going opposite ways, tilts nothing); a tap is the Input's click (two quick taps, doubleTap); a drag
  * the Input's dragStart answers true to is its alone, the camera still but
  * at the canvas's edge, where it moves on under the drag. The camera
  * is the view's (view3d.js), the rest goes to the Input it was handed.
@@ -23,8 +24,9 @@ var DRAG_MOUSE = 6,
 
 /**
  * @param element {HTMLElement} the canvas
- * @param camera {{pan(dx, dy), turn(dx, dy), pinch(scale, dyaw, dtilt),
- *   zoom(factor)}} the view's camera moves, in CSS px and degrees
+ * @param camera {{pan(dx, dy), turn(dx, dy), pinchStart(),
+ *   pinch(scale, dyaw, tilt), zoom(factor)}} the view's camera moves, in
+ *   CSS px and degrees; pinch's tilt is from where pinchStart found it
  * @param input {function(): ?Object} the Input now (contract setInput)
  * @returns {function(): void} stops listening
  */
@@ -39,10 +41,10 @@ export default function gestures(element, camera, input) {
     dragging = false,
     turning = false,
     touch = false,
-    // two fingers: the last distance, angle and middle's y
+    // two fingers: the last distance and angle, and where each came down
     span = 0,
     angle = 0,
-    midY = 0,
+    fromY = [0, 0],
     // the Input took this drag (its dragStart said true): no pan
     held = false,
     lastTap = -1e9,
@@ -101,7 +103,16 @@ export default function gestures(element, camera, input) {
 
     span = Math.sqrt(dx * dx + dy * dy) || 1;
     angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-    midY = (ys[0] + ys[1]) / 2;
+  }
+
+  // how far up or down the two fingers have gone together since they came
+  // down, px: the less of the two where they go the same way, nothing
+  // where they do not (a twist, a pinch)
+  function together() {
+    var a = ys[0] - fromY[0],
+      b = ys[1] - fromY[1];
+
+    return a * b <= 0 ? 0 : a > 0 ? Math.min(a, b) : Math.max(a, b);
   }
 
   function onDown(e) {
@@ -126,6 +137,9 @@ export default function gestures(element, camera, input) {
       dragging = true;
       turning = false;
       two();
+      fromY[0] = ys[0];
+      fromY[1] = ys[1];
+      camera.pinchStart();
     }
   }
 
@@ -144,7 +158,6 @@ export default function gestures(element, camera, input) {
     if (down === 2) {
       var wasSpan = span,
         wasAngle = angle,
-        wasMid = midY,
         turn;
 
       two();
@@ -152,7 +165,7 @@ export default function gestures(element, camera, input) {
       if (turn > 180) turn -= 360;
       if (turn < -180) turn += 360;
       // the ground round with the fingers (Orbit#swing: as seen, clockwise)
-      camera.pinch(span / wasSpan, turn, (midY - wasMid) * 0.3);
+      camera.pinch(span / wasSpan, turn, together() * 0.3);
       return;
     }
 
