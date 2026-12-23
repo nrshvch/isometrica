@@ -485,3 +485,133 @@ lint, format:check, npm test, bench (sunshade among them), test:3d,
 test:contract: passed. `test:play3d -- --prod --jobs=2`: all parts
 passed on seeds 9, 1 and 14 (966 s, another builder's play3d running
 beside it), first run, no golden moved. pan3d not run, as told.
+
+## Review round 3 fix
+
+Round 3 failed on one thing: at a low sun the shadow a cliff's fold
+throws on the wall beside it ended in square steps (round 2's march
+over the tiles' tops, 0.3 tile a step, one height a tile).
+
+### The choice: the shadow map for a cliff's own shadow, the field for the rest
+
+I did not patch the march again. A height field by tile is weakest on
+walls and the shadow map strongest, as the coordinator put it, and the
+evidence agreed:
+
+- A fold's top is not flat: a tile too steep is shaped, its top a gable.
+  Marching by where the ray enters each tile and taking the tile's edge
+  height (the reviewer's guess) still has one height an edge; the gable's
+  shadow on the next wall is a slanted line inside a tile. Only the drawn
+  triangles have it.
+- Tried first: the walls alone casting, both faces. Wrong on gabled
+  folds (the top casts too), and acne on sunlit walls (26 and 21 of
+  308 and 2615 sunlit points shaded at 8:30 and 10:00).
+- Kept: a ground chunk that has walls casts into the sun's shadow map,
+  its tops and walls without the skirt, by the faces turned from the
+  sun (three's default for a one-sided material). What the sun is on is
+  then not in the map at all, so it cannot shade itself: no acne, no
+  bias to tune by slope. Chunks with no wall cast nothing, so open
+  ground is the field's alone, as before.
+- The ground is read in the map with no normal offset (the offset is
+  for buildings, which cast by their lit faces): stood off 2 texels, a
+  wall let a low sun in beside every fold, a lit triangle a fifth of a
+  tile wide at scale 12. Trees' and buildings' shadows on the ground do
+  not need it either.
+- On the ground's walls no cloud hides the map's shadow (elsewhere a
+  cloud hides cast shadows, 2D's rule): there it is the cliff's own, the
+  relief's. A tree's shadow on a cliff's wall under a cloud now shows
+  too; I take that for unseen.
+- The seam: the field still shades everything it did (the sheet, cliffs'
+  tops left out); the map only adds. Where both shade, the darker wins,
+  so there is no line where one hands over. The march (`fieldNear`) is
+  kept for past the map's box only (its fading edge, where fog begins):
+  weighted by how much of the map is left there, and its nine fetches
+  are not made inside the box.
+- The box: the map already covers the view to the fog's start at every
+  zoom; nothing changed in its reach, depth or bias.
+
+### Cost, measured
+
+Draw calls and triangles a frame (`renderer.info`), seed 1's big cliff,
+with the ground casting and without:
+
+| view                       | calls     | triangles         | chunks casting |
+| -------------------------- | --------- | ----------------- | -------------- |
+| 32210,22375 scale 22       | 35 / 29   | 173,654 / 144,832 | 6 of 8         |
+| 32210,22375 furthest (7.3) | 125 / 111 | 376,984 / 310,481 | 14 of 42       |
+| 31875,22305 scale 22       | 28 / 24   | 130,216 / 111,061 | 4 of 7         |
+| 31875,22305 furthest       | 106 / 92  | 371,163 / 304,079 | 14 of 39       |
+
+A fifth more triangles at a big cliff, none away from cliffs; play3d's
+bounds on calls and triangles hold (below). Inside the box the march's
+nine fetches a fragment are gone. Frame time not measured (software GL).
+
+### Numbers: rays from the drawn walls to the sun
+
+The tool as in round 2, with two changes: "without" now also turns the
+map's shadow off, and a point within 0.2 tile of the true shadow's edge
+(the sun reaches it and not a point 0.2 along the wall or up it, or the
+other way round) is not judged - an edge a pixel out is not seen, a
+block or a line on a wall all in the shade is. Both builds by the same
+tool; "before" is round 2's (e1fc43d). Tilt 40, scale 12.
+
+Shaded wall points drawn sunlit:
+
+| place, hour, yaw               | before            | after            |
+| ------------------------------ | ----------------- | ---------------- |
+| seed 9, 37095,29334 20:00 45   | 30 / 164 (18 %)   | 0 / 164          |
+| seed 9, 37459,30642 20:00 225  | 83 / 239 (35 %)   | 5 / 239 (2.1 %)  |
+| seed 9, 37459,30642 7:00 45    | 117 / 701 (17 %)  | 16 / 701 (2.3 %) |
+| seed 14, 40903,16161 10:00 225 | 34 / 115 (30 %)   | 2 / 115          |
+| seed 14, 41319,16305 20:00 45  | 47 / 1021 (4.6 %) | 1 / 1021         |
+| seed 1, 31925,22290 7:00 45    | 9 / 1277          | 1 / 1277         |
+| seed 1, 31925,22290 20:00 45   | 6 / 1178          | 0 / 1178         |
+| seed 1, 31875,22305 7:00 315   | 10 / 46           | 7 / 46           |
+
+Sunlit wall points drawn shaded:
+
+| place, hour, yaw               | before    | after           |
+| ------------------------------ | --------- | --------------- |
+| seed 1, 31875,22305 7:00 315   | 5 / 1340  | 5 / 1340        |
+| seed 1, 31875,22305 8:30 315   | 1 / 308   | 1 / 308         |
+| seed 1, 32210,22375 10:00 225  | 0 / 2615  | 0 / 2615        |
+| seed 1, 32210,22375 17:30 225  | 21 / 1532 | 14 / 1532       |
+| seed 1, 32290,22370 20:00 135  | 1 / 2848  | 1 / 2848        |
+| seed 9, 37459,30642 20:00 225  | 0 / 561   | 0 / 561         |
+| seed 9, 37459,30642 7:00 45    | 0 / 709   | 8 / 709 (1.1 %) |
+| seed 14, 40903,16161 10:00 225 | 4 / 787   | 6 / 787         |
+
+Without the edge rule the same after-build has 71 of 706 sunlit points
+shaded at 37459,30642 20:00, every one on a fold's shadow line (the
+map's edge and my rays' a pixel or two apart): that is why the rule.
+
+Pictures, opening tilt, zoom 22 and 30, trees hidden but in the last
+column: `r3-folds-37095-round2-ours-truth-played.jpg` and
+`r3-folds-37459-round2-ours-truth-played.jpg` (round 2, ours, the
+truth, as played), `r3-seed1-cliffs-ours-truth-played.jpg` (round 1's
+and 2's places: ours, the truth, as played). The truth is the
+reviewer's: the whole drawn ground casting into the map from both
+faces, the field off; its ripples on sunlit faces are that way's acne,
+which ours does not have.
+
+### The play3d check
+
+- The second place: seed 1's shaded cliff (31925,22290), 7:00 and
+  20:00, 16 points along a tile's edge: sunlit <= 1 % of its shaded
+  points. The build with round 1's lit lines (5d490d6) scores 750 of
+  9655 (7.8 %) by it, round 2's 68 (0.7 %), this one 13 (0.13 %).
+- The general bound on shaded walls drawn sunlit is 5 % (was 20 %);
+  sunlit drawn shaded stays 3 %.
+
+### Left
+
+- Under a weak sun (the light fading, lum 0.1-0.14) the map's shadow
+  fades as every cast shadow does and nothing else changes; at night
+  none is cast.
+- Past the map's box the march still steps: in the fog's start, not
+  seen in any view I took.
+- The shadow's edges on the water under a cliff are the field's and the
+  map's together: the map's straight inside the field's scallops where
+  the field reaches further.
+- A real GPU, a phone, pan3d: not run. Not learned: the camera's height
+  stepping at tile borders; the blue water triangle.
