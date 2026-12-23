@@ -369,3 +369,112 @@ The report's 13 to 18 stand, none accepted by me. It lacks:
 `play3d`, `test:3d` and `pan3d` (the unit tests pass); timings; a real
 fire or blast played to its ruin or rubble; rubble in the game; farms at
 night; level 1 under snow; the catalogue card on its page.
+
+## Round 4
+
+Verdict: **FAIL**, on three small things: the wheat between 55 and 91
+tiles, a large field still olive past 91, and a tree's crown in the air
+over rubble. The doubled sheep, round 3's must-fix, are gone. Read at 9b91d57 on seeds 1, 9 and 14.
+
+| Model          | Reads as                 | Defects                                 | Counts                                 |
+| -------------- | ------------------------ | --------------------------------------- | -------------------------------------- |
+| Farms, level 0 | farms                    | none new                                | about 1,000 triangles a look           |
+| Farms, level 1 | farms                    | wheat rows turn to stripes and dots (1) | 76 % of level 0 (was 90 %)             |
+| Farms, level 2 | farms                    | a large field olive (2)                 | 9 % of level 0                         |
+| Rubble         | a heap in stubs of walls | crown floats above its trunk (3)        | -                                      |
+| Ruins          | burnt farms              | none new                                | -                                      |
+| Cows, sheep    | cows, sheep              | doubles fixed                           | pools grew to 128/512, 64/256, 128/256 |
+| Police car     | a police car             | band fixed, front and back              | -                                      |
+| Other vehicles | as before                | none new                                | -                                      |
+
+### Must fix
+
+1. **Wheat rows draw false patterns from about 55 tiles, then snap flat at
+   91** (`review4-wheat.jpg`: level 1 above, level 2 below, at 45, 65, 85
+   and 95 tiles). At 45 tiles the rows are right. At 60 they stand as
+   upright stripes, at 80 as rows of black dots, near 90 as a few thick
+   bands; then the field is one flat colour. Zooming out shows each in turn.
+   - Reproduce: seed 9, 1000x700, pixel ratio 1, camera at 37781,30113,
+     yaw 225, tilt 30, distances 45 to 100, clouds held.
+   - Panning half a pixel a step, the field's pixels change by 17 to 25 of
+     255 on average at level 1, against 3 to 7 at level 2; 25-32 % of them
+     by over 25. The seed 1 field I measured is milder: 9 to 12 against 5
+     to 9.
+   - At pixel ratio 2 the rows hold at 60 tiles; the pattern begins about 80. The worst of it is on ordinary screens.
+   - The rows are under a pixel apart there and the canvas has four samples
+     a pixel. Probably cured by blending the field at its own nearer
+     distance (about 50 tiles at ratio 1), or fading row into earth in the
+     shader; not tried.
+2. **A field is still olive at level 2** (`review4-olive.jpg`: levels 0, 1
+   and 2 at 45 tiles). The large field of the 4023 farm at seed 9,
+   37780,30113 goes from straw and shade, mean colour 160,144,93, to one
+   flat yellow-green, 177,167,100; the fields beside it go to gold.
+   Seen at 95 tiles too, where the level is in use. Probably `blended` in
+   `models.js` mixes in the lawn under this field, not its earth; I did not
+   trace it.
+3. **A crown floats over the rubble's cut trunk**
+   (`review4-rubble-crown.jpg`, left and middle). The trunk is cut short,
+   the crown hangs above it with sky between. In the walls-standing ruin
+   (right) it sits on its trunk. Reproduce: models page, farm/4012/ruin-c.
+   2D's generator leaves a gap of one pixel at the same place, so it is
+   inherited, but 3D shows it plainly. It was there in round 3 and I missed
+   it.
+
+### The 12 % bound
+
+Not honest as it stands. `play3d` takes the six farms a town standing
+furthest from other buildings, and the worst are not among them. My
+measure, lots with their neighbours, share of pixels changed by over 42 /
+mean colour of 255:
+
+| Seed | Lots | First switch, most | Second switch, most                 | Over 12 % |
+| ---- | ---- | ------------------ | ----------------------------------- | --------- |
+| 1    | 17   | 1.6 %              | 19.1 % / 16.6 (4013 at 32650,22140) | 2         |
+| 9    | 15   | 1.5 %              | 13.9 % / 12.5 (4023 at 37780,30113) | 2         |
+| 14   | 17   | 0.2 %              | 13.1 % / 11.9 (4013 at 41274,16838) | 1         |
+
+My rectangle can take in a neighbour's field, so the figures are not the
+builder's to the decimal. The two worst lots I looked at, on seeds 1 and
+9, are wheat. The first switch is not seen. Off the fields the second is
+hard to see: walls keep their tone. Once (1) and (2) are fixed,
+measure lots with fields and bring the bound down.
+
+### The price
+
+Level 1's price is right: of its faces none are under half a pixel squared
+and 3 % are under one. Near at 640x400, four yaws:
+
+| Seed | Calls | Triangles       | Town chunk | Of it farms   |
+| ---- | ----- | --------------- | ---------- | ------------- |
+| 1    | 41-44 | 439,121-468,024 | 100,515    | 53,223 (53 %) |
+| 9    | 35-39 | 350,346-362,158 | 64,204     | 25,456 (40 %) |
+| 14   | 37-40 | 441,272-446,372 | 67,691     | 39,285 (58 %) |
+
+All within 46 calls and 490,000. But "a chunk of stand-ins, not the farms"
+is wrong: farms are half of that chunk, drawn twice with the shadow pass,
+about a quarter of seed 1's frame. It is the farms' level 0, drawn for a
+whole chunk of 48 tiles because part of it is near. The model's own count
+is fair; smaller chunks or a level by lot would be a step of its own.
+
+### Checked and right
+
+- **Sheep and cows**: pools cut to one and grown several times, 86 frames a
+  seed: no double, no animal in sight missing in any frame, instances equal
+  to those wanted. Cars' pools the same, grown to 2-4.
+- **Police band** front and back, levels 0 and 1 (`review4-police.jpg`).
+- **Ruins** sooted, rubble dusted, near 2D's (`review4-ruins.jpg`).
+- Farms near, sites, emblems and cars as they were, on the models page. 275
+  unit tests pass in `src/view3d` and `src/view`.
+
+### Different from 2D, for the owner
+
+The report's 13 to 24 stand, none accepted by me; 24 (rows alias, then one
+colour) is must-fix 1. It lacks the crown's gap over rubble, wider to the
+eye than 2D's pixel.
+
+### Not checked
+
+`play3d`, `test:3d`, `pan3d` and the engine's tests; timings; a real fire
+or blast played to its ruin or rubble; ruins and rubble in the game; farms
+at night or under snow; wheat on a real GPU (software GL here, four
+samples); the overlays of step 10d, left to their review.
