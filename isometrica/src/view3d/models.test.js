@@ -10,6 +10,12 @@ import {
   COLS,
   CELL,
   convert,
+  lookBoxes,
+  propped,
+  rowsCell,
+  rowsOf,
+  ROWS,
+  ROWS_GAP,
 } from "./models";
 import { MODELS, lookOf, limitsFor } from "./buildings";
 import { meshFor, framed } from "./thumbnail";
@@ -29,8 +35,14 @@ import { pensFor } from "./animals";
 var BUDGET = [1200, 1150, 170];
 // how far a level's colour over all its surface may be from the whole's,
 // of 255 (the furthest is darker by surface: a field's rows count their
-// gold sides in the whole, and are one slab with the earth mixed in there)
-var MEAN = [3, 22];
+// gold sides in the whole, and are one slab with the earth mixed in there;
+// the third is for a model with fields, at either level)
+var MEAN = [3, 22, 26];
+// how far a field's colour at the further levels may be from what its
+// rows and the earth between them make from above at level 0, of 255;
+// and how bright that earth is, in the rows' shade
+var FIELD = 4,
+  FIELD_SHADE = 0.35;
 
 describe("the converted house (step 09)", function () {
   var made = MODELS[4013];
@@ -278,6 +290,120 @@ describe("the farms (step 11)", function () {
     expect(r1[3] - 200).toBeCloseTo(1 - (r0[0] - 100), 5);
   });
 
+  it("a field's rows are a pattern on one slab at the further levels, the field the colour its rows and gaps make from above at level 0", function () {
+    var fields = 0,
+      worst = 0;
+
+    expect(rowsOf.apply(null, rowsCell(1, 2.6, 0.5, 0.73))).toEqual({
+      dir: 1,
+      duty: 0.75,
+      phase: 0.5,
+      pitch: 2.59375,
+    });
+    Object.keys(MODELS).forEach(function (code) {
+      looksOf(MODELS[code].footprint).forEach(function (look) {
+        var levels = lookModels(look, 0),
+          far = fieldsIn(levels[2]);
+
+        // the same slabs at both: nothing changes at the second switch
+        expect(fieldsIn(levels[1]).length).toBe(far.length);
+        expect(fieldsIn(levels[0]).length).toBe(0);
+        far.forEach(function (f) {
+          // rows 2-2.6 units high, 0.7 apart: the earth between them is in
+          // their shade from wherever the sun is (the sky's light, about
+          // a third)
+          var was = fromAbove(levels[0], f, f.y - 2 / 32, FIELD_SHADE);
+
+          fields++;
+          for (var ch = 0; ch < 3; ch++) {
+            worst = Math.max(worst, Math.abs(was[ch] - f.color[ch]));
+            expect(
+              Math.abs(was[ch] - f.color[ch]),
+              code +
+                " field " +
+                f.color.map(Math.round) +
+                " was " +
+                was.map(Math.round),
+            ).toBeLessThan(FIELD);
+          }
+        });
+      });
+    });
+    expect(fields).toBeGreaterThan(8);
+  });
+
+  it("no ruin leaves a tree's crown over a trunk broken off (propped)", function () {
+    var trees = 0;
+
+    function leafy(b) {
+      var c = b.color;
+
+      return c && c[1] > c[0] + 18 && c[1] > c[2] + 18 && b.z0 > 1.5;
+    }
+
+    function post(t, g) {
+      return (
+        t.color &&
+        !leafy(t) &&
+        Math.min(t.x1 - t.x0, t.y1 - t.y0) <= 1.5 &&
+        t.x0 < g.x1 &&
+        t.x1 > g.x0 &&
+        t.y0 < g.y1 &&
+        t.y1 > g.y0 &&
+        t.z0 < g.z0 &&
+        t.z1 >= g.z0 - 1.1
+      );
+    }
+    Object.keys(MODELS).forEach(function (code) {
+      looksOf(MODELS[code].footprint).forEach(function (look) {
+        var whole = lookBoxes(look, 0);
+
+        ["k", "s", "b", "c"].forEach(function (ruin) {
+          var left = lookBoxes(look, 0, ruin);
+
+          left.filter(leafy).forEach(function (g) {
+            var stood = whole.some(function (t) {
+              return post(t, g);
+            });
+
+            if (!stood) return;
+            trees++;
+            expect(
+              left.some(function (t) {
+                return post(t, g);
+              }),
+              code + " ruin " + ruin,
+            ).toBe(true);
+          });
+        });
+      });
+    });
+    expect(trees).toBeGreaterThan(0);
+    // a crown whose trunk is cut gets the trunk back, the stub gone
+    var crown = {
+        x0: 0,
+        x1: 4,
+        y0: 0,
+        y1: 4,
+        z0: 6,
+        z1: 9,
+        color: [60, 140, 60],
+      },
+      trunk = {
+        x0: 1.4,
+        x1: 2.6,
+        y0: 1.4,
+        y1: 2.6,
+        z0: 1,
+        z1: 7,
+        color: [112, 84, 60],
+      },
+      stub = Object.assign({}, trunk, { z1: 3 });
+
+    expect(propped([trunk, crown], [stub, crown])).toEqual([crown, trunk]);
+    expect(propped([trunk, crown], [trunk, crown])).toEqual([trunk, crown]);
+  });
+
   it("a further level is the one before less what cannot be seen: the lot's ground, every roof and the trees stay", function () {
     Object.keys(MODELS).forEach(function (code) {
       looksOf(MODELS[code].footprint).forEach(function (look) {
@@ -298,7 +424,10 @@ describe("the farms (step 11)", function () {
         });
         // the colours of level 0, by area, are level 1's and 2's: no
         // colour that covers a twentieth of the model is gone
-        var whole = shares(levels[0]);
+        var whole = shares(levels[0]),
+          // (a field's rows count their gold sides in the whole and are a
+          // slab from level 1: fields have their own test, above)
+          fielded = fieldsIn(levels[1]).length > 0;
 
         [1, 2].forEach(function (k) {
           var part = shares(levels[k]),
@@ -311,7 +440,7 @@ describe("the farms (step 11)", function () {
             expect(
               Math.abs(m1[ch] - m0[ch]),
               code + " level " + k + " mean " + m0 + " " + m1,
-            ).toBeLessThan(MEAN[k - 1]);
+            ).toBeLessThan(fielded ? MEAN[2] : MEAN[k - 1]);
 
           Object.keys(whole).forEach(function (c) {
             // (the furthest drops a plinth, half a pixel high there; a
@@ -399,6 +528,131 @@ describe("the farms (step 11)", function () {
   }, 30000);
 });
 
+// how bright a field is over rows and gaps together, of its rows' colour
+function fieldShade(rows) {
+  return rows.duty + (1 - rows.duty) * ROWS_GAP;
+}
+
+// The fields of a level: its tops that carry rows, by colour and pattern -
+// [{rect: [x0, z0, x1, z1], y, color (as seen: rows and gaps), rows}]
+function fieldsIn(g) {
+  var by = {};
+
+  for (var t = 0; t < g.indices.length; t += 3) {
+    var v = g.indices[t],
+      cell = g.details[v * 4 + 2];
+
+    if (cell < ROWS) continue;
+
+    var key = [
+        g.colors[v * 3],
+        g.colors[v * 3 + 1],
+        g.colors[v * 3 + 2],
+        cell,
+        g.details[v * 4 + 3],
+      ].join(","),
+      f = by[key];
+
+    if (!f) {
+      var rows = rowsOf(cell, g.details[v * 4 + 3]);
+
+      f = by[key] = {
+        rect: [Infinity, Infinity, -Infinity, -Infinity],
+        triangles: [],
+        y: g.positions[v * 3 + 1],
+        rows: rows,
+        color: [0, 1, 2].map(function (i) {
+          return g.colors[v * 3 + i] * fieldShade(rows);
+        }),
+      };
+    }
+    for (var k = 0; k < 3; k++) {
+      var q = g.indices[t + k] * 3;
+
+      f.triangles.push(g.positions[q], g.positions[q + 2]);
+      f.rect[0] = Math.min(f.rect[0], g.positions[q]);
+      f.rect[1] = Math.min(f.rect[1], g.positions[q + 2]);
+      f.rect[2] = Math.max(f.rect[2], g.positions[q]);
+      f.rect[3] = Math.max(f.rect[3], g.positions[q + 2]);
+    }
+  }
+  return Object.keys(by).map(function (k) {
+    return by[k];
+  });
+}
+
+// whether x, z is in one of the triangles (x, z a corner, six a triangle)
+function within(tris, x, z) {
+  for (var i = 0; i < tris.length; i += 6) {
+    var d0 =
+        (tris[i + 2] - tris[i]) * (z - tris[i + 1]) -
+        (tris[i + 3] - tris[i + 1]) * (x - tris[i]),
+      d1 =
+        (tris[i + 4] - tris[i + 2]) * (z - tris[i + 3]) -
+        (tris[i + 5] - tris[i + 3]) * (x - tris[i + 2]),
+      d2 =
+        (tris[i] - tris[i + 4]) * (z - tris[i + 5]) -
+        (tris[i + 1] - tris[i + 5]) * (x - tris[i + 4]);
+
+    if ((d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0))
+      return true;
+  }
+  return false;
+}
+
+// What a level shows from above over a field's plan: its rows' tops by
+// area, and on the rest of the plan the earth under them (the tops under
+// `low`; it lies whole under the rows) in the rows' shade
+function fromAbove(g, field, low, shade) {
+  var high = [0, 0, 0],
+    ground = [0, 0, 0],
+    rows = 0,
+    earth = 0,
+    plan = 0,
+    p = g.positions,
+    r = field.rect,
+    tris = field.triangles;
+
+  for (var i = 0; i < tris.length; i += 6)
+    plan +=
+      Math.abs(
+        (tris[i + 2] - tris[i]) * (tris[i + 5] - tris[i + 1]) -
+          (tris[i + 4] - tris[i]) * (tris[i + 3] - tris[i + 1]),
+      ) / 2;
+  for (var t = 0; t < g.indices.length; t += 3) {
+    var a = g.indices[t] * 3,
+      b = g.indices[t + 1] * 3,
+      c = g.indices[t + 2] * 3,
+      x = (p[a] + p[b] + p[c]) / 3,
+      z = (p[a + 2] + p[b + 2] + p[c + 2]) / 3;
+
+    if (g.normals[a + 1] < 100 || x < r[0] || x > r[2] || z < r[1] || z > r[3])
+      continue;
+    if (!within(tris, x, z)) continue;
+
+    var area =
+        Math.abs(
+          (p[b] - p[a]) * (p[c + 2] - p[a + 2]) -
+            (p[c] - p[a]) * (p[b + 2] - p[a + 2]),
+        ) / 2,
+      under = p[a + 1] < low;
+
+    for (i = 0; i < 3; i++)
+      (under ? ground : high)[i] += g.colors[a + i] * area;
+    if (under) earth += area;
+    else rows += area;
+  }
+  return high.map(function (v, i) {
+    return (
+      (v +
+        (ground[i] / Math.max(earth, 1e-9)) *
+          shade *
+          Math.max(0, plan - rows)) /
+      plan
+    );
+  });
+}
+
 // a model's colour over all its surface, from shares
 function meanOf(part) {
   var m = [0, 0, 0];
@@ -429,7 +683,15 @@ function shares(g) {
       vz = p[c + 2] - p[a + 2],
       area =
         Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2,
-      key = [g.colors[a], g.colors[a + 1], g.colors[a + 2]].join(",");
+      // a field's top is its rows and what shows between them (rowsCell)
+      cell = g.details ? g.details[g.indices[t] * 4 + 2] : 0,
+      f =
+        cell >= ROWS
+          ? fieldShade(rowsOf(cell, g.details[g.indices[t] * 4 + 3]))
+          : 1,
+      key = [g.colors[a] * f, g.colors[a + 1] * f, g.colors[a + 2] * f]
+        .map(Math.round)
+        .join(",");
 
     out[key] = (out[key] || 0) + area;
     total += area;

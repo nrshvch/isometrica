@@ -278,6 +278,25 @@ describe("masks", function () {
     expect(model(o).triangles).toBe(12);
   });
 
+  it("tops: a top's period where given, 32 where not; walls keep theirs", function () {
+    var o = boxes([[0, 0, 0, 4, 2, 4]]);
+
+    o.cells = Int16Array.from([5, 6, 7]);
+    o.bases = new Float32Array(1);
+    o.periods = Int16Array.from([12]);
+
+    function periods(g) {
+      var by = {};
+
+      for (var v = 0; v < g.vertices; v++)
+        by[g.details[v * 4 + 2]] = g.details[v * 4 + 3];
+      return by;
+    }
+    expect(periods(model(o))).toEqual({ 5: 32, 6: 12 });
+    o.tops = Int16Array.from([166]);
+    expect(periods(model(o))).toEqual({ 5: 166, 6: 12 });
+  });
+
   it("least and fine: what is left of a face too small or too thin is not drawn", function () {
     // a wall, a rail 0.3 thick along it (its sides 6 x 0.3) and a small
     // block (faces 0.5 x 0.5)

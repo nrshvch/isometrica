@@ -4,10 +4,12 @@
  * and tint its colour by the atlas cell texel there - brick courses, slates,
  * thatch, boards - lighter or darker as isobox's materials say, with the
  * same texels as a bump (the light catching joints), fading out with
- * distance. Cell 0 (and a mesh without details) is plain colour.
+ * distance. Cell 0 (and a mesh without details) is plain colour. A cell
+ * from ROWS up is a field's rows, drawn by the share of each pixel they
+ * cover (models.js rowsCell; the generators skill, models.md).
  */
 import { DataTexture, NearestFilter, RedFormat, UnsignedByteType } from "three";
-import { atlas, CELL, COLS } from "./models";
+import { atlas, cellOf, CELL, COLS, ROWS, ROWS_GAP } from "./models";
 
 var texture = null;
 
@@ -89,6 +91,31 @@ export function withDetail(material) {
           "\tfloat dCell = floor(vDetail.z + 0.5);\n" +
           "\tvec2 dUV = vDetail.xy / 8.0;\n" +
           "\tfloat dK = 0.0, dU = 0.0, dV = 0.0;\n" +
+          // a field's rows (models.js rowsCell): the share of the pixel
+          // the rows cover, exactly, while they are pixels apart, going
+          // to their mean as they close up - never rows finer than a pixel
+          "\tif (dCell > " +
+          (ROWS - 0.5).toFixed(1) +
+          ") {\n" +
+          "\t\tfloat rC = dCell - " +
+          ROWS.toFixed(1) +
+          ";\n" +
+          "\t\tfloat rDir = step(2047.5, rC);\n" +
+          "\t\trC -= rDir * 2048.0;\n" +
+          "\t\tfloat rDuty = floor(rC / 128.0) / 16.0;\n" +
+          "\t\tfloat rT = (mix(vDetail.y, vDetail.x, rDir) / 8.0 - mod(rC, 128.0) / 16.0) / (max(mod(vDetail.w, 1024.0), 1.0) / 64.0);\n" +
+          "\t\tfloat rW = max(fwidth(rT), 1e-4);\n" +
+          "\t\tfloat rA = rT - 0.5 * rW, rB = rT + 0.5 * rW;\n" +
+          "\t\tfloat rCov = (floor(rB) * rDuty + min(fract(rB), rDuty) - floor(rA) * rDuty - min(fract(rA), rDuty)) / rW;\n" +
+          "\t\trCov = mix(clamp(rCov, 0.0, 1.0), rDuty, smoothstep(0.5, 1.0, rW));\n" +
+          "\t\tdiffuseColor.rgb *= mix(" +
+          ROWS_GAP.toFixed(3) +
+          ", 1.0, rCov);\n" +
+          // and on them the straw's own texels, as on rows that are boxes
+          "\t\tdCell = " +
+          cellOf("thatch", 0).toFixed(1) +
+          ";\n" +
+          "\t}\n" +
           "\tif (dCell > 0.5 && vDetailFade > 0.0) {\n" +
           "\t\tdK = detailAt(dUV, dCell);\n" +
           "\t\tdU = detailAt(dUV + vec2(1.0, 0.0), dCell) - dK;\n" +

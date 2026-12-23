@@ -97,7 +97,8 @@ shared/<lib>/
   edges, the creases and open edges an ink line follows.
 - `boxmodel` - a generator's boxes (with their cuts and round blobs)
   turned into one closed, faceted model: faces hidden inside or coincident
-  dropped, vertex colours, a detail cell per vertex for a painted texture;
+  dropped, vertex colours, a detail cell per vertex for a painted texture
+  (a top's period its own where `tops` says);
   seen picks the boxes that still show at so many pixels a unit (a
   further level's) and says what each is on, tinted mixes the dropped
   ones' colours into those, model's least and fine drop faces too small

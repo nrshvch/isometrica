@@ -44,10 +44,7 @@ One body, its glass and trim paint on it.
   kept box, `model` (`least`, `fine`) draws no face under a pixel squared
   or half a pixel thin. What is dropped is mixed into what it was on
   (boxmodel `tinted`: a wall takes its windows' and beams' colour by
-  cover), and a field is its rows' and its own earth's colour by cover
-  (`blended`), so a lot's colours hold across a switch (play3d "farm
-  levels": six farms a town; a field's rows alias in level 1's far half,
-  so the second switch's bound is 12% of a lot's pixels, the first 4%). Level 1
+  cover), so a lot's colours hold across a switch. Level 1
   drops hens, flowers, sills, frames and unseen edges (a quarter of the
   triangles); level 2 is the lot's ground, walls, roofs, sheds, crowns
   and fields (a tenth). Round things stay round while 4 pixels across.
@@ -56,6 +53,20 @@ One body, its glass and trim paint on it.
   (buildings.js `shadowLevels`), each its own: level 2's boxes are not
   inside level 1's shapes, so they cannot cast for it. Budgets in
   `models.test.js`: 1000, 650, 120 triangles a tile of footprint.
+- **A field's rows** are boxes at level 0 only. From level 1 a field is
+  one slab (`fieldsOf`: rows of like colour within `ROW_GAP`), its top's
+  detail cell saying rows (`rowsCell`: direction, pitch, phase, duty; the
+  top's period through boxmodel's `tops`), and the material draws them
+  (`detail.js`): the share of each pixel the rows cover, exactly, from the
+  pixel's size in the pattern (`fwidth`), so rows fade to their mean as
+  they close up - `duty + (1 - duty) * ROWS_GAP` of the rows' colour, the
+  gap being the earth in the rows' shade. Never draw as geometry what
+  repeats finer than a pixel in a level's range (level 1 runs from 19 to
+  91 tiles: rows 2.6 units apart are under a pixel there, and drew false
+  stripes and dots). Tests: `models.test.js` (a field's colour against
+  level 0 from above, every design and layout), play3d "farm levels"
+  (every farm of a town across both switches, a field under half a pixel
+  of camera).
 - **Burnt down and come down** (`lookModels(look, 0, ruin)`,
   `rubbleModel`): 2D's own generator (`isobox.js` `ruined`: "k" gutted,
   "s" walls standing, "b" fallen in - which one by `core/burning`
@@ -64,6 +75,8 @@ One body, its glass and trim paint on it.
   (`sooted`: the generator burns the lawn away, and a sloped lot's
   foundation would show). What the generator marks `finish.worn` takes
   its soot or dust (`worn`: 2D's painter's `wear`, one shade a box).
+  A crown the generator leaves whole over a trunk it broke off gets its
+  trunk back (`propped`): 2D's picture had two pixels of air there.
 - **A building's look** (`buildings.js` `lookOf`, `models.js`
   `lookModels`): the one the core keeps on it (`building.look`, as 2D
   picked and kept it: `shared/gen/houses` `lookFor`) or, none kept, one of
