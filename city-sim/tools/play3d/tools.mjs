@@ -21,12 +21,23 @@ var BOUNDS = [
   // its shadow, up to 4: 42 before; measured 33-43 over three starts)
   // the buildings' middle level casts shadows too (the review: half a
   // town's houses had none) - measured to 480,619 on seed 1: 480,000 before
-  { name: "near", tilt: 45, scale: 20, calls: 52, triangles: 540000 },
+  // (step 11, review 2: only the pens in sight are drawn, and a farm's
+  // middle level keeps what can be seen of it, nine tenths of its
+  // triangles - measured 37-45 and 308,136-484,252 over three starts)
+  { name: "near", tilt: 45, scale: 20, calls: 48, triangles: 510000 },
   // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
   // from the eye - a call a chunk and three triangles a tree more;
   // measured 93-109 and 369,000-468,000 over three starts)
   { name: "zoomed out", calls: 130, triangles: 560000 },
 ];
+
+// a farm's lot across a switch of level (farmLevels), at the most: the
+// share of its pixels changed and its mean colour's move, 0 to 1 then 1 to
+// 2. Measured on seed 9's farm furthest from other buildings: 1.6% and
+// 2.6% changed (the same level twice: up to 3.1%, the clouds' shadows
+// drifting), where the levels the review failed gave 12.8% and 16.4% - the
+// lot's lawn gone to concrete, the shed's roof and the trunks gone.
+var FARM_SWITCH = { changed: [6, 6], mean: [12, 12] };
 
 // what the page is asked, in it
 export function helpers3() {
@@ -205,9 +216,146 @@ export function helpers3() {
     return out;
   }
 
+  // A farm (a converted model: a village's) of the town, and
+  // its picture kept or compared (farmLevels): the pixels of its lot on
+  // the screen, with what stands on it
+  var kept = null;
+
+  function farm() {
+    var best = null,
+      clear = -1,
+      all = Object.values(core().world.buildings.buildings),
+      // what is not a farm and stands (a stand-in changes with its level
+      // too, and is not what is asked about here)
+      others = all.filter(function (b) {
+        var d = b.data;
+
+        return (
+          d.classCode !== 1 &&
+          !(d.compound && /^village/.test(d.compound.footprint || ""))
+        );
+      });
+
+    all.forEach(function (b) {
+      var d = b.data;
+
+      if (
+        !d.compound ||
+        !/^village/.test(d.compound.footprint || "") ||
+        b.getState() !== 2
+      )
+        return;
+
+      var x = (b.tile & 0xffff) + d.sizeX / 2,
+        y = (b.tile >>> 16) + d.sizeY / 2,
+        near = Infinity;
+
+      others.forEach(function (o) {
+        near = Math.min(
+          near,
+          Math.hypot(
+            (o.tile & 0xffff) + o.data.sizeX / 2 - x,
+            (o.tile >>> 16) + o.data.sizeY / 2 - y,
+          ),
+        );
+      });
+      // the one furthest from anything that is not a farm
+      if (near > clear) {
+        clear = near;
+        best = { x: x, y: y, sx: d.sizeX, sy: d.sizeY, clear: near };
+      }
+    });
+    return best;
+  }
+
+  function lot(f) {
+    var v = window.world3d.view,
+      gl = v.canvas,
+      cv = document.createElement("canvas"),
+      c = v.getCamera({}),
+      k = gl.width / gl.clientWidth,
+      x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity;
+
+    // the lot's corners on the screen, and what stands on it (0.7 of a
+    // tile up at the most)
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].forEach(function (q) {
+      var s = v.toScreen(
+        f.x + (q[0] * f.sx) / 2,
+        f.y + (q[1] * f.sy) / 2,
+        c.h,
+        [0, 0],
+      );
+
+      x0 = Math.min(x0, s[0]);
+      x1 = Math.max(x1, s[0]);
+      y0 = Math.min(y0, s[1] - 0.7 * c.scale);
+      y1 = Math.max(y1, s[1]);
+    });
+    v.stage.render();
+    cv.width = gl.width;
+    cv.height = gl.height;
+
+    var g = cv.getContext("2d");
+
+    g.drawImage(gl, 0, 0);
+    return g.getImageData(
+      Math.floor(x0 * k),
+      Math.floor(y0 * k),
+      Math.max(2, Math.ceil((x1 - x0) * k)),
+      Math.max(2, Math.ceil((y1 - y0) * k)),
+    ).data;
+  }
+
+  // the lot's picture kept (no `before`), or against the one kept: the
+  // share of its pixels that changed by more than a sixth of the range,
+  // and how far its mean colour moved, of 255
+  function lotDiff(f, first) {
+    var now = lot(f);
+
+    if (first) {
+      kept = now;
+      return null;
+    }
+
+    var changed = 0,
+      mean = [0, 0, 0],
+      n = now.length / 4;
+
+    for (var i = 0; i < now.length; i += 4) {
+      var d = Math.max(
+        Math.abs(now[i] - kept[i]),
+        Math.abs(now[i + 1] - kept[i + 1]),
+        Math.abs(now[i + 2] - kept[i + 2]),
+      );
+
+      if (d > 42) changed++;
+      for (var ch = 0; ch < 3; ch++)
+        mean[ch] += (now[i + ch] - kept[i + ch]) / n;
+    }
+    return {
+      pixels: n,
+      changed: +((changed / n) * 100).toFixed(1),
+      mean: +Math.max(
+        Math.abs(mean[0]),
+        Math.abs(mean[1]),
+        Math.abs(mean[2]),
+      ).toFixed(1),
+    };
+  }
+
   window.__t = {
     counts: counts,
     roofs: roofs,
+    farm: farm,
+    lotDiff: lotDiff,
     cars: cars,
     cityId: function () {
       return location.pathname.split("/")[1];
@@ -528,18 +676,43 @@ async function animalsCheck(p, check, settle) {
     var v = window.world3d.view,
       out = [],
       at = [0, 0, 0, 0],
-      drawn = 0;
+      drawn = 0,
+      missed = 0,
+      herds = v.animals.herds,
+      gl = v.canvas,
+      to = [0, 0];
 
-    for (var i = 0; i < v.animals.herds.count(); i++) {
+    for (var i = 0; i < herds.count(); i++) {
       v.animals.at(i, at);
       out.push(at[0], at[1]);
+      // one on the screen is of a pen in sight (drawn); the pens out of
+      // sight are not drawn at all (view3d/animals sight)
+      v.toScreen(at[0] + 0.5, at[1] + 0.5, at[2], to);
+      if (
+        to[0] >= 0 &&
+        to[1] >= 0 &&
+        to[0] <= gl.clientWidth &&
+        to[1] <= gl.clientHeight &&
+        !v.animals.shown[herds.animals.cols.pen[herds.animals.live[i]]]
+      )
+        missed++;
     }
     v.animals.pools.forEach(function (k) {
       if (k !== null && k.pool.mesh.visible) drawn += k.pool.mesh.count;
     });
+
+    var seen = { drawn: drawn, count: v.animals.count, pens: v.animals.pens };
+
     // far out, none is drawn
     window.__p.set({ scale: 4 });
-    return { at: out, drawn: drawn };
+    return {
+      at: out,
+      drawn: drawn,
+      count: seen.count,
+      pens: seen.pens,
+      allPens: herds.pens.count,
+      missed: missed,
+    };
   });
 
   await settle();
@@ -554,19 +727,108 @@ async function animalsCheck(p, check, settle) {
     )
       moved++;
   check(
-    "animals: the farms' cows and sheep out on their own farms, walking, none drawn far out",
+    "animals: the farms' cows and sheep out on their own farms, walking, only the pens in sight drawn, none far out",
     a.off === 0 &&
       a.visible &&
-      after.drawn === after.at.length / 2 &&
+      after.drawn === after.count &&
+      after.drawn > 0 &&
+      after.missed === 0 &&
+      // close over one farm, the town's other pens are out of sight
+      (after.pens < after.allPens || after.allPens <= 2) &&
       moved > 0 &&
       after.far === false,
     JSON.stringify({
       n: a.n,
       off: a.off,
       moved: moved,
+      pens: [after.pens, after.allPens],
+      missed: after.missed,
       drawn: after.drawn,
       far: after.far,
     }),
+  );
+}
+
+// A farm across each switch of its level (step 11, the review's must-fix):
+// from where the level starts (buildings.js limits), the same camera with
+// the nearer level forced and then the further - the lot's pixels must
+// stay what they were. Bounds: FARM_SWITCH.
+async function farmLevels(p, check, settle) {
+  var f = await p("window.__t.farm()");
+
+  if (f === null) {
+    check("farm levels: no farm near this town", true, "");
+    return;
+  }
+
+  var seen = [];
+
+  // nothing that moves by the clock in the picture: no cars, no animals,
+  // the sun held where it is
+  var hours = await p(function () {
+    var v = window.world3d.view,
+      h = v.hours();
+
+    v.vehicles.group.visible = false;
+    v.animals.group.removeFromParent();
+    v.setHours(false, 13);
+    return h;
+  });
+
+  for (var k = 0; k < 2; k++) {
+    for (var level of [k, k + 1]) {
+      await p(
+        function (a) {
+          var v = window.world3d.view,
+            c = v.getCamera({}),
+            // the distance the level starts at, a little in
+            d = v.buildings.lod.limits[a.k] * 1.02;
+
+          v.buildings.lod.forced = a.level;
+          window.__p.set({
+            x: a.f.x,
+            y: a.f.y,
+            yaw: 225,
+            tilt: 30,
+            scale: (c.scale * v.orbit.distance) / d,
+          });
+        },
+        { f: f, k: k, level: level },
+      );
+      await settle();
+
+      var d = await p(
+        function (a) {
+          return window.__t.lotDiff(a.f, a.first);
+        },
+        { f: f, first: level === k },
+      );
+
+      if (d !== null) seen.push(d);
+    }
+  }
+  await p(function (h) {
+    var v = window.world3d.view;
+
+    v.buildings.lod.forced = -1;
+    v.vehicles.group.visible = true;
+    v.stage.world.add(v.animals.group);
+    if (h.cycle) v.setHours(true);
+    else v.setHours(false, h.held === null ? undefined : h.held);
+  }, hours);
+  await settle();
+  check(
+    "farm levels: a farm's lot looks the same across each switch of level (pixels changed <= " +
+      FARM_SWITCH.changed.join(", ") +
+      "%, mean colour <= " +
+      FARM_SWITCH.mean.join(", ") +
+      " of 255)",
+    seen.length === 2 &&
+      seen.every(
+        (d, i) =>
+          d.changed <= FARM_SWITCH.changed[i] && d.mean <= FARM_SWITCH.mean[i],
+      ),
+    JSON.stringify(seen),
   );
 }
 
@@ -1627,6 +1889,7 @@ export async function tools(o) {
   );
 
   await animalsCheck(p, check, o.settle);
+  await farmLevels(p, check, o.settle);
 
   // the town near and zoomed out: draw calls and triangles held, at four
   // yaws each (two on a start played in part) (BOUNDS: measured on seven starts, with headroom)

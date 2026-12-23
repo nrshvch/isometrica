@@ -132,6 +132,19 @@ export function catalogue() {
         colours: [],
         texture: 0,
       });
+      // burnt down each way it may be (isobox ruined), and come down
+      if (k === 0)
+        ["k", "s", "b", "c"].forEach(function (ruin) {
+          list.push({
+            id: "farm/" + code + "/ruin-" + ruin,
+            name: code + " ruin " + ruin,
+            kind: "house",
+            size: [data.sizeX, data.sizeY],
+            levels: lookModels(q.look, 0, ruin),
+            colours: [],
+            texture: 0,
+          });
+        });
       if (k === 0)
         [1, 2].forEach(function (stage) {
           list.push({

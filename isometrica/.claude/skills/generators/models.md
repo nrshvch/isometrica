@@ -36,57 +36,34 @@ One body, its glass and trim paint on it.
   livery (van, truck) is another chart above the first; a per-instance
   `look` moves the UV up to it.
 - Wheels are prisms (eight sides, six further off), their face a chart.
-- **Levels**: 0 whole; 1 the same body, wheels of six sides, small parts
-  gone; 2 a body of six points a ring down to the road, no wheels (its
-  texture has them painted). Budgets (`carmodels.test.js`): 450, 400, 160
-  triangles. One draw call a type (`view3d/cars.js`).
-- Kept boxes are seated (`seated`): sunk a little into the body they
-  stand on and into each other, a hair proud of its sides - surfaces that
-  cross, never edges that only meet (a hairline shows along those).
-- The cabin's side is one plane from belt to roof edge (`car()` `side`),
-  so a pane across two sections has no crease.
-- In the game the pools cast and take shadows (not the far model), and a
-  car leaving dissolves by a dither (`CarAgent.opacity`, in the fraction
-  of the instance's `look`).
-- A new type: its sections in `SHAPES` (start from `car()`, `tall()`), its
-  boxes in `vehicles.js` as before; look at its sheet from every side.
-  `carmodels.test.js` holds it closed, wound outward, its widths as
-  designed, its glass and paint in the texture and no thin box left out.
-
-## Buildings (`view3d/models.js`, `shared/boxmodel`)
-
-Walls and roofs are geometry; what lies on a wall is paint in its plane;
-nothing stands off a roof.
-
-- **The rule, from the boxes' own sizes** (boxmodel `pressed`, PRESS 0.65
-  units): a plain box standing no more than 0.65 out of an upright face of
-  a thicker box, seven tenths of it or more on that face - a window's
-  frame (0.25), its pane (0.35), a mullion (0.45), a sill (0.6), a
-  shutter, a beam, a door's leaf - is moved into the wall's plane.
-  `model()` keeps, of faces on one plane, the later box's: the pieces are
-  one flat surface coloured in the order the generator laid them, nothing
-  floating before the wall, nothing to fight in the depth buffer.
-- **Depth stays where it is deeper than that**: a door's step (1.4), a
-  window box (1.2), a porch, a chimney, a dormer, the roof's overhang.
-- **A ridge is a cap** (`ridged`): the generator's ridge - a plain box a
-  unit across, two high, on edge along the top of two slopes (a line of
-  pixels on 2D) - becomes a cap three across following both slopes, 0.3
-  over them. Any plain box no wider than 1.2, 6 long or more, its foot in
-  sloped slabs and its top no more than 3 over them is one.
-- **Levels**: 0 whole; 1 the big boxes and the paint that reads from afar
-  (a pressed board 1.3 across or more: windows, shutters, doors - not
-  beams or sills), a field's rows one slab in the thatch's texels; 2 one
-  box. Level 1 casts shadows too (buildings.js `shadowLevels`). The price
-  of paint in the plane: the wall's face is cut round each piece (the croft
-  about 1160 / 290 / 12 triangles; `models.test.js` budgets 1200, 320, 20,
-  and a farm 1000, 200, 12 a tile of its footprint).
+- **Levels**: 0 whole. 1 and 2 are level 0 less what cannot be seen
+  from where each starts (`FAR_PX`: 1.56 and 0.33 pixels a unit, from
+  buildings.js' limits): boxmodel `seen` keeps a box whose biggest face
+  covers `SEEN` (2) pixels squared there, weighed by how far its colour
+  is from the box it lies on, and nothing finer than half a pixel. So the
+  lawn, the yard, every roof, trunks, chimneys, fences and beams stay at
+  level 1 (it drops hens, flowers, sills, frames: about a tenth of the
+  triangles); level 2 is the lot's ground, walls, roofs, sheds and crowns,
+  a field its rows and the earth between them in one mixed colour. Round
+  things stay round while 4 pixels across. Never choose a level's boxes
+  by rank ("the n biggest"): a farm lost its lot and roofs that way. Both
+  levels cast shadows up close (buildings.js `shadowLevels`). Budgets in
+  `models.test.js`: 1000, 650, 120 triangles a tile of footprint.
+- **Burnt down and come down** (`lookModels(look, 0, ruin)`,
+  `rubbleModel`): 2D's own generator (`isobox.js` `ruined`: "k" gutted,
+  "s" walls standing, "b" fallen in - which one by `core/burning`
+  outcome - and "c" come down, the rubble, cut a tile at a time with
+  isobox `clip`), with the lot's ground put back sooted under a burnt one
+  (`sooted`: the generator burns the lawn away, and a sloped lot's
+  foundation would show).
 - **A building's look** (`buildings.js` `lookOf`, `models.js`
   `lookModels`): the one the core keeps on it (`building.look`, as 2D
   picked and kept it: `shared/gen/houses` `lookFor`) or, none kept, one of
   its footprint's designs and options by its tile and code; every house of
   the look (`housesOf`) in its place on the footprint, one model. Going
-  up: the houses' frames (`frameOf`) at stage 1 or 2. Rubble: the same
-  look's boxes come down.
+  up: the houses' frames (`frameOf`) at stage 1 or 2. Its picture in
+  the catalogue: `view3d/thumbnail.js` (`meshFor`, framed without
+  perspective to fill it).
 - Converted so far (`view3d/buildings.js` MODELS, by code): the village's
   six farms - farmstead, croft, croft along the street, farm, long farm,
   wide farm - in every design, layout (barn or cows, field, sheep), wall
@@ -106,4 +83,7 @@ pose and its colour on the herd's second kind (`herdModel`: `to1`-`to3`,
 Animals) - fed a farm's pens by `animals.js` (`pensFor`: the look's
 houses' `pensOf`, turned with the building) for the farms within two
 regions of the point looked at, while the eye is within 70 tiles; further
-out none is stepped or drawn.
+out none is stepped or drawn. Only the pens in the camera's sight (a
+pen's box, `herds.boxes`, against the frustum, a tile and a half out for
+shadows cast into the picture: `sight`) are written to the pools, so the
+shadow pass draws no more than the picture needs.

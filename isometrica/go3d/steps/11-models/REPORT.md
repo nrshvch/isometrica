@@ -376,3 +376,145 @@ far out; every car in view drawn on its tile (22, 19, 12; 6-9 types).
 One check failed once in an earlier run and passed in the last: seed 14's
 "10e. cars keep right as seen" (11 right, 1 left). It is step 10e's check;
 I did not look into it.
+
+## Verifier round 2 fixes
+
+REVIEW.md "Round 2", finding by finding.
+
+1. **A farm changes in front of the player at level 1** (must fix). A
+   further level was chosen by rank - "the four biggest boxes a tile" -
+   and narrow faces were dropped, so the lawn, the yard, shed roofs,
+   trunks, chimneys, fences and beams went. Now a level is the one before
+   less what cannot be seen from where it starts:
+   - `shared/boxmodel` `seen` (new, with tests and a bench): a box shows
+     at so many pixels a unit by what its biggest face covers on screen,
+     weighed by how far its colour is from the box it lies on (0.3 for the
+     same colour to 1), and nothing finer than half a pixel.
+   - `view3d/models.js` `convert`: levels 1 and 2 keep what `seen` keeps at
+     the pixels a unit where buildings.js switches to them (`FAR_PX`: 1.56
+     and 0.33; a test holds the two together), 2 pixels squared or more.
+     Round things (crowns, hay) stay round while 4 pixels across, then are
+     boxes. A field's rows are rows until they are closer than a pixel,
+     then one field in the rows' and the earth's colours mixed by area.
+   - Level 1 is level 0 less hens, flowers, sills and window frames. Level
+     2 is the lot's ground in its colours, each house's walls and roof,
+     barns, sheds with their roofs, crowns, the field: several boxes, no
+     longer one mixed box. Neither shows concrete where the lot is green.
+   - Proof: `fix2-farm-levels.jpg` - top, the review's reproduction (seed
+     9's town, yaw 225, tilt 30, 1000x700, the eye 27.4 then 28.7 tiles
+     off, nothing forced); bottom, one camera with level 0 then level 1
+     forced. The farms are the same in both halves (the stand-in
+     buildings round them still change: not this step's). And play3d's new
+     check "farm levels": the town's farm furthest from other buildings,
+     from where each level starts, the nearer level forced and then the
+     further, cars and animals out and the sun held - the share of the
+     lot's pixels that changed by more than a sixth of the range: 1.6%
+     (0 to 1) and 2.6% (1 to 2); the same level twice gives up to 3.1%
+     (the clouds' shadows drift); round 2's code gave 12.8% and 16.4% by
+     the same check. Bound: 6%, between the two.
+   - Unit test (`models.test.js`): over every design and layout of the six
+     farms, levels 1 and 2 are as wide as the lot, as high as the whole,
+     and keep every colour that covers a twentieth (a tenth at level 2)
+     of the whole's surface.
+2. **Animals drawn when they need not be** (should fix). `view/herds.js`
+   keeps a box a pen (`boxes`, a typed column by pen slot);
+   `view3d/animals.js` `sight` tests each pen's box, a tile and a half out
+   for shadows cast into the picture, against the camera's frustum and
+   writes only the animals of pens in sight to the pools - both passes
+   draw those alone. All are still stepped. Measured (production build, the eye close over a farm): seed 9 draws 67
+   of 192 animals (8 of 27 pens), seed 1 75 of 364 (11 of 51), seed 14 62
+   of 306 (9 of 45); none on screen is missed (play3d's animals check).
+   play3d's near bounds come down from 52 calls and 540,000 triangles to
+   48 and 510,000: measured 37-45 calls and 308,136-484,252 triangles over
+   the three starts (seed 9 308,136-379,276, seed 14 443,172-445,704,
+   seed 1 465,571-484,252). The triangles do not come down on seed 1
+   (480,619 before): what the culling saves there the farms' middle level
+   now spends - it keeps nine tenths of the near one's triangles where it
+   kept a third, and casts shadows too (finding 1). That split is worked
+   out from the counts by level, not measured part by part. What else
+   remains: a pool a herd in sight and its shadow pass, a pool a car's
+   body type and its shadow pass. Zoomed out is as it was (94-108 calls,
+   401,744-508,071 triangles; bounds 130 and 560,000).
+3. **Burnt-out farm** (should fix). 2D's code (2D.md, Ruins): a ruin is the
+   building's own boxes through the generator's `ruined` - "k" gutted to
+   its frame, "s" its walls standing roofless, "b" burnt and fallen in -
+   which one by `core/burning` `outcome` (a farm: fallen in 85-90% of the
+   time, else its walls standing), its yard as it was. Done the same way:
+   `isobox.js` exports `ruined`; `lookModels(look, 0, ruin)`;
+   `buildings.js` `ruinOf`. The lot's ground is put back sooted under it
+   (`sooted`): the generator burns the lawn away with the plants, 2D drew
+   the tile's own grass under the picture, here a sloped lot's foundation
+   would show. **Rubble**: the same generator's "c" (come down: a heap of
+   what it was built of in the stubs of its walls), cut a tile at a time;
+   `shared/boxmodel` `fallen` is no longer used by the view. Looked at on
+   the models page (`farm/<code>/ruin-k|s|b|c`); not played through a
+   fire or a demolition in the game.
+4. **Police band across under the screens**: `carmodels.js` paints the
+   band's box from each screen's foot up as high as the box is (0.5
+   units), over the glass. A thin dark line, as 2D's one pixel.
+5. **Thumbnails**: `thumbnail.js` frames the model without perspective
+   (2D's projection) so it fills nine tenths of the picture, at 256 px
+   with four samples a pixel; the card no longer scales it unsmoothed
+   (`Preview.jsx`). Looked at 4013, 4032, 4022. `meshFor` is tested for
+   every MODELS code (the break the coordinator fixed after round 2).
+
+Counts by level, triangles, the least and the most over 60 looks a kind
+(before: round 2's):
+
+| code | level 0, before | now       | level 1, before | now      | level 2, before | now     |
+| ---- | --------------- | --------- | --------------- | -------- | --------------- | ------- |
+| 4012 | 701-1233        | 681-1233  | 304-382         | 569-1133 | 12              | 83-206  |
+| 4013 | 713-1363        | 681-1363  | 304-407         | 589-1253 | 12              | 83-218  |
+| 4531 | 671-1331        | 639-1331  | 290-393         | 557-1221 | 12              | 82-211  |
+| 4022 | 891-2404        | 891-2404  | 296-763         | 761-2224 | 12              | 145-411 |
+| 4023 | 1101-2604       | 1101-2604 | 308-813         | 939-2374 | 12              | 166-435 |
+| 4032 | 951-3280        | 951-3216  | 330-1118        | 807-2914 | 12              | 169-512 |
+
+A ruin: up to 4750 / 4556 / 574 (the wide farm fallen in: every wall
+broken off in steps, a heap of beams). Rubble: up to 1120 a tile. Both
+are rare and short-lived; neither has a budget but the test's.
+
+### What still differs from 2D after round 3 (added to the lists above)
+
+13. Level 1 drops hens, flowers, sills and window frames; level 2 also
+    drops windows, doors, shutters, beams, chimneys, trunks, fences,
+    plinths, the scarecrow, and shows a field as one colour. Each is
+    under two pixels squared where its level starts (1.56 and 0.33 pixels
+    a unit). 2D drew one picture at every distance.
+14. The middle level saves about a tenth of a farm's triangles now. It is
+    kept as a level because the rule, not a count, decides what goes.
+15. A ruin's lot is sooted grass under it (2D: the tile's own ground, and
+    a yard's picture burnt by `client/burnt.js`: sooted and strewn). The
+    charring of the whole picture while it burns (`burnt.js` "c") is not
+    done. A burnt-out farm's animals are let go, as in round 2 (not
+    checked against 2D).
+16. Rubble is the building's heap on each tile the core leaves rubble on;
+    2D also ran neighbouring heaps into one another (`client/rubble.js`)
+    and charred the rubble of what burnt first: not done (LEDGER).
+17. The catalogue's picture has no perspective, a plain sky behind it and
+    no parked cars.
+18. Stand-in buildings change at their level switch (windows, roofs):
+    not this step's.
+
+### Golden rewritten (round 3)
+
+`go3d/goldens/play3d-ground.png`: 1.57% of its pixels move (more than 16
+of 255 a channel), nearly all on the farms at the town's upper right
+edge - at the middle level they keep their yards, fields and shed roofs -
+and a few dots on the lower farms. Looked at old, new and the difference:
+nothing else moves.
+
+### Checks (round 3)
+
+- `npm run lint`, `npm run format:check`, `npm test`, `npm run bench`,
+  `npm run test:3d` (4 scenes, no golden moves), `npm run test:contract`:
+  pass. With the machine loaded by other builders, `npm test` timed out
+  in `shared/interest` and `shared/tileray` (5 s; neither touched here,
+  both pass given longer) - the three workspaces pass run one at a time.
+- `npm run test:play3d -- --prod --jobs=2`: all passed on seeds 9, 1, 14.
+  Farm levels (bound 6% of the lot's pixels, mean colour 12 of 255; the
+  same level drawn twice differs by up to 3.1%, the clouds' shadows; round
+  2's levels 12.8% and 16.4%): level 0 to 1 0-1.1%, level 1 to 2 1.2-3.8%.
+- A unit test builds every MODELS code's thumbnail geometry and frame, the
+  model as placed (`lookModels(lookOf(null, tile, code), 0)[0]`) and its
+  three ruins.

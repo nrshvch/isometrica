@@ -33,6 +33,8 @@ var PROUD = 0.32,
   // and the rail under the roof
   PILLAR = 0.45,
   RAIL = 0.4,
+  // how near a screen's foot a band round the cabin must be to cross it
+  BAND = 0.25,
   // a tyre stands this far out of the body's side
   TYRE_OUT = 0.12,
   TYRE_WIDE = 1.4,
@@ -208,7 +210,8 @@ export function partsOf(name, key) {
       ) {
         inside = true;
         // a band round the cabin's foot (a police car's): thin, from side
-        // to side, under the roof - paint along both sides
+        // to side, under the roof - paint along both sides and across
+        // under the screens, where the body's top passes through it
         if (
           b.z1 - b.z0 <= 1 &&
           b.w1 - b.w0 >= 0.7 * W &&
@@ -218,6 +221,7 @@ export function partsOf(name, key) {
         ) {
           decal("a");
           decal("b");
+          decal("band");
         }
 
         var v = (b.l1 - b.l0) * (b.w1 - b.w0) * (b.z1 - b.z0);
@@ -498,6 +502,24 @@ function paintBody(body, k, parts, shape) {
         return Math.abs(w - mid) <= half(z);
       },
     );
+  });
+  // a band across under the screens (a police car's, round the cabin's
+  // foot): from each screen's foot up it as high as the band's box is,
+  // over the glass, as the box stands out of the cabin
+  parts.decals.forEach(function (d) {
+    var b = d.box;
+
+    if (d.body !== k || d.face !== "band") return;
+    (shape.screens || []).forEach(function (sc) {
+      var p = s[sc[0]],
+        q = s[sc[1]],
+        foot = Math.min(p.zT, q.zT);
+
+      if (Math.abs(foot - b.z0) > BAND) return;
+      charts.top.rect(p.l, b.w0, q.l, b.w1, b.col, function (l) {
+        return body.at("zT", l) <= foot + (b.z1 - b.z0);
+      });
+    });
   });
   return charts;
 }

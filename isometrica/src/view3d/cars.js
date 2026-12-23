@@ -110,7 +110,7 @@ export function carMaterial() {
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-car-texture-2";
+    return "view3d-car-texture-3";
   };
   return material;
 }

@@ -40,7 +40,7 @@ export default function Preview({ code }) {
     <div className="relative aspect-square overflow-hidden rounded-[2px] bg-[radial-gradient(circle_at_50%_60%,var(--card)_0%,var(--inset)_80%)]">
       {url ? (
         <div
-          className="pixelated absolute inset-[6%] bg-contain bg-center bg-no-repeat drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
+          className="absolute inset-[6%] bg-contain bg-center bg-no-repeat drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
           style={{ backgroundImage: "url('" + url + "')" }}
         />
       ) : (

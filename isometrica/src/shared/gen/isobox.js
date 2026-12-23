@@ -2811,6 +2811,7 @@ export {
   setOpen,
   setWorn,
   setRuin,
+  ruined,
   sections,
   heightOf,
   normalOf,

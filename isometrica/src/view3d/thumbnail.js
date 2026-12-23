@@ -3,7 +3,9 @@
  * where it has one (buildings.js MODELS, the look its first), else its
  * stand-in, unturned at level 0, rendered once offscreen by the view's own
  * renderer from the side 2D's catalogue showed it (the unturned view: its
- * front, -y, towards the eye), and kept as an image URL by code.
+ * front, -y, towards the eye, without perspective as 2D painted it), the
+ * model filling the picture as 2D's did its card, smoothed (four samples
+ * a pixel, twice the card's pixels), and kept as an image URL by code.
  */
 import {
   Color,
@@ -11,9 +13,10 @@ import {
   HemisphereLight,
   Mesh,
   MeshLambertMaterial,
-  PerspectiveCamera,
+  OrthographicCamera,
   Scene,
   SRGBColorSpace,
+  Vector3,
   WebGLRenderTarget,
 } from "three";
 import { geometryOf } from "engine-three";
@@ -21,25 +24,67 @@ import { Left, mirror } from "./space";
 import { writer, finish, addTurned } from "shared/mesh";
 import BuildingData from "../data/buildings";
 import BuildingClassCode from "../data/classcode";
-import { building, storeys, STOREY, MODELS, lookOf } from "./buildings";
+import { building, MODELS, lookOf } from "./buildings";
 import { lookModels } from "./models";
 
-// pixels a side
-var SIZE = 128;
+// pixels a side (a card shows it at about half that, CSS px); how much of
+// the picture's side the model fills
+var SIZE = 256,
+  FILL = 0.9;
 
-/** The picture of code by renderer, a PNG data URL (null: none to draw). */
-export function render(renderer, code) {
+/**
+ * The camera that looks at geometry positions (3 each, n of them) from
+ * `from` and frames them: an orthographic one whose square holds every
+ * vertex, the model FILL of its side, centred.
+ */
+export function framed(positions, n, from) {
+  var camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 1000),
+    v = new Vector3(),
+    x0 = Infinity,
+    x1 = -Infinity,
+    y0 = Infinity,
+    y1 = -Infinity;
+
+  camera.position.copy(from);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  for (var i = 0; i < n; i++) {
+    v.set(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+    v.applyMatrix4(camera.matrixWorldInverse);
+    x0 = Math.min(x0, v.x);
+    x1 = Math.max(x1, v.x);
+    y0 = Math.min(y0, v.y);
+    y1 = Math.max(y1, v.y);
+  }
+
+  var half = Math.max(x1 - x0, y1 - y0) / 2 / FILL,
+    cx = (x0 + x1) / 2,
+    cy = (y0 + y1) / 2;
+
+  camera.left = cx - half;
+  camera.right = cx + half;
+  camera.bottom = cy - half;
+  camera.top = cy + half;
+  camera.updateProjectionMatrix();
+  return camera;
+}
+
+/**
+ * What a code's picture is of: its model (buildings.js MODELS, the look
+ * lookOf gives it with none kept) or its stand-in, unturned at level 0,
+ * its footprint's middle at the origin - shared/mesh geometry; null for
+ * none (a road, no such code).
+ */
+export function meshFor(code) {
   var data = BuildingData[code];
 
   if (!data || data.classCode === BuildingClassCode.road) return null;
 
   var w = writer(1024, 2048),
     sx = data.sizeX,
-    sy = data.sizeY,
-    h = storeys(data, 0) * STOREY + 0.6,
-    made = MODELS[code];
+    sy = data.sizeY;
 
-  if (made !== undefined)
+  if (MODELS[code] !== undefined)
     addTurned(
       w,
       lookModels(lookOf(null, 0, code), 0)[0],
@@ -51,15 +96,22 @@ export function render(renderer, code) {
       sy,
     );
   else building(w, 0, data, 0, -sx / 2, -sy / 2, sx, sy, 0, code & 0xffff, 0);
+  return finish(w);
+}
 
-  var mesh = finish(w);
+/** The picture of code by renderer, a PNG data URL (null: none to draw). */
+export function render(renderer, code) {
+  var mesh = meshFor(code);
 
-  // a model's own height
-  if (made !== undefined) {
+  if (mesh === null) return null;
+
+  var data = BuildingData[code],
+    sx = data.sizeX,
+    sy = data.sizeY,
     h = 0;
-    for (var i = 0; i < mesh.vertices; i++)
-      h = Math.max(h, mesh.positions[i * 3 + 1]);
-  }
+
+  for (var i = 0; i < mesh.vertices; i++)
+    h = Math.max(h, mesh.positions[i * 3 + 1]);
 
   var geometry = geometryOf(mesh),
     material = new MeshLambertMaterial({ vertexColors: true }),
@@ -67,11 +119,11 @@ export function render(renderer, code) {
     // the model in the world's own axes, under the mirror (space.js)
     world = Left(),
     sun = new DirectionalLight(0xffffff, 1.6),
-    camera = new PerspectiveCamera(30, 1, 0.1, 100),
     target = new WebGLRenderTarget(SIZE, SIZE, {
       colorSpace: SRGBColorSpace,
+      samples: 4,
     }),
-    reach = Math.max(sx, sy, h) * 1.25 + 1,
+    reach = Math.max(sx, sy, h) * 4 + 4,
     pixels = new Uint8Array(SIZE * SIZE * 4),
     canvas = document.createElement("canvas"),
     ctx;
@@ -83,8 +135,29 @@ export function render(renderer, code) {
   sun.position.set(-0.3, 1, 0.45);
   scene.add(new HemisphereLight(0xdce8f4, 0x5a5040, 1.4), world);
   world.add(new Mesh(geometry, material), sun);
-  mirror(camera.position.set(-reach * 1.4, reach * 1.1, -reach * 1.4));
-  camera.lookAt(0, h / 2.5, 0);
+
+  // the vertices as the scene has them (through the mirror), framed
+  var seen = new Float32Array(mesh.vertices * 3),
+    at = new Vector3();
+
+  for (var q = 0; q < mesh.vertices; q++) {
+    mirror(
+      at.set(
+        mesh.positions[q * 3],
+        mesh.positions[q * 3 + 1],
+        mesh.positions[q * 3 + 2],
+      ),
+    );
+    seen[q * 3] = at.x;
+    seen[q * 3 + 1] = at.y;
+    seen[q * 3 + 2] = at.z;
+  }
+
+  var camera = framed(
+    seen,
+    mesh.vertices,
+    mirror(new Vector3(-reach * 1.4, reach * 1.1, -reach * 1.4)),
+  );
 
   var was = renderer.getRenderTarget();
 

@@ -2,26 +2,16 @@
  * The generators' box models converted to 3D models (go3d step 09): a part's
  * boxes, cuts and materials (shared/gen isobox) through shared/boxmodel at
  * three levels - 0 every box (a board on a wall paint in the wall's plane), the round
- * things (pre-lit columns: trees, hay, crops) as blobs or slabs; 1 the four
- * biggest boxes, a field one slab, a big blob a box; 2 one box round what
- * stands -
+ * things (pre-lit columns: trees, hay, crops) as blobs or slabs; 1 and 2
+ * what of that still shows from where each starts (boxmodel seen) -
  * in tiles, y up, a texture's detail by material (the atlas: atlas()).
  * Made when first asked for, kept. See go3d/STYLE.md, docs/view.md.
  */
 import { MATERIALS } from "../shared/gen/isobox";
 import { partBoxes, housesOf, houseBoxes, frameOf } from "../shared/gen/houses";
-import { moved } from "../shared/gen/isobox";
+import { moved, clip, ruined } from "../shared/gen/isobox";
 import { linear as toLinear } from "./sky";
-import {
-  model,
-  bySize,
-  largest,
-  clusters,
-  hulls,
-  fallen,
-  inside,
-  pressed,
-} from "shared/boxmodel";
+import { model, seen, clusters, hulls, pressed } from "shared/boxmodel";
 
 // units a tile (isobox TILE); a texture cell's texels a side
 var TILE = 32;
@@ -31,16 +21,20 @@ export var CELL = 32;
 // faces narrower than this are not drawn at the full level (boxmodel
 // sliver), and what stands lower is the lot's ground, not the box, units
 var SLIVER = 0.35,
-  SLIVER_FAR = 1.2,
-  TALL = 2,
   // rows of a field this near are one field at level 1, units
   ROW_GAP = 1.5,
   // how far a board may stand out of a wall and be paint on it, units: a
   // frame, a pane, a shutter, a sill (0.6) - not a step (1.4) or a
   // window box (1.2)
   PRESS = 0.65,
-  // the least a painted board is across to be kept at level 1, units
-  PAINT_FAR = 1.3,
+  // what a further level keeps (boxmodel seen): a box whose biggest face
+  // covers SEEN pixels squared or more where the level starts, weighed by
+  // its colour against what it touches within REACH units; nothing finer
+  // than FINE pixels; a round thing drawn round while ROUND_PX across
+  SEEN = 2,
+  REACH = 0.7,
+  FINE = 0.5,
+  ROUND_PX = 4,
   // a ridge: a plain box no wider than this and at least this long, its
   // top no more than RIDGE_HIGH over the slopes it stands in; as a cap it
   // lies RIDGE_UP over them, RIDGE_OUT down each
@@ -49,6 +43,13 @@ var SLIVER = 0.35,
   RIDGE_HIGH = 3,
   RIDGE_UP = 0.3,
   RIDGE_OUT = 1.5;
+
+/**
+ * Pixels a unit of a model covers where levels 1 and 2 start: buildings.js
+ * limitsFor's PX / ERRORS, a tile 32 units (models.test.js holds them
+ * together).
+ */
+export var FAR_PX = [2 / (32 * 0.04), 2 / (32 * 0.19)];
 
 // materials with a cell each for tops, walls and slopes; cell 0 is plain
 var NAMES = Object.keys(MATERIALS).concat(["sheen"]);
@@ -349,6 +350,61 @@ function merged(bounds, colors, gap) {
   return { bounds: Array.from(h.bounds), colors: Array.from(h.colors) };
 }
 
+// A field's rows as the field (merged) in the colour the rows and the
+// ground between them make together from afar: each field's colour mixed
+// with that of the box it lies on, by how much of it the rows cover.
+function blended(fields, rows, o, solid) {
+  var fb = fields.bounds,
+    rb = rows.bounds,
+    colors = fields.colors.slice();
+
+  for (var f = 0; f < fb.length / 6; f++) {
+    var k = f * 6,
+      covered = 0,
+      under = -1,
+      i;
+
+    for (i = 0; i < rb.length / 6; i++) {
+      var q = i * 6,
+        cx = (rb[q] + rb[q + 3]) / 2,
+        cz = (rb[q + 2] + rb[q + 5]) / 2;
+
+      if (cx >= fb[k] && cx <= fb[k + 3] && cz >= fb[k + 2] && cz <= fb[k + 5])
+        covered += (rb[q + 3] - rb[q]) * (rb[q + 5] - rb[q + 2]);
+    }
+    // what it lies on: the highest solid box under its middle
+    for (i = 0; i < o.n; i++) {
+      var b = o.bounds,
+        h = i * 6,
+        mx = (fb[k] + fb[k + 3]) / 2,
+        mz = (fb[k + 2] + fb[k + 5]) / 2;
+
+      if (
+        solid[i] &&
+        mx >= b[h] &&
+        mx <= b[h + 3] &&
+        mz >= b[h + 2] &&
+        mz <= b[h + 5] &&
+        b[h + 4] <= fb[k + 1] + 0.5 &&
+        (under < 0 || b[h + 4] > b[under * 6 + 4])
+      )
+        under = i;
+    }
+    if (under < 0) continue;
+
+    var share = Math.min(
+      1,
+      covered / ((fb[k + 3] - fb[k]) * (fb[k + 5] - fb[k + 2])),
+    );
+
+    for (i = 0; i < 3; i++)
+      colors[f * 3 + i] = Math.round(
+        colors[f * 3 + i] * share + o.colors[under * 3 + i] * (1 - share),
+      );
+  }
+  return { bounds: fields.bounds, colors: colors };
+}
+
 /**
  * Boxes (isobox) as models at three levels: [full, simplified, box], each
  * shared/mesh geometry with details and bounds, in tiles.
@@ -365,49 +421,17 @@ export function convert(boxes) {
     n = o.n,
     r = rounds(a),
     solid = new Uint8Array(n),
-    big = new Uint8Array(n),
-    thick = new Uint8Array(n),
-    most = new Uint8Array(n),
+    srgb = new Uint8Array(n * 3),
     i;
 
-  for (i = 0; i < n; i++) solid[i] = a.lit[i] ? 0 : 1;
-  bySize(o.bounds, n, 0.9, 6, solid, big);
-  bySize(o.bounds, n, 2, 10, solid, thick);
-  // the four biggest a tile of the lot: a farm of three houses keeps each
-  // one's walls and roof
-  largest(o.bounds, n, 4 * tilesOf(boxes), thick, most);
-
-  // level 1: a field's rows one slab; the big blobs (a tree's crown, a
-  // haystack - not a flower) boxes, drawn in from their bounds as a blob is
-  var slabs = slabsOf(r),
-    few = merged(slabs.bounds, slabs.colors, ROW_GAP);
-
-  for (i = 0; i < r.blobs.length / 6; i++) {
-    var k = i * 6,
-      bl = r.blobs,
-      dx = bl[k + 3] - bl[k],
-      dy = bl[k + 4] - bl[k + 1],
-      dz = bl[k + 5] - bl[k + 2];
-
-    if (Math.max(dx, dz) < 5) continue;
-    few.bounds.push(
-      bl[k] + dx * 0.12,
-      bl[k + 1] + dy * 0.12,
-      bl[k + 2] + dz * 0.12,
-      bl[k + 3] - dx * 0.12,
-      bl[k + 4] - dy * 0.12,
-      bl[k + 5] - dz * 0.12,
-    );
-    few.colors.push(
-      r.blobColors[i * 3],
-      r.blobColors[i * 3 + 1],
-      r.blobColors[i * 3 + 2],
-    );
+  for (i = 0; i < n; i++) {
+    solid[i] = a.lit[i] ? 0 : 1;
+    srgb.set(boxes[i].color, i * 3);
   }
 
-  // level 0: what lies on a wall (a window's frame and pane, a shutter, a
-  // beam, a door's leaf: no deeper than PRESS) is paint in the wall's
-  // plane, not a board standing out of it (boxmodel pressed; models.md)
+  // what lies on a wall (a window's frame and pane, a shutter, a beam, a
+  // door's leaf: no deeper than PRESS) is paint in the wall's plane, not a
+  // board standing out of it (boxmodel pressed; models.md)
   var plain = new Uint8Array(n);
 
   for (i = 0; i < n; i++)
@@ -416,94 +440,89 @@ export function convert(boxes) {
   var flat = Object.assign({}, o, {
       bounds: pressed(o.bounds, n, PRESS, plain),
     }),
-    full = withBoxes(flat, solid, slabs.bounds, slabs.colors),
-    // level 1 keeps the paint that reads from afar - a window, its
-    // shutters, a door (PAINT_FAR across or more; not a beam or a sill) -
-    // so a house does not go blind a chunk at a time
-    far = Uint8Array.from(anyOf(most) ? most : big);
+    slabs = slabsOf(r),
+    full = withBoxes(flat, solid, slabs.bounds, slabs.colors);
 
-  for (i = 0; i < n; i++) {
-    var q = i * 6,
-      was = o.bounds,
-      now = flat.bounds,
-      moved = false,
-      dims = [];
-
-    for (var c = 0; c < 6; c++) moved = moved || was[q + c] !== now[q + c];
-    if (!moved) continue;
-    for (c = 0; c < 3; c++) dims.push(was[q + c + 3] - was[q + c]);
-    dims.sort(function (x, y) {
-      return x - y;
-    });
-    if (dims[1] >= PAINT_FAR) far[i] = 1;
-  }
-
-  var simple = withBoxes(flat, far, few.bounds, few.colors),
-    box = oneBox(o, most);
-
-  // a board on a wall (a beam, a shutter, a pane) is its face alone; at
-  // level 1 so is the lot's ground
   full.sliver = SLIVER;
-  simple.sliver = SLIVER_FAR;
   full.blobs = r.blobs;
   full.blobColors = r.blobColors;
-  var levels = [model(full), model(simple), box ? model(box) : null];
 
-  // nothing big enough for a box (a site's slab and timbers): level 1's
-  if (levels[2] === null || levels[2].triangles === 0) levels[2] = levels[1];
-  return levels;
-}
+  var levels = [model(full)];
 
-// how many tiles the boxes' lot covers (32 units a tile)
-function tilesOf(boxes) {
-  var x0 = Infinity,
-    x1 = -Infinity,
-    y0 = Infinity,
-    y1 = -Infinity;
+  // the further levels: what still shows at the distance each starts at
+  // (boxmodel seen) - by what it covers on screen there and how far its
+  // colour is from what it lies on, so a level is the one before less
+  // what cannot be seen from there
+  FAR_PX.forEach(function (px, k) {
+    var shows = seen(
+        o.bounds,
+        srgb,
+        n,
+        solid,
+        px,
+        SEEN,
+        REACH,
+        FINE,
+        new Uint8Array(n),
+      ),
+      // a field's rows closer than a pixel are the field
+      rows =
+        px * ROW_GAP < 1
+          ? blended(merged(slabs.bounds, slabs.colors, 1 / px), slabs, o, solid)
+          : slabs,
+      extra = {
+        bounds: Array.from(rows.bounds),
+        colors: Array.from(rows.colors),
+      },
+      blobs = [],
+      blobColors = [];
 
-  boxes.forEach(function (b) {
-    x0 = Math.min(x0, b.x0);
-    x1 = Math.max(x1, b.x1);
-    y0 = Math.min(y0, b.y0);
-    y1 = Math.max(y1, b.y1);
-  });
-  return (
-    Math.max(1, Math.round((x1 - x0) / 32)) *
-    Math.max(1, Math.round((y1 - y0) / 32))
-  );
-}
+    for (i = 0; i < r.blobs.length / 6; i++) {
+      var q = i * 6,
+        bl = r.blobs,
+        dx = bl[q + 3] - bl[q],
+        dy = bl[q + 4] - bl[q + 1],
+        dz = bl[q + 5] - bl[q + 2];
 
-function anyOf(mask) {
-  return mask.indexOf(1) >= 0;
-}
-
-// the boxes mask keeps that stand up (not a lot's ground) as one box round
-// them in their colour by volume, or null: the furthest level
-function oneBox(o, mask) {
-  var ids = new Int32Array(o.n).fill(-1),
-    any = false;
-
-  for (var i = 0; i < o.n; i++)
-    if (mask[i] && o.bounds[i * 6 + 4] - o.bounds[i * 6 + 1] >= TALL) {
-      ids[i] = 0;
-      any = true;
+      // (a crown against the grass: about half way from it in colour)
+      if (Math.max(dx, dz) * dy * px * px * 0.65 < SEEN) continue;
+      if (Math.max(dx, dz) * px >= ROUND_PX) {
+        // big enough to be seen round
+        for (var c = 0; c < 6; c++) blobs.push(bl[q + c]);
+        blobColors.push(
+          r.blobColors[i * 3],
+          r.blobColors[i * 3 + 1],
+          r.blobColors[i * 3 + 2],
+        );
+        continue;
+      }
+      // a box, drawn in from its bounds as a blob is
+      extra.bounds.push(
+        bl[q] + dx * 0.12,
+        bl[q + 1] + dy * 0.12,
+        bl[q + 2] + dz * 0.12,
+        bl[q + 3] - dx * 0.12,
+        bl[q + 4] - dy * 0.12,
+        bl[q + 5] - dz * 0.12,
+      );
+      extra.colors.push(
+        r.blobColors[i * 3],
+        r.blobColors[i * 3 + 1],
+        r.blobColors[i * 3 + 2],
+      );
     }
-  if (!any) return null;
 
-  var h = hulls(o.bounds, o.colors, o.n, ids, 1);
+    var level = withBoxes(flat, shows, extra.bounds, extra.colors);
 
-  return {
-    n: 1,
-    bounds: h.bounds,
-    colors: h.colors,
-    cells: new Int16Array(3),
-    bases: new Float32Array(1),
-    periods: new Int16Array(1).fill(12),
-    cutFirst: new Uint32Array(2),
-    planes: new Float32Array(0),
-    floor: o.floor,
-    scale: o.scale,
-  };
+    // a face narrower than half a pixel there is not drawn
+    level.sliver = Math.max(SLIVER, FINE / px);
+    level.blobs = Float32Array.from(blobs);
+    level.blobColors = Uint8Array.from(blobColors);
+    level = model(level);
+    // nothing that shows from there (a site's timbers): the level before
+    levels.push(level.triangles > 0 ? level : levels[k]);
+  });
+  return levels;
 }
 
 var MADE = new Map();
@@ -521,16 +540,45 @@ export function houseModels(name) {
 
 var LOOKS = new Map();
 
-// a look's houses' boxes in the footprint's place; stage: their frames'
-function lookBoxes(look, stage) {
+// a look's houses' boxes in the footprint's place; stage: their frames';
+// ruin: each house a ruin of itself (isobox ruined: "k" gutted, "s" its
+// walls standing, "b" burnt and fallen in, "c" come down), as 2D painted it
+function lookBoxes(look, stage, ruin) {
   var boxes = [];
 
   housesOf(look).forEach(function (h) {
-    houseBoxes(stage ? frameOf(h.id, stage) : h.id).forEach(function (b) {
+    var own = houseBoxes(stage ? frameOf(h.id, stage) : h.id);
+
+    if (ruin) own = sooted(own, ruined(own, ruin, 0));
+    own.forEach(function (b) {
       boxes.push(h.x || h.y ? moved(b, h.x * TILE, h.y * TILE, 0) : b);
     });
   });
   return boxes;
+}
+
+// A ruin's boxes with the lot's ground put back under them: the
+// generator burns the lawn away with the plants (2D drew the tile's own
+// grass under it; here a sloped lot's foundation would show), sooted as
+// 2D's client/burnt sooted a yard.
+var SOOT = [62, 58, 52];
+
+function sooted(boxes, ruin) {
+  var kept = new Set(ruin),
+    ground = [];
+
+  boxes.forEach(function (b) {
+    if (kept.has(b) || !b.color || b.cuts || b.z0 > 0.01 || b.z1 > 2) return;
+    if (b.x1 - b.x0 < 8 || b.y1 - b.y0 < 8) return;
+    ground.push(
+      Object.assign({}, b, {
+        color: b.color.map(function (c, i) {
+          return Math.round(c * 0.6 + SOOT[i] * 0.4);
+        }),
+      }),
+    );
+  });
+  return ground.concat(ruin);
 }
 
 /** A look's name: its houses and where each stands, for a cache's key. */
@@ -545,14 +593,15 @@ export function lookKey(look) {
 /**
  * A building's look (the core's: {tiles: [{x, y, parts}]}, shared/gen
  * houses lookFor) as its model's three levels, every house of it in its
- * place on the footprint; stage (1, 2): as it goes up. Made once a look.
+ * place on the footprint; stage (1, 2): as it goes up; ruin ("k", "s",
+ * "b"): burnt down, by what it burns down to. Made once a look.
  */
-export function lookModels(look, stage) {
-  var key = lookKey(look) + "#" + (stage || 0),
+export function lookModels(look, stage, ruin) {
+  var key = lookKey(look) + "#" + (stage || 0) + (ruin || ""),
     made = LOOKS.get(key);
 
   if (made === undefined) {
-    made = convert(lookBoxes(look, stage || 0));
+    made = convert(lookBoxes(look, stage || 0, ruin || null));
     LOOKS.set(key, made);
   }
   return made;
@@ -561,56 +610,25 @@ export function lookModels(look, stage) {
 var RUBBLE = new Map();
 
 /**
- * The rubble of a house part (its name without the tile) of sx by sy tiles,
- * on its tile i, j (unturned): its own big boxes come down in a heap on
- * the lot (boxmodel fallen), its field and ground as they lay, cut to that
- * tile - a tile's rubble is cleared on its own. One geometry for every
- * level (a few boxes); null where nothing of it lies on the tile.
+ * The rubble of a house part (its name without the tile) or of a
+ * building's look, on its tile i, j (unturned): the building come down as
+ * 2D's generator has it (isobox ruined "c": a heap of what it was built
+ * of in the stubs of its walls, what stood round it as it was), cut to
+ * that tile - a tile's rubble is cleared on its own. One geometry for
+ * every level; null where nothing of it lies on the tile.
  */
 export function rubbleModel(of, sx, sy, i, j) {
-  // a house's name, or a building's look (lookModels)
   var name = typeof of === "string" ? of : lookKey(of),
     heap = RUBBLE.get(name);
 
   if (heap === undefined) {
-    var boxes = (
-        typeof of === "string" ? partBoxes(name + "/0/0") : lookBoxes(of, 0)
-      ).filter(function (b) {
-        return b.color && !(b.finish && b.finish.indoors);
-      }),
-      a = arrays(boxes),
-      o = a.o,
-      solid = new Uint8Array(o.n),
-      big = new Uint8Array(o.n),
-      slabs = slabsOf(rounds(a)),
-      seed = 0;
-
-    for (var k = 0; k < o.n; k++) solid[k] = a.lit[k] ? 0 : 1;
-    bySize(o.bounds, o.n, 0.9, 6, solid, big);
-    for (k = 0; k < name.length; k++)
-      seed = (Math.imul(seed, 31) + name.charCodeAt(k)) | 0;
-
-    var few = merged(slabs.bounds, slabs.colors, ROW_GAP),
-      down = fallen(o.bounds, o.colors, o.n, big, {
-        lot: [0, 0, sx * TILE, sy * TILE],
-        seed: seed,
-        flat: TALL,
-        floor: TALL / 2,
-        squash: 0.15,
-        least: 0.6,
-      }),
-      n = down.n + few.bounds.length / 6;
-
     heap = {
-      n: n,
-      bounds: new Float32Array(n * 6),
-      colors: new Uint8Array(n * 3),
+      boxes:
+        typeof of === "string"
+          ? ruined(partBoxes(name + "/0/0"), "c", 0)
+          : lookBoxes(of, 0, "c"),
       tiles: new Map(),
     };
-    heap.bounds.set(down.bounds);
-    heap.bounds.set(few.bounds, down.n * 6);
-    heap.colors.set(down.colors);
-    heap.colors.set(few.colors, down.n * 3);
     RUBBLE.set(name, heap);
   }
 
@@ -618,28 +636,15 @@ export function rubbleModel(of, sx, sy, i, j) {
     made = heap.tiles.get(key);
 
   if (made === undefined) {
-    var part = inside(heap.bounds, heap.colors, heap.n, [
-      i * TILE,
-      -1e6,
-      j * TILE,
-      (i + 1) * TILE,
-      1e6,
-      (j + 1) * TILE,
-    ]);
+    var part = [];
 
-    made =
-      part.n === 0
-        ? null
-        : model({
-            n: part.n,
-            bounds: part.bounds,
-            colors: part.colors,
-            cutFirst: new Uint32Array(part.n + 1),
-            planes: new Float32Array(0),
-            floor: 0,
-            scale: 1 / TILE,
-            sliver: SLIVER_FAR,
-          });
+    heap.boxes.forEach(function (b) {
+      var c = clip(b, i * TILE, (i + 1) * TILE, j * TILE, (j + 1) * TILE);
+
+      if (c !== null) part.push(c);
+    });
+    made = part.length === 0 ? null : convert(part)[1];
+    if (made !== null && made.triangles === 0) made = null;
     heap.tiles.set(key, made);
   }
   return made;
