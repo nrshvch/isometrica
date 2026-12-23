@@ -30,6 +30,23 @@ import { STEP } from "./ground";
 // road's surface (roads.js LIFT)
 var LIFT = 0.008;
 
+// the lines on the ground (a city's border): how much nearer the eye they
+// are tested against the ground's depth, tiles - more than a wide line's
+// edge can sink into a slope beside it, less than a ridge is thick; 2D's
+// smallest width of the border (3 px at its furthest zoom, 0.5); and their
+// place in a frame: after the ground (the view gives it the order before
+// this) and before everything that stands on it
+var PULL = 0.15,
+  LEAST_PX = 1.5;
+
+export var GROUND_ORDER = -1;
+
+// the lines a building covers: after the ghosts' passes (ghost.js ORDER
+// 30, 31), and how much nearer the eye they are tested, tiles - more than
+// a lot's lawn and paths stand over its edge, less than a wall is thick
+var COVERED_ORDER = 32,
+  COVERED_PULL = 0.1;
+
 // a line's width where a style gives none, frame pixels: 2D's per tile
 // (tilehiliterenderer) and round a set (view2d highlight)
 var TILE_WIDTH = 1,
@@ -114,20 +131,50 @@ function upload(t) {
   t.colours.length = 0;
 }
 
-function Layer(group, depthTest, order) {
-  this.tints = new Tints(depthTest, order);
-  this.lines = new Lines({ depthTest: depthTest, renderOrder: order + 1 });
+function Layer(group, ground, order) {
+  this.tints = new Tints(ground, order);
+  // the lines on the ground: drawn straight after it and before all that
+  // stands on it (engine-three Lines `ground`; the view orders the ground
+  // before this group: view3d.js), never under 2D's smallest width
+  this.lines = new Lines(
+    ground
+      ? { ground: true, pull: PULL, least: LEAST_PX }
+      : { depthTest: false, renderOrder: order + 1 },
+  );
   this.batch = strokes(1024);
-  group.add(this.tints.mesh, this.lines.mesh);
+  group.add(this.tints.mesh);
+  if (ground) {
+    this.first = new Group();
+    this.first.matrixAutoUpdate = false;
+    this.first.renderOrder = GROUND_ORDER;
+    this.first.add(this.lines.mesh);
+    group.add(this.first);
+  } else group.add(this.lines.mesh);
 }
 
-/** @param terrain the core's terrain (heights read when marks are made) */
-export default function Marks(terrain) {
+/**
+ * @param terrain the core's terrain (heights read when marks are made)
+ * @param [lots] {function(number): ?number} how high the lot of what
+ *   stands on a tile is, steps, or null: the marks over everything lie on
+ *   it (view/outline.js cornersOf)
+ */
+export default function Marks(terrain, lots) {
   this.terrain = terrain;
+  this.lots = lots || null;
   this.group = new Group();
   this.group.matrixAutoUpdate = false;
   this.under = new Layer(this.group, true, 1);
   this.over = new Layer(this.group, false, 10);
+  // the lines a building covers (style.layer "covered": round the one
+  // looked at): drawn after the ghosts' depth pass, which leaves that
+  // building's depth alone (ghost.js, an item at opacity 0), and tested
+  // against it from a little nearer the eye, so its own lot does not
+  // swallow the line and its neighbours do not hide it
+  this.covered = {
+    lines: new Lines({ renderOrder: COVERED_ORDER, pull: COVERED_PULL }),
+    batch: strokes(256),
+  };
+  this.group.add(this.covered.lines.mesh);
   // handles' arrows and squares: over all of it
   this.markers = new Tints(false, 12);
   this.group.add(this.markers.mesh);
@@ -135,7 +182,7 @@ export default function Marks(terrain) {
   this.tokens = new Map();
   this.dirty = false;
   // what was last made: lines' vertices and tints' triangles a layer
-  this.made = { under: [0, 0], over: [0, 0], markers: 0 };
+  this.made = { under: [0, 0], over: [0, 0], covered: 0, markers: 0 };
 }
 
 Marks.prototype.add = function (token, tiles, style) {
@@ -166,6 +213,7 @@ Marks.prototype.has = function (tile) {
 Marks.prototype.resize = function (width, height) {
   this.under.lines.resize(width, height);
   this.over.lines.resize(width, height);
+  this.covered.lines.resize(width, height);
 };
 
 // a line through n points (x, h in steps, y) with the ground's slopes
@@ -194,6 +242,11 @@ function one(self, m) {
     list = m.list,
     terrain = self.terrain,
     layer = style.layer === "ground" ? self.under : self.over,
+    // a tile's own mark, or a line round a building's lot (style.lot),
+    // lies on the lot's top where a building stands levelled up; a line
+    // round an area (a reach, a border) on the ground all the way
+    lots = style.outline && !style.lot ? null : self.lots,
+    lined = style.layer === "covered" ? self.covered : layer,
     fill = parse(style.fill, "rgba(0,160,255,0.35)"),
     border = parse(style.border, "rgba(0,192,255,0.9)"),
     marker = parse(style.marker, "rgb(255,255,255)"),
@@ -207,7 +260,7 @@ function one(self, m) {
   if (fill[3] > 0 && (!style.outline || style.fill)) {
     for (i = 0; i < list.length; i++)
       drape(
-        cornersOf(terrain, list[i], under, CORNERS),
+        cornersOf(terrain, list[i], under, CORNERS, lots),
         TILE,
         Terrain.extractX(list[i]),
         Terrain.extractY(list[i]),
@@ -224,7 +277,7 @@ function one(self, m) {
 
       if (mk === null || mk === undefined) continue;
       drape(
-        cornersOf(terrain, list[i], under, CORNERS),
+        cornersOf(terrain, list[i], under, CORNERS, lots),
         mk === 0 ? square() : arrow(mk[0], mk[1]),
         Terrain.extractX(list[i]),
         Terrain.extractY(list[i]),
@@ -253,16 +306,16 @@ function one(self, m) {
       : 0;
 
   if (style.outline) {
-    var found = rings(terrain, list, wide(style.inset || 0), under);
+    var found = rings(terrain, list, wide(style.inset || 0), under, lots);
 
     for (i = 0; i < found.length; i++)
-      line(layer, found[i].points, found[i].slopes, found[i].n, false, LIFT);
+      line(lined, found[i].points, found[i].slopes, found[i].n, false, LIFT);
     return;
   }
   // a line round each tile, on its own corners (2D's tilehiliterenderer:
   // two tiles side by side both draw the edge between them)
   for (i = 0; i < list.length; i++) {
-    var c = cornersOf(terrain, list[i], under, CORNERS),
+    var c = cornersOf(terrain, list[i], under, CORNERS, lots),
       x = Terrain.extractX(list[i]),
       y = Terrain.extractY(list[i]);
 
@@ -278,7 +331,7 @@ function one(self, m) {
     RING[9] = x;
     RING[10] = c[2];
     RING[11] = y + 1;
-    line(layer, RING, slopeOf(c, SLOPE), 4, true, LIFT);
+    line(lined, RING, slopeOf(c, SLOPE), 4, true, LIFT);
   }
 }
 
@@ -294,6 +347,7 @@ Marks.prototype.update = function () {
 
   reset(this.under.batch);
   reset(this.over.batch);
+  reset(this.covered.batch);
   this.tokens.forEach(function (m) {
     one(self, m);
   });
@@ -305,6 +359,8 @@ Marks.prototype.update = function () {
       layer.tints.triangles,
     ];
   });
+  this.covered.lines.set(this.covered.batch);
+  this.made.covered = this.covered.batch.v;
   upload(this.markers);
   this.made.markers = this.markers.triangles;
 
@@ -323,6 +379,7 @@ Marks.prototype.dispose = function () {
     layer.tints.mesh.geometry.dispose();
     layer.tints.material.dispose();
   });
+  this.covered.lines.dispose();
   this.markers.mesh.geometry.dispose();
   this.markers.material.dispose();
   this.tokens.clear();

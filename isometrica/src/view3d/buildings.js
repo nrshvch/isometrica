@@ -14,7 +14,6 @@ import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";
 import BuildingCode from "../data/buildingcode";
-import { levelled, storeysOf } from "../core/levels";
 import Rotation from "../core/rotation";
 import * as RoadRules from "../core/roadrules";
 import { regionOf, SIZE as REGION } from "../core/persistence/regions";
@@ -24,12 +23,12 @@ import { CHUNK, STEP, ROAD_PERIOD as ROAD } from "./ground";
 import BuildingData from "../data/buildings";
 import { lookModels, rubbleModel } from "./models";
 import Burning from "../core/burning";
-import { PARTS, lookFor } from "../shared/gen/houses";
+// what stands where as numbers, the pick's too (view/stands.js)
+import { STOREY, MODELS, lookOf, storeys, hash } from "../view/stands";
 import Surface from "../core/surface";
 import { road, profile } from "./roads";
 
-// a storey in tiles (city-data.md, Units); the walls in from the lot's edge
-export var STOREY = 0.375;
+// the walls in from the lot's edge
 var INSET = 0.06,
   // the error each level makes, world units (step 02b): frames and sills
   // lost, then bands and roofs; three levels, so two limits
@@ -42,71 +41,6 @@ var ACROSS = Math.ceil(65536 / CHUNK),
   ONE = {},
   // standin's side (0 +y, 1 -y, 2 +x, 3 -x) by the building's turns
   FRONT = [1, 3, 0, 2];
-
-// storeys where a building's row has none (lab/3d city.js): a box's worth
-var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
-
-// the buildings drawn as their generator's own models (go3d step 09), by
-// code: the looks one is drawn as (picked by its tile), and its site's
-export var MODELS = {
-  // the village's farms (data/houses), each drawn as the look the core
-  // keeps on it or, none kept, one of its footprint's by its tile (lookOf):
-  // the farmstead, the croft (the towns' commonest house; looks and site:
-  // two of its looks by name, for the lab and the tests), the croft along
-  // the street, the farm, the long farm, the wide farm
-  4012: { footprint: "village-1x2" },
-  4013: {
-    footprint: "village-1x3",
-    looks: ["houses/croft/field/white/thatch", "houses/croft/field/white/tile"],
-    site: "houses/frame/croft/field/",
-  },
-  4531: { footprint: "village-3x1-side" },
-  4022: { footprint: "village-2x2" },
-  4023: { footprint: "village-2x3" },
-  4032: { footprint: "village-3x2" },
-};
-
-// numbers that look random, the same for the same seed (2D's
-// compoundbuilding seeded)
-function seeded(s) {
-  return function () {
-    s = (s + 0x6d2b79f5) | 0;
-
-    var t = Math.imul(s ^ (s >>> 15), 1 | s);
-
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-var PICKED = new Map();
-
-/**
- * The look a building of MODELS is drawn as: the one the core keeps on it
- * (2D picked one as it was put down and kept it) or, none kept or none of
- * the houses', one of its footprint's designs and options by its tile and
- * code - the same every time.
- */
-export function lookOf(look, tile, code) {
-  if (
-    look &&
-    look.tiles &&
-    look.tiles.length > 0 &&
-    look.tiles[0].parts &&
-    PARTS[look.tiles[0].parts[0]] !== undefined
-  )
-    return look;
-
-  var key = tile * 8192 + code,
-    made = PICKED.get(key);
-
-  if (made === undefined) {
-    made = lookFor(MODELS[code].footprint, seeded(hash(tile, code)));
-    if (PICKED.size > 4096) PICKED.clear();
-    PICKED.set(key, made);
-  }
-  return made;
-}
 
 // the concrete a building stands on where the ground under it slopes
 var FOUNDATION = [150, 146, 138];
@@ -126,25 +60,8 @@ export function limitsFor(fov, height) {
   });
 }
 
-/** How many storeys a building stands, its level's (core/levels) or a guess. */
-export function storeys(data, level) {
-  if (data.compound) {
-    if (levelled(data)) return storeysOf(data, level || 0);
-    if (data.compound.storeys > 0) return data.compound.storeys;
-  }
-
-  return GUESS[data.compound && data.compound.gen] || 2;
-}
-
 function isRubble(data) {
   return data.variantOf === BuildingCode.rubble;
-}
-
-// a cheap hash of a tile, 0..2^16
-function hash(tile, code) {
-  var h = Math.imul(tile ^ (code * 668265263), 1274126177);
-
-  return (h ^ (h >>> 16)) & 0xffff;
 }
 
 /**
@@ -815,7 +732,8 @@ Buildings.prototype.dispose = function () {
  * its nearest level, turned by rotation, on its foundation over sloping
  * ground - into writer w, its place taken from ox, oy (tiles): for a
  * ghost of what is being placed, or a copy of one looked at (ghost.js).
- * surface: the building's own (core/surface), where it keeps one.
+ * surface: the building's own (core/surface), where it keeps one; look:
+ * the look the core keeps on it, for a copy of one standing.
  */
 export function standing(
   w,
@@ -827,6 +745,7 @@ export function standing(
   surface,
   ox,
   oy,
+  look,
 ) {
   var data = BuildingData[code],
     x = Terrain.extractX(tile) - ox,
@@ -855,7 +774,7 @@ export function standing(
   if (made !== undefined)
     addTurned(
       w,
-      lookModels(lookOf(null, tile, code), 0)[0],
+      lookModels(lookOf(look || null, tile, code), 0)[0],
       x,
       base,
       y,
@@ -881,3 +800,5 @@ export function standing(
 
 /** A road's surface: its own, or the one it has on its own (core/surface). */
 export { surfaceOf };
+
+export { STOREY, MODELS, lookOf, storeys };

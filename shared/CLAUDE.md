@@ -82,6 +82,9 @@ shared/<lib>/
   along their edges (the tiles on the left, holes the other way round),
   each edge with its tile and way; inward, the way into the set at a
   corner.
+- `raybox` - a ray against axis-aligned boxes (six numbers each in a
+  typed array): the first met and how far along, the face's axis; a tap
+  on what stands (isometrica `view/solids.js`).
 - `strokes` - lines with a width as ribbons in typed arrays for a GL
   layer: two vertices a point, the way across lying in the line's surface
   (mitred, capped), how far along (a dash), width and colour a vertex;
@@ -121,7 +124,8 @@ shared/<lib>/
 - `sunshade` - sweep: over a grid of heights and a light far off, how
   high the shadow of higher ground stands over every point, in one pass
   along lines towards the light (a mountain's shadow, no march a point);
-  and what is thrown at a point apart from its own height.
+  what is thrown at a point apart from its own height; neighbours far
+  apart in height a cliff's step, not a slope.
 - `route` - Router: ways over a graph known only through callbacks - the
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.

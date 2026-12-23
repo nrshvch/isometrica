@@ -136,7 +136,13 @@ Many files are 20-120 KB, a third of it comments.
   grid's line 3 px at the nearest zoom and its switch, the hours held and
   run, a slope away from a low sun darker, a mountain's shadow on the
   ground behind it, no cast shadow under a full cloud, the running day's
-  shadows moving every frame; the ground tool's selection
+  shadows moving every frame, a cliff's sunlit walls out of the relief's
+  shadow and its others in it (every seed with a cliff within 800 tiles;
+  nothing brighter under a cloud over it and its shadow fading with
+  the cloud; seed 1's shaded cliff
+  without a lit line, seed 9's folds close up without one down their
+  corners);
+  the ground tool's selection
   dragged by its handle and body by mouse and by a finger, a road's run
   previewed;
   the overlays as 2D drew them - the tap that hides, the border's

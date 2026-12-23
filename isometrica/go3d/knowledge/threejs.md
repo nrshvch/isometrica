@@ -194,9 +194,21 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   chunk in it is a draw call more a chunk a frame) but a field of the
   shadow's height from the heights (`shared/sunshade`, one pass), worked
   out on the world's worker into a 1024² RGBA8 texture a texel a tile
-  corner (4 MB; two of them, the shaders going from one to the next by
+  (4 MB; two of them, the shaders going from one to the next by
   the clock). No draw call, no triangle, no mesh made again; a frame
-  costs two texture reads a fragment. A field: 16-40 ms of the worker's
+  costs four texel fetches a fragment (eight while it goes between two
+  fields), filtered in the shader so a cliff's top is left out, and
+  nine more on fragments beside a cliff past the shadow map's box (a
+  march towards the light over the tiles' tops). A cliff's own shadow
+  near by is a depth map of the ground's own (`castmap.js`; its lookup is its own, the sun's map is three's): ground chunks with
+  walls drawn from the sun by their faces turned from it, a pass before
+  the frame (a draw call and the chunk's triangles more each - at a big
+  cliff 4-6 calls and 20-30 thousand triangles near, 14 and 66 thousand
+  at the furthest zoom, a fifth more; none away from cliffs), read with
+  the sampler's own comparison (`sampler2DShadow`, two look-ups a
+  fragment of ground, one of anything else). `renderer.info` is reset by
+  `Stage.render`, not by three, so its counts are the frame's with its
+  passes. A field: 16-40 ms of the worker's
   time, a 4 MB upload on the page; one a game tick while the day runs,
   one when the view has moved 32 tiles, the hour is set or ground came.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on

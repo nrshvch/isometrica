@@ -26,6 +26,7 @@ import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
+import { cliffs } from "./play3d/walls.mjs";
 import { overlays } from "./play3d/overlays.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
@@ -36,6 +37,10 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   update = process.argv.includes("--update"),
   W = 640,
   H = 400,
+  // WebGL's and the driver's refusals in the console, whatever their level
+  GL_REFUSAL = /GL_INVALID_|GL_OUT_OF_MEMORY|WebGL: |GL ERROR|CONTEXT_LOST/,
+  // what the view opened at before it opened at 2D's size: 40 tiles off
+  OPENED = H / (2 * Math.tan((20 * Math.PI) / 180) * 40),
   // the sky and the fog (isometrica view3d SKY), and how near a pixel must
   // be to it to be fog, per channel
   SKY = [0xae, 0xc8, 0xdc],
@@ -145,7 +150,10 @@ for (seed of seeds) {
     errors.push(e.message);
   });
   page.on("console", function (m) {
-    if (m.type() === "error") errors.push(m.text());
+    // an error - and what the graphics driver refuses, which comes as a
+    // warning (a draw refused is a blank picture, not a thrown error)
+    if (m.type() === "error" || GL_REFUSAL.test(m.text()))
+      errors.push(m.text());
   });
 
   try {
@@ -157,6 +165,19 @@ for (seed of seeds) {
       { timeout: 90000 },
     );
     await page.evaluate(helpers);
+
+    // it opens with a tile 2D's size on screen whatever the window (go3d
+    // 10d): 45.25 px its edge face on, 2D's frame at zoom 1
+    var opened = (await page.evaluate("window.__p.cam()")).scale;
+
+    check(
+      "10d. it opens with a tile 45.25 px on screen, 2D's",
+      Math.abs(opened - 45.2548) < 0.05,
+      opened.toFixed(2) + " px a tile in a window " + W + " by " + H,
+    );
+    // the checks that start from the opening view were written at the
+    // distance it opened at then (40 tiles: OPENED px a tile here)
+    await page.evaluate("window.__p.set({ scale: " + OPENED + " })");
     // which way round the world is shown, at the opening view (go3d 10e)
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
@@ -1303,8 +1324,8 @@ async function switches(town, open) {
     "at " + JSON.stringify(hid) + " " + JSON.stringify(hidden),
   );
 
-  // and a cloud gives back none of the sun the mountain took: in the
-  // relief's shadow too the ground is no brighter under one
+  // and a cloud takes direct light, nothing else: in the relief's shadow
+  // too the ground is no brighter under one
   check(
     "the hours: a cloud never brightens ground in a mountain's shadow",
     hidden !== null && sum(hidden.cloud) <= sum(hidden.with) + 1.5,
@@ -1317,8 +1338,7 @@ async function switches(town, open) {
   );
 
   // under a cloud never brighter than with none (flat open ground, the
-  // sky all cloud): at the low sun, where 2D's share of the sun under one
-  // was more than the ground got from the sun itself, and at noon darker
+  // sky all cloud), at a low sun neither, and at noon darker
   var under = {};
 
   await page.evaluate(function (a) {
@@ -1371,14 +1391,17 @@ async function switches(town, open) {
         [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
       ]);
     }, wood),
-    // and the same wood under a sky all cloud: nothing casts (2D)
+    // and the same wood under a sky all cloud at its thickest: a fifth of
+    // the direct light is left (sky.js CLOUD_TAKES), so of what is cast
     covered = await page.evaluate(function (w) {
       return window.__p.shadowed(w[0], w[1], [[0, 34]], 1);
     }, wood);
 
   check(
-    "the hours: no cast shadow under a full cloud (as 2D)",
-    rings[0].taken > 0.04 && Math.abs(covered[0].taken) < 0.004,
+    "the hours: what trees cast fades with the cloud over them (under the thickest <= 40% of the share it takes clear)",
+    rings[0].taken > 0.04 &&
+      covered[0].taken >= -0.004 &&
+      covered[0].taken <= 0.4 * rings[0].taken,
     "the shadows take " +
       rings[0].taken +
       " of the light with no cloud, " +
@@ -1898,4 +1921,7 @@ async function run() {
     }),
     "at " + top.map(Math.round) + " " + JSON.stringify(reach),
   );
+
+  // the relief's shadow on a cliff's walls (play3d/walls.mjs)
+  await cliffs({ page, check, settle, town, seed });
 }

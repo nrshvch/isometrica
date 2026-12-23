@@ -30,6 +30,7 @@ import VTime from "../core/vtime";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
+import CastMap, { CAST_LAYER } from "./castmap";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Animals from "./animals";
@@ -37,7 +38,9 @@ import Trees, { hillShaded } from "./trees";
 import Words from "./words";
 import { render } from "./thumbnail";
 import { withDetail } from "./detail";
-import Marks from "./marks";
+import Marks, { GROUND_ORDER } from "./marks";
+import { FRAME_TILE } from "../view/frame";
+import { lotHeight } from "../view/solids";
 import Ghosts from "./ghost";
 import Fade from "./fade";
 import gestures from "./input";
@@ -68,7 +71,9 @@ var RAD = Math.PI / 180,
 export var OPENING_YAW = 225,
   // and at 2D's tilt (the game keeps the one a player left: city-sim
   // session.js)
-  OPENING_TILT = 30;
+  OPENING_TILT = 30,
+  // CSS px a tile's edge, face on (2D's frame at zoom 1: view/frame.js)
+  OPENING_SCALE = FRAME_TILE;
 
 // how high over the ground a label stands, tiles (2D's: a tile, to clear
 // what it sits over)
@@ -155,6 +160,7 @@ export default function View3D(core) {
     left: true,
     yaw: OPENING_YAW,
     tilt: OPENING_TILT,
+    // until there is a canvas: attach sets the opening size on screen
     distance: 40,
     minTilt: TILT_MIN,
     maxTilt: TILT_MAX,
@@ -163,12 +169,31 @@ export default function View3D(core) {
   });
   this.width = W0;
   this.height = H0;
+  this.opened = false;
   this.stage = null;
+  // the ground's own cast shadow, drawn each frame before it (castmap.js)
+  this.cast = null;
   this.canvas = null;
   // highlights (marks.js), ghosts of what is placed or looked at
   // (ghost.js), buildings fading round a selection (fade.js)
-  this.marks = new Marks(core.terrain);
+  // (the marks over everything on a lot's own top where a building stands
+  // levelled up: the ground under it is buried)
+  this.marks = new Marks(core.terrain, function (tile) {
+    var b = core.buildingService.get(tile),
+      c = b === null ? -1 : b.data.classCode;
+
+    return b === null ||
+      c === BuildingClassCode.road ||
+      c === BuildingClassCode.tree
+      ? null
+      : lotHeight(core.terrain, b);
+  });
   this.markGroup = this.marks.group;
+  // the ground and its water are drawn first of all, the marks that lie
+  // on the ground (a city's border) straight after, then what stands on
+  // it - which so covers them (marks.js, engine-three Lines `ground`)
+  this.ground.group.renderOrder = GROUND_ORDER - 1;
+  this.ground.water.group.renderOrder = GROUND_ORDER - 1;
   this.ghosts = null;
   this.fader = new Fade();
   this.token = 0;
@@ -317,6 +342,16 @@ function shine(self, o, r) {
     self.fog.color.g *= TINT[1];
     self.fog.color.b *= TINT[2];
     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
+    // what lies on the ground is lit as flat ground is (2D lit its layers
+    // 0-4, the border's among them): the ambient and the sun on what
+    // looks up
+    var up = Math.max(0, SUN.y);
+
+    self.marks.under.lines.light.setRGB(
+      l.ambient[0] + l.sun[0] * up,
+      l.ambient[1] + l.sun[1] * up,
+      l.ambient[2] + l.sun[2] * up,
+    );
     // the grid pale where the ground is dark (view/grid.js)
     gridInk(sky.dark, TINT);
     self.ground.gridInk.value.set(TINT[0], TINT[1], TINT[2]);
@@ -373,6 +408,8 @@ function shine(self, o, r) {
     (SHADOW_OFF * 2 * r) / SHADOW_MAP,
   );
   c.updateProjectionMatrix();
+  // the ground's own shadow map in the same box
+  if (self.cast !== null) self.cast.fit(sun, r, c.near, c.far, sky.casts);
 }
 
 View3D.prototype.attach = function (el) {
@@ -390,6 +427,14 @@ View3D.prototype.attach = function (el) {
   this.height = canvas.offsetHeight || H0;
   this.words.resize(this.width, this.height, window.devicePixelRatio || 1);
   this.marks.resize(this.width, this.height);
+  // it opens with a tile as big on screen as 2D's at its zoom 1, whatever
+  // the window (a distance would make it follow the window's height)
+  if (!this.opened) {
+    this.opened = true;
+    this.orbit.zoom(
+      this.height / (2 * Math.tan((FOV / 2) * RAD) * OPENING_SCALE),
+    );
+  }
   this.stage = Stage({
     canvas: canvas,
     width: this.width,
@@ -436,6 +481,20 @@ View3D.prototype.attach = function (el) {
   sun.castShadow = true;
   sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
   this.sun = sun;
+  this.cast = new CastMap(this.sky, SHADOW_MAP);
+
+  var cast = this.cast,
+    chunks = this.ground.batch.meshes;
+
+  this.stage.passes.push(function (renderer, scene) {
+    var any = false;
+
+    // (a ground chunk with walls is on the map's layer: ground.js apply)
+    chunks.forEach(function (mesh) {
+      if (mesh.layers.isEnabled(CAST_LAYER)) any = true;
+    });
+    cast.render(renderer, scene, any);
+  });
   // the sky's light, the same on every face (2D's ambient)
   this.ambient = new AmbientLight(0xffffff, 1);
   this.lit = null;
@@ -490,6 +549,8 @@ View3D.prototype.detach = function () {
   this.fader.dispose();
   this.ground.dispose();
   this.shade.dispose();
+  if (this.cast !== null) this.cast.dispose();
+  this.cast = null;
   if (this.buildings !== null) this.buildings.dispose();
   if (this.trees !== null) this.trees.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();
@@ -618,11 +679,18 @@ function floorAt(self, x, y) {
 
 /**
  * Words floating up from the ground at x, y (tiles) and gone: a cost, an
- * error, income (2D's EvaporatingText). colour a CSS colour, or white.
+ * error, income (2D's EvaporatingText). colour a CSS colour, or white;
+ * lift: from so many tiles over the ground.
  */
-View3D.prototype.say = function (x, y, text, colour) {
+View3D.prototype.say = function (x, y, text, colour, lift) {
   if (this.words !== null)
-    this.words.say(x, y, floorAt(this, x, y), text, colour);
+    this.words.say(
+      x,
+      y,
+      floorAt(this, x, y) + (lift || 0) / STEP,
+      text,
+      colour,
+    );
 };
 
 /**

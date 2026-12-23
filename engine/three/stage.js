@@ -57,9 +57,9 @@ export default function Stage(options) {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setPixelRatio(options.pixelRatio || 1);
   renderer.setSize(width, height, false);
-  // three resets renderer.info every render() unless told not to; tests
-  // want the counts of the one frame
-  renderer.info.autoReset = true;
+  // the counts of one frame, its passes with it: reset by render() here,
+  // not by three at every render of its own
+  renderer.info.autoReset = false;
 
   if (options.shadows) {
     renderer.shadowMap.enabled = true;
@@ -72,6 +72,9 @@ export default function Stage(options) {
     world: world,
     camera: camera,
     frames: 0,
+    // passes drawn before the scene each frame: functions of (renderer,
+    // scene), e.g. a depth map of the scene's own to read in its shaders
+    passes: [],
 
     resize: function (w, h) {
       width = w;
@@ -83,6 +86,9 @@ export default function Stage(options) {
 
     // draws the scene now; call it when something changed
     render: function () {
+      renderer.info.reset();
+      for (var i = 0; i < stage.passes.length; i++)
+        stage.passes[i](renderer, scene);
       renderer.render(scene, camera);
       stage.frames++;
     },

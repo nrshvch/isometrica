@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  CustomBlending,
+  OneFactor,
   BoxGeometry,
   Group,
   Matrix4,
@@ -564,5 +566,35 @@ describe("Lines", function () {
     drawn(3 / 45.2548, 8, out);
     expect(out[0]).toBe(1);
     expect(out[1]).toBeCloseTo(0.53, 2);
+  });
+
+  it("with a least width it is never thinner than that, nor fainter", function () {
+    var out = [0, 0];
+
+    drawn(3 / 45.2548, 8, out, 1.5);
+    expect(out).toEqual([1.5, 1]);
+    expect(drawn(3 / 45.2548, 64, out, 1.5)[0]).toBeCloseTo(4.243, 3);
+    expect(new Lines({ least: 1.5 }).material.uniforms.least.value).toBe(1.5);
+    expect(new Lines().material.uniforms.least.value).toBe(1);
+  });
+
+  it("on the ground: among the opaque, blended, tested from nearer the eye, lit", function () {
+    var l = new Lines({ ground: true, pull: 0.15 }),
+      m = l.material;
+
+    expect(m.transparent).toBe(false);
+    expect(m.depthTest).toBe(true);
+    expect(m.depthWrite).toBe(false);
+    expect(m.blending).toBe(CustomBlending);
+    // the canvas's alpha stays whole under a see-through line
+    expect(m.blendSrcAlpha).toBe(OneFactor);
+    expect(m.uniforms.pull.value).toBe(0.15);
+    // any other line is see-through, in its order, pulled only if asked
+    expect(new Lines().material.transparent).toBe(true);
+    expect(new Lines().material.uniforms.pull.value).toBe(0);
+    expect(new Lines({ pull: 0.1 }).material.uniforms.pull.value).toBe(0.1);
+    // lit by a colour the caller sets: white leaves the colours be
+    expect(m.uniforms.light.value).toBe(l.light);
+    expect(l.light.getHex()).toBe(0xffffff);
   });
 });

@@ -78,7 +78,8 @@ Kept code, not the view's (`src/view/`):
   to what the view can show and `getCamera` says what it did. Tilt 30-90
   (Orbit's caps): free but for the lower cap, fixed at 30, which with the
   fog (Streaming) hides the horizon; the view from above is tilt 90; it
-  opens at 30, 2D's (`OPENING_TILT`; the game keeps the one left). The
+  opens at 30, 2D's (`OPENING_TILT`; the game keeps the one left), a tile
+  45.25 px on screen whatever the window, 2D's zoom 1 (`OPENING_SCALE`). The
   eye 10 to 120 tiles from the point; `h` the ground under it (its tile's
   corners' middle); a step 0.25 tiles high.
 - The UI is told the camera moved by one plain function
@@ -94,10 +95,17 @@ heights, a wall belonging to the tile standing higher - exactly what
 `shared/mesh` `ground()` draws, so what is hit is what is seen; 0.13 ms a
 pick from 400 steps up (`npm run bench`).
 
-- Not yet in the cast: buildings (their boxes from the core's footprints
-  and storeys, so a tall building's face picks the building), water's
-  surface. Today a building is the core's at the tile picked
-  (`core.buildingService.get`).
+A tap on a building picks what is drawn, as 2D picked by the sprite:
+`view/solids.js` `castSolids` takes the ray before the ground - the
+buildings standing on the tiles it passes over, each as boxes
+(`shared/raybox`): a modelled building (a farm, a croft: `view/stands.js`
+`MODELS`, the look `lookOf` gives it) its generator's own boxes turned as
+it stands, any other its footprint as high as its storeys - and the
+nearest met before the ground is the building; else the core's at the
+ground's tile (`Tools#click`). Numbers only, no view in it.
+
+- Not yet in the cast: water's surface; a roof's slope and a round thing
+  are the box round them.
 
 ### Marks: highlights, outlines, selectors
 
@@ -113,7 +121,10 @@ outline's); `dash` (`[on, off]` along the line, `[4]`: 4 and 4);
 `outline` and its `inset` (the line that far inside the set's edge);
 `layer: "ground"` (on the ground under the roads and the buildings,
 hidden by what stands in front: a city's border - without it over
-everything, as 2D's tool marks were); `underwater` (on the sea's bed);
+everything, as 2D's tool marks were; `"covered"`: an outline's line
+over everything but the one building it goes round, below); `lot` (an
+outline round a building's lot); `underwater` (on the sea's bed:
+without it a mark lies on the water as it is drawn, `outline.js` `SEA`);
 `markers` (per tile: `[dx, dy]` an arrow that way, `0` a square, null
 none - a handle's; `marker` their colour).
 
@@ -136,11 +147,34 @@ and handles one mesh each. `view3d/marks.js` keeps the tokens and makes
 the batches again when one came or went or the ground under them
 changed. Fills are drawn before lines in a layer.
 
+The ground layer's lines are part of the ground (`Lines` `ground`): drawn
+straight after it and its water and before everything that stands on it
+(`marks.js` `GROUND_ORDER`; the view orders the ground before), tested
+against the ground's depth from a little nearer the eye, so a slope never
+swallows a line lying on it and whatever stands there covers it; lit as
+flat ground is (the ambient and the sun: dim by night, as 2D lit its
+layers 0-4); never thinner than 1.5 px, 2D's border at its furthest zoom.
+The marks over everything are unlit, as 2D's layers above were.
+
+Where a building stands levelled up on its concrete the ground under it
+is buried: a tile's own mark and an outline with `lot` lie on the lot's
+top there (`view/solids.js` `lotHeight`, the base the view stands the
+building on; `outline.js` `cornersOf` `lots`), an area's outline (a
+reach, a border) on the ground all the way. The line round the building
+looked at is `covered`: the tools give `ghost("looked")` that building
+at opacity 0 - its depth alone, drawn after the ghosts' pass has
+forgotten the world's - and the line is tested against it from 0.1 tile
+nearer the eye (`marks.js` `COVERED_PULL`), so the building covers what
+of the line lies behind it and no neighbour hides any, as 2D drew the
+building once more over its line and both over the neighbours.
+
 A view may also offer (2D's, used by the tools when there):
 `ghost(key, items)` - buildings and road pieces drawn see-through at an
-opacity, as they would stand (`view3d/ghost.js`: after everything else,
-on a cleared depth, a depth pass first so a ghost blends evenly like a
-sprite); `fade(map)` - buildings by tile drawn at an opacity
+opacity, as they would stand (`view3d/ghost.js`: after everything else
+of the world, see-through things too - its depth pass is in the
+transparent list for that - on a cleared depth, a depth pass first so a
+ghost blends evenly like a sprite; a road beside a planned run as it
+would turn out is drawn in place, opaque, in the world's depth); `fade(map)` - buildings by tile drawn at an opacity
 (`src/view/fade.js` the rings round a selection, `view3d/fade.js` a
 texture of them read by the buildings' material).
 
@@ -284,7 +318,8 @@ run to flat ground from the lowest tilt, where that is further than it is
   the kinds of ground and the grid in its shader, the water's flat
   surface), `sky.js` (the light, the clouds' shadows, the fog), `shade.js` and
   `shadefield.js` (the relief's shadow from the heights, worked out on the
-  worker: skill `rendering`, weather.md), `buildings.js` (stand-ins from `standin.js` at
+  worker) and `castmap.js` (a cliff's own cast shadow, a depth map of the
+  walled ground: skill `rendering`, weather.md), `buildings.js` (stand-ins from `standin.js` at
   three levels through `ChunkLod` in the ground's chunks, sites, rubble,
   ruins; a chunk rebuilt from the Feed), `roads.js` (a road tile as 2D
   laid it: the generator's piece for its kind and joins - `buildings.js`

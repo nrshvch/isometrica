@@ -387,6 +387,9 @@ function skirted(g, w, h) {
     vertices: v,
     triangles: t / 3,
     tops: g.tops,
+    // the walls' indices: the first and how many (the skirt's follow)
+    walls: g.walls,
+    walled: g.triangles * 3 - g.walls,
     // the first of the skirt's vertices
     skirt: g.vertices,
   };

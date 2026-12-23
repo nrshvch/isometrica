@@ -4,7 +4,7 @@
  * edges (shared/outline), a little inside their own area - so two areas
  * side by side show two lines - each stretch on the top of the tile it
  * runs along, down a cliff where two tiles' edges stand apart, and flat
- * on the water unless asked under it. A view makes its lines of them
+ * on the water's surface (SEA) unless asked under it. A view makes its lines of them
  * (view3d/marks.js). See isometrica/docs/view.md (Marks).
  */
 import Terrain from "../core/terrain";
@@ -19,11 +19,24 @@ function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-/** The corners of tile as marks lie on them: the water's surface (0) over
- * the sea's bed, unless underwater. Into out. */
-export function cornersOf(terrain, tile, underwater, out) {
+/** How high the view draws the sea over height 0, steps (view3d
+ * chunkmesh SHORE_WATER): what lies on the water lies this high. */
+export var SEA = 0.3;
+
+/** The corners of tile as marks lie on them: the water's surface over the
+ * sea's bed and the shore under it, unless underwater; with lots (a
+ * function of a tile: how high the lot of what stands there is, steps, or
+ * null), a lot's own top, level - the ground under a building levelled up
+ * on its concrete is buried. Into out. */
+export function cornersOf(terrain, tile, underwater, out, lots) {
+  var lot = lots ? lots(tile) : null;
+
+  if (lot !== null && lot !== undefined) {
+    out[0] = out[1] = out[2] = out[3] = lot;
+    return out;
+  }
   terrain.tileCorners(tile, out);
-  if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < 0) out[i] = 0;
+  if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
 
   return out;
 }
@@ -42,7 +55,7 @@ export function slopeOf(c, out) {
  * tiles) n of them, closed; slopes the ground's at each (steps a tile
  * along x and along y), for a line to lie on it.
  */
-export function rings(terrain, tiles, inset, underwater) {
+export function rings(terrain, tiles, inset, underwater, lots) {
   var n = tiles.length,
     xs = new Int32Array(n),
     ys = new Int32Array(n),
@@ -70,7 +83,7 @@ export function rings(terrain, tiles, inset, underwater) {
         tx = o.tx[k],
         ty = o.ty[k];
 
-      cornersOf(terrain, Terrain.convertToIndex(tx, ty), underwater, C);
+      cornersOf(terrain, Terrain.convertToIndex(tx, ty), underwater, C, lots);
       slopeOf(C, S);
       // the edge's two ends, each pulled in between its edges
       for (var e = 0; e < 2; e++) {

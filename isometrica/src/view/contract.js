@@ -49,7 +49,11 @@
  * @property {boolean} [outline]
  * @property {number} [inset] an outline's line this far inside its edge
  * @property {string} [layer] "ground": under roads and buildings, hidden
- *   by what stands in front (a city's border); else over everything
+ *   by what stands in front (a city's border); "covered": an outline's
+ *   line over everything but the building of ghost("looked") at opacity
+ *   0, which covers it; else over everything
+ * @property {boolean} [lot] an outline round a building's lot: on the
+ *   lot's top where it is levelled up, as a tile's own mark is
  * @property {boolean} [underwater] on the ground under the water
  * @property {Array} [markers] per tile [dx, dy] an arrow, 0 a square, null
  * @property {string} [marker] their colour
