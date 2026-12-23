@@ -605,6 +605,23 @@ which ours does not have.
 - The general bound on shaded walls drawn sunlit is 5 % (was 20 %);
   sunlit drawn shaded stays 3 %.
 
+- In the suite, on the final code: seed 9's cliff 5 of 417 sunlit points
+  shaded and 1 of 281 shaded points sunlit (was 50 of 322); seed 14's
+  12 of 987 and 2 of 1836 (was 143 of 1956); seed 1's 0 of 448, no
+  shaded wall in view there (said), and its shaded cliff 0 of 5535.
+
+### Checks on the final code
+
+lint, format:check, bench, test:3d (no golden moved), test:contract:
+passed. `test:play3d -- --prod --jobs=2`: all parts passed on seeds 9,
+1 and 14 (1242 s), no golden moved; the run before it failed on the
+golden of the start alone (the tops' normal offset, above), which is
+why the tops keep it. `npm test`: two tests of libraries not touched
+(`shared/tileray`, `shared/interest`) timed out at 5 s three times
+while other builders' browsers held the machine (load 7.8 on 4 cores),
+passed with a longer timeout then, and the whole of `npm test` passed
+as it is on the quiet machine after. pan3d not run, as told.
+
 ### Left
 
 - Under a weak sun (the light fading, lum 0.1-0.14) the map's shadow
