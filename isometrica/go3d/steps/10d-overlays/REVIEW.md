@@ -75,3 +75,35 @@ The point is 6 px left of the City button (110-215). A mouse there reaches the c
 ### Not checked
 
 A phone or GPU; a tap on a moving car; the cost words caught in a picture as they float (read from the calls); night beside 2D again; a border behind a sharp ridge (by the code only one thinner than 0.15 of a tile could let it through); the suites, lint and benches (not rerun).
+
+## Round 3 (commit 14cdf41, the merged tree)
+
+**PASS.** The line round a building looked at is right, and rounds 1 and 2 still hold with the light step in. One should-fix, not worth holding the step for.
+
+### The line round a lot
+
+- Farms and crofts, every kind in seed 9's village (31 poses, four sides, tilts 30, 45, 65) and four each on seeds 1 and 14: no pixel over 3 px from the lot's edge at the height it stands at (furthest 2.6). 0 to 6 of 470 to 1450 pixels lie on its own houses, once 13 of 1085 (`review3-outline-four-sides.jpg`).
+- Village lots are raised one step at most. A croft I built on a 3-step slope: right too, as a site and finished (`review3-outline-steep-lot-site.jpg`).
+- A site and a block gaining a storey: over everything, as 2D. A tool's red tiles lie on the lot's top (`review3-storey-more-red-tiles.jpg`). Nothing left after letting go.
+
+### Should fix
+
+1. **The city's border takes no shadow.** Under a cloud the ground falls from 113 to 43 (0-255) and the line only from 166 to 128, so it stands out more there; the same on a mountain's dark side (`review3-border-under-cloud.jpg`, `review3-border-mountain-shade.jpg`). 2D lit the border's layer with the ground (`lighting.js` 293-300), and its dashes darken in shade. It should take the cloud and the relief's shade as the ground under it does. It reads well meanwhile, and is dim at night.
+
+### Still holds
+
+- Nothing vanishes with a ghost by the sea, on a steep hillside, among trees; the border on the sea, on slopes, under trees; a ridge hides its far side.
+- Picking: seed 9 414/430 (tilt 30), 519/525 (tilt 55); seed 1 637/668; seed 14 584/605: 95-99%.
+- Tap hides, the next brings back, by mouse and finger; a tool starting brings back. Opening 45.25 on seeds 1 and 14; reopened at the same place, yaw and tilt.
+
+### Differences from 2D, for the owner (the step's list)
+
+- The border and shadows, above.
+- A building looked at is not drawn over its neighbours, only its line: behind a taller house you see the line cross that house, and now and then a short piece of it alone on a roof.
+- After Done the selection hides ("Ordered!"); recommend keeping it.
+- Still missing: town limit signs, the arrow on a one-way preview, "Another".
+- As 2D, no change asked: a building finished while looked at keeps the line across it until tapped again; the zoom is not kept on reopening.
+
+### Not checked
+
+A phone or GPU; a sheer cliff beside a ghost (the steepest found was a 6-step tile); a burning building's line; the suites, lint and benches (not rerun).
