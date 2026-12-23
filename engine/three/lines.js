@@ -10,8 +10,7 @@
  * stays a pixel and fades instead - or, with `least`, never thinner than
  * that many pixels and never fainter. A dash is cut by the way along the
  * line, in scene units. Colours are as given (sRGB, straight to the
- * canvas, blended as a 2D canvas blends), times `light` (linear, as a lit
- * surface's albedo is: white leaves them be).
+ * canvas, blended as a 2D canvas blends), unless they are `lit`.
  *
  * `pull`: tested against the depth so far from that many scene units
  * nearer the eye along the line of sight (the same pixel), so what a line
@@ -27,14 +26,13 @@
  * `lit`: the lines' material is a Lambert - lit by the scene's lights as
  * a surface of the line's colour with the batch's normals is, taking the
  * shadows cast on it (the mesh receives them) and the scene's fog - with
- * the ribbon and the dash put into it. Whatever else lights the surface
- * the lines lie on is taught to this material as to that one (its
- * onBeforeCompile: this one's runs first if chained after).
+ * the ribbon and the dash put into it. What else lights the surface the
+ * lines lie on is patched into both materials alike (their
+ * onBeforeCompile, this one's called first).
  */
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   CustomBlending,
   DoubleSide,
   Mesh,
@@ -60,7 +58,9 @@ var VERTEX_PARS = [
     "varying vec4 vTint;",
     "varying vec3 vDash;",
   ].join("\n"),
-  // the vertex moved across its line, in the eye's space: `at`
+  // the vertex moved across its line: `spot` in the mesh's own space, `at`
+  // in the eye's (nearer it by pull, along its own line of sight: the same
+  // pixel)
   RIBBON = [
     "  vec4 mv = modelViewMatrix * vec4( position, 1.0 );",
     "  vec4 clip = projectionMatrix * mv;",
@@ -76,8 +76,8 @@ var VERTEX_PARS = [
     "  float half_ = 0.5 * max( px, least ) / max( seen, facing / " +
       MOST.toFixed(1) +
       " );",
-    "  vec4 at = mv + vec4( mat3( modelViewMatrix ) * way * ( half_ * reach ), 0.0 );",
-    // nearer the eye along its own line of sight: the same pixel
+    "  vec3 spot = position + way * ( half_ * reach );",
+    "  vec4 at = modelViewMatrix * vec4( spot, 1.0 );",
     "  at.xyz *= 1.0 - pull / max( length( at.xyz ), pull + 1e-3 );",
     "  vTint = vec4( tint.rgb, tint.a * cover );",
     "  vDash = vec3( params.x, params.z, params.w );",
@@ -100,21 +100,19 @@ var VERTEX_PARS = [
     "  if ( a <= 0.002 ) discard;",
   ].join("\n"),
   FRAGMENT = [
-    "uniform vec3 light;",
     "varying vec4 vTint;",
     "varying vec3 vDash;",
     "void main() {",
     DASH,
-    // lit as a surface of that colour, and no brighter than white
-    "  vec3 c = light == vec3( 1.0 ) ? vTint.rgb : pow( min( pow( vTint.rgb, vec3( 2.2 ) ) * light, vec3( 1.0 ) ), vec3( 1.0 / 2.2 ) );",
-    "  gl_FragColor = vec4( c, a );",
+    "  gl_FragColor = vec4( vTint.rgb, a );",
     "}",
   ].join("\n");
 
 // three's Lambert with the ribbon for its vertex and the line's colour
 // and dash for its surface (the colour as given is sRGB; a material's is
-// linear). The normal is the batch's whichever way a ribbon's triangle
-// winds.
+// linear). What lights it - a shadow, whatever is chained after - is asked
+// at the ribbon's own place, not its line's middle; the normal is the
+// batch's whichever way a ribbon's triangle winds.
 function ribbon(shader, uniforms) {
   shader.uniforms.viewport = uniforms.viewport;
   shader.uniforms.least = uniforms.least;
@@ -122,9 +120,12 @@ function ribbon(shader, uniforms) {
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
     .replace(
+      "#include <begin_vertex>",
+      RIBBON + "\n  vec3 transformed = spot;",
+    )
+    .replace(
       "#include <project_vertex>",
-      RIBBON +
-        "\n  vec4 mvPosition = at;\n  gl_Position = projectionMatrix * at;",
+      "#include <project_vertex>\n  gl_Position = projectionMatrix * at;",
     );
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -151,16 +152,13 @@ function ribbon(shader, uniforms) {
 export default function Lines(options) {
   options = options || {};
   this.viewport = new Vector2(1, 1);
-  // what lights the lines (linear multipliers; white: as given)
-  this.light = new Color(1, 1, 1);
   this.lit = options.lit === true;
 
-  var uniforms = (this.uniforms = {
+  var uniforms = {
       viewport: { value: this.viewport },
-      light: { value: this.light },
       least: { value: options.least > 1 ? options.least : 1 },
       pull: { value: options.pull || 0 },
-    }),
+    },
     common = {
       transparent: !options.ground,
       depthTest: options.depthTest !== false,

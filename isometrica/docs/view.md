@@ -152,8 +152,10 @@ straight after it and its water and before everything that stands on it
 (`marks.js` `GROUND_ORDER`; the view orders the ground before), tested
 against the ground's depth from a little nearer the eye, so a slope never
 swallows a line lying on it and whatever stands there covers it; lit as
-flat ground is (the ambient and the sun: dim by night, as 2D lit its
-layers 0-4); never thinner than 1.5 px, 2D's border at its furthest zoom.
+the ground under it is (`Lines` `lit`, `sky.js` `lit` on its material as
+on the ground's: the sun by the slope, what is cast, the clouds, the
+relief's shadow, the fog; 2D lit its layers 0-4), so it falls in step
+with it; never thinner than 1.5 px, 2D's border at its furthest zoom.
 The marks over everything are unlit, as 2D's layers above were.
 
 Where a building stands levelled up on its concrete the ground under it

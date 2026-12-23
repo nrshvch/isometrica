@@ -9,8 +9,8 @@
  *
  *   var w = strokes(1024);
  *   stroke(w, points, n, closed, normals, style);  // style: STYLE's fields
- *   w.positions, w.across, w.params, w.colors, w.indices  // first w.v
- *                                         // vertices, w.i indices
+ *   w.positions, w.across, w.normals, w.params, w.colors  // first w.v
+ *   w.indices                             // vertices, w.i indices
  *   reset(w);
  *
  * params a vertex: along, width, dash on, dash period (0: solid) - in the

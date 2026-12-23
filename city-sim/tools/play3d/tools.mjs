@@ -57,6 +57,10 @@ var FARMS = 24,
 var FARM_PAN = { mean: 3.5, most: 9 },
   FIELD_PIXELS = 40;
 
+// how long a camera at rest is given to be in the city's save, ms (at once
+// on a quick machine: 300 ms and a tick of the world's)
+var KEPT_MS = 30000;
+
 // what the page is asked, in it
 export function helpers3() {
   var w = window.world3d;
@@ -727,7 +731,37 @@ async function animalsCheck(p, check, settle) {
     return out;
   });
 
-  await new Promise((r) => setTimeout(r, 12000));
+  // twelve seconds of theirs, by the view's own step (a frame steps them
+  // by a tenth of a second at the most: at a frame a second a dozen
+  // seconds of the wall's were one of theirs, and none had set off) -
+  // and the view's frames step them by themselves
+  var stepped = await p(async function () {
+    var v = window.world3d.view,
+      a = v.animals,
+      o = v.orbit,
+      was = a.stepped;
+
+    await window.__p.frames(3);
+
+    var by = a.stepped - was;
+
+    for (var i = 0; i < 120; i++)
+      a.update(
+        a.stepped + 100,
+        o.x,
+        o.z,
+        o.distance,
+        v.getCamera({}).scale,
+        v.camera,
+      );
+    // (the page's clock again)
+    a.stepped = performance.now();
+    a.read = -Infinity;
+    v.dirty = true;
+    await window.__p.frames(2);
+
+    return by;
+  });
 
   var after = await p(function () {
     var v = window.world3d.view,
@@ -787,6 +821,7 @@ async function animalsCheck(p, check, settle) {
     "animals: the farms' cows and sheep out on their own farms, walking, only the pens in sight drawn, none far out",
     a.off === 0 &&
       a.visible &&
+      stepped > 0 &&
       after.drawn === after.count &&
       after.drawn > 0 &&
       after.missed === 0 &&
@@ -837,9 +872,10 @@ async function animalsGrown(p, check, settle) {
         tilt: 45,
         scale: a.scale || (cam.scale * v.orbit.distance) / 48,
       });
+      // the farms there read at the next frame, not in a while
+      v.animals.read = -Infinity;
     }, step);
     await settle();
-    await p("window.__p.frames(20)");
     if (step.yaw === 0 && !step.near)
       var most = await p("window.world3d.view.animals.count");
   }
@@ -968,7 +1004,8 @@ async function farmLevels(p, check, settle) {
       },
       { f: f, k: k, level: level, off: off },
     );
-    await settle();
+    // (the lot's picture is drawn as it is kept)
+    await settle(true);
     await p(
       function (a) {
         window.__t.lotKeep(a.f, a.name, a.like);
@@ -1857,6 +1894,14 @@ export async function tools(o) {
         v = w.view,
         words = v.words;
 
+      // the page's clock held, and moved on by hand: a floating word lives
+      // 1800 ms by it, less than two frames of a busy machine
+      var real = performance.now,
+        now = performance.now();
+
+      performance.now = function () {
+        return now;
+      };
       w.income(w.player.city(), 1234);
       v.label("test", t[0], t[1], "Testville");
       await window.__p.frames(2);
@@ -1873,31 +1918,29 @@ export async function tools(o) {
         want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
         afterAdd = words.draws;
 
-      // a floating word rises, and is gone after 1800 ms (2D's) - by the
-      // word's own clock, drawn at 600 ms and at 1799 of its life: frames
-      // on a busy machine come seconds apart, and a word measured by the
-      // wall clock was gone before it was looked at
-      var word = words.floating.find((f) => f.text === "+$1,234"),
-        scale = v.getCamera({}).scale,
-        born = word ? word.at : 0,
-        from = null,
-        risen = null,
-        last = null;
+      // a floating word rises, and is gone after 1800 ms (2D's): the view's
+      // own frames at 600 ms, at 1799 and at 1801 of its life
+      var from = income,
+        born = now,
+        lived = [];
 
-      if (word) {
-        words.draw(v, scale, born);
-        from = where("+$1,234");
-        words.draw(v, scale, born + 600);
-        risen = where("+$1,234");
-        words.draw(v, scale, born + 1799);
-        last = where("+$1,234");
+      for (var ms of [600, 1799, 1801]) {
+        now = born + ms;
+        await window.__p.frames(2);
+        lived.push(where("+$1,234"));
       }
-      // and by the page's clock it is gone once that long has passed
-      while (performance.now() - born <= 1850)
+
+      var risen = lived[0],
+        last = lived[1],
+        ended = lived[2];
+
+      // the page's clock again, once it has caught up
+      while (real.call(performance) < now)
         await new Promise((r) => setTimeout(r, 50));
+      delete performance.now;
       await window.__p.frames(3);
 
-      var gone = where("+$1,234") === null,
+      var gone = ended === null && where("+$1,234") === null,
         draws = words.draws;
 
       await window.__p.frames(10);
@@ -2247,17 +2290,49 @@ export async function tools(o) {
   // (kept in the browser a moment after the camera rests: session.js)
   // and the place and the way it was turned, kept with the city (2D's
   // cityman keepView: the save's view)
-  var left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
+  var rested = [Math.floor(town[0]) - 5.5, Math.floor(town[1]) + 7.5, 200],
+    left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
 
-  await p(function (l) {
-    window.__p.set({ tilt: 55, x: l[0], y: l[1], yaw: l[2] });
-  }, left);
-  await page.waitForTimeout(800);
+  function put(l) {
+    return p(function (a) {
+      window.__p.set({ tilt: a[3], x: a[0], y: a[1], yaw: a[2] });
+    }, l);
+  }
+  // whether a save's view is of the camera put at l, turned so many of
+  // 2D's quarters
+  function viewOf(view, l, turns) {
+    return (
+      !!view &&
+      view.at[0] === l[0] - 0.5 &&
+      view.at[1] === l[1] - 0.5 &&
+      view.yaw === l[2] &&
+      view.turns === turns
+    );
+  }
 
-  var keptView = await p("window.world3d.core.persistence.view()");
+  // left at rest: kept a moment after the camera's last frame, and saved
+  // with the city by the world's clock, a tick or two on - waited for, as
+  // a frame may be a second and more
+  await put(rested.concat(65));
 
-  // the world's clock saves the city with it (a tick or two)
-  await page.waitForTimeout(2500);
+  var keptView = null,
+    savedView = null;
+
+  for (
+    var since = Date.now();
+    Date.now() - since < KEPT_MS && !viewOf(savedView, rested, 0);
+  ) {
+    await page.waitForTimeout(100);
+    [keptView, savedView] = await p(function () {
+      var kept = window.world3d.core.persistence,
+        saved = kept.store().read(kept.cityId());
+
+      return [kept.view(), saved ? saved.view : null];
+    });
+  }
+
+  // and left on the move: the page away before a frame has drawn it
+  await put(left.concat(55));
   await page.reload();
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
@@ -2277,22 +2352,27 @@ export async function tools(o) {
     "left at 55, " + tilt + " after",
   );
 
-  var back = await p("window.world3d.view.getCamera({})");
+  var back = await p("window.world3d.view.getCamera({})"),
+    reopened = await p("window.world3d.core.persistence.view()");
 
   check(
-    "10d. reloaded: opens where it was left, turned as it was (the save's view)",
-    keptView !== null &&
-      keptView.at[0] === left[0] - 0.5 &&
-      keptView.at[1] === left[1] - 0.5 &&
-      keptView.yaw === left[2] &&
-      keptView.turns === 1 &&
+    "10d. reloaded: opens where it was left, turned as it was (the save's view), left on the move too",
+    viewOf(keptView, rested, 0) &&
+      viewOf(savedView, rested, 0) &&
+      viewOf(reopened, left, 1) &&
       Math.abs(back.x - left[0]) < 0.01 &&
       Math.abs(back.y - left[1]) < 0.01 &&
       Math.abs(back.yaw - left[2]) < 0.1,
-    "left at " +
-      left.join(", ") +
+    "at rest at " +
+      rested.join(", ") +
       "; kept " +
       JSON.stringify(keptView) +
+      ", saved " +
+      JSON.stringify(savedView) +
+      "; left at " +
+      left.join(", ") +
+      ", saved " +
+      JSON.stringify(reopened) +
       "; reopened at " +
       [back.x, back.y, back.yaw].join(", "),
   );
