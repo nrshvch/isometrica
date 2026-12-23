@@ -410,9 +410,9 @@ async function lines({ page, check, settle, seed }) {
 // folds by seed looked at close up at a low sun, where a lit line a pixel
 // wide ran down every shaded corner (10c review round 4): x, y
 var FOLDS = { 9: [37454, 30651] },
-  // the most such pixels (round 3's build: 2457 and 1805; the lit lips of
-  // the folds' tops are thin too and count)
-  THIN = 500;
+  // the most such pixels at the nearest zoom (round 3's build: 1070; now
+  // 24 - the lit lips of the folds' tops are thin too and count)
+  THIN = 200;
 
 async function corners({ page, check, settle, seed }) {
   var at = FOLDS[seed],
@@ -426,15 +426,16 @@ async function corners({ page, check, settle, seed }) {
     return { hours: v.hours(), camera: v.getCamera({}) };
   });
 
-  for (var scale of [110, 60]) {
+  for (var hour of [18.5, 20]) {
     await page.evaluate(
       function (a) {
         var v = window.world3d.view;
 
-        v.setHours(false, 18.5);
-        v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 30, scale: a[2] });
+        v.setHours(false, a[2]);
+        // (the nearest zoom: the view caps the scale)
+        v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 30, scale: 200 });
       },
-      [at[0], at[1], scale],
+      [at[0], at[1], hour],
     );
     await settle();
     found.push(await page.evaluate("window.__lines()"));
