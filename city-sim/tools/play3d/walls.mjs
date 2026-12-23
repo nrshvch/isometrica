@@ -11,7 +11,9 @@ export function walls() {
   var v = window.world3d.view,
     terrain = window.world3d.core.terrain,
     STEP = 0.25,
-    NEAR = 0.2,
+    // (the edge rule's reach, pixels: set to tiles by the view's zoom)
+    NEAR_PX = 1.5,
+    NEAR = 0.125,
     kept = new Map();
 
   function corners(x, y) {
@@ -86,6 +88,100 @@ export function walls() {
     return g.getImageData(0, 0, c.width, c.height);
   }
 
+  // the picture's light a pixel: r + g + b
+  function grab() {
+    var p = picture().data,
+      out = new Int16Array(p.length / 4);
+
+    for (var i = 0; i < out.length; i++)
+      out[i] = p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2];
+
+    return out;
+  }
+
+  // with the things (trees, buildings, cars) hidden and no cloud: f()
+  function bare(f) {
+    var cloud = v.sky.uniforms.skyCloud.value,
+      cover = cloud[0],
+      hidden = [v.buildings.group, v.trees.group, v.vehicles.group];
+
+    hidden.forEach(function (g) {
+      g.visible = false;
+    });
+    cloud[0] = 0;
+
+    var out = f(cloud);
+
+    cloud[0] = cover;
+    hidden.forEach(function (g) {
+      g.visible = true;
+    });
+    v.stage.render();
+
+    return out;
+  }
+
+  /**
+   * The view as it stands, things hidden: how many pixels are brighter
+   * under a cloud of `cover` than under none (a channel by more than 2),
+   * and by how much at most. A cloud hides what things cast, never the
+   * ground's own shadow: none.
+   */
+  window.__clouded = function (cover) {
+    return bare(function (cloud) {
+      var a = picture().data;
+
+      cloud[0] = cover;
+
+      var b = picture().data,
+        n = 0,
+        most = 0;
+
+      for (var i = 0; i < a.length; i += 4) {
+        var d = Math.max(b[i] - a[i], b[i + 1] - a[i + 1], b[i + 2] - a[i + 2]);
+
+        if (d > 2) n++;
+        if (d > most) most = d;
+      }
+
+      return { brighter: n, most: most };
+    });
+  };
+
+  /**
+   * The view as it stands, things hidden: how many pixels the sun lights
+   * with none of its light 3 pixels to either side, across or up - a lit
+   * line a pixel wide (down a fold's shaded corner, 10c review round 4).
+   */
+  window.__lines = function () {
+    return bare(function () {
+      var a = grab();
+
+      v.sun.visible = false;
+
+      var s = grab(),
+        w = v.canvas.width,
+        h = v.canvas.height,
+        n = 0;
+
+      v.sun.visible = true;
+      for (var i = 0; i < a.length; i++) a[i] -= s[i];
+      for (var y = 3; y < h - 3; y++)
+        for (var x = 3; x < w - 3; x++) {
+          var o = y * w + x;
+
+          if (
+            a[o] > 24 &&
+            ((a[o - 3] < 8 && a[o + 3] < 8) ||
+              (a[o - 3 * w] < 8 && a[o + 3 * w] < 8))
+          )
+            n++;
+        }
+
+      return n;
+    });
+  };
+
   /**
    * The walls within r tiles of x, y that are a tile high or more: of
    * their points that face the sun and are seen, how many the sun
@@ -113,11 +209,13 @@ export function walls() {
         edge: 0,
       },
       list = [],
+      scale = v.getCamera({}).scale,
       // how many points along a tile's edge (more: a thin line is met)
       each = 1 / (along || 4),
       ground = v.sky.uniforms.skyGround.value,
       cast = ground[2];
 
+    NEAR = NEAR_PX / scale;
     if (where) out.where = [];
     kept.clear();
     for (var ty = Math.floor(y - r); ty <= y + r; ty++)
@@ -208,8 +306,10 @@ export function walls() {
 
       // (too little of the sun on it to tell)
       if (b - c < 12) return;
-      // within NEAR of the true shadow's edge (the sun reaches it and
-      // not a point NEAR along the wall or up it, or the other way
+      // within NEAR (a pixel and a half) of the true shadow's edge (the
+      // sun reaches it and not a point NEAR along the wall or up it in
+      // the air - a point past a corner, in the next wall, does not
+      // count, so a corner dark on both sides is judged -, or the other way
       // round): not judged - an edge a pixel or two out is not seen, a
       // line or a block on a wall all in the sun or all out of it is
       var sunny = open(p[0], p[1], p[2], d, 140),
@@ -307,6 +407,54 @@ async function lines({ page, check, settle, seed }) {
   );
 }
 
+// folds by seed looked at close up at a low sun, where a lit line a pixel
+// wide ran down every shaded corner (10c review round 4): x, y
+var FOLDS = { 9: [37454, 30651] },
+  // the most such pixels (round 3's build: 2457 and 1805; the lit lips of
+  // the folds' tops are thin too and count)
+  THIN = 500;
+
+async function corners({ page, check, settle, seed }) {
+  var at = FOLDS[seed],
+    found = [];
+
+  if (at === undefined) return;
+
+  var was = await page.evaluate(function () {
+    var v = window.world3d.view;
+
+    return { hours: v.hours(), camera: v.getCamera({}) };
+  });
+
+  for (var scale of [110, 60]) {
+    await page.evaluate(
+      function (a) {
+        var v = window.world3d.view;
+
+        v.setHours(false, 18.5);
+        v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 30, scale: a[2] });
+      },
+      [at[0], at[1], scale],
+    );
+    await settle();
+    found.push(await page.evaluate("window.__lines()"));
+  }
+  await page.evaluate(function (w) {
+    var v = window.world3d.view;
+
+    v.setHours(w.hours.cycle, w.hours.held === null ? undefined : w.hours.held);
+    v.setCamera(w.camera);
+  }, was);
+  await settle();
+  check(
+    "the hours: no lit line down the shaded corners of a cliff's folds, close up (thin sunlit pixels <= " +
+      THIN +
+      " a view)",
+    Math.max.apply(null, found) <= THIN,
+    "at " + at + " " + JSON.stringify(found),
+  );
+}
+
 // the hours and the sides a cliff is looked at from
 var HOURS = [7, 10, 20],
   YAWS = [45, 225],
@@ -324,6 +472,7 @@ var HOURS = [7, 10, 20],
 export async function cliffs({ page, check, settle, town, seed }) {
   await page.evaluate(walls);
   await lines({ page, check, settle, seed });
+  await corners({ page, check, settle, seed });
 
   var at = await page.evaluate(
       function (a) {
@@ -371,6 +520,35 @@ export async function cliffs({ page, check, settle, town, seed }) {
     return { hours: v.hours(), camera: v.getCamera({}) };
   });
 
+  // a cloud over the cliff at a low sun: the opening tilt and yaw
+  var clouded = { brighter: 0, most: 0 };
+
+  for (var low of [7, 20]) {
+    await page.evaluate(
+      function (a) {
+        var v = window.world3d.view;
+
+        v.setHours(false, a[2]);
+        v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 30, scale: 22 });
+      },
+      [at[0], at[1], low],
+    );
+    await settle();
+    for (var cover of [0.35, 1]) {
+      var c = await page.evaluate(function (q) {
+        return window.__clouded(q);
+      }, cover);
+
+      clouded.brighter += c.brighter;
+      clouded.most = Math.max(clouded.most, c.most);
+    }
+  }
+  check(
+    "the hours: a cloud over a cliff takes none of the cliff's shadow (things hidden, no pixel brighter under it)",
+    clouded.brighter === 0,
+    "at " + at + " " + JSON.stringify(clouded),
+  );
+
   for (var hour of HOURS)
     for (var yaw of YAWS) {
       await page.evaluate(
@@ -399,6 +577,14 @@ export async function cliffs({ page, check, settle, town, seed }) {
   await settle();
 
   var detail = "at " + at + " " + JSON.stringify(sum);
+
+  // the points left out for standing on a shadow's edge are counted and
+  // bounded: the checks below are of the rest
+  check(
+    "the hours: the cliff's wall points left unjudged on a shadow's edge are few (<= 15% of those seen)",
+    sum.edge <= 0.15 * (sum.points + sum.edge),
+    detail,
+  );
 
   if (sum.lit < 100)
     console.log("     cliffs: too few sunlit wall points seen  " + detail);
