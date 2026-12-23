@@ -481,6 +481,8 @@ function step(self, s, dt) {
     if (by >= left) {
       c.x[s] = c.tx[s];
       c.y[s] = c.ty[s];
+      if (self.pens.cols.range[c.pen[s]] > 0)
+        c.z[s] = groundAt(self, c.x[s], c.y[s]);
       c.state[s] = random.next() < 0.6 ? GRAZE : STAND;
       c.left[s] = between(
         c.state[s] === GRAZE ? GRAZE_MS : STAND_MS,
