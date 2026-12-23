@@ -1,0 +1,484 @@
+diff --git a/city-sim/tools/play3d/overlays.mjs b/city-sim/tools/play3d/overlays.mjs
+index 5ed0ddf..b479b79 100644
+--- a/city-sim/tools/play3d/overlays.mjs
++++ b/city-sim/tools/play3d/overlays.mjs
+@@ -1046,6 +1046,138 @@ export async function overlays(o) {
+ 
+   await p("window.__caster = " + drawnCaster.toString());
+ 
++  // 7b. the city's border is lit as the ground under it is (2D lit its
++  // layer with the ground's): under a cloud, and in a mountain's shadow,
++  // it falls in step with the ground - the same pixels of the line taken
++  // in the light and out of it
++  await p("window.__lineLit = " + lineLit.toString());
++
++  var kept = await p(function () {
++      var v = window.world3d.view;
++
++      return { hours: v.hours(), camera: v.getCamera({}) };
++    }),
++    shadeReady = async function () {
++      await o.settle();
++      await p(async function () {
++        var v = window.world3d.view;
++
++        for (var k = 0; k < 600 && (v.shade.asked || v.shade.mix < 1); k++)
++          await window.__p.frames(1);
++      });
++    };
++
++  await p(function (t) {
++    var v = window.world3d.view;
++
++    v.setHours(false, 12);
++    v.setCamera({ x: t[0], y: t[1], yaw: 225, tilt: 40, scale: 16 });
++  }, town);
++  await shadeReady();
++
++  var cloud = await p(function () {
++    var clear = window.__lineLit(0),
++      under = window.__lineLit(1);
++
++    return window.__lineLit.step(clear, under);
++  });
++
++  check(
++    "10d. the city's border under a cloud falls in step with the ground beside it (the line's fall within 10% of the ground's)",
++    cloud.pixels >= 300 &&
++      cloud.ground < 0.75 &&
++      Math.abs(cloud.step - 1) <= LIT_STEP &&
++      cloud.spread <= LIT_SPREAD,
++    JSON.stringify(cloud),
++  );
++
++  // a line as the border's laid over the steepest ground near the town,
++  // at noon and with the sun low on either side
++  var steep = await p(function (t) {
++    var w = window.world3d,
++      terrain = w.core.terrain,
++      best = null;
++
++    for (var j = -400; j <= 400; j += 4)
++      for (var i = -400; i <= 400; i += 4) {
++        var x = Math.floor(t[0] + i),
++          y = Math.floor(t[1] + j);
++
++        if (x < 16 || y < 16 || x > 65500 || y > 65500) continue;
++
++        var h = terrain.getRoughHeight(x, y),
++          fall = Math.max(
++            Math.abs(h - Math.max(0, terrain.getRoughHeight(x + 4, y))),
++            Math.abs(h - Math.max(0, terrain.getRoughHeight(x, y + 4))),
++          );
++
++        if (h > 0 && (best === null || fall > best[2])) best = [x, y, fall];
++      }
++    if (best === null) return null;
++
++    var tiles = [];
++
++    for (var b = -10; b < 10; b++)
++      for (var a = -10; a < 10; a++)
++        tiles.push(((best[1] + b) << 16) ^ (best[0] + a));
++    window.__litMark = w.view.highlight(tiles, {
++      border: "rgba(255,255,255,0.55)",
++      width: 3,
++      layer: "ground",
++    });
++
++    return best;
++  }, town);
++
++  if (steep === null)
++    check("10d. the city's border in a mountain's shadow", false, "no ground");
++  else {
++    var shots = [];
++
++    for (var hour of [12, 7, 20]) {
++      await p(
++        function (a) {
++          var v = window.world3d.view;
++
++          v.setHours(false, a[2]);
++          v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 40, scale: 22 });
++        },
++        [steep[0], steep[1], hour],
++      );
++      await shadeReady();
++      await p(function (k) {
++        (window.__litShots = window.__litShots || [])[k] = window.__lineLit(0);
++      }, shots.length);
++      shots.push(hour);
++    }
++
++    var shade = await p(function () {
++      var s = window.__litShots;
++
++      window.world3d.view.unhighlight(window.__litMark);
++
++      return [1, 2].map((k) => window.__lineLit.step(s[0], s[k], 0.6));
++    });
++
++    check(
++      "10d. a line on the ground in a mountain's shadow falls in step with the ground (where the ground falls under 0.6 of its noon: the line's fall within 10% of it)",
++      shade.some((r) => r.pixels >= 300) &&
++        shade.every(
++          (r) =>
++            r.pixels < 300 ||
++            (Math.abs(r.step - 1) <= LIT_STEP && r.spread <= LIT_SPREAD),
++        ),
++      "at " + steep + " " + JSON.stringify(shade),
++    );
++  }
++  await p(function (k) {
++    var v = window.world3d.view;
++
++    v.setHours(k.hours.cycle, k.hours.held === null ? undefined : k.hours.held);
++    v.setCamera(k.camera);
++  }, kept);
++  await o.settle();
++
+   // 8a. the line round a building looked at whose lot is levelled up on
+   // its concrete (most farms' and crofts'): on the lot's own edge, at the
+   // height the lot stands at, and none of it over the building's own
+@@ -1222,6 +1354,72 @@ export async function overlays(o) {
+ // the share of taps on drawn buildings that must pick them
+ var PICK_RIGHT = 0.9;
+ 
++// how far the line's fall may be from the ground's under it (their
++// ratio's median from 1), and how far apart a quarter of the pixels may
++// lie from the median: measured LIT_MEASURED
++var LIT_STEP = 0.1,
++  LIT_SPREAD = 0.15;
++
++// in the page: the frame with the marks and without, the sky's cloud at
++// `cover` (0 none, 1 all cloud) - and step(a, b, under): over the line's
++// fullest pixels of a (those the ground under fell to `under` of or
++// less, if given), how the ground fell from a to b (median of b/a), the
++// line's own light with it (its colour taken out of the blend at 0.55),
++// and the line's fall over the ground's: median, and the quartiles' gap
++function lineLit(cover) {
++  var v = window.world3d.view,
++    was = v.sky.uniforms.skyCloud.value[0];
++
++  v.sky.uniforms.skyCloud.value[0] = cover;
++
++  var pair = window.__o.both(v.marks.group);
++
++  v.sky.uniforms.skyCloud.value[0] = was;
++  v.stage.render();
++  window.__lineLit.step = function (a, b, under) {
++    var n = a[0].width * a[0].height,
++      top = 0,
++      g = [],
++      l = [],
++      s = [],
++      i;
++
++    function sum(img, q) {
++      return img.data[q * 4] + img.data[q * 4 + 1] + img.data[q * 4 + 2];
++    }
++    function mid(list, at) {
++      var sorted = list.slice().sort((x, y) => x - y);
++
++      return sorted.length ? sorted[Math.floor(sorted.length * at)] : NaN;
++    }
++    for (i = 0; i < n; i++) top = Math.max(top, sum(a[0], i) - sum(a[1], i));
++    for (i = 0; i < n; i++) {
++      var g0 = sum(a[1], i),
++        g1 = sum(b[1], i),
++        l0 = (sum(a[0], i) - 0.45 * g0) / 0.55,
++        l1 = (sum(b[0], i) - 0.45 * g1) / 0.55;
++
++      if (sum(a[0], i) - g0 < top * 0.7 || g0 < 60 || l0 < 60) continue;
++      // (a pixel white in either is no measure)
++      if (sum(a[0], i) > 750 || sum(b[0], i) > 750) continue;
++      if (under !== undefined && g1 / g0 > under) continue;
++      g.push(g1 / g0);
++      l.push(l1 / l0);
++      s.push(l1 / l0 / (g1 / g0));
++    }
++
++    return {
++      pixels: s.length,
++      ground: +mid(g, 0.5).toFixed(3),
++      line: +mid(l, 0.5).toFixed(3),
++      step: +mid(s, 0.5).toFixed(3),
++      spread: +(mid(s, 0.75) - mid(s, 0.25)).toFixed(3),
++    };
++  };
++
++  return pair;
++}
++
+ // in the page: screen points (a grid 16 px apart) where the nearest thing
+ // drawn of the buildings' meshes belongs to a building that shows when
+ // looked at: [{x, y, tile, modelled}] - by the triangles drawn, not by
+diff --git a/engine/three/lines.js b/engine/three/lines.js
+index 6617c01..43a9f77 100644
+--- a/engine/three/lines.js
++++ b/engine/three/lines.js
+@@ -23,6 +23,13 @@
+  * (the ground's alone) from `pull` scene units nearer the eye, so the
+  * relief never swallows a line lying on it, and writing none: whatever is
+  * drawn after covers them where it stands in front of that ground.
++ *
++ * `lit`: the lines' material is a Lambert - lit by the scene's lights as
++ * a surface of the line's colour with the batch's normals is, taking the
++ * shadows cast on it (the mesh receives them) and the scene's fog - with
++ * the ribbon and the dash put into it. Whatever else lights the surface
++ * the lines lie on is taught to this material as to that one (its
++ * onBeforeCompile: this one's runs first if chained after).
+  */
+ import {
+   BufferAttribute,
+@@ -31,6 +38,7 @@ import {
+   CustomBlending,
+   DoubleSide,
+   Mesh,
++  MeshLambertMaterial,
+   OneFactor,
+   OneMinusSrcAlphaFactor,
+   ShaderMaterial,
+@@ -42,7 +50,7 @@ import {
+ // this much at most (a line seen all but edge on)
+ var MOST = 3;
+ 
+-var VERTEX = [
++var VERTEX_PARS = [
+     "attribute vec3 across;",
+     "attribute vec4 params;",
+     "attribute vec4 tint;",
+@@ -51,7 +59,9 @@ var VERTEX = [
+     "uniform float pull;",
+     "varying vec4 vTint;",
+     "varying vec3 vDash;",
+-    "void main() {",
++  ].join("\n"),
++  // the vertex moved across its line, in the eye's space: `at`
++  RIBBON = [
+     "  vec4 mv = modelViewMatrix * vec4( position, 1.0 );",
+     "  vec4 clip = projectionMatrix * mv;",
+     "  float reach = length( across );",
+@@ -69,16 +79,18 @@ var VERTEX = [
+     "  vec4 at = mv + vec4( mat3( modelViewMatrix ) * way * ( half_ * reach ), 0.0 );",
+     // nearer the eye along its own line of sight: the same pixel
+     "  at.xyz *= 1.0 - pull / max( length( at.xyz ), pull + 1e-3 );",
+-    "  gl_Position = projectionMatrix * at;",
+     "  vTint = vec4( tint.rgb, tint.a * cover );",
+     "  vDash = vec3( params.x, params.z, params.w );",
+-    "}",
+   ].join("\n"),
+-  FRAGMENT = [
+-    "uniform vec3 light;",
+-    "varying vec4 vTint;",
+-    "varying vec3 vDash;",
++  VERTEX = [
++    VERTEX_PARS,
+     "void main() {",
++    RIBBON,
++    "  gl_Position = projectionMatrix * at;",
++    "}",
++  ].join("\n"),
++  // how much of the line is here: `a` (the dash cut by the way along)
++  DASH = [
+     "  float a = vTint.a;",
+     "  if ( vDash.z > 0.0 ) {",
+     "    float m = mod( vDash.x, vDash.z );",
+@@ -86,36 +98,91 @@ var VERTEX = [
+     "    a *= clamp( ( vDash.y - m ) / e + 0.5, 0.0, 1.0 );",
+     "  }",
+     "  if ( a <= 0.002 ) discard;",
++  ].join("\n"),
++  FRAGMENT = [
++    "uniform vec3 light;",
++    "varying vec4 vTint;",
++    "varying vec3 vDash;",
++    "void main() {",
++    DASH,
+     // lit as a surface of that colour, and no brighter than white
+     "  vec3 c = light == vec3( 1.0 ) ? vTint.rgb : pow( min( pow( vTint.rgb, vec3( 2.2 ) ) * light, vec3( 1.0 ) ), vec3( 1.0 / 2.2 ) );",
+     "  gl_FragColor = vec4( c, a );",
+     "}",
+   ].join("\n");
+ 
++// three's Lambert with the ribbon for its vertex and the line's colour
++// and dash for its surface (the colour as given is sRGB; a material's is
++// linear). The normal is the batch's whichever way a ribbon's triangle
++// winds.
++function ribbon(shader, uniforms) {
++  shader.uniforms.viewport = uniforms.viewport;
++  shader.uniforms.least = uniforms.least;
++  shader.uniforms.pull = uniforms.pull;
++  shader.vertexShader = shader.vertexShader
++    .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
++    .replace(
++      "#include <project_vertex>",
++      RIBBON +
++        "\n  vec4 mvPosition = at;\n  gl_Position = projectionMatrix * at;",
++    );
++  shader.fragmentShader = shader.fragmentShader
++    .replace(
++      "#include <common>",
++      "#include <common>\nvarying vec4 vTint;\nvarying vec3 vDash;",
++    )
++    .replace(
++      "#include <color_fragment>",
++      DASH +
++        "\n  diffuseColor = vec4( sRGBTransferEOTF( vec4( vTint.rgb, 1.0 ) ).rgb, a );",
++    )
++    .replace(
++      "#include <normal_fragment_begin>",
++      "#include <normal_fragment_begin>\n  normal = normalize( vNormal );",
++    );
++}
++
+ /**
+  * @param {{depthTest?: boolean, renderOrder?: number, ground?: boolean,
+- *   pull?: number, least?: number}} [options] depthTest false: drawn over
+- *   whatever stands in front of it; ground, pull, least: above
++ *   pull?: number, least?: number, lit?: boolean}} [options] depthTest
++ *   false: drawn over whatever stands in front of it; ground, pull, least,
++ *   lit: above
+  */
+ export default function Lines(options) {
+   options = options || {};
+   this.viewport = new Vector2(1, 1);
+   // what lights the lines (linear multipliers; white: as given)
+   this.light = new Color(1, 1, 1);
+-  this.material = new ShaderMaterial({
+-    vertexShader: VERTEX,
+-    fragmentShader: FRAGMENT,
+-    uniforms: {
++  this.lit = options.lit === true;
++
++  var uniforms = (this.uniforms = {
+       viewport: { value: this.viewport },
+       light: { value: this.light },
+       least: { value: options.least > 1 ? options.least : 1 },
+       pull: { value: options.pull || 0 },
+-    },
+-    transparent: !options.ground,
+-    depthTest: options.depthTest !== false,
+-    depthWrite: false,
+-    side: DoubleSide,
+-  });
++    }),
++    common = {
++      transparent: !options.ground,
++      depthTest: options.depthTest !== false,
++      depthWrite: false,
++      side: DoubleSide,
++    };
++
++  if (this.lit) {
++    this.material = new MeshLambertMaterial(common);
++    this.material.onBeforeCompile = function (shader) {
++      ribbon(shader, uniforms);
++    };
++    this.material.customProgramCacheKey = function () {
++      return "engine-lines-lit";
++    };
++  } else
++    this.material = new ShaderMaterial(
++      Object.assign(
++        { vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: uniforms },
++        common,
++      ),
++    );
+   if (options.ground) {
+     // blended though it is drawn among the opaque (the canvas's own
+     // alpha left whole, as three's normal blending leaves it)
+@@ -127,6 +194,7 @@ export default function Lines(options) {
+   }
+   this.mesh = new Mesh(new BufferGeometry(), this.material);
+   this.mesh.frustumCulled = false;
++  this.mesh.receiveShadow = this.lit;
+   this.mesh.matrixAutoUpdate = false;
+   this.mesh.renderOrder = options.renderOrder || 0;
+   this.mesh.visible = false;
+@@ -166,6 +234,7 @@ Lines.prototype.set = function (w) {
+   }
+   attribute(g, "position", w.positions, 3, false);
+   attribute(g, "across", w.across, 3, false);
++  if (this.lit) attribute(g, "normal", w.normals, 3, false);
+   attribute(g, "params", w.params, 4, false);
+   attribute(g, "tint", w.colors, 4, true);
+   if (g.index === null || g.index.array.length !== w.indices.length)
+diff --git a/isometrica/src/view3d/marks.js b/isometrica/src/view3d/marks.js
+index f032440..829b444 100644
+--- a/isometrica/src/view3d/marks.js
++++ b/isometrica/src/view3d/marks.js
+@@ -138,7 +138,7 @@ function Layer(group, ground, order) {
+   // before this group: view3d.js), never under 2D's smallest width
+   this.lines = new Lines(
+     ground
+-      ? { ground: true, pull: PULL, least: LEAST_PX }
++      ? { ground: true, lit: true, pull: PULL, least: LEAST_PX }
+       : { depthTest: false, renderOrder: order + 1 },
+   );
+   this.batch = strokes(1024);
+diff --git a/isometrica/src/view3d/view3d.js b/isometrica/src/view3d/view3d.js
+index 2cca663..4754980 100644
+--- a/isometrica/src/view3d/view3d.js
++++ b/isometrica/src/view3d/view3d.js
+@@ -189,6 +189,10 @@ export default function View3D(core) {
+       : lotHeight(core.terrain, b);
+   });
+   this.markGroup = this.marks.group;
++  // the lines that lie on the ground (a city's border) are lit as the
++  // ground under them is, its shadows and clouds on them (2D lit its
++  // layers 0-4, the border's among them)
++  lit(this.marks.under.lines.material, this.sky, this.fogFloor, null, true);
+   // the ground and its water are drawn first of all, the marks that lie
+   // on the ground (a city's border) straight after, then what stands on
+   // it - which so covers them (marks.js, engine-three Lines `ground`)
+@@ -342,16 +346,6 @@ function shine(self, o, r) {
+     self.fog.color.g *= TINT[1];
+     self.fog.color.b *= TINT[2];
+     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
+-    // what lies on the ground is lit as flat ground is (2D lit its layers
+-    // 0-4, the border's among them): the ambient and the sun on what
+-    // looks up
+-    var up = Math.max(0, SUN.y);
+-
+-    self.marks.under.lines.light.setRGB(
+-      l.ambient[0] + l.sun[0] * up,
+-      l.ambient[1] + l.sun[1] * up,
+-      l.ambient[2] + l.sun[2] * up,
+-    );
+     // the grid pale where the ground is dark (view/grid.js)
+     gridInk(sky.dark, TINT);
+     self.ground.gridInk.value.set(TINT[0], TINT[1], TINT[2]);
+diff --git a/shared/strokes/index.js b/shared/strokes/index.js
+index 4ffa3ae..3408385 100644
+--- a/shared/strokes/index.js
++++ b/shared/strokes/index.js
+@@ -43,6 +43,9 @@ export function strokes(vertices) {
+   return {
+     positions: new Float32Array(n * 3),
+     across: new Float32Array(n * 3),
++    // the surface's normal at each vertex, as given (up with none): for
++    // whoever lights the line as that surface is lit
++    normals: new Float32Array(n * 3),
+     params: new Float32Array(n * 4),
+     colors: new Uint8Array(n * 4),
+     indices: new Uint32Array(n * 3),
+@@ -76,6 +79,7 @@ function room(w, vertices) {
+   while (n < w.v + vertices) n *= 2;
+   w.positions = grown(w.positions, n * 3);
+   w.across = grown(w.across, n * 3);
++  w.normals = grown(w.normals, n * 3);
+   w.params = grown(w.params, n * 4);
+   w.colors = grown(w.colors, n * 4);
+   w.indices = grown(w.indices, n * 3);
+@@ -198,6 +202,9 @@ export function stroke(w, pts, n, closed, normals, style) {
+       w.across[v * 3] = x * k * sign;
+       w.across[v * 3 + 1] = y * k * sign;
+       w.across[v * 3 + 2] = z * k * sign;
++      w.normals[v * 3] = nx;
++      w.normals[v * 3 + 1] = ny;
++      w.normals[v * 3 + 2] = nz;
+       w.params[v * 4] = along;
+       w.params[v * 4 + 1] = style.width;
+       w.params[v * 4 + 2] = style.on;
