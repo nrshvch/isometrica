@@ -840,7 +840,7 @@ export function standing(
   if (made !== undefined)
     addTurned(
       w,
-      houseModels(made.looks[hash(tile, code) % made.looks.length])[0],
+      lookModels(lookOf(null, tile, code), 0)[0],
       x,
       base,
       y,
