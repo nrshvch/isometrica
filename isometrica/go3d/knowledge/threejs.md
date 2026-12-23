@@ -200,12 +200,16 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   fields), filtered in the shader so a cliff's top is left out, and
   nine more on fragments beside a cliff past the shadow map's box (a
   march towards the light over the tiles' tops). A cliff's own shadow
-  near by is the map's: ground chunks with walls cast into it (a draw
-  call and the chunk's triangles more each in the shadow pass - at a
-  big cliff 4-6 calls and 20-30 thousand triangles near, 14 and 66
-  thousand at the furthest zoom, a fifth more; none away from cliffs),
-  by their faces turned from the sun, the ground's walls read with no
-  normal offset. A field: 16-40 ms of the worker's
+  near by is a depth map of the ground's own (`castmap.js`; the sun's
+  map is for what things cast, and a cloud hides it): ground chunks with
+  walls drawn from the sun by their faces turned from it, a pass before
+  the frame (a draw call and the chunk's triangles more each - at a big
+  cliff 4-6 calls and 20-30 thousand triangles near, 14 and 66 thousand
+  at the furthest zoom, a fifth more; none away from cliffs), read with
+  the sampler's own comparison (`sampler2DShadow`, two look-ups a
+  fragment of ground, one of anything else). `renderer.info` is reset by
+  `Stage.render`, not by three, so its counts are the frame's with its
+  passes. A field: 16-40 ms of the worker's
   time, a 4 MB upload on the page; one a game tick while the day runs,
   one when the view has moved 32 tiles, the hour is set or ground came.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on

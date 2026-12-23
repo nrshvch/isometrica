@@ -118,15 +118,25 @@ shadow map:
   Beside a cliff a tile's one ray is too coarse (a fold of the cliff
   shades the wall beside it to a part of a tile), and a march over the
   tiles' tops drew that shadow in steps (round 3). So a cliff's own
-  shadow near by is the shadow map's: a ground chunk with walls casts
-  into it, tops and walls without the skirt (`ground.js apply`), by the
-  faces turned from the sun (three's default side) - what is lit is not
-  in the map, so no acne - and the ground's walls are looked up in it with no
-  normal offset (`sky.js GROUND_SHADOW`; its tops as ever: stood off, a wall let a low sun
-  in beside a fold). On the ground's walls no cloud hides that shadow
-  (it is the relief's). Chunks with no wall cast nothing: open ground
-  is the field's alone. Past the map's box (`skyMapped` 0, its fading
-  edge) the field's march stands in (`fieldNear`: STEPS of STRIDE over
+  shadow near by is a shadow map's - a map of the ground's own
+  (`castmap.js`), not the sun's, which holds what things cast and which
+  a cloud hides (round 4: the ground cast into the sun's map, and a
+  cloud took the cliff's shadow off the ground at its foot). A ground
+  chunk with walls is drawn into it (`ground.js apply`: the map's layer),
+  tops and walls without the skirt, by the faces turned from the sun -
+  what is lit is not in the map, so no acne - a pass before each frame
+  (`Stage.passes`), in the sun's map's box. `sky.js skyGrounded` reads it
+  in every lit material as the relief's shadow (no cloud hides it): once
+  where the fragment is, and the ground once more stood off 1.5 texels
+  along its normal across the light, the darker of the two (stood off
+  alone a wall beside a fold let a low sun in; not stood off, a wall in
+  a fold's corner was a lit line a pixel wide). Its places are taken
+  from the light's target (a float holds them far out) and at a
+  fragment's covered part (`centroid`: a corner's edge pixel is not read
+  past the corner); what is read stands a quarter texel before its
+  depth, 0.02 tile at most. Chunks with no wall cast nothing: open
+  ground is the field's alone. Past the map's box (`skyMapped` 0, its
+  fading edge) the field's march stands in (`fieldNear`: STEPS of STRIDE over
   the tiles' tops; once a wall is crossed, a top JUMP over the one
   before, whatever stands over the light's ray is in its way).
   `fieldLight` is the field's two together, what the tests ask.
