@@ -82,6 +82,8 @@ function helpers4() {
         max = 0,
         mid = 0,
         my = 0,
+        all = 0,
+        allMid = 0,
         k,
         d;
 
@@ -98,6 +100,8 @@ function helpers4() {
       max = 0;
       for (k = -reach; k <= reach; k++) {
         d = Math.max(0, diff(pair, x, Math.round(y) + k) - (floor || 0));
+        all += d;
+        allMid += d * (Math.round(y) + k + 0.5 - y);
         if (d < least) continue;
 
         sum += d;
@@ -108,7 +112,14 @@ function helpers4() {
           my = Math.round(y) + k;
         }
       }
-      cols.push({ x: x, sum: sum, max: max, mid: sum ? mid / sum : 0, my: my });
+      cols.push({
+        x: x,
+        sum: sum,
+        max: max,
+        mid: sum ? mid / sum : 0,
+        loose: all ? allMid / all : 0,
+        my: my,
+      });
       if (max > top) {
         top = max;
         best = [x, my];
@@ -126,6 +137,9 @@ function helpers4() {
       top: top,
       width: median(full.map((c) => c.sum / top)),
       middle: median(full.map((c) => c.mid)),
+      // (the middle with every pixel of the reach counted: told, not
+      // bounded - what the residue beside the line does to it)
+      loose: median(full.map((c) => c.loose)),
       share: on.length / cols.length,
       period: turns ? (2 * cols.length) / turns : 0,
       turns: turns,

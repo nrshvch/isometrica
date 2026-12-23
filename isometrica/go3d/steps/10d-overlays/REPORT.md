@@ -358,3 +358,97 @@ On the shared machine, from the checkout's root:
 
 The golden `play3d-ground.png` moved by 0.58% of its pixels and was
 written again: the border alone, now under the trees and lit; looked at.
+
+## Review round 2 fixes
+
+### The line round a building looked at (must fix)
+
+2D (`client/serviceman.js` `raise`): the white line round the lot over
+the neighbours and any reach, then the building drawn once more over
+the line. So the line is hidden only by its own building, never by a
+neighbour in front. Done so:
+
+- The line lies at the height the lot stands at: the building's own
+  surface, or the highest corner of the ground under it - the base the
+  view stands it on (`view/solids.js` `lotHeight`; `view/outline.js`
+  `cornersOf` and `rings` take `lots`). `view3d/marks.js` gets the lot
+  of what stands on a tile from the view.
+- It is covered by its building: a new set of lines, `covered`
+  (`style.layer`), drawn after the ghosts' depth pass. The tools give
+  `ghost("looked")` the building at opacity 0, which draws its depth
+  alone once the world's depth is forgotten (`view3d/ghost.js`), and the
+  line is tested against that from 0.1 tile nearer the eye, so the lot's
+  own lawn does not swallow it. No neighbour hides it. A site, or a
+  block a storey more is going up on, has nothing to cover it with and
+  keeps the line over everything, as 2D's had no copy.
+- The copy takes the building's own look (`standing(..., look)`), so
+  the depth is of the houses that stand there.
+- Other marks on a standing building's lot: a tile's own mark (a tool's
+  red tiles over a building in the way) lies on the lot's top too. An
+  area's outline (a tower's reach, a border, the ground tool's
+  selection) stays on the ground all the way: it is not a lot's. The
+  fade draws no line of its own (it is the buildings' opacity).
+
+Measured by the new play3d check, "the line round a building looked at
+on a raised lot", on six farms and crofts of seed 9's town that stand
+on sloping ground, from two sides, a tile 45.25 px: every pixel of the
+line within 2.5 px of the lot's edge at its height (the furthest 2.16:
+the line's half width, 1 px, its rim and a pixel's corner), 0 to 5 of
+400 to 730 pixels over the building's own triangles (its rim), 73% to
+104% of the edge's length drawn (the rest behind the building).
+Picture: `after-outline-raised-lot.jpg`.
+
+### The line's middle, the tap by the bar
+
+The middle of a tool's line was the weighted middle of every pixel
+within 8 px of the edge once the tint's change was taken off. What is
+left beside the line after that - the ground's grain under the tint, a
+few levels a pixel, on the tile's side only - pulls it: 3% of the
+line's fullest over 8 px is 0.4 px. It differs run to run because the
+ground under the tile does (the place the tool finds, the shadows by
+the clock). Now only pixels a tenth of the line's fullest and more
+count. The check prints both: in the last run -0.045 with it and 0.108
+the old way on the same pixels (a ground tool's line, no tint: -0.025
+both). The bound stays 0.4.
+
+The tap check's points are in rows y 168 to 264 of 400: 80 px and more
+over the tap that went to the City button (at y 344), and under the top
+panels.
+
+### GL warnings
+
+play3d's "no console errors" now fails on a console line of any level
+with `GL_INVALID_`, `GL_OUT_OF_MEMORY`, `WebGL: `, `GL ERROR` or
+`CONTEXT_LOST` in it. None in the runs below.
+
+### The merge
+
+`origin/claude/beautiful-pasteur-4f8cho` (6540cf2) merged into
+`fix10d`. Only the golden conflicted (theirs taken, then drawn again);
+`view3d/buildings.js` merged without one - the models' round 3 did not
+touch the numbers moved to `view/stands.js`. Looked at for breaks in
+meaning, none found:
+
+- the border's light reads `lights(sky).ambient` and `.sun`, both still
+  there;
+- the ground's cast map draws only what is on its own layer
+  (`castmap.js` `CAST_LAYER`): no mark, no ghost, and the ghosts' depth
+  clear does not run in it;
+- nothing of this step holds an `InstancePool`'s mesh across `grown`.
+
+For the owner: a cloud's shadow does not dim the city's border (it is
+lit as open flat ground is everywhere); the ground under it is dimmer.
+
+### Checks (round 2, the merged tree)
+
+- `npm run lint`, `npm run format:check`: clean.
+- `npm test`: passed in one run, no timeout: shared 275, engine 49,
+  isometrica 288 (new: an outline round a lot, `lotHeight`).
+- `npm run bench`: 26 files.
+- `npm run build`, `npm run build:lab`: built.
+- `npm run test:3d`: all scenes ok, no golden moved.
+- `npm run test:contract`: all passed.
+- `npm run test:play3d -- --prod --jobs=2 --update`, then plain: PLAIN.
+  The golden was drawn again (the light step's clouds and this step's
+  border in one picture) and looked at.
+- `npm run test:pan3d`: not run.
