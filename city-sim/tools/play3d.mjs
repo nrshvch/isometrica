@@ -1288,8 +1288,8 @@ async function switches(town, open) {
     "at " + JSON.stringify(hid) + " " + JSON.stringify(hidden),
   );
 
-  // and a cloud gives back none of the sun the mountain took: in the
-  // relief's shadow too the ground is no brighter under one
+  // and a cloud takes direct light, nothing else: in the relief's shadow
+  // too the ground is no brighter under one
   check(
     "the hours: a cloud never brightens ground in a mountain's shadow",
     hidden !== null && sum(hidden.cloud) <= sum(hidden.with) + 1.5,
@@ -1302,8 +1302,7 @@ async function switches(town, open) {
   );
 
   // under a cloud never brighter than with none (flat open ground, the
-  // sky all cloud): at the low sun, where 2D's share of the sun under one
-  // was more than the ground got from the sun itself, and at noon darker
+  // sky all cloud), at a low sun neither, and at noon darker
   var under = {};
 
   await page.evaluate(function (a) {
@@ -1356,14 +1355,17 @@ async function switches(town, open) {
         [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
       ]);
     }, wood),
-    // and the same wood under a sky all cloud: nothing casts (2D)
+    // and the same wood under a sky all cloud at its thickest: a tenth of
+    // the direct light is left (sky.js CLOUD_TAKES), so of what is cast
     covered = await page.evaluate(function (w) {
       return window.__p.shadowed(w[0], w[1], [[0, 34]], 1);
     }, wood);
 
   check(
-    "the hours: no cast shadow under a full cloud (as 2D)",
-    rings[0].taken > 0.04 && Math.abs(covered[0].taken) < 0.004,
+    "the hours: what trees cast fades with the cloud over them (under the thickest <= 25% of the share it takes clear)",
+    rings[0].taken > 0.04 &&
+      covered[0].taken >= -0.004 &&
+      covered[0].taken <= 0.25 * rings[0].taken,
     "the shadows take " +
       rings[0].taken +
       " of the light with no cloud, " +

@@ -634,3 +634,150 @@ as it is on the quiet machine after. pan3d not run, as told.
   the field reaches further.
 - A real GPU, a phone, pan3d: not run. Not learned: the camera's height
   stepping at tile borders; the blue water triangle.
+
+## Review round 4 fix
+
+Round 4 failed on a cloud taking a cliff's shadow off the ground at its
+foot, a lit line a pixel wide down the folds' shaded corners, and the
+wall check's edge rule hiding that line.
+
+### The choice: the ground's own depth map
+
+Round 3 cast the ground into the sun's shadow map, where one depth
+cannot say who cast it, and excepted the walls from the cloud's rule in
+the shader; the ground at a cliff's foot was not excepted. Now the
+ground has a depth map of its own (`view3d/castmap.js`), as the review
+proposed:
+
+- Ground chunks with walls are on a layer of their own; a camera in the
+  sun's shadow box draws that layer alone (tops and walls, no skirt, by
+  the faces turned from the sun, no colour) into a 2048 depth target, a
+  pass before each frame (`Stage.passes`, new in `engine/three`).
+- Every lit material reads it (`sky.js skyGrounded`) as the relief's
+  shadow, with the field: no cloud hides it. The sun's map is three's
+  own again and holds only what things cast, which a cloud hides. Round
+  3's exception for walls is gone - no rule in the shader tells who
+  cast, the two maps do.
+- Past the box the field's march stands in, as before.
+
+### 1. A cloud over a cliff
+
+Pixels brighter under a cloud than under none, trees, buildings and
+cars hidden (a channel by more than 2; cloud 0.35 / cloud 1):
+
+| view (tilt 30)                         | round 3 (ba3a242) | now   |
+| -------------------------------------- | ----------------- | ----- |
+| seed 9, 37459,30642 20:00 yaw 225 s 22 | 7,061 / 21,523    | 0 / 0 |
+| the same, scale 38                     | 18,767 / 28,751   | 0 / 0 |
+| the same, 7:00, scale 22               | 9,942 / 13,180    | 0 / 0 |
+| seed 9, 37095,29334 20:00 yaw 45       | 11,699 / 12,555   | 0 / 0 |
+| seed 9, 37459,30642 18:30 scale 60     | 12,636 / 16,714   | 0 / 0 |
+| seed 14, 41319,16305 20:00 yaw 45      | not measured      | 0 / 0 |
+| seed 14, 40903,16161 10:00 yaw 225     | not measured      | 0 / 0 |
+| seed 1, 31875,22305 8:30 yaw 315       | not measured      | 0 / 0 |
+| seed 1, 32210,22375 17:30 yaw 225      | not measured      | 0 / 0 |
+| seed 1, 31925,22290 20:00 yaw 45       | not measured      | 0 / 0 |
+
+The most any pixel rose is 0 levels, so the count is exact, not a
+threshold's. `r4-cloud-over-cliff-20h-before-after.jpg`: the first view,
+clear and under full cloud; round 3 above, now below. These views hold
+walls, their feet, open ground and, on seed 1, water.
+
+### 2. The lit line down the folds' corners
+
+Three things in the lookup, together (I did not measure them apart):
+
+- The ground's second lookup, stood off 1.5 texels along its normal, is
+  taken across the light only, at the fragment's own depth, and the
+  darker of the two is kept. Stood off in depth too, a wall in a corner
+  came out before the fold that shades it.
+- What is read stands a quarter texel before its depth (0.02 tile at
+  most), not 0.02 tile whatever the zoom: close up a texel is a
+  hundredth of a tile and the next wall is nearer than the old bias.
+- Places go into the map from the light's target (a float holds them to
+  far less than a texel 37,000 tiles out) and are taken at a fragment's
+  covered part (`centroid`), so a corner's edge pixel is not read past
+  the corner.
+
+Measured as pixels the sun lights with none of its light 3 pixels to
+either side, things hidden, at x 37454, y 30651, yaw 225, tilt 30
+(seed 9):
+
+| hour, scale | round 3 | now |
+| ----------- | ------- | --- |
+| 18:30, 60   | 1,805   | 383 |
+| 18:30, 110  | 2,457   | 144 |
+| 20:00, 60   | 1,563   | 153 |
+| 20:00, 110  | 1,389   | 113 |
+| 20:00, 30   | 792     | 238 |
+
+What is left in the count are the thin lit lips along the folds' top
+edges and far thin faces, which are lit in truth; in the pictures I
+find no line in a corner. `r4-corner-lines-before-after.jpg`: 18:30 at
+scale 110 above, 20:00 at scale 60 below; round 3 left, now right.
+
+### 3. The wall check's edge rule
+
+- The rule's reach was 0.2 tile at every zoom. It is 1.5 pixels now
+  (0.125 tile at the check's scale 12, 0.014 at scale 110).
+- A neighbour past a corner, inside the ground, does not make a point
+  an edge: a corner dark on both walls is judged.
+- The points left out are counted (`edge`) and bounded: at most 15 % of
+  those seen. In play3d now: seed 9 52 of 782 (6.6 %), seed 14 140 of
+  3,024 (4.6 %), seed 1 0 of 448.
+- New check, seed 9's folds at the nearest zoom, 18:30 and 20:00: thin
+  sunlit pixels at most 200 a view. Now 24 and 124; round 3's build
+  1,070 and fails it.
+- New check, each seed's cliff at 7:00 and 20:00, tilt 30, yaw 225,
+  things hidden, cloud 0.35 and 1: 0 pixels brighter. Round 3's build
+  8,924 on seed 9 and fails it.
+
+Rays from the drawn walls to the sun on the final code (falsely shaded
+of sunlit / drawn sunlit of shaded / left out as edge), at earlier
+rounds' places. More points are judged than in round 3, the rule being
+narrower, so the two rounds' counts are not the same measure:
+
+| place                           | sunlit     | shaded    | edge |
+| ------------------------------- | ---------- | --------- | ---- |
+| seed 9, 37095,29334 20:00       | 0 / 392    | 0 / 191   | 47   |
+| seed 9, 37459,30642 20:00       | 11 / 592   | 0 / 346   | 153  |
+| seed 9, 37459,30642 7:00        | 23 / 736   | 0 / 755   | 104  |
+| seed 9, 37095,29334 7:00        | 2 / 6      | 0 / 118   | 1    |
+| seed 1, 31875,22305 7:00        | 5 / 1,340  | 7 / 55    | 11   |
+| seed 1, 31875,22305 8:30        | 1 / 308    | 0 / 8     | 4    |
+| seed 1, 32210,22375 10:00       | 0 / 2,615  | 0 / 0     | 0    |
+| seed 1, 32210,22375 17:30       | 15 / 1,532 | 0 / 0     | 0    |
+| seed 1, 32290,22370 20:00       | 2 / 2,853  | 6 / 13    | 21   |
+| seed 1, 31925,22290 7:00 dense  | 2 / 10     | 0 / 1,286 | 10   |
+| seed 1, 31925,22290 20:00 dense | 0 / 0      | 0 / 1,181 | 3    |
+| seed 14, 40903,16161 10:00      | 7 / 805    | 3 / 134   | 68   |
+| seed 14, 41319,16305 20:00      | 4 / 75     | 1 / 1,055 | 97   |
+| seed 14, 41319,16305 7:00       | 2 / 299    | 0 / 12    | 14   |
+
+Worst: 23 of 736 sunlit points falsely shaded (3.1 %) at seed 9's folds
+at 7:00, points within a tenth of a tile of the shadow's edge that the
+old rule left out; the play3d bound of 3 % is on a town's cliff summed
+over hours and sides (seed 9: 6 of 420, seed 14: 18 of 996) and was not
+loosened.
+
+### Cost, measured
+
+The ground's casters left the sun's shadow pass for their own, so the
+count is round 3's: a draw call and the chunk's triangles for each
+ground chunk with a wall in the box. Seed 1, trees shown, the frame
+with the pass / without it (`Stage.info`, which now sums the passes):
+
+| view                         | calls     | triangles         | chunks cast |
+| ---------------------------- | --------- | ----------------- | ----------- |
+| cliff 32210,22375, scale 22  | 35 / 29   | 173,654 / 144,832 | 6 of 8      |
+| the same, scale 6 (furthest) | 125 / 111 | 376,984 / 310,481 | 14 of 42    |
+| cliff 31875,22305, scale 22  | 28 / 24   | 130,216 / 111,061 | 4 of 7      |
+| the same, scale 3 (furthest) | 106 / 92  | 371,163 / 304,079 | 14 of 39    |
+
+Away from cliffs no chunk is on the layer and the pass draws nothing
+(it still clears its target). More than round 3: a second 2048 depth
+target (16 MB), and a lookup in it on every lit fragment inside the
+box, two on the ground. Frame time on a real GPU: not measured (the
+tests run on software GL).
+
+### Checks on the final code

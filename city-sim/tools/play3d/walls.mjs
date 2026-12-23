@@ -122,30 +122,60 @@ export function walls() {
   }
 
   /**
-   * The view as it stands, things hidden: how many pixels are brighter
-   * under a cloud of `cover` than under none (a channel by more than 2),
-   * and by how much at most. A cloud hides what things cast, never the
-   * ground's own shadow: none.
+   * The view as it stands, trees and all, under a sky all cloud of
+   * `cover` against none: how many pixels are brighter under it (a
+   * channel by more than 2) and by how much at most - a cloud takes
+   * direct light and nothing else, so none, in a wood, at a cliff's foot
+   * or on open ground - and what the relief's shadow (the field's and the
+   * ground's map's) takes of the picture's light with no cloud and under
+   * it: it fades with the cloud as every cast shadow.
    */
   window.__clouded = function (cover) {
-    return bare(function (cloud) {
-      var a = picture().data;
+    var cloud = v.sky.uniforms.skyCloud.value,
+      relief = v.sky.uniforms.skyRelief.value,
+      ground = v.sky.uniforms.skyGround.value,
+      was = [cloud[0], relief[1], ground[2]];
 
-      cloud[0] = cover;
+    // the picture, and its light with the relief's shadow and without
+    function both() {
+      var a = picture().data,
+        out = { picture: a, cast: 0 };
 
-      var b = picture().data,
-        n = 0,
-        most = 0;
+      relief[1] = 0;
+      ground[2] = 0;
 
-      for (var i = 0; i < a.length; i += 4) {
-        var d = Math.max(b[i] - a[i], b[i + 1] - a[i + 1], b[i + 2] - a[i + 2]);
+      var b = picture().data;
 
-        if (d > 2) n++;
-        if (d > most) most = d;
-      }
+      relief[1] = was[1];
+      ground[2] = was[2];
+      for (var i = 0; i < a.length; i += 4)
+        out.cast += b[i] + b[i + 1] + b[i + 2] - a[i] - a[i + 1] - a[i + 2];
 
-      return { brighter: n, most: most };
-    });
+      return out;
+    }
+
+    cloud[0] = 0;
+
+    var clear = both();
+
+    cloud[0] = cover;
+
+    var under = both(),
+      a = clear.picture,
+      b = under.picture,
+      n = 0,
+      most = 0;
+
+    cloud[0] = was[0];
+    v.stage.render();
+    for (var i = 0; i < a.length; i += 4) {
+      var d = Math.max(b[i] - a[i], b[i + 1] - a[i + 1], b[i + 2] - a[i + 2]);
+
+      if (d > 2) n++;
+      if (d > most) most = d;
+    }
+
+    return { brighter: n, most: most, cast: [clear.cast, under.cast] };
   };
 
   /**
@@ -521,8 +551,10 @@ export async function cliffs({ page, check, settle, town, seed }) {
     return { hours: v.hours(), camera: v.getCamera({}) };
   });
 
-  // a cloud over the cliff at a low sun: the opening tilt and yaw
-  var clouded = { brighter: 0, most: 0 };
+  // a cloud over the cliff at a low sun, trees and all: the opening tilt
+  // and yaw
+  var clouded = { brighter: 0, most: 0, cast: [0, 0, 0] },
+    COVERS = [0.35, 1];
 
   for (var low of [7, 20]) {
     await page.evaluate(
@@ -535,18 +567,30 @@ export async function cliffs({ page, check, settle, town, seed }) {
       [at[0], at[1], low],
     );
     await settle();
-    for (var cover of [0.35, 1]) {
-      var c = await page.evaluate(function (q) {
-        return window.__clouded(q);
-      }, cover);
+    for (var q = 0; q < COVERS.length; q++) {
+      var c = await page.evaluate(function (cover) {
+        return window.__clouded(cover);
+      }, COVERS[q]);
 
       clouded.brighter += c.brighter;
       clouded.most = Math.max(clouded.most, c.most);
+      if (q === 0) clouded.cast[0] += c.cast[0];
+      clouded.cast[q + 1] += c.cast[1];
     }
   }
   check(
-    "the hours: a cloud over a cliff takes none of the cliff's shadow (things hidden, no pixel brighter under it)",
+    "the hours: nothing is brighter under a cloud over a cliff, trees and all (no pixel)",
     clouded.brighter === 0,
+    "at " + at + " " + JSON.stringify(clouded),
+  );
+  // the sky all cloud at its thickest leaves a tenth of the direct light
+  // (CLOUD_TAKES): of the cliff's shadow under a fifth, seen or not
+  check(
+    "the hours: a cliff's shadow fades with the cloud over it (under the thickest <= 20% of what it takes clear; under a thin one between)",
+    clouded.cast[0] <= 0 ||
+      (clouded.cast[2] <= 0.2 * clouded.cast[0] &&
+        clouded.cast[1] <= clouded.cast[0] &&
+        clouded.cast[1] >= clouded.cast[2]),
     "at " + at + " " + JSON.stringify(clouded),
   );
 

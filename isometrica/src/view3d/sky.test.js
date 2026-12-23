@@ -12,6 +12,7 @@ import Sky, {
   SHADOW_WHOLE,
   LIGHTS_FADED,
   clouded,
+  CLOUD_TAKES,
   slant,
   CLOUD_HIGH,
   shadowLeft,
@@ -44,8 +45,6 @@ describe("sky", function () {
 
     expect(l.ambient).toEqual([0.36, 0.39, 0.46]);
     expect(l.sun).toEqual(s.sun);
-    for (var k = 0; k < 3; k++)
-      expect(l.shade[k]).toBeCloseTo(0.3 * s.sun[k], 9);
   });
 
   it("converts by the true sRGB curve, not a power", function () {
@@ -229,7 +228,7 @@ describe("a cloud's shadow", function () {
   ];
 
   // every quarter hour, three norths, seven faces, each colour: f(open,
-  // shade, up) with open the sun's light on the face, nothing in its way
+  // ambient) with open the sun's light on the face, nothing in its way
   function everywhere(f) {
     [0, 0.2, 0.6].forEach(function (north) {
       for (var h = 0; h < 24; h += 0.25) {
@@ -242,60 +241,60 @@ describe("a cloud's shadow", function () {
             n[0] * sky.dir[0] + n[1] * sky.dir[1] + n[2] * sky.dir[2],
           );
 
-          for (var k = 0; k < 3; k++) f(l.sun[k] * facing, l.shade[k], n[1]);
+          for (var k = 0; k < 3; k++) f(l.sun[k] * facing, l.ambient[k]);
         });
       }
     });
   }
 
-  it("never leaves open ground brighter than with no cloud, at any hour", function () {
-    everywhere(function (open, shade, up) {
-      [0.25, 0.5, 1].forEach(function (dim) {
-        expect(clouded(open, open, shade, up, dim)).toBeLessThanOrEqual(open);
+  it("takes direct light and nothing else: nothing is brighter under a cloud, lit or in any shadow", function () {
+    everywhere(function (open) {
+      // lit, half in a shadow (a tree's, a cliff's, a mountain's: one
+      // rule), wholly in one
+      [1, 0.5, 0].forEach(function (left) {
+        var direct = open * left,
+          before = direct;
+
+        [0, 0.25, 0.5, 0.75, 1].forEach(function (dim) {
+          var now = clouded(direct, dim);
+
+          // never more than with no cloud, and less the thicker
+          expect(now).toBeLessThanOrEqual(before);
+          expect(now).toBeGreaterThanOrEqual(0);
+          before = now;
+        });
+        expect(clouded(direct, 0)).toBe(direct);
       });
-      expect(clouded(open, open, shade, up, 0)).toBe(open);
+      // in a shadow no cloud gives light back
+      expect(clouded(0, 1)).toBe(0);
     });
   });
 
-  it("hides what is cast under it: a shadow there is the ground round it (2D)", function () {
-    everywhere(function (open, shade, up) {
-      // under a full cloud, in a tree's or a building's shadow or out of it
-      expect(clouded(open, 0, shade, up, 1)).toBeCloseTo(
-        clouded(open, open, shade, up, 1),
-        12,
-      );
-      // at its edge the shadow fades with the cloud: between the two
-      var half = clouded(open, 0, shade, up, 0.5);
+  it("fades what is cast with the cloud's thickness, to a tenth under the thickest", function () {
+    everywhere(function (open) {
+      // a shadow's contrast: the lit ground's light less the shadowed's
+      // (the sky's light is the same on both and falls out)
+      function contrast(dim) {
+        return clouded(open, dim) - clouded(0, dim);
+      }
 
-      expect(half).toBeGreaterThanOrEqual(0);
-      expect(half).toBeLessThanOrEqual(clouded(open, open, shade, up, 0.5));
-      // and with no cloud it is the shadow it was
-      expect(clouded(open, 0, shade, up, 0)).toBe(0);
+      expect(contrast(0)).toBe(open);
+      expect(contrast(0.5)).toBeCloseTo(open * (1 - CLOUD_TAKES / 2), 12);
+      expect(contrast(1)).toBeCloseTo(open * (1 - CLOUD_TAKES), 12);
+      expect(contrast(1)).toBeLessThanOrEqual(open * 0.1 + 1e-12);
+      // a thickness out of range is the nearest in it
+      expect(clouded(open, 2)).toBe(clouded(open, 1));
+      expect(clouded(open, -1)).toBe(open);
     });
   });
 
-  it("gives back none of the sun a mountain took (the relief's shadow is of open)", function () {
-    everywhere(function (open, shade, up) {
-      // in the relief's shadow the face's open light is none: no cloud,
-      // thin or full, lights it
-      [0, 0.25, 0.5, 1].forEach(function (dim) {
-        expect(clouded(0, 0, shade, up, dim)).toBe(0);
-      });
-      // at the shadow's edge, half in it: never over what it has uncovered
-      expect(clouded(open / 2, open / 2, shade, up, 1)).toBeLessThanOrEqual(
-        open / 2,
-      );
-    });
-  });
-
-  it("still darkens ground in the mid-morning sun", function () {
+  it("leaves the sky's light under the thickest cloud: ground there is as in a shadow, not black", function () {
     var sky = daylight(10, 0),
       l = lights(sky),
       direct = l.sun[1] * sky.dir[1];
 
-    expect(clouded(direct, direct, l.shade[1], 1, 1)).toBeLessThan(
-      direct * 0.7,
-    );
+    expect(clouded(direct, 1)).toBeLessThan(direct * 0.7);
+    expect(l.ambient[1] + clouded(direct, 1)).toBeGreaterThan(0.3);
   });
 
   it("falls by the sun: under the cloud at noon, far off at a low sun", function () {
