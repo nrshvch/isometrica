@@ -422,6 +422,16 @@ try {
     { timeout: 120000 },
   );
   await page.evaluate(probe);
+  // the bounds were measured from the distance the view opened at then
+  // (40 tiles; it opens at 2D's 45.25 px a tile since go3d 10d)
+  await page.evaluate(
+    "window.world3d.view.setCamera({ scale: " +
+      H / (2 * Math.tan((20 * Math.PI) / 180) * 40) +
+      " })",
+  );
+  await page.waitForFunction("window.world3d.view.progress() >= 1", null, {
+    timeout: 120000,
+  });
 
   var start = await page.evaluate("window.world3d.view.getCamera({})"),
     caps = await page.evaluate("window.world3d.view.caps()"),

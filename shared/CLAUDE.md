@@ -82,6 +82,9 @@ shared/<lib>/
   along their edges (the tiles on the left, holes the other way round),
   each edge with its tile and way; inward, the way into the set at a
   corner.
+- `raybox` - a ray against axis-aligned boxes (six numbers each in a
+  typed array): the first met and how far along, the face's axis; a tap
+  on what stands (isometrica `view/solids.js`).
 - `strokes` - lines with a width as ribbons in typed arrays for a GL
   layer: two vertices a point, the way across lying in the line's surface
   (mitred, capped), how far along (a dash), width and colour a vertex;

@@ -30,6 +30,17 @@ import { STEP } from "./ground";
 // road's surface (roads.js LIFT)
 var LIFT = 0.008;
 
+// the lines on the ground (a city's border): how much nearer the eye they
+// are tested against the ground's depth, tiles - more than a wide line's
+// edge can sink into a slope beside it, less than a ridge is thick; 2D's
+// smallest width of the border (3 px at its furthest zoom, 0.5); and their
+// place in a frame: after the ground (the view gives it the order before
+// this) and before everything that stands on it
+var PULL = 0.15,
+  LEAST_PX = 1.5;
+
+export var GROUND_ORDER = -1;
+
 // a line's width where a style gives none, frame pixels: 2D's per tile
 // (tilehiliterenderer) and round a set (view2d highlight)
 var TILE_WIDTH = 1,
@@ -114,11 +125,25 @@ function upload(t) {
   t.colours.length = 0;
 }
 
-function Layer(group, depthTest, order) {
-  this.tints = new Tints(depthTest, order);
-  this.lines = new Lines({ depthTest: depthTest, renderOrder: order + 1 });
+function Layer(group, ground, order) {
+  this.tints = new Tints(ground, order);
+  // the lines on the ground: drawn straight after it and before all that
+  // stands on it (engine-three Lines `ground`; the view orders the ground
+  // before this group: view3d.js), never under 2D's smallest width
+  this.lines = new Lines(
+    ground
+      ? { ground: true, pull: PULL, least: LEAST_PX }
+      : { depthTest: false, renderOrder: order + 1 },
+  );
   this.batch = strokes(1024);
-  group.add(this.tints.mesh, this.lines.mesh);
+  group.add(this.tints.mesh);
+  if (ground) {
+    this.first = new Group();
+    this.first.matrixAutoUpdate = false;
+    this.first.renderOrder = GROUND_ORDER;
+    this.first.add(this.lines.mesh);
+    group.add(this.first);
+  } else group.add(this.lines.mesh);
 }
 
 /** @param terrain the core's terrain (heights read when marks are made) */

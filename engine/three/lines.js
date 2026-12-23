@@ -7,16 +7,30 @@
  * what makes the line `width` scene units wide as seen face on at its
  * depth: so many pixels wide whichever way the line runs under the camera,
  * growing and shrinking with what it lies on. Thinner than a pixel it
- * stays a pixel and fades instead. A dash is cut by the way along the
+ * stays a pixel and fades instead - or, with `least`, never thinner than
+ * that many pixels and never fainter. A dash is cut by the way along the
  * line, in scene units. Colours are as given (sRGB, straight to the
- * canvas, blended as a 2D canvas blends).
+ * canvas, blended as a 2D canvas blends), times `light` (linear, as a lit
+ * surface's albedo is: white leaves them be).
+ *
+ * `ground`: lines that lie on the ground under what stands on it. They go
+ * in the opaque pass - give their mesh (or its group) an order after the
+ * ground's and before everything else's - tested against the depth so far
+ * (the ground's alone) from `pull` scene units nearer the eye, so the
+ * relief never swallows a line lying on it, and writing none: whatever is
+ * drawn after covers them where it stands in front of that ground.
  */
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
+  CustomBlending,
   DoubleSide,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   ShaderMaterial,
+  SrcAlphaFactor,
   Vector2,
 } from "three";
 
@@ -29,6 +43,8 @@ var VERTEX = [
     "attribute vec4 params;",
     "attribute vec4 tint;",
     "uniform vec2 viewport;",
+    "uniform float least;",
+    "uniform float pull;",
     "varying vec4 vTint;",
     "varying vec3 vDash;",
     "void main() {",
@@ -42,16 +58,20 @@ var VERTEX = [
     "  vec4 off = projectionMatrix * ( mv + vec4( mat3( modelViewMatrix ) * way, 0.0 ) );",
     "  float seen = length( ( off.xy / max( off.w, 1e-6 ) - clip.xy / max( clip.w, 1e-6 ) ) * viewport * 0.5 );",
     "  float px = params.y * facing;",
-    "  float cover = min( 1.0, px );",
-    "  float half_ = 0.5 * max( px, 1.0 ) / max( seen, facing / " +
+    "  float cover = least > 1.0 ? 1.0 : min( 1.0, px );",
+    "  float half_ = 0.5 * max( px, least ) / max( seen, facing / " +
       MOST.toFixed(1) +
       " );",
-    "  gl_Position = projectionMatrix * ( mv + vec4( mat3( modelViewMatrix ) * way * ( half_ * reach ), 0.0 ) );",
+    "  vec4 at = mv + vec4( mat3( modelViewMatrix ) * way * ( half_ * reach ), 0.0 );",
+    // nearer the eye along its own line of sight: the same pixel
+    "  at.xyz *= 1.0 - pull / max( length( at.xyz ), pull + 1e-3 );",
+    "  gl_Position = projectionMatrix * at;",
     "  vTint = vec4( tint.rgb, tint.a * cover );",
     "  vDash = vec3( params.x, params.z, params.w );",
     "}",
   ].join("\n"),
   FRAGMENT = [
+    "uniform vec3 light;",
     "varying vec4 vTint;",
     "varying vec3 vDash;",
     "void main() {",
@@ -62,26 +82,45 @@ var VERTEX = [
     "    a *= clamp( ( vDash.y - m ) / e + 0.5, 0.0, 1.0 );",
     "  }",
     "  if ( a <= 0.002 ) discard;",
-    "  gl_FragColor = vec4( vTint.rgb, a );",
+    // lit as a surface of that colour, and no brighter than white
+    "  vec3 c = light == vec3( 1.0 ) ? vTint.rgb : pow( min( pow( vTint.rgb, vec3( 2.2 ) ) * light, vec3( 1.0 ) ), vec3( 1.0 / 2.2 ) );",
+    "  gl_FragColor = vec4( c, a );",
     "}",
   ].join("\n");
 
 /**
- * @param {{depthTest?: boolean, renderOrder?: number}} [options] depthTest
- *   false: drawn over whatever stands in front of it
+ * @param {{depthTest?: boolean, renderOrder?: number, ground?: boolean,
+ *   pull?: number, least?: number}} [options] depthTest false: drawn over
+ *   whatever stands in front of it; ground, pull, least: above
  */
 export default function Lines(options) {
   options = options || {};
   this.viewport = new Vector2(1, 1);
+  // what lights the lines (linear multipliers; white: as given)
+  this.light = new Color(1, 1, 1);
   this.material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { viewport: { value: this.viewport } },
-    transparent: true,
+    uniforms: {
+      viewport: { value: this.viewport },
+      light: { value: this.light },
+      least: { value: options.least > 1 ? options.least : 1 },
+      pull: { value: options.ground ? options.pull || 0 : 0 },
+    },
+    transparent: !options.ground,
     depthTest: options.depthTest !== false,
     depthWrite: false,
     side: DoubleSide,
   });
+  if (options.ground) {
+    // blended though it is drawn among the opaque (the canvas's own
+    // alpha left whole, as three's normal blending leaves it)
+    this.material.blending = CustomBlending;
+    this.material.blendSrc = SrcAlphaFactor;
+    this.material.blendDst = OneMinusSrcAlphaFactor;
+    this.material.blendSrcAlpha = OneFactor;
+    this.material.blendDstAlpha = OneMinusSrcAlphaFactor;
+  }
   this.mesh = new Mesh(new BufferGeometry(), this.material);
   this.mesh.frustumCulled = false;
   this.mesh.matrixAutoUpdate = false;
@@ -140,16 +179,16 @@ Lines.prototype.dispose = function () {
 };
 
 /**
- * How wide a line `width` scene units wide is drawn at a depth where a
- * unit is `facing` pixels face on, pixels, and how much of it is left
- * (under a pixel it stays a pixel, fainter): what the shader does, as
- * numbers, into out [pixels, cover].
+ * How wide and how opaque a line of `width` scene units is drawn where a
+ * scene unit is `facing` pixels: [px, alpha] into out - the shader's rule.
+ * least (optional, over 1): never thinner than that, and never fainter.
  */
-export function drawn(width, facing, out) {
-  var px = width * facing;
+export function drawn(width, facing, out, least) {
+  var px = width * facing,
+    whole = least > 1;
 
-  out[0] = Math.max(1, px);
-  out[1] = Math.min(1, px);
+  out[0] = Math.max(whole ? least : 1, px);
+  out[1] = whole ? 1 : Math.min(1, px);
 
   return out;
 }

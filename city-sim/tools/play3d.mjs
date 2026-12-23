@@ -36,6 +36,8 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   update = process.argv.includes("--update"),
   W = 640,
   H = 400,
+  // what the view opened at before it opened at 2D's size: 40 tiles off
+  OPENED = H / (2 * Math.tan((20 * Math.PI) / 180) * 40),
   // the sky and the fog (isometrica view3d SKY), and how near a pixel must
   // be to it to be fog, per channel
   SKY = [0xae, 0xc8, 0xdc],
@@ -157,6 +159,19 @@ for (seed of seeds) {
       { timeout: 90000 },
     );
     await page.evaluate(helpers);
+
+    // it opens with a tile 2D's size on screen whatever the window (go3d
+    // 10d): 45.25 px its edge face on, 2D's frame at zoom 1
+    var opened = (await page.evaluate("window.__p.cam()")).scale;
+
+    check(
+      "10d. it opens with a tile 45.25 px on screen, 2D's",
+      Math.abs(opened - 45.2548) < 0.05,
+      opened.toFixed(2) + " px a tile in a window " + W + " by " + H,
+    );
+    // the checks that start from the opening view were written at the
+    // distance it opened at then (40 tiles: OPENED px a tile here)
+    await page.evaluate("window.__p.set({ scale: " + OPENED + " })");
     // which way round the world is shown, at the opening view (go3d 10e)
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();

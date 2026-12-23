@@ -13,7 +13,10 @@
  * the overlays away (view/hidden).
  * See isometrica/docs/view.md (Tools) and the buildings skill.
  */
+import Events from "events";
 import Core from "../core/main";
+import BuildingState from "../core/buildingstate";
+import Resource from "../core/resourcecode";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
 import CityBuildings from "../core/city/citybuildings";
@@ -26,11 +29,11 @@ import * as Orders from "./orders";
 import * as Shaping from "./shaping";
 import * as RoadPlan from "./roadplan";
 import CityWater from "../core/city/citywater";
-import BuildingState from "../core/buildingstate";
 import Surface from "../core/surface";
 import Hidden from "./hidden";
 import Labels from "./labels";
 import { fadeAround } from "./fade";
+import { castSolids } from "./solids";
 
 var Terrain = Core.Terrain,
   TileIterator = Core.TileIterator;
@@ -98,7 +101,50 @@ export default function Tools(world) {
 
     return o === undefined ? 1 : o;
   });
+
+  var core = world.core;
+
+  // each tick the building looked at is let go of once it is gone -
+  // bulldozed, burnt down, blown up (2D serviceman refreshInfo)
+  this._tick = function () {
+    if (
+      self.looked !== null &&
+      core.buildingService.get(self.looked.tile) !== self.looked
+    )
+      self.inspect(null);
+  };
+  Events.on(core, core.events.tick, this._tick);
+  // what went up floats what it cost over its middle; a site from a tile
+  // up, clear of how far along it is (2D buildman showConstructionCost)
+  this._built = function (sender, b) {
+    var cost =
+      b.expense !== undefined
+        ? b.expense
+        : b.data.constructionCost && b.data.constructionCost[Resource.money];
+
+    if (!cost) return;
+    say(
+      self,
+      b.tile,
+      "-$" + money(cost),
+      b,
+      b.data.classCode !== BuildingClassCode.road &&
+        b.getState() === BuildingState.underConstruction
+        ? 1
+        : 0,
+    );
+  };
+  Events.on(core.buildings, core.buildings.events.buildingBuilt, this._built);
 }
+
+/** Its listening to the world ended. */
+Tools.prototype.dispose = function () {
+  var core = this.world.core;
+
+  Events.off(core, core.events.tick, this._tick);
+  Events.off(core.buildings, core.buildings.events.buildingBuilt, this._built);
+  this.labels.dispose();
+};
 
 // "1,234": money as 2D wrote it (numeral's "0,0")
 function money(amount) {
@@ -187,18 +233,24 @@ function handleStyle(markers, underwater) {
   return Object.assign({ markers: markers, underwater: underwater }, HANDLE);
 }
 
-// words over tile, floated by a view that can (View3D say), kept for tests
-function say(self, tile, text) {
-  var view = self.world.view;
+// words over tile - over the middle of building `over`'s footprint where
+// they are about one (2D buildman placeOverArea) - `lift` tiles up, floated
+// by a view that can (View3D say), kept for tests
+function say(self, tile, text, over, lift) {
+  var view = self.world.view,
+    sx = over ? Rotation.sizeX(over.data, over.rotation) : 1,
+    sy = over ? Rotation.sizeY(over.data, over.rotation) : 1,
+    at = over ? over.tile : tile;
 
   self.words.push({ tile: tile, text: text });
   if (self.words.length > 16) self.words.shift();
   if (view.say && tile >= 0)
     view.say(
-      Terrain.extractX(tile) + 0.5,
-      Terrain.extractY(tile) + 0.5,
+      Terrain.extractX(at) + sx / 2,
+      Terrain.extractY(at) + sy / 2,
       text,
       /^\+\$/.test(text) ? INCOME : COST,
+      lift || 0,
     );
 }
 
@@ -234,8 +286,14 @@ Tools.prototype.click = function (sx, sy) {
     return;
   }
 
+  // what is drawn under the tap, as 2D picked by the sprite: a building
+  // the ray lands on before the ground (view/solids), else what stands on
+  // the ground's tile
   var looking = this.looked !== null,
-    b = tile < 0 ? null : this.world.core.buildingService.get(tile),
+    core = this.world.core,
+    b =
+      castSolids(core, RAY, tile < 0 ? Infinity : HIT[2], shows) ||
+      (tile < 0 ? null : core.buildingService.get(tile)),
     shown = b !== null && shows(b);
 
   this.inspect(shown && b !== this.looked ? b : null);
@@ -255,11 +313,13 @@ Tools.prototype.dragEnd = function () {
 };
 
 /**
- * The building looked at (null: none): a white line round its footprint,
- * itself drawn once more over its neighbours where it stands finished, a
- * water tower's reach under both; its buttons up (the game's inspecting).
+ * The building looked at (null: none): a white line round its footprint
+ * over everything, the building as it stands, a water tower's reach under
+ * the line; its buttons up (the game's inspecting). 2D drew the building
+ * once more over its neighbours - a sprite; a 3D copy over everything
+ * brought its foundation's walls across the road and hid the line.
  */
-Tools.prototype.inspect = function (building) {
+Tools.prototype.inspect = function (building, noReach) {
   var w = this.world,
     view = w.view,
     keep =
@@ -271,33 +331,15 @@ Tools.prototype.inspect = function (building) {
     view.unhighlight(t);
   });
   this.lookedTokens = [];
-  if (view.ghost) view.ghost("looked", null);
   this.looked = keep;
   if (keep !== null) {
     var radius = CityWater.radius(keep);
 
-    if (radius > 0)
+    if (radius > 0 && !noReach)
       this.lookedTokens.push(
         view.highlight(CityWater.coverage(keep.tile, radius), REACH),
       );
     this.lookedTokens.push(view.highlight(tilesOf(keep), LOOKED_AT));
-    // nothing finished to draw of a site, nor of a block a storey more is
-    // going up on (2D serviceman raise)
-    if (
-      view.ghost &&
-      keep.getState() === BuildingState.ready &&
-      !(keep.upgrading !== undefined && keep.upgrading())
-    )
-      view.ghost("looked", [
-        {
-          tile: keep.tile,
-          code: keep.buildingCode,
-          rotation: keep.rotation,
-          level: keep.level,
-          surface: keep.surface,
-          opacity: 1,
-        },
-      ]);
   }
   if (w.play && w.play.inspecting) w.play.inspecting(keep);
 };
@@ -325,21 +367,24 @@ function send(self, command, done) {
 /** Clears the building on tile away (view/orders clearOf). */
 Tools.prototype.demolish = function (tile) {
   var self = this,
+    b = this.world.core.buildingService.get(tile),
     order = Orders.clearOf(this.world.core, tile);
 
   if (order.error !== ErrorCode.NONE) {
-    say(this, tile, Orders.errorText[order.error] || "can't clear");
+    say(this, tile, Orders.errorText[order.error] || "can't clear", b);
     return order.error;
   }
   send(this, order.command, function (result) {
-    if (result && result.cost > 0) say(self, tile, "-$" + money(result.cost));
+    if (result && result.cost > 0)
+      say(self, tile, "-$" + money(result.cost), b);
   });
 
   return ErrorCode.NONE;
 };
 
-// an order on the building on tile: command made of its city, or the error
-function act(self, tile, make) {
+// an order on the building on tile: command made of its city, or the
+// error. keep: it stays looked at, as it is now (2D serviceman reinspect)
+function act(self, tile, make, keep) {
   var t = Orders.target(self.world.core, tile);
 
   if (t.error !== ErrorCode.NONE) {
@@ -353,14 +398,26 @@ function act(self, tile, make) {
     say(self, tile, Orders.errorText[ErrorCode.BEING_CLEARED]);
     return ErrorCode.BEING_CLEARED;
   }
-  send(self, command, function (result) {
+  if (!keep) self.inspect(null);
+  self.world.host.command(command, function (result) {
     var error = Orders.errorOf(result);
 
     if (error !== ErrorCode.NONE)
       say(self, tile, Orders.errorText[error] || "can't do that");
+    else if (keep) keep(result, t.building);
   });
 
   return ErrorCode.NONE;
+}
+
+// the building looked at shown again as it is now: without the reach it
+// no longer has (on fire), its buttons made again
+function reinspect(self) {
+  var b = self.looked;
+
+  if (b === null) return;
+  self.inspect(null);
+  self.inspect(b, true);
 }
 
 /** Blows up the building on tile (the "explode" command). */
@@ -372,20 +429,49 @@ Tools.prototype.explode = function (tile) {
   });
 };
 
-/** Sets the building on tile on fire. */
+/** Sets the building on tile on fire; it stays looked at (2D fireUp). */
 Tools.prototype.fireUp = function (tile) {
-  return act(this, tile, function (t) {
-    return { type: "fire", city: t.city.id(), tile: tile };
-  });
+  var self = this;
+
+  return act(
+    this,
+    tile,
+    function (t) {
+      return { type: "fire", city: t.city.id(), tile: tile };
+    },
+    function () {
+      reinspect(self);
+    },
+  );
 };
 
-/** A storey more on the block on tile. */
+/**
+ * A storey more on the block on tile: what it cost floats up over it, and
+ * it stays looked at (2D buildman upgrade).
+ */
 Tools.prototype.upgrade = function (tile) {
-  var b = this.world.core.buildingService.get(tile),
+  var self = this,
+    b = this.world.core.buildingService.get(tile),
     city = b !== null ? b.getCity() : null;
 
-  if (!city) return ErrorCode.CANT_UPGRADE;
-  send(this, { type: "upgrade", city: city.id(), tile: tile });
+  if (!city) {
+    say(this, tile, Orders.errorText[ErrorCode.CANT_UPGRADE]);
+    return ErrorCode.CANT_UPGRADE;
+  }
+  this.world.host.command(
+    { type: "upgrade", city: city.id(), tile: tile },
+    function (result) {
+      var error = Orders.errorOf(result);
+
+      if (error !== ErrorCode.NONE)
+        say(self, tile, Orders.errorText[error] || "can't upgrade");
+      else {
+        if (result && result.cost > 0)
+          say(self, tile, "-$" + money(result.cost), b);
+        reinspect(self);
+      }
+    },
+  );
 
   return ErrorCode.NONE;
 };
@@ -679,9 +765,15 @@ Tools.prototype.build = function (code, options) {
     worldScreen.showHint(
       Orders.founding(core)
         ? "What goes up first founds the city - drag it where it should be!"
-        : ok.length > 0
-          ? "Drag to place, pull the arrows to resize! $" + money(cost)
-          : "Nothing of it can go up here - drag it elsewhere!",
+        : ok.length === 0
+          ? "Nothing of it can go up here - drag it elsewhere!"
+          : // a one-way road: the way it goes (2D buildman showHint)
+            !oneWay()
+            ? "Drag to place, pull the arrows to resize! $" + money(cost)
+            : (way === "one"
+                ? "One way, as dragged - tap the road again to flip it! $"
+                : "One way, flipped - tap the road again for both ways! $") +
+              money(cost),
     );
     self.quotes = quotes;
   }

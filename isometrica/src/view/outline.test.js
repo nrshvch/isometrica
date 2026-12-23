@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import Terrain from "../core/terrain";
-import { rings, cornersOf, slopeOf } from "./outline";
+import { rings, cornersOf, slopeOf, SEA } from "./outline";
 
 var T = Terrain.convertToIndex;
 
@@ -53,7 +53,7 @@ describe("an outline on the relief (2D client/tileoutline)", () => {
   it("a point at every grid point of a run, at the ground's height there", () => {
     // a slope a step a tile along x
     var r = rings(
-        ground((x) => x),
+        ground((x) => x + 1),
         [T(0, 0), T(1, 0), T(2, 0)],
         0,
         false,
@@ -61,7 +61,7 @@ describe("an outline on the relief (2D client/tileoutline)", () => {
       p = pts(r[0]);
 
     expect(r[0].n).toBe(8);
-    p.forEach((q) => expect(q[1]).toBeCloseTo(q[0], 5));
+    p.forEach((q) => expect(q[1]).toBeCloseTo(q[0] + 1, 5));
     expect(Array.from(r[0].slopes.subarray(0, 2))).toEqual([1, 0]);
   });
 
@@ -80,7 +80,7 @@ describe("an outline on the relief (2D client/tileoutline)", () => {
     // tile (1, 0) stands 4 over tile (0, 0)
     var r = rings(
         ground(
-          () => 0,
+          () => 1,
           (x) => (x >= 1 ? 4 : 0),
         ),
         [T(0, 0), T(1, 0)],
@@ -91,16 +91,30 @@ describe("an outline on the relief (2D client/tileoutline)", () => {
       at1 = p.filter((q) => q[0] === 1);
 
     // at x = 1 the line is at the foot and at the top, on both sides
-    expect(at1.map((q) => q[1]).sort()).toEqual([0, 0, 4, 4]);
+    expect(at1.map((q) => q[1]).sort()).toEqual([1, 1, 5, 5]);
     expect(r[0].n).toBe(8);
   });
 
   it("flat on the water, on the bed when asked under it", () => {
     var sea = ground(() => -3);
 
-    expect(pts(rings(sea, [T(0, 0)], 0, false)[0])[0][1]).toBe(0);
+    expect(pts(rings(sea, [T(0, 0)], 0, false)[0])[0][1]).toBeCloseTo(SEA, 6);
     expect(pts(rings(sea, [T(0, 0)], 0, true)[0])[0][1]).toBe(-3);
-    expect(cornersOf(sea, T(0, 0), false, [9, 9, 9, 9])).toEqual([0, 0, 0, 0]);
+    // on the water as the view draws it: a shore's low corners too
+    expect(cornersOf(sea, T(0, 0), false, [9, 9, 9, 9])).toEqual([
+      SEA,
+      SEA,
+      SEA,
+      SEA,
+    ]);
+    expect(
+      cornersOf(
+        ground((x) => x),
+        T(0, 0),
+        false,
+        [9, 9, 9, 9],
+      ),
+    ).toEqual([SEA, 1, SEA, 1]);
   });
 
   it("a hole is a ring of its own, pulled away from the hole", () => {

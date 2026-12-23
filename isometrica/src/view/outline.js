@@ -4,7 +4,7 @@
  * edges (shared/outline), a little inside their own area - so two areas
  * side by side show two lines - each stretch on the top of the tile it
  * runs along, down a cliff where two tiles' edges stand apart, and flat
- * on the water unless asked under it. A view makes its lines of them
+ * on the water's surface (SEA) unless asked under it. A view makes its lines of them
  * (view3d/marks.js). See isometrica/docs/view.md (Marks).
  */
 import Terrain from "../core/terrain";
@@ -19,11 +19,15 @@ function clamp01(v) {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-/** The corners of tile as marks lie on them: the water's surface (0) over
- * the sea's bed, unless underwater. Into out. */
+/** How high the view draws the sea over height 0, steps (view3d
+ * chunkmesh SHORE_WATER): what lies on the water lies this high. */
+export var SEA = 0.3;
+
+/** The corners of tile as marks lie on them: the water's surface over the
+ * sea's bed and the shore under it, unless underwater. Into out. */
 export function cornersOf(terrain, tile, underwater, out) {
   terrain.tileCorners(tile, out);
-  if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < 0) out[i] = 0;
+  if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
 
   return out;
 }
