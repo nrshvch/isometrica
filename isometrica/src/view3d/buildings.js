@@ -23,6 +23,7 @@ import { standin } from "./standin";
 import { CHUNK, STEP, ROAD_PERIOD as ROAD } from "./ground";
 import BuildingData from "../data/buildings";
 import { lookModels, rubbleModel } from "./models";
+import Burning from "../core/burning";
 import { PARTS, lookFor } from "../shared/gen/houses";
 import Surface from "../core/surface";
 import { road, profile } from "./roads";
@@ -261,14 +262,18 @@ Buildings.prototype.build = function (i, k) {
           FOUNDATION[2],
         );
     }
-    if (made !== undefined && state !== BuildingState.ruin) {
-      var going = state === BuildingState.underConstruction;
+    if (made !== undefined) {
+      var going = state === BuildingState.underConstruction,
+        look = lookOf(b.look, tile, data.buildingCode);
 
       addTurned(
         w,
         lookModels(
-          lookOf(b.look, tile, data.buildingCode),
+          look,
           going ? stageOf(b) : 0,
+          // burnt down: a ruin of itself, by what it was built of (2D's
+          // client/ruin)
+          state === BuildingState.ruin ? ruinOf(b, look) : null,
         )[k],
         x,
         base,
@@ -362,6 +367,16 @@ Buildings.prototype.build = function (i, k) {
 
   return w.t > 0 ? finish(w) : null;
 };
+
+// the ruin a building burns down to (core/burning outcome), as isobox
+// ruined names it: gutted to its frame, its walls standing, fallen in
+var RUINS = { frame: "k", walls: "s", fallen: "b" };
+
+function ruinOf(b, look) {
+  return (
+    RUINS[Burning.outcome({ data: b.data, tile: b.tile, look: look })] || "s"
+  );
+}
 
 // which of its site's stages a building going up is drawn as
 function stageOf(b) {

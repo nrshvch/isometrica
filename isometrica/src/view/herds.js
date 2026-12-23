@@ -73,6 +73,9 @@ export default function Herds(kinds) {
   // by pen slot: its grass as [x0, x1, y0, y1] in tiles, its animals
   this.grass = [];
   this.herd = [];
+  // by pen slot: the box round its grass, tiles, and its ground, steps -
+  // x0, x1, y0, y1, z - for a view to cull a whole pen by
+  this.boxes = new Float32Array(16 * 5);
   // each owner's pens (a farm, by its tile) and what they were made from
   this.owners = new Map();
   this.random = Random(SEED);
@@ -148,8 +151,21 @@ function fill(self, pen, z, tile, k) {
   self.pens.cols.owner[p] = tile;
   self.grass[p] = rects;
   self.herd[p] = [];
+  if ((p + 1) * 5 > self.boxes.length) {
+    var grown = new Float32Array((p + 1) * 10);
+
+    grown.set(self.boxes);
+    self.boxes = grown;
+  }
+  self.boxes.set([Infinity, -Infinity, Infinity, -Infinity, z], p * 5);
   rects.forEach(function (r) {
+    var b = self.boxes;
+
     total += area(r);
+    b[p * 5] = Math.min(b[p * 5], r[0]);
+    b[p * 5 + 1] = Math.max(b[p * 5 + 1], r[1]);
+    b[p * 5 + 2] = Math.min(b[p * 5 + 2], r[2]);
+    b[p * 5 + 3] = Math.max(b[p * 5 + 3], r[3]);
   });
 
   for (var i = 0; i < pen.n; i++) {

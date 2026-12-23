@@ -272,4 +272,19 @@ describe("the atlas", function () {
     expect(at(top, 2, 3)[3]).toBe(255);
     expect(at(top, 7, 3)[3]).toBe(255);
   });
+
+  it("a police car's dark band is paint along both sides and across under both screens", function () {
+    var faces = partsOf("police", "white")
+      .decals.filter(function (d) {
+        // the band's box: thin, across the cabin's foot
+        return d.box.z1 - d.box.z0 <= 1 && d.box.z0 > 3;
+      })
+      .map(function (d) {
+        return d.face;
+      });
+
+    expect(faces).toContain("a");
+    expect(faces).toContain("b");
+    expect(faces).toContain("band");
+  });
 });

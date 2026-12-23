@@ -60,6 +60,10 @@ describe("herds (2D's client/herds as records)", function () {
     expect(a.count()).toBe(13);
     expect(rows(a)).toEqual(rows(b));
     expect(inside(a)).toBe(true);
+    // each pen's box, for a view to cull it whole: round all its grass
+    expect(Array.from(a.boxes.subarray(0, 10))).toEqual([
+      10, 12, 20, 23, 3, 14, 16, 20, 23, 3,
+    ]);
 
     var kinds = rows(a).map(function (r) {
       return KINDS[r[2]];

@@ -98,7 +98,8 @@ shared/<lib>/
 - `boxmodel` - a generator's boxes (with their cuts and round blobs)
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
-  bySize, largest, clusters, hulls pick the boxes of a simpler level;
+  seen picks the boxes that still show at so many pixels a unit (a
+  further level's), bySize, largest, clusters, hulls others;
   pressed moves what lies thin on a wall into the wall's plane, paint on it.
 - `loft` - a closed, flat-shaded surface through rings of points (a car's
   body from its sections): planar quads, capped ends, wound outward;

@@ -12,7 +12,8 @@
  *     periods, keep, floor, scale, exact, sliver, blobs, blobColors});
  * Boxes lying on a wall pressed flat into it, to be paint on it: pressed.
  * A heap of the boxes come down: fallen; a model's part in a box: inside.
- * Masks for levels of detail: bySize, largest; clusters and hulls of many
+ * Masks for levels of detail: seen (what shows at so many pixels a unit),
+ * bySize, largest; clusters and hulls of many
  * small boxes (the round things a generator builds of columns).
  */
 
@@ -700,6 +701,81 @@ export function largest(bounds, n, k, mask, res) {
     return b[0] - a[0] || a[1] - b[1];
   });
   for (i = 0; i < Math.min(k, order.length); i++) res[order[i][1]] = 1;
+  return res;
+}
+
+/**
+ * Into res (a byte a box): whether box i shows from afar, at `scale`
+ * pixels a unit - what a level of detail drawn from that distance keeps.
+ * A box shows by what its biggest face covers on screen, pixels squared,
+ * weighed by how far its colour is from the colour behind it (0.3 for the
+ * same colour to 1 for black on white): `least` or more. What is behind it
+ * is the box of the most volume that it touches (within `reach`) and that
+ * is bigger than it; a box that touches none stands against anything (1).
+ * A face narrower than `thin` pixels is a line too fine to show. colors: 3
+ * bytes a box, as the eye sees them (sRGB); mask: the boxes asked about
+ * (all may be behind one).
+ */
+export function seen(bounds, colors, n, mask, scale, least, reach, thin, res) {
+  var volume = new Float64Array(n),
+    i,
+    j;
+
+  for (i = 0; i < n; i++) {
+    var q = i * 6;
+
+    volume[i] =
+      (bounds[q + 3] - bounds[q]) *
+      (bounds[q + 4] - bounds[q + 1]) *
+      (bounds[q + 5] - bounds[q + 2]);
+  }
+  for (i = 0; i < n; i++) {
+    res[i] = 0;
+    if (mask && !mask[i]) continue;
+
+    var k = i * 6,
+      d = [
+        bounds[k + 3] - bounds[k],
+        bounds[k + 4] - bounds[k + 1],
+        bounds[k + 5] - bounds[k + 2],
+      ].sort(function (a, b) {
+        return a - b;
+      });
+
+    // its biggest face: the two longer sides
+    if (d[1] * scale < thin) continue;
+
+    var host = -1;
+
+    for (j = 0; j < n; j++) {
+      var h = j * 6;
+
+      if (
+        j === i ||
+        volume[j] <= volume[i] ||
+        (host >= 0 && volume[j] <= volume[host]) ||
+        bounds[h] > bounds[k + 3] + reach ||
+        bounds[h + 3] < bounds[k] - reach ||
+        bounds[h + 1] > bounds[k + 4] + reach ||
+        bounds[h + 4] < bounds[k + 1] - reach ||
+        bounds[h + 2] > bounds[k + 5] + reach ||
+        bounds[h + 5] < bounds[k + 2] - reach
+      )
+        continue;
+      host = j;
+    }
+
+    var off = 1;
+
+    if (host >= 0)
+      off =
+        Math.max(
+          Math.abs(colors[i * 3] - colors[host * 3]),
+          Math.abs(colors[i * 3 + 1] - colors[host * 3 + 1]),
+          Math.abs(colors[i * 3 + 2] - colors[host * 3 + 2]),
+        ) / 255;
+    if (d[1] * d[2] * scale * scale * (0.3 + 0.7 * off) >= least) res[i] = 1;
+  }
   return res;
 }
 

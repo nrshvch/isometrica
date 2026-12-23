@@ -9,10 +9,13 @@
  * together. See the generators skill, roads-vehicles-smoke.md (Animals).
  */
 import {
+  Box3,
   BufferAttribute,
   DynamicDrawUsage,
+  Frustum,
   Group,
   InstancedBufferAttribute,
+  Matrix4,
   MeshDepthMaterial,
   MeshLambertMaterial,
   RGBADepthPacking,
@@ -26,6 +29,7 @@ import BuildingState from "../core/buildingstate";
 import Rotation from "../core/rotation";
 import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { STEP } from "./ground";
+import { MIRROR } from "./space";
 import { MODELS, lookOf } from "./buildings";
 import { KINDS, HERDS, herdModel } from "./animalmodels";
 
@@ -41,6 +45,11 @@ var FAR = 70,
   // a step at most, ms: not a long pause all at once, or they would walk
   // through one another (2D)
   STEP_MOST = 100,
+  // how far out of sight a pen may be and its animals still drawn, tiles:
+  // their shadows reach into the picture under a low sun
+  SHADE = 1.5,
+  // an animal's height, tiles, at the most
+  HIGH = 0.3,
   UNITS = 32;
 
 // the pool each of view/herds' kinds is in, and which of its coats
@@ -107,8 +116,61 @@ export default function Animals(core) {
   this.stepped = 0;
   this.near = false;
   this.count = 0;
+  this.all = 0;
   // where each was drawn: x, y, heading, pose
   this.drawn = new Float32Array(CAPACITY * 4);
+  // by pen slot (view/herds): whether it is in sight, this frame and last
+  this.shown = new Uint8Array(16);
+  this.pens = 0;
+}
+
+var FRUSTUM = new Frustum(),
+  M = new Matrix4(),
+  BOX = new Box3();
+
+// The pens in the camera's sight (or near enough to cast into it), a
+// byte a pen slot into self.shown: a pen's box against the frustum in the
+// world's own axes (space.js), not an animal at a time. True when any
+// pen came into sight or left it.
+function sight(self, camera) {
+  var herds = self.herds,
+    boxes = herds.boxes,
+    n = herds.grass.length,
+    changed = false,
+    seen = 0;
+
+  if (n > self.shown.length) {
+    var grown = new Uint8Array(n * 2);
+
+    grown.set(self.shown);
+    self.shown = grown;
+  }
+  camera.updateMatrixWorld();
+  M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  M.multiply(MIRROR);
+  FRUSTUM.setFromProjectionMatrix(M);
+  for (var p = 0; p < n; p++) {
+    var on = 0;
+
+    if (herds.grass[p]) {
+      var k = p * 5,
+        y = boxes[k + 4] * STEP;
+
+      // (the middle of tile x, y is x + 0.5, y + 0.5 of the scene)
+      BOX.min.set(boxes[k] + 0.5 - SHADE, y, boxes[k + 2] + 0.5 - SHADE);
+      BOX.max.set(
+        boxes[k + 1] + 0.5 + SHADE,
+        y + HIGH,
+        boxes[k + 3] + 0.5 + SHADE,
+      );
+      on = FRUSTUM.intersectsBox(BOX) ? 1 : 0;
+    }
+    if (self.shown[p] !== on) changed = true;
+    self.shown[p] = on;
+    seen += on;
+  }
+  self.pens = seen;
+  return changed;
 }
 
 // pool p made, or made bigger, its instances kept
@@ -265,9 +327,10 @@ function farmsNear(self, x, y) {
  * the farms round it read now and then, their animals stepped by the time
  * gone since (now, ms) and written to their pools if any moved by
  * MOVED_PX at scale (CSS px a tile) or changed its pose: true when
- * something was drawn anew.
+ * something was drawn anew. Only the pens in the camera's sight are drawn
+ * (sight), in the shadow pass too; all are stepped.
  */
-Animals.prototype.update = function (now, x, y, distance, scale) {
+Animals.prototype.update = function (now, x, y, distance, scale, camera) {
   if (distance > FAR) {
     if (!this.near) return false;
     this.near = false;
@@ -303,9 +366,12 @@ Animals.prototype.update = function (now, x, y, distance, scale) {
     i,
     s;
 
-  changed = changed || n !== this.count;
+  var shown = this.shown;
+
+  changed = sight(this, camera) || changed || n !== this.all;
   for (i = 0; i < n && !changed; i++) {
     s = live[i];
+    if (!shown[c.pen[s]]) continue;
     changed =
       Math.abs(drawn[i * 4] - c.x[s]) * scale >= MOVED_PX ||
       Math.abs(drawn[i * 4 + 1] - c.y[s]) * scale >= MOVED_PX ||
@@ -317,8 +383,12 @@ Animals.prototype.update = function (now, x, y, distance, scale) {
   var pools = this.pools;
 
   for (i = 0; i < pools.length; i++) if (pools[i] !== null) pools[i].n = 0;
+  var count = 0;
+
   for (i = 0; i < n; i++) {
     s = live[i];
+    if (!shown[c.pen[s]]) continue;
+    count++;
 
     var kind = c.kind[s],
       pose = herds.poseOf(s),
@@ -351,7 +421,9 @@ Animals.prototype.update = function (now, x, y, distance, scale) {
     pools[i].posed.needsUpdate = true;
     pools[i].pool.mesh.visible = pools[i].n > 0;
   }
-  this.count = n;
+  // how many are drawn, of how many there are
+  this.count = count;
+  this.all = n;
   return true;
 };
 

@@ -576,6 +576,7 @@ View3D.prototype.frame = function () {
       o.z,
       o.distance,
       this.getCamera(CAM).scale,
+      this.camera,
     )
   )
     this.dirty = true;

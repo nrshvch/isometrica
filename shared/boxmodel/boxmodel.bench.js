@@ -7,6 +7,7 @@ import {
   fallen,
   inside,
   pressed,
+  seen,
 } from "./index.js";
 
 // a house's worth of boxes: walls, a cut roof, 400 small parts on the walls
@@ -66,6 +67,10 @@ test("boxmodel", async ({ bench }) => {
       var f = fallen(bounds, colors, N, null, { lot: [-1, -1, 25, 19] });
 
       inside(f.bounds, f.colors, f.n, [0, 0, 0, 12, 99, 19]);
+    }),
+    bench("seen, 402 boxes at two distances", function () {
+      seen(bounds, colors, N, null, 1.56, 3, 0.7, 0.5, mask);
+      seen(bounds, colors, N, null, 0.33, 3, 0.7, 0.5, mask);
     }),
     bench("bySize + clusters + hulls, 402 boxes", function () {
       bySize(bounds, N, 0.5, 4, null, mask);

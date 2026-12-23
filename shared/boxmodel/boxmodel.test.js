@@ -9,6 +9,7 @@ import {
   fallen,
   inside,
   pressed,
+  seen,
 } from "./index.js";
 
 function boxes(list, cuts) {
@@ -403,5 +404,52 @@ describe("pressed", function () {
       c = pressed(two.bounds, 2, 0.65);
 
     expect(Array.from(c)).toEqual(Array.from(two.bounds));
+  });
+});
+
+describe("seen", function () {
+  // a lawn, a house on it, a window and a sill on the house, a fence rail
+  // and a flower on the lawn, a far-off post (y up)
+  var B = Float32Array.from([
+      0, 0, 0, 32, 1, 64, 4, 1, 4, 26, 12, 22, 10, 4, 3.75, 13.5, 8, 4, 10, 3.4,
+      3.4, 13.5, 4, 4, 0, 3, 40, 32, 3.5, 40.5, 5, 1, 50, 6, 2, 51, 100, 0, 100,
+      101, 6, 101,
+    ]),
+    C = Uint8Array.from([
+      120, 170, 90, 240, 236, 226, 70, 110, 160, 236, 232, 222, 110, 80, 50,
+      220, 40, 40, 110, 80, 50,
+    ]),
+    N = 7;
+
+  function at(scale) {
+    return Array.from(
+      seen(B, C, N, null, scale, 3, 0.7, 0.5, new Uint8Array(N)),
+    );
+  }
+
+  it("near, all but the sill in the wall's own colour and the flower show", function () {
+    expect(at(1.5)).toEqual([1, 1, 1, 0, 1, 0, 1]);
+  });
+
+  it("far off, the lawn and the house are left: what is small or fine is gone", function () {
+    expect(at(0.33)).toEqual([1, 1, 0, 0, 0, 0, 0]);
+  });
+
+  it("the same face shows sooner the further its colour is from what it lies on", function () {
+    var c = Uint8Array.from(C),
+      r = new Uint8Array(N);
+
+    // the window, 14 units squared, at 0.6 px a unit: 5 px squared
+    expect(seen(B, c, N, null, 0.6, 3, 0.7, 0.5, r)[2]).toBe(1);
+    c.set([236, 232, 222], 6);
+    expect(seen(B, c, N, null, 0.6, 3, 0.7, 0.5, r)[2]).toBe(0);
+  });
+
+  it("asks only about the mask's boxes, which may stand against any", function () {
+    var mask = Uint8Array.from([0, 0, 1, 1, 0, 0, 0]);
+
+    expect(
+      Array.from(seen(B, C, N, mask, 1.5, 3, 0.7, 0.5, new Uint8Array(N))),
+    ).toEqual([0, 0, 1, 0, 0, 0, 0]);
   });
 });
