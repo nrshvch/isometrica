@@ -1046,6 +1046,138 @@ export async function overlays(o) {
 
   await p("window.__caster = " + drawnCaster.toString());
 
+  // 7b. the city's border is lit as the ground under it is (2D lit its
+  // layer with the ground's): under a cloud, and in a mountain's shadow,
+  // it falls in step with the ground - the same pixels of the line taken
+  // in the light and out of it
+  await p("window.__lineLit = " + lineLit.toString());
+
+  var kept = await p(function () {
+      var v = window.world3d.view;
+
+      return { hours: v.hours(), camera: v.getCamera({}) };
+    }),
+    shadeReady = async function () {
+      await o.settle();
+      await p(async function () {
+        var v = window.world3d.view;
+
+        for (var k = 0; k < 600 && (v.shade.asked || v.shade.mix < 1); k++)
+          await window.__p.frames(1);
+      });
+    };
+
+  await p(function (t) {
+    var v = window.world3d.view;
+
+    v.setHours(false, 12);
+    v.setCamera({ x: t[0], y: t[1], yaw: 225, tilt: 40, scale: 16 });
+  }, town);
+  await shadeReady();
+
+  var cloud = await p(function () {
+    var clear = window.__lineLit(0),
+      under = window.__lineLit(1);
+
+    return window.__lineLit.step(clear, under);
+  });
+
+  check(
+    "10d. the city's border under a cloud falls in step with the ground beside it (the line's fall within 10% of the ground's)",
+    cloud.pixels >= 300 &&
+      cloud.ground < 0.75 &&
+      Math.abs(cloud.step - 1) <= LIT_STEP &&
+      cloud.spread <= LIT_SPREAD,
+    JSON.stringify(cloud),
+  );
+
+  // a line as the border's laid over the steepest ground near the town,
+  // at noon and with the sun low on either side
+  var steep = await p(function (t) {
+    var w = window.world3d,
+      terrain = w.core.terrain,
+      best = null;
+
+    for (var j = -400; j <= 400; j += 4)
+      for (var i = -400; i <= 400; i += 4) {
+        var x = Math.floor(t[0] + i),
+          y = Math.floor(t[1] + j);
+
+        if (x < 16 || y < 16 || x > 65500 || y > 65500) continue;
+
+        var h = terrain.getRoughHeight(x, y),
+          fall = Math.max(
+            Math.abs(h - Math.max(0, terrain.getRoughHeight(x + 4, y))),
+            Math.abs(h - Math.max(0, terrain.getRoughHeight(x, y + 4))),
+          );
+
+        if (h > 0 && (best === null || fall > best[2])) best = [x, y, fall];
+      }
+    if (best === null) return null;
+
+    var tiles = [];
+
+    for (var b = -10; b < 10; b++)
+      for (var a = -10; a < 10; a++)
+        tiles.push(((best[1] + b) << 16) ^ (best[0] + a));
+    window.__litMark = w.view.highlight(tiles, {
+      border: "rgba(255,255,255,0.55)",
+      width: 3,
+      layer: "ground",
+    });
+
+    return best;
+  }, town);
+
+  if (steep === null)
+    check("10d. the city's border in a mountain's shadow", false, "no ground");
+  else {
+    var shots = [];
+
+    for (var hour of [12, 7, 20]) {
+      await p(
+        function (a) {
+          var v = window.world3d.view;
+
+          v.setHours(false, a[2]);
+          v.setCamera({ x: a[0], y: a[1], yaw: 225, tilt: 40, scale: 22 });
+        },
+        [steep[0], steep[1], hour],
+      );
+      await shadeReady();
+      await p(function (k) {
+        (window.__litShots = window.__litShots || [])[k] = window.__lineLit(0);
+      }, shots.length);
+      shots.push(hour);
+    }
+
+    var shade = await p(function () {
+      var s = window.__litShots;
+
+      window.world3d.view.unhighlight(window.__litMark);
+
+      return [1, 2].map((k) => window.__lineLit.step(s[0], s[k], 0.6));
+    });
+
+    check(
+      "10d. a line on the ground in a mountain's shadow falls in step with the ground (where the ground falls under 0.6 of its noon: the line's fall within 10% of it)",
+      shade.some((r) => r.pixels >= 300) &&
+        shade.every(
+          (r) =>
+            r.pixels < 300 ||
+            (Math.abs(r.step - 1) <= LIT_STEP && r.spread <= LIT_SPREAD),
+        ),
+      "at " + steep + " " + JSON.stringify(shade),
+    );
+  }
+  await p(function (k) {
+    var v = window.world3d.view;
+
+    v.setHours(k.hours.cycle, k.hours.held === null ? undefined : k.hours.held);
+    v.setCamera(k.camera);
+  }, kept);
+  await o.settle();
+
   // 8a. the line round a building looked at whose lot is levelled up on
   // its concrete (most farms' and crofts'): on the lot's own edge, at the
   // height the lot stands at, and none of it over the building's own
@@ -1221,6 +1353,72 @@ export async function overlays(o) {
 
 // the share of taps on drawn buildings that must pick them
 var PICK_RIGHT = 0.9;
+
+// how far the line's fall may be from the ground's under it (their
+// ratio's median from 1), and how far apart a quarter of the pixels may
+// lie from the median: measured LIT_MEASURED
+var LIT_STEP = 0.1,
+  LIT_SPREAD = 0.15;
+
+// in the page: the frame with the marks and without, the sky's cloud at
+// `cover` (0 none, 1 all cloud) - and step(a, b, under): over the line's
+// fullest pixels of a (those the ground under fell to `under` of or
+// less, if given), how the ground fell from a to b (median of b/a), the
+// line's own light with it (its colour taken out of the blend at 0.55),
+// and the line's fall over the ground's: median, and the quartiles' gap
+function lineLit(cover) {
+  var v = window.world3d.view,
+    was = v.sky.uniforms.skyCloud.value[0];
+
+  v.sky.uniforms.skyCloud.value[0] = cover;
+
+  var pair = window.__o.both(v.marks.group);
+
+  v.sky.uniforms.skyCloud.value[0] = was;
+  v.stage.render();
+  window.__lineLit.step = function (a, b, under) {
+    var n = a[0].width * a[0].height,
+      top = 0,
+      g = [],
+      l = [],
+      s = [],
+      i;
+
+    function sum(img, q) {
+      return img.data[q * 4] + img.data[q * 4 + 1] + img.data[q * 4 + 2];
+    }
+    function mid(list, at) {
+      var sorted = list.slice().sort((x, y) => x - y);
+
+      return sorted.length ? sorted[Math.floor(sorted.length * at)] : NaN;
+    }
+    for (i = 0; i < n; i++) top = Math.max(top, sum(a[0], i) - sum(a[1], i));
+    for (i = 0; i < n; i++) {
+      var g0 = sum(a[1], i),
+        g1 = sum(b[1], i),
+        l0 = (sum(a[0], i) - 0.45 * g0) / 0.55,
+        l1 = (sum(b[0], i) - 0.45 * g1) / 0.55;
+
+      if (sum(a[0], i) - g0 < top * 0.7 || g0 < 60 || l0 < 60) continue;
+      // (a pixel white in either is no measure)
+      if (sum(a[0], i) > 750 || sum(b[0], i) > 750) continue;
+      if (under !== undefined && g1 / g0 > under) continue;
+      g.push(g1 / g0);
+      l.push(l1 / l0);
+      s.push(l1 / l0 / (g1 / g0));
+    }
+
+    return {
+      pixels: s.length,
+      ground: +mid(g, 0.5).toFixed(3),
+      line: +mid(l, 0.5).toFixed(3),
+      step: +mid(s, 0.5).toFixed(3),
+      spread: +(mid(s, 0.75) - mid(s, 0.25)).toFixed(3),
+    };
+  };
+
+  return pair;
+}
 
 // in the page: screen points (a grid 16 px apart) where the nearest thing
 // drawn of the buildings' meshes belongs to a building that shows when

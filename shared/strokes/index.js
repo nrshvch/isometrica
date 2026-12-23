@@ -43,6 +43,9 @@ export function strokes(vertices) {
   return {
     positions: new Float32Array(n * 3),
     across: new Float32Array(n * 3),
+    // the surface's normal at each vertex, as given (up with none): for
+    // whoever lights the line as that surface is lit
+    normals: new Float32Array(n * 3),
     params: new Float32Array(n * 4),
     colors: new Uint8Array(n * 4),
     indices: new Uint32Array(n * 3),
@@ -76,6 +79,7 @@ function room(w, vertices) {
   while (n < w.v + vertices) n *= 2;
   w.positions = grown(w.positions, n * 3);
   w.across = grown(w.across, n * 3);
+  w.normals = grown(w.normals, n * 3);
   w.params = grown(w.params, n * 4);
   w.colors = grown(w.colors, n * 4);
   w.indices = grown(w.indices, n * 3);
@@ -198,6 +202,9 @@ export function stroke(w, pts, n, closed, normals, style) {
       w.across[v * 3] = x * k * sign;
       w.across[v * 3 + 1] = y * k * sign;
       w.across[v * 3 + 2] = z * k * sign;
+      w.normals[v * 3] = nx;
+      w.normals[v * 3 + 1] = ny;
+      w.normals[v * 3 + 2] = nz;
       w.params[v * 4] = along;
       w.params[v * 4 + 1] = style.width;
       w.params[v * 4 + 2] = style.on;
