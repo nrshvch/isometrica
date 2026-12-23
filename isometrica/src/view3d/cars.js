@@ -82,14 +82,24 @@ export function carMaterial() {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute float shift;\nattribute float look;\nvoid main() {",
+        "attribute float shift;\nattribute float look;\nvarying float vGone;\nvoid main() {",
       )
       .replace(
         "#include <uv_vertex>",
-        "#include <uv_vertex>\n\tvMapUv.y += shift * look;",
+        "#include <uv_vertex>\n\tfloat carLook = floor( look + 0.0005 );\n" +
+          "\tvGone = look - carLook;\n\tvMapUv.y += shift * carLook;",
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <map_fragment>", "")
+      .replace("void main() {", "varying float vGone;\nvoid main() {")
+      // a car leaving dissolves a pixel at a time (2D's dither): the more
+      // of it gone, the more of a 4 x 4 pattern's pixels left out
+      .replace(
+        "#include <map_fragment>",
+        "if ( vGone > 0.0 ) {\n" +
+          "\t\tvec2 carCell = mod( floor( gl_FragCoord.xy ), 4.0 );\n" +
+          "\t\tfloat carStep = fract( dot( carCell, vec2( 0.3125, 0.6875 ) ) + carCell.x * carCell.y * 0.25 );\n" +
+          "\t\tif ( carStep < vGone ) discard;\n\t}",
+      )
       .replace(
         "#include <color_fragment>",
         "vec4 carTexel = texture2D( map, vMapUv );\n" +
@@ -100,7 +110,7 @@ export function carMaterial() {
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-car-texture";
+    return "view3d-car-texture-4";
   };
   return material;
 }
@@ -143,6 +153,7 @@ Vehicles.prototype.setLevel = function (k) {
   this.level = k;
   this.list.forEach(function (kind) {
     kind.pool.mesh.geometry = kind.levels[k];
+    kind.pool.mesh.castShadow = k < 2;
   });
   return true;
 };
@@ -167,24 +178,23 @@ function kindOf(self, name) {
 }
 
 function grow(self, kind, capacity) {
-  var old = kind.pool,
-    looks = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+  var looks = new InstancedBufferAttribute(new Float32Array(capacity), 1);
 
-  kind.pool = new InstancePool(
-    kind.levels[self.level],
-    self.material,
-    capacity,
-    { colours: true },
-  );
-  self.group.add(kind.pool.mesh);
-  looks.setUsage(DynamicDrawUsage);
-  if (old !== null) {
-    kind.pool.matrices.set(old.matrices);
-    kind.pool.colours.set(old.colours);
+  if (kind.pool === null) {
+    kind.pool = new InstancePool(
+      kind.levels[self.level],
+      self.material,
+      capacity,
+      // in the sun's shadows like the buildings and the trees; the far
+      // model, a few pixels, throws none
+      { colours: true, castShadow: self.level < 2, receiveShadow: true },
+    );
+    self.group.add(kind.pool.mesh);
+  } else {
     looks.array.set(kind.looks.array);
-    old.mesh.removeFromParent();
-    old.mesh.dispose();
+    kind.pool = kind.pool.grown(capacity);
   }
+  looks.setUsage(DynamicDrawUsage);
   // each instance's look, on every level's geometry
   kind.looks = looks;
   kind.levels.forEach(function (g) {
@@ -271,7 +281,9 @@ Vehicles.prototype.update = function (traffic, scale) {
 
     if (
       !moved &&
-      (Math.abs(drawn[o] - d.x) * scale >= MOVED_PX ||
+      // one fading is drawn again as it goes
+      (car.opacity < 1 ||
+        Math.abs(drawn[o] - d.x) * scale >= MOVED_PX ||
         Math.abs(drawn[o + 1] - d.y) * scale >= MOVED_PX ||
         Math.abs(drawn[o + 2] - Math.atan2(-d.hy, d.hx)) >= 0.05)
     )
@@ -332,7 +344,9 @@ Vehicles.prototype.update = function (traffic, scale) {
       1,
     );
     kind.pool.colour(k, colour[0], colour[1], colour[2]);
-    kind.looks.array[k] = look < 0 ? 0 : look;
+    // its livery, and in the fraction how much of it is gone (fading)
+    kind.looks.array[k] =
+      (look < 0 ? 0 : look) + (c.opacity < 1 ? (1 - c.opacity) * 0.999 : 0);
     n++;
   }
   for (i = 0; i < list.length; i++) {

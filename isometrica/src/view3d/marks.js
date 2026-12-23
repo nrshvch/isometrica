@@ -1,204 +1,329 @@
 /**
- * Highlights on the 3D view's ground (View#highlight): per token a tint
- * over each tile's top and its border - lines, or with style.width bands
- * lying on the relief - or, with style.outline, the set's border alone (no
- * tint unless style.fill is given); a handle's arrow or square
- * (style.markers), a road's planned surface with its sides
- * (style.surfaces), and what something stands over shown fainter
- * (style.through). Made once a call, nothing a frame.
+ * Highlights on the 3D view's ground (View#highlight), as 2D drew them:
+ * per token a tint over each tile's top and a line round each tile - or,
+ * with style.outline, round the whole set, a little inside it - a width
+ * in 2D's frame pixels (view/frame.js), dashed or not, lying on the
+ * relief; a handle's arrow or square (style.markers). Two layers, 2D's:
+ * "ground" under roads and buildings (a city's border), the rest over
+ * everything. Batched: every token's lines of a layer are one mesh
+ * (engine-three Lines over shared/strokes), its tints another; made again
+ * when a token came or went, nothing a frame.
  * See isometrica/docs/view.md (Marks).
  */
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   DoubleSide,
-  GreaterDepth,
   Group,
-  LessEqualDepth,
-  LineBasicMaterial,
-  LineSegments,
   Mesh,
-  MeshBasicMaterial,
+  ShaderMaterial,
 } from "three";
+import { Lines } from "engine-three";
+import { strokes, stroke, reset, STYLE } from "shared/strokes";
 import Terrain from "../core/terrain";
-import { TILE, arrow, band, drape, square, walls } from "../view/relief";
+import { TILE, arrow, drape, square } from "../view/relief";
+import { cornersOf, rings, slopeOf } from "../view/outline";
+import { wide, along } from "../view/frame";
 import { STEP } from "./ground";
 
-// how far over the ground a mark lies, tiles: clear of it, not floating
-var LIFT = 0.03;
+// how far over the ground a mark lies, tiles: clear of it, and under a
+// road's surface (roads.js LIFT)
+var LIFT = 0.008;
 
-var CORNERS = [0, 0, 0, 0];
+// a line's width where a style gives none, frame pixels: 2D's per tile
+// (tilehiliterenderer) and round a set (view2d highlight)
+var TILE_WIDTH = 1,
+  OUTLINE_WIDTH = 2;
 
-// a CSS colour into a three Color and an alpha
+var CORNERS = [0, 0, 0, 0],
+  SLOPE = [0, 0],
+  RING = new Float32Array(12),
+  NORMALS = new Float32Array(12),
+  LINE = Object.assign({}, STYLE);
+
+// a CSS colour as r, g, b (0..255) and alpha; "none": nothing
 function parse(css, fallback) {
-  var m = /^rgba?\(([^)]+)\)$/.exec((css || fallback).trim()),
-    colour = new Color(),
-    alpha = 1;
+  css = (css || fallback).trim();
+
+  var m = /^rgba?\(([^)]+)\)$/.exec(css);
 
   if (m) {
     var p = m[1].split(",").map(Number);
 
-    colour.setRGB(p[0] / 255, p[1] / 255, p[2] / 255);
-    if (p.length > 3) alpha = p[3];
-  } else colour.setStyle(css || fallback);
+    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  }
+  if (css === "white") return [255, 255, 255, 1];
 
-  return { colour: colour, alpha: alpha };
+  return [0, 0, 0, 0];
 }
 
-// a triangles' layer of a mark: its mesh, and with through (0..1) a
-// second one drawing what something stands over, that much fainter
-function layer(group, positions, colour, through, order) {
-  if (positions.length === 0) return;
+// tints: triangles with a colour a vertex, sRGB straight to the canvas
+var VERTEX =
+    "attribute vec4 tint;\nvarying vec4 vTint;\nvoid main() {\n" +
+    "  vTint = tint;\n" +
+    "  gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );\n}",
+  FRAGMENT = "varying vec4 vTint;\nvoid main() {\n  gl_FragColor = vTint;\n}";
 
-  var geometry = new BufferGeometry();
+function Tints(depthTest, order) {
+  this.material = new ShaderMaterial({
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    transparent: true,
+    depthTest: depthTest,
+    depthWrite: false,
+    side: DoubleSide,
+  });
+  this.mesh = new Mesh(new BufferGeometry(), this.material);
+  this.mesh.frustumCulled = false;
+  this.mesh.matrixAutoUpdate = false;
+  this.mesh.renderOrder = order;
+  this.mesh.visible = false;
+  this.positions = [];
+  this.colours = [];
+}
 
-  geometry.setAttribute(
-    "position",
-    new BufferAttribute(new Float32Array(positions), 3),
-  );
-  for (var pass = 0; pass < (through > 0 ? 2 : 1); pass++) {
-    var mesh = new Mesh(
-      geometry,
-      new MeshBasicMaterial({
-        color: colour.colour,
-        transparent: true,
-        opacity: colour.alpha * (pass === 0 ? 1 : through),
-        depthWrite: false,
-        depthFunc: pass === 0 ? LessEqualDepth : GreaterDepth,
-        side: DoubleSide,
-        fog: false,
-      }),
-    );
+// positions (x, h in steps, y) from `from` on, coloured c
+function tinted(t, from, c) {
+  var p = t.positions,
+    a = Math.round(c[3] * 255);
 
-    mesh.renderOrder = order;
-    mesh.frustumCulled = false;
-    group.add(mesh);
+  for (var k = from; k < p.length; k += 3) {
+    p[k + 1] *= STEP;
+    t.colours.push(c[0], c[1], c[2], a);
   }
 }
 
-// x, h, y triples with h in steps into the world's: h a step STEP high
-function scaled(positions) {
-  for (var k = 1; k < positions.length; k += 3) positions[k] *= STEP;
+function upload(t) {
+  var g = new BufferGeometry();
 
-  return positions;
+  t.mesh.geometry.dispose();
+  t.mesh.visible = t.positions.length > 0;
+  if (t.mesh.visible) {
+    g.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array(t.positions), 3),
+    );
+    g.setAttribute(
+      "tint",
+      new BufferAttribute(new Uint8Array(t.colours), 4, true),
+    );
+  }
+  t.mesh.geometry = g;
+  t.triangles = t.positions.length / 9;
+  t.positions.length = 0;
+  t.colours.length = 0;
+}
+
+function Layer(group, depthTest, order) {
+  this.tints = new Tints(depthTest, order);
+  this.lines = new Lines({ depthTest: depthTest, renderOrder: order + 1 });
+  this.batch = strokes(1024);
+  group.add(this.tints.mesh, this.lines.mesh);
+}
+
+/** @param terrain the core's terrain (heights read when marks are made) */
+export default function Marks(terrain) {
+  this.terrain = terrain;
+  this.group = new Group();
+  this.group.matrixAutoUpdate = false;
+  this.under = new Layer(this.group, true, 1);
+  this.over = new Layer(this.group, false, 10);
+  // handles' arrows and squares: over all of it
+  this.markers = new Tints(false, 12);
+  this.group.add(this.markers.mesh);
+  // token -> {list, tiles (Set), style}, in the order they came
+  this.tokens = new Map();
+  this.dirty = false;
+  // what was last made: lines' vertices and tints' triangles a layer
+  this.made = { under: [0, 0], over: [0, 0], markers: 0 };
+}
+
+Marks.prototype.add = function (token, tiles, style) {
+  this.tokens.set(token, {
+    list: tiles,
+    tiles: new Set(tiles),
+    style: style || {},
+  });
+  this.dirty = true;
+};
+
+Marks.prototype.remove = function (token) {
+  if (this.tokens.delete(token)) this.dirty = true;
+};
+
+/** Whether any mark is on tile. */
+Marks.prototype.has = function (tile) {
+  var found = false;
+
+  this.tokens.forEach(function (m) {
+    if (m.tiles.has(tile)) found = true;
+  });
+
+  return found;
+};
+
+/** The canvas's size, CSS px (the lines' widths are measured in it). */
+Marks.prototype.resize = function (width, height) {
+  this.under.lines.resize(width, height);
+  this.over.lines.resize(width, height);
+};
+
+// a line through n points (x, h in steps, y) with the ground's slopes
+// there (or one slope for all), into layer's batch
+function line(layer, points, slopes, n, one, lift) {
+  var pts = n * 3 <= RING.length ? RING : new Float32Array(n * 3),
+    normals = n * 3 <= NORMALS.length ? NORMALS : new Float32Array(n * 3);
+
+  for (var i = 0; i < n; i++) {
+    var sx = (one ? slopes[0] : slopes[i * 2]) * STEP,
+      sy = (one ? slopes[1] : slopes[i * 2 + 1]) * STEP,
+      l = Math.sqrt(sx * sx + 1 + sy * sy);
+
+    pts[i * 3] = points[i * 3];
+    pts[i * 3 + 1] = points[i * 3 + 1] * STEP + lift;
+    pts[i * 3 + 2] = points[i * 3 + 2];
+    normals[i * 3] = -sx / l;
+    normals[i * 3 + 1] = 1 / l;
+    normals[i * 3 + 2] = -sy / l;
+  }
+  stroke(layer.batch, pts, n, true, normals, LINE);
+}
+
+function one(self, m) {
+  var style = m.style,
+    list = m.list,
+    terrain = self.terrain,
+    layer = style.layer === "ground" ? self.under : self.over,
+    fill = parse(style.fill, "rgba(0,160,255,0.35)"),
+    border = parse(style.border, "rgba(0,192,255,0.9)"),
+    marker = parse(style.marker, "rgb(255,255,255)"),
+    under = style.underwater === true,
+    lift = LIFT / STEP,
+    tints = layer.tints,
+    from = tints.positions.length,
+    i;
+
+  // the tint: per tile, or over the whole set where an outline has one
+  if (fill[3] > 0 && (!style.outline || style.fill)) {
+    for (i = 0; i < list.length; i++)
+      drape(
+        cornersOf(terrain, list[i], under, CORNERS),
+        TILE,
+        Terrain.extractX(list[i]),
+        Terrain.extractY(list[i]),
+        lift,
+        tints.positions,
+      );
+    tinted(tints, from, fill);
+  }
+
+  if (style.markers) {
+    from = self.markers.positions.length;
+    for (i = 0; i < list.length; i++) {
+      var mk = style.markers[i];
+
+      if (mk === null || mk === undefined) continue;
+      drape(
+        cornersOf(terrain, list[i], under, CORNERS),
+        mk === 0 ? square() : arrow(mk[0], mk[1]),
+        Terrain.extractX(list[i]),
+        Terrain.extractY(list[i]),
+        lift,
+        self.markers.positions,
+      );
+    }
+    tinted(self.markers, from, marker);
+  }
+
+  if (!(border[3] > 0)) return;
+
+  var dash = style.dash;
+
+  LINE.width = wide(
+    style.width > 0 ? style.width : style.outline ? OUTLINE_WIDTH : TILE_WIDTH,
+  );
+  LINE.r = border[0];
+  LINE.g = border[1];
+  LINE.b = border[2];
+  LINE.a = Math.round(border[3] * 255);
+  LINE.on = dash && dash.length > 0 ? along(dash[0]) : 0;
+  LINE.period =
+    dash && dash.length > 0
+      ? along(dash[0] + (dash.length > 1 ? dash[1] : dash[0]))
+      : 0;
+
+  if (style.outline) {
+    var found = rings(terrain, list, wide(style.inset || 0), under);
+
+    for (i = 0; i < found.length; i++)
+      line(layer, found[i].points, found[i].slopes, found[i].n, false, LIFT);
+    return;
+  }
+  // a line round each tile, on its own corners (2D's tilehiliterenderer:
+  // two tiles side by side both draw the edge between them)
+  for (i = 0; i < list.length; i++) {
+    var c = cornersOf(terrain, list[i], under, CORNERS),
+      x = Terrain.extractX(list[i]),
+      y = Terrain.extractY(list[i]);
+
+    RING[0] = x;
+    RING[1] = c[0];
+    RING[2] = y;
+    RING[3] = x + 1;
+    RING[4] = c[1];
+    RING[5] = y;
+    RING[6] = x + 1;
+    RING[7] = c[3];
+    RING[8] = y + 1;
+    RING[9] = x;
+    RING[10] = c[2];
+    RING[11] = y + 1;
+    line(layer, RING, slopeOf(c, SLOPE), 4, true, LIFT);
+  }
 }
 
 /**
- * The marks of one call: tiles (core/terrain indexes) shown as style says
- * (docs/view.md, Marks), lying on the ground's relief (view/relief), their
- * heights read from terrain now.
+ * The meshes made again if a token came or went (or the ground under
+ * them changed: stale()). Whether anything was made.
  */
-export function mark(terrain, tiles, style) {
-  var n = tiles.length,
-    set = new Set(tiles),
-    fill = parse(style.fill, "rgba(0,160,255,0.35)"),
-    border = parse(style.border, "rgba(0,192,255,0.9)"),
-    through = style.through || 0,
-    lift = LIFT / STEP,
-    fills = [],
-    bands = [],
-    sides = [],
-    markers = [],
-    lines = [],
-    group = new Group(),
-    i;
+Marks.prototype.update = function () {
+  if (!this.dirty) return false;
+  this.dirty = false;
 
-  for (i = 0; i < n; i++) {
-    var t = tiles[i],
-      x = Terrain.extractX(t),
-      y = Terrain.extractY(t),
-      g = terrain.tileCorners(t, CORNERS),
-      // a road's planned surface there, over the ground, or the ground
-      c = (style.surfaces && style.surfaces[i]) || g,
-      marker = style.markers ? style.markers[i] : null,
-      // its neighbours over each side: -y, +x, +y, -x (relief band)
-      next = [
-        [x, y - 1],
-        [x + 1, y],
-        [x, y + 1],
-        [x - 1, y],
-      ];
+  var self = this;
 
-    if (!style.outline || style.fill) drape(c, TILE, x, y, lift, fills);
-    if (c !== g) walls(g, c, x, y, lift, sides);
-    if (marker !== null && marker !== undefined)
-      drape(
-        c,
-        marker === 0 ? square() : arrow(marker[0], marker[1]),
-        x,
-        y,
-        lift * 2,
-        markers,
-      );
+  reset(this.under.batch);
+  reset(this.over.batch);
+  this.tokens.forEach(function (m) {
+    one(self, m);
+  });
+  [this.under, this.over].forEach(function (layer, i) {
+    layer.lines.set(layer.batch);
+    upload(layer.tints);
+    self.made[i === 0 ? "under" : "over"] = [
+      layer.batch.v,
+      layer.tints.triangles,
+    ];
+  });
+  upload(this.markers);
+  this.made.markers = this.markers.triangles;
 
-    // an edge drawn per tile, or only where the set ends (outline): a
-    // band of the tile style.width wide, or a line a pixel wide
-    for (var e = 0; e < 4; e++) {
-      if (
-        style.outline &&
-        set.has(Terrain.convertToIndex(next[e][0], next[e][1]))
-      )
-        continue;
-      if (style.width > 0) drape(c, band(e, style.width), x, y, lift, bands);
-      else {
-        var i0 = [0, 1, 2, 0][e],
-          i1 = [1, 3, 3, 2][e];
+  return true;
+};
 
-        lines.push(
-          x + (i0 & 1),
-          c[i0] * STEP + LIFT,
-          y + (i0 >> 1),
-          x + (i1 & 1),
-          c[i1] * STEP + LIFT,
-          y + (i1 >> 1),
-        );
-      }
-    }
-  }
-
-  layer(group, scaled(fills), fill, through, 1);
-  layer(
-    group,
-    scaled(sides),
-    parse(style.wall, style.fill || "rgba(170,170,165,0.8)"),
-    through,
-    1,
-  );
-  layer(group, scaled(bands), border, through, 2);
-  // a handle's arrow or square: seen whatever stands over it
-  layer(group, scaled(markers), parse(style.marker, "rgb(255,255,255)"), 1, 3);
-  if (lines.length > 0) {
-    var edgeGeometry = new BufferGeometry();
-
-    edgeGeometry.setAttribute(
-      "position",
-      new BufferAttribute(new Float32Array(lines), 3),
-    );
-
-    var edge = new LineSegments(
-      edgeGeometry,
-      new LineBasicMaterial({
-        color: border.colour,
-        transparent: border.alpha < 1,
-        opacity: border.alpha,
-        depthWrite: false,
-        fog: false,
-      }),
-    );
-
-    edge.renderOrder = 1;
-    group.add(edge);
-  }
-  group.matrixAutoUpdate = false;
-
-  return { group: group, tiles: set };
-}
+/** The ground moved: every mark is laid on it again. */
+Marks.prototype.stale = function () {
+  if (this.tokens.size > 0) this.dirty = true;
+};
 
 /** Its GL buffers and materials let go. */
-export function dispose(m) {
-  m.group.children.forEach(function (o) {
-    o.geometry.dispose();
-    o.material.dispose();
+Marks.prototype.dispose = function () {
+  [this.under, this.over].forEach(function (layer) {
+    layer.lines.dispose();
+    layer.tints.mesh.geometry.dispose();
+    layer.tints.material.dispose();
   });
-}
+  this.markers.mesh.geometry.dispose();
+  this.markers.material.dispose();
+  this.tokens.clear();
+};

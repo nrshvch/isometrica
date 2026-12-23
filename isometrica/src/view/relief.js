@@ -13,12 +13,11 @@ export var TILE = [0, 0, 1, 0, 1, 1, 0, 1];
 
 // a handle's arrow: how far out from the tile's middle its tip reaches, how
 // far back its base sits, how wide the base is either side, tiles; and a
-// square's half width (2D's were 0.11, 0.11, 0.22 and 0.11 of a 64 px
-// tile under a fixed camera: larger here, to be seen from further off)
-var ARROW_TIP = 0.26,
-  ARROW_BASE = 0.14,
-  ARROW_HALF = 0.3,
-  SQUARE_HALF = 0.17;
+// square's half width - 2D's (components/tilehiliterenderer)
+var ARROW_TIP = 0.11,
+  ARROW_BASE = 0.11,
+  ARROW_HALF = 0.22,
+  SQUARE_HALF = 0.11;
 
 // whether corners (a, b, c, d: x, y; x+1, y; x, y+1; x+1, y+1) split on
 // the diagonal b-c (shared/mesh shares): one plane, or a and d further apart

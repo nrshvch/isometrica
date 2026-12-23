@@ -5,12 +5,13 @@
  * marked tile's pixels; a tap on those pixels picks that tile; every car
  * driving straight is on the right of its road by its heading, as seen,
  * and drawn where the contract puts it; a croft's house stands at the end
- * of its lot the core says it faces (core/replacement FACES).
+ * of its lot the core says it faces (core/replacement FACES) and every
+ * stand-in's door is on that side of it.
  * See isometrica/src/view3d/space.js.
  */
 
 // in the page: what the checks read (the opening view, nothing moved)
-function measure() {
+export function measure() {
   var w = window.world3d,
     v = w.view,
     core = w.core,
@@ -62,6 +63,7 @@ function measure() {
   var o = screen(c.x, c.y, c.h),
     out = {
       yaw: c.yaw,
+      tilt: c.tilt,
       x: screen(c.x + 1, c.y, c.h).map((s, i) => s - o[i]),
       y: screen(c.x, c.y + 1, c.h).map((s, i) => s - o[i]),
       up: screen(c.x, c.y, c.h + 4).map((s, i) => s - o[i]),
@@ -69,7 +71,7 @@ function measure() {
     };
 
   // a tile of dry ground a few along +x from the middle, nothing built on
-  // it (a tree may stand there: the mark is drawn through it), marked:
+  // it (a tree may stand there: a mark is drawn over everything), marked:
   // its pixels
   var corners = [0, 0, 0, 0];
 
@@ -85,7 +87,7 @@ function measure() {
     if (Math.min.apply(null, corners) <= 0) continue;
 
     var before = pixels(),
-      token = v.highlight([t], { fill: "rgba(255,0,255,1)", through: 1 }),
+      token = v.highlight([t], { fill: "rgba(255,0,255,1)" }),
       d = differ(before, pixels());
 
     v.unhighlight(token);
@@ -127,10 +129,36 @@ function measure() {
 
     crofts.push({ x0: x0, y0: y0, sx: sx, sy: sy, turns: turns, top: -1e9 });
   });
+
+  // every other building standing (a stand-in): where its door is drawn
+  // (the stand-in's door's own colour, standin.js DOOR), by its lot
+  var others = [],
+    MARGIN = 0.05;
+
+  Object.values(core.world.buildings.buildings).forEach(function (b) {
+    // not a road, a tree, rubble or a ruin, a site or a croft
+    if (b.data.classCode === 1 || b.data.classCode === 2) return;
+    if (b.data.buildingCode === 4013 || b.getState() !== 2) return;
+
+    var turns = (b.rotation | 0) & 3;
+
+    others.push({
+      x0: b.tile & 0xffff,
+      y0: b.tile >>> 16,
+      sx: turns & 1 ? b.data.sizeY : b.data.sizeX,
+      sy: turns & 1 ? b.data.sizeX : b.data.sizeY,
+      turns: turns,
+      code: b.data.buildingCode,
+      n: 0,
+      x: 0,
+      y: 0,
+    });
+  });
   v.buildings.group.children.forEach(function (mesh) {
     if (!mesh.visible || !mesh.geometry.attributes.position) return;
 
     var p = mesh.geometry.attributes.position.array,
+      col = mesh.geometry.attributes.color.array,
       n = p.length / 3,
       ox = mesh.position.x,
       oz = mesh.position.z;
@@ -154,7 +182,38 @@ function measure() {
           f.at = [x, y];
         }
       }
+      if (col[q * 3] !== 85 || col[q * 3 + 1] !== 80 || col[q * 3 + 2] !== 78)
+        continue;
+      for (k = 0; k < others.length; k++) {
+        var d2 = others[k];
+
+        // (a neighbour's canopy reaches 0.04 over the lot's edge: MARGIN)
+        if (
+          x > d2.x0 + MARGIN &&
+          x < d2.x0 + d2.sx - MARGIN &&
+          y > d2.y0 + MARGIN &&
+          y < d2.y0 + d2.sy - MARGIN
+        ) {
+          d2.n++;
+          d2.x += x;
+          d2.y += y;
+        }
+      }
     }
+  });
+  out.doors = { standing: others.length, seen: 0, faced: 0, wrong: [] };
+  others.forEach(function (f) {
+    if (f.n === 0) return;
+    out.doors.seen++;
+
+    var face = FACES[f.turns],
+      ox = f.x / f.n - f.x0 - f.sx / 2,
+      oy = f.y / f.n - f.y0 - f.sy / 2,
+      toFace = ox * face[0] + oy * face[1],
+      across = Math.abs(ox * face[1] - oy * face[0]);
+
+    if (toFace > 0.2 && across < 0.05) out.doors.faced++;
+    else out.doors.wrong.push([f.code, f.x0, f.y0, f.turns]);
   });
   out.crofts = { seen: 0, faced: 0, wrong: [] };
   crofts.forEach(function (f) {
@@ -316,15 +375,25 @@ export async function handed(o) {
     r = (a) => a.map((v) => Math.round(v * 10) / 10);
 
   check(
-    "10e. opens from 2D's side: +x up and right, +y up and left, h up",
+    "10e. opens from 2D's side at 2D's tilt: +x up and right, +y up and left, h up",
     Math.abs(m.yaw - 225) < 0.01 &&
+      Math.abs(m.tilt - 30) < 0.01 &&
       m.x[0] > 5 &&
       m.x[1] < -3 &&
       m.y[0] < -5 &&
       m.y[1] < -3 &&
       Math.abs(m.up[0]) < 0.5 &&
       m.up[1] < -5,
-    "yaw " + m.yaw + ", +x " + r(m.x) + ", +y " + r(m.y) + ", up " + r(m.up),
+    "yaw " +
+      m.yaw +
+      ", tilt " +
+      m.tilt +
+      ", +x " +
+      r(m.x) +
+      ", +y " +
+      r(m.y) +
+      ", up " +
+      r(m.up),
   );
 
   var mark = m.mark;
@@ -354,16 +423,39 @@ export async function handed(o) {
 
     var picked = await page.evaluate("window.world3d.picked");
 
+    // (a tap on nothing puts the overlays away, as 2D's did - go3d 10d:
+    // back for what is played next)
+    await page.evaluate("window.world3d.buildman.hidden.show()");
+
     check(
       "10e. a tap on a tile's pixels picks it",
       picked === mark.tile,
       mark.tile + " marked, " + picked + " picked",
     );
   }
+  // the rest from the tilt these were made at (45: houses hide fewer cars
+  // and more of the town is near enough for its doors than at the
+  // opening 30), the side the opening one
+  await page.evaluate(async function () {
+    window.__p.set({ tilt: 45 });
+    await window.__p.settle();
+  });
+  m = await page.evaluate(measure);
   check(
     "10e. a croft's house at the end of its lot the core says it faces",
     m.crofts.seen > 0 && m.crofts.faced === m.crofts.seen,
     JSON.stringify(m.crofts).slice(0, 300),
+  );
+  check(
+    "10e. every stand-in's door on the side the core says it faces",
+    m.doors.seen > 0 && m.doors.faced === m.doors.seen,
+    m.doors.faced +
+      " of " +
+      m.doors.seen +
+      " doors drawn (" +
+      m.doors.standing +
+      " buildings standing but the crofts) " +
+      JSON.stringify(m.doors.wrong).slice(0, 200),
   );
 
   var c = await page.evaluate(cars);

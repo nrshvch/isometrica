@@ -22,7 +22,9 @@ import { CHANGE } from "../view/contract";
 import { standin } from "./standin";
 import { CHUNK, STEP, ROAD_PERIOD as ROAD } from "./ground";
 import BuildingData from "../data/buildings";
-import { houseModels, rubbleModel } from "./models";
+import { lookModels, rubbleModel } from "./models";
+import Burning from "../core/burning";
+import { PARTS, lookFor } from "../shared/gen/houses";
 import Surface from "../core/surface";
 import { road, profile } from "./roads";
 
@@ -37,7 +39,9 @@ var INSET = 0.06,
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
-  ONE = {};
+  ONE = {},
+  // standin's side (0 +y, 1 -y, 2 +x, 3 -x) by the building's turns
+  FRONT = [1, 3, 0, 2];
 
 // storeys where a building's row has none (lab/3d city.js): a box's worth
 var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
@@ -45,13 +49,64 @@ var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
 // the buildings drawn as their generator's own models (go3d step 09), by
 // code: the looks one is drawn as (picked by its tile), and its site's
 export var MODELS = {
-  // the croft (village-1x3), the towns' commonest house: its roof thatch
-  // or red tiles
+  // the village's farms (data/houses), each drawn as the look the core
+  // keeps on it or, none kept, one of its footprint's by its tile (lookOf):
+  // the farmstead, the croft (the towns' commonest house; looks and site:
+  // two of its looks by name, for the lab and the tests), the croft along
+  // the street, the farm, the long farm, the wide farm
+  4012: { footprint: "village-1x2" },
   4013: {
+    footprint: "village-1x3",
     looks: ["houses/croft/field/white/thatch", "houses/croft/field/white/tile"],
     site: "houses/frame/croft/field/",
   },
+  4531: { footprint: "village-3x1-side" },
+  4022: { footprint: "village-2x2" },
+  4023: { footprint: "village-2x3" },
+  4032: { footprint: "village-3x2" },
 };
+
+// numbers that look random, the same for the same seed (2D's
+// compoundbuilding seeded)
+function seeded(s) {
+  return function () {
+    s = (s + 0x6d2b79f5) | 0;
+
+    var t = Math.imul(s ^ (s >>> 15), 1 | s);
+
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+var PICKED = new Map();
+
+/**
+ * The look a building of MODELS is drawn as: the one the core keeps on it
+ * (2D picked one as it was put down and kept it) or, none kept or none of
+ * the houses', one of its footprint's designs and options by its tile and
+ * code - the same every time.
+ */
+export function lookOf(look, tile, code) {
+  if (
+    look &&
+    look.tiles &&
+    look.tiles.length > 0 &&
+    look.tiles[0].parts &&
+    PARTS[look.tiles[0].parts[0]] !== undefined
+  )
+    return look;
+
+  var key = tile * 8192 + code,
+    made = PICKED.get(key);
+
+  if (made === undefined) {
+    made = lookFor(MODELS[code].footprint, seeded(hash(tile, code)));
+    if (PICKED.size > 4096) PICKED.clear();
+    PICKED.set(key, made);
+  }
+  return made;
+}
 
 // the concrete a building stands on where the ground under it slopes
 var FOUNDATION = [150, 146, 138];
@@ -111,7 +166,9 @@ export default function Buildings(core, fov, height) {
     budget: 96 * 1048576,
     maxBuilds: 4,
     castShadow: true,
-    shadowLevels: 1,
+    // the simplified level casts too: shadows do not stop at a chunk's edge
+    // where the houses get plainer
+    shadowLevels: 2,
     receiveShadow: true,
     build: this.build.bind(this),
   });
@@ -205,15 +262,19 @@ Buildings.prototype.build = function (i, k) {
           FOUNDATION[2],
         );
     }
-    if (made !== undefined && state !== BuildingState.ruin) {
+    if (made !== undefined) {
       var going = state === BuildingState.underConstruction,
-        name = going
-          ? made.site + stageOf(b)
-          : made.looks[hash(tile, b.buildingCode) % made.looks.length];
+        look = lookOf(b.look, tile, data.buildingCode);
 
       addTurned(
         w,
-        houseModels(name)[k],
+        lookModels(
+          look,
+          going ? stageOf(b) : 0,
+          // burnt down: a ruin of itself, by what it was built of (2D's
+          // client/ruin)
+          state === BuildingState.ruin ? ruinOf(b, look) : null,
+        )[k],
         x,
         base,
         y,
@@ -291,6 +352,7 @@ Buildings.prototype.build = function (i, k) {
         sy,
         base,
         hash(tile, b.buildingCode),
+        Rotation.turns(b.rotation),
       );
       nb++;
     }
@@ -305,6 +367,16 @@ Buildings.prototype.build = function (i, k) {
 
   return w.t > 0 ? finish(w) : null;
 };
+
+// the ruin a building burns down to (core/burning outcome), as isobox
+// ruined names it: gutted to its frame, its walls standing, fallen in
+var RUINS = { frame: "k", walls: "s", fallen: "b" };
+
+function ruinOf(b, look) {
+  return (
+    RUINS[Burning.outcome({ data: b.data, tile: b.tile, look: look })] || "s"
+  );
+}
 
 // which of its site's stages a building going up is drawn as
 function stageOf(b) {
@@ -345,7 +417,7 @@ function fell(w, b, tile, cx, cy, base) {
   if (i < 0 || j < 0 || i >= data.sizeX || j >= data.sizeY) return false;
 
   var g = rubbleModel(
-    made.looks[hash(of.tile, of.code) % made.looks.length],
+    lookOf(of.look, of.tile, of.code),
     data.sizeX,
     data.sizeY,
     i,
@@ -393,9 +465,11 @@ function span(terrain, tile, sx, sy, out) {
 
 /**
  * A building's stand-in at level k into writer w: its footprint sx by sy
- * tiles from x, y (world units, its chunk's), standing on base.
+ * tiles from x, y (world units, its chunk's), standing on base, its door
+ * on the side a building turned so many times faces (core/replacement
+ * FACES: -y, -x, +y, +x).
  */
-export function building(w, k, data, level, x, y, sx, sy, base, seed) {
+export function building(w, k, data, level, x, y, sx, sy, base, seed, turns) {
   var s = storeys(data, level);
 
   ONE.x0 = x + INSET;
@@ -407,6 +481,7 @@ export function building(w, k, data, level, x, y, sx, sy, base, seed) {
   ONE.storeys = s;
   ONE.pitched = s <= 3 && sx * sy <= 4 ? 1 : 0;
   ONE.seed = seed;
+  ONE.front = FRONT[turns & 3];
   ONE.grey = 170 + (seed % 60);
 
   return standin(w, k, ONE, null);
@@ -734,3 +809,75 @@ Buildings.prototype.dispose = function () {
   this.material.dispose();
   this.slots.clear();
 };
+
+/**
+ * One building as it would stand on tile - code's model or stand-in at
+ * its nearest level, turned by rotation, on its foundation over sloping
+ * ground - into writer w, its place taken from ox, oy (tiles): for a
+ * ghost of what is being placed, or a copy of one looked at (ghost.js).
+ * surface: the building's own (core/surface), where it keeps one.
+ */
+export function standing(
+  w,
+  terrain,
+  code,
+  tile,
+  rotation,
+  level,
+  surface,
+  ox,
+  oy,
+) {
+  var data = BuildingData[code],
+    x = Terrain.extractX(tile) - ox,
+    y = Terrain.extractY(tile) - oy,
+    sx = Rotation.sizeX(data, rotation),
+    sy = Rotation.sizeY(data, rotation),
+    made = MODELS[data.buildingCode],
+    base;
+
+  span(terrain, tile, sx, sy, SPAN);
+  if (Array.isArray(surface)) SPAN[1] = Math.max.apply(null, surface);
+  base = SPAN[1] * STEP;
+  if (SPAN[0] < SPAN[1])
+    addBox(
+      w,
+      x + 0.02,
+      SPAN[0] * STEP - 0.05,
+      y + 0.02,
+      x + sx - 0.02,
+      base,
+      y + sy - 0.02,
+      FOUNDATION[0],
+      FOUNDATION[1],
+      FOUNDATION[2],
+    );
+  if (made !== undefined)
+    addTurned(
+      w,
+      lookModels(lookOf(null, tile, code), 0)[0],
+      x,
+      base,
+      y,
+      Rotation.turns(rotation),
+      data.sizeX,
+      data.sizeY,
+    );
+  else
+    building(
+      w,
+      0,
+      data,
+      level || 0,
+      x,
+      y,
+      sx,
+      sy,
+      base,
+      hash(tile, code),
+      Rotation.turns(rotation),
+    );
+}
+
+/** A road's surface: its own, or the one it has on its own (core/surface). */
+export { surfaceOf };

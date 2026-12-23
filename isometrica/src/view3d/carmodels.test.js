@@ -265,9 +265,26 @@ describe("the atlas", function () {
       PARTS.glass,
     );
     // its pillar beside it is the body's paint
-    expect(at(front, 3 - s[3].hT + 0.1, (s[2].zT + s[3].zT) / 2)[3]).toBe(255);
+    expect(
+      at(front, 3 - (s[2].hT + s[3].hT) / 2 + 0.1, (s[2].zT + s[3].zT) / 2)[3],
+    ).toBe(255);
     // the bonnet and the roof are paint
     expect(at(top, 2, 3)[3]).toBe(255);
     expect(at(top, 7, 3)[3]).toBe(255);
+  });
+
+  it("a police car's dark band is paint along both sides and across under both screens", function () {
+    var faces = partsOf("police", "white")
+      .decals.filter(function (d) {
+        // the band's box: thin, across the cabin's foot
+        return d.box.z1 - d.box.z0 <= 1 && d.box.z0 > 3;
+      })
+      .map(function (d) {
+        return d.face;
+      });
+
+    expect(faces).toContain("a");
+    expect(faces).toContain("b");
+    expect(faces).toContain("band");
   });
 });

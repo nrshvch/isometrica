@@ -854,3 +854,61 @@ From that run: trees' shadows take 0.121 of a wood's light clear and
 - Past the map's box the march still steps, in the fog's start.
 - A real GPU, a phone, pan3d: not run. Not learned: the camera's height
   stepping at tile borders; the blue water triangle.
+
+## Review round 5 fix and the merge
+
+Round 5 passed. With the merge of the branch's tip (models round 3, the
+farm and animals, 10d's overlays, 10e's fixes) into `fix10c`:
+
+- Conflicts: `play3d.mjs` (both imports and both sets of checks kept),
+  `engine/CLAUDE.md` and `isometrica/CLAUDE.md` (both sides' words), the
+  start's golden (drawn again on the merged tree).
+- The others' materials in the light model: `cars.js` and `animals.js`
+  pose in the vertex shader and are lit through `sky.js lit` as before;
+  `marks.js` and engine-three `Lines` are unlit shaders of their own;
+  no use of `lights().shade`, `skyShade` or `skyHill` is left. The
+  ground's depth pass draws its own layer only, so no overlay, animal
+  or car is in it.
+- With no walled ground chunk (no cliff near) the ground's map is
+  neither drawn (nor cleared) nor read: `CastMap#render(…, any)` sets
+  the shaders' switch off.
+- The saw teeth on a cliff's shadow on the ground: each lookup of the
+  ground's map on the ground's tops and on things is five taps on a disc
+  a texel wide turned by the pixel, as three's own. On the ground's
+  walls it stays one tap: filtered there, the corner line came back at
+  18:30 (thin sunlit pixels 728 and 423 at scale 60 and 110; with one
+  tap on walls 383 and 144, round 4's numbers; 145, 106, 226 at 20:00).
+  `r5-saw-edges-before-after.jpg`: seed 14, 40903,16161, 10:00, scale
+  60, 3x. The shadow's extra texel of width (the darker of two lookups)
+  is as it was.
+- That switch broke the whole picture once, and a check run caught it:
+  a map never drawn has no depth texture made for the shaders' shadow
+  sampler, and every lit draw was refused (a blank sky with the border
+  on it at a town with no cliff near; play3d 15 failed on seed 9). The
+  map is drawn once whatever is there, then skipped. play3d's "no
+  console errors" did not see it: the driver's refusals are warnings.
+- `CLOUD_TAKES` is 0.8, the owner's choice of 2026-12-23 ("go with
+  80%"), one named constant. Measured with it: a cliff's shadow under
+  the thickest cloud 20.4 % of what it takes clear (seed 9: 79,045 /
+  24,680 patchy / 16,114), trees' shadows 0.032 of a wood's light
+  against 0.122 clear (26 % of the share). The play3d bounds follow:
+  30 % (were 20) and 40 % (were 25); the unit test asks a fifth.
+  Round 4's numbers and pictures above are at 0.9.
+
+### Checks on the merged tree
+
+- lint, format:check, bench, build, build:lab, test:3d (no golden
+  moved), test:contract: passed.
+- `npm test`: `shared/interest`'s "observers wandering" timed out at 5 s
+  (8 s taken; a file not touched, twice `shared/tileray` with it on the
+  loaded machine) and stopped the run there; alone with
+  `--testTimeout=30000` it passed, and the engine's (47) and
+  isometrica's (278) tests passed run by themselves.
+- `test:play3d -- --prod --jobs=2 --update`: all parts passed, the
+  start's golden drawn on the merged tree (the farms, the dashed border,
+  the clouds' shadows at 0.8; looked at). The plain run after: the
+  golden held; one check of 10d's failed on seed 9's tools part ("a
+  building tool's tiles", the line's middle 0.41 px off against a bound
+  of 0.4; 0.05 in the run before) and passed when that part was run
+  again alone (0.10): its measure moves between runs, the light is not
+  in it. pan3d not run, as told.

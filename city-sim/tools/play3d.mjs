@@ -27,6 +27,7 @@ import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
 import { cliffs } from "./play3d/walls.mjs";
+import { overlays } from "./play3d/overlays.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -160,8 +161,23 @@ for (seed of seeds) {
     // which way round the world is shown, at the opening view (go3d 10e)
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
-    if (part !== "play")
-      await tools({ page, check, base, settle, drag, helpers, full });
+    // the overlays as 2D drew them (go3d 10d), the first seed's: after the
+    // tools' scenarios in the town, before it is saved and reloaded
+    // (--overlays: alone)
+    var over = () => overlays({ page, check, settle, drag });
+
+    if (part !== "play" && process.argv.includes("--overlays")) await over();
+    else if (part !== "play")
+      await tools({
+        page,
+        check,
+        base,
+        settle,
+        drag,
+        helpers,
+        full,
+        overlays: over,
+      });
   } catch (e) {
     check("ran", false, e.stack || String(e));
   }
@@ -1355,17 +1371,17 @@ async function switches(town, open) {
         [44, Math.floor(view.width / 2 / view.getCamera({}).scale) - 1],
       ]);
     }, wood),
-    // and the same wood under a sky all cloud at its thickest: a tenth of
+    // and the same wood under a sky all cloud at its thickest: a fifth of
     // the direct light is left (sky.js CLOUD_TAKES), so of what is cast
     covered = await page.evaluate(function (w) {
       return window.__p.shadowed(w[0], w[1], [[0, 34]], 1);
     }, wood);
 
   check(
-    "the hours: what trees cast fades with the cloud over them (under the thickest <= 25% of the share it takes clear)",
+    "the hours: what trees cast fades with the cloud over them (under the thickest <= 40% of the share it takes clear)",
     rings[0].taken > 0.04 &&
       covered[0].taken >= -0.004 &&
-      covered[0].taken <= 0.25 * rings[0].taken,
+      covered[0].taken <= 0.4 * rings[0].taken,
     "the shadows take " +
       rings[0].taken +
       " of the light with no cloud, " +
@@ -1470,12 +1486,30 @@ async function run() {
     return m ? [m.x + 0.5, m.y + 0.5, c.name()] : null;
   });
 
+  // where its save says it was last looked at (2D's: a generated town's
+  // save has a view of its own; go3d 10d), else over its middle
+  var kept = await page.evaluate(function () {
+    var v = window.world3d.core.persistence.view();
+
+    return v && Array.isArray(v.at) ? [v.at[0] + 0.5, v.at[1] + 0.5] : null;
+  });
+  var over = kept || town;
+
   check(
     "a town, the camera over it",
     town !== null &&
-      near(start.x, town[0], 0.01) &&
-      near(start.y, town[1], 0.01),
-    town ? town[2] + " at " + town.slice(0, 2) : "no city",
+      near(start.x, over[0], 0.01) &&
+      near(start.y, over[1], 0.01) &&
+      Math.hypot(start.x - town[0], start.y - town[1]) < 12,
+    town
+      ? town[2] +
+          " at " +
+          town.slice(0, 2) +
+          ", its save's view " +
+          kept +
+          ", the camera " +
+          [start.x, start.y]
+      : "no city",
   );
 
   // (the clock moves on a frame, and a starved page - a runner of few
@@ -1522,17 +1556,25 @@ async function run() {
     }
 
     // the golden: the ground of the start, a fixed camera - without the
-    // cars, which drive by the page's clock (L4 checks them)
+    // cars and the farms' animals, which go by the page's clock (L4 and
+    // the tools' part check them)
     await page.evaluate(function (t) {
       // from the side the view opens at (2D's unturned side)
       window.__p.set({ x: t[0], y: t[1], yaw: 225, tilt: 45, scale: 14 });
     }, town);
     await settle();
-    await page.evaluate("window.world3d.view.vehicles.group.visible = false");
+    await page.evaluate(function () {
+      window.world3d.view.vehicles.group.visible = false;
+      // (its update shows it again each frame: out of the scene instead)
+      window.world3d.view.animals.group.removeFromParent();
+    });
 
     var shot = png((await page.evaluate("window.__p.grab()")).png);
 
-    await page.evaluate("window.world3d.view.vehicles.group.visible = true");
+    await page.evaluate(function () {
+      window.world3d.view.vehicles.group.visible = true;
+      window.world3d.view.stage.world.add(window.world3d.view.animals.group);
+    });
 
     if (seed !== GOLDEN_SEED) {
       // another start's picture is not the golden's
@@ -1579,6 +1621,12 @@ async function run() {
       await page.mouse.click(at.s[0], at.s[1]);
       picks.push([at.tile, await page.evaluate("window.world3d.picked")]);
     }
+    // (taps on nothing put the overlays away and brought them back, as
+    // 2D's did - go3d 10d: shown for what is played next)
+    await page.evaluate(function () {
+      window.world3d.buildman.inspect(null);
+      window.world3d.buildman.hidden.show();
+    });
     check(
       "a click picks the tile under it",
       picks.every(function (p) {
@@ -1678,8 +1726,33 @@ async function run() {
     await twoFingers(cdp, [280, 200, 360, 200], [240, 200, 400, 200], 6);
     var t1 = await cam();
 
+    // the ground under each finger before they turn (the point of its ray
+    // at the height looked at), and where it is drawn after
+    var under = await page.evaluate(function (h) {
+      var v = window.world3d.view;
+
+      return [280, 360].map(function (sx) {
+        var r = v.ray(sx, 200, new Float64Array(6)),
+          k = (h - r[2]) / r[5];
+
+        return [r[0] + r[3] * k, r[1] + r[4] * k, h];
+      });
+    }, t1.h);
+
     await twoFingers(cdp, [280, 200, 360, 200], [292, 172, 348, 228], 6);
     var t2 = await cam();
+    var went = await page.evaluate(function (pts) {
+      return pts.map(function (p) {
+        return window.__p.screen(p[0], p[1], p[2]);
+      });
+    }, under);
+    // how far the ground that was under each finger is from it now, px;
+    // at this tilt 6-7 px with the ground turned their way, 50 against
+    var TWIST_PX = 10,
+      away = [
+        Math.hypot(went[0][0] - 292, went[0][1] - 172),
+        Math.hypot(went[1][0] - 348, went[1][1] - 228),
+      ];
 
     await twoFingers(cdp, [280, 260, 360, 260], [280, 160, 360, 160], 6);
     var t3 = await cam();
@@ -1691,15 +1764,69 @@ async function run() {
     );
     check(
       "touch: two fingers turned turn",
-      // the fingers turned 45 clockwise and the ground with them: the eye
-      // 45 the other way round it, the yaw up (2D's hand: space.js)
-      Math.abs(((t2.yaw - t1.yaw + 540) % 360) - 180 - 45) < 2,
-      t1.yaw.toFixed(1) + " -> " + t2.yaw.toFixed(1),
+      // the fingers turned 45 clockwise and the ground went round with
+      // them: what was under each finger is still by it (the tilt squashes
+      // the ground's circle, so not to the pixel; turned the other way it
+      // is some 50 px away)
+      away[0] < TWIST_PX && away[1] < TWIST_PX,
+      "the ground under the fingers now at " +
+        went
+          .map(function (p) {
+            return p[0].toFixed(0) + "," + p[1].toFixed(0);
+          })
+          .join(" and ") +
+        ", the fingers at 292,172 and 348,228 (" +
+        away[0].toFixed(1) +
+        ", " +
+        away[1].toFixed(1) +
+        " px off; yaw " +
+        t1.yaw.toFixed(1) +
+        " -> " +
+        t2.yaw.toFixed(1) +
+        ")",
     );
     check(
       "touch: two fingers up together tilt",
       t3.tilt < t2.tilt - 10,
       t2.tilt.toFixed(1) + " -> " + t3.tilt.toFixed(1),
+    );
+
+    // a twist must not tilt (go3d 10d): one finger held, the other taken
+    // 30 degrees round it - the spot between them goes up and down 20 px -
+    // at the lowest tilt, where the cap kept every wobble up, and above it
+    var twists = [];
+
+    for (var tilt0 of [caps.tiltMin, 50]) {
+      await page.evaluate(function (t) {
+        window.__p.set({ tilt: t, scale: 12, yaw: 0 });
+      }, tilt0);
+
+      var w0 = await cam();
+
+      // from (400, 200) round (280, 200) by 30 degrees, in three strokes
+      await twoFingers(cdp, [280, 200, 400, 200], [280, 200, 396, 231], 4);
+      await twoFingers(cdp, [280, 200, 396, 231], [280, 200, 384, 260], 4);
+      await twoFingers(cdp, [280, 200, 384, 260], [280, 200, 396, 231], 4);
+
+      var w1 = await cam();
+
+      twists.push([tilt0, w1.tilt, w0.yaw, w1.yaw]);
+    }
+    check(
+      "10d. touch: a twist does not tilt (at the lowest tilt, and at 50)",
+      twists.every(function (t) {
+        return (
+          Math.abs(t[1] - t[0]) < 1e-9 &&
+          Math.abs(((t[3] - t[2] + 540) % 360) - 180) > 10
+        );
+      }),
+      twists
+        .map(function (t) {
+          return (
+            "tilt " + t[0] + " -> " + t[1] + ", yaw " + t[2] + " -> " + t[3]
+          );
+        })
+        .join("; "),
     );
 
     // one finger drags the ground (and is a tap when it does not move)

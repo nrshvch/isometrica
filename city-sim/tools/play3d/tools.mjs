@@ -16,12 +16,37 @@
 var BOUNDS = [
   // (step 09c: a pool a car's body type, up to 9 in a town, where step 09b
   // had one for all - measured 25-37 over three starts)
-  { name: "near", tilt: 45, scale: 20, calls: 42, triangles: 480000 },
+  // (step 11: the cars in the sun's shadows - a pool drawn once more into
+  // the shadow map, up to 9 - and the farms' animals, a pool a herd and
+  // its shadow, up to 4: 42 before; measured 33-43 over three starts)
+  // the buildings' middle level casts shadows too (the review: half a
+  // town's houses had none) - measured to 480,619 on seed 1: 480,000 before
+  // (step 11, review 2: only the pens in sight are drawn, and a farm's
+  // middle level keeps what can be seen of it, nine tenths of its
+  // triangles - measured 37-45 and 308,136-484,252 over three starts)
+  // (review 3: a herd's outgrown pool no longer left drawn, a farm's
+  // further levels less the faces too small to see - measured 33-43 and
+  // 280,304-479,244; seed 1's 476,060-479,244 is one town chunk at its
+  // whole level, 100,515 triangles drawn twice, and 136,058 of trees)
+  { name: "near", tilt: 45, scale: 20, calls: 46, triangles: 490000 },
   // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
   // from the eye - a call a chunk and three triangles a tree more;
   // measured 93-109 and 369,000-468,000 over three starts)
   { name: "zoomed out", calls: 130, triangles: 560000 },
 ];
+
+// a farm's lot across a switch of level (farmLevels), at the most: the
+// share of its pixels changed and its mean colour's move, 0 to 1 then 1 to
+// 2, the sun and the clouds held (the same twice running). Measured over
+// six farms a town on seeds 9, 1, 14: 0 to 1 at most 1.2%; 1 to 2 at most
+// 5.8% on sixteen of the lots, 7.0% and 10.2% on two - the last a field of
+// wheat (its rows are 0.86 of a pixel apart where level 2 starts: level 1
+// draws them a chequer of row and shade, level 2 the field in one colour). The levels the
+// review failed gave 12.8% and 16.4% on a lot with no field - its lawn
+// gone to concrete, the shed's roof and the trunks gone.
+var FARM_SWITCH = { changed: [4, 12], mean: [6, 12] };
+// how many farms a town it is measured on: those furthest from other buildings
+var FARMS = 6;
 
 // what the page is asked, in it
 export function helpers3() {
@@ -125,6 +150,8 @@ export function helpers3() {
       firstOff: off[0] || null,
       calls: calls,
       types: pools.length,
+      // near, a pool is drawn again into the sun's shadow map (step 11)
+      passes: ve.level < 2 ? 2 : 1,
       scale: [low, high],
     };
   }
@@ -150,8 +177,14 @@ export function helpers3() {
     Object.values(core().world.buildings.buildings).forEach(function (b) {
       var d = b.data;
 
-      // a stand-in's roof is flat over more than four tiles
-      if (d.classCode === 1 || b.getState() !== 2 || d.sizeX * d.sizeY <= 4)
+      // a stand-in's roof is flat over more than four tiles (a farm is
+      // its model since step 11: a yard, not a roof)
+      if (
+        d.classCode === 1 ||
+        b.getState() !== 2 ||
+        d.sizeX * d.sizeY <= 4 ||
+        (d.compound && /^village/.test(d.compound.footprint || ""))
+      )
         return;
 
       var s = v.toScreen(
@@ -192,9 +225,158 @@ export function helpers3() {
     return out;
   }
 
+  // A farm (a converted model: a village's) of the town, and
+  // its picture kept or compared (farmLevels): the pixels of its lot on
+  // the screen, with what stands on it
+  var kept = null;
+
+  // the converted farms (view3d/buildings.js MODELS): the rest of the
+  // village's buildings are stand-ins still
+  var FARM = { 4012: 1, 4013: 1, 4531: 1, 4022: 1, 4023: 1, 4032: 1 };
+
+  function farms(most) {
+    var found = [],
+      all = Object.values(core().world.buildings.buildings),
+      // what is not a farm and stands (a stand-in changes with its level
+      // too, and is not what is asked about here)
+      others = all.filter(function (b) {
+        var d = b.data;
+
+        return d.classCode !== 1 && !FARM[d.buildingCode];
+      });
+
+    all.forEach(function (b) {
+      var d = b.data;
+
+      if (!FARM[d.buildingCode] || b.getState() !== 2) return;
+
+      // its footprint as it is turned (core/rotation)
+      var odd = (b.rotation | 0) & 1,
+        sx = odd ? d.sizeY : d.sizeX,
+        sy = odd ? d.sizeX : d.sizeY,
+        x = (b.tile & 0xffff) + sx / 2,
+        y = (b.tile >>> 16) + sy / 2,
+        near = Infinity;
+
+      others.forEach(function (o) {
+        near = Math.min(
+          near,
+          Math.hypot(
+            (o.tile & 0xffff) + o.data.sizeX / 2 - x,
+            (o.tile >>> 16) + o.data.sizeY / 2 - y,
+          ),
+        );
+      });
+      // the floor it stands on, steps: its surface's top, or its ground's
+      var h = -Infinity;
+
+      if (Array.isArray(b.surface)) h = Math.max.apply(null, b.surface);
+      else
+        for (var j = 0; j < sy; j++)
+          for (var i = 0; i < sx; i++)
+            h = Math.max.apply(
+              null,
+              core()
+                .terrain.tileCorners(b.tile + i + j * 65536, [0, 0, 0, 0])
+                .concat(h),
+            );
+      found.push({ x: x, y: y, h: h, sx: sx, sy: sy, clear: near });
+    });
+    // the ones furthest from anything that is not a farm
+    found.sort(function (a, b) {
+      return b.clear - a.clear;
+    });
+    return found.slice(0, most);
+  }
+
+  function lot(f) {
+    var v = window.world3d.view,
+      gl = v.canvas,
+      cv = document.createElement("canvas"),
+      c = v.getCamera({}),
+      k = gl.width / gl.clientWidth,
+      x0 = Infinity,
+      x1 = -Infinity,
+      y0 = Infinity,
+      y1 = -Infinity;
+
+    // the lot's corners on the screen, and what stands on it (0.7 of a
+    // tile up at the most)
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].forEach(function (q) {
+      var s = v.toScreen(
+        f.x + (q[0] * f.sx) / 2,
+        f.y + (q[1] * f.sy) / 2,
+        f.h,
+        [0, 0],
+      );
+
+      x0 = Math.min(x0, s[0]);
+      x1 = Math.max(x1, s[0]);
+      y0 = Math.min(y0, s[1] - 0.7 * c.scale);
+      y1 = Math.max(y1, s[1]);
+    });
+    v.stage.render();
+    cv.width = gl.width;
+    cv.height = gl.height;
+
+    var g = cv.getContext("2d");
+
+    g.drawImage(gl, 0, 0);
+    return g.getImageData(
+      Math.floor(x0 * k),
+      Math.floor(y0 * k),
+      Math.max(2, Math.ceil((x1 - x0) * k)),
+      Math.max(2, Math.ceil((y1 - y0) * k)),
+    ).data;
+  }
+
+  // the lot's picture kept (no `before`), or against the one kept: the
+  // share of its pixels that changed by more than a sixth of the range,
+  // and how far its mean colour moved, of 255
+  function lotDiff(f, first) {
+    var now = lot(f);
+
+    if (first) {
+      kept = now;
+      return null;
+    }
+
+    var changed = 0,
+      mean = [0, 0, 0],
+      n = now.length / 4;
+
+    for (var i = 0; i < now.length; i += 4) {
+      var d = Math.max(
+        Math.abs(now[i] - kept[i]),
+        Math.abs(now[i + 1] - kept[i + 1]),
+        Math.abs(now[i + 2] - kept[i + 2]),
+      );
+
+      if (d > 42) changed++;
+      for (var ch = 0; ch < 3; ch++)
+        mean[ch] += (now[i + ch] - kept[i + ch]) / n;
+    }
+    return {
+      pixels: n,
+      changed: +((changed / n) * 100).toFixed(1),
+      mean: +Math.max(
+        Math.abs(mean[0]),
+        Math.abs(mean[1]),
+        Math.abs(mean[2]),
+      ).toFixed(1),
+    };
+  }
+
   window.__t = {
     counts: counts,
     roofs: roofs,
+    farms: farms,
+    lotDiff: lotDiff,
     cars: cars,
     cityId: function () {
       return location.pathname.split("/")[1];
@@ -343,12 +525,12 @@ export function helpers3() {
 
       if (a === null) return null;
 
-      var handles = a.selection.handleList().map((h) => h.tile),
-        arrows = 0;
+      // the marks as they are now (made a frame after they were asked for)
+      w.view.marks.update();
 
-      w.view.markGroup.traverse(function (m) {
-        if (m.isMesh && m.renderOrder === 3) arrows++;
-      });
+      var handles = a.selection.handleList().map((h) => h.tile),
+        // the handles' arrows and squares, triangles (view3d marks.js)
+        arrows = w.view.marks.made.markers;
 
       return {
         bounds: a.selection.bounds(),
@@ -357,7 +539,8 @@ export function helpers3() {
         marked: handles.filter((h) => (w.view.probe(h) & 8) !== 0).length,
         arrows: arrows,
         quote: t.quote ? t.quote.error : -1,
-        noted: t.noted,
+        // the price tag over the selection's first footprint (2D's)
+        noted: t.tags.length > 0 ? t.tags[0] : null,
         planned: t.planned,
         camera: w.view.getCamera({}),
       };
@@ -436,6 +619,356 @@ async function finger(page, a, b, steps) {
   await cdp.detach();
 }
 
+// The farms' animals (step 11): near a farm with a pen they are out, every
+// one on its farm's pens, walking on as frames go by; zoomed far out none
+// is drawn
+async function animalsCheck(p, check, settle) {
+  await p(function () {
+    var c = window.world3d.player.city().center();
+
+    window.__p.set({
+      x: c.x + 0.5,
+      y: c.y + 0.5,
+      yaw: 225,
+      tilt: 45,
+      scale: 20,
+    });
+    // the farms round it read at the next frame, not in a while
+    window.world3d.view.animals.read = -Infinity;
+  });
+  await settle();
+
+  var a = await p(function () {
+    var v = window.world3d.view,
+      core = window.world3d.core,
+      at = [0, 0, 0, 0],
+      n = v.animals.herds.count(),
+      off = 0;
+
+    for (var i = 0; i < n; i++) {
+      v.animals.at(i, at);
+
+      var b = core.buildings.get(Math.round(at[0]), Math.round(at[1]));
+
+      if (
+        !b ||
+        !b.data.compound ||
+        !/^village/.test(b.data.compound.footprint || "")
+      )
+        off++;
+    }
+    if (n > 0) {
+      v.animals.at(0, at);
+      window.__p.set({
+        x: at[0] + 0.5,
+        y: at[1] + 0.5,
+        yaw: 225,
+        tilt: 45,
+        scale: 60,
+      });
+    }
+    return { n: n, off: off, visible: v.animals.group.visible };
+  });
+
+  if (a.n === 0) {
+    check(
+      "animals: no farm with a pen near this town",
+      true,
+      JSON.stringify(a),
+    );
+    return;
+  }
+  await settle();
+
+  var before = await p(function () {
+    var v = window.world3d.view,
+      out = [],
+      at = [0, 0, 0, 0];
+
+    for (var i = 0; i < v.animals.herds.count(); i++) {
+      v.animals.at(i, at);
+      out.push(at[0], at[1]);
+    }
+    return out;
+  });
+
+  await new Promise((r) => setTimeout(r, 12000));
+
+  var after = await p(function () {
+    var v = window.world3d.view,
+      out = [],
+      at = [0, 0, 0, 0],
+      drawn = 0,
+      missed = 0,
+      herds = v.animals.herds,
+      gl = v.canvas,
+      to = [0, 0];
+
+    for (var i = 0; i < herds.count(); i++) {
+      v.animals.at(i, at);
+      out.push(at[0], at[1]);
+      // one on the screen is of a pen in sight (drawn); the pens out of
+      // sight are not drawn at all (view3d/animals sight)
+      v.toScreen(at[0] + 0.5, at[1] + 0.5, at[2], to);
+      if (
+        to[0] >= 0 &&
+        to[1] >= 0 &&
+        to[0] <= gl.clientWidth &&
+        to[1] <= gl.clientHeight &&
+        !v.animals.shown[herds.animals.cols.pen[herds.animals.live[i]]]
+      )
+        missed++;
+    }
+    v.animals.pools.forEach(function (k) {
+      if (k !== null && k.pool.mesh.visible) drawn += k.pool.mesh.count;
+    });
+
+    var seen = { drawn: drawn, count: v.animals.count, pens: v.animals.pens };
+
+    // far out, none is drawn
+    window.__p.set({ scale: 4 });
+    return {
+      at: out,
+      drawn: drawn,
+      count: seen.count,
+      pens: seen.pens,
+      allPens: herds.pens.count,
+      missed: missed,
+    };
+  });
+
+  await settle();
+  after.far = await p("window.world3d.view.animals.group.visible");
+
+  var moved = 0;
+
+  for (var i = 0; i < before.length; i += 2)
+    if (
+      Math.hypot(after.at[i] - before[i], after.at[i + 1] - before[i + 1]) >
+      0.02
+    )
+      moved++;
+  check(
+    "animals: the farms' cows and sheep out on their own farms, walking, only the pens in sight drawn, none far out",
+    a.off === 0 &&
+      a.visible &&
+      after.drawn === after.count &&
+      after.drawn > 0 &&
+      after.missed === 0 &&
+      // close over one farm, the town's other pens are out of sight
+      (after.pens < after.allPens || after.allPens <= 2) &&
+      moved > 0 &&
+      after.far === false,
+    JSON.stringify({
+      n: a.n,
+      off: a.off,
+      moved: moved,
+      pens: [after.pens, after.allPens],
+      missed: after.missed,
+      drawn: after.drawn,
+      far: after.far,
+    }),
+  );
+}
+
+// A herd's pool grown while looked at (step 11, review 3: the old pool was
+// left in the scene, frozen): close at a farm, out over the town to 48
+// tiles, turned until every pen is in sight - then every animal mesh under
+// the scene, not only the pools the view knows, a mesh a herd, as many
+// instances as are drawn, each on a record.
+async function animalsGrown(p, check, settle) {
+  var n = await p("window.world3d.view.animals.herds.count()");
+
+  if (n === 0) return;
+  for (var step of [
+    { scale: 60, yaw: 225, near: true },
+    { yaw: 225 },
+    { yaw: 135 },
+    { yaw: 45 },
+    { yaw: 0 },
+    { scale: 60, yaw: 0, near: true },
+  ]) {
+    await p(function (a) {
+      var v = window.world3d.view,
+        c = window.world3d.player.city().center(),
+        at = [0, 0, 0, 0],
+        cam = v.getCamera({});
+
+      v.animals.at(0, at);
+      window.__p.set({
+        x: a.near ? at[0] + 0.5 : c.x + 0.5,
+        y: a.near ? at[1] + 0.5 : c.y + 0.5,
+        yaw: a.yaw,
+        tilt: 45,
+        scale: a.scale || (cam.scale * v.orbit.distance) / 48,
+      });
+    }, step);
+    await settle();
+    await p("window.__p.frames(20)");
+    if (step.yaw === 0 && !step.near)
+      var most = await p("window.world3d.view.animals.count");
+  }
+
+  var g = await p(function () {
+    var v = window.world3d.view,
+      herds = v.animals.herds,
+      at = [0, 0, 0, 0],
+      meshes = 0,
+      instances = 0,
+      off = 0,
+      capacity = [],
+      pools = 0;
+
+    v.animals.pools.forEach(function (k) {
+      if (k !== null) {
+        pools++;
+        capacity.push(k.pool.capacity);
+      }
+    });
+    v.stage.scene.traverse(function (o) {
+      if (!o.isInstancedMesh || !o.geometry.getAttribute("posed")) return;
+      meshes++;
+      if (!o.visible) return;
+      instances += o.count;
+
+      var m = o.instanceMatrix.array;
+
+      for (var i = 0; i < o.count; i++) {
+        var near = Infinity;
+
+        for (var j = 0; j < herds.count(); j++) {
+          v.animals.at(j, at);
+          near = Math.min(
+            near,
+            Math.hypot(
+              m[i * 16 + 12] - at[0] - 0.5,
+              m[i * 16 + 14] - at[1] - 0.5,
+            ),
+          );
+        }
+        if (near > 0.1) off++;
+      }
+    });
+    return {
+      meshes: meshes,
+      pools: pools,
+      capacity: capacity,
+      instances: instances,
+      count: v.animals.count,
+      off: off,
+    };
+  });
+
+  g.most = most;
+  check(
+    "animals: a herd's pool grown while looked at leaves none behind (a mesh a herd, every instance on a record)",
+    g.meshes === g.pools &&
+      g.instances === g.count &&
+      g.off === 0 &&
+      g.capacity.some((c) => c > 32),
+    JSON.stringify(g),
+  );
+}
+
+// A farm across each switch of its level (step 11, the review's must-fix):
+// from where the level starts (buildings.js limits), the same camera with
+// the nearer level forced and then the further - the lot's pixels must
+// stay what they were. Bounds: FARM_SWITCH.
+async function farmLevels(p, check, settle) {
+  var list = await p("window.__t.farms(" + FARMS + ")");
+
+  if (list.length === 0) {
+    check("farm levels: no farm near this town", true, "");
+    return;
+  }
+
+  // the most each switch changed over the farms, and on which
+  var worst = [
+    { changed: 0, mean: 0 },
+    { changed: 0, mean: 0 },
+  ];
+
+  // nothing that moves by the clock in the picture: no cars, no animals,
+  // the sun and the clouds held where they are
+  var hours = await p(function () {
+    var v = window.world3d.view,
+      h = v.hours();
+
+    v.vehicles.group.visible = false;
+    v.animals.group.removeFromParent();
+    v.setHours(false, 13);
+    h.still = v.sky.still;
+    v.sky.still = true;
+    return h;
+  });
+
+  for (var f of list)
+    for (var k = 0; k < 2; k++) {
+      for (var level of [k, k + 1]) {
+        await p(
+          function (a) {
+            var v = window.world3d.view,
+              c = v.getCamera({}),
+              // the distance the level starts at, a little in
+              d = v.buildings.lod.limits[a.k] * 1.02;
+
+            v.buildings.lod.forced = a.level;
+            window.__p.set({
+              x: a.f.x,
+              y: a.f.y,
+              yaw: 225,
+              tilt: 30,
+              scale: (c.scale * v.orbit.distance) / d,
+            });
+          },
+          { f: f, k: k, level: level },
+        );
+        await settle();
+
+        var d = await p(
+          function (a) {
+            return window.__t.lotDiff(a.f, a.first);
+          },
+          { f: f, first: level === k },
+        );
+
+        if (d !== null) {
+          if (d.changed > worst[k].changed) {
+            worst[k].changed = d.changed;
+            worst[k].at = [f.x, f.y];
+            worst[k].pixels = d.pixels;
+          }
+          worst[k].mean = Math.max(worst[k].mean, d.mean);
+        }
+      }
+    }
+  await p(function (h) {
+    var v = window.world3d.view;
+
+    v.buildings.lod.forced = -1;
+    v.vehicles.group.visible = true;
+    v.stage.world.add(v.animals.group);
+    v.sky.still = h.still;
+    if (h.cycle) v.setHours(true);
+    else v.setHours(false, h.held === null ? undefined : h.held);
+  }, hours);
+  await settle();
+  check(
+    "farm levels: " +
+      list.length +
+      " farms' lots look the same across each switch of level (pixels changed <= " +
+      FARM_SWITCH.changed.join(", ") +
+      "%, mean colour <= " +
+      FARM_SWITCH.mean.join(", ") +
+      " of 255; the most over them)",
+    worst.every(
+      (d, i) =>
+        d.changed <= FARM_SWITCH.changed[i] && d.mean <= FARM_SWITCH.mean[i],
+    ),
+    JSON.stringify(worst),
+  );
+}
+
 // L4 for the cars: every car in view an instance on its tile, a pool's one
 // draw call however many (calls with all, one, none)
 async function carsCheck(p, check, label) {
@@ -451,9 +984,10 @@ async function carsCheck(p, check, label) {
     c.inView > 0 &&
       c.drawn === c.inView &&
       c.off === 0 &&
-      // a draw call a body type in view, every car at the one scale
-      c.calls[0] === c.calls[2] + c.types &&
-      c.calls[1] === c.calls[2] + 1 &&
+      // a draw call a body type in view (and one more into the shadow
+      // map, near), every car at the one scale
+      c.calls[0] === c.calls[2] + c.types * c.passes &&
+      c.calls[1] === c.calls[2] + c.passes &&
       Math.abs(c.scale[0] - 1) < 1e-5 &&
       Math.abs(c.scale[1] - 1) < 1e-5,
     JSON.stringify(c),
@@ -795,7 +1329,7 @@ export async function tools(o) {
         }) &&
         held.marks.every((m) => m !== 0) &&
         held.noted !== null &&
-        /^\$\d+/.test(held.noted.text),
+        /^-\$[\d,]+$/.test(held.noted.text),
       JSON.stringify(held),
     );
     await button("Done");
@@ -1232,48 +1766,63 @@ export async function tools(o) {
     var words = await p(async function (t) {
       var w = window.world3d,
         v = w.view,
-        words = v.words,
-        placed = 0,
-        place = words.place;
+        words = v.words;
 
-      words.place = function (view) {
-        placed++;
-        place.call(words, view);
-      };
       w.income(w.player.city(), 1234);
       v.label("test", t[0], t[1], "Testville");
       await window.__p.frames(2);
 
       function where(text) {
-        var el = Array.from(words.layer.children).find(
-            (e) => e.textContent === text,
-          ),
-          r = el ? el.getBoundingClientRect() : null,
-          c = v.canvas.getBoundingClientRect();
+        var d = words.drawn.find((e) => e.text === text);
 
-        return r ? [r.left + r.width / 2 - c.left, r.bottom - c.top] : null;
+        return d ? [d.x, d.y, d.colour, d.px] : null;
       }
 
       var label = where("Testville"),
         income = where("+$1,234"),
-        // the label's anchor on the screen (its bottom middle)
+        // the label's anchor on the screen (its middle, as 2D's)
         want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
-        afterAdd = placed;
+        afterAdd = words.draws;
 
-      placed = 0;
+      // a floating word rises, and is gone after 1800 ms (2D's) - by the
+      // word's own clock, drawn at 600 ms and at 1799 of its life: frames
+      // on a busy machine come seconds apart, and a word measured by the
+      // wall clock was gone before it was looked at
+      var word = words.floating.find((f) => f.text === "+$1,234"),
+        scale = v.getCamera({}).scale,
+        born = word ? word.at : 0,
+        from = null,
+        risen = null,
+        last = null;
+
+      if (word) {
+        words.draw(v, scale, born);
+        from = where("+$1,234");
+        words.draw(v, scale, born + 600);
+        risen = where("+$1,234");
+        words.draw(v, scale, born + 1799);
+        last = where("+$1,234");
+      }
+      // and by the page's clock it is gone once that long has passed
+      while (performance.now() - born <= 1850)
+        await new Promise((r) => setTimeout(r, 50));
+      await window.__p.frames(3);
+
+      var gone = where("+$1,234") === null,
+        draws = words.draws;
+
       await window.__p.frames(10);
 
-      var still = placed;
+      var still = words.draws - draws;
 
       window.__p.set({ x: t[0] + 3 });
       await window.__p.frames(2);
 
-      var moved = placed,
+      var moved = words.draws - draws,
         label2 = where("Testville"),
         want2 = window.__p.screen(t[0], t[1], v.words.labels.get("test").h);
 
       v.label("test", 0, 0, null);
-      words.place = place;
 
       return {
         label: label,
@@ -1281,9 +1830,15 @@ export async function tools(o) {
         label2: label2,
         want2: want2,
         income: income,
+        from: from,
+        risen: risen,
+        last: last,
+        gone: gone,
         afterAdd: afterAdd,
         still: still,
         moved: moved,
+        font: words.ctx.font,
+        zoom: v.getCamera({}).scale / (32 * Math.SQRT2),
       };
     }, town);
     var near2 = (a, b) =>
@@ -1297,6 +1852,26 @@ export async function tools(o) {
         words.afterAdd > 0 &&
         words.still === 0 &&
         words.moved > 0,
+      JSON.stringify(words),
+    );
+    check(
+      "10d. words as 2D's: bold Courier, 16 px at 2D's zoom (8 at its furthest), income green, rising, gone in 1800 ms",
+      words.income !== null &&
+        words.income[2] === "rgb(96,224,96)" &&
+        Math.abs(
+          words.income[3] - 16 * Math.max(0.5, Math.min(2, words.zoom)),
+        ) < 0.01 &&
+        /^bold [\d.]+px "Courier New"/.test(words.font) &&
+        words.from !== null &&
+        words.risen !== null &&
+        words.last !== null &&
+        words.risen[1] < words.from[1] - 1 &&
+        // a third of its way up after a third of its life
+        Math.abs(
+          (words.from[1] - words.risen[1]) / (words.from[1] - words.last[1]) -
+            600 / 1799,
+        ) < 0.02 &&
+        words.gone,
       JSON.stringify(words),
     );
   }
@@ -1491,6 +2066,10 @@ export async function tools(o) {
     "L4: every car in view drawn on its tile at one scale, a draw call a body type",
   );
 
+  await animalsCheck(p, check, o.settle);
+  await animalsGrown(p, check, o.settle);
+  await farmLevels(p, check, o.settle);
+
   // the town near and zoomed out: draw calls and triangles held, at four
   // yaws each (two on a start played in part) (BOUNDS: measured on seven starts, with headroom)
   var caps = await p("window.__p.caps()");
@@ -1569,9 +2148,27 @@ export async function tools(o) {
 
   if (!o.full) return;
 
+  // the overlays as 2D drew them (go3d 10d: play3d/overlays.mjs)
+  if (o.overlays) await o.overlays();
+
   // 8. saved and reloaded: the same buildings, drawn
   var before = await p("window.__t.signature()");
 
+  // and the tilt the player left the camera at is the one it opens at
+  // (kept in the browser a moment after the camera rests: session.js)
+  // and the place and the way it was turned, kept with the city (2D's
+  // cityman keepView: the save's view)
+  var left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
+
+  await p(function (l) {
+    window.__p.set({ tilt: 55, x: l[0], y: l[1], yaw: l[2] });
+  }, left);
+  await page.waitForTimeout(800);
+
+  var keptView = await p("window.world3d.core.persistence.view()");
+
+  // the world's clock saves the city with it (a tick or two)
+  await page.waitForTimeout(2500);
   await page.reload();
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
@@ -1583,6 +2180,33 @@ export async function tools(o) {
 
   var again = await p("window.__t.signature()");
 
+  var tilt = await p("window.world3d.view.getCamera({}).tilt");
+
+  check(
+    "8. reloaded: opens at the tilt it was left at",
+    Math.abs(tilt - 55) < 0.1,
+    "left at 55, " + tilt + " after",
+  );
+
+  var back = await p("window.world3d.view.getCamera({})");
+
+  check(
+    "10d. reloaded: opens where it was left, turned as it was (the save's view)",
+    keptView !== null &&
+      keptView.at[0] === left[0] - 0.5 &&
+      keptView.at[1] === left[1] - 0.5 &&
+      keptView.yaw === left[2] &&
+      keptView.turns === 1 &&
+      Math.abs(back.x - left[0]) < 0.01 &&
+      Math.abs(back.y - left[1]) < 0.01 &&
+      Math.abs(back.yaw - left[2]) < 0.1,
+    "left at " +
+      left.join(", ") +
+      "; kept " +
+      JSON.stringify(keptView) +
+      "; reopened at " +
+      [back.x, back.y, back.yaw].join(", "),
+  );
   check(
     "8. saved and reloaded: the same city",
     before.length > 0 && before.join() === again.join(),

@@ -77,11 +77,11 @@ more):
   building's, a car's (the sun's shadow map), a cliff's (the ground's
   map), a mountain's (the field). `shadow` is their product.
 - A cloud takes direct light only, by its thickness (`skyUnder`, 0..1:
-  0 outside, soft over its edge, 1 in its middle): `CLOUD_TAKES` 0.9 of
+  0 outside, soft over its edge, 1 in its middle): `CLOUD_TAKES` 0.8 of
   it under the thickest.
 - So nothing is ever brighter under a cloud than out of it, anywhere;
   what is cast fades with the cloud - whole outside, faint at its edge,
-  a tenth under its middle - whoever cast it; and a cloud's own shadow
+  a fifth under its middle - whoever cast it; and a cloud's own shadow
   is as dark on the ground at a low sun as its share of the little
   direct light there, no rule needed.
 - With no cloud the picture is what it was: 2D's numbers by the hour
@@ -155,7 +155,12 @@ shadow map:
   from the light's target (a float holds them far out) and at a
   fragment's covered part (`centroid`: a corner's edge pixel is not read
   past the corner); what is read stands a quarter texel before its
-  depth, 0.02 tile at most. Chunks with no wall cast nothing: open
+  depth, 0.02 tile at most. On the ground's tops and on things each
+  lookup is five taps on a disc a texel wide turned by the pixel, as
+  three's own shadows (one tap drew the shadow's edge in saw teeth); on
+  the ground's walls one tap (the disc reaches past a fold's corner).
+  With no walled chunk among the ground's (no cliff near) the map is
+  neither drawn nor read (`skyGround` x 0). Chunks with no wall cast nothing: open
   ground is the field's alone. Past the map's box (`skyMapped` 0, its
   fading edge) the field's march stands in (`fieldNear`: STEPS of STRIDE over
   the tiles' tops; once a wall is crossed, a top JUMP over the one

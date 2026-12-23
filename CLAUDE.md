@@ -21,7 +21,8 @@ The packages:
 - `shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
   `shared/pixels`). See Code below and `shared/CLAUDE.md`.
 - `engine/` - `three/` (`engine-three`: the generic three.js layer of the
-  3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`) and
+  3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`,
+  `Lines`) and
   the small packages `events`, `namespace`, `reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
@@ -144,6 +145,8 @@ Many files are 20-120 KB, a third of it comments.
   the ground tool's selection
   dragged by its handle and body by mouse and by a finger, a road's run
   previewed;
+  the overlays as 2D drew them - the tap that hides, the border's
+  width and dash in pixels, marks, ghost, price tags, a tower's reach;
   building on flat and sloped ground, a road across a slope and a car
   driving it, demolish, the ground shaped and built on, words over the
   city, save and reload; L4 counts and every car in view against the core

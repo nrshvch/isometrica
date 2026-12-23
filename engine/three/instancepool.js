@@ -114,6 +114,37 @@ InstancePool.prototype.commit = function (n, first, count) {
   if (this.still) mesh.computeBoundingSphere();
 };
 
+/**
+ * This pool with room for capacity instances: a new pool of the same
+ * geometry, material and options, the instances written so far copied
+ * over, its mesh in this one's place in the scene; this one's mesh taken
+ * out and disposed. Per-instance attributes on the geometry are the
+ * caller's to remake.
+ */
+InstancePool.prototype.grown = function (capacity) {
+  var old = this.mesh,
+    pool = new InstancePool(old.geometry, old.material, capacity, {
+      colours: this.colours !== null,
+      still: this.still,
+      castShadow: old.castShadow,
+      receiveShadow: old.receiveShadow,
+    }),
+    mesh = pool.mesh;
+
+  pool.matrices.set(this.matrices.subarray(0, Math.min(this.capacity, capacity) * 16));
+  if (this.colours)
+    pool.colours.set(this.colours.subarray(0, Math.min(this.capacity, capacity) * 3));
+  pool.count = mesh.count = Math.min(this.count, capacity);
+  mesh.visible = old.visible;
+  mesh.customDepthMaterial = old.customDepthMaterial;
+  mesh.customDistanceMaterial = old.customDistanceMaterial;
+  mesh.renderOrder = old.renderOrder;
+  if (old.parent) old.parent.add(mesh);
+  old.removeFromParent();
+  old.dispose();
+  return pool;
+};
+
 InstancePool.prototype.dispose = function () {
   this.mesh.dispose();
 };

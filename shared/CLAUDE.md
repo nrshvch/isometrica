@@ -78,6 +78,14 @@ shared/<lib>/
 - `jobs` - Jobs: asks to workers by urgency - a few in flight, the most
   urgent next, an ask raised, dropped or pruned while it waits; the
   transport is the caller's (a post callback, done when the answer came).
+- `outline` - trace: the border of a set of grid tiles as closed rings
+  along their edges (the tiles on the left, holes the other way round),
+  each edge with its tile and way; inward, the way into the set at a
+  corner.
+- `strokes` - lines with a width as ribbons in typed arrays for a GL
+  layer: two vertices a point, the way across lying in the line's surface
+  (mitred, capped), how far along (a dash), width and colour a vertex;
+  many lines a batch (engine-three `Lines` draws one).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops - or smooth,
   vertices shared and normals the mean of the tiles round, the same either
@@ -90,7 +98,10 @@ shared/<lib>/
 - `boxmodel` - a generator's boxes (with their cuts and round blobs)
   turned into one closed, faceted model: faces hidden inside or coincident
   dropped, vertex colours, a detail cell per vertex for a painted texture;
-  bySize, largest, clusters, hulls pick the boxes of a simpler level;
+  seen picks the boxes that still show at so many pixels a unit (a
+  further level's) and says what each is on, tinted mixes the dropped
+  ones' colours into those, model's least and fine drop faces too small
+  to see; bySize, largest, clusters, hulls others;
   pressed moves what lies thin on a wall into the wall's plane, paint on it.
 - `loft` - a closed, flat-shaded surface through rings of points (a car's
   body from its sections): planar quads, capped ends, wound outward;

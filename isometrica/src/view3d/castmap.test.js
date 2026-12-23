@@ -45,6 +45,15 @@ describe("castmap", function () {
       expect(Math.abs(e)).toBeLessThan(2);
     });
     // stood off a texel and a half; before its depth a quarter texel
+    // with no chunk to draw the map is not read: the shaders' switch off
+    expect(u.skyGround.value[0]).toBe(0);
+    expect(map.off).toBeCloseTo((1.5 * 100) / 2048, 6);
+    map.made = true;
+    map.render(null, null, false);
+    expect(u.skyGround.value[0]).toBe(0);
+    expect(map.drawn).toBe(0);
+    map.any = true;
+    map.fit(sun, 50, 300, 500, 1);
     expect(u.skyGround.value[0]).toBeCloseTo((1.5 * 100) / 2048, 6);
     expect(u.skyGround.value[1]).toBeCloseTo((0.25 * 100) / 2048 / 200, 8);
     expect(u.skyGround.value[2]).toBe(1);

@@ -78,8 +78,12 @@ export default function CastMap(sky, size) {
   this.material = new MeshBasicMaterial({ colorWrite: false, side: BackSide });
   this.uniforms = sky.uniforms;
   this.uniforms.skyGroundMap.value = depth;
-  // how many chunks the last pass drew
+  // how many chunks the last pass drew; whether there was one to draw;
+  // how far the ground's second look-up stands off (fit)
   this.drawn = 0;
+  this.any = false;
+  this.off = 0;
+  this.made = false;
 }
 
 /**
@@ -111,13 +115,30 @@ CastMap.prototype.fit = function (light, r, near, far, casts) {
 
   var texel = (2 * r) / this.size;
 
-  u[0] = OFF * texel;
+  this.off = OFF * texel;
+  u[0] = this.any ? this.off : 0;
   u[1] = Math.min(BIAS, DEEP * texel) / (far - near);
   u[2] = casts;
 };
 
-/** Draws the map: a pass before the frame's own (engine-three Stage). */
-CastMap.prototype.render = function (renderer, scene) {
+/**
+ * Draws the map: a pass before the frame's own (engine-three Stage).
+ * any: whether a chunk is there to draw - with none (no cliff in the
+ * view) the map is neither cleared nor read (skyGround's first 0: the
+ * shaders' look-ups are skipped).
+ */
+CastMap.prototype.render = function (renderer, scene, any) {
+  this.any = any;
+  this.uniforms.skyGround.value[0] = any ? this.off : 0;
+  // (but the first time: the depth texture is the renderer's to make,
+  // and a shader's shadow sampler must have one to be drawn with at all)
+  if (!any && this.made) {
+    this.drawn = 0;
+
+    return;
+  }
+  this.made = true;
+
   var over = scene.overrideMaterial,
     back = scene.background,
     auto = renderer.shadowMap.autoUpdate,

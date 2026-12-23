@@ -270,7 +270,7 @@ describe("a cloud's shadow", function () {
     });
   });
 
-  it("fades what is cast with the cloud's thickness, to a tenth under the thickest", function () {
+  it("fades what is cast with the cloud's thickness, to a fifth under the thickest", function () {
     everywhere(function (open) {
       // a shadow's contrast: the lit ground's light less the shadowed's
       // (the sky's light is the same on both and falls out)
@@ -281,7 +281,8 @@ describe("a cloud's shadow", function () {
       expect(contrast(0)).toBe(open);
       expect(contrast(0.5)).toBeCloseTo(open * (1 - CLOUD_TAKES / 2), 12);
       expect(contrast(1)).toBeCloseTo(open * (1 - CLOUD_TAKES), 12);
-      expect(contrast(1)).toBeLessThanOrEqual(open * 0.1 + 1e-12);
+      expect(CLOUD_TAKES).toBe(0.8);
+      expect(contrast(1)).toBeLessThanOrEqual(open * 0.2 + 1e-12);
       // a thickness out of range is the nearest in it
       expect(clouded(open, 2)).toBe(clouded(open, 1));
       expect(clouded(open, -1)).toBe(open);

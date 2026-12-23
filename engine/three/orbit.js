@@ -8,6 +8,9 @@
  * goes the same way on the screen either way.
  * See .claude/skills/go3d/SKILL.md, section 7.
  */
+import { Vector3 } from "three";
+import { mirror } from "./left";
+
 var RAD = Math.PI / 180;
 
 /**
@@ -56,8 +59,9 @@ Orbit.prototype.pan = function (right, ahead) {
 };
 
 /**
- * A drag's turn: by dyaw degrees as seen - the ground going round under
- * the eye the same way on the screen in either hand - and dtilt.
+ * A turn as seen: the ground round the point looked at by dyaw degrees,
+ * clockwise on the screen from above, in either hand (a mirror turns the
+ * sense of a turn and of right round, as pan's) - and dtilt.
  */
 Orbit.prototype.swing = function (dyaw, dtilt) {
   this.turn(dyaw * this.hand, dtilt);
@@ -76,23 +80,27 @@ Orbit.prototype.eye = function (out) {
   return out;
 };
 
-var EYE = [0, 0, 0];
+var EYE = [0, 0, 0],
+  AT = new Vector3();
 
 /** Puts a three.js camera where the orbit says, near and far to suit. */
 Orbit.prototype.apply = function (camera) {
   var t = this.tilt * RAD,
     y = this.yaw * RAD,
-    k = this.hand;
+    left = this.hand < 0;
 
   this.eye(EYE);
-  camera.position.set(EYE[0], EYE[1], EYE[2] * k);
+  camera.position.set(EYE[0], EYE[1], EYE[2]);
   // the camera's own up, not the world's: straight down it is still defined
-  camera.up.set(
-    -Math.sin(y) * Math.sin(t),
-    Math.cos(t),
-    -Math.cos(y) * Math.sin(t) * k,
-  );
-  camera.lookAt(this.x, this.y, this.z * k);
+  camera.up.set(-Math.sin(y) * Math.sin(t), Math.cos(t), -Math.cos(y) * Math.sin(t));
+  AT.set(this.x, this.y, this.z);
+  // a left-handed scene's numbers to three's (left.js), the one mapping
+  if (left) {
+    mirror(camera.position);
+    mirror(camera.up);
+    mirror(AT);
+  }
+  camera.lookAt(AT);
   camera.near = Math.max(0.1, this.distance / 100);
   camera.far = this.distance * 6;
   camera.updateProjectionMatrix();

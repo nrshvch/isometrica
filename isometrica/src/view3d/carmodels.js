@@ -33,6 +33,8 @@ var PROUD = 0.32,
   // and the rail under the roof
   PILLAR = 0.45,
   RAIL = 0.4,
+  // how near a screen's foot a band round the cabin must be to cross it
+  BAND = 0.25,
   // a tyre stands this far out of the body's side
   TYRE_OUT = 0.12,
   TYRE_WIDE = 1.4,
@@ -207,6 +209,20 @@ export function partsOf(name, key) {
         b.z1 <= top + 0.05
       ) {
         inside = true;
+        // a band round the cabin's foot (a police car's): thin, from side
+        // to side, under the roof - paint along both sides and across
+        // under the screens, where the body's top passes through it
+        if (
+          b.z1 - b.z0 <= 1 &&
+          b.w1 - b.w0 >= 0.7 * W &&
+          b.z0 > body.floor + 1 &&
+          b.z1 < top - 0.5 &&
+          !same(b.src, PARTS.glass)
+        ) {
+          decal("a");
+          decal("b");
+          decal("band");
+        }
 
         var v = (b.l1 - b.l0) * (b.w1 - b.w0) * (b.z1 - b.z0);
 
@@ -486,6 +502,32 @@ function paintBody(body, k, parts, shape) {
         return Math.abs(w - mid) <= half(z);
       },
     );
+  });
+  // a band across under the screens (a police car's, round the cabin's
+  // foot): from each screen's foot up it as high as the band's box is,
+  // over the glass, as the box stands out of the cabin
+  parts.decals.forEach(function (d) {
+    var b = d.box;
+
+    if (d.body !== k || d.face !== "band") return;
+    (shape.screens || []).forEach(function (sc) {
+      var p = s[sc[0]],
+        q = s[sc[1]],
+        foot = Math.min(p.zT, q.zT);
+
+      if (Math.abs(foot - b.z0) > BAND) return;
+      charts.top.rect(p.l, b.w0, q.l, b.w1, b.col, function (l) {
+        return body.at("zT", l) <= foot + (b.z1 - b.z0);
+      });
+      // and on the end the screen faces, where its faces may be mapped
+      charts[q.zT > p.zT ? "front" : "back"].rect(
+        b.w0,
+        foot,
+        b.w1,
+        foot + (b.z1 - b.z0),
+        b.col,
+      );
+    });
   });
   return charts;
 }
@@ -855,6 +897,57 @@ function boxOf(t, L, W, b) {
   });
 }
 
+// how far a kept box is sunk into what it stands on or against, units
+var SEAT = 0.12,
+  HAIR = 0.04;
+
+/**
+ * The kept boxes seated: one standing on a body goes SEAT down into it,
+ * and of two that meet face to face the first goes SEAT into the second -
+ * surfaces that cross, not edges that meet without shared corners (a
+ * hairline of the sky shows along those). Heaps as they are.
+ */
+function seated(parts) {
+  var list = parts.kept.map(function (b) {
+    return b.heap ? b : Object.assign({}, b);
+  });
+
+  list.forEach(function (b, i) {
+    if (b.heap) return;
+
+    var src = parts.kept[i];
+
+    parts.bodies.forEach(function (body) {
+      if (src.l1 <= body.l0 || src.l0 >= body.l1) return;
+      if (Math.abs(src.z0 - body.topOver(src.l0, src.l1)) >= 0.3) return;
+      b.z0 -= SEAT;
+      // and a hair out all round, its sides not in the body's own planes
+      b.l0 -= HAIR;
+      b.l1 += HAIR;
+      b.w0 -= HAIR;
+      b.w1 += HAIR;
+    });
+    parts.kept.forEach(function (c, j) {
+      if (j === i || c.heap) return;
+      [
+        ["l0", "l1", "w0", "w1", "z0", "z1"],
+        ["w0", "w1", "l0", "l1", "z0", "z1"],
+        ["z0", "z1", "l0", "l1", "w0", "w1"],
+      ].forEach(function (a) {
+        var over =
+          Math.min(src[a[3]], c[a[3]]) - Math.max(src[a[2]], c[a[2]]) > 1e-3 &&
+          Math.min(src[a[5]], c[a[5]]) - Math.max(src[a[4]], c[a[4]]) > 1e-3;
+
+        if (!over) return;
+        // the first of the two alone moves: once, not both into each other
+        if (Math.abs(src[a[1]] - c[a[0]]) < 1e-3 && i < j) b[a[1]] += SEAT;
+        if (Math.abs(src[a[0]] - c[a[1]]) < 1e-3 && i < j) b[a[0]] -= SEAT;
+      });
+    });
+  });
+  return list;
+}
+
 /**
  * A type's bodies alone at a level, each its own closed surface - what
  * the tests measure (closed, wound outward, its widths).
@@ -902,7 +995,7 @@ export function modelsOf(name) {
           wheelOf(t, L, W, wh.l, wh.r, level ? 6 : 8, false),
         );
       });
-    parts.kept.forEach(function (b) {
+    seated(parts).forEach(function (b) {
       var dl = b.l1 - b.l0,
         dw = b.w1 - b.w0,
         dz = b.z1 - b.z0,

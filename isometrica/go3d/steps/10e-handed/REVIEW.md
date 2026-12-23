@@ -33,3 +33,27 @@
 ## Not checked
 
 Rubble by eye (my demolish clicks did not go through), falling snow and rain (not drawn), a road's preview by its arrows, night on seeds 1 and 14, words over the city beyond the tool's price, frame rates, a real GPU.
+
+## Round 2 (commit 5e82107)
+
+**PASS.** The findings of round 1 are fixed, the owner's two decisions work, and nothing checked in round 1 broke. No must-fix.
+
+Replayed on seeds 9, 1, 14 (1000x700):
+
+- **Twist:** the ground goes with the fingers both ways: 30 degrees clockwise is yaw 225 to 195, back is 225 to 255, at tilts 30, 50, 85. At 85 the ground stays 0-5 px from the fingers; at 30 it is up to 27 px off, up the screen only (a circle on tilted ground is an ellipse). In the same gesture a spread of 1.6 is scale x1.6, the fingers up lowers the tilt, and with one finger lifted the other pans within 6 px.
+- **Tilt:** a fresh start opens at 30, yaw 225. Turned, tilted to 48, zoomed, reloaded: tilt 48, yaw and scale the opening ones. Left at 90 it opens straight down and pans; left at the lowest, 30. Stored rubbish (NaN, 999, -40, empty) opens at 30, 90, 30, 30. `review2-kept-tilt.jpg`.
+- **Moon:** at 23 h walls towards the viewer are lit and shadows fall up the screen, away. `review2-opening-night.jpg`.
+- **Mapping:** `Orbit#apply` and the thumbnail go through `mirror`; `hand` is only the sign of "as seen".
+- **Not broken, at tilt 30:** the axes at the four sides as in round 1; cars 43 of 43 on the right; 35 of 35 taps pick their tile; the ground tool's +y handle pulled two tiles took those two (`review2-tool-tilt30.jpg`). Crofts face as the core says, 101 of 101 (tilt 60). Emblems read forwards on both sides, levels 0-2.
+- **Stand-ins' doors:** the builder's count holds: 44 of 44, 69 of 69, 50 of 50 drawn. Seed 9's other 17 had no door in the meshes drawn.
+- **Croft's thumbnail:** its model, house at the -y end towards the eye, field behind (`review2-croft-thumbnail.jpg`).
+
+Lesser, by weight:
+
+1. REPORT is wrong that 2D kept nothing of the camera: "its side was not saved". 2D's save held the quarter turn and the tile looked at, and the game opened there (`client/cityman.js` keepTurns, keepView, openWhereLeft; ledger row "opens where the player left off": missing). The owner was not told this when asked about the tilt.
+2. A twist at the lowest tilt creeps the tilt up: the fingers' middle wobbles, down counts, up is stopped by the cap. 30 degrees of twist gave 30 to 31.3. The opening tilt is now that cap and the tilt is kept, so it stays.
+3. The tilt is kept 300 ms after the camera rests: a page closed sooner loses it (read in `session.js`, not tried).
+
+Differences from 2D, for the owner: the city does not open where it was left, nor on the side it was left (1); the twist as a gesture; a moon at all.
+
+Not checked: a real phone or GPU; rubble; rain and falling snow; a road's preview by its arrows; the suites (not rerun); 10c's own cliff findings.

@@ -1,127 +1,157 @@
 /**
- * Words over the city on 3D, as DOM over the canvas placed by the view's
- * toScreen: labels that stay (a city's name) and words that float up and
- * fade (a cost, an error, income) - the floating a CSS animation, so a
- * still camera costs no script at all; placed again only when the camera
- * moved or a word came (View3D frame). See isometrica/docs/view.md.
+ * Words over the city on 3D, drawn as 2D drew them (its TextRenderer:
+ * "bold 16px Courier New", a black stroke 4 wide with round joins under
+ * the fill, centred) on a 2D canvas over the view's, placed by its
+ * toScreen: labels that stay (a price tag, what a building goes without,
+ * a city's name) and words that float up and are gone (a cost, an error,
+ * income: 2D's EvaporatingText - 16 world units a second for 1800 ms, no
+ * fade). Sizes are 2D's frame pixels, at the zoom the ground is drawn at
+ * (view/frame.js wordZoom). Drawn again only when the camera moved, a word
+ * came or went, or one is floating. See isometrica/docs/view.md.
  */
+import { FRAME_TILE, wordZoom } from "../view/frame";
+import { STEP } from "./ground";
 
-// how long a floating word lasts, ms; how far it rises, CSS px
-var FLOAT_MS = 2000,
-  RISE = 36,
-  STYLE_ID = "view3d-words";
+/** 2D's words: the font's size and the stroke's width, frame pixels. */
+export var FONT_PX = 16,
+  STROKE_PX = 4,
+  FONT = '"Courier New", Courier, monospace',
+  // how long a floating word lasts, ms; how fast it rises, steps a second
+  // (2D: 16 world units, a tile 32 root 2 of them)
+  FLOAT_MS = 1800,
+  RISE = 16 / FRAME_TILE / STEP;
 
-var OUT = new Float64Array(3);
+var OUT = new Float64Array(3),
+  WHITE = "white";
 
-function style() {
-  if (document.getElementById(STYLE_ID)) return;
-
-  var s = document.createElement("style");
-
-  s.id = STYLE_ID;
-  s.textContent =
-    "@keyframes view3d-float{from{opacity:1;translate:0 0}" +
-    "to{opacity:0;translate:0 -" +
-    RISE +
-    "px}}" +
-    ".view3d-word{position:absolute;left:0;top:0;white-space:nowrap;" +
-    "font:600 13px system-ui,sans-serif;color:#fff;pointer-events:none;" +
-    "text-shadow:0 1px 2px rgba(0,0,0,.8);will-change:transform}" +
-    // a tool's words over its selection: on a dark plate, to read on pale
-    // roofs and snow, and stood clear of the handles under them
-    ".view3d-word.plate{margin-top:-14px;padding:2px 8px;border-radius:7px;" +
-    "background:rgba(16,20,26,.84);box-shadow:0 0 0 1px rgba(255,255,255,.14);" +
-    "text-shadow:none}" +
-    ".view3d-word.float{animation:view3d-float " +
-    FLOAT_MS +
-    "ms ease-out forwards}";
-  document.head.appendChild(s);
-}
-
-/** @param parent {HTMLElement} the canvas's container */
+/** @param parent {HTMLElement} the view's canvas's container */
 export default function Words(parent) {
-  style();
-  this.layer = document.createElement("div");
-  this.layer.style.cssText =
-    "position:absolute;inset:0;overflow:hidden;pointer-events:none";
-  parent.appendChild(this.layer);
-  // by key: {el, x, y, h}; and the floating ones, in the order they came
+  var canvas = document.createElement("canvas");
+
+  canvas.className = "view3d-words";
+  canvas.style.cssText =
+    "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none";
+  parent.appendChild(canvas);
+  this.canvas = canvas;
+  this.ctx = canvas.getContext("2d");
+  this.ratio = 1;
+  // by key: {x, y, h, text, colour, opacity}; the floating ones as they came
   this.labels = new Map();
   this.floating = [];
   this.dirty = false;
+  // what was drawn last (list), for tests
+  this.drawn = [];
+  // how many times it was drawn
+  this.draws = 0;
 }
 
-function make(self, text, colour, cls) {
-  var el = document.createElement("div");
-
-  el.className = "view3d-word" + (cls ? " " + cls : "");
-  el.textContent = text;
-  if (colour) el.style.color = colour;
-  self.layer.appendChild(el);
-
-  return el;
-}
+/** The canvas's size, CSS px, and the device's pixels a CSS px. */
+Words.prototype.resize = function (width, height, ratio) {
+  this.ratio = ratio || 1;
+  this.canvas.width = Math.round(width * this.ratio);
+  this.canvas.height = Math.round(height * this.ratio);
+  this.dirty = true;
+};
 
 /**
- * A label that stays at x, y, h (tiles, steps) under key, until unlabel;
- * plate: on a dark plate (a tool's words).
+ * A label that stays at x, y, h (tiles, steps) under key, until unlabel.
+ * style: {colour (CSS; white), opacity (1)}.
  */
-Words.prototype.label = function (key, x, y, h, text, plate) {
+Words.prototype.label = function (key, x, y, h, text, style) {
   var l = this.labels.get(key);
 
   if (l === undefined) {
-    l = { el: make(this, text, null, plate ? "plate" : ""), x: x, y: y, h: h };
+    l = {};
     this.labels.set(key, l);
   }
-  l.el.textContent = text;
+  l.key = key;
   l.x = x;
   l.y = y;
   l.h = h;
+  l.text = text;
+  l.colour = (style && style.colour) || WHITE;
+  l.opacity = style && style.opacity !== undefined ? style.opacity : 1;
   this.dirty = true;
 };
 
 Words.prototype.unlabel = function (key) {
-  var l = this.labels.get(key);
-
-  if (l === undefined) return;
-  l.el.remove();
-  this.labels.delete(key);
+  if (this.labels.delete(key)) this.dirty = true;
 };
 
 /** Words that float up from x, y, h and are gone in FLOAT_MS. */
 Words.prototype.say = function (x, y, h, text, colour) {
-  var self = this,
-    w = { el: make(this, text, colour, "float"), x: x, y: y, h: h };
-
-  this.floating.push(w);
-  w.el.addEventListener("animationend", function () {
-    w.el.remove();
-    self.floating.splice(self.floating.indexOf(w), 1);
+  this.floating.push({
+    key: null,
+    x: x,
+    y: y,
+    h: h,
+    text: text,
+    colour: colour || WHITE,
+    opacity: 1,
+    at: performance.now(),
   });
   this.dirty = true;
 };
 
-function put(view, w) {
-  var s = view.toScreen(w.x, w.y, w.h, OUT),
-    shown = s[2] > 0 && s[0] > -200 && s[0] < view.width + 200;
+/** Whether it wants drawing every frame (a word is floating). */
+Words.prototype.active = function () {
+  return this.floating.length > 0;
+};
 
-  w.el.style.display = shown ? "" : "none";
-  if (shown)
-    w.el.style.transform =
-      "translate(" +
-      Math.round(s[0]) +
-      "px," +
-      Math.round(s[1]) +
-      "px) translate(-50%,-100%)";
+function put(self, view, w, h, zoom) {
+  var s = view.toScreen(w.x, w.y, h, OUT),
+    ctx = self.ctx;
+
+  if (!(s[2] > 0) || s[0] < -200 || s[0] > view.width + 200) return;
+  ctx.globalAlpha = w.opacity;
+  ctx.strokeText(w.text, s[0], s[1]);
+  ctx.fillStyle = w.colour;
+  ctx.fillText(w.text, s[0], s[1]);
+  self.drawn.push({
+    key: w.key,
+    text: w.text,
+    colour: w.colour,
+    opacity: w.opacity,
+    x: s[0],
+    y: s[1],
+    px: FONT_PX * zoom,
+  });
 }
 
-/** Every word placed again where view's camera puts it now. */
-Words.prototype.place = function (view) {
-  this.labels.forEach(function (l) {
-    put(view, l);
-  });
-  for (var i = 0; i < this.floating.length; i++) put(view, this.floating[i]);
+/**
+ * Every word drawn where view's camera puts it now (scale: pixels a tile
+ * at the point looked at), the floating ones as far up as they have got.
+ */
+Words.prototype.draw = function (view, scale, now) {
+  var ctx = this.ctx,
+    zoom = wordZoom(scale),
+    self = this,
+    i;
+
+  for (i = this.floating.length - 1; i >= 0; i--)
+    if (now - this.floating[i].at > FLOAT_MS) this.floating.splice(i, 1);
+
+  this.drawn.length = 0;
+  this.draws++;
   this.dirty = false;
+  ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+  ctx.clearRect(0, 0, view.width, view.height);
+  if (this.labels.size === 0 && this.floating.length === 0) return;
+  ctx.font = "bold " + FONT_PX * zoom + "px " + FONT;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = STROKE_PX * zoom;
+  ctx.strokeStyle = "black";
+  this.labels.forEach(function (l) {
+    put(self, view, l, l.h, zoom);
+  });
+  for (i = 0; i < this.floating.length; i++) {
+    var w = this.floating[i];
+
+    put(this, view, w, w.h + (RISE * (now - w.at)) / 1000, zoom);
+  }
+  ctx.globalAlpha = 1;
 };
 
 /** How many there are: labels and floating, for tests. */
@@ -130,7 +160,7 @@ Words.prototype.count = function () {
 };
 
 Words.prototype.dispose = function () {
-  this.layer.remove();
+  this.canvas.remove();
   this.labels.clear();
   this.floating = [];
 };

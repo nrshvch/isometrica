@@ -330,3 +330,30 @@ was 30):
 > no q/e, no top view, no turning by drag from screen edge - all of this
 > ok! current pinch zoom is also good. views can open at 30deg tilt as it
 > was by default, but also should simply preserve last tilt
+
+## 2026-12-22, the owner on placeholder buildings
+
+> Don't waste much time on placeholder buildings. We care only about the
+> ones we actually use. Like the farm you had there, farmstead, or how is
+> it called, but the placeholders, just don't spend time on them. So make
+> sure the croft works okay, the cars are okay, the ones that actually
+> imported, the trees are okay.
+
+## 2026-12-23, the owner on shadows under a cloud
+
+> regarding the cloud shadow covering the tree and cliff shadow the rule
+> that was present in 2d game is not forced. What i want for real is
+> having those shadows act realistically. e.g u are still getting some
+> diffused light when tree is in cloud shadow, and tree shadows may gets
+> diffused too or barelly visible , and so on. This is just an idea, not a
+> solution to implement right away but rather think of realistic approch
+> which 2d only tried to mimic due to limited technical capabilitires.
+
+So for light, 2D's rule (a cloud hides things' shadows, never the
+relief's) is not the specification: what the real sky does is. The
+orchestrator's reading, given to the light's builder: one model for every
+caster - a cloud takes away the sun's direct light by its thickness and
+leaves the sky's diffuse light; a shadow, whoever casts it (tree,
+building, cliff, mountain), takes away direct light only. Under a thick
+cloud no shadow shows because there is no direct light to block; under a
+thin one shadows are faint.

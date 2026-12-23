@@ -8,7 +8,49 @@ import { TYPES, COLORS } from "../../src/shared/gen/vehicles.js";
 import { BRANDS } from "../../src/shared/gen/brands.js";
 import { NAMES, looksOf, modelsOf, atlas } from "../../src/view3d/carmodels.js";
 import { MODELS } from "../../src/view3d/buildings.js";
-import { houseModels } from "../../src/view3d/models.js";
+import { houseModels, lookModels } from "../../src/view3d/models.js";
+import { FOOTPRINTS, lookFor } from "../../src/shared/gen/houses.js";
+import BuildingData from "../../src/data/buildings.js";
+import { POSES } from "../../src/shared/gen/animals.js";
+import {
+  KINDS as ANIMALS,
+  animalModel,
+} from "../../src/view3d/animalmodels.js";
+
+/**
+ * A footprint's looks to show: one a design and layout, [{name, look}] -
+ * the other options (walls, roof) each taken in turn down the list.
+ */
+export function samples(footprint) {
+  var designs = FOOTPRINTS[footprint] || [],
+    out = [],
+    turn = 0;
+
+  designs.forEach(function (d, di) {
+    (d.axes.layout || [""]).forEach(function (layout) {
+      var rolls = [(di + 0.5) / designs.length],
+        words = [d.design, layout];
+
+      Object.keys(d.axes).forEach(function (axis) {
+        var of = d.axes[axis],
+          at = axis === "layout" ? of.indexOf(layout) : turn++ % of.length;
+
+        rolls.push((at + 0.5) / of.length);
+        if (axis !== "layout") words.push(of[at]);
+      });
+
+      var i = 0;
+
+      out.push({
+        name: words.join("-"),
+        look: lookFor(footprint, function () {
+          return rolls[i++];
+        }),
+      });
+    });
+  });
+  return out;
+}
 
 function bytesOf(g) {
   var n = 0;
@@ -62,7 +104,9 @@ export function catalogue() {
   });
   Object.keys(MODELS).forEach(function (code) {
     var made = MODELS[code],
-      names = made.looks.concat([made.site + "1", made.site + "2"]);
+      names = made.looks
+        ? made.looks.concat([made.site + "1", made.site + "2"])
+        : [];
 
     names.forEach(function (n) {
       list.push({
@@ -70,6 +114,62 @@ export function catalogue() {
         name: code + " " + n.replace(/^houses\//, ""),
         kind: "house",
         levels: houseModels(n),
+        colours: [],
+        texture: 0,
+      });
+    });
+    // every design and layout of its footprint, the walls and roofs taken
+    // in turn; and one of them going up
+    samples(made.footprint).forEach(function (q, k) {
+      var data = BuildingData[code];
+
+      list.push({
+        id: "farm/" + code + "/" + q.name,
+        name: code + " " + q.name,
+        kind: "house",
+        size: [data.sizeX, data.sizeY],
+        levels: lookModels(q.look, 0),
+        colours: [],
+        texture: 0,
+      });
+      // burnt down each way it may be (isobox ruined), and come down
+      if (k === 0)
+        ["k", "s", "b", "c"].forEach(function (ruin) {
+          list.push({
+            id: "farm/" + code + "/ruin-" + ruin,
+            name: code + " ruin " + ruin,
+            kind: "house",
+            size: [data.sizeX, data.sizeY],
+            levels: lookModels(q.look, 0, ruin),
+            colours: [],
+            texture: 0,
+          });
+        });
+      if (k === 0)
+        [1, 2].forEach(function (stage) {
+          list.push({
+            id: "farm/" + code + "/site" + stage,
+            name: code + " site " + stage,
+            kind: "house",
+            size: [data.sizeX, data.sizeY],
+            levels: lookModels(q.look, stage),
+            colours: [],
+            texture: 0,
+          });
+        });
+    });
+  });
+  ANIMALS.forEach(function (kind) {
+    POSES.forEach(function (pose, k) {
+      list.push({
+        id: "animal/" + kind + "/" + pose,
+        name: kind + " " + pose,
+        kind: "animal",
+        levels: [
+          animalModel(kind, k),
+          animalModel(kind, k),
+          animalModel(kind, k),
+        ],
         colours: [],
         texture: 0,
       });

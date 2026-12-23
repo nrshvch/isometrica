@@ -89,7 +89,8 @@ export var WINDOW_TRIS = WINDOW.triangles;
 
 /**
  * A building: o = {x0, z0, x1, z1 (its walls), base, storey (height of
- * one), storeys, pitched, seed}. The density its windows get.
+ * one), storeys, pitched, seed, front (the side its door is on: 0 +z, 1 -z,
+ * 2 +x, 3 -x; without one, by the seed)}. The density its windows get.
  */
 export function densityOf(o) {
   var rows = Math.max(1, Math.floor(o.storeys)),
@@ -256,7 +257,7 @@ export function standin(w, level, o, parts) {
     ww = 0,
     wh = 0.45 * st0,
     depth = 0.05,
-    front = o.seed & 3,
+    front = o.front === undefined ? o.seed & 3 : o.front,
     win = parts ? parts.windows : null;
 
   // the door: in the middle of the front, where a ground-floor window was

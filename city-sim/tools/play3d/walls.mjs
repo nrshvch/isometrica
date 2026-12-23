@@ -583,12 +583,12 @@ export async function cliffs({ page, check, settle, town, seed }) {
     clouded.brighter === 0,
     "at " + at + " " + JSON.stringify(clouded),
   );
-  // the sky all cloud at its thickest leaves a tenth of the direct light
-  // (CLOUD_TAKES): of the cliff's shadow under a fifth, seen or not
+  // the sky all cloud at its thickest leaves a fifth of the direct light
+  // (CLOUD_TAKES): of the cliff's shadow about a fifth
   check(
-    "the hours: a cliff's shadow fades with the cloud over it (under the thickest <= 20% of what it takes clear; under a thin one between)",
+    "the hours: a cliff's shadow fades with the cloud over it (under the thickest <= 30% of what it takes clear; under a thin one between)",
     clouded.cast[0] <= 0 ||
-      (clouded.cast[2] <= 0.2 * clouded.cast[0] &&
+      (clouded.cast[2] <= 0.3 * clouded.cast[0] &&
         clouded.cast[1] <= clouded.cast[0] &&
         clouded.cast[1] >= clouded.cast[2]),
     "at " + at + " " + JSON.stringify(clouded),

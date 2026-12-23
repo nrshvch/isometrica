@@ -45,6 +45,26 @@ function keep(key, on) {
   }
 }
 
+//where the tilt the player left the camera at is kept in the browser, so
+//the world opens at it next time (no 2D key: its tilt was fixed)
+var TILT_STORE = "isometrica.tilt";
+
+/** The camera's tilt as kept, degrees, or null (the view's own, then). */
+export function keptTilt() {
+  var tilt = parseFloat(kept(TILT_STORE));
+
+  return isFinite(tilt) ? tilt : null;
+}
+
+/** Keeps the camera's tilt for next time. */
+export function keepTilt(tilt) {
+  try {
+    localStorage.setItem(TILT_STORE, String(Math.round(tilt * 10) / 10));
+  } catch {
+    //not kept: 2D's tilt next time, then
+  }
+}
+
 /** The hours the light can be held at by hand (the menu), by name. */
 export var HOURS = [
   { name: "Morning", hour: 7 },
