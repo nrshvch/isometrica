@@ -32,6 +32,7 @@ import {
   LinearFilter,
   Matrix4,
   RepeatWrapping,
+  Vector3,
   RGBAFormat,
   ShaderChunk,
   SRGBColorSpace,
@@ -389,11 +390,12 @@ export default function Sky() {
     skyReliefB: { value: null },
     skyRelief: { value: new Float32Array(2) },
     // the ground's own cast shadow (castmap.js): its depth map, the
-    // scene's places into it, and how far a look-up stands off along the
+    // scene's places (from skyGroundAt) into it, and how far a look-up stands off along the
     // normal (tiles; 0: no map) and before its own depth, how much of a
     // shadow the light casts
     skyGroundMap: { value: null },
     skyGroundMatrix: { value: new Matrix4() },
+    skyGroundAt: { value: new Vector3() },
     skyGround: { value: new Float32Array(3) },
   };
   // the light as last set, to tell a change by
@@ -533,7 +535,7 @@ var PARS =
   "uniform highp sampler2DShadow skyGroundMap;\n" +
   "uniform mat4 skyGroundMatrix;\n" +
   "uniform vec3 skyGround;\n" +
-  "varying vec3 vSkyCast;\n" +
+  "centroid varying vec3 vSkyCast;\n" +
   "uniform vec3 skySun;\n" +
   "uniform sampler2D skyReliefA;\nuniform sampler2D skyReliefB;\nuniform vec2 skyRelief;\n" +
   // the share of the sun a thing gets for the slope it stands on (the
@@ -595,10 +597,12 @@ var PARS =
   // by their faces turned from it; vSkyCast: the place in that map, n:
   // the face's normal in the scene) - and skyMapped, how much of the map
   // there is here, 0 past its box: the field's march is for there. The
-  // ground is looked up a second time stood off along its normal: a
-  // wall's foot in a fold's corner is within a texel of the fold's edge
-  // in the map, half lit; stood off alone, a wall beside a fold let a
-  // low sun in. The darker of the two
+  // ground is looked up a second time stood off along its normal, across
+  // the light only (at its own depth): a wall in a fold's corner is
+  // within a texel of the fold's edge in the map, half lit, and nearer
+  // the fold along the light than the map can tell - a lit line down the
+  // corner; stood off alone, a wall beside a fold let a low sun in. The
+  // darker of the two
   "float skyMapped = 0.0;\n" +
   "float skyGrounded(vec3 n) {\n" +
   "\tvec2 e = abs(vSkyCast.xy - 0.5) * 2.0;\n" +
@@ -610,7 +614,7 @@ var PARS =
   "\tfloat left = texture(skyGroundMap, vec3(vSkyCast.xy, vSkyCast.z - skyGround.y));\n" +
   "#ifdef SKY_GROUND\n" +
   "\tvec3 off = mat3(skyGroundMatrix) * n * skyGround.x;\n" +
-  "\tleft = min(left, texture(skyGroundMap, vec3(vSkyCast.xy + off.xy, vSkyCast.z + off.z - skyGround.y)));\n" +
+  "\tleft = min(left, texture(skyGroundMap, vec3(vSkyCast.xy + off.xy, vSkyCast.z - skyGround.y)));\n" +
   "#endif\n" +
   "\treturn (1.0 - left) * skyMapped * skyGround.z;\n}\n" +
   // the sun's light left at p by the relief's shadow (shade.js: how high
@@ -774,12 +778,13 @@ export function lit(material, sky, floor, over, ground) {
     shader.uniforms.skyRelief = sky.uniforms.skyRelief;
     shader.uniforms.skyGroundMap = sky.uniforms.skyGroundMap;
     shader.uniforms.skyGroundMatrix = sky.uniforms.skyGroundMatrix;
+    shader.uniforms.skyGroundAt = sky.uniforms.skyGroundAt;
     shader.uniforms.skyGround = sky.uniforms.skyGround;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         "#include <common>\nvarying vec3 vFogRay;\nvarying vec3 vSkyAt;\n" +
-          "uniform mat4 skyGroundMatrix;\nvarying vec3 vSkyCast;",
+          "uniform mat4 skyGroundMatrix;\nuniform vec3 skyGroundAt;\ncentroid varying vec3 vSkyCast;",
       )
       .replace(
         "#include <fog_vertex>",
@@ -798,7 +803,7 @@ export function lit(material, sky, floor, over, ground) {
           f(WRAP) +
           " ) );\n" +
           // and in the ground's own shadow map (castmap.js)
-          "\tvSkyCast = ( skyGroundMatrix * ( modelMatrix * skyP ) ).xyz;",
+          "\tvSkyCast = ( skyGroundMatrix * vec4( ( modelMatrix[ 3 ].xyz - skyGroundAt ) + mat3( modelMatrix ) * skyP.xyz, 1.0 ) ).xyz;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(

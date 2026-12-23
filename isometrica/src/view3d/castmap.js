@@ -27,7 +27,10 @@ export var CAST_LAYER = 1;
 // ground) a second time this many of the map's texels off along its
 // normal: a wall's foot in the corner of a fold is in the fold's shadow
 // (sky.js skyGrounded)
+// - and no further before its depth than DEEP texels: up close, a wall
+// within BIAS of the next along the light was a lit line down the corner
 var BIAS = 0.02,
+  DEEP = 0.25,
   OFF = 1.5;
 
 var HALF = new Matrix4().set(
@@ -48,12 +51,13 @@ var HALF = new Matrix4().set(
     0,
     1,
   ),
+  MOVE = new Matrix4(),
   AT = new Vector3(),
   TO = new Vector3();
 
 /**
  * @param {Object} sky view3d/sky's (its uniforms skyGroundMap,
- *   skyGroundMatrix, skyGround are this map's to set)
+ *   skyGroundMatrix, skyGroundAt, skyGround are this map's to set)
  * @param {number} size texels across
  */
 export default function CastMap(sky, size) {
@@ -97,11 +101,18 @@ CastMap.prototype.fit = function (light, r, near, far, casts) {
   c.far = far;
   c.updateProjectionMatrix();
   c.updateMatrixWorld();
+  // places are taken from the light's target (skyGroundAt), so a float
+  // holds them to far less than a texel, far out in the world too
+  this.uniforms.skyGroundAt.value.copy(TO);
   this.uniforms.skyGroundMatrix.value
     .multiplyMatrices(HALF, c.projectionMatrix)
-    .multiply(c.matrixWorldInverse);
-  u[0] = (OFF * 2 * r) / this.size;
-  u[1] = BIAS / (far - near);
+    .multiply(c.matrixWorldInverse)
+    .multiply(MOVE.makeTranslation(TO.x, TO.y, TO.z));
+
+  var texel = (2 * r) / this.size;
+
+  u[0] = OFF * texel;
+  u[1] = Math.min(BIAS, DEEP * texel) / (far - near);
   u[2] = casts;
 };
 
