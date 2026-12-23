@@ -96,17 +96,31 @@ roads, cars - to the fog at every zoom, from the heights, not from a
 shadow map:
 
 - `shared/sunshade` `sweep`: over a grid of heights and a light, how high
-  the shadow stands over every point, in one pass.
-- `view3d/shadefield.js`: a field of it over a rectangle of tile corners
-  (the view's reach and LONG 128 tiles more towards the light), into the
+  the shadow stands over every point, in one pass; `thrown`, the same
+  before the point's own height counts; `step`, neighbours further apart
+  than that a cliff between them, not a slope.
+- `view3d/shadefield.js`: a field of it over a rectangle of tiles (the
+  view's reach and LONG 128 tiles more towards the light), into the
   bytes of a 1024 x 1024 texture that comes round with the world (a
-  corner a texel, no origin): how deep the ground lies in the shadow, and
-  how high the shadow stands. A corner has two heights where a cliff
-  stands on it (a tile too steep is shaped, its corners its own:
-  `world.worker.js floorOf`): the top casts, and the texel is of the foot
-  (`floor`) under what is thrown at the corner from elsewhere (`sweep`'s
-  `thrown`) - with one height the wall's line of corners read lit, bright
-  lines down a shaded cliff and lit teeth of water at its foot.
+  tile a texel, its middle the texel's, no origin): how high the shadow
+  thrown at the tile by the ground towards the light stands (`thrown`:
+  under the tile's top where it is lit), and the tile's top. Tiles, not
+  corners: a tile has one top, a corner on a cliff two (a tile too steep
+  is shaped, its corners its own - `world.worker.js topsOf`). The shadow
+  is a sheet through the air, the same to a cliff's top, wall and foot;
+  it breaks at a cliff (just under the top over the plateau, low in the
+  air before it), so the reader (`fieldOver`, the shader's sum) leaves
+  out of the four tiles round a place those whose top is a cliff over it
+  (higher than ground can rise that far: SLOPE, ROOM). What went wrong
+  before, each seen in the game: one height a corner - lit lines down
+  shaded cliffs (round 1); foot and top a corner, read straight across -
+  dark wedges on sunlit walls and teeth on the water (round 2).
+  Beside a cliff a tile's one ray is too coarse (a fold of the cliff
+  shades the wall beside it to a part of a tile): there the reader
+  also steps towards the light over the tiles' tops (`fieldNear`: STEPS
+  of STRIDE; once a wall is crossed, a top JUMP over the one before,
+  whatever stands over the light's ray is in its way). `fieldLight` is
+  the two together, what the tests ask.
 - `world.worker.js` works a field out from the heights as made (the
   blocks it has; past them the Earth's rough height every 8 tiles - no
   block is worked out for a shadow); `remote.js` `shade`.
@@ -115,10 +129,13 @@ shadow map:
   the other by the clock, so the shadow moves every frame and no field is
   seen coming; a field for a view moved on, an hour set or ground come
   takes over in FADE ms.
-- `sky.js skyRelieved` in every lit material: the ground and the water by
-  how deep they lie in it (lit ground is 0 deep to the bit: no acne) and
-  no deeper than they stand under its top (a cliff's wall and top), what
-  stands on them by its own height against the shadow's. It takes the
+- `sky.js skyRelieved` in every lit material: whatever the point is of
+  (ground, water, a wall, a tree), by how far it stands under the
+  shadow's top there - four texels fetched, a cliff's tops left out
+  (`fieldOver`'s sum), and where one of the four tops stands CLIFF over
+  the point nine more towards the light (`fieldNear`'s march). Lit ground stands over the sheet by what the light
+  falls in a tile (LOW at the least), more than the edge (ON_GROUND)
+  starts at: no acne. It takes the
   sun's light as nothing in the way would (`open`): a cloud does not
   hide it. A tree's shadow-map shadow inside it is on ground with no
   sun: unseen.

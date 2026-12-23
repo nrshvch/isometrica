@@ -9,7 +9,23 @@
 import Weather from "../view/weather";
 import Wind from "../view/wind";
 import { ORIGIN_GLSL } from "./space";
-import { SIZE, UNIT, BASE, ON_GROUND, ON_THINGS } from "./shadefield";
+import {
+  SIZE,
+  UNIT,
+  BASE,
+  ON_GROUND,
+  ON_THINGS,
+  SLOPE,
+  ROOM,
+  SOFT,
+  LOW,
+  STEPS,
+  STRIDE,
+  CLIFF,
+  OFF,
+  JUMP,
+  NEAR,
+} from "./shadefield";
 import {
   Color,
   DataTexture,
@@ -506,6 +522,7 @@ var PARS =
   "varying vec3 vSkyAt;\n" +
   "uniform vec4 skyClouds;\nuniform vec2 skyCloud;\nuniform vec3 skyShade;\n" +
   "uniform vec4 skySlant;\n" +
+  "uniform vec3 skySun;\n" +
   "uniform sampler2D skyReliefA;\nuniform sampler2D skyReliefB;\nuniform vec2 skyRelief;\n" +
   // the share of the sun a thing gets for the slope it stands on (the
   // trees': trees.js hillShaded), 1 for all else
@@ -561,41 +578,112 @@ var PARS =
   "\treturn mix(shadow, 1.0, smoothstep(" +
   f(SHADOW_WHOLE) +
   ", 1.0, length(e)));\n}\n" +
-  // how much of the sun the relief lets through to p (shade.js: the
-  // shadow's height over the ground from the heights, two fields of it
-  // the light goes between; a texel a tile's corner, round every SIZE
-  // tiles). GROUND: by how deep in it the ground's floor lies (never
-  // acne: lit ground is 0 deep to the bit); else by how high p stands in it
-  "float skyRelieved(vec3 p) {\n" +
-  "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
-  "\tvec2 uv = (p.xz + 0.5) / " +
-  f(SIZE) +
+  // the sun's light left at p by the relief's shadow (shade.js: how high
+  // the shadow thrown by the ground towards the light stands, two fields
+  // of it the light goes between; a texel a tile's middle, round every
+  // SIZE tiles): by how far p stands under it, whatever p is of - read
+  // between the four tiles round p but for a cliff's top over it
+  // (shadefield.js fieldOver, the same sum)
+  "vec4 skyReliefAt(ivec2 at) {\n" +
+  "\tat &= " +
+  (SIZE - 1) +
   ";\n" +
-  "\tvec4 t = texture2D(skyReliefA, uv);\n" +
-  "\tif (skyRelief.x > 0.0) t = mix(t, texture2D(skyReliefB, uv), skyRelief.x);\n" +
+  "\tvec4 t = texelFetch(skyReliefA, at, 0);\n" +
+  "\tif (skyRelief.x > 0.0) t = mix(t, texelFetch(skyReliefB, at, 0), skyRelief.x);\n" +
   "\tt *= 255.0;\n" +
-  "\tfloat over = (t.b * 256.0 + t.a) / " +
+  "\treturn vec4((t.r * 256.0 + t.g) / " +
   f(UNIT) +
   " - " +
   f(BASE) +
-  " - p.y;\n" +
-  // the ground: no deeper than it stands under the shadow's top itself -
-  // a cliff's wall and its top are over the floor the depth is of
+  ", (t.b * 256.0 + t.a) / " +
+  f(UNIT) +
+  " - " +
+  f(BASE) +
+  ", 0.0, 0.0);\n}\n" +
+  "float skyRelieved(vec3 p) {\n" +
+  "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
+  "\tvec2 q = p.xz - 0.5, f = fract(q);\n" +
+  "\tivec2 at = ivec2(floor(q));\n" +
+  "\tfloat sum = 0.0, all = 0.0, plain = 0.0, high = -1e9;\n" +
+  "\tfor (int k = 0; k < 4; k++) {\n" +
+  "\t\tivec2 o = ivec2(k & 1, k >> 1);\n" +
+  "\t\tvec2 d = mix(f, 1.0 - f, vec2(o));\n" +
+  "\t\tvec4 t = skyReliefAt(at + o);\n" +
+  "\t\tfloat w = (1.0 - d.x) * (1.0 - d.y);\n" +
+  "\t\tplain += w * t.x;\n" +
+  "\t\thigh = max(high, t.y);\n" +
+  "\t\tw *= 1.0 - smoothstep(0.0, 1.0, (t.y - p.y - " +
+  f(SLOPE) +
+  " * (d.x + d.y) - " +
+  f(ROOM) +
+  ") / " +
+  f(SOFT) +
+  ");\n" +
+  "\t\tsum += w * t.x;\n" +
+  "\t\tall += w;\n" +
+  "\t}\n" +
+  "\tfloat over = (all > 0.001 ? sum / all : plain) - p.y;\n" +
   "#ifdef SKY_GROUND\n" +
-  "\treturn 1.0 - skyRelief.y * smoothstep(" +
+  "\tfloat dark = smoothstep(" +
   f(ON_GROUND[0]) +
   ", " +
   f(ON_GROUND[1]) +
-  ", min((t.r * 256.0 + t.g) / " +
-  f(UNIT) +
-  ", over));\n" +
+  ", over);\n" +
   "#else\n" +
-  "\treturn 1.0 - skyRelief.y * smoothstep(" +
+  "\tfloat dark = smoothstep(" +
   f(ON_THINGS[0]) +
   ", " +
   f(ON_THINGS[1]) +
   ", over);\n" +
-  "#endif\n}\n" +
+  "#endif\n" +
+  // beside a cliff: towards the light over the tiles' tops for one in
+  // its way (shadefield.js fieldNear, the same march)
+  "\tfloat along = length(skySun.xz);\n" +
+  "\tif (dark < 1.0 && high - p.y > " +
+  f(CLIFF) +
+  " && along > 1e-6) {\n" +
+  "\t\tvec2 way = skySun.xz / along;\n" +
+  // (a wall stands on the line between two tiles: from just off it, on
+  // the light's side)
+  "\t\tvec2 from = p.xz + sign(way) * " +
+  f(OFF) +
+  ";\n" +
+  "\t\tfloat rise = max(skySun.y, " +
+  f(LOW) +
+  ") / along;\n" +
+  "\t\tfloat before = 0.0;\n" +
+  "\t\tbool walled = false;\n" +
+  "\t\tfor (int k = 0; k <= " +
+  STEPS +
+  "; k++) {\n" +
+  "\t\t\tfloat d = k == 0 ? 0.0 : (float(k) - 0.5) * " +
+  f(STRIDE) +
+  ";\n" +
+  "\t\t\tivec2 c = ivec2(floor(from + way * d)) & " +
+  (SIZE - 1) +
+  ";\n" +
+  "\t\t\tvec4 t;\n" +
+  "\t\t\tif (skyRelief.x > 0.5) t = texelFetch(skyReliefB, c, 0);\n" +
+  "\t\t\telse t = texelFetch(skyReliefA, c, 0);\n" +
+  "\t\t\tfloat top = (t.b * 256.0 + t.a) * 255.0 / " +
+  f(UNIT) +
+  " - " +
+  f(BASE) +
+  ";\n" +
+  "\t\t\tif (k > 0) {\n" +
+  "\t\t\t\tif (top - before > " +
+  f(JUMP) +
+  ") walled = true;\n" +
+  "\t\t\t\tif (walled) dark = max(dark, smoothstep(" +
+  f(NEAR[0]) +
+  ", " +
+  f(NEAR[1]) +
+  ", top - p.y - rise * d));\n" +
+  "\t\t\t}\n" +
+  "\t\t\tbefore = top;\n" +
+  "\t\t}\n" +
+  "\t}\n" +
+  "\treturn 1.0 - skyRelief.y * dark;\n}\n" +
   // the clouds over p, as the sun puts their shadows: each layer's cloud
   // stands off towards the sun by how much higher than p it is (slant)
   "float skyUnder(vec3 p) {\n" +
@@ -645,6 +733,7 @@ export function lit(material, sky, floor, over, ground) {
     shader.uniforms.skyShade = sky.uniforms.skyShade;
     shader.uniforms.skyNoiseMap = noise();
     shader.uniforms.skySlant = sky.uniforms.skySlant;
+    shader.uniforms.skySun = sky.uniforms.skySun;
     shader.uniforms.skyReliefA = sky.uniforms.skyReliefA;
     shader.uniforms.skyReliefB = sky.uniforms.skyReliefB;
     shader.uniforms.skyRelief = sky.uniforms.skyRelief;

@@ -26,6 +26,7 @@ import { flag, launch, seeded } from "../../isometrica/tools/world/page.mjs";
 import { compare } from "../../isometrica/tools/go3d/compare.mjs";
 import { tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
+import { cliffs } from "./play3d/walls.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -1771,4 +1772,7 @@ async function run() {
     }),
     "at " + top.map(Math.round) + " " + JSON.stringify(reach),
   );
+
+  // the relief's shadow on a cliff's walls (play3d/walls.mjs)
+  await cliffs({ page, check, settle, town });
 }

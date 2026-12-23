@@ -194,9 +194,12 @@ trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
   chunk in it is a draw call more a chunk a frame) but a field of the
   shadow's height from the heights (`shared/sunshade`, one pass), worked
   out on the world's worker into a 1024² RGBA8 texture a texel a tile
-  corner (4 MB; two of them, the shaders going from one to the next by
+  (4 MB; two of them, the shaders going from one to the next by
   the clock). No draw call, no triangle, no mesh made again; a frame
-  costs two texture reads a fragment. A field: 16-40 ms of the worker's
+  costs four texel fetches a fragment (eight while it goes between two
+  fields), filtered in the shader so a cliff's top is left out, and
+  nine more on fragments beside a cliff (a march towards the light over
+  the tiles' tops; ground away from cliffs never takes it). A field: 16-40 ms of the worker's
   time, a 4 MB upload on the page; one a game tick while the day runs,
   one when the view has moved 32 tiles, the hour is set or ground came.
 - Snow on what is built (`ground.js` `snowed`): by the same map, white on

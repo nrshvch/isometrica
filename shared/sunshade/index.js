@@ -10,6 +10,8 @@
  */
 
 var NONE = -1e30,
+  // (under this: off the grid or nothing thrown, not a height)
+  EDGE = -1e29,
   lines = new Float32Array(0);
 
 /**
@@ -30,9 +32,14 @@ var NONE = -1e30,
  *   nothing stands towards the light). For ground that has more
  *   than one height at a point (a cliff: its top casts, its foot and its
  *   wall are shaded by what is thrown at them)
+ * @param {number} [step] two neighbours of a row further apart in height
+ *   than this are a step between them, half a cell from each - a cliff -
+ *   not a slope from one to the other: what passes between them takes
+ *   the nearer's height, and a point between two lines' shadows that far
+ *   apart the nearer's. None: every pair a slope
  * @returns {Float32Array} out
  */
-export function sweep(heights, w, h, dx, dy, drop, out, thrown) {
+export function sweep(heights, w, h, dx, dy, drop, out, thrown, step) {
   var ax = Math.abs(dx),
     ay = Math.abs(dy),
     i,
@@ -95,7 +102,19 @@ export function sweep(heights, w, h, dx, dy, drop, out, thrown) {
     for (j = 0; j < m; j++) {
       p = j + back - u0;
       a = line[p];
-      v = g === 0 ? a : a + (line[p + 1] - a) * g;
+      if (g === 0) v = a;
+      else {
+        b = line[p + 1];
+        v =
+          step !== undefined &&
+          a > EDGE &&
+          b > EDGE &&
+          (b - a > step || a - b > step)
+            ? g < 0.5
+              ? a
+              : b
+            : a + (b - a) * g;
+      }
 
       var own = heights[row + j * colStep];
 
@@ -106,7 +125,15 @@ export function sweep(heights, w, h, dx, dy, drop, out, thrown) {
       p = i + u0 + whole;
       a = p < 0 ? NONE : heights[row + p * colStep];
       b = p + 1 >= m ? NONE : f === 0 ? a : heights[row + (p + 1) * colStep];
-      v = a + (b - a) * f;
+      v =
+        step !== undefined &&
+        a > EDGE &&
+        b > EDGE &&
+        (b - a > step || a - b > step)
+          ? f < 0.5
+            ? a
+            : b
+          : a + (b - a) * f;
       if (v > line[i]) line[i] = v;
     }
   }
