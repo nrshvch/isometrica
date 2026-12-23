@@ -117,20 +117,30 @@ export default function Felling(core, trees, clothe, light) {
   this.count = 0;
 }
 
-// see-through by its instance's `thick`
+// see-through by its instance's `thick`, and towards its rim: dust, not a
+// stone in the air
 function thick(material) {
   material.transparent = true;
   material.depthWrite = false;
   material.onBeforeCompile = function (shader) {
-    shader.vertexShader = shader.vertexShader.replace(
-      "void main() {",
-      "attribute float thick;\nvarying float vThick;\nvoid main() {\n\tvThick = thick;",
-    );
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "void main() {",
+        "attribute float thick;\nvarying float vThick;\nvarying float vFacing;\nvoid main() {\n\tvThick = thick;",
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n" +
+          "\tvFacing = abs( dot( normalize( mat3( modelViewMatrix ) * mat3( instanceMatrix ) * position ), normalize( mvPosition.xyz ) ) );",
+      );
     shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying float vThick;\nvoid main() {")
+      .replace(
+        "void main() {",
+        "varying float vThick;\nvarying float vFacing;\nvoid main() {",
+      )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n\tdiffuseColor.a *= vThick;",
+        "#include <color_fragment>\n\tdiffuseColor.a *= vThick * smoothstep( 0.05, 0.8, vFacing );",
       );
   };
   material.customProgramCacheKey = function () {
@@ -376,8 +386,8 @@ function drawDust(self, now) {
 
     if (dust === null) {
       dust = self.dust = {
-        // a lump of two dozen faces, as wide as a tile
-        geometry: new IcosahedronGeometry(0.5, 0),
+        // a round lump as wide as a tile
+        geometry: new IcosahedronGeometry(0.5, 1),
         pool: null,
         thick: null,
       };

@@ -286,7 +286,7 @@ function normalOf(a, b, c, from) {
 
 // a crown far off, as wide and as tall as the crown on the whole: three
 // corners low down and a ridge over them, five faces - or, a round one, a
-// top of three corners over the other three, seven. Nothing under it (never
+// top of four corners over a rim of four, ten. Nothing under it (never
 // seen from under)
 function dome(skin, rgb, turn) {
   var h = skin.high - skin.low,
@@ -306,27 +306,34 @@ function dome(skin, rgb, turn) {
     var low = [],
       high = [];
 
-    for (var i = 0; i < 3; i++) {
-      var a = (2 * Math.PI * i) / 3,
-        b = a + Math.PI / 3;
+    for (var i = 0; i < 4; i++) {
+      // a little twisted, and aslant: a crown, not a box
+      var a = (Math.PI * i) / 2,
+        b = a + 0.5;
 
-      low.push(at(Math.cos(a) * r * 1.16, Math.sin(a) * r * 1.16, z0));
+      low.push(
+        at(
+          Math.cos(a) * r * 1.2,
+          Math.sin(a) * r * 1.2,
+          z0 + h * (i % 2 ? 0.26 : 0.1),
+        ),
+      );
       high.push(
         at(
-          Math.cos(b) * r * 0.98,
-          Math.sin(b) * r * 0.98,
-          // a little aslant: a crown, not a drum
-          skin.high - (i === 1 ? 0 : h * 0.16),
+          Math.cos(b) * r * 0.72,
+          Math.sin(b) * r * 0.72,
+          skin.high - (i === 2 ? h * 0.14 : 0),
         ),
       );
     }
-    for (i = 0; i < 3; i++) {
-      var j = (i + 1) % 3;
+    for (i = 0; i < 4; i++) {
+      var j = (i + 1) % 4;
 
       leafFace(null, low[i], low[j], high[i], from, rgb);
       leafFace(null, low[j], high[i], high[j], from, rgb);
     }
-    leafFace(null, high[0], high[1], high[2], from, rgb);
+    leafFace(null, high[0], high[1], high[3], from, rgb);
+    leafFace(null, high[1], high[2], high[3], from, rgb);
     return;
   }
 
@@ -359,7 +366,7 @@ function tuft(l, plain, low, high, turn) {
 
   for (i = 0; i < n; i++) {
     var a = turn + (2 * Math.PI * i) / n,
-      k = plain ? 1.4 : 1.12 + 0.2 * Math.sin(i * 2.4 + turn * 5);
+      k = plain ? 1.66 : 1.36 + 0.2 * Math.sin(i * 2.4 + turn * 5);
 
     rim.push([
       l[0] + Math.cos(a) * l[3] * k,
@@ -505,7 +512,7 @@ function pine(tree, k) {
         y,
         i === 3 ? z - 5 : z - 4,
         i === 3 ? plan.lobes[0][2] + plan.lobes[0][5] : z + 4,
-        r * 2.3,
+        r * 2.55,
         i,
         mix(c[0], c[1], 0.7),
       );
@@ -527,10 +534,10 @@ function pine(tree, k) {
 // pyramids three-sided, one turn to them all
 var TIERS = [
   // from, to (units up), as wide as the generator's tier there
-  [4.5, 23.5, 13.2],
-  [15.5, 34, 10.4],
-  [26.5, 44, 7.4],
-  [37, 54.5, 4.7],
+  [4.5, 23.5, 15],
+  [15.5, 34, 11.8],
+  [26.5, 44, 8.4],
+  [37, 54.5, 5.2],
 ];
 
 function spruce(tree, k) {
@@ -594,8 +601,8 @@ function bare(name, tree, k) {
     // the trunks that lie, thick both ends, broken off
     if (lying && b.ra > 1) {
       limb(b.from, b.to, b.ra, b.rb, n, bark, {
-        cap: k < 2 ? mix(bark, kind.bark[0], 0.4) : undefined,
-        foot: k < 2 ? mix(bark, kind.bark[0], 0.4) : undefined,
+        cap: mix(bark, kind.bark[0], 0.4),
+        foot: mix(bark, kind.bark[0], 0.4),
         m: m,
         turn: Math.PI / 2,
       });
@@ -696,11 +703,11 @@ function pear(tree, k) {
 
 /* --- Stones ------------------------------------------------------------- */
 
-// rings of a stone, of how far out it goes: its foot (in the ground) and its
-// shoulder, by level
+// rings of a stone, of how far out it goes: its foot (in the ground), near by
+// its belly, and its shoulder, by level
 var STONE = [
-  { n: 6, rings: [1, 0.74] },
-  { n: 4, rings: [1, 0.74] },
+  { n: 6, rings: [0.9, 1.04, 0.62] },
+  { n: 5, rings: [1, 0.68] },
   { n: 3, rings: [1] },
 ];
 
@@ -709,8 +716,9 @@ function stones(name, k) {
     var q = STONE[k],
       n = q.n - (k === 0 && s.r < 3 ? 1 : 0),
       // as wide as it on the whole, of so many sides
-      wide = [1.06, 1.13, 1.25][k],
+      wide = [1.1, 1.13, 1.36][k],
       from = [s.x - TILE / 2, s.y - TILE / 2, 0],
+      high = stoneAt(s, s.x, s.y),
       rings = q.rings.map(function (d, ring) {
         var out = [];
 
@@ -728,6 +736,8 @@ function stones(name, k) {
               s.y + (u * t + v * c) * 0.97,
             );
 
+          // its belly two fifths up
+          if (k === 0 && ring === 1) z = high * 0.4;
           out.push([x - TILE / 2, y - TILE / 2, ring === 0 ? -SUNK / 2 : z]);
         }
         return out;
@@ -745,15 +755,11 @@ function stones(name, k) {
         stoneFace(s, b[j], b[j1], a[r & 1 ? j : j1], from);
       }
     // its top: flat, a little higher in the middle near by, or a point
-    var top = [
-      from[0],
-      from[1],
-      stoneAt(s, s.x, s.y) * (k === 2 ? 1.15 : 1.04),
-    ];
+    var top = [from[0], from[1], high * (k === 2 ? 1 : 1.04)];
 
     if (k === 1) {
-      tri(last[0], last[1], last[2], from, s.colours[0], MATERIAL.PLAIN);
-      tri(last[0], last[2], last[3], from, s.colours[0], MATERIAL.PLAIN);
+      for (j = 1; j < 4; j++)
+        tri(last[0], last[j], last[j + 1], from, s.colours[0], MATERIAL.PLAIN);
       return;
     }
     for (j = 0; j < n; j++) stoneFace(s, last[j], last[(j + 1) % n], top, from);
@@ -774,7 +780,9 @@ function stoneFace(s, a, b, c, from) {
       ? s.colours[0]
       : n[2] > 0.5
         ? mix(s.colours[0], s.colours[1], 0.6)
-        : mix(s.colours[1], s.colours[2], 0.45),
+        : n[2] > -0.05
+          ? mix(s.colours[1], s.colours[2], 0.35)
+          : s.colours[2],
     MATERIAL.PLAIN,
   );
 }
