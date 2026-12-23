@@ -267,3 +267,105 @@ the lawn only). 2D drew one picture at every distance.
 `play3d`, `test:3d` and `pan3d` runs; timings; the farms at levels 0 to 1
 under snow and at night; an animal's shadow on a slope; a car in cloud or
 relief shade; the catalogue card itself (only the picture it is given).
+
+## Round 3 (commit dd00c2b)
+
+**FAIL**, on a new fault: sheep are drawn twice, the second set frozen
+(finding 1). It comes with the animals drawn by pen in sight. Round 2's
+must-fix, the farms' levels, is fixed.
+
+Looked at: the game on seeds 9, 1 and 14 at 1000x700, software GL; 35 lots
+compared level against level; ruins of four farms each way on the models
+page beside 2D's generator's; three ruins in the game; cars and sites
+again. No code changed.
+
+### Must fix
+
+1. **Sheep doubled** (`review3-ghost-sheep.jpg`; right, the leftover pool
+   hidden). When a herd's pool has to grow, the old one stays in the scene
+   and goes on being drawn: frozen, over the walking ones, never culled.
+   - Reproduce: seed 1, look close at a farm, zoom out over the town's
+     middle to 48 tiles at tilt 45, yaw 225, turn to yaw 0. The sheep in
+     sight pass 256 and a pool of 256 is left behind. It is still there
+     after zooming in again; a minute later 106 of its sheep stood over a
+     tenth of a tile from any real one.
+   - Cause: `animals.js` `grow` takes `old = self.pools[p]` and
+     `kind = old`, the same object, then sets `kind.pool`; so
+     `old.pool.mesh.removeFromParent()` is called on the new mesh. The
+     matrices are copied from the new pool to itself too, so by the code
+     the animals written before the growth are missing for that frame.
+     `cars.js` keeps the old pool and is right.
+   - Not seen on seed 9 (192 animals) zooming out and in, without the turn;
+     seed 14 not tried. The code is
+     older than this round, but round 2 filled a pool in one go, before
+     anything was drawn; now the number in sight changes as one looks.
+   - It also costs 69,632 triangles a frame on seed 1. play3d's animals
+     check did not catch it: it counts the current pools only.
+
+### Should fix
+
+2. **Police band is missing at the back** (`review3-police.jpg`: back,
+   front). The report says both screens. `carmodels.js` drops a screen
+   whose foot is more than 0.25 units from the band's; the rear one looks
+   to be that.
+3. **play3d's level bound holds for the first switch, not the second.** It
+   measures one farm a town. By the same measure (lots alone, animals and
+   cars out, 10% past the limit):
+
+   | switch | lots | most changed | over 6%                      |
+   | ------ | ---- | ------------ | ---------------------------- |
+   | 0 to 1 | 35   | 1.6%         | none                         |
+   | 1 to 2 | 35   | 14.8%        | 10, 9 of them on a still sky |
+
+   The picture is still sound at that distance (a lot is 320-780 pixels):
+   lawns, yards, roofs and walls hold (`review3-farm-levels.jpg`: levels
+   0, 1, 2). What moves is a field: rows of gold go to one flat colour,
+   olive in a two-field farm beside a tan one. Keep the field's own gold,
+   and check several lots.
+
+### Answers
+
+- **Levels.** At the first switch nothing I can see changes on a farm, on
+  sloped lots too. The stand-ins round them do change; out of scope.
+- **Price.** Level 1 keeps 90% of level 0's triangles over the lab's looks
+  (42,859 of 47,555), 89% on seed 1's town (58,157 of 65,459; level 2
+  9,149). At its start 15% of level 1's triangles cover under a pixel
+  squared even face on, and 14% are thinner than half a pixel (the two
+  overlap): the thin sides of boxes `seen` keeps for their big face. So it
+  keeps some that cannot be seen, but most of the cost shows. I would cut,
+  in order: the leftover pool (1); those small faces; and let level 1
+  chunks cast their shadow from level 2's shape. Then see whether 480,000
+  holds again before settling on 510,000.
+- Near at 1000x700 (play3d's window is 640x400): seed 9 38-48 calls,
+  370,066-458,028 triangles; seed 14 40-52, 404,030-452,984; seed 1
+  44-53, 528,359-604,274, which may include the leftover pool.
+- **Animals by pen.** Over 160 camera steps a seed, panning, turning and
+  tilting, no animal on screen was in a pen left out. The margin of a tile
+  and a half covers shadows cast from off screen, by the code; I did not
+  look at one. With the whole town in sight the culling saves nothing
+  (350-359 of 364 on seed 1).
+- **Ruins** match 2D's generator: walls broken off, beams within, roof
+  gone, lot sooted (`review3-ruin.jpg`). Two differences below.
+- **Rubble** is now a heap in stubs of walls, as 2D's "c". Clearing a farm
+  in the game left none on any seed (the crew takes it whole), so I saw it
+  on the models page only.
+- **Thumbnails**: framed, smooth, right.
+- **Passed before**: farms at level 0, sites, emblems, pickup, saloon and
+  bus are as they were. Leaving cars not replayed: `cars.js` changed by
+  one line.
+
+### Different from 2D, for the owner
+
+The report's 13 to 18 stand, none accepted by me. It lacks:
+
+- a ruin's walls and roof keep their clean colours; 2D's were darkened
+  and streaked;
+- a trough's water burns to a black slab standing on it (walls-standing
+  ruins). 2D's generator does the same; in 3D it is easier to see;
+- the police band at the back (2).
+
+### Not checked
+
+`play3d`, `test:3d` and `pan3d` (the unit tests pass); timings; a real
+fire or blast played to its ruin or rubble; rubble in the game; farms at
+night; level 1 under snow; the catalogue card on its page.
