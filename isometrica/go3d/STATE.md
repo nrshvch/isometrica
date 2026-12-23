@@ -87,31 +87,24 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-As of 2026-12-23, the branch's tip holds: 10e-handed (PASS), 10c-light
-(PASS at round 5: one light model, a cloud takes 0.8 of the sun's direct
-light, cliffs cast through a ground depth map), 11-models to its round 3
-fixes (the farm, cows and sheep), 10d-overlays as first built.
+Resumed 2026-12-23 on another model (the owner: "use opus 5.6 instead
+fable now"); the three below run in parallel, a checkout each.
 
-- `11-models` - verifier round 4 FAIL (`steps/11-models/REVIEW.md`):
-  wheat rows alias from 55 to 91 tiles, one field olive at level 2, a
-  crown over its cut trunk in the rubble; the level check's bound to be
-  set from lots with fields. The builder's unfinished fixes are not on
-  the branch: `wip/11-models-round4-wip.patch` (code only, on 966eee0).
-- `10d-overlays` - review round 1's findings fixed, round 2 FAIL on one
-  point (`steps/10d-overlays/REVIEW.md` on the fix branch): the outline
-  of a building looked at runs across its houses on a raised lot. Also
-  owed: a steady line-middle check, play3d failing on WebGL warnings,
-  the merge with the tip (a conflict expected in `view3d/buildings.js`:
-  `MODELS`, `lookOf`... moved to `view/stands.js`). The fixes so far are
-  not on the branch: `wip/10d-overlays-fix.patch` (code only, on
-  0b680c5; pictures and the golden left out - redraw the golden).
-- A session that finds the container gone: `git checkout <base>`,
-  `git apply` the patch, carry on from the REVIEW.md; delete `wip/` once
-  both are landed.
-- Owed by the orchestrator once both land: every check on a quiet
-  machine, `test:pan3d` alone (its timing bounds failed under load, never
-  run clean since 10e), CI green, then the owner looks.
-- Then `12-nature` (not started: 2D audit, brief, build, model verifier).
+On the branch: 10e-handed (PASS), 10c-light (PASS, round 5), 10d-overlays
+(PASS, round 3), 11-models with its round 4 fixes (not verified yet).
+
+- `11-models` - verifier round 5 was stopped before a verdict: run it
+  again on the tip (wheat rows, the olive field, the crown in the rubble,
+  the level check's bounds, everything under the new light).
+- `10d-overlays` - one should-fix from round 3: the city's border takes
+  the ground's shade (cloud, relief). Unfinished and untested:
+  `wip/10d-border-shade-wip.patch`, on this tip (`git apply`); its play3d
+  check was being written. Drop the patch once landed.
+- `12-nature` - `2D.md` and `BRIEF.md` ready; the builder was cut off
+  before writing any code. Four choices are as 2D unless the owner says
+  otherwise (end of the brief).
+- Owed once these land: every check on a quiet machine, `test:pan3d`
+  alone (no clean run since 10e), CI green, then the owner looks.
 
 ## Next step
 
