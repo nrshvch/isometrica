@@ -107,3 +107,44 @@ The report's 9 to 13 hold as written, but for the 53 levels above. Nothing new f
 
 A real GPU or phone; timings and `test:pan3d`; play3d and the unit tests not run again; sunlit cliffs on seed 9 or inland; ground the player shaped; dawn; the running day near and far as widely
 as in round 1.
+
+## Round 3 (e1fc43d)
+
+**Verdict: FAIL, on one narrow thing.** The dark spikes on sunlit cliffs are gone and everything away from cliffs is as in round 2. But at a low sun the shadow a cliff's fold throws on
+the wall beside it ends in a staircase, on fold after fold, and it can be seen at the opening zoom.
+
+"Truth" below is the same frame with the drawn ground casting in three's own shadow map; counts are rays from the drawn picture to the sun, every 8 pixels.
+
+1. **Must fix: stepped shadows on folded cliffs at a low sun** (`review3-stepped-fold-shadow-20h.jpg`: top left ours, top right the truth, below as played, zoom 22 and 30; seed 9,
+   37095,29334 yaw 45 and 37459,30642 yaw 225, 20:00). The truth is a wall dark to a thin lit lip; ours is a lit block at the top with square steps down its side.
+   - The band alone I would let go: it reads as sun catching the cliff's top. The steps are what reads as a bug, and up close as big blocks.
+   - Wall points in shade shown sunlit: 26 of 81 and 37 of 89 there; 44 of 140 at 37459,30642 7:00 yaw 45. At 10:00, the default hour, 4 of 6 there and 24 of 46 on seed 14 (40903,16161): looked at, not seen.
+   - Round 2's code had smooth edges here, though wrong ones (`review3-folds-round2-and-now.jpg`, left then, right now): the steps are new.
+   - Likely cause (from the code, not proved): the march looks at fixed steps of 0.3 tile and one height a tile, the mean, so the shadow's top jumps where a step enters the next tile and
+     stands lower than the fold's edge. Taking the distance at which the ray really crosses into a tile, and the tile's edge height there, should cure both.
+2. **Should fix: the new check cannot see round 1's fault.** On the shaded cliff where I found the lit lines (31925,22290) `walls.mjs` gives the build that had them (5d490d6) 51 of 1404,
+   3.6 %: under 20 % and under 12 % alike, for the lines are thinner than its points are apart. Now it is 0 of 1404. play3d's own place on seed 1 has no shaded wall at all, so nothing is asked there.
+   20 % does stop that build on seeds 9 (49 %) and 14 (26.5 %), so the bound is loose but not empty. Wanted: that cliff as a second place with a bound near 1 %, and 12 % or less
+   for the rest once finding 1 is cured (now 15.5 % on seed 9, 7.3 % on 14).
+
+### What was asked
+
+- **Sunlit cliffs: cured.** Falsely shaded wall points: 6 of 1736 (31875,22305 7:00), 7 of 1715 (8:30), 1 of 2318 (32210,22375 10:00, yaw 225, tilt 30), 28 of 1551 (17:30), 0 of 1585
+  (32290,22370 20:00). Side by side with the truth a player could not tell them apart (`review3-sunlit-cliffs-ours-truth.jpg`). Inland on seeds 9 and 14, six places, four hours, two yaws: 0 or 1
+  a view. One open place I could not settle: seed 14, 41127,16453, 20:00, yaw 225, 455 of 5074 ground points dark where my rays find nothing in the way. My rays see only the ground drawn,
+  the field also the rough heights past it, so it may well be right; it looks like a mountain's shadow, not a fault. At 17:30 the folds' dark edges are finely toothed; seen only close up.
+- **Shaded cliffs: no lit lines**, 7:00 and 20:00 (`review3-shaded-cliff-ours-truth.jpg`). At 20:00 the lit teeth on the rim hang a little lower than the truth's.
+- **Shadow edges at cliffs stepping a tile at a time**: scalloped on the water where the truth is straight; it was so in round 1. Not a fault at a glance. **Over-shade beside folds**: not seen.
+- **Away from cliffs: unchanged.** Six views on seed 9 (7:00, 10:00, 20:00, 20:48, 1:00) against f90904e: mean difference 0.000-0.003 levels, 14 at most. Mountains' shadows with the trees' as a fringe
+  (`review3-mountain-20h.jpg`); a cloud brightens 0 pixels with trees' shadows left out; tree shadows under a full cloud 0 at 20:00.
+- **The running day**, 70 frames a view: a mountain at 20:00, mean change 0.307, 0.330 at most; two cliffs 0.180 / 0.222 and 0.257 / 0.407. No jump as a new field comes.
+- **Cost**: calls and triangles the same as f90904e (15 and 165,670 at a cliff, 57 and 395,758 far out). A frame in software GL, medians of 5, before / after: 339 / 342 ms at a cliff,
+  937 / 813 far out: the machine's noise is larger than any difference, so it shows no large cost and proves no small one.
+
+### Differs from 2D - for the owner
+
+Nothing new; 9 to 13 of the report stand (53 levels, not 38, in 9).
+
+### Not checked
+
+A real GPU or phone (the added fetches matter there); `test:pan3d`; play3d and unit tests not run again; ground the player shaped; dawn; a wood at 7:00 run through the day; cliffs with houses or roads beside them.
