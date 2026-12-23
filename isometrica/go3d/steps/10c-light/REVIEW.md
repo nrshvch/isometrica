@@ -148,3 +148,70 @@ Nothing new; 9 to 13 of the report stand (53 levels, not 38, in 9).
 ### Not checked
 
 A real GPU or phone (the added fetches matter there); `test:pan3d`; play3d and unit tests not run again; ground the player shaped; dawn; a wood at 7:00 run through the day; cliffs with houses or roads beside them.
+
+## Round 4 (ba3a242): FAIL
+
+Round 3's stepped fold shadows are gone, and well. But the way it was done brings back round 1's first fault at cliffs: a cloud lights up a
+cliff's shadow. Seeds 1, 9 and 14; 7:00 to 20:00; zooms 7 to the nearest; yaw 225 at tilt 30 among them; compared with e1fc43d.
+
+### Findings
+
+1. **A cloud over a cliff takes away part of the cliff's shadow.** The ground now casts through the map, and a cloud hides what the map casts.
+   Only walls are excepted (`sky.js`, the `abs(normal.y) < 0.05` line), so on the ground at a cliff's foot the map's part goes and the field's
+   coarser part stays. The shadow's edge on the grass draws back by up to about two tiles and turns from sharp to soft; at the foot of every
+   fold a lit triangle appears, the shadow cut off where wall meets ground. Pixels brighter under full cloud than with none, trees hidden, 1000x640:
+
+   | place, hour, yaw, scale                          | pixels brighter | by at most (of 255) |
+   | ------------------------------------------------ | --------------- | ------------------- |
+   | seed 9, 37459,30642 20:00 225, 38                | 29,909          | 31                  |
+   | seed 9, 37459,30642 20:00 225, 22 (opening view) | 21,523          | 31                  |
+   | the same view, e1fc43d                           | 0               | 0                   |
+   | seed 9, 37459,30642 7:00 225, 22                 | 13,180          | 32                  |
+   | seed 9, 37095,29334 20:00 45, 22                 | 12,555          | 32                  |
+   | seed 14, 41319,16305 20:00 45, 22                | 9,213           | 52                  |
+   | seed 14, 40903,16161 10:00 225, 22               | 4,172           | 53                  |
+   | seed 1, 31875,22305 8:30 / 32210,22375 17:30     | 526 / 2         | 47 / 4              |
+
+   A cloud of 0.35 does most of it already (7,739 at the opening view). By day it is small; at a low sun it shows.
+   `review4-cloud-off-over-cliff-20h.jpg` (top clear, bottom under a cloud). 2D: a cloud hides what things cast, never the relief's own dark.
+
+2. **A thin lit line down the shaded corner of every fold, at a low sun.** One pixel wide, broken into dashes, up to the wall's whole height;
+   seen best at the nearest zooms (18:30, 20:00), faint at scale 22-30. It goes when the sun is off, so it is light, not a crack. The truth
+   picture has none, and rays from it are stopped by the wall next to it 0.00-0.06 tile away: too near for the map's bias and
+   filter. Round 1's kind of fault, far weaker; alone I would have passed it to the owner as a note. `review4-lit-corner-lines-1830.jpg`
+   (left: as played, and the sun off; right: e1fc43d, with its blocks).
+3. **The 0.2-tile rule in play3d hides finding 2.** Close up on the folds (37459,30642, 18:30 and 20:00, scale 30, 16 points an edge) it leaves
+   out 1,120 of 3,186 points, 35 %, and falsely lit goes from 54 of 1,429 to 16 of 860. At play3d's own place it leaves out 313 of 3,100.
+   Fair for edges a pixel out, but it should say how many it left out, and not skip a corner where both sides of the wall are dark. No check
+   puts a cloud over a cliff, so finding 1 passes the suite.
+
+### Checked and right
+
+- Steps and lit band: gone. Shaded wall points drawn sunlit, my rays, no edge rule: 1/410, 1/100, 2/1073 (37095,29334 20:00, scales 22, 12, 38);
+  2/337, 1/106, 5/644 (37459,30642 20:00); 0/125, 2/132, 0/195 (7:00); 3/192, 7/62, 4/612 (40903,16161 10:00); 2/1247 (41319,16305 20:00).
+  Left over: 18/36, 16/33 and 28/44 at 32210,22375 17:30, few points on a cliff nearly all in the sun; not looked into, nothing seen there. `review4-folds-ours-truth-20h.jpg` (top ours, bottom the truth).
+- Round 2's wedges: none. Sunlit wall points drawn shaded 0/4306, 13/3409, 25/3050 (seed 1), 0/1581 (seed 9, 10:00). Seed 1's shaded cliff
+  0/1293 and 0/1388 sunlit; the water at its foot has one edge, the field's scallops.
+- No acne or gap on tops, slopes or gables; no double edge below a cliff under a clear sky; no line where a casting chunk meets one that
+  does not, nor at the map's edge (six views, scales 7 to 14, straight down among them).
+- Chunks out of sight towards the sun: put up by hand they darkened nothing in all my views at three seeds, and in one of 80 close
+  views (279 pixels, by 25 at most). So nothing to see pop as the view pans.
+- The running day, 5 s a step: a cliff alone changes 0.05 a frame at most 0.08, with its trees 0.28 / 0.45, a wood without cliffs 0.23 / 0.37.
+- Away from cliffs: six views against e1fc43d, mean difference 0 to 0.0014, 19 pixels by more than 6. Trees' shadows under full cloud 0.
+- Cost, against e1fc43d: at the cliff 21 calls / 197,240 triangles (was 18 / 182,378), furthest 70 / 430,628 (was 64 / 401,659). No cliff in
+  view: the same, but for the odd car. Less than the report's fifth at this cliff.
+
+### For the owner: differences from 2D
+
+- Finding 1. Rounds 1 and 2's (the clouds' slant at a low sun) stand.
+
+### Outside the step
+
+- Pin-pricks of sky through cliff walls where tiles meet (37095,29334, scale 22): cracks in the ground, there before.
+- Blue water triangles standing on seed 1's cliff (31925,22290), there before.
+
+### Not checked
+
+- A real GPU, a phone, frame times, pan3d, the test suites; the steps past the map's box in the fog; buildings and cars at a cliff's foot.
+- A tree's shadow on a cliff's wall under a cloud: read in the code (it stays), not looked at.
+- Chunks changing under the eye while streaming: only read in the code (a stand-in is replaced with its shadow in one go) and by the test above.
