@@ -82,8 +82,7 @@ grid switch, hours, night by a moon).
 - Open from 10-world: skirts cost ~3 ms a chunk meshed on the page
   (pan3d's ground bound loosened to 12 / 24 ms, not re-measured); a far
   forest fills 13-19 s after a fast far pan (one worker); two Earths in
-  memory; no phone measured; the city's border line shows through the fog
-  at the furthest zoom and lowest tilt.
+  memory; no phone measured.
 
 ## In flight
 
@@ -96,10 +95,9 @@ On the branch: 10e-handed (PASS), 10c-light (PASS, round 5), 10d-overlays
 - `11-models` - verifier round 5 was stopped before a verdict: run it
   again on the tip (wheat rows, the olive field, the crown in the rubble,
   the level check's bounds, everything under the new light).
-- `10d-overlays` - one should-fix from round 3: the city's border takes
-  the ground's shade (cloud, relief). Unfinished and untested:
-  `wip/10d-border-shade-wip.patch`, on this tip (`git apply`); its play3d
-  check was being written. Drop the patch once landed.
+- `10d-overlays` - round 3's should-fix done (the city's border lit as
+  the ground under it) and play3d's races on CI's slow runner cured
+  (its REPORT.md, Review round 3 fix): not verified yet.
 - `12-nature` - `2D.md` and `BRIEF.md` ready; the builder was cut off
   before writing any code. Four choices are as 2D unless the owner says
   otherwise (end of the brief).

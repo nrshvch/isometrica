@@ -1182,7 +1182,7 @@ export async function tools(o) {
   // placed by a tap, Done
   async function pickHouse() {
     await button("Build");
-    await page.waitForSelector("h3", { timeout: 60000 });
+    await page.waitForSelector("h3", { timeout: 300000 });
 
     var names = await page.locator("button h3").allTextContents();
 
@@ -2337,7 +2337,7 @@ export async function tools(o) {
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,
-    { timeout: 90000 },
+    { timeout: 300000 },
   );
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);
@@ -2404,7 +2404,7 @@ export async function tools(o) {
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,
-    { timeout: 90000 },
+    { timeout: 300000 },
   );
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);

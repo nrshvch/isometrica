@@ -82,7 +82,7 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   city in its save (core `persistence.view()`: `at`, `yaw`, and 2D's
   quarter `turns`, as 2D's `client/cityman` kept them) - all written by
   session's `keepCamera` once the camera rests and as the page is put
-  away, read by `attach` and `openWhereLeft`; without one at 2D's 30. `npm run test:play3d` (`tools/play3d.mjs`,
+  away (its listeners before the city's last save's), read by `attach` and `openWhereLeft`; without one at 2D's 30. `npm run test:play3d` (`tools/play3d.mjs`,
   `play3d/tools.mjs`, `play3d/handed.mjs`: the world the way round 2D
   showed it) plays it.
 - The world is Terragen's (isometrica `terragen/`): `session.js` calls

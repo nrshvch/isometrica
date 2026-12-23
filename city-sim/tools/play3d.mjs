@@ -175,7 +175,7 @@ for (seed of seeds) {
     await page.waitForFunction(
       "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
       null,
-      { timeout: 90000 },
+      { timeout: 300000 },
     );
     await page.evaluate(helpers);
 
@@ -1753,10 +1753,12 @@ async function run() {
       turned.toFixed(0) + " degrees",
     );
 
-    await drag(W / 2, 40, 0, 320, "right", 8);
+    // (from under the top bar: its funds grow wider as the town earns, over
+    // the middle of the screen once the page has run long enough)
+    await drag(W / 2, 110, 0, 190, "right", 8);
     var up = (await cam()).tilt;
 
-    // from under the HUD's top bar and over its bottom one
+    // and over its bottom one
     await drag(W / 2, 290, 0, -220, "right", 8);
     await drag(W / 2, 290, 0, -220, "right", 8);
     var low = (await cam()).tilt;
