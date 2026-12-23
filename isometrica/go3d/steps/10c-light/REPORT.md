@@ -820,3 +820,37 @@ box, two on the ground. Frame time on a real GPU: not measured (the
 tests run on software GL).
 
 ### Checks on the final code
+
+lint, format:check, `npm test` (the whole of it, no timeout this time),
+test:3d (no golden moved), test:contract: passed. bench not run:
+nothing in `shared/` changed this round. pan3d not run, as told.
+
+`test:play3d -- --prod --jobs=2`: seeds 1 and 14 all passed; seed 9
+failed on the golden of the start alone, 4.6 % of pixels: the start has
+clouds in view, and under them the picture is darker by the new rule
+(15,910 pixels darker, 0 brighter, all under the two clouds). I looked
+at it and wrote the golden again (`play3d-ground.png`); seed 9 run
+again whole with it: see the hand-back. A run before the rule changed
+had one 60 s wait for a screen's heading time out on seed 9 with the
+machine at load 10; it did not come back.
+
+From that run: trees' shadows take 0.121 of a wood's light clear and
+0.017 under the thickest cloud; flat ground at noon under it is 0.46 of clear, in the morning 0.67, in the evening 0.74.
+
+### Left
+
+- The owner's "diffused" shadows are done as fainter, not as softer:
+  the edge of what is cast is as hard under thin cloud as in the clear.
+- Under a thick cloud the picture is darker than before the rule and
+  bluish (2D's ambient alone); whether that reads well over a whole
+  town for minutes is the owner's to see. `CLOUD_TAKES` is the lever.
+- The ground's own depth map could be folded back into the sun's map
+  now that no rule tells casters apart; the lit line's cure would have
+  to move into three's own lookup.
+- At seed 9's folds at 7:00, 3.1 % of sunlit wall points within a tenth
+  of a tile of a shadow's edge are drawn shaded (the narrower edge rule
+  shows them); thin lit lips on the folds' top edges remain and are lit
+  in truth.
+- Past the map's box the march still steps, in the fog's start.
+- A real GPU, a phone, pan3d: not run. Not learned: the camera's height
+  stepping at tile borders; the blue water triangle.
