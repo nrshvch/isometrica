@@ -1386,13 +1386,28 @@ export async function tools(o) {
         want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
         afterAdd = words.draws;
 
-      // a floating word rises, and is gone after 1800 ms (2D's)
-      await new Promise((r) => setTimeout(r, 600));
-      await window.__p.frames(2);
+      // a floating word rises, and is gone after 1800 ms (2D's) - by the
+      // word's own clock, drawn at 600 ms and at 1799 of its life: frames
+      // on a busy machine come seconds apart, and a word measured by the
+      // wall clock was gone before it was looked at
+      var word = words.floating.find((f) => f.text === "+$1,234"),
+        scale = v.getCamera({}).scale,
+        born = word ? word.at : 0,
+        from = null,
+        risen = null,
+        last = null;
 
-      var risen = where("+$1,234");
-
-      await new Promise((r) => setTimeout(r, 1500));
+      if (word) {
+        words.draw(v, scale, born);
+        from = where("+$1,234");
+        words.draw(v, scale, born + 600);
+        risen = where("+$1,234");
+        words.draw(v, scale, born + 1799);
+        last = where("+$1,234");
+      }
+      // and by the page's clock it is gone once that long has passed
+      while (performance.now() - born <= 1850)
+        await new Promise((r) => setTimeout(r, 50));
       await window.__p.frames(3);
 
       var gone = where("+$1,234") === null,
@@ -1417,7 +1432,9 @@ export async function tools(o) {
         label2: label2,
         want2: want2,
         income: income,
+        from: from,
         risen: risen,
+        last: last,
         gone: gone,
         afterAdd: afterAdd,
         still: still,
@@ -1447,8 +1464,15 @@ export async function tools(o) {
           words.income[3] - 16 * Math.max(0.5, Math.min(2, words.zoom)),
         ) < 0.01 &&
         /^bold [\d.]+px "Courier New"/.test(words.font) &&
+        words.from !== null &&
         words.risen !== null &&
-        words.risen[1] < words.income[1] - 1 &&
+        words.last !== null &&
+        words.risen[1] < words.from[1] - 1 &&
+        // a third of its way up after a third of its life
+        Math.abs(
+          (words.from[1] - words.risen[1]) / (words.from[1] - words.last[1]) -
+            600 / 1799,
+        ) < 0.02 &&
         words.gone,
       JSON.stringify(words),
     );
