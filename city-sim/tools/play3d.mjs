@@ -28,6 +28,7 @@ import { tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
 import { cliffs } from "./play3d/walls.mjs";
 import { overlays } from "./play3d/overlays.mjs";
+import { nature } from "./play3d/nature.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -179,8 +180,16 @@ for (seed of seeds) {
     // distance it opened at then (40 tiles: OPENED px a tile here)
     await page.evaluate("window.__p.set({ scale: " + OPENED + " })");
     // which way round the world is shown, at the opening view (go3d 10e)
+    // --nature: its part alone (play3d/nature.mjs)
+    if (process.argv.includes("--nature")) {
+      await nature({ page, check, settle, full });
+      await context.close();
+      continue;
+    }
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
+    // the plants, the stones and the bears (go3d step 12)
+    if (part !== "tools") await nature({ page, check, settle, full });
     // the overlays as 2D drew them (go3d 10d), the first seed's: after the
     // tools' scenarios in the town, before it is saved and reloaded
     // (--overlays: alone)
@@ -223,13 +232,20 @@ async function players() {
 
   seeds.forEach(function (s, i) {
     var whole = i === 0 && !brief,
-      parts = part !== "both" ? [part] : whole ? ["play", "tools"] : ["both"];
+      alone = process.argv.includes("--nature"),
+      parts =
+        part !== "both"
+          ? [part]
+          : whole && !alone
+            ? ["play", "tools"]
+            : ["both"];
 
     for (var q of parts)
       jobs.push(
         ["--base=" + base, "--seeds=" + s, "--part=" + q]
           .concat(whole ? [] : ["--brief"])
-          .concat(update ? ["--update"] : []),
+          .concat(update ? ["--update"] : [])
+          .concat(alone ? ["--nature"] : []),
       );
   });
 

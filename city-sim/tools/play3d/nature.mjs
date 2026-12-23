@@ -1,0 +1,894 @@
+/**
+ * test:play3d's nature (go3d step 12): every plant and stone of the chunks
+ * shown drawn where the core says; on the first seed also each kind found,
+ * gone to and seen on its tile - the woods', the savannah's, the stones'
+ * four and their mirrors - the levels' switches in a wood and a savannah,
+ * the two bears where their rules put them, a tree planted, trees felled by
+ * a bulldozer and knocked down by a blast. Every wait is on what is waited
+ * for, or on the frames of the view's own clock.
+ */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { runnerImport } from "vite";
+
+var DATA = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../../../isometrica/src/",
+);
+
+// a picture across a switch of level, at most: the share of its pixels
+// changed (by over 42 of 255) and its mean colour's move, first to second,
+// then second to the far one; everything else held
+var SWITCH = { changed: [4, 9], mean: [4, 6] };
+
+// the plants' names by their codes and the stones' by theirs, from the data
+async function tables() {
+  async function read(file) {
+    var m = await runnerImport(path.join(DATA, file), {
+      configFile: false,
+      logLevel: "error",
+    });
+
+    return m.module.default;
+  }
+
+  return {
+    trees: (await read("data/trees.js")).TREES.map((t) => [t.code, t.sprite]),
+    rocks: (await read("data/rocks.js")).map((r) => r.path.split("/").pop()),
+  };
+}
+
+export async function nature(o) {
+  var page = o.page,
+    check = o.check,
+    p = (f, a) => page.evaluate(f, a);
+
+  await p(helpers, await tables());
+
+  await p("window.__n.hold()");
+
+  await o.settle();
+
+  var n = await p("window.__n.counts()");
+
+  check(
+    "nature: the plants and stones drawn in each chunk are the core's",
+    n.chunks > 0 && n.drawn === n.core && n.wrong === 0,
+    JSON.stringify(n),
+  );
+  if (o.full) {
+    await kinds(o, p);
+    await levels(o, p);
+    await bears(o, p);
+    await p("window.__n.back()");
+    await o.settle();
+    await planted(o, p);
+    await bulldozed(o, p);
+    await blown(o, p);
+  }
+  await p("window.__n.let()");
+  await o.settle();
+}
+
+async function go(o, p, at, scale, tilt) {
+  await p(
+    function (a) {
+      window.__p.set({
+        x: a[0] + 0.5,
+        y: a[1] + 0.5,
+        yaw: 225,
+        tilt: a[3],
+        scale: a[2],
+      });
+    },
+    [at[0], at[1], scale, tilt || 35],
+  );
+  await o.settle();
+}
+
+async function kinds(o, p) {
+  var found = await p("window.__n.find()"),
+    unseen = [],
+    bad = [],
+    seen = new Set(),
+    shown = {};
+
+  for (var name of found.names) {
+    var at = found.at[name];
+
+    if (!at) {
+      unseen.push(name);
+      continue;
+    }
+    // one of a kind's two forms is enough: they are put down alike
+    if (seen.has(name.replace(/-\d$/, ""))) continue;
+    seen.add(name.replace(/-\d$/, ""));
+
+    // as big as it can be seen (stones and stumps are a few pixels else),
+    // and what stands round it out of the way
+    var s = await p(
+      function (a) {
+        return window.__n.alone(a);
+      },
+      [at[0], at[1]],
+    );
+
+    shown[name] = s.pixels;
+    // its own pixels, round the middle, where its tile is
+    if (
+      s.pixels < 40 ||
+      s.pixels > 8000 ||
+      Math.abs(s.x) > 60 ||
+      Math.abs(s.y) > 90
+    )
+      bad.push(name + " at " + at + " " + JSON.stringify(s));
+  }
+  o.check(
+    "nature: every kind the world grows and every stone found on this world",
+    unseen.length === 0,
+    unseen.join(", ") || found.names.length + " kinds",
+  );
+  o.check(
+    "nature: each is drawn on its tile (taken away, its pixels change)",
+    bad.length === 0 && Object.keys(shown).length > 0,
+    bad.join(" | ") || JSON.stringify(shown),
+  );
+  o.found = found;
+}
+
+async function levels(o, p) {
+  for (var where of ["wood", "savannah"]) {
+    var at = o.found.places[where];
+
+    if (!at) {
+      o.check("nature levels: a " + where + " found", false, "");
+      continue;
+    }
+
+    var d = [];
+
+    for (var k of [0, 1]) {
+      await p(
+        function (a) {
+          window.__n.from(a.at, a.k);
+          window.__n.force(a.k);
+        },
+        { at: at, k: k },
+      );
+      await o.settle();
+      await p("window.__n.keep()");
+      await p("window.__n.force(" + (k + 1) + ")");
+      await o.settle();
+      d.push(await p("window.__n.diff()"));
+    }
+    await p("window.__n.force(-1)");
+    o.check(
+      "nature levels: a " +
+        where +
+        " looks the same across each switch (pixels changed <= " +
+        SWITCH.changed.join(", ") +
+        "%, mean colour <= " +
+        SWITCH.mean.join(", ") +
+        " of 255)",
+      d.every(
+        (e, i) =>
+          e.changed <= SWITCH.changed[i] &&
+          e.mean <= SWITCH.mean[i] &&
+          e.levels[0] !== e.levels[1],
+      ),
+      "at " + at + " " + JSON.stringify(d),
+    );
+  }
+}
+
+async function bears(o, p) {
+  for (var kind of ["polar", "bear"]) {
+    var at = await p("window.__n.bear('" + kind + "')");
+
+    if (at === null) {
+      o.check("nature: a " + kind + " bear on this world", false, "");
+      continue;
+    }
+    await go(o, p, at, 60);
+
+    var s = await p(function (a) {
+      return window.__n.bearAt(a[0], a[1], a[2]);
+    }, at.concat(kind));
+
+    o.check(
+      "nature: a wild bear (" +
+        kind +
+        ") where its region has one, drawn, in its zone",
+      s !== null && s.kind === kind && s.off < 6 && s.drawn > 0 && s.home,
+      "at " + at + " " + JSON.stringify(s),
+    );
+  }
+}
+
+async function planted(o, p) {
+  var at = await p("window.__n.plant()");
+
+  if (at === null || at.error) {
+    o.check("nature: a tree planted", false, JSON.stringify(at));
+    return;
+  }
+  await go(o, p, at, 60);
+
+  var s = await p(function (a) {
+      return window.__n.alone(a);
+    }, at),
+    t = await p("window.__n.tap()");
+
+  await o.page.mouse.click(t.at[0], t.at[1]);
+  t.tile = await p("window.world3d.picked");
+
+  o.check(
+    "nature: a tree from the catalogue is drawn where it was planted",
+    s.pixels >= 100 && Math.abs(s.x) <= 60,
+    "at " + at + " " + JSON.stringify(s),
+  );
+  o.check(
+    "nature: a tap on a tree's crown picks the ground behind it",
+    t.tile >= 0 && t.tile !== t.on,
+    JSON.stringify(t),
+  );
+}
+
+async function bulldozed(o, p) {
+  var at = await p("window.__n.grove()");
+
+  await go(o, p, at, 60);
+
+  var r = await p("window.__n.clear()");
+
+  o.check(
+    "nature: trees being cleared stand till the bulldozer is there, go over in dust, and are gone",
+    r.error === 0 &&
+      r.trees > 0 &&
+      r.held >= r.trees &&
+      r.fell >= 1 &&
+      r.lay >= 1 &&
+      r.dust > 0 &&
+      r.done &&
+      r.left === 0 &&
+      r.drawn,
+    "at " + at + " " + JSON.stringify(r),
+  );
+}
+
+async function blown(o, p) {
+  var at = await p("window.__n.beside()");
+
+  if (at === null) {
+    o.check("nature: a building with trees by it", false, "");
+    return;
+  }
+  await go(o, p, at, 60);
+
+  var r = await p("window.__n.blow()");
+
+  o.check(
+    "nature: the trees a blast knocks down go over, lie, and are kept lying",
+    r.error === 0 &&
+      r.trees > 0 &&
+      r.due === r.trees &&
+      r.fell > 0 &&
+      r.done &&
+      r.lying === r.trees &&
+      r.drawn,
+    "at " + at + " " + JSON.stringify(r),
+  );
+}
+
+// window.__n: in the page
+function helpers(table) {
+  var w = window.world3d,
+    v = w.view,
+    frames = window.__p.frames,
+    grab = document.createElement("canvas"),
+    held = null,
+    kept = null,
+    keptAt = null,
+    grove = null,
+    target = null,
+    planted = null,
+    TREE = new Map(table.trees),
+    // data/buildingcode rubble
+    RUBBLE = 31;
+
+  function core() {
+    return w.core;
+  }
+
+  function tileOf(x, y) {
+    return (Math.floor(y) << 16) ^ Math.floor(x);
+  }
+
+  // the name of what the world grew on tile, or of its stones, or null
+  function nameAt(tile) {
+    var E = core().envService,
+      code = E.getTree(tile);
+
+    if (code !== null) return TREE.get(code);
+    code = E.getRock(tile);
+
+    return code === null ? null : table.rocks[code];
+  }
+
+  // whether a plant or stones are to be drawn on tile (what is left of a
+  // building is of the trees' class too: a heap)
+  function has(tile) {
+    var c = core(),
+      b = c.buildingService.get(tile);
+
+    if (b !== null)
+      return b.look && b.look.fallen
+        ? 1
+        : b.tile === tile &&
+            b.data.classCode === 2 &&
+            b.data.variantOf !== RUBBLE
+          ? 1
+          : 0;
+
+    return c.envService.getTree(tile) !== null ||
+      c.envService.getRock(tile) !== null
+      ? 1
+      : 0;
+  }
+
+  // every chunk of plants shown: how many drawn, how many the core has
+  function counts() {
+    var out = { chunks: 0, drawn: 0, core: 0, wrong: 0 };
+
+    v.trees.slots.forEach(function (i, key) {
+      if (v.trees.lod.shown[i] < 0) return;
+
+      var cx = (key % 1366) * 48,
+        cy = ((key / 1366) | 0) * 48,
+        n = 0;
+
+      for (var y = cy; y < cy + 48; y++)
+        for (var x = cx; x < cx + 48; x++) n += has(tileOf(x, y));
+      out.chunks++;
+      out.drawn += v.trees.counts[i];
+      out.core += n;
+      if (v.trees.counts[i] !== n) out.wrong++;
+    });
+
+    return out;
+  }
+
+  // the canvas drawn now, the box w by h round its middle
+  function shot(wide, high) {
+    v.stage.render();
+
+    var k = v.canvas.width / v.canvas.clientWidth,
+      a = Math.min(v.canvas.width, Math.round(wide * k)),
+      b = Math.min(v.canvas.height, Math.round(high * k)),
+      g;
+
+    grab.width = a;
+    grab.height = b;
+    g = grab.getContext("2d", { willReadFrequently: true });
+    g.drawImage(
+      v.canvas,
+      (v.canvas.width - a) / 2,
+      (v.canvas.height - b) / 2,
+      a,
+      b,
+      0,
+      0,
+      a,
+      b,
+    );
+
+    return { data: g.getImageData(0, 0, a, b).data, w: a, h: b };
+  }
+
+  function apart(a, b, i) {
+    return Math.max(
+      Math.abs(a.data[i] - b.data[i]),
+      Math.abs(a.data[i + 1] - b.data[i + 1]),
+      Math.abs(a.data[i + 2] - b.data[i + 2]),
+    );
+  }
+
+  // until f() or for ms of the page's clock at the most; frames drawn on
+  async function till(f, ms) {
+    var end = performance.now() + ms;
+
+    while (!f()) {
+      if (performance.now() > end) return false;
+      await frames(1);
+    }
+
+    return true;
+  }
+
+  // the plants of the tiles within r of x, y drawn again, or not (`except`)
+  async function anew(x, y, r) {
+    for (var c of [
+      [-r, -r],
+      [r, -r],
+      [-r, r],
+      [r, r],
+    ])
+      v.trees.touch(tileOf(x + c[0], y + c[1]));
+    await frames(1);
+    await till(() => v.trees.stale.size === 0 && v.progress() >= 1, 30000);
+    await frames(2);
+  }
+
+  // the plant of tile x, y by itself, those round it left out: its pixels
+  // from the middle of the screen, those that change when it is not drawn
+  // either; how many, and where their middle is
+  async function alone(at) {
+    var x = at[0],
+      y = at[1],
+      own = tileOf(x, y),
+      rest = v.trees.except,
+      off = false,
+      before,
+      after,
+      n = 0,
+      sx = 0,
+      sy = 0;
+
+    window.__p.set({ x: x + 0.5, y: y + 0.5, yaw: 225, tilt: 35, scale: 60 });
+    v.trees.except = {
+      has: function (t) {
+        if (t === own) return off;
+
+        return (
+          (Math.abs((t & 0xffff) - x) <= 6 && Math.abs((t >>> 16) - y) <= 6) ||
+          rest.has(t)
+        );
+      },
+    };
+    await window.__p.settle();
+    await anew(x, y, 6);
+    before = shot(320, 320);
+    off = true;
+    await anew(x, y, 6);
+    after = shot(320, 320);
+    v.trees.except = rest;
+    v.trees.touch(own);
+    for (var i = 0; i < before.data.length; i += 4) {
+      if (apart(before, after, i) < 12) continue;
+      n++;
+      sx += (i / 4) % before.w;
+      sy += (i / 4 / before.w) | 0;
+    }
+
+    return {
+      pixels: n,
+      x: n ? Math.round(sx / n - before.w / 2) : 0,
+      y: n ? Math.round(sy / n - before.h / 2) : 0,
+    };
+  }
+
+  // the nearest tile of each kind, looked for in the town's surroundings
+  // and at every latitude of its meridian; a wood and a savannah
+  function find() {
+    var c = v.getCamera({}),
+      x0 = c.x | 0,
+      y0 = c.y | 0,
+      // (the snowed-over ones are the lab's: the world grows none)
+      all = table.trees
+        .map((t) => t[1])
+        .concat(table.rocks)
+        .filter((n) => !/^snow/.test(n)),
+      at = {},
+      left = all.length,
+      land = v.animals.herds.land,
+      places = { wood: null, savannah: null },
+      most = { wood: 0, savannah: 0 };
+
+    function look(x, y, wide) {
+      var trees = 0,
+        cacti = 0;
+
+      for (var j = 0; j < wide; j++)
+        for (var i = 0; i < wide; i++) {
+          var name = nameAt(tileOf(x + i, y + j));
+
+          if (name === null) continue;
+          if (/oak|beech|ash|alder|birch|pine|spruce/.test(name)) trees++;
+          if (/cactus|pear/.test(name)) cacti++;
+          if (at[name] === undefined) {
+            at[name] = [x + i, y + j];
+            left--;
+          }
+        }
+      if (trees > most.wood) {
+        most.wood = trees;
+        places.wood = [x + (wide >> 1), y + (wide >> 1)];
+      }
+      if (cacti > most.savannah && land.zone(x, y) === "savannah") {
+        most.savannah = cacti;
+        places.savannah = [x + (wide >> 1), y + (wide >> 1)];
+      }
+    }
+
+    for (var r = 0; r < 3; r++)
+      for (var j = -r; j <= r; j++)
+        for (var i = -r; i <= r; i++)
+          if (Math.max(Math.abs(i), Math.abs(j)) === r)
+            look(x0 + i * 24, y0 + j * 24, 24);
+    // then in steps to the north and the south, a strip at a time
+    for (var d = 400; d < 30000 && (left > 0 || most.savannah < 20); d += 400)
+      for (var s of [-1, 1]) {
+        var y = y0 + s * d;
+
+        if (y < 0 || y > 65000) continue;
+        for (var e = -4; e <= 4; e++) look(x0 + e * 700, y, 24);
+      }
+
+    return { names: all, at: at, places: places };
+  }
+
+  // a region's key by its cell (core/persistence/regions): the cells' bits
+  // spread, and the depth
+  function keyOf(cx, cy) {
+    var k = 0;
+
+    for (var b = 0; b < 12; b++)
+      k += (((cx >> b) & 1) + 2 * ((cy >> b) & 1)) * Math.pow(4, b);
+
+    return k * 32 + 12;
+  }
+
+  window.__n = {
+    counts: counts,
+    find: find,
+    alone: alone,
+    // the hour, the clouds and what moves by itself held, and the camera
+    hold: function () {
+      var h = v.hours();
+
+      held = {
+        hours: h,
+        still: v.sky.still,
+        camera: v.getCamera({}),
+      };
+      v.setHours(false, 13);
+      v.sky.still = true;
+      v.vehicles.group.visible = false;
+    },
+    back: function () {
+      window.__p.set(held.camera);
+    },
+    let: function () {
+      v.sky.still = held.still;
+      v.vehicles.group.visible = true;
+      if (held.hours.cycle) v.setHours(true);
+      else
+        v.setHours(
+          false,
+          held.hours.held === null ? undefined : held.hours.held,
+        );
+      window.__p.set(held.camera);
+    },
+    // the camera over x, y as far off as level k ends
+    from: function (at, k) {
+      var c = v.getCamera({});
+
+      window.__p.set({
+        x: at[0],
+        y: at[1],
+        yaw: 225,
+        tilt: 40,
+        scale: (c.scale * v.orbit.distance) / (v.trees.limits[k] * 1.02),
+      });
+    },
+    // every plant at level k, or as they are, -1
+    force: function (k) {
+      v.trees.near = k === 0 ? 1e9 : v.trees.limits[0];
+      v.trees.lod.forced = k;
+    },
+    keep: function () {
+      var t = v.getCamera({});
+
+      kept = shot(300, 200);
+      keptAt = v.trees.levelAt(tileOf(t.x, t.y));
+    },
+    diff: function () {
+      var now = shot(300, 200),
+        t = v.getCamera({}),
+        n = now.data.length / 4,
+        changed = 0,
+        mean = [0, 0, 0];
+
+      for (var i = 0; i < now.data.length; i += 4) {
+        if (apart(now, kept, i) > 42) changed++;
+        for (var c = 0; c < 3; c++)
+          mean[c] += (now.data[i + c] - kept.data[i + c]) / n;
+      }
+
+      return {
+        changed: +((changed / n) * 100).toFixed(1),
+        mean: +Math.max(...mean.map(Math.abs)).toFixed(1),
+        levels: [keptAt, v.trees.levelAt(tileOf(t.x, t.y))],
+      };
+    },
+    // where the herds' own rules put a bear of the kind, the nearest region
+    // with one at its latitudes: its regions are rolled apart from the view
+    bear: function (kind) {
+      var herds = v.animals.herds,
+        land = herds.land,
+        H = herds.constructor,
+        apart = Object.create(H.prototype),
+        c = held.camera,
+        KIND = kind === "polar" ? 4 : 5;
+
+      // (its kinds' lengths and speeds, shared/gen/animals: 8.4 of 32 a bear)
+      H.call(
+        apart,
+        new Proxy({}, { get: () => ({ length: 8.4, speed: 0.13 }) }),
+        land,
+      );
+      for (var d = 0; d < 32000; d += 24)
+        for (var s of d === 0 ? [1] : [-1, 1]) {
+          var y = (Math.floor(c.y / 24) + (s * d) / 24) * 24;
+
+          if (y < 0 || y > 65000) continue;
+
+          var zone = land.zone(c.x | 0, y + 12),
+            wanted =
+              kind === "polar"
+                ? zone === "arctic" || zone === "polar"
+                : zone === "temperate";
+
+          if (!wanted) continue;
+          for (var i = -6; i <= 6; i++) {
+            var key = keyOf(((c.x / 24) | 0) + i, y / 24);
+
+            apart.roam(key);
+            for (var a = 0; a < apart.animals.count; a++) {
+              var q = apart.animals.live[a],
+                k = apart.animals.cols;
+
+              if (k.kind[q] === KIND) return [k.x[q], k.y[q]];
+            }
+            apart.tame(key);
+          }
+        }
+
+      return null;
+    },
+    bearAt: async function (x, y, kind) {
+      var h = v.animals.herds,
+        a = h.animals;
+
+      await till(() => v.animals.count > 0, 20000);
+      for (var i = 0, best = null; i < a.count; i++) {
+        var s = a.live[i],
+          c = a.cols,
+          off = Math.hypot(c.x[s] - x, c.y[s] - y);
+
+        if (best !== null && best.off <= off) continue;
+        best = {
+          off: +off.toFixed(2),
+          kind: ["cow", "brown", "sheep", "black", "polar", "bear"][c.kind[s]],
+          drawn: v.animals.count,
+          home: (kind === "polar"
+            ? ["arctic", "polar"]
+            : ["temperate"]
+          ).includes(h.land.zone(Math.round(c.x[s]), Math.round(c.y[s]))),
+        };
+      }
+
+      return best;
+    },
+    // an oak planted on the nearest free flat tile, by the world's command
+    plant: async function () {
+      var c = held.camera,
+        at = window.__p.open(c.x, c.y, 3, 3),
+        r = null;
+
+      if (at === null) return null;
+      planted = tileOf(at[0] + 1, at[1] + 1);
+      w.host.command(
+        {
+          type: "build",
+          city: core().cities.getCity(0).id(),
+          code: table.trees.find((t) => /^oak/.test(t[1]))[0],
+          tile: planted,
+          rotation: 0,
+        },
+        function (q) {
+          r = q;
+        },
+      );
+      await till(() => core().buildingService.get(planted) !== null, 10000);
+
+      return core().buildingService.get(planted) === null
+        ? { error: r }
+        : [at[0] + 1, at[1] + 1];
+    },
+    // what a tap a crown's height over the planted tree's foot picks
+    tap: function () {
+      var c = v.getCamera({}),
+        o = [0, 0, 0],
+        k = [0, 0, 0, 0];
+
+      core().terrain.tileCorners(planted, k);
+      v.toScreen(c.x, c.y, k[0] + 3, o);
+
+      return { on: planted, at: [o[0], o[1]] };
+    },
+    // the nearest four by four tiles thick with trees
+    grove: function () {
+      var c = held.camera,
+        E = core().envService;
+
+      for (var need = 9; need > 0; need--)
+        for (var r = 0; r < 70; r++)
+          for (var j = -r; j <= r; j++)
+            for (var i = -r; i <= r; i += Math.abs(j) === r ? 1 : 2 * r || 1) {
+              var x = (c.x | 0) + i,
+                y = (c.y | 0) + j,
+                n = 0;
+
+              for (var b = 0; b < 16; b++)
+                if (E.getTree(tileOf(x + (b & 3), y + (b >> 2))) !== null) n++;
+              if (n < need) continue;
+              grove = [];
+              for (b = 0; b < 16; b++)
+                grove.push(tileOf(x + (b & 3), y + (b >> 2)));
+
+              return [x + 2, y + 2];
+            }
+
+      return null;
+    },
+    // the grove cleared by the world's command, watched to its end: the
+    // rows of view/fells told, by what they were told, not by a frame that
+    // a slow machine may miss
+    clear: async function () {
+      var E = core().envService,
+        F = v.felling.fells,
+        view = core().works.view,
+        reaching = view.reaching,
+        out = F.puffs.out,
+        seen = { fell: 0, dust: 0, lay: 0 },
+        r = null,
+        grown = grove.filter((t) => E.getTree(t) !== null),
+        city = core().cities.getCity(0);
+
+      city.addMoney && city.addMoney(1e6);
+      view.reaching = function (tile, heading) {
+        reaching(tile, heading);
+        if (F.on.has(tile)) seen.fell++;
+      };
+      F.puffs.out = function (kind, x, y, z, now, vx, vy) {
+        seen.dust++;
+        // thrown out from under a trunk landing
+        if (vx || vy) seen.lay++;
+        out.call(F.puffs, kind, x, y, z, now, vx, vy);
+      };
+      w.host.command({ type: "clear", city: city.id(), tiles: grove }, (q) => {
+        r = q;
+      });
+      await till(() => r !== null, 10000);
+
+      var had = F.on.size,
+        done = await till(
+          () => F.on.size === 0 && grown.every((t) => E.used(t)),
+          120000,
+        );
+
+      await frames(3);
+      await till(() => v.trees.stale.size === 0, 20000);
+      await frames(2);
+      view.reaching = reaching;
+      delete F.puffs.out;
+
+      var n = counts();
+
+      return Object.assign(seen, {
+        error: r.error || 0,
+        trees: grown.length,
+        held: had,
+        done: done,
+        on: F.on.size,
+        left: grove.filter((t) => E.getTree(t) !== null).length,
+        counts: n,
+        drawn: n.drawn === n.core && n.wrong === 0,
+      });
+    },
+    // the house with the most trees within two tiles of it
+    beside: function () {
+      var c = held.camera,
+        E = core().envService,
+        B = core().buildingService,
+        best = null,
+        most = 0;
+
+      for (var j = -40; j < 40; j++)
+        for (var i = -40; i < 40; i++) {
+          var t = tileOf(c.x + i, c.y + j),
+            b = B.get(t);
+
+          if (
+            b === null ||
+            b.tile !== t ||
+            b.data.sizeX > 2 ||
+            b.data.sizeY > 2 ||
+            b.data.classCode === 1 ||
+            b.data.classCode === 2 ||
+            !b.getCity ||
+            !b.getCity()
+          )
+            continue;
+
+          var n = 0;
+
+          for (var a = -2; a <= 1 + b.data.sizeX; a++)
+            for (var d = -2; d <= 1 + b.data.sizeY; d++)
+              if (E.getTree(tileOf(c.x + i + a, c.y + j + d)) !== null) n++;
+          if (n > most) {
+            most = n;
+            best = [Math.floor(c.x + i), Math.floor(c.y + j)];
+            target = t;
+          }
+        }
+
+      return best;
+    },
+    blow: async function () {
+      var F = v.felling.fells,
+        B = core().buildingService,
+        out = F.puffs.out,
+        r = null,
+        lay = 0;
+
+      F.puffs.out = function (kind, x, y, z, now, vx, vy) {
+        if (vx || vy) lay++;
+        out.call(F.puffs, kind, x, y, z, now, vx, vy);
+      };
+      w.host.command(
+        {
+          type: "explode",
+          city: core().cities.getCity(0).id(),
+          tile: target,
+        },
+        (q) => {
+          r = q;
+        },
+      );
+      await till(() => r !== null, 10000);
+      if (r.error) return { error: r.error };
+
+      var tiles = (r.trees || []).map((t) => t.tile);
+
+      // taken in at the next frame, and over a second later at the most
+      await till(() => tiles.every((t) => F.on.has(t)) || lay > 0, 20000);
+
+      var due = tiles.length === 0 ? 0 : lay > 0 ? tiles.length : F.on.size,
+        done = await till(() => F.on.size === 0, 60000);
+
+      await frames(3);
+      await till(() => v.trees.stale.size === 0, 20000);
+      await frames(2);
+      delete F.puffs.out;
+
+      var n = counts();
+
+      return {
+        error: 0,
+        trees: tiles.length,
+        due: due,
+        fell: lay / 5,
+        done: done,
+        lying: tiles.filter(function (t) {
+          var b = B.get(t);
+
+          return b !== null && b.look && b.look.fallen;
+        }).length,
+        counts: n,
+        drawn: n.drawn === n.core && n.wrong === 0,
+      };
+    },
+  };
+}
