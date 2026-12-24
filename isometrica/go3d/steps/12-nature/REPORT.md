@@ -84,8 +84,8 @@ Counts, not timings (software GL, a shared machine).
   trees of one pyramid each; now 39,000-56,000, stones and dead wood among
   them, each its own outline.
 - **Two of play3d's bounds are raised** for it: near 490,000 to 640,000
-  (measured to 601,202 on seed 1), zoomed out 560,000 to 740,000 (to
-  698,112). The calls' bounds (46, 130) hold as they were.
+  (measured to 601,632 on seed 1), zoomed out 560,000 to 740,000 (to
+  709,396). The calls' bounds (46, 130) hold as they were.
 - Bytes: a chunk's plants are in two-byte positions now (20 bytes a vertex
   for 26). At pan3d's window over seed 9, at the furthest zoom, 89.4 MB are
   held (82.4 before; its bound is 96); at 45 px a tile 78.2 (31.7).
@@ -142,3 +142,9 @@ no tree moves in the wind.
   the first all 34 forms and 8 stones found, a model of each kind gone to
   and seen on its tile, the switches of level, both bears, a tree planted
   and tapped, a grove cleared and a house blown up.
+- One of 10d's checks changed, its bounds as they were: a line's light in a
+  mountain's shadow at 20 h is compared with the trees left out. The trees
+  this step adds shade that hillside already: 15 of the line's pixels were
+  left to tell by, 1346 without them, in step (0.999).
+- The play part takes four to five minutes more on seed 9; its waits go
+  through frames without drawing them.

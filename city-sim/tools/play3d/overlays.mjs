@@ -1147,8 +1147,20 @@ export async function overlays(o) {
               noon: window.__inStep(window.__litNoon, now),
               // and with the mountain's shadow left out at the same hour,
               // where it takes a tenth of the light and more
-              open: window.__inStep(window.__lineLit(0, 0), now, 0.9),
-            };
+              open: null,
+            },
+            trees = window.world3d.view.trees.group;
+
+          // the trees out of it: at this hour they shade what the
+          // mountain does (15 pixels of the line left to tell by, 1346
+          // without them)
+          trees.visible = false;
+          out.open = window.__inStep(
+            window.__lineLit(0, 0),
+            window.__lineLit(0, 1),
+            0.9,
+          );
+          trees.visible = true;
 
           window.world3d.view.unhighlight(window.__litMark);
 
