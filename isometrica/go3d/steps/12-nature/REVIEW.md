@@ -192,3 +192,97 @@ REPORT's list, corrected and added to:
 `pan3d` and memory; the whole of play3d, `test:3d`, the contract; timings;
 shimmer as the camera moves (stills only); a real GPU; seeds 1 and 14 by eye;
 stumps, logs and stones in the way of a blast; falling snow over the trees.
+
+## Round 2 (commit 751bec6)
+
+**FAIL**, for one thing: spruces in the snow at the last level. The other
+findings of round 1 are answered; the wood, the snow near by, the dust and the
+trees on a slope read as what they are.
+
+| Round 1 finding            | Now                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1 snow in spots            | Fixed at the first three levels: from the top of each tier and tuft down to a ragged edge, more of it further north (`review2-snow-wood.jpg`). **Not at the last level, must-fix 1** |
+| 2 dust as balls            | Fixed: soft and torn from its first frame, at 13 h and 19:20, by a blast and by a clearing; no hard cut where it meets a tree (`review2-dust.jpg`)                                   |
+| 3 far switch, far crowns   | Fixed in the wood: crowns -4.8% and +0.5% of their own pixels at the second and third switch, they no longer lean. Deserts: should-fix 1                                             |
+| 4 near bound passed        | Fixed: 389,854-597,824 near, 512,256-647,499 furthest (below)                                                                                                                        |
+| 5 first switch, dark slits | Fixed: no spruce changes there; stones +5.0%, their colour 3 of 255                                                                                                                  |
+| 6 the spruce               | Fixed, as the owner described it: three three-sided pyramids, one turn, each drawn over the one below, a three-sided trunk that shows, 12 triangles                                  |
+| 7 the catalogue's claim    | Taken back                                                                                                                                                                           |
+
+### Must-fix
+
+1. **Snowy spruces change into something else at the last switch (88 tiles).**
+   Up to there a spruce is striped, white and green by the tier. The far one is
+   a single pyramid with all its snow at the tip: at full snow the white part is
+   lost against the white ground and a dark tick is left; at light snow it is a
+   dark cone with a white point. A share of snow and a mean colour that match
+   (they do: 16,217 to 16,084 pixels, colour within 3) hide it from the test.
+   Of the whole picture 15.3% changes at full snow and 37.1%, by a mean of 7.3
+   of 255, at light snow, where the step's own bound for a wood is 9% and 6.
+   Nothing need be forced to see it: at 7.4 px a tile the border between the
+   two kinds of tree runs through the middle of the picture, and moves with the
+   camera. `review2-far-snow.jpg`: the first row as the game draws it, then
+   the two levels in one view.
+   To see it: seed 9, 13 h, yaw 225, tilt 40, 7.4 px a tile (canvas 1000x640)
+   at 34783,13726 and 39783,13326; `__n.from(place, 2)`, `to(2)`, `keep()`,
+   `to(3)`, `diff()`. The far spruce wants its snow spread over its height as
+   the tiers spread it (bands, or one even mix), and the switch check a snowy
+   wood.
+
+### Should-fix
+
+1. **Desert plants and stones pass the step's own bound of 10%** and no test
+   looks at them. By `own()` at 36383,33326, 14 h: stones +24.0% at the last
+   switch (each heap one pale slab on its tile), cacti -21.3%. At the second
+   switch the white stones lose their sunlit sides: pale pixels over 190 in
+   the picture 965 to 402, the red ones turn from lumps to bricks
+   (`review2-desert.jpg`). Panning at 21 px a tile I could not see a border,
+   so it does not fail the step.
+2. Wood stones at 37391,29911 are -12.8% at the second switch, also over the
+   10%; the test's one place (the most stones) gives -7.1%.
+3. The zoom between (tilt 45, 13 px a tile) has no bound and is the heaviest:
+   636,183 here, 658,000 by REPORT. Give it one.
+4. REPORT gives up to 50 draw calls near; the near bound is 46. I counted at
+   most 32, from the camera's opening place. One of the two wants a word.
+
+### For the owner
+
+- Far trees are simpler shapes (four levels); 2D drew each tree whole at every
+  zoom.
+- Dust is soft puffs turned to the eye, not 2D's dithered pictures.
+- Snow lies as a cap on each tier with a ragged edge; 2D strewed it by the
+  pixel.
+- The rest of round 1's list stands, but its first line: the spruce is now as
+  you described it.
+
+### Counts
+
+640x400, 13 h, eight yaws, from the camera's opening place (REPORT's from the
+town's middle), triangles and the most draw calls:
+
+| Seed | Near (45, 20)        | Between (45, 13)     | 30, 7.4              | Furthest (30, 4.6)    |
+| ---- | -------------------- | -------------------- | -------------------- | --------------------- |
+| 1    | 502,504-597,824 / 32 | 514,792-636,183 / 46 | 406,152-538,291 / 65 | 536,573-631,769 / 106 |
+| 9    | 389,854-485,401 / 27 | 313,546-497,738 / 40 | 353,126-454,993 / 62 | 512,256-598,420 / 100 |
+| 14   | 449,496-572,884 / 32 | 429,324-480,756 / 36 | 361,777-538,774 / 60 | 533,718-647,499 / 106 |
+
+Bounds 620,000 and 650,000 hold; the furthest by 2,501. Triangles by level are
+as REPORT's table says for the 20 models I read (but `cactus-1`: 218, 69, 54,
+12, more than the 158 given).
+
+### Tests
+
+- `src/view` and `src/view3d`: 393 pass, the three restored ones among them;
+  read, they check what they say.
+- `play3d --nature --seeds=9`: all pass (394 s).
+- The switch checks do fail on the old models: e3ba4ef built aside and measured
+  by the new `own()`: crowns -36.2% of their pixels and -75% of the sunlit ones
+  at the second switch, stones -50.9%, against 10% and 25%.
+- Felling, lying trees, steep ground, shore, low sun with shadows at the far
+  levels, night, from above: nothing gone wrong.
+
+### Not checked
+
+`pan3d` and memory, the full play3d, `test:3d`; timings; a real GPU; the
+frame where a level changes in motion (stills only); snow at a middle share
+(0.35) by eye; seeds 1 and 14 by eye.
