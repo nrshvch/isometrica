@@ -481,7 +481,7 @@ are rare and short-lived; neither has a budget but the test's.
     plinths, the scarecrow, and shows a field as one colour. Each is
     under two pixels squared where its level starts (1.56 and 0.33 pixels
     a unit). 2D drew one picture at every distance.
-14. The middle level saves about a tenth of a farm's triangles now. It is
+14. The middle level saves about a quarter of a farm's triangles now. It is
     kept as a level because the rule, not a count, decides what goes.
 15. A ruin's lot is sooted grass under it (2D: the tile's own ground, and
     a yard's picture burnt by `client/burnt.js`: sooted and strewn). The
@@ -760,7 +760,7 @@ post still does); only "c" had it - the burnt ones lose the crown too.
 
 ### play3d's level check
 
-"farm levels" now takes every converted farm of the town (24 at the
+"farm levels" now takes the converted farms standing clearest (24 at the
 most; 24, 24, 24 on seeds 9, 1, 14), the first switch on the eight
 standing clearest, the second on all, and a new check: the camera half a
 pixel on where level 2 starts, a lot's field pixels at level 1 against

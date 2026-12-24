@@ -191,6 +191,10 @@ export default function View3D(core) {
       : lotHeight(core.terrain, b);
   });
   this.markGroup = this.marks.group;
+  // the lines that lie on the ground (a city's border) are lit as the
+  // ground under them is, its shadows and clouds on them (2D lit its
+  // layers 0-4, the border's among them)
+  lit(this.marks.under.lines.material, this.sky, this.fogFloor, null, true);
   // the ground and its water are drawn first of all, the marks that lie
   // on the ground (a city's border) straight after, then what stands on
   // it - which so covers them (marks.js, engine-three Lines `ground`)
@@ -344,16 +348,6 @@ function shine(self, o, r) {
     self.fog.color.g *= TINT[1];
     self.fog.color.b *= TINT[2];
     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
-    // what lies on the ground is lit as flat ground is (2D lit its layers
-    // 0-4, the border's among them): the ambient and the sun on what
-    // looks up
-    var up = Math.max(0, SUN.y);
-
-    self.marks.under.lines.light.setRGB(
-      l.ambient[0] + l.sun[0] * up,
-      l.ambient[1] + l.sun[1] * up,
-      l.ambient[2] + l.sun[2] * up,
-    );
     // the grid pale where the ground is dark (view/grid.js)
     gridInk(sky.dark, TINT);
     self.ground.gridInk.value.set(TINT[0], TINT[1], TINT[2]);

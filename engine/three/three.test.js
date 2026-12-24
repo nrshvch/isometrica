@@ -9,6 +9,7 @@ import {
   Quaternion,
   Vector3,
   PerspectiveCamera,
+  ShaderLib,
 } from "three";
 import ChunkBatch from "./chunkbatch.js";
 import InstancePool from "./instancepool.js";
@@ -574,6 +575,44 @@ describe("Lines", function () {
     expect(new Lines().material.depthWrite).toBe(false);
   });
 
+  it("lit: a Lambert taking shadows, the batch's normals with it; else as given", function () {
+    var plain = new Lines(),
+      l = new Lines({ lit: true, ground: true }),
+      w = batch(1),
+      shader = {
+        uniforms: {},
+        vertexShader: ShaderLib.lambert.vertexShader,
+        fragmentShader: ShaderLib.lambert.fragmentShader,
+      };
+
+    plain.set(w);
+    l.set(w);
+    expect(plain.material.isMeshLambertMaterial).toBeUndefined();
+    expect(plain.mesh.receiveShadow).toBe(false);
+    expect(plain.mesh.geometry.attributes.normal).toBeUndefined();
+    expect(l.material.isMeshLambertMaterial).toBe(true);
+    expect(l.mesh.receiveShadow).toBe(true);
+    expect(Array.from(l.mesh.geometry.attributes.normal.array.slice(0, 3))).toEqual([
+      0, 1, 0,
+    ]);
+    // the ribbon and the dash are in three's own shader, and the chunks a
+    // patch chained after this one looks for still are
+    l.material.onBeforeCompile(shader);
+    expect(shader.uniforms.viewport.value).toBe(l.viewport);
+    expect(shader.vertexShader).toContain("vec3 transformed = spot;");
+    expect(shader.vertexShader).toContain("gl_Position = projectionMatrix * at;");
+    expect(shader.fragmentShader).toContain("vDash.z > 0.0");
+    expect(shader.fragmentShader).toContain("normal = normalize( vNormal );");
+    ["#include <common>", "#include <fog_vertex>"].forEach(function (chunk) {
+      expect(shader.vertexShader).toContain(chunk);
+    });
+    ["#include <common>", "#include <lights_fragment_end>", "#include <fog_fragment>"].forEach(
+      function (chunk) {
+        expect(shader.fragmentShader).toContain(chunk);
+      },
+    );
+  });
+
   it("a width in scene units is that many pixels at the depth it lies at; under one it stays one, fainter", function () {
     var out = [0, 0];
 
@@ -596,7 +635,7 @@ describe("Lines", function () {
     expect(new Lines().material.uniforms.least.value).toBe(1);
   });
 
-  it("on the ground: among the opaque, blended, tested from nearer the eye, lit", function () {
+  it("on the ground: among the opaque, blended, tested from nearer the eye", function () {
     var l = new Lines({ ground: true, pull: 0.15 }),
       m = l.material;
 
@@ -611,8 +650,5 @@ describe("Lines", function () {
     expect(new Lines().material.transparent).toBe(true);
     expect(new Lines().material.uniforms.pull.value).toBe(0);
     expect(new Lines({ pull: 0.1 }).material.uniforms.pull.value).toBe(0.1);
-    // lit by a colour the caller sets: white leaves the colours be
-    expect(m.uniforms.light.value).toBe(l.light);
-    expect(l.light.getHex()).toBe(0xffffff);
   });
 });

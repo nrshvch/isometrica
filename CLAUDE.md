@@ -157,6 +157,8 @@ Many files are 20-120 KB, a third of it comments.
   `-- --prod` against a production build served as deployed; served
   once, the seeds played by a process each, half the cores' worth at a
   time (`-- --jobs=<n>`), about 800 s on four cores (two at a time);
+  `-- --slow=<n>` the page's processor n times slower, as CI's: a check
+  waits for what it asks or moves the page's clock, it never sleeps and looks;
   `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - `npm run test:pan3d` - the game panned and zoomed over the big world
   (seed 9): what the view's parts cost the page's thread a frame, chunks

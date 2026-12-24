@@ -46,7 +46,7 @@ var BOUNDS = [
 // a farm's lot across a switch of level (farmLevels), at the most: the
 // share of its pixels changed and its mean colour's move, 0 to 1 then 1 to
 // 2, the sun and the clouds held (the same twice running). Measured on
-// every converted farm of the town (15-24) on seeds 9, 1, 14: 0 to 1 at
+// the converted farms standing clearest (24 at most of a town's 38-60) on seeds 9, 1, 14: 0 to 1 at
 // most 3.2% (the eight clearest); 1 to 2 at most 5.6%, 6.5%, 6.9% and the
 // mean 8.2, 7.4, 7.1. With a field's rows drawn as boxes at level 1 (the
 // fourth review) the same lots gave 12.9% and 11.5; the levels the second
@@ -64,6 +64,10 @@ var FARMS = 24,
 // this many pixels of it.
 var FARM_PAN = { mean: 3.5, most: 9 },
   FIELD_PIXELS = 40;
+
+// how long a camera at rest is given to be in the city's save, ms (at once
+// on a quick machine: 300 ms and a tick of the world's)
+var KEPT_MS = 30000;
 
 // what the page is asked, in it
 export function helpers3() {
@@ -737,7 +741,37 @@ async function animalsCheck(p, check, settle) {
     return out;
   });
 
-  await new Promise((r) => setTimeout(r, 12000));
+  // twelve seconds of theirs, by the view's own step (a frame steps them
+  // by a tenth of a second at the most: at a frame a second a dozen
+  // seconds of the wall's were one of theirs, and none had set off) -
+  // and the view's frames step them by themselves
+  var stepped = await p(async function () {
+    var v = window.world3d.view,
+      a = v.animals,
+      o = v.orbit,
+      was = a.stepped;
+
+    await window.__p.frames(3);
+
+    var by = a.stepped - was;
+
+    for (var i = 0; i < 120; i++)
+      a.update(
+        a.stepped + 100,
+        o.x,
+        o.z,
+        o.distance,
+        v.getCamera({}).scale,
+        v.camera,
+      );
+    // (the page's clock again)
+    a.stepped = performance.now();
+    a.read = -Infinity;
+    v.dirty = true;
+    await window.__p.frames(2);
+
+    return by;
+  });
 
   var after = await p(function () {
     var v = window.world3d.view,
@@ -797,6 +831,7 @@ async function animalsCheck(p, check, settle) {
     "animals: the farms' cows and sheep out on their own farms, walking, only the pens in sight drawn, none far out",
     a.off === 0 &&
       a.visible &&
+      stepped > 0 &&
       after.drawn === after.count &&
       after.drawn > 0 &&
       after.missed === 0 &&
@@ -847,9 +882,10 @@ async function animalsGrown(p, check, settle) {
         tilt: 45,
         scale: a.scale || (cam.scale * v.orbit.distance) / 48,
       });
+      // the farms there read at the next frame, not in a while
+      v.animals.read = -Infinity;
     }, step);
     await settle();
-    await p("window.__p.frames(20)");
     if (step.yaw === 0 && !step.near)
       var most = await p("window.world3d.view.animals.count");
   }
@@ -916,7 +952,7 @@ async function animalsGrown(p, check, settle) {
 }
 
 // The farms across each switch of their level and under a camera moving
-// (step 11, the reviews' must-fixes). Every converted farm of the town
+// (step 11, the reviews' must-fixes). The 24 converted farms standing clearest of the town
 // (FARMS at most), cars and animals out, the sun and the clouds held:
 // - from where a level starts (buildings.js limits), the same camera with
 //   the nearer level forced and then the further: the lot's pixels must
@@ -978,7 +1014,8 @@ async function farmLevels(p, check, settle) {
       },
       { f: f, k: k, level: level, off: off },
     );
-    await settle();
+    // (the lot's picture is drawn as it is kept)
+    await settle(true);
     await p(
       function (a) {
         window.__t.lotKeep(a.f, a.name, a.like);
@@ -1115,6 +1152,19 @@ export async function tools(o) {
     return [c.x + 0.5, c.y + 0.5];
   });
 
+  // what fn, run in the page, first finds of a list, or null: in one go,
+  // as each question to a busy page waits for its frame
+  function firstOf(list, fn) {
+    return p(
+      "(function (list, fn) { for (var q of list) { var a = fn(q);" +
+        " if (a !== null) return a; } return null; })(" +
+        JSON.stringify(list) +
+        ", " +
+        fn +
+        ")",
+    );
+  }
+
   // the camera straight down over tile x, y, then a click on its middle
   async function clickTile(x, y) {
     await p(
@@ -1155,7 +1205,7 @@ export async function tools(o) {
   // placed by a tap, Done
   async function pickHouse() {
     await button("Build");
-    await page.waitForSelector("h3", { timeout: 60000 });
+    await page.waitForSelector("h3", { timeout: 300000 });
 
     var names = await page.locator("button h3").allTextContents();
 
@@ -1259,113 +1309,97 @@ export async function tools(o) {
   var roads = await p(function (t) {
     return window.__t.roadsNear(t[0], t[1], 20);
   }, town);
-  var laid = null;
 
-  for (var r of roads) {
-    // the free tile past a road's end, then on along that way
-    for (var d of [
+  // (the tiles past each road's end, then on along that way)
+  var ways = roads.flatMap((r) =>
+    [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
-    ]) {
-      var a = await p(
-        function (q) {
-          var core = window.world3d.core,
-            tiles = [],
-            ramps = 0;
+    ].map((d) => [r[1], r[2], d[0], d[1]]),
+  );
+  var laid = await firstOf(ways, function (q) {
+    var core = window.world3d.core,
+      tiles = [],
+      ramps = 0;
 
-          // off one of the city's own roads (a road of no part of it
-          // joins nothing to the network)
-          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
-            return null;
+    // off one of the city's own roads (a road of no part of it
+    // joins nothing to the network)
+    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+      return null;
 
-          // the surface a road has on a tile (core/surface natural): the
-          // ground's where it is flat or a ramp, flat at its top otherwise
-          function surface(t) {
-            var m = core.buildingService.get(t);
+    // the surface a road has on a tile (core/surface natural): the
+    // ground's where it is flat or a ramp, flat at its top otherwise
+    function surface(t) {
+      var m = core.buildingService.get(t);
 
-            if (m !== null && Array.isArray(m.surface)) return m.surface;
+      if (m !== null && Array.isArray(m.surface)) return m.surface;
 
-            var g = core.terrain.tileCorners(t, [0, 0, 0, 0]),
-              hi = Math.max(...g),
-              lo = Math.min(...g),
-              ramp =
-                hi - lo === 1 &&
-                ((g[0] === g[1] && g[2] === g[3]) ||
-                  (g[0] === g[2] && g[1] === g[3]));
+      var g = core.terrain.tileCorners(t, [0, 0, 0, 0]),
+        hi = Math.max(...g),
+        lo = Math.min(...g),
+        ramp =
+          hi - lo === 1 &&
+          ((g[0] === g[1] && g[2] === g[3]) ||
+            (g[0] === g[2] && g[1] === g[3]));
 
-            if (ramp) ramps++;
+      if (ramp) ramps++;
 
-            return hi === lo || ramp ? g : [hi, hi, hi, hi];
-          }
+      return hi === lo || ramp ? g : [hi, hi, hi, hi];
+    }
 
-          // the corners of a surface on its side towards dx, dy
-          function edge(s, dx, dy) {
-            return dx > 0
-              ? [s[1], s[3]]
-              : dx < 0
-                ? [s[0], s[2]]
-                : dy > 0
-                  ? [s[2], s[3]]
-                  : [s[0], s[1]];
-          }
+    // the corners of a surface on its side towards dx, dy
+    function edge(s, dx, dy) {
+      return dx > 0
+        ? [s[1], s[3]]
+        : dx < 0
+          ? [s[0], s[2]]
+          : dy > 0
+            ? [s[2], s[3]]
+            : [s[0], s[1]];
+    }
 
-          // a car can drive it from the road only where each tile meets
-          // the one before level along their edge (core/roadrules meets):
-          // never over a step nor onto a ramp's side
-          var before = surface((q[1] << 16) ^ q[0]);
+    // a car can drive it from the road only where each tile meets
+    // the one before level along their edge (core/roadrules meets):
+    // never over a step nor onto a ramp's side
+    var before = surface((q[1] << 16) ^ q[0]);
 
-          ramps = 0;
-          for (var n = 1; n <= 4; n++) {
-            var x = q[0] + q[2] * n,
-              y = q[1] + q[3] * n,
-              t = (y << 16) ^ x;
+    ramps = 0;
+    for (var n = 1; n <= 4; n++) {
+      var x = q[0] + q[2] * n,
+        y = q[1] + q[3] * n,
+        t = (y << 16) ^ x;
 
-            if (core.buildingService.get(t) !== null) return null;
-            if (Math.min(...core.terrain.tileCorners(t, [0, 0, 0, 0])) <= 0)
-              return null;
+      if (core.buildingService.get(t) !== null) return null;
+      if (Math.min(...core.terrain.tileCorners(t, [0, 0, 0, 0])) <= 0)
+        return null;
 
-            var s = surface(t),
-              ours = edge(before, q[2], q[3]),
-              theirs = edge(s, -q[2], -q[3]);
+      var s = surface(t),
+        ours = edge(before, q[2], q[3]),
+        theirs = edge(s, -q[2], -q[3]);
 
-            if (
-              ours[0] !== ours[1] ||
-              ours[0] !== theirs[0] ||
-              ours[1] !== theirs[1]
-            )
-              return null;
-            before = s;
-            tiles.push([t, x, y]);
-          }
-          if (ramps === 0) return null;
+      if (ours[0] !== ours[1] || ours[0] !== theirs[0] || ours[1] !== theirs[1])
+        return null;
+      before = s;
+      tiles.push([t, x, y]);
+    }
+    if (ramps === 0) return null;
 
-          // and a road can go on each (not every slope takes one): the
-          // quote of the road beside it, laid there
-          var city = core.cities.getCity(0),
-            code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
-            quote = city.buildingService.quoteSelection(
-              code,
-              tiles.map((a) => a[0]),
-              0,
-            );
-
-          return quote.length === tiles.length &&
-            quote.every((x) => x.error === 0)
-            ? tiles
-            : null;
-        },
-        [r[1], r[2], d[0], d[1]],
+    // and a road can go on each (not every slope takes one): the
+    // quote of the road beside it, laid there
+    var city = core.cities.getCity(0),
+      code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+      quote = city.buildingService.quoteSelection(
+        code,
+        tiles.map((a) => a[0]),
+        0,
       );
 
-      if (a !== null) {
-        laid = a;
-        break;
-      }
-    }
-    if (laid !== null) break;
-  }
+    return quote.length === tiles.length && quote.every((x) => x.error === 0)
+      ? tiles
+      : null;
+  });
 
   if (laid === null)
     check("5. a road across a slope", false, "no sloped run beside a road");
@@ -1574,59 +1608,43 @@ export async function tools(o) {
   // 5b (step 09c). a road dragged along a slope's side is levelled, not
   // tilted across its width: the tools plan the run (view/roadplan) as
   // 2D did - on their own its tiles would take the ground's ramp
-  var across = null;
+  var across = await firstOf(ways, function (q) {
+    var core = window.world3d.core,
+      tiles = [],
+      tilted = 0;
 
-  for (r of roads) {
-    for (d of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      across = await p(
-        function (q) {
-          var core = window.world3d.core,
-            tiles = [],
-            tilted = 0;
+    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+      return null;
+    for (var n = 1; n <= 3; n++) {
+      var x = q[0] + q[2] * n,
+        y = q[1] + q[3] * n,
+        t = (y << 16) ^ x,
+        c = core.terrain.tileCorners(t, [0, 0, 0, 0]);
 
-          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
-            return null;
-          for (var n = 1; n <= 3; n++) {
-            var x = q[0] + q[2] * n,
-              y = q[1] + q[3] * n,
-              t = (y << 16) ^ x,
-              c = core.terrain.tileCorners(t, [0, 0, 0, 0]);
-
-            if (core.buildingService.get(t) !== null) return null;
-            if (Math.min(...c) <= 0 || Math.max(...c) - Math.min(...c) > 1)
-              return null;
-            // the ground a ramp facing across the way the run goes
-            if (
-              q[2] !== 0
-                ? c[0] === c[1] && c[2] === c[3] && c[0] !== c[2]
-                : c[0] === c[2] && c[1] === c[3] && c[0] !== c[1]
-            )
-              tilted++;
-            tiles.push([t, x, y]);
-          }
-          if (tilted < 2) return null;
-
-          var quote = core.cities.getCity(0).buildingService.quoteSelection(
-            core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
-            tiles.map((a) => a[0]),
-            0,
-          );
-
-          return quote.length === 3 && quote.every((x) => x.error === 0)
-            ? tiles
-            : null;
-        },
-        [r[1], r[2], d[0], d[1]],
-      );
-      if (across !== null) break;
+      if (core.buildingService.get(t) !== null) return null;
+      if (Math.min(...c) <= 0 || Math.max(...c) - Math.min(...c) > 1)
+        return null;
+      // the ground a ramp facing across the way the run goes
+      if (
+        q[2] !== 0
+          ? c[0] === c[1] && c[2] === c[3] && c[0] !== c[2]
+          : c[0] === c[2] && c[1] === c[3] && c[0] !== c[1]
+      )
+        tilted++;
+      tiles.push([t, x, y]);
     }
-    if (across !== null) break;
-  }
+    if (tilted < 2) return null;
+
+    var quote = core.cities.getCity(0).buildingService.quoteSelection(
+      core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+      tiles.map((a) => a[0]),
+      0,
+    );
+
+    return quote.length === 3 && quote.every((x) => x.error === 0)
+      ? tiles
+      : null;
+  });
   if (across === null)
     console.log(
       "     5b. a road along a slope's side: no such ground by a road of this town (not checked here)",
@@ -1867,6 +1885,14 @@ export async function tools(o) {
         v = w.view,
         words = v.words;
 
+      // the page's clock held, and moved on by hand: a floating word lives
+      // 1800 ms by it, less than two frames of a busy machine
+      var real = performance.now,
+        now = performance.now();
+
+      performance.now = function () {
+        return now;
+      };
       w.income(w.player.city(), 1234);
       v.label("test", t[0], t[1], "Testville");
       await window.__p.frames(2);
@@ -1883,31 +1909,29 @@ export async function tools(o) {
         want = window.__p.screen(t[0], t[1], v.words.labels.get("test").h),
         afterAdd = words.draws;
 
-      // a floating word rises, and is gone after 1800 ms (2D's) - by the
-      // word's own clock, drawn at 600 ms and at 1799 of its life: frames
-      // on a busy machine come seconds apart, and a word measured by the
-      // wall clock was gone before it was looked at
-      var word = words.floating.find((f) => f.text === "+$1,234"),
-        scale = v.getCamera({}).scale,
-        born = word ? word.at : 0,
-        from = null,
-        risen = null,
-        last = null;
+      // a floating word rises, and is gone after 1800 ms (2D's): the view's
+      // own frames at 600 ms, at 1799 and at 1801 of its life
+      var from = income,
+        born = now,
+        lived = [];
 
-      if (word) {
-        words.draw(v, scale, born);
-        from = where("+$1,234");
-        words.draw(v, scale, born + 600);
-        risen = where("+$1,234");
-        words.draw(v, scale, born + 1799);
-        last = where("+$1,234");
+      for (var ms of [600, 1799, 1801]) {
+        now = born + ms;
+        await window.__p.frames(2);
+        lived.push(where("+$1,234"));
       }
-      // and by the page's clock it is gone once that long has passed
-      while (performance.now() - born <= 1850)
+
+      var risen = lived[0],
+        last = lived[1],
+        ended = lived[2];
+
+      // the page's clock again, once it has caught up
+      while (real.call(performance) < now)
         await new Promise((r) => setTimeout(r, 50));
+      delete performance.now;
       await window.__p.frames(3);
 
-      var gone = where("+$1,234") === null,
+      var gone = ended === null && where("+$1,234") === null,
         draws = words.draws;
 
       await window.__p.frames(10);
@@ -2257,22 +2281,54 @@ export async function tools(o) {
   // (kept in the browser a moment after the camera rests: session.js)
   // and the place and the way it was turned, kept with the city (2D's
   // cityman keepView: the save's view)
-  var left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
+  var rested = [Math.floor(town[0]) - 5.5, Math.floor(town[1]) + 7.5, 200],
+    left = [Math.floor(town[0]) + 6.5, Math.floor(town[1]) - 4.5, 100];
 
-  await p(function (l) {
-    window.__p.set({ tilt: 55, x: l[0], y: l[1], yaw: l[2] });
-  }, left);
-  await page.waitForTimeout(800);
+  function put(l) {
+    return p(function (a) {
+      window.__p.set({ tilt: a[3], x: a[0], y: a[1], yaw: a[2] });
+    }, l);
+  }
+  // whether a save's view is of the camera put at l, turned so many of
+  // 2D's quarters
+  function viewOf(view, l, turns) {
+    return (
+      !!view &&
+      view.at[0] === l[0] - 0.5 &&
+      view.at[1] === l[1] - 0.5 &&
+      view.yaw === l[2] &&
+      view.turns === turns
+    );
+  }
 
-  var keptView = await p("window.world3d.core.persistence.view()");
+  // left at rest: kept a moment after the camera's last frame, and saved
+  // with the city by the world's clock, a tick or two on - waited for, as
+  // a frame may be a second and more
+  await put(rested.concat(65));
 
-  // the world's clock saves the city with it (a tick or two)
-  await page.waitForTimeout(2500);
+  var keptView = null,
+    savedView = null;
+
+  for (
+    var since = Date.now();
+    Date.now() - since < KEPT_MS && !viewOf(savedView, rested, 0);
+  ) {
+    await page.waitForTimeout(100);
+    [keptView, savedView] = await p(function () {
+      var kept = window.world3d.core.persistence,
+        saved = kept.store().read(kept.cityId());
+
+      return [kept.view(), saved ? saved.view : null];
+    });
+  }
+
+  // and left on the move: the page away before a frame has drawn it
+  await put(left.concat(55));
   await page.reload();
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,
-    { timeout: 90000 },
+    { timeout: 300000 },
   );
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);
@@ -2287,22 +2343,27 @@ export async function tools(o) {
     "left at 55, " + tilt + " after",
   );
 
-  var back = await p("window.world3d.view.getCamera({})");
+  var back = await p("window.world3d.view.getCamera({})"),
+    reopened = await p("window.world3d.core.persistence.view()");
 
   check(
-    "10d. reloaded: opens where it was left, turned as it was (the save's view)",
-    keptView !== null &&
-      keptView.at[0] === left[0] - 0.5 &&
-      keptView.at[1] === left[1] - 0.5 &&
-      keptView.yaw === left[2] &&
-      keptView.turns === 1 &&
+    "10d. reloaded: opens where it was left, turned as it was (the save's view), left on the move too",
+    viewOf(keptView, rested, 0) &&
+      viewOf(savedView, rested, 0) &&
+      viewOf(reopened, left, 1) &&
       Math.abs(back.x - left[0]) < 0.01 &&
       Math.abs(back.y - left[1]) < 0.01 &&
       Math.abs(back.yaw - left[2]) < 0.1,
-    "left at " +
-      left.join(", ") +
+    "at rest at " +
+      rested.join(", ") +
       "; kept " +
       JSON.stringify(keptView) +
+      ", saved " +
+      JSON.stringify(savedView) +
+      "; left at " +
+      left.join(", ") +
+      ", saved " +
+      JSON.stringify(reopened) +
       "; reopened at " +
       [back.x, back.y, back.yaw].join(", "),
   );
@@ -2334,7 +2395,7 @@ export async function tools(o) {
   await page.waitForFunction(
     "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
     null,
-    { timeout: 90000 },
+    { timeout: 300000 },
   );
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);

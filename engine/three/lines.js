@@ -10,8 +10,7 @@
  * stays a pixel and fades instead - or, with `least`, never thinner than
  * that many pixels and never fainter. A dash is cut by the way along the
  * line, in scene units. Colours are as given (sRGB, straight to the
- * canvas, blended as a 2D canvas blends), times `light` (linear, as a lit
- * surface's albedo is: white leaves them be).
+ * canvas, blended as a 2D canvas blends), unless they are `lit`.
  *
  * `pull`: tested against the depth so far from that many scene units
  * nearer the eye along the line of sight (the same pixel), so what a line
@@ -23,14 +22,21 @@
  * (the ground's alone) from `pull` scene units nearer the eye, so the
  * relief never swallows a line lying on it, and writing none: whatever is
  * drawn after covers them where it stands in front of that ground.
+ *
+ * `lit`: the lines' material is a Lambert - lit by the scene's lights as
+ * a surface of the line's colour with the batch's normals is, taking the
+ * shadows cast on it (the mesh receives them) and the scene's fog - with
+ * the ribbon and the dash put into it. What else lights the surface the
+ * lines lie on is patched into both materials alike (their
+ * onBeforeCompile, this one's called first).
  */
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   CustomBlending,
   DoubleSide,
   Mesh,
+  MeshLambertMaterial,
   OneFactor,
   OneMinusSrcAlphaFactor,
   ShaderMaterial,
@@ -42,7 +48,7 @@ import {
 // this much at most (a line seen all but edge on)
 var MOST = 3;
 
-var VERTEX = [
+var VERTEX_PARS = [
     "attribute vec3 across;",
     "attribute vec4 params;",
     "attribute vec4 tint;",
@@ -51,7 +57,11 @@ var VERTEX = [
     "uniform float pull;",
     "varying vec4 vTint;",
     "varying vec3 vDash;",
-    "void main() {",
+  ].join("\n"),
+  // the vertex moved across its line: `spot` in the mesh's own space, `at`
+  // in the eye's (nearer it by pull, along its own line of sight: the same
+  // pixel)
+  RIBBON = [
     "  vec4 mv = modelViewMatrix * vec4( position, 1.0 );",
     "  vec4 clip = projectionMatrix * mv;",
     "  float reach = length( across );",
@@ -66,19 +76,21 @@ var VERTEX = [
     "  float half_ = 0.5 * max( px, least ) / max( seen, facing / " +
       MOST.toFixed(1) +
       " );",
-    "  vec4 at = mv + vec4( mat3( modelViewMatrix ) * way * ( half_ * reach ), 0.0 );",
-    // nearer the eye along its own line of sight: the same pixel
+    "  vec3 spot = position + way * ( half_ * reach );",
+    "  vec4 at = modelViewMatrix * vec4( spot, 1.0 );",
     "  at.xyz *= 1.0 - pull / max( length( at.xyz ), pull + 1e-3 );",
-    "  gl_Position = projectionMatrix * at;",
     "  vTint = vec4( tint.rgb, tint.a * cover );",
     "  vDash = vec3( params.x, params.z, params.w );",
+  ].join("\n"),
+  VERTEX = [
+    VERTEX_PARS,
+    "void main() {",
+    RIBBON,
+    "  gl_Position = projectionMatrix * at;",
     "}",
   ].join("\n"),
-  FRAGMENT = [
-    "uniform vec3 light;",
-    "varying vec4 vTint;",
-    "varying vec3 vDash;",
-    "void main() {",
+  // how much of the line is here: `a` (the dash cut by the way along)
+  DASH = [
     "  float a = vTint.a;",
     "  if ( vDash.z > 0.0 ) {",
     "    float m = mod( vDash.x, vDash.z );",
@@ -86,36 +98,89 @@ var VERTEX = [
     "    a *= clamp( ( vDash.y - m ) / e + 0.5, 0.0, 1.0 );",
     "  }",
     "  if ( a <= 0.002 ) discard;",
-    // lit as a surface of that colour, and no brighter than white
-    "  vec3 c = light == vec3( 1.0 ) ? vTint.rgb : pow( min( pow( vTint.rgb, vec3( 2.2 ) ) * light, vec3( 1.0 ) ), vec3( 1.0 / 2.2 ) );",
-    "  gl_FragColor = vec4( c, a );",
+  ].join("\n"),
+  FRAGMENT = [
+    "varying vec4 vTint;",
+    "varying vec3 vDash;",
+    "void main() {",
+    DASH,
+    "  gl_FragColor = vec4( vTint.rgb, a );",
     "}",
   ].join("\n");
 
+// three's Lambert with the ribbon for its vertex and the line's colour
+// and dash for its surface (the colour as given is sRGB; a material's is
+// linear). What lights it - a shadow, whatever is chained after - is asked
+// at the ribbon's own place, not its line's middle; the normal is the
+// batch's whichever way a ribbon's triangle winds.
+function ribbon(shader, uniforms) {
+  shader.uniforms.viewport = uniforms.viewport;
+  shader.uniforms.least = uniforms.least;
+  shader.uniforms.pull = uniforms.pull;
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
+    .replace(
+      "#include <begin_vertex>",
+      RIBBON + "\n  vec3 transformed = spot;",
+    )
+    .replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\n  gl_Position = projectionMatrix * at;",
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "#include <common>",
+      "#include <common>\nvarying vec4 vTint;\nvarying vec3 vDash;",
+    )
+    .replace(
+      "#include <color_fragment>",
+      DASH +
+        "\n  diffuseColor = vec4( sRGBTransferEOTF( vec4( vTint.rgb, 1.0 ) ).rgb, a );",
+    )
+    .replace(
+      "#include <normal_fragment_begin>",
+      "#include <normal_fragment_begin>\n  normal = normalize( vNormal );",
+    );
+}
+
 /**
  * @param {{depthTest?: boolean, renderOrder?: number, ground?: boolean,
- *   pull?: number, least?: number}} [options] depthTest false: drawn over
- *   whatever stands in front of it; ground, pull, least: above
+ *   pull?: number, least?: number, lit?: boolean}} [options] depthTest
+ *   false: drawn over whatever stands in front of it; ground, pull, least,
+ *   lit: above
  */
 export default function Lines(options) {
   options = options || {};
   this.viewport = new Vector2(1, 1);
-  // what lights the lines (linear multipliers; white: as given)
-  this.light = new Color(1, 1, 1);
-  this.material = new ShaderMaterial({
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
-    uniforms: {
+  this.lit = options.lit === true;
+
+  var uniforms = {
       viewport: { value: this.viewport },
-      light: { value: this.light },
       least: { value: options.least > 1 ? options.least : 1 },
       pull: { value: options.pull || 0 },
     },
-    transparent: !options.ground,
-    depthTest: options.depthTest !== false,
-    depthWrite: false,
-    side: DoubleSide,
-  });
+    common = {
+      transparent: !options.ground,
+      depthTest: options.depthTest !== false,
+      depthWrite: false,
+      side: DoubleSide,
+    };
+
+  if (this.lit) {
+    this.material = new MeshLambertMaterial(common);
+    this.material.onBeforeCompile = function (shader) {
+      ribbon(shader, uniforms);
+    };
+    this.material.customProgramCacheKey = function () {
+      return "engine-lines-lit";
+    };
+  } else
+    this.material = new ShaderMaterial(
+      Object.assign(
+        { vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: uniforms },
+        common,
+      ),
+    );
   if (options.ground) {
     // blended though it is drawn among the opaque (the canvas's own
     // alpha left whole, as three's normal blending leaves it)
@@ -127,6 +192,7 @@ export default function Lines(options) {
   }
   this.mesh = new Mesh(new BufferGeometry(), this.material);
   this.mesh.frustumCulled = false;
+  this.mesh.receiveShadow = this.lit;
   this.mesh.matrixAutoUpdate = false;
   this.mesh.renderOrder = options.renderOrder || 0;
   this.mesh.visible = false;
@@ -166,6 +232,7 @@ Lines.prototype.set = function (w) {
   }
   attribute(g, "position", w.positions, 3, false);
   attribute(g, "across", w.across, 3, false);
+  if (this.lit) attribute(g, "normal", w.normals, 3, false);
   attribute(g, "params", w.params, 4, false);
   attribute(g, "tint", w.colors, 4, true);
   if (g.index === null || g.index.array.length !== w.indices.length)

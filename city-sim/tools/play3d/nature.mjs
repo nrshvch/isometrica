@@ -47,7 +47,7 @@ export async function nature(o) {
 
   await p("window.__n.hold()");
 
-  await o.settle();
+  await o.settle(true);
 
   var n = await p("window.__n.counts()");
 
@@ -61,7 +61,7 @@ export async function nature(o) {
     await levels(o, p);
     await bears(o, p);
     await p("window.__n.back()");
-    await o.settle();
+    await o.settle(true);
     await planted(o, p);
     await bulldozed(o, p);
     await blown(o, p);
@@ -83,7 +83,7 @@ async function go(o, p, at, scale, tilt) {
     },
     [at[0], at[1], scale, tilt || 35],
   );
-  await o.settle();
+  await o.settle(true);
 }
 
 async function kinds(o, p) {
@@ -410,13 +410,20 @@ function helpers(table) {
     );
   }
 
-  // until f() or for ms of the page's clock at the most; frames drawn on
+  // until f() or for ms of the page's clock at the most (many times what it
+  // takes: a slow runner's page): the frames gone through, not drawn - in
+  // software they are nearly all of the time
   async function till(f, ms) {
-    var end = performance.now() + ms;
+    var end = performance.now() + ms * 4,
+      draw = window.__p.undrawn();
 
-    while (!f()) {
-      if (performance.now() > end) return false;
-      await frames(1);
+    try {
+      while (!f()) {
+        if (performance.now() > end) return false;
+        await frames(1);
+      }
+    } finally {
+      draw();
     }
 
     return true;

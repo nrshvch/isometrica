@@ -84,6 +84,9 @@ more):
   a fifth under its middle - whoever cast it; and a cloud's own shadow
   is as dark on the ground at a low sun as its share of the little
   direct light there, no rule needed.
+- A line lying on the ground (a city's border, `marks.js`) takes `lit`
+  as the ground does: white times that light, its share of the ground's
+  the same in sun and shade. Tool marks and words are not lit.
 - With no cloud the picture is what it was: 2D's numbers by the hour
   (ambient 0.36 0.39 0.46 all day, the sun 0.75 0.73 0.68 from nine to
   half past six, warmer and weaker towards the ends).

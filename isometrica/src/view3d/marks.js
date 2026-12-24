@@ -138,7 +138,7 @@ function Layer(group, ground, order) {
   // before this group: view3d.js), never under 2D's smallest width
   this.lines = new Lines(
     ground
-      ? { ground: true, pull: PULL, least: LEAST_PX }
+      ? { ground: true, lit: true, pull: PULL, least: LEAST_PX }
       : { depthTest: false, renderOrder: order + 1 },
   );
   this.batch = strokes(1024);

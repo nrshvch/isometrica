@@ -239,13 +239,16 @@ function cameraMoved() {
   keepTimer = setTimeout(keepCamera, KEEP_AFTER);
 }
 
-//and as the page is put away, whatever waits to be kept is kept now
+//and as the page is put away, how it is looked at then: still moving, or
+//moved and not drawn yet. Before the city's last save, which is made as
+//the page unloads and as it is hidden (core CityPersistence#watch, whose
+//listeners come after these): a browser that says no more than one of the
+//two still has it in the save
 document.addEventListener("visibilitychange", function () {
-  if (document.hidden && keepTimer !== null) keepCamera();
+  if (document.hidden) keepCamera();
 });
-window.addEventListener("pagehide", function () {
-  if (keepTimer !== null) keepCamera();
-});
+window.addEventListener("beforeunload", keepCamera);
+window.addEventListener("pagehide", keepCamera);
 
 var bridge = createBridge({
   client: function () {

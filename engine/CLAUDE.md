@@ -18,7 +18,8 @@ history and the 2D branches.
   chunk), `InstancePool` (one draw for many of a kind; `grown` a bigger
   one in its place), `ChunkLod` (a chunk's levels by distance), `Orbit`
   (the camera that orbits), `Lines` (lines a width on the screen, dashed,
-  one batch from `shared/strokes`), `left.js`
+  one batch from `shared/strokes`; `lit` as the surface they lie on),
+  `left.js`
   (a left-handed scene under one mirror at its root: `Left`, `MIRROR`,
   `Stage`'s `left` and `world`, `Orbit`'s `left`). How the
   world uses it: isometrica `src/view3d` and `go3d/knowledge/threejs.md`.

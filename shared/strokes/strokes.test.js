@@ -89,6 +89,21 @@ describe("strokes", () => {
     expect(at(w, 6).along).toBeCloseTo(5, 5);
   });
 
+  it("the surface's normal goes with both vertices of a point; up with none", () => {
+    var w = strokes(8),
+      n = [0, Math.SQRT1_2, Math.SQRT1_2];
+
+    stroke(w, [0, 0, 0, 4, 0, 0], 2, false, n.concat([1, 0, 0]), WHITE);
+    close(w.normals.subarray(0, 3), n);
+    close(w.normals.subarray(3, 6), n);
+    close(w.normals.subarray(6, 9), [1, 0, 0]);
+    // kept as the batch grows
+    for (var k = 0; k < 20; k++)
+      stroke(w, [0, 0, k, 4, 0, k], 2, false, null, WHITE);
+    close(w.normals.subarray(0, 3), n);
+    close(w.normals.subarray(w.v * 3 - 3, w.v * 3), [0, 1, 0]);
+  });
+
   it("along is the way gone, in space", () => {
     var w = strokes(8);
 

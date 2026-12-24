@@ -90,7 +90,8 @@ shared/<lib>/
   on what stands (isometrica `view/solids.js`).
 - `strokes` - lines with a width as ribbons in typed arrays for a GL
   layer: two vertices a point, the way across lying in the line's surface
-  (mitred, capped), how far along (a dash), width and colour a vertex;
+  (mitred, capped), that surface's normal, how far along (a dash), width
+  and colour a vertex;
   many lines a batch (engine-three `Lines` draws one).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops - or smooth,

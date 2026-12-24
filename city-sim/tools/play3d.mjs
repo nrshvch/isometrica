@@ -15,6 +15,10 @@
  * a time (a browser each: --base=<address> --part=play|tools): the first
  * seed's play and its tools apart, the other seeds whole - software GL
  * takes a core a page, and one after another they took ten minutes.
+ *
+ * CI's runner draws a frame or two a second: a check waits for what it
+ * asks about, or moves the page's clock on itself; none sleeps a while and
+ * looks. --slow=<n> plays it with the processor n times slower.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -60,6 +64,8 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   GOLDEN_SEED = 9,
   // how long the world's clock is given to move on, ms
   CLOCK_MS = 30000,
+  // --slow=<n>: the page's processor n times slower, as a busy runner's
+  slow = Number(flag("slow", "1")),
   seeds = flag("seeds", "9,1,14").split(",").map(Number),
   seed = seeds[0],
   full = true,
@@ -143,6 +149,13 @@ for (seed of seeds) {
   });
 
   page = await context.newPage();
+  // a click waits for a few frames, and a frame may be seconds
+  page.setDefaultTimeout(120000);
+  if (slow > 1) {
+    var throttle = await context.newCDPSession(page);
+
+    await throttle.send("Emulation.setCPUThrottlingRate", { rate: slow });
+  }
   page.on("response", function (r) {
     if (r.status() === 404 && new URL(r.url()).pathname.startsWith("/api/"))
       api404++;
@@ -163,7 +176,7 @@ for (seed of seeds) {
     await page.waitForFunction(
       "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
       null,
-      { timeout: 90000 },
+      { timeout: 300000 },
     );
     await page.evaluate(helpers);
 
@@ -245,7 +258,9 @@ async function players() {
         ["--base=" + base, "--seeds=" + s, "--part=" + q]
           .concat(whole ? [] : ["--brief"])
           .concat(update ? ["--update"] : [])
-          .concat(alone ? ["--nature"] : []),
+          .concat(alone ? ["--nature"] : [])
+          .concat(process.argv.includes("--overlays") ? ["--overlays"] : [])
+          .concat(slow > 1 ? ["--slow=" + slow] : []),
       );
   });
 
@@ -322,12 +337,34 @@ function helpers() {
     set: function (c) {
       v.setCamera(c);
     },
-    // every chunk in sight meshed, a frame drawn after
-    settle: async function () {
-      for (var i = 0; i < 900 && v.progress() < 1; i++) await frames(1);
-      // and the relief's shadow for it shown (view3d shade.js)
-      for (i = 0; i < 300 && !v.shade.idle(); i++) await frames(1);
-      await frames(2);
+    // the view's frames going by (its chunks read, its clocks run), none
+    // drawn, till the function it gives is called: a picture no one looks
+    // at is most of a frame's time in software GL
+    undrawn: function () {
+      var stage = v.stage,
+        render = stage.render;
+
+      stage.render = function () {};
+
+      return function () {
+        stage.render = render;
+        v.dirty = true;
+      };
+    },
+    // every chunk in sight meshed, a frame drawn after - none for who
+    // draws its own (undrawn)
+    settle: async function (undrawn) {
+      var draw = window.__p.undrawn();
+
+      try {
+        for (var i = 0; i < 900 && v.progress() < 1; i++) await frames(1);
+        // and the relief's shadow for it shown (view3d shade.js)
+        for (i = 0; i < 300 && !v.shade.idle(); i++) await frames(1);
+        if (undrawn) await frames(2);
+      } finally {
+        draw();
+      }
+      if (!undrawn) await frames(2);
       return v.progress();
     },
     meshed: function () {
@@ -790,6 +827,40 @@ function helpers() {
 
       return { to: to, away: away };
     },
+    // by the Earth's rough heights within 500 tiles of x, y, the ground a
+    // mountain stands most in the light's way of now: [x, y, by how many
+    // steps over the light's ray]
+    shaded: function (x, y) {
+      var terrain = window.world3d.core.terrain,
+        d = v.sky.dir,
+        flat = Math.hypot(d[0], d[2]) || 1,
+        rise = (d[1] / flat) * 4,
+        best = null;
+
+      for (var j = -500; j <= 500; j += 8)
+        for (var i = -500; i <= 500; i += 8) {
+          var tx = Math.floor(x + i),
+            ty = Math.floor(y + j),
+            h = terrain.getRoughHeight(tx, ty),
+            deep = 0;
+
+          if (h < 2) continue;
+          for (var far = 16; far <= 64; far += 16)
+            deep = Math.max(
+              deep,
+              terrain.getRoughHeight(
+                Math.floor(tx + (d[0] / flat) * far),
+                Math.floor(ty + (d[2] / flat) * far),
+              ) -
+                h -
+                rise * far,
+            );
+          if (best === null || deep > best[2])
+            best = [tx + 0.5, ty + 0.5, deep];
+        }
+
+      return best;
+    },
     // of the ground within r tiles of x, y that does not slope away from
     // the light now, the tile higher ground stands most in the way of
     // (within 80 tiles towards the light; by 6 steps over the light's
@@ -963,8 +1034,8 @@ function cam() {
   return page.evaluate("window.__p.cam()");
 }
 
-async function settle() {
-  return page.evaluate("window.__p.settle()");
+async function settle(undrawn) {
+  return page.evaluate("window.__p.settle(" + (undrawn === true) + ")");
 }
 
 async function drag(x0, y0, dx, dy, button, steps) {
@@ -1271,33 +1342,8 @@ async function switches(town, open) {
   // town the ground a mountain stands most in the light's way of, then by
   // the ground itself round there)
   var rough = await page.evaluate(function (t) {
-      var view = window.world3d.view,
-        terrain = window.world3d.core.terrain,
-        d = view.sky.dir,
-        flat = Math.hypot(d[0], d[2]) || 1,
-        rise = (d[1] / flat) * 4,
-        best = null;
+      var best = window.__p.shaded(t[0], t[1]);
 
-      for (var j = -500; j <= 500; j += 8)
-        for (var i = -500; i <= 500; i += 8) {
-          var x = Math.floor(t[0] + i),
-            y = Math.floor(t[1] + j),
-            h = terrain.getRoughHeight(x, y),
-            deep = 0;
-
-          if (h < 2) continue;
-          for (var far = 16; far <= 64; far += 16)
-            deep = Math.max(
-              deep,
-              terrain.getRoughHeight(
-                Math.floor(x + (d[0] / flat) * far),
-                Math.floor(y + (d[2] / flat) * far),
-              ) -
-                h -
-                rise * far,
-            );
-          if (best === null || deep > best[2]) best = [x + 0.5, y + 0.5, deep];
-        }
       window.__p.set({ x: best[0], y: best[1], yaw: 0, tilt: 90, scale: 30 });
 
       return best;
@@ -1723,10 +1769,12 @@ async function run() {
       turned.toFixed(0) + " degrees",
     );
 
-    await drag(W / 2, 40, 0, 320, "right", 8);
+    // (from under the top bar: its funds grow wider as the town earns, over
+    // the middle of the screen once the page has run long enough)
+    await drag(W / 2, 110, 0, 190, "right", 8);
     var up = (await cam()).tilt;
 
-    // from under the HUD's top bar and over its bottom one
+    // and over its bottom one
     await drag(W / 2, 290, 0, -220, "right", 8);
     await drag(W / 2, 290, 0, -220, "right", 8);
     var low = (await cam()).tilt;
