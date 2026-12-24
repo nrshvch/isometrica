@@ -6,7 +6,7 @@
  * byte budget drops the least recently shown. Chunk state is typed arrays.
  * Layout and budgets: go3d/knowledge/threejs.md.
  */
-import { Group, Mesh } from "three";
+import { BufferGeometry, Group, Mesh } from "three";
 import { geometryOf } from "./chunkbatch.js";
 
 /**
@@ -15,6 +15,10 @@ import { geometryOf } from "./chunkbatch.js";
  * the next update.
  */
 export var WAIT = { wait: true };
+
+// what a mesh with nothing to show holds: never the last level's arrays,
+// let go of already
+var NONE = new BufferGeometry();
 
 /**
  * The level for distance d, given the one shown now (-1 none): limits[k]
@@ -134,7 +138,7 @@ ChunkLod.prototype.add = function (x, y, z, x0, y0, z0, x1, y1, z1) {
 
   var i = this.count++,
     b = this.box,
-    mesh = new Mesh(undefined, this.material);
+    mesh = new Mesh(NONE, this.material);
 
   b.set([x0, y0, z0, x1, y1, z1], i * 6);
   mesh.castShadow = this.castShadow;
@@ -175,8 +179,13 @@ ChunkLod.prototype.remove = function (i) {
   for (var l = 0; l < L; l++) if (this.built[i * L + l]) this.drop(i * L + l);
   this.gone[i] = 1;
   this.shown[i] = -1;
-  this.meshes[i].visible = false;
+  this.hide(i);
   this.free.push(i);
+};
+
+ChunkLod.prototype.hide = function (i) {
+  this.meshes[i].visible = false;
+  this.meshes[i].geometry = NONE;
 };
 
 /** Chunk i's bounds changed (its contents did): x0 y0 z0 x1 y1 z1. */
@@ -226,7 +235,7 @@ ChunkLod.prototype.show = function (i, k) {
   this.shown[i] = k;
   mesh.visible = !!geometry;
   mesh.castShadow = this.castShadow && k < this.shadowLevels;
-  if (geometry) mesh.geometry = geometry;
+  mesh.geometry = geometry || NONE;
   if (this.onShow) this.onShow(i, k, was);
 };
 
@@ -319,7 +328,7 @@ ChunkLod.prototype.invalidate = function (i) {
   if (!this.ensure(i, k)) {
     // not there yet: nothing shown until an update finds it
     this.shown[i] = -1;
-    this.meshes[i].visible = false;
+    this.hide(i);
 
     return 0;
   }

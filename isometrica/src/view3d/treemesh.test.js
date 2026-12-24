@@ -112,6 +112,34 @@ describe("a chunk's plants", function () {
     expect(N[0]).toBe(1);
   });
 
+  it("corners that only cast are places alone; what is seen has the rest", function () {
+    var w = world({ [tile(3, 5)]: OAK, [tile(30, 40)]: SPRUCE }),
+      seen = [
+        [0, 1],
+        [1, 1],
+        [2, 2],
+        [3, 3],
+      ];
+
+    seen.forEach(function (of, k) {
+      var g = treesOf(w, KEY, k, W, N),
+        n = 0,
+        last = k === 0 ? g.cells[18] : g.cast,
+        t;
+
+      [OAK, SPRUCE].forEach(function (code) {
+        n += plantModel(nameOf(code), of[0]).vertices;
+        if (k === 0) n += plantModel(nameOf(code), of[1]).vertices;
+      });
+      expect(g.normals.length).toBe(n * 3);
+      expect(g.colors.length).toBe(n * 3);
+      expect(g.details.length).toBe(n * 4);
+      expect(g.positions.length).toBeGreaterThan(n * 3);
+      // no face seen reaches past them
+      for (t = 0; t < last; t++) expect(g.indices[t]).toBeLessThan(n);
+    });
+  });
+
   it("a far spruce casts by the corners it is seen by", function () {
     var g = treesOf(world({ [tile(3, 5)]: SPRUCE }), KEY, 3, W, N);
 

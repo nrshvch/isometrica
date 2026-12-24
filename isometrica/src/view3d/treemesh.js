@@ -411,6 +411,8 @@ export function treesOf(core, key, k, w, count, except) {
     cy = ((key / ACROSS) | 0) * CHUNK,
     cells = null,
     cast = -1,
+    // where the corners that only cast start
+    seen = 0,
     all = 0,
     c;
 
@@ -420,6 +422,7 @@ export function treesOf(core, key, k, w, count, except) {
     all = found.n;
     put(w, k);
     cast = w.t;
+    seen = w.v;
     put(w, k, true);
   } else {
     var n = SPLIT * SPLIT,
@@ -446,6 +449,7 @@ export function treesOf(core, key, k, w, count, except) {
       cells[n * 2 + c] = rest[1].t;
       put(rest[1], 1, true);
     }
+    seen = w.v + rest[0].v;
     // each lot after all of the one before
     for (var l = 0; l < 2; l++) {
       for (c = 0; c < n; c++) cells[n * (l + 1) + c] += w.t;
@@ -459,6 +463,13 @@ export function treesOf(core, key, k, w, count, except) {
   var g = finish(w);
 
   g.positions = wholes(g.positions);
+  // what only casts is where it is and no more (a shadow's draw reads
+  // nothing else): the rest of a corner is over two thirds of its bytes
+  if (seen < g.vertices) {
+    g.normals = g.normals.slice(0, seen * 3);
+    g.colors = g.colors.slice(0, seen * 3);
+    if (g.details) g.details = g.details.slice(0, seen * 4);
+  }
   if (cells !== null) g.cells = cells;
   if (cast >= 0) g.cast = cast;
   return g;
