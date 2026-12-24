@@ -28,11 +28,19 @@ var BOUNDS = [
   // further levels less the faces too small to see - measured 33-43 and
   // 280,304-479,244; seed 1's 476,060-479,244 is one town chunk at its
   // whole level, 100,515 triangles drawn twice, and 136,058 of trees)
-  { name: "near", tilt: 45, scale: 20, calls: 46, triangles: 490000 },
+  // (step 12: every plant its own model and the stones drawn - 26 to 144
+  // triangles a tree where one was 11 to 23, a fifth more things on the
+  // ground: the plants' share 106,000-197,000 before, 251,000-328,000 now
+  // on seed 1; the rest of the frame as it was. Measured 511,543-601,202
+  // on seeds 1 and 14)
+  { name: "near", tilt: 45, scale: 20, calls: 46, triangles: 640000 },
   // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
   // from the eye - a call a chunk and three triangles a tree more;
   // measured 93-109 and 369,000-468,000 over three starts)
-  { name: "zoomed out", calls: 130, triangles: 560000 },
+  // (step 12: a far tree 3 to 15 triangles, its own outline, where every
+  // kind was one pyramid of 3; the stones and the dead wood drawn - 41,000
+  // things before, 50,000 now. Measured 558,539-698,112 on seeds 1 and 14)
+  { name: "zoomed out", calls: 130, triangles: 740000 },
 ];
 
 // a farm's lot across a switch of level (farmLevels), at the most: the
