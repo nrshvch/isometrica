@@ -2,7 +2,7 @@
  * What grows and lies on the land as models, with no three about (the page
  * and the chunks' worker both make them): every kind of tree and plant,
  * dead wood and stones, each out of its own generator's plan
- * (shared/gen/trees `model`, shared/gen/stones `layout`), at three levels.
+ * (shared/gen/trees `model`, shared/gen/stones `layout`), at LEVELS levels.
  * See isometrica/.claude/skills/generators/models.md (Nature).
  *
  * A model: {positions, normals, colors, details, indices, vertices,
@@ -21,30 +21,22 @@ var TILE = 32,
   // how far a foot goes into the ground: none shows on a slope
   SUNK = 3;
 
+/** How many levels a model has: near by, further, far, a few pixels tall. */
+export var LEVELS = 4;
+
 /**
- * A vertex's material: anything (snow by how much it looks up: its second
- * detail), leaves (the same, 2D's own share of it), a birch's bark (the
- * second: how far up the trunk, over 40 units), a cactus's ribs (how far
- * across a rib), a mossy log (as anything, and moss under the snow).
+ * A vertex's material: anything, leaves, a birch's bark, a cactus's ribs, a
+ * mossy log. Its second detail: how high it is on what snow lies on - its
+ * tier, its tuft, its crown, its stone: 0 at the foot of it, where none
+ * comes, to 1 at its top, over 1 under the tier above (LEAVES, PLAIN and
+ * MOSS: trees.js brings the snow down from there); how far up the trunk,
+ * over 40 units (BIRCH); how far across a rib (RIBS).
  */
 export var MATERIAL = { PLAIN: 0, LEAVES: 1, BIRCH: 2, RIBS: 3, MOSS: 4 };
 
-// 2D's flattened patches (gen/trees FLAT, FLAT_BARK) and what of a top the
-// snow lies on (its lit pass: SNOW_UP, SNOW_FLAT)
-var FLAT = 1,
-  FLAT_BARK = 3,
-  SNOW_UP = 0.4,
-  SNOW_FLAT = 0.85;
-
-function snowOn(up, flat) {
-  // a normal (.., up) flattened: n * flat + up
-  var side = Math.sqrt(Math.max(0, 1 - up * up)) * flat,
-    y = up * flat + 1,
-    t = (y / Math.hypot(side, y) - SNOW_UP) / (SNOW_FLAT - SNOW_UP);
-
-  t = Math.max(0, Math.min(1, t));
-  return t * t * (3 - 2 * t);
-}
+// how high the top of a thing is said to be: under where the shade of the
+// tier above begins (trees.js)
+var TOP = 0.92;
 
 /* --- Putting triangles down -------------------------------------------- */
 
@@ -66,8 +58,9 @@ function mix(a, b, t) {
 
 // a triangle of points in the generator's units (x, y along the tile, z
 // up), facing away from `from`; rgb as painted; m its material, d its
-// corners' second detail (or the one snow share, worked out here)
-function tri(a, b, c, from, rgb, m, d) {
+// corners' second detail (without: how much it looks up), tone what of the
+// colour each has (1)
+function tri(a, b, c, from, rgb, m, d, tone) {
   var ux = b[0] - a[0],
     uy = b[1] - a[1],
     uz = b[2] - a[2],
@@ -91,6 +84,7 @@ function tri(a, b, c, from, rgb, m, d) {
     b = c;
     c = t;
     if (d) d = [d[0], d[2], d[1]];
+    if (tone) tone = [tone[0], tone[2], tone[1]];
     ny = -ny;
   }
 
@@ -112,11 +106,17 @@ function tri(a, b, c, from, rgb, m, d) {
     Math.round(toLinear(rgb[2] / 255) * 255),
   );
 
-  var lies = snowOn(ny / l, m === MATERIAL.LEAVES ? FLAT : FLAT_BARK) * 255;
+  var lies = Math.max(0, ny / l) * TOP;
 
   for (t = 0; t < 3; t++) {
     W.details[o + t * 4] = m;
-    W.details[o + t * 4 + 1] = Math.round(d ? d[t] * 255 : lies);
+    W.details[o + t * 4 + 1] = Math.round((d ? d[t] : lies) * 255);
+    if (tone)
+      for (var i = 0; i < 3; i++)
+        W.colors[(o / 4 + t) * 3 + i] = Math.min(
+          255,
+          Math.round(toLinear(Math.min(1, (rgb[i] * tone[t]) / 255)) * 255),
+        );
   }
   W.detailed = true;
 }
@@ -160,6 +160,8 @@ function limb(a, b, ra, rb, n, rgb, o) {
     q = [],
     mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
     m = o.m || MATERIAL.PLAIN,
+    // the snow: on what is the top of it, less the steeper it stands
+    lies = [],
     i;
 
   for (i = 0; i < n; i++) {
@@ -169,6 +171,7 @@ function limb(a, b, ra, rb, n, rgb, o) {
 
     p.push([0, 1, 2].map((k) => a[k] + (ax[0][k] * c + ax[1][k] * s) * ra));
     q.push([0, 1, 2].map((k) => b[k] + (ax[0][k] * c + ax[1][k] * s) * rb));
+    lies.push(Math.max(0, (ax[0][2] * c + ax[1][2] * s) / fat - 0.1));
     if (o.cut)
       q[i][2] =
         b[2] + o.cut[0] * (q[i][0] - b[0]) + o.cut[1] * (q[i][1] - b[1]);
@@ -177,8 +180,16 @@ function limb(a, b, ra, rb, n, rgb, o) {
     var j = (i + 1) % n,
       ribs = m === MATERIAL.RIBS,
       along = o.v0 !== undefined,
-      d1 = ribs ? [0, 1, 1] : along ? [o.v0, o.v0, o.v1] : null,
-      d2 = ribs ? [0, 1, 0] : along ? [o.v0, o.v1, o.v1] : null,
+      d1 = ribs
+        ? [0, 1, 1]
+        : along
+          ? [o.v0, o.v0, o.v1]
+          : [lies[i], lies[j], lies[j]],
+      d2 = ribs
+        ? [0, 1, 0]
+        : along
+          ? [o.v0, o.v1, o.v1]
+          : [lies[i], lies[j], lies[i]],
       side = o.sides ? o.sides(p[i], p[j], mid) : rgb;
 
     tri(p[i], p[j], q[j], mid, side, m, d1);
@@ -211,8 +222,8 @@ function toneAt(tree, mid, n) {
   return t < 1 ? mix(c[0], c[1], t) : mix(c[1], c[2], t - 1);
 }
 
-function leafFace(tree, a, b, c, from, rgb) {
-  tri(a, b, c, from, rgb, MATERIAL.LEAVES);
+function leafFace(a, b, c, from, rgb, d, tone) {
+  tri(a, b, c, from, rgb, MATERIAL.LEAVES, d, tone);
 }
 
 // what of the tree its leaves are, felt once
@@ -242,26 +253,87 @@ function skinOf(tree) {
   );
 }
 
-// one closed crown over all of the lobes, `sides` by `rings`
-function crown(tree, skin, sides, rings) {
+// one closed crown over all of the lobes, `sides` by `rings`; open: nothing
+// under it (never seen from under), as wide as `area` says it looks from
+// about it
+function crown(tree, skin, sides, rings, open, area) {
   var m = skin.mesh(sides, rings, 0.4),
     p = m.points,
     from = [skin.x, skin.z, skin.y],
-    s = tree.scale;
+    s = tree.scale,
+    up = new Float32Array(m.count),
+    all = new Float32Array(m.count),
+    faces = [],
+    seen = 0,
+    f,
+    k;
 
   function at(i) {
     return [p[i * 3], p[i * 3 + 2], p[i * 3 + 1]];
   }
 
-  for (var f = 0; f < m.faces.length; f += 3) {
-    var a = at(m.faces[f]),
-      b = at(m.faces[f + 1]),
-      c = at(m.faces[f + 2]),
-      mid = [0, 1, 2].map((k) => ((a[k] + b[k] + c[k]) / 3) * s),
-      out = normalOf(a, b, c, from);
+  for (f = 0; f < m.faces.length; f += 3) {
+    var i = [m.faces[f], m.faces[f + 1], m.faces[f + 2]],
+      q = i.map(at),
+      out = normalOf(q[0], q[1], q[2], from),
+      size = areaOf(q[0], q[1], q[2]);
 
-    leafFace(tree, a, b, c, from, toneAt(tree, mid, out));
+    for (k = 0; k < 3; k++) {
+      up[i[k]] += out[2] * size;
+      all[i[k]] += size;
+    }
+    seen += size * seenOf(out[2]);
+    if (!open || i[0] !== m.count - 1) faces.push([i, q, out]);
   }
+
+  var wide = area ? Math.min(1.25, area / seen) : 1;
+
+  faces.forEach(function (face) {
+    var q = face[1],
+      mid = [0, 1, 2].map((k) => ((q[0][k] + q[1][k] + q[2][k]) / 3) * s),
+      // how high it is on the crown, and on the lump of it it is on
+      d = face[0].map(function (i, k) {
+        var h = (q[k][2] - skin.low) / (skin.high - skin.low);
+
+        return TOP * (0.6 * h + 0.4 * Math.max(0, up[i] / (all[i] || 1)));
+      }),
+      rgb = toneAt(tree, mid, face[2]);
+
+    q.forEach(function (c) {
+      c[0] = skin.x + (c[0] - skin.x) * wide;
+      c[1] = skin.z + (c[1] - skin.z) * wide;
+    });
+    leafFace(q[0], q[1], q[2], from, rgb, d);
+  });
+
+  return seen;
+}
+
+function areaOf(a, b, c) {
+  var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+    v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+
+  return (
+    Math.hypot(
+      u[1] * v[2] - u[2] * v[1],
+      u[2] * v[0] - u[0] * v[2],
+      u[0] * v[1] - u[1] * v[0],
+    ) / 2
+  );
+}
+
+// what of a face shows from about it, 40 degrees up: its normal's rise `up`
+function seenOf(up) {
+  var flat = Math.sqrt(Math.max(0, 1 - up * up)),
+    seen = 0;
+
+  for (var i = 0; i < 8; i++)
+    seen += Math.max(
+      0,
+      up * 0.64 + flat * 0.77 * Math.cos((Math.PI * (i + 0.5)) / 8),
+    );
+
+  return seen / 8;
 }
 
 function normalOf(a, b, c, from) {
@@ -284,88 +356,59 @@ function normalOf(a, b, c, from) {
   return [n[0] * s, n[1] * s, n[2] * s];
 }
 
-// a crown far off, as wide and as tall as the crown on the whole: a top of
-// three corners over a rim of three, seven faces - or, a round one, of four
-// over four, ten. Nothing under it (never
-// seen from under)
-function dome(skin, rgb, turn) {
+// a crown a few pixels tall: a top of n corners over a rim of n (four),
+// upright, as tall as the crown and, `area`, as wide as it looks
+function dome(skin, rgb, area, n) {
   var h = skin.high - skin.low,
-    r = Math.sqrt(skin.size / ((h / 2) * 0.9)),
-    // a round crown is broad at its top, a tall one narrow
-    top = r * Math.max(0.3, Math.min(0.85, (1.3 * r) / h)),
-    z0 = skin.low + h * 0.14,
+    z0 = skin.low + h * 0.18,
     from = [skin.x, skin.z, z0 + h * 0.3],
-    c = Math.cos(turn),
-    s = Math.sin(turn);
+    wide = 1;
 
-  function at(x, y, z) {
-    return [skin.x + x * c - y * s, skin.z + x * s + y * c, z];
-  }
+  function faces(put) {
+    var r = Math.sqrt(skin.size / ((h / 2) * 0.9)) * wide,
+      low = [],
+      high = [];
 
-  var low = [],
-    high = [],
-    a,
-    b,
-    i,
-    j;
+    for (var i = 0; i < n; i++) {
+      var a = 0.4 + (2 * Math.PI * i) / n,
+        b = a + Math.PI / n;
 
-  if (r * 1.35 > h) {
-    for (i = 0; i < 4; i++) {
-      // a little twisted, and aslant: a crown, not a box
-      a = (Math.PI * i) / 2;
-      b = a + 0.5;
-      low.push(
-        at(
-          Math.cos(a) * r * 1.2,
-          Math.sin(a) * r * 1.2,
-          z0 + h * (i % 2 ? 0.26 : 0.1),
-        ),
-      );
-      high.push(
-        at(
-          Math.cos(b) * r * 0.72,
-          Math.sin(b) * r * 0.72,
-          skin.high - (i === 2 ? h * 0.14 : 0),
-        ),
-      );
+      low.push([skin.x + Math.cos(a) * r, skin.z + Math.sin(a) * r, z0]);
+      high.push([
+        skin.x + Math.cos(b) * r * 0.62,
+        skin.z + Math.sin(b) * r * 0.62,
+        // a ridge from one corner to the one across
+        n > 3 && i & 1 ? skin.high - h * 0.25 : skin.high,
+      ]);
     }
-    for (i = 0; i < 4; i++) {
-      j = (i + 1) % 4;
-      leafFace(null, low[i], low[j], high[i], from, rgb);
-      leafFace(null, low[j], high[i], high[j], from, rgb);
+    for (i = 0; i < n; i++) {
+      var j = (i + 1) % n;
+
+      put(low[i], low[j], high[i]);
+      put(low[j], high[i], high[j]);
     }
-    leafFace(null, high[0], high[1], high[3], from, rgb);
-    leafFace(null, high[1], high[2], high[3], from, rgb);
-    return;
+    put(high[0], high[1], high[2]);
+    if (n > 3) put(high[0], high[2], high[3]);
   }
 
-  // three corners low down, three between them under the top, a top aslant
-  low = [];
-  high = [];
-  for (i = 0; i < 3; i++) {
-    a = (2 * Math.PI * i) / 3;
-    b = a + Math.PI / 3;
-    low.push(
-      at(
-        Math.cos(a) * r * 1.24,
-        Math.sin(a) * r * 1.24,
-        z0 + h * (i === 1 ? 0.2 : 0.06),
-      ),
-    );
-    high.push(
-      at(
-        Math.cos(b) * top * 0.95,
-        Math.sin(b) * top * 0.95,
-        skin.high - (i === 0 ? 0 : h * 0.2),
-      ),
-    );
+  for (var t = 0; t < 4; t++) {
+    var seen = 0;
+
+    faces(function (a, b, c) {
+      seen += areaOf(a, b, c) * seenOf(normalOf(a, b, c, from)[2]);
+    });
+    wide *= area / seen;
   }
-  for (i = 0; i < 3; i++) {
-    j = (i + 1) % 3;
-    leafFace(null, low[i], low[j], high[i], from, rgb);
-    leafFace(null, low[j], high[i], high[j], from, rgb);
-  }
-  leafFace(null, high[0], high[1], high[2], from, rgb);
+  faces(function (a, b, c) {
+    leafFace(
+      a,
+      b,
+      c,
+      from,
+      rgb,
+      [a, b, c].map((p) => (TOP * (p[2] - z0)) / (skin.high - z0)),
+    );
+  });
 }
 
 // a tuft of needles: five corners round its middle, pulled in and out, a
@@ -392,56 +435,61 @@ function tuft(l, plain, low, high, turn) {
   for (i = 0; i < n; i++) {
     var j = (i + 1) % n;
 
-    leafFace(
-      null,
-      rim[i],
-      rim[j],
-      top,
-      from,
-      mix(low, high, i & 1 ? 0.8 : 0.5),
-    );
-    if (!plain) leafFace(null, rim[i], rim[j], under, from, low);
+    leafFace(rim[i], rim[j], top, from, mix(low, high, i & 1 ? 0.8 : 0.5), [
+      0,
+      0,
+      TOP,
+    ]);
+    if (!plain) leafFace(rim[i], rim[j], under, from, low, [0, 0, 0]);
   }
 }
 
 // a three-sided pyramid of needles, r wide at z0, its point at z1; closed
-// under or not
-function pyramid(x, y, z0, z1, r, turn, rgb, under) {
+// under or not; shown: how high it is covered from by the one over it
+// (none: its point), dark in under that
+function pyramid(x, y, z0, z1, r, turn, rgb, under, shown) {
   var p = [0, 1, 2].map(function (i) {
       var a = turn + (2 * Math.PI * i) / 3;
 
       return [x + Math.cos(a) * r, y + Math.sin(a) * r, z0];
     }),
     top = [x, y, z1],
-    from = [x, y, z0 + (z1 - z0) * 0.2];
+    from = [x, y, z0 + (z1 - z0) * 0.2],
+    d = [0, 0, shown ? (z1 - z0) / (shown - z0) : TOP],
+    tone = shown ? [1.12, 1.12, Math.max(0.1, 1.12 - 0.5 * d[2])] : null;
 
   for (var i = 0; i < 3; i++)
-    leafFace(null, p[i], p[(i + 1) % 3], top, from, rgb);
-  if (under) leafFace(null, p[0], p[1], p[2], from, under);
+    leafFace(p[i], p[(i + 1) % 3], top, from, rgb, d, tone);
+  if (under) leafFace(p[0], p[1], p[2], from, under, [0, 0, 0]);
 }
 
 /* --- The kinds ---------------------------------------------------------- */
 
-// how round a kind's crown is made, at levels 0 and 1
+// how round a kind's crown is made, at levels 0, 1 and 2
 var ROUND = {
   oak: [
     [7, 4],
+    [5, 2],
     [5, 2],
   ],
   beech: [
     [7, 4],
     [5, 2],
+    [5, 2],
   ],
   ash: [
     [7, 4],
+    [5, 2],
     [5, 2],
   ],
   alder: [
     [6, 5],
     [5, 2],
+    [5, 2],
   ],
   birch: [
     [6, 5],
+    [5, 2],
     [5, 2],
   ],
 };
@@ -466,7 +514,7 @@ function trunkOf(tree, to, n, o) {
   );
 }
 
-function broadleaf(name, tree, k) {
+function broadleaf(name, tree, k, leaves) {
   var skin = tree.skin || (tree.skin = skinOf(tree)),
     birch = name === "birch",
     // the trunk ends inside the leaves
@@ -475,15 +523,29 @@ function broadleaf(name, tree, k) {
       tree.plan.trunk.height,
     );
 
-  trunkOf(tree, k < 2 ? to : tree.plan.trunk.height, k === 0 ? 4 : 3, {
-    // far off three faces, their point inside the leaves
-    point: k === 2,
-    m: birch ? MATERIAL.BIRCH : MATERIAL.PLAIN,
-    v0: birch ? 0 : undefined,
-    v1: birch ? to / 40 : undefined,
-  });
-  if (k === 2) {
-    dome(skin, tones(tree.kind)[1], 0.4);
+  if (!leaves)
+    trunkOf(
+      tree,
+      k < 2 ? to : Math.max(to, tree.plan.trunk.height),
+      k === 0 ? 4 : 3,
+      {
+        // far off three faces, their point inside the leaves
+        point: k > 1,
+        m: birch ? MATERIAL.BIRCH : MATERIAL.PLAIN,
+        v0: birch ? 0 : undefined,
+        v1: birch ? to / 40 : undefined,
+      },
+    );
+  // how big the crown looks near by: as big at every level
+  if (tree.seen === undefined) {
+    var had = [W.v, W.t];
+
+    tree.seen = crown(tree, skin, ROUND[name][0][0], ROUND[name][0][1]);
+    W.v = had[0];
+    W.t = had[1];
+  }
+  if (k === 3) {
+    dome(skin, tones(tree.kind)[1], tree.seen, leaves ? 3 : 4);
     return;
   }
   // the limbs an open crown stands on, where they show under it
@@ -492,23 +554,60 @@ function broadleaf(name, tree, k) {
       if (b.to[2] < skin.low + 9)
         limb(b.from, b.to, b.ra, b.rb, 3, tree.kind.bark[0], {});
     });
-  crown(tree, skin, ROUND[name][k][0], ROUND[name][k][1]);
+  crown(
+    tree,
+    skin,
+    ROUND[name][k][0],
+    ROUND[name][k][1],
+    k === 2,
+    // (an ash's lobes stand before one another)
+    k > 0 ? tree.seen * (/^ash/.test(name) ? 0.97 : 1) : 0,
+  );
 }
 
-function pine(tree, k) {
+// a branch as one face, seen from over it: ra to either side at a, its point
+// at b
+function splinter(a, b, ra, rgb) {
+  var l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    x = (-(b[1] - a[1]) / l) * ra,
+    y = ((b[0] - a[0]) / l) * ra;
+
+  tri(
+    [a[0] + x, a[1] + y, a[2]],
+    [a[0] - x, a[1] - y, a[2]],
+    b,
+    [a[0], a[1], a[2] - 100],
+    rgb,
+    MATERIAL.PLAIN,
+    [0.3, 0.3, 0.3],
+  );
+}
+
+function pine(tree, k, leaves) {
   var c = tones(tree.kind),
     plan = tree.plan,
     tufts = plan.lobes.length;
 
-  if (k === 2) {
+  if (k > 1) {
     // the tufts by twos and threes: a pyramid where each lot of them is
-    trunkOf(tree, plan.trunk.height, 3, { point: true });
-    [
-      [1, 4],
-      [2, 5],
-      [3, 6],
-      [7, 8, 9, 0],
-    ].forEach(function (list, i) {
+    if (!leaves) trunkOf(tree, plan.trunk.height, 3, { point: true });
+
+    var lots =
+      k === 2
+        ? [
+            [1, 4],
+            [2, 5],
+            [3, 6],
+            [7, 8, 9, 0],
+          ]
+        : [
+            [1, 2, 3, 4, 5, 6],
+            [7, 8, 9, 0],
+          ];
+
+    lots.forEach(function (list, i) {
+      var last = i === lots.length - 1;
+
       var x = 0,
         y = 0,
         z = 0,
@@ -525,19 +624,23 @@ function pine(tree, k) {
       pyramid(
         x,
         y,
-        i === 3 ? z - 5 : z - 4,
-        i === 3 ? plan.lobes[0][2] + plan.lobes[0][5] : z + 4,
-        r * 2.55,
+        last ? z - 5 : z - (k === 2 ? 4 : 6),
+        last ? plan.lobes[0][2] + plan.lobes[0][5] : z + (k === 2 ? 4 : 5),
+        r * (k === 2 ? 2.65 : last ? 3.1 : 4.1),
         i,
         mix(c[0], c[1], 0.7),
       );
     });
     return;
   }
-  trunkOf(tree, plan.trunk.height, k === 0 ? 4 : 3);
+  trunkOf(tree, plan.trunk.height, k === 0 ? 4 : 3, { point: k > 0 });
   plan.branches.forEach(function (b, i) {
-    // the last three are bare stubs: too thin to show further off
-    if (k > 0 && i >= tufts - 1) return;
+    // the last three are bare stubs: too thin to show further off, where a
+    // branch is a flat splinter, looking up
+    if (k > 0) {
+      if (i < tufts - 1) splinter(b.from, b.to, b.ra * 1.5, barkOf(tree.kind));
+      return;
+    }
     limb(b.from, b.to, b.ra * 1.25, 0, 3, barkOf(tree.kind), {});
   });
   plan.lobes.forEach(function (l, i) {
@@ -545,47 +648,121 @@ function pine(tree, k) {
   });
 }
 
-// the spruce, a cone of tiers narrowing to a spike: the owner's fir, its
-// pyramids three-sided, one turn to them all
+// the spruce, in the owner's words: three three-sided pyramids stacked, each
+// pulled down over the one under it, on one tall three-sided pyramid of a
+// trunk that shows under the lowest; one turn to them all. As tall and as
+// wide as the generator's cone
 var TIERS = [
-  // from, to (units up), as wide as the generator's tier there
-  [4.5, 23.5, 15],
-  [15.5, 34, 11.8],
-  [26.5, 44, 8.4],
-  [37, 54.5, 5.2],
+  // from, to (units up), how wide
+  [12.5, 33.5, 19.5],
+  [23.5, 44, 14.4],
+  [34.5, 54.5, 9.2],
 ];
 
-function spruce(tree, k) {
+function spruce(tree, k, leaves) {
   var c = tones(tree.kind),
     turn = 0.5 + (tree.seed % 7);
 
-  if (k < 2) trunkOf(tree, 14, 3, { point: true });
-  if (k === 2) {
-    pyramid(
-      0,
-      0,
-      // down to the ground: no trunk under it so far off
-      -0.5,
-      TIERS[3][1],
-      TIERS[0][2] * 1.28,
-      turn,
-      mix(c[0], c[1], 0.62),
-    );
+  // the first two levels are one: nothing changes between them
+  if (k === 3) {
+    // a few pixels tall: as much of the picture as the three take
+    pyramid(0, 0, 1, TIERS[2][1], 16.4, turn, mix(c[0], c[1], 0.58));
     return;
   }
+  if (!leaves)
+    limb([0, 0, -SUNK], [0, 0, 30], 3.8, 0, 3, tree.kind.bark[1], {
+      turn: turn,
+    });
   TIERS.forEach(function (t, i) {
-    var l = tree.plan.lobes[1 + i * 2];
+    var l = tree.plan.lobes[2 + i * 3],
+      over = TIERS[i + 1];
 
     pyramid(
-      i === 3 ? 0 : l[0],
-      i === 3 ? 0 : l[1],
+      i === 2 ? 0 : l[0],
+      i === 2 ? 0 : l[1],
       t[0],
       t[1],
-      t[2] * 1.3,
+      t[2],
       turn,
-      mix(c[0], c[1], 0.45 + i * 0.13),
+      mix(c[0], c[1], 0.5 + i * 0.16),
       k === 0 ? dark(c[0], 0.75) : null,
+      // where the tier over it comes down on its sides
+      over ? t[1] - ((t[1] - over[0]) * over[2]) / t[2] + 4 : 0,
     );
+  });
+}
+
+// dead wood a few pixels wide: a stump its cut end and a face down each side
+// of it, a trunk that lies its two upper sides, further still its top alone
+function lump(tree, stump, k, rgb, m) {
+  var plan = tree.plan;
+
+  if (stump) {
+    var t = plan.trunk,
+      top = [],
+      foot = [],
+      mid = [0, 0, 0];
+
+    for (var i = 0; i < 3; i++) {
+      var a = (2 * Math.PI * i) / 3,
+        b = a + Math.PI / 3;
+
+      top.push([
+        Math.cos(a) * t.top * 1.6,
+        Math.sin(a) * t.top * 1.6,
+        t.height,
+      ]);
+      foot.push([Math.cos(b) * t.foot * 1.8, Math.sin(b) * t.foot * 1.8, -1]);
+    }
+    tri(top[0], top[1], top[2], mid, rgb, MATERIAL.PLAIN);
+    for (i = 0; i < 3; i++)
+      tri(
+        top[i],
+        top[(i + 1) % 3],
+        foot[i],
+        mid,
+        barkOf(tree.kind),
+        m,
+        [0.3, 0.3, 0],
+      );
+    return;
+  }
+  plan.branches.forEach(function (b) {
+    if (b.ra <= 1) return;
+
+    var l = Math.hypot(b.to[0] - b.from[0], b.to[1] - b.from[1]) || 1,
+      x = -(b.to[1] - b.from[1]) / l,
+      y = (b.to[0] - b.from[0]) / l,
+      mid = [0, 1, 2].map((i) => (b.from[i] + b.to[i]) / 2);
+
+    function edge(side, up) {
+      return [
+        [
+          b.from[0] + x * b.ra * side,
+          b.from[1] + y * b.ra * side,
+          b.from[2] + b.ra * up,
+        ],
+        [
+          b.to[0] + x * b.rb * side,
+          b.to[1] + y * b.rb * side,
+          b.to[2] + b.rb * up,
+        ],
+      ];
+    }
+
+    function side(p, q) {
+      var d = [p[0], p[1], q[0], q[1]].map((c, i) =>
+        i < 2 && k === 2 ? TOP : k === 2 ? 0.1 : 0.55,
+      );
+
+      tri(p[0], p[1], q[1], [mid[0], mid[1], -9], rgb, m, [d[0], d[1], d[3]]);
+      tri(p[0], q[1], q[0], [mid[0], mid[1], -9], rgb, m, [d[0], d[3], d[2]]);
+    }
+
+    if (k === 2) {
+      side(edge(0, 1), edge(1.1, -0.6));
+      side(edge(0, 1), edge(-1.1, -0.6));
+    } else side(edge(1.35, 0.8), edge(-1.35, 0.8));
   });
 }
 
@@ -600,8 +777,13 @@ function bare(name, tree, k) {
     stump = /stump/.test(name),
     n = k === 0 ? 5 : k === 1 ? 4 : 3,
     bark = barkOf(kind),
+    face1 = mix(bark, kind.bark[2], 0.6),
     t = plan.trunk;
 
+  if (k > 1 && (stump || lying)) {
+    lump(tree, stump, k, stump && face ? face1 : bark, m);
+    return;
+  }
   if (t)
     limb(
       [0, 0, -SUNK],
@@ -626,7 +808,7 @@ function bare(name, tree, k) {
     // stubs and roots: thinner than a pixel further off; a dead tree's
     // branches are all it is
     if (k > 0 && (lying || stump)) return;
-    if (k === 2 && (name !== "deadtree" || b.ra < 0.6)) return;
+    if (k > 1 && (name !== "deadtree" || b.ra < 0.6)) return;
     if (k === 1 && b.ra < 0.55 && i % 3 === 2) return;
     limb(b.from, b.to, b.ra, k === 0 ? b.rb * 0.8 : 0, 3, bark, {});
   });
@@ -640,6 +822,10 @@ function cactus(tree, k) {
     n = k === 0 ? 8 : k === 1 ? 5 : 3;
 
   function post(a, b, ra, rb, sides) {
+    // a few pixels tall: a spike
+    if (k === 3)
+      return limb(a, b, ra * 1.6, 0, sides, sage, { m: MATERIAL.RIBS });
+
     var top = [b[0], b[1], b[2] + rb * 0.9];
 
     limb(a, b, ra, rb, sides, sage, { m: MATERIAL.RIBS });
@@ -668,7 +854,7 @@ function cactus(tree, k) {
       limb(knee, bend, b[i].ra, up.ra, 6, green, { foot: green, cap: green });
       post(bend, up.to, up.ra, up.rb, 6);
     } else {
-      limb(b[i].from, bend, b[i].ra, up.ra, 3, green, {});
+      if (k < 3) limb(b[i].from, bend, b[i].ra, up.ra, 3, green, {});
       post(
         [bend[0], bend[1], bend[2] - up.ra],
         up.to,
@@ -685,9 +871,10 @@ function pear(tree, k) {
 
   tree.plan.lobes.forEach(function (l, i) {
     // far off the pads over one another run together: the big ones alone
-    if (k === 2 && i > 3) return;
+    if (k > 1 && i > 4) return;
 
     var wide = l[3] > l[4] ? 0 : 1,
+      big = k < 2 ? 1.08 : 1.2,
       w = l[3 + wide],
       thin = l[4 - wide] * (k === 0 ? 1.25 : 1.5),
       n = k === 0 ? 7 : k === 1 ? 5 : 4,
@@ -699,9 +886,9 @@ function pear(tree, k) {
     b[1 - wide] -= thin;
     for (var j = 0; j < n; j++) {
       var a = (2 * Math.PI * (j + (i % 2) / 2)) / n + Math.PI / 2,
-        p = [l[0], l[1], l[2] + Math.sin(a) * l[5] * 1.08];
+        p = [l[0], l[1], l[2] + Math.sin(a) * l[5] * big];
 
-      p[wide] += Math.cos(a) * w * 1.08;
+      p[wide] += Math.cos(a) * w * big;
       rim.push(p);
     }
     for (j = 0; j < n; j++) {
@@ -710,80 +897,119 @@ function pear(tree, k) {
         up = (rim[j][2] + q[2]) / 2 > l[2] ? 0.75 : 0.25,
         rgb = mix(c[0], c[1], up + (l[2] > 7 ? 0.35 : 0));
 
-      leafFace(null, rim[j], q, f, l, rgb);
-      leafFace(null, rim[j], q, b, l, rgb);
+      var d = [rim[j], q, l].map(
+        (c) => TOP * Math.max(0, (c[2] - l[2]) / l[5]),
+      );
+
+      leafFace(rim[j], q, f, l, rgb, d);
+      leafFace(rim[j], q, b, l, rgb, d);
     }
   });
 }
 
 /* --- Stones ------------------------------------------------------------- */
 
-// rings of a stone, of how far out it goes: its foot (in the ground), near by
-// its belly, and its shoulder, by level
-var STONE = [
-  { n: 6, rings: [0.9, 1.04, 0.62] },
-  { n: 5, rings: [1, 0.68] },
-  { n: 3, rings: [1] },
-];
+// a stone near by: rings of it, of how far out it goes: its foot (in the
+// ground), its belly and its shoulder
+var STONE = { n: 6, rings: [0.9, 1.04, 0.62] },
+  // how thick one is that keeps more than a tent's sides further off, units
+  BIG = 3;
 
 function stones(name, k) {
   layout(name).forEach(function (s, i) {
-    var q = STONE[k],
-      n = q.n - (k === 0 && s.r < 3 ? 1 : 0),
-      // as wide as it on the whole, of so many sides
-      wide = [1.1, 1.13, 1.36][k],
-      from = [s.x - TILE / 2, s.y - TILE / 2, 0],
+    var from = [s.x - TILE / 2, s.y - TILE / 2, 0],
       high = stoneAt(s, s.x, s.y),
-      rings = q.rings.map(function (d, ring) {
-        var out = [];
+      big = s.r >= BIG;
 
-        for (var j = 0; j < n; j++) {
-          var a = (2 * Math.PI * (j + (ring & 1) / 2)) / n + i,
-            u = Math.cos(a) * s.r * s.long * d,
-            v = Math.sin(a) * s.r * d,
-            c = Math.cos(s.turn),
-            t = Math.sin(s.turn),
-            x = s.x + (u * c - v * t) * wide,
-            y = s.y + (u * t + v * c) * wide,
-            z = stoneAt(
-              s,
-              s.x + (u * c - v * t) * 0.97,
-              s.y + (u * t + v * c) * 0.97,
-            );
+    // n corners round it, d of its size out, z up, a turned
+    function ring(n, d, z, a) {
+      var out = [];
 
-          // its belly two fifths up
-          if (k === 0 && ring === 1) z = high * 0.4;
-          out.push([x - TILE / 2, y - TILE / 2, ring === 0 ? -SUNK / 2 : z]);
-        }
-        return out;
-      }),
-      last = rings[rings.length - 1];
-
-    for (var r = 0; r + 1 < rings.length; r++)
       for (var j = 0; j < n; j++) {
-        var j1 = (j + 1) % n,
-          a = rings[r],
-          b = rings[r + 1];
+        var b = (2 * Math.PI * j) / n + i + a,
+          u = Math.cos(b) * s.r * s.long * d,
+          v = Math.sin(b) * s.r * d,
+          c = Math.cos(s.turn),
+          t = Math.sin(s.turn);
 
-        // every other ring stands half a side on
-        stoneFace(s, a[j], a[j1], b[r & 1 ? j1 : j], from);
-        stoneFace(s, b[j], b[j1], a[r & 1 ? j : j1], from);
+        out.push([from[0] + u * c - v * t, from[1] + u * t + v * c, z]);
       }
-    // its top: flat, a little higher in the middle near by, or a point
-    var top = [from[0], from[1], high * (k === 2 ? 1 : 1.04)];
-
-    if (k === 1) {
-      for (j = 1; j < 4; j++)
-        tri(last[0], last[j], last[j + 1], from, s.colours[0], MATERIAL.PLAIN);
-      return;
+      return out;
     }
-    for (j = 0; j < n; j++) stoneFace(s, last[j], last[(j + 1) % n], top, from);
+
+    // its faces at level k, made `wide` times as wide
+    function faces(k, wide, put) {
+      // sides from ring a up to b, which stands half a side on
+      function sides(a, b) {
+        for (var j = 0; j < a.length; j++) {
+          var j1 = (j + 1) % a.length;
+
+          put(a[j], a[j1], b[j]);
+          put(b[j], b[j1], a[j1]);
+        }
+      }
+
+      function tent(a, z) {
+        for (var j = 0; j < a.length; j++)
+          put(a[j], a[(j + 1) % a.length], [from[0], from[1], z]);
+      }
+
+      function lid(a) {
+        for (var j = 2; j < a.length; j++) put(a[0], a[j - 1], a[j]);
+      }
+
+      if (k === 0) {
+        var n = STONE.n - (big ? 0 : 1),
+          r = STONE.rings.map(function (d, at) {
+            return ring(
+              n,
+              d * 1.1,
+              at === 0 ? -SUNK / 2 : at === 1 ? high * 0.4 : high * 0.86,
+              (at * Math.PI) / n,
+            );
+          });
+
+        sides(r[0], r[1]);
+        sides(r[1], r[2]);
+        tent(r[2], high * 1.04);
+      } else if (k === 1) {
+        // three corners at its foot, as many over them: a boulder, not a
+        // post
+        var top = ring(3, wide * 0.66, high * 0.95, Math.PI / 3);
+
+        sides(ring(3, wide, -0.4, 0), top);
+        lid(top);
+      } else if (k === 2 && big) tent(ring(4, wide, -0.4, 0), high * 1.05);
+      // a few pixels of it: its top
+      else lid(ring(big ? 4 : 3, wide, high * 0.85, 0));
+    }
+
+    function seen(k, wide) {
+      var all = 0;
+
+      faces(k, wide, function (a, b, c) {
+        all += areaOf(a, b, c) * seenOf(normalOf(a, b, c, from)[2]);
+      });
+
+      return all;
+    }
+
+    var wide = 1.2;
+
+    for (var n = 0; k > 0 && n < 5; n++)
+      wide = Math.min(
+        [1, 1.75, 2.1, 1.55][k],
+        wide * Math.sqrt(seen(0, 1) / seen(k, wide)),
+      );
+    faces(k, wide, function (a, b, c) {
+      stoneFace(s, a, b, c, from, high);
+    });
   });
 }
 
 // a stone's tone by which way it looks, as 2D had it: its top the lightest,
 // its sides the next two
-function stoneFace(s, a, b, c, from) {
+function stoneFace(s, a, b, c, from, high) {
   var n = normalOf(a, b, c, from);
 
   tri(
@@ -799,6 +1025,8 @@ function stoneFace(s, a, b, c, from) {
           ? mix(s.colours[1], s.colours[2], 0.35)
           : s.colours[2],
     MATERIAL.PLAIN,
+    // the snow comes down from its top
+    [a, b, c].map((p) => TOP * Math.max(0, Math.min(1, p[2] / high))),
   );
 }
 
@@ -807,7 +1035,7 @@ function stoneFace(s, a, b, c, from) {
 var MADE = new Map(),
   GROWN = new Map();
 
-function make(name, k) {
+function make(name, k, leaves) {
   var m = /^([a-z]+)-(\d+)$/.exec(name),
     foot = 0;
 
@@ -825,9 +1053,9 @@ function make(name, k) {
     }
     scale = tree.scale;
     foot = tree.foot;
-    if (ROUND[kind]) broadleaf(kind, tree, k);
-    else if (kind === "pine") pine(tree, k);
-    else if (kind === "spruce") spruce(tree, k);
+    if (ROUND[kind]) broadleaf(kind, tree, k, leaves);
+    else if (kind === "pine") pine(tree, k, leaves);
+    else if (kind === "spruce") spruce(tree, k, leaves);
     else if (kind === "cactus") cactus(tree, k);
     else if (kind === "pricklypear") pear(tree, k);
     else bare(kind, tree, k);
@@ -835,10 +1063,58 @@ function make(name, k) {
 
   var g = finish(W);
 
+  if (m !== null && ROUND[m[1].replace(/^snow/, "")]) evened(g);
   g.bounds = boundsOf(g);
   // how thick a tree is at its foot, units: it lies on that much of itself
   g.foot = foot;
   return g;
+}
+
+// a crown's snow made to lie on as much of what is seen of it as there is
+// (trees.js: at a share s down to 0.95 (1 - sqrt(s)), a tier's own): how
+// high its corners are said to be, by how much of the crown is higher
+function evened(g) {
+  var d = g.details,
+    p = g.positions,
+    STEPS = 8,
+    BINS = 256;
+
+  for (var pass = 0; pass < 4; pass++) {
+    var over = new Float64Array(BINS + 1);
+
+    for (var t = 0; t < g.indices.length; t += 3) {
+      var a = g.indices[t],
+        b = g.indices[t + 1],
+        c = g.indices[t + 2];
+
+      if (d[a * 4] !== MATERIAL.LEAVES) continue;
+
+      var q = [a, b, c].map((v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]),
+        size = areaOf(q[0], q[1], q[2]) * seenOf(g.normals[a * 3 + 1] / 127);
+
+      for (var i = 0; i < STEPS; i++)
+        for (var j = 0; j < STEPS - i; j++) {
+          var u = (i + 0.33) / STEPS,
+            w = (j + 0.33) / STEPS;
+
+          over[
+            Math.round(
+              d[a * 4 + 1] * (1 - u - w) + d[b * 4 + 1] * u + d[c * 4 + 1] * w,
+            )
+          ] += size;
+        }
+    }
+    for (i = BINS - 1; i >= 0; i--) over[i] += over[i + 1];
+    for (var v = 0; v < g.vertices; v++)
+      if (d[v * 4] === MATERIAL.LEAVES) {
+        var was = d[v * 4 + 1],
+          share = over[was] / (over[0] || 1);
+
+        d[v * 4 + 1] = Math.round(
+          (was + 255 * 0.95 * (1 - Math.sqrt(share))) / 2,
+        );
+      }
+  }
 }
 
 function boundsOf(g) {
@@ -855,6 +1131,25 @@ function boundsOf(g) {
 // (sky.js: some from everywhere, most of it from the sun up there)
 function lightOf(ny) {
   return 0.45 + 0.75 * Math.max(0, 0.2 + 0.75 * ny);
+}
+
+/**
+ * What casts a plant's shadow where its level 1 is drawn, or (far) those
+ * past it: fewer faces than are seen, no trunk where that is a line under a
+ * pixel wide, nothing for what lies low. A spruce casts as it is drawn, tier
+ * on tier, as near by: no line of shade goes out at the switch. Null: none.
+ */
+export function castModel(name, far) {
+  var key = name + (far ? "/far" : "/near"),
+    g = MADE.get(key);
+
+  if (g !== undefined) return g;
+  if (/^spruce/.test(name)) g = make(name, far ? 3 : 1, true);
+  else if (/^pine/.test(name)) g = far ? make(name, 3, true) : make(name, 2);
+  else if (far && /stone|log|stump/.test(name)) g = null;
+  else g = make(name, 3, far);
+  MADE.set(key, g);
+  return g;
 }
 
 /**
@@ -879,37 +1174,35 @@ export function meanColour(g) {
       area =
         Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2,
       ny = g.normals[a + 1] / 127,
-      flat = Math.sqrt(Math.max(0, 1 - ny * ny)),
-      seen = 0;
+      seen = area * seenOf(ny);
 
-    for (var i = 0; i < 8; i++)
-      seen += Math.max(
-        0,
-        ny * 0.64 + flat * 0.77 * Math.cos((Math.PI * (i + 0.5)) / 8),
-      );
-    seen *= area;
     all += seen;
-    for (i = 0; i < 3; i++) sum[i] += seen * lightOf(ny) * g.colors[a + i];
+    for (var i = 0; i < 3; i++)
+      sum[i] +=
+        (seen *
+          lightOf(ny) *
+          (g.colors[a + i] + g.colors[b + i] + g.colors[c + i])) /
+        3;
   }
   return sum.map((v) => v / (all || 1));
 }
 
 // a coarser level's colours moved to the mean the first shows
-function matched(g, first) {
+function matched(g, first, dim) {
   var want = meanColour(first),
     has = meanColour(g);
 
   for (var i = 0; i < g.colors.length; i++)
     g.colors[i] = Math.min(
       255,
-      Math.round((g.colors[i] * want[i % 3]) / (has[i % 3] || 1)),
+      Math.round((g.colors[i] * want[i % 3] * dim) / (has[i % 3] || 1)),
     );
   return g;
 }
 
 /**
  * The model of `name` - a tree's ("oak-1"; data/trees) or a tile of stones'
- * ("stone0-m"; data/rocks) - at level k (0, 1, 2), made once. The first is
+ * ("stone0-m"; data/rocks) - at level k (under LEVELS), made once. The first is
  * closed on every side, for one lying (`foot`: how thick its trunk is).
  */
 export function plantModel(name, k) {
@@ -918,7 +1211,13 @@ export function plantModel(name, k) {
 
   if (g === undefined) {
     g = make(name, k);
-    if (k > 0) matched(g, plantModel(name, 0));
+    // (a far spruce, one smooth pyramid, is in none of its own tiers' shade)
+    if (k > 0)
+      matched(
+        g,
+        plantModel(name, 0),
+        k === 3 && /^spruce/.test(name) ? 0.97 : 1,
+      );
     MADE.set(key, g);
   }
   return g;

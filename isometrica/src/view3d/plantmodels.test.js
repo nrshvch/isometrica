@@ -1,10 +1,16 @@
 // view3d/plantmodels: every kind the world grows and the stones as models,
-// at three levels (go3d step 12), against the generators' own plans.
+// at four levels (go3d step 12), against the generators' own plans.
 import { describe, expect, it } from "vitest";
 import TREES from "../data/trees";
 import Rocks from "../data/rocks";
 import { model } from "../shared/gen/trees";
-import { plantModel, meanColour, MATERIAL } from "./plantmodels";
+import {
+  castModel,
+  LEVELS,
+  meanColour,
+  plantModel,
+  MATERIAL,
+} from "./plantmodels";
 
 var KINDS = TREES.TREES.map(function (t) {
     return t.sprite;
@@ -16,36 +22,43 @@ var KINDS = TREES.TREES.map(function (t) {
   }).filter(function (n) {
     return !/^snow/.test(n);
   }),
-  // the triangles a level may take: the first, the second, to the fog
+  // the triangles a level may take: the first to the one to the fog
   // (measured, a little over: step 12's REPORT.md)
-  BUDGET = [225, 85, 60],
+  BUDGET = [225, 70, 55, 40],
+  STONE = [140, 36, 12, 7],
   // of what woods are made of, by the thousand
-  WOODS = { spruce: [24, 20, 4], pine: [175, 75, 30] },
-  CROWNS = [85, 28, 14];
+  WOODS = { spruce: [15, 12, 12, 3], pine: [150, 42, 15, 9] },
+  CROWNS = [85, 28, 18, 13],
+  ALL = [0, 1, 2, 3];
 
 function budgetOf(name) {
   var kind = name.replace(/-.*/, "");
 
   if (/^(oak|beech|ash|alder|birch)$/.test(kind)) return CROWNS;
 
-  return WOODS[kind] || BUDGET;
+  return WOODS[kind] || (/stone/.test(kind) ? STONE : BUDGET);
 }
 
 describe("a plant's model", function () {
   KINDS.concat(STONES).forEach(function (name) {
-    it(name + ": three levels within their triangles, each fewer", function () {
-      var t = [0, 1, 2].map(function (k) {
-          return plantModel(name, k).triangles;
-        }),
-        most = budgetOf(name);
+    it(
+      name + ": four levels within their triangles, none more than the last",
+      function () {
+        var t = ALL.map(function (k) {
+            return plantModel(name, k).triangles;
+          }),
+          most = budgetOf(name);
 
-      for (var k = 0; k < 3; k++) {
-        expect(t[k]).toBeGreaterThan(0);
-        expect(t[k]).toBeLessThanOrEqual(most[k]);
-      }
-      expect(t[1]).toBeLessThan(t[0]);
-      expect(t[2]).toBeLessThan(t[1]);
-    });
+        expect(LEVELS).toBe(4);
+        for (var k = 0; k < 4; k++) {
+          expect(t[k]).toBeGreaterThan(0);
+          expect(t[k]).toBeLessThanOrEqual(most[k]);
+        }
+        expect(t[1]).toBeLessThan(t[0]);
+        expect(t[2]).toBeLessThanOrEqual(t[1]);
+        expect(t[3]).toBeLessThanOrEqual(t[2]);
+      },
+    );
 
     it(
       name + ": as tall and as wide at every level, its colour kept",
@@ -57,7 +70,7 @@ describe("a plant's model", function () {
           thin = /snag|stump|log|deadtree/.test(name) ? 0.2 : 0.14,
           want = meanColour(a);
 
-        [1, 2].forEach(function (k) {
+        [1, 2, 3].forEach(function (k) {
           var b = plantModel(name, k),
             has = meanColour(b);
 
@@ -122,7 +135,7 @@ describe("a plant's model", function () {
 
   it("wears its own materials: flecks, ribs, moss, leaves", function () {
     function has(name, m) {
-      return [0, 1, 2].every(function (k) {
+      return ALL.every(function (k) {
         var d = plantModel(name, k).details;
 
         for (var i = 0; i < d.length; i += 4) if (d[i] === m) return true;
@@ -137,21 +150,113 @@ describe("a plant's model", function () {
     expect(has("snag-1", MATERIAL.LEAVES)).toBe(false);
   });
 
-  it("takes snow where it looks up, none on what stands upright", function () {
-    var g = plantModel("spruce-1", 0),
-      d = g.details,
-      s = plantModel("stone", 0);
+  // the snow's height over what it lies on (trees.js brings it down from
+  // the top): 0 where none comes
+  it("snow comes from the top of each tier, none on what is upright", function () {
+    ALL.slice(0, 3).forEach(function (k) {
+      var g = plantModel("spruce-1", k),
+        d = g.details;
 
-    for (var v = 0; v < g.vertices; v++)
-      if (d[v * 4] === MATERIAL.PLAIN && Math.abs(g.normals[v * 3 + 1]) < 40)
-        expect(d[v * 4 + 1]).toBe(0);
-    for (v = 0; v < s.vertices; v++)
-      if (s.normals[v * 3 + 1] > 110) expect(s.details[v * 4 + 1]).toBe(255);
+      for (var t = 0; t < g.indices.length; t += 3) {
+        var v = [0, 1, 2]
+          .map((i) => g.indices[t + i])
+          .sort((a, b) => g.positions[a * 3 + 1] - g.positions[b * 3 + 1]);
+
+        if (d[v[0] * 4] === MATERIAL.PLAIN) {
+          // (the trunk)
+          v.forEach((i) => expect(d[i * 4 + 1]).toBeLessThan(10));
+          continue;
+        }
+        expect(d[v[0] * 4 + 1]).toBe(0);
+        if (g.normals[v[0] * 3 + 1] > 0)
+          expect(d[v[2] * 4 + 1]).toBeGreaterThan(200);
+      }
+    });
+
+    // a stone's top over its foot
+    ALL.slice(0, 3).forEach(function (k) {
+      var s = plantModel("stone", k),
+        high = 0;
+
+      for (var v = 0; v < s.vertices; v++) {
+        if (s.positions[v * 3 + 1] <= 0)
+          expect(s.details[v * 4 + 1]).toBeLessThan(10);
+        high = Math.max(high, s.details[v * 4 + 1]);
+      }
+      expect(high).toBeGreaterThan(200);
+    });
+  });
+
+  it("three tiers, each narrower and over the one it is pulled down on, the trunk under them (the owner's)", function () {
+    ["spruce-1", "spruce-2"].forEach(function (name) {
+      ALL.slice(0, 3).forEach(function (k) {
+        var g = plantModel(name, k),
+          p = g.positions,
+          tiers = new Map(),
+          trunk = [Infinity, -Infinity],
+          v;
+
+        for (var t = 0; t < g.indices.length; t += 3) {
+          var at = [0, 1, 2].map((i) => g.indices[t + i] * 3),
+            ys = at.map((o) => p[o + 1]),
+            low = Math.min(...ys),
+            high = Math.max(...ys);
+
+          if (g.details[(at[0] / 3) * 4] === MATERIAL.PLAIN) {
+            trunk = [Math.min(trunk[0], low), Math.max(trunk[1], high)];
+            continue;
+          }
+          if (g.normals[at[0] + 1] <= 0) continue;
+
+          var key = Math.round(low * 320),
+            s = tiers.get(key) || { low: low, high: high, wide: 0 };
+
+          for (v of at)
+            for (var u of at)
+              s.wide = Math.max(
+                s.wide,
+                Math.hypot(p[v] - p[u], p[v + 2] - p[u + 2]),
+              );
+          tiers.set(key, s);
+        }
+
+        var up = [...tiers.values()].sort((a, b) => a.low - b.low);
+
+        expect(up.length).toBe(3);
+        for (var i = 1; i < 3; i++) {
+          expect(up[i].wide).toBeLessThan(up[i - 1].wide * 0.85);
+          // it comes down over the one under it, whose point is inside it
+          expect(up[i].low).toBeLessThan(up[i - 1].high);
+          expect(up[i].low).toBeGreaterThan(up[i - 1].low);
+          expect(up[i].high).toBeGreaterThan(up[i - 1].high);
+        }
+        expect(trunk[0]).toBeLessThan(0);
+        expect(trunk[1]).toBeGreaterThan(up[0].low);
+        // enough of it under the lowest to see: a tenth of the tree
+        expect(up[0].low).toBeGreaterThan(up[2].high * 0.15);
+      });
+    });
+  });
+
+  it("what casts for the further ones is within what is seen", function () {
+    KINDS.concat(STONES).forEach(function (name) {
+      [false, true].forEach(function (far) {
+        var c = castModel(name, far),
+          g = plantModel(name, far ? 2 : 1);
+
+        if (c === null) {
+          expect(name).toMatch(/stone|log|stump/);
+          return;
+        }
+        expect(c.triangles).toBeLessThanOrEqual(g.triangles);
+        expect(c.bounds[4]).toBeLessThan(g.bounds[4] * 1.13 + 0.05);
+      });
+    });
   });
 
   it("every face is wound the way it is lit, at every level", function () {
     KINDS.concat(STONES).forEach(function (name) {
-      [0, 1, 2].forEach(function (k) {
+      ALL.forEach(function (k) {
         var g = plantModel(name, k),
           p = g.positions,
           n = g.normals,
@@ -179,7 +284,7 @@ describe("a plant's model", function () {
 
   it("a spruce's tiers all have the one turn (the owner's)", function () {
     ["spruce-1", "spruce-2"].forEach(function (name) {
-      [0, 1].forEach(function (k) {
+      ALL.forEach(function (k) {
         var g = plantModel(name, k),
           first = null;
 

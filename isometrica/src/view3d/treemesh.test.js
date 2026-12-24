@@ -5,7 +5,7 @@ import { writer } from "shared/mesh";
 import BuildingClassCode from "../data/classcode";
 import Terrain from "../core/terrain";
 import TREES from "../data/trees";
-import { plantModel } from "./plantmodels";
+import { castModel, plantModel, MATERIAL } from "./plantmodels";
 import { ACROSS, CHUNK } from "./chunkmesh";
 import { nameOf, plantedAt, rockOf, SPLIT, treesOf, UNIT } from "./treemesh";
 
@@ -72,7 +72,7 @@ describe("a chunk's plants", function () {
       g = treesOf(w, KEY, 2, W, N);
 
     expect(N[0]).toBe(3);
-    expect(g.triangles).toBe(
+    expect(g.cast / 3).toBe(
       plantModel(nameOf(OAK), 2).triangles +
         plantModel(rockOf(0), 2).triangles +
         plantModel(nameOf(SPRUCE), 2).triangles,
@@ -93,7 +93,7 @@ describe("a chunk's plants", function () {
       }),
     });
 
-    [0, 1, 2].forEach(function (k) {
+    [0, 1, 2, 3].forEach(function (k) {
       var b = box(treesOf(w, KEY, k, W, N)),
         tall = plantModel(nameOf(OAK), 0).bounds[4];
 
@@ -115,7 +115,10 @@ describe("a chunk's plants", function () {
   it("the nearest level holds each cell at two levels and what it casts", function () {
     var trees = {},
       n = SPLIT * SPLIT,
-      m = [0, 1, 2].map((k) => plantModel(nameOf(OAK), k).triangles * 3);
+      oak = nameOf(OAK),
+      m = [plantModel(oak, 0), plantModel(oak, 1), castModel(oak, false)].map(
+        (g) => g.triangles * 3,
+      );
 
     // one in the first cell, two in the last
     trees[tile(1, 1)] = trees[tile(47, 47)] = trees[tile(46, 46)] = OAK;
@@ -133,6 +136,102 @@ describe("a chunk's plants", function () {
     g = treesOf(world(trees), KEY, 1, W, N);
     expect(g.cast).toBe(3 * m[1]);
     expect(g.indices.length - g.cast).toBe(3 * m[2]);
+    [2, 3].forEach(function (k) {
+      g = treesOf(world(trees), KEY, k, W, N);
+      expect(g.cast).toBe(9 * plantModel(oak, k).triangles);
+      expect(g.indices.length - g.cast).toBe(
+        9 * castModel(oak, true).triangles,
+      );
+    });
+  });
+
+  // turned each of four ways and put on its tile, on flat ground and on a
+  // slope: every face still wound the way its normal looks
+  it("wound the way it is lit wherever it is put", function () {
+    var kinds = TREES.TREES.filter((t) => !/^snow/.test(t.sprite)),
+      trees = {},
+      rocks = {},
+      n = 0;
+
+    // (400 tiles of them)
+    for (var j = 0; j < 20; j++)
+      for (var i = 0; i < 20; i++, n++)
+        if (n % 5 === 4) rocks[tile(i * 2, j * 2)] = ((n / 5) % 8) | 0;
+        else trees[tile(i * 2, j * 2)] = kinds[n % kinds.length].code;
+
+    [
+      [4, 4, 4, 4],
+      [4, 6, 6, 4],
+      [7, 4, 4, 7],
+      [4, 4, 5, 6],
+    ].forEach(function (ground) {
+      var w = world(trees, rocks);
+
+      w.terrain.tileCorners = function (t, out) {
+        for (var c = 0; c < 4; c++) out[c] = ground[c];
+
+        return out;
+      };
+      [0, 1, 2, 3].forEach(function (k) {
+        var g = treesOf(w, KEY, k, W, N),
+          p = g.positions,
+          bad = 0,
+          faces = 0;
+
+        expect(N[0]).toBe(400);
+        for (var t = 0; t < g.indices.length; t += 3) {
+          var o = [0, 1, 2].map((c) => g.indices[t + c] * 3),
+            u = [0, 1, 2].map((c) => p[o[1] + c] - p[o[0] + c]),
+            v = [0, 1, 2].map((c) => p[o[2] + c] - p[o[0] + c]),
+            x = [
+              u[1] * v[2] - u[2] * v[1],
+              u[2] * v[0] - u[0] * v[2],
+              u[0] * v[1] - u[1] * v[0],
+            ],
+            l = Math.hypot(...x),
+            // less than a few UNITs across: its corners' rounding turns it
+            thin = l < 40;
+
+          if (thin) continue;
+          faces++;
+          if (
+            x[0] * g.normals[o[0]] +
+              x[1] * g.normals[o[0] + 1] +
+              x[2] * g.normals[o[0] + 2] <=
+            0
+          )
+            bad++;
+        }
+        expect(faces).toBeGreaterThan(1000);
+        expect([ground, k, bad]).toEqual([ground, k, 0]);
+      });
+    });
+  });
+
+  it("the climate's snow at its tile reaches its leaves", function () {
+    // far enough south or north there is snow on every tile, none at the
+    // equator: the same tree's leaves with one and the other
+    var snow = [683, 5].map(function (cy) {
+      var at = Terrain.convertToIndex(CX * CHUNK + 3, cy * CHUNK + 5),
+        g = treesOf(world({ [at]: OAK }), cy * ACROSS + CX, 0, W, N),
+        most = 0,
+        leaves = 0;
+
+      expect(N[0]).toBe(1);
+      for (var v = 0; v < g.vertices; v++) {
+        var d = g.details[v * 4];
+
+        if (Math.floor(d / 256) !== MATERIAL.LEAVES) continue;
+        leaves++;
+        most = Math.max(most, d % 256);
+      }
+      expect(leaves).toBeGreaterThan(0);
+
+      return most;
+    });
+
+    expect(Math.min(...snow)).toBe(0);
+    expect(Math.max(...snow)).toBeGreaterThan(200);
   });
 
   it("a ghost of one stands on its tile, from the place given", function () {

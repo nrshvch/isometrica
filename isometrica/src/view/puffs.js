@@ -98,7 +98,8 @@ Puffs.prototype.pass = function (now) {
 
 /**
  * The i-th puff at now into out: x, y, z (tiles), how wide (tiles), how
- * thick (0..1) and how far through its life (0..1).
+ * thick (0..1), how far through its life (0..1) and its own number, no two
+ * let out together alike (0..1).
  */
 Puffs.prototype.at = function (i, now, out) {
   var c = this.rows.cols,
@@ -121,6 +122,7 @@ Puffs.prototype.at = function (i, now, out) {
     k.thick *
     (u < k.peak ? u / k.peak : 1 - Math.pow((u - k.peak) / (1 - k.peak), 1.6));
   out[5] = u;
+  out[6] = (c.x[s] * 7.31 + c.y[s] * 3.17 + c.born[s] * 0.0137) % 1;
 
   return out;
 };

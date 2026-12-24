@@ -799,10 +799,10 @@ export function touched(core, key) {
 }
 
 // what the page asks of the chunks' worker (remote.js): a chunk's ground;
-// its trees at level 0 (TREES), 1 and 2; the blocks under it alone
+// its trees at level 0 (TREES) to 3; the blocks under it alone
 export var GROUND = 0,
   TREES = 1,
-  BLOCKS = 4;
+  BLOCKS = 5;
 
 /** Every buffer of a geometry (shared/mesh) into list, to transfer. */
 export function buffersOf(g, list) {

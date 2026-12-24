@@ -19,7 +19,16 @@ var DATA = path.join(
 // a picture across a switch of level, at most: the share of its pixels
 // changed (by over 42 of 255) and its mean colour's move, first to second,
 // then second to the far one; everything else held
-var SWITCH = { changed: [4, 9], mean: [4, 6] };
+var SWITCH = { changed: [4, 9, 9], mean: [4, 6, 6] },
+  // and a kind's own pixels, it alone drawn, unshadowed: how many more or
+  // fewer (of 1) and how far their mean colour (of 255) goes, at any switch
+  OWN = { pixels: 0.1, colour: 8 },
+  KINDS = {
+    spruce: "^spruce",
+    crowns: "^(oak|beech|ash|alder|birch)",
+    pine: "^pine",
+    stones: "stone",
+  };
 
 // the plants' names by their codes and the stones' by theirs, from the data
 async function tables() {
@@ -33,6 +42,7 @@ async function tables() {
   }
 
   return {
+    kinds: KINDS,
     trees: (await read("data/trees.js")).TREES.map((t) => [t.code, t.sprite]),
     rocks: (await read("data/rocks.js")).map((r) => r.path.split("/").pop()),
   };
@@ -137,6 +147,8 @@ async function kinds(o, p) {
 }
 
 async function levels(o, p) {
+  var limits = await p("window.world3d.view.trees.limits.length");
+
   for (var where of ["wood", "savannah"]) {
     var at = o.found.places[where];
 
@@ -147,18 +159,17 @@ async function levels(o, p) {
 
     var d = [];
 
-    for (var k of [0, 1]) {
+    for (var k = 0; k < limits; k++) {
       await p(
         function (a) {
           window.__n.from(a.at, a.k);
-          window.__n.force(a.k);
+
+          return window.__n.to(a.k);
         },
         { at: at, k: k },
       );
-      await o.settle();
       await p("window.__n.keep()");
-      await p("window.__n.force(" + (k + 1) + ")");
-      await o.settle();
+      await p("window.__n.to(" + (k + 1) + ")");
       d.push(await p("window.__n.diff()"));
     }
     await p("window.__n.force(-1)");
@@ -174,11 +185,47 @@ async function levels(o, p) {
         (e, i) =>
           e.changed <= SWITCH.changed[i] &&
           e.mean <= SWITCH.mean[i] &&
-          e.levels[0] !== e.levels[1],
+          e.levels[0] === String(i) &&
+          e.levels[1] === String(i + 1),
       ),
       "at " + at + " " + JSON.stringify(d),
     );
   }
+  await kindsOwn(o, p, limits);
+}
+
+// each kind by itself across each switch, where there is the most of it
+async function kindsOwn(o, p, limits) {
+  var out = {},
+    bad = [];
+
+  for (var name in KINDS) {
+    out[name] = [];
+    for (var k = 0; k < limits; k++) {
+      await p(([a, k]) => window.__n.from(a, k), [o.found.places[name], k]);
+
+      var r = await p(([only, k]) => window.__n.own(only, k), [KINDS[name], k]),
+        pixels = +(r[1].n / r[0].n - 1).toFixed(3),
+        colour = Math.max(
+          ...r[0].mean.map((c, i) => Math.abs(c - r[1].mean[i])),
+        );
+
+      out[name].push([r[0].n, r[1].n, pixels, +colour.toFixed(1)]);
+      // (fewer are too few to go by)
+      if (r[0].n < 150 || Math.abs(pixels) > OWN.pixels || colour > OWN.colour)
+        bad.push(name + " " + k);
+    }
+  }
+  await p("window.__n.force(-1)");
+  o.check(
+    "nature levels: each kind alone keeps its own pixels across each switch (as many within " +
+      OWN.pixels * 100 +
+      "%, mean colour within " +
+      OWN.colour +
+      " of 255)",
+    bad.length === 0,
+    bad.join(", ") + " " + JSON.stringify(out),
+  );
 }
 
 async function bears(o, p) {
@@ -429,6 +476,24 @@ function helpers(table) {
     return true;
   }
 
+  // the levels plants are drawn at now, all of the chunks' (0 for a near
+  // chunk only once each of its cells is)
+  function drawnAt() {
+    var at = new Set();
+
+    v.trees.slots.forEach(function (i) {
+      var k = v.trees.lod.shown[i],
+        c = v.trees.cells.get(i * 4);
+
+      if (k < 0) return;
+      if (k === 0 && c !== undefined && c.mesh !== null)
+        c.at.forEach((a) => at.add(a));
+      else at.add(k);
+    });
+
+    return [...at].sort().join("+");
+  }
+
   // the plants of the tiles within r of x, y drawn again, or not (`except`)
   async function anew(x, y, r) {
     for (var c of [
@@ -505,12 +570,18 @@ function helpers(table) {
       at = {},
       left = all.length,
       land = v.animals.herds.land,
+      // where the most trees are, the most cacti and the most of each kind
       places = { wood: null, savannah: null },
-      most = { wood: 0, savannah: 0 };
+      most = { wood: 0, savannah: 0 },
+      kinds = Object.keys(table.kinds).map((k) => [
+        k,
+        new RegExp(table.kinds[k]),
+      ]);
 
     function look(x, y, wide) {
       var trees = 0,
-        cacti = 0;
+        cacti = 0,
+        own = kinds.map(() => 0);
 
       for (var j = 0; j < wide; j++)
         for (var i = 0; i < wide; i++) {
@@ -519,6 +590,9 @@ function helpers(table) {
           if (name === null) continue;
           if (/oak|beech|ash|alder|birch|pine|spruce/.test(name)) trees++;
           if (/cactus|pear/.test(name)) cacti++;
+          kinds.forEach((k, n) => {
+            if (k[1].test(name)) own[n]++;
+          });
           if (at[name] === undefined) {
             at[name] = [x + i, y + j];
             left--;
@@ -528,6 +602,11 @@ function helpers(table) {
         most.wood = trees;
         places.wood = [x + (wide >> 1), y + (wide >> 1)];
       }
+      kinds.forEach(function (k, n) {
+        if (own[n] <= (most[k[0]] || 0)) return;
+        most[k[0]] = own[n];
+        places[k[0]] = [x + (wide >> 1), y + (wide >> 1)];
+      });
       if (cacti > most.savannah && land.zone(x, y) === "savannah") {
         most.savannah = cacti;
         places.savannah = [x + (wide >> 1), y + (wide >> 1)];
@@ -621,15 +700,89 @@ function helpers(table) {
       v.trees.near = k === 0 ? 1e9 : v.trees.limits[0];
       v.trees.lod.forced = k;
     },
-    keep: function () {
-      var t = v.getCamera({});
+    // the same, once every chunk shown, cell by cell, is drawn at it: the
+    // worker and a slow page take what frames they take
+    to: async function (k) {
+      window.__n.force(k);
+      await frames(1);
+      await till(
+        () =>
+          drawnAt() === String(k) &&
+          v.trees.stale.size === 0 &&
+          v.progress() >= 1,
+        60000,
+      );
+      await window.__p.settle();
+    },
+    // the pixels of the kinds `only` matches alone at level k and the next:
+    // how many, their mean colour; no shadow falls on them nor counts
+    own: async function (only, k) {
+      var match = new RegExp(only),
+        rest = v.trees.except,
+        out = [];
 
+      v.sun.castShadow = false;
+      v.trees.except = {
+        has: (t) => !match.test(nameAt(t) || "") || rest.has(t),
+      };
+
+      async function all() {
+        // (a chunk made by the worker knows nothing of who is left out, one
+        // made anew here does)
+        v.trees.slots.forEach((i) => v.trees.stale.add(i));
+        await frames(1);
+        await till(() => v.trees.stale.size === 0 && v.progress() >= 1, 30000);
+        await window.__p.settle();
+
+        return shot(300, 200);
+      }
+
+      for (var at of [k, k + 1]) {
+        await window.__n.to(at);
+
+        var now = await all(),
+          m = v.trees.material,
+          own = [m.onBeforeCompile, m.customProgramCacheKey],
+          flat = [],
+          n = 0,
+          mean = [0, 0, 0];
+
+        // how much of each pixel is theirs: the same picture with them one
+        // flat colour, then another
+        for (var colour of ["1.0, 0.0, 1.0", "0.0, 1.0, 0.0"]) {
+          m.onBeforeCompile = function (shader) {
+            shader.fragmentShader =
+              "void main() { gl_FragColor = vec4( " + colour + ", 1.0 ); }";
+          };
+          m.customProgramCacheKey = () => "play3d-own " + colour;
+          m.needsUpdate = true;
+          await frames(2);
+          await window.__p.settle();
+          flat.push(shot(300, 200).data);
+        }
+        [m.onBeforeCompile, m.customProgramCacheKey] = own;
+        m.needsUpdate = true;
+        for (var i = 0; i < now.data.length; i += 4) {
+          var part = Math.max(0, flat[0][i] - flat[1][i]) / 255;
+
+          n += part;
+          for (var c = 0; c < 3; c++) mean[c] += now.data[i + c] * part;
+        }
+        n = Math.round(n);
+        out.push({ n: n, mean: mean.map((c) => +(c / (n || 1)).toFixed(1)) });
+      }
+      v.sun.castShadow = true;
+      v.trees.except = rest;
+      v.trees.slots.forEach((i) => v.trees.stale.add(i));
+
+      return out;
+    },
+    keep: function () {
       kept = shot(300, 200);
-      keptAt = v.trees.levelAt(tileOf(t.x, t.y));
+      keptAt = drawnAt();
     },
     diff: function () {
       var now = shot(300, 200),
-        t = v.getCamera({}),
         n = now.data.length / 4,
         changed = 0,
         mean = [0, 0, 0];
@@ -643,7 +796,7 @@ function helpers(table) {
       return {
         changed: +((changed / n) * 100).toFixed(1),
         mean: +Math.max(...mean.map(Math.abs)).toFixed(1),
-        levels: [keptAt, v.trees.levelAt(tileOf(t.x, t.y))],
+        levels: [keptAt, drawnAt()],
       };
     },
     // where the herds' own rules put a bear of the kind, the nearest region

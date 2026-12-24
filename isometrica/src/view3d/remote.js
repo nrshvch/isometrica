@@ -147,7 +147,7 @@ Remote.prototype.grounded = function (key) {
   return need(key).length === 0;
 };
 
-/** What was kept of chunk key (GROUND, TREES, TREES + 1), or undefined. */
+/** What was kept of chunk key (GROUND, TREES + a level), or undefined. */
 Remote.prototype.get = function (kind, key) {
   return (kind === GROUND ? this.kept : this.keptTrees).get(idOf(kind, key));
 };

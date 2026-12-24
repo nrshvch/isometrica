@@ -194,7 +194,7 @@ export function catalogue() {
     })
     .forEach(function (name) {
       function levels(snow) {
-        return [0, 1, 2].map(function (k) {
+        return [0, 1, 2, 3].map(function (k) {
           return alone(plantModel(name, k), snow);
         });
       }

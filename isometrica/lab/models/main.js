@@ -179,7 +179,7 @@ function meshOf(m, level, colour, x, z) {
 
 function show() {
   var m = byId(state.model),
-    level = Math.max(0, Math.min(2, state.level)),
+    level = Math.max(0, Math.min(m.levels.length - 1, state.level)),
     span = 1;
 
   shown.forEach(function (mesh) {
@@ -361,7 +361,7 @@ function controls() {
           zoomed = false;
         },
       ),
-      select("level", ["0", "1", "2"], String(state.level), function (v) {
+      select("level", ["0", "1", "2", "3"], String(state.level), function (v) {
         state.level = +v;
       }),
     );

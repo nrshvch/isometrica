@@ -14,7 +14,7 @@ import BuildingClassCode from "../data/classcode";
 import TREES from "../data/trees";
 import Rocks from "../data/rocks";
 import { CHUNK, STEP } from "./chunkmesh";
-import { plantModel, MATERIAL } from "./plantmodels";
+import { plantModel, castModel, MATERIAL } from "./plantmodels";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
@@ -326,8 +326,8 @@ function find(core, cx, cy, i0, j0, size, except) {
     }
 }
 
-// how much of its size a plant's far level casts as, for the nearer ones:
-// within them, or it would darken their own faces
+// how much of its size what casts for a plant is: within it, or it would
+// darken its own faces (a spruce's tiers are its own)
 var SLIM = 0.84;
 
 function slimmed(w, v0, x, y, z) {
@@ -340,13 +340,14 @@ function slimmed(w, v0, x, y, z) {
   }
 }
 
-// what was found at level k; casting: as it casts for the nearer levels
+// what was found at level k; casting: what casts for it there instead
 function put(w, k, casting) {
   var F = found;
 
   for (var n = 0; n < F.n; n++) {
     var name = F.name[n],
-      v0 = w.v;
+      v0 = w.v,
+      model;
 
     if (F.way[n] !== null) {
       felled(
@@ -364,9 +365,11 @@ function put(w, k, casting) {
       dressed(w, v0, F.lies[n], F.sx[n], F.sz[n]);
       continue;
     }
+    model = casting ? castModel(name, k > 1) : plantModel(name, k);
+    if (model === null) continue;
     plant(
       w,
-      plantModel(name, casting ? 2 : k),
+      model,
       F.x[n] + 0.5,
       F.high[n],
       F.y[n] + 0.5,
@@ -376,16 +379,17 @@ function put(w, k, casting) {
       F.sz[n],
       LIES.test(name),
     );
-    if (casting) slimmed(w, v0, F.x[n] + 0.5, F.high[n], F.y[n] + 0.5);
+    if (casting && !/^spruce/.test(name))
+      slimmed(w, v0, F.x[n] + 0.5, F.high[n], F.y[n] + 0.5);
   }
 }
 
 /**
- * Chunk key's plants and stones at level k (0, 1, 2) of the world `core`
+ * Chunk key's plants and stones at level k (0 to 3) of the world `core`
  * through writer w: the geometry (shared/mesh), or null with none;
- * count[0] how many. Level 1 holds after its own what casts for it, the
- * far level's shapes: `cast`, where those indices start. Level 0 holds the
- * first two levels and that, by cell: its `cells`, where each cell's
+ * count[0] how many. A level holds after its own what casts for it
+ * (castModel): `cast`, where those indices start. Level 0 holds the first
+ * two levels and the second's casting, by cell: its `cells`, where each cell's
  * indices start at the first level, then each's at the second, then each's
  * casting, and the end of all. except: {has(tile)} the tiles whose plants
  * someone else draws (view/fells). Its positions are in UNITs.
@@ -403,10 +407,8 @@ export function treesOf(core, key, k, w, count, except) {
     find(core, cx, cy, 0, 0, CHUNK, except);
     all = found.n;
     put(w, k);
-    if (k === 1) {
-      cast = w.t;
-      put(w, 2, true);
-    }
+    cast = w.t;
+    put(w, k, true);
   } else {
     var n = SPLIT * SPLIT,
       rest = CELLS;
@@ -430,7 +432,7 @@ export function treesOf(core, key, k, w, count, except) {
       cells[n + c] = rest[0].t;
       put(rest[0], 1);
       cells[n * 2 + c] = rest[1].t;
-      put(rest[1], 2, true);
+      put(rest[1], 1, true);
     }
     // each lot after all of the one before
     for (var l = 0; l < 2; l++) {

@@ -4,8 +4,8 @@
  * standing ones one mesh made anew when one of them changes, at the level
  * their chunk shows there; those going over another, written every frame,
  * each over by as far as it is, dissolving a pixel at a time once it has
- * lain there (2D's dither); the puffs an InstancePool of low-poly ones,
- * see-through. See isometrica/.claude/skills/buildings/going-up.md
+ * lain there (2D's dither); the puffs an InstancePool of soft ones
+ * turned to the eye. See isometrica/.claude/skills/buildings/going-up.md
  * (Clearing ground).
  */
 import {
@@ -14,7 +14,7 @@ import {
   DoubleSide,
   DynamicDrawUsage,
   Group,
-  IcosahedronGeometry,
+  PlaneGeometry,
   InstancedBufferAttribute,
   Mesh,
   MeshDepthMaterial,
@@ -48,7 +48,7 @@ var REACH = 90,
   // a frame's step at the most, ms
   STEP_MOST = 100,
   POSE = [0, 0, 0],
-  AT = [0, 0, 0, 0, 0, 0],
+  AT = [0, 0, 0, 0, 0, 0, 0],
   LAID = [0, 0, 0];
 
 // a plant that dissolves by its `gone`, a pixel of a 4 x 4 pattern at a
@@ -117,30 +117,65 @@ export default function Felling(core, trees, clothe, light) {
   this.count = 0;
 }
 
-// see-through by its instance's `thick`, and towards its rim: dust, not a
-// stone in the air
+// how much wider than its puff a puff's picture is, soft out to its rim, and
+// how thick its middle is at 2D's thickest
+var WIDE = 2.3,
+  MIDDLE = 0.72;
+
+// a puff: a square turned to the eye, thickest in the middle and nothing at
+// its rim, torn by a noise that opens as it grows older (`thick`, `aged` and
+// `seed` of its instance) - dust, not a ball in the air. Lit as the ground
+// under it, at its middle; drawn a little nearer the eye than it is, so that
+// what it is about cuts no line into it
 function thick(material) {
   material.transparent = true;
   material.depthWrite = false;
+  // in one pass: three's two would light it from under
+  material.side = DoubleSide;
+  material.forceSinglePass = true;
   material.onBeforeCompile = function (shader) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute float thick;\nvarying float vThick;\nvarying float vFacing;\nvoid main() {\n\tvThick = thick;",
+        "attribute vec3 thick;\nvarying vec3 vThick;\nvarying vec2 vPuff;\nvoid main() {\n\tvThick = thick;\n\tvPuff = position.xy * 2.0;",
       )
+      .replace(
+        "#include <beginnormal_vertex>",
+        "vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );",
+      )
+      .replace("#include <begin_vertex>", "vec3 transformed = vec3( 0.0 );")
       .replace(
         "#include <project_vertex>",
         "#include <project_vertex>\n" +
-          "\tvFacing = abs( dot( normalize( mat3( modelViewMatrix ) * mat3( instanceMatrix ) * position ), normalize( mvPosition.xyz ) ) );",
+          "\tfloat puffWide = length( instanceMatrix[ 0 ].xyz );\n" +
+          "\tmvPosition.xy += position.xy * puffWide;\n" +
+          "\tmvPosition.xyz *= 1.0 - min( 0.3, 0.4 * puffWide / max( 0.001, - mvPosition.z ) );\n" +
+          "\tgl_Position = projectionMatrix * mvPosition;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
-        "varying float vThick;\nvarying float vFacing;\nvoid main() {",
+        "varying vec3 vThick;\nvarying vec2 vPuff;\n" +
+          "float puffHash( vec2 p ) {\n\tp = fract( p * vec2( 0.1031, 0.1137 ) + 0.07 );\n\tp += dot( p, p.yx + 33.33 );\n\treturn fract( ( p.x + p.y ) * p.x * 7.0 );\n}\n" +
+          "float puffNoise( vec2 p ) {\n\tvec2 i = floor( p ), f = fract( p );\n\tf = f * f * ( 3.0 - 2.0 * f );\n" +
+          "\treturn mix( mix( puffHash( i ), puffHash( i + vec2( 1.0, 0.0 ) ), f.x ),\n" +
+          "\t\tmix( puffHash( i + vec2( 0.0, 1.0 ) ), puffHash( i + vec2( 1.0 ) ), f.x ), f.y );\n}\n" +
+          "void main() {",
+      )
+      // (its two sides are lit alike: the world is mirrored)
+      .replace(
+        "#include <normal_fragment_begin>",
+        "vec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;",
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\n\tdiffuseColor.a *= vThick * smoothstep( 0.05, 0.8, vFacing );",
+        "#include <color_fragment>\n" +
+          "\tvec2 puffAt = vPuff * 2.0 + vThick.z * 37.0;\n" +
+          "\tfloat torn = 0.65 * puffNoise( puffAt ) + 0.35 * puffNoise( puffAt * 2.7 + 9.0 );\n" +
+          "\tfloat full = max( 0.0, 1.0 - dot( vPuff, vPuff ) );\n" +
+          "\tfull *= full * mix( 1.0, smoothstep( 0.2, 0.75, torn ) * 1.3, 0.55 + 0.4 * vThick.y );\n" +
+          "\tdiffuseColor.a *= min( 1.0, vThick.x * full );\n" +
+          "\tif ( diffuseColor.a < 0.004 ) discard;",
       );
   };
   material.customProgramCacheKey = function () {
@@ -386,8 +421,7 @@ function drawDust(self, now) {
 
     if (dust === null) {
       dust = self.dust = {
-        // a round lump as wide as a tile
-        geometry: new IcosahedronGeometry(0.5, 1),
+        geometry: new PlaneGeometry(1, 1),
         pool: null,
         thick: null,
       };
@@ -399,7 +433,10 @@ function drawDust(self, now) {
       dust.pool.mesh.renderOrder = 1;
       self.group.add(dust.pool.mesh);
     } else dust.pool = dust.pool.grown(capacity);
-    dust.thick = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+    dust.thick = new InstancedBufferAttribute(
+      new Float32Array(capacity * 3),
+      3,
+    );
     dust.thick.setUsage(DynamicDrawUsage);
     dust.geometry.setAttribute("thick", dust.thick);
   }
@@ -407,17 +444,17 @@ function drawDust(self, now) {
     self.puffs.at(i, now, AT);
 
     var kind = KINDS[0].colours,
-      size = AT[3],
+      size = AT[3] * WIDE,
       u = AT[5];
 
     dust.pool.pose(
       i,
       AT[0] + 0.5,
-      AT[2] + size * 0.4,
+      AT[2] + AT[3] * 0.5,
       AT[1] + 0.5,
-      i * 2.4,
+      0,
       size,
-      size * 0.85,
+      size,
       size,
     );
     dust.pool.colour(
@@ -426,7 +463,9 @@ function drawDust(self, now) {
       toLinear((kind[0][1] + (kind[1][1] - kind[0][1]) * u) / 255),
       toLinear((kind[0][2] + (kind[1][2] - kind[0][2]) * u) / 255),
     );
-    dust.thick.array[i] = AT[4];
+    dust.thick.array[i * 3] = AT[4] * MIDDLE;
+    dust.thick.array[i * 3 + 1] = u;
+    dust.thick.array[i * 3 + 2] = AT[6];
   }
   dust.pool.commit(n);
   dust.thick.needsUpdate = true;

@@ -2,11 +2,11 @@
  * What grows and lies on the land, on 3D (go3d step 12): trees, plants, dead
  * wood and stones where the core says, planted and knocked down ones too
  * (treemesh.js), each kind 2D's own (plantmodels.js), merged per chunk of
- * 48 through ChunkLod - a draw call a chunk, whatever grows there - at three
+ * 48 through ChunkLod - a draw call a chunk, whatever grows there - at four
  * levels to the fog. A chunk near the eye holds the first two, and draws
  * each of its nine cells at the one it is near enough for, so the first
  * level reaches no further than it can be told from the second; past that
- * a plant casts as its far level. A chunk
+ * a plant casts as a simpler one (treemesh castOf). A chunk
  * nobody touched has its plants made on the worker (remote.js), the rest
  * here. Snow lies on them by the climate (core/climate snowAt, as 2D's lit
  * pass laid it) in the material's shader. Gone where something was built or
@@ -23,12 +23,14 @@ import { MATERIAL } from "./plantmodels";
 import { treesOf, SLOPE, SPLIT, UNIT } from "./treemesh";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
-  // where the first level of a cell and the second of a chunk end, tiles
-  // from the eye on a canvas TALL CSS px high: there a pixel is a unit of
-  // the generators' (1/32 of a tile: 2D's own pixel), and over two.
+  // where the first level of a cell and the second and third of a chunk
+  // end, tiles from the eye on a canvas TALL CSS px high: there a pixel is a
+  // unit of the generators' (1/32 of a tile: 2D's own pixel), over two, and
+  // over four - a tree ten pixels tall, the steps of its tiers under one.
   // Further on a higher canvas, whose pixels are smaller
   NEAR = 26,
-  FAR = 62,
+  FAR = 46,
+  FURTHEST = 100,
   TALL = 625,
   // how far off a chunk's plants still cast shadows, tiles (the shadow's
   // own box is no wider: view3d SHADOW_MAX)
@@ -132,12 +134,17 @@ export function snowy(material, cover) {
 			bool leafy = plant == ${MATERIAL.LEAVES};
 			float snow = vPlant.y * snowCover * (leafy ? ${SNOW_LEAVES.toFixed(2)} : 1.0);
 			if (snow > 0.0) {
-				float gone = smoothstep(0.03, 0.12, px);
-				float lies = leafy ? snowNoise(vPlantAt * 8.0) :
-					0.45 + 0.55 * (0.6 * snowNoise(vPlantAt * 1.5) + 0.4 * snowNoise(vPlantAt * 5.3));
-				lies = vPlant.z * mix(lies, leafy ? 0.5 : 0.72, gone);
-				float soft = mix(0.02, 0.28, gone);
-				diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOW_COLOUR}, smoothstep(0.01, 0.06, vPlant.z) * smoothstep(1.0 - snow - soft, 1.0 - snow + soft, lies));
+				// down from the top of what it lies on to a ragged edge, lower
+				// the more there is (measured: as much of it as 2D's share)
+				float far = smoothstep(0.03, 0.12, px);
+				float rag = (snowNoise(vPlantAt * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.5 +
+					(snowNoise(vPlantAt * vec3(26.0, 11.0, 26.0) + 5.0) - 0.5) * 0.28 * (1.0 - far);
+				float deep = vPlant.z + rag * mix(1.0, 0.5, far) * smoothstep(0.0, 0.12, vPlant.z) - (0.95 - (leafy ? 0.95 : 0.7) * sqrt(snow));
+				float soft = max(0.03, fwidth(deep) * 0.7);
+				// thin at its edge, in the shade under the tier above
+				vec3 white = ${SNOW_COLOUR} * (0.84 + 0.16 * smoothstep(0.0, 0.3, deep)) *
+					(1.0 - 0.45 * smoothstep(0.95, 1.25, vPlant.z));
+				diffuseColor.rgb = mix(diffuseColor.rgb, white, smoothstep(-soft, soft, deep) * smoothstep(0.0, 0.04, vPlant.z));
 			}
 		}
 	}`,
@@ -202,7 +209,7 @@ export default function Trees(core, ground, height) {
   this.except = null;
   // where a cell's first level ends, and a chunk's second
   this.near = NEAR * k;
-  this.limits = [NEAR * k, FAR * k];
+  this.limits = [NEAR * k, FAR * k, FURTHEST * k];
   this.ground = ground;
   this.remote = ground.remote;
   // made on this thread this update; `must`: whatever it takes (a chunk
@@ -233,7 +240,7 @@ export default function Trees(core, ground, height) {
   });
   this.group = this.lod.group;
   this.slots = new Map();
-  // slot * 2 + level -> a near chunk's cells or a second level's: {cells,
+  // slot * 4 + level -> a near chunk's cells or a further one's: {cells,
   // all (its indices), at (the level of each cell shown), mesh, shown (how
   // many indices are drawn), from and casts (those that cast)}
   this.cells = new Map();
@@ -285,12 +292,11 @@ Trees.prototype.build = function (i, k) {
 
 // a near chunk's geometry g to draw (its indices its own to rewrite: what
 // is kept of the worker's stays as it came), its cells remembered - or a
-// second level's, where what it casts starts
+// further level's, where what it casts starts
 function celled(self, i, k, g) {
-  if (k === 2) return g;
-  self.cells.delete(i * 2 + k);
+  self.cells.delete(i * 4 + k);
   if (g === null) return g;
-  self.cells.set(i * 2 + k, {
+  self.cells.set(i * 4 + k, {
     cells: k === 0 ? g.cells : null,
     all: g.indices,
     at: k === 0 ? new Int8Array(SPLIT * SPLIT).fill(-1) : null,
@@ -309,13 +315,13 @@ function celled(self, i, k, g) {
 function shaded() {
   var d = this.userData;
 
-  if (d.casts > 0) this.geometry.setDrawRange(d.from, d.casts);
+  if (d.from + d.casts > 0) this.geometry.setDrawRange(d.from, d.casts);
 }
 
 function unshaded() {
   var d = this.userData;
 
-  if (d.casts > 0) this.geometry.setDrawRange(0, d.shown);
+  if (d.from + d.casts > 0) this.geometry.setDrawRange(0, d.shown);
 }
 
 function ranged(mesh, c) {
@@ -331,12 +337,12 @@ function ranged(mesh, c) {
 
 // ChunkLod's: slot i shows level k now
 Trees.prototype.show = function (i, k) {
-  var c = k === 2 ? undefined : this.cells.get(i * 2 + k),
+  var c = this.cells.get(i * 4 + k),
     mesh = this.lod.meshes[i];
 
   if (c === undefined) return ranged(mesh, null);
   c.mesh = mesh;
-  if (k === 1) return ranged(mesh, c);
+  if (k > 0) return ranged(mesh, c);
   c.at.fill(-1);
   this.cut(i, c);
 };
@@ -441,8 +447,8 @@ Trees.prototype.follow = function (ground) {
       self.lod.remove(i);
       self.slots.delete(key);
       self.stale.delete(i);
-      self.cells.delete(i * 2);
-      self.cells.delete(i * 2 + 1);
+      for (var k = 0; k <= self.limits.length; k++)
+        self.cells.delete(i * 4 + k);
     }
   });
   for (var n = 0; n < ground.count; n++) {
@@ -502,14 +508,14 @@ Trees.prototype.touch = function (tile) {
   if (i !== undefined) this.stale.add(i);
 };
 
-/** The level tile's plants show now: 0, 1, 2, or -1 for none. */
+/** The level tile's plants show now: 0 to 3, or -1 for none. */
 Trees.prototype.levelAt = function (tile) {
   var i = this.slots.get(chunkOf(tile));
 
   if (i === undefined) return -1;
 
   var k = this.lod.shown[i],
-    c = this.cells.get(i * 2),
+    c = this.cells.get(i * 4),
     size = CHUNK / SPLIT;
 
   if (k !== 0 || c === undefined) return k;
@@ -553,11 +559,11 @@ Trees.prototype.update = function (x, y, z) {
   }
   if (lod.update(x, y, z) > 0) changed = true;
   this.cells.forEach(function (c, e) {
-    if (e % 2 === 0 && lod.shown[e / 2] === 0 && c.mesh !== null)
-      if (this.cut(e / 2, c)) changed = true;
+    if (e % 4 === 0 && lod.shown[e / 4] === 0 && c.mesh !== null)
+      if (this.cut(e / 4, c)) changed = true;
   }, this);
   this.slots.forEach(function (i, key) {
-    if (lod.shown[i] === 2) lod.meshes[i].castShadow = casts(key, x, z);
+    if (lod.shown[i] > 1) lod.meshes[i].castShadow = casts(key, x, z);
   });
   if (this.remote !== null) ahead(this, x, y, z);
 
