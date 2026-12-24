@@ -55,7 +55,7 @@
 - Cleared or reshaped earth lies bare for half a day of game time
   (`core/terrain.js` REGROWS, bareFor - saved), its edge churned over the
   grass (`shared/gen/terrain.js` earth), then grass spills back in a tile at
-  a time (earth_regrowing; `client/terrain.js` groundOf, Regrowth). A tile
+  a time (earth_regrowing; `view3d/chunkmesh.js` earthOf, `view3d/ground.js` regrown). A tile
   whose ground changes is drawn as it was till its new picture is painted,
   never black (`client/terrain.js` Meanwhile).
 - What clearing cost floats up once, over all the ground picked.

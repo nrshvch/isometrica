@@ -254,6 +254,11 @@ async function bulldozed(o, p) {
       r.drawn,
     "at " + at + " " + JSON.stringify(r),
   );
+  o.check(
+    "nature: grass till the bulldozer is there, bare earth after, the grass back by the clock",
+    r.early === 0 && r.bare && r.growing && r.green,
+    JSON.stringify([r.early, r.bare, r.growing, r.green]),
+  );
 }
 
 async function blown(o, p) {
@@ -302,6 +307,18 @@ function helpers(table) {
 
   function tileOf(x, y) {
     return (Math.floor(y) << 16) ^ Math.floor(x);
+  }
+
+  // the earth tile is drawn as (view3d/chunkmesh's texels): 6 bare, more with
+  // the grass coming up, 0 none
+  function earth(tile) {
+    var kinds = v.ground.kinds,
+      m = Math.sqrt(kinds.length / 4),
+      k =
+        kinds[(((tile >>> 16) & (m - 1)) * m + (tile & 0xffff & (m - 1))) * 4] &
+        71;
+
+    return (k & 7) === 6 ? k : 0;
   }
 
   // the name of what the world grew on tile, or of its stones, or null
@@ -783,6 +800,12 @@ function helpers(table) {
       });
       await till(() => r !== null, 10000);
 
+      // the grass stays till the bulldozer is there (2D's groundOf)
+      await frames(3);
+      seen.early = grove.filter(
+        (t) => core().terrain.beingCleared(t) && earth(t) > 0,
+      ).length;
+
       var had = F.on.size,
         done = await till(
           () => F.on.size === 0 && grown.every((t) => E.used(t)),
@@ -795,7 +818,22 @@ function helpers(table) {
       view.reaching = reaching;
       delete F.puffs.out;
 
-      var n = counts();
+      var n = counts(),
+        ground = core().terrain,
+        // the grove as cleared h of the game's hours ago (the clock runs
+        // on while it is waited for: set outright, far from the next stage)
+        ago = (h) =>
+          grown.forEach(
+            (t) => (ground.bareSince[t] = ground.world.time.now - h * 3600000),
+          );
+
+      // 12 hours till it is grown over, the first three to six of them bare
+      ago(0);
+      seen.bare = await till(() => grown.every((t) => earth(t) === 6), 30000);
+      ago(7);
+      seen.growing = await till(() => grown.every((t) => earth(t) > 6), 30000);
+      ago(13);
+      seen.green = await till(() => grown.every((t) => earth(t) === 0), 30000);
 
       return Object.assign(seen, {
         error: r.error || 0,

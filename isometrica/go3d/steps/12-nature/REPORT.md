@@ -28,8 +28,10 @@ against the code as it was used; nothing in it was found wrong.
 5. **Felling** (`view/fells.js`, `view/puffs.js`, `view3d/felling.js`): what
    a bulldozer is coming to stands till it is there; a tall tree shudders
    260 ms, goes over in 700, lies 1300, dissolves in 600, dust along it as
-   it lands; stumps, logs, pears and stones go in the dust; bare earth
-   after, the grass back by the core's clock as before this step. A
+   it lands; stumps, logs, pears and stones go in the dust; the
+   ground is grass till the bulldozer is there, bare earth after, then half
+   grown (2D's own tileset), then grass, each tile by 2D's clock. Before, 3D
+   drew the earth at the order and never took it away. A
    blast's trees go over as it gets to them (500 ms, 220, 144 a tile), away
    from it, and lie there, saved.
 6. **Planted trees** drawn where they were planted; their ghost and their
@@ -97,8 +99,8 @@ sides, middle, far, under snow. 3D's are the lab's models page's.
 - `broadleaf-1.jpg` (oak, beech, ash), `broadleaf-2.jpg` (alder, birch),
   `conifers.jpg` (pine, spruce, snag), `deadwood.jpg` (stump, log, logs),
   `dry-1.jpg`, `dry-2.jpg` (the savannah's), `stones.jpg`, `bears.jpg`.
-- `game.jpg`: seed 9 - a wood being cleared (dust, then trees going over),
-  the wood at a low sun, the savannah, the north under snow, trees a blast
+- `game.jpg`: seed 9 - a wood being cleared (earth only where a bulldozer
+  has got to), the grass coming back over it, the wood at a low sun, the savannah, the north under snow, trees a blast
   knocked down.
 
 ## Differences from 2D, for the owner

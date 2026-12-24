@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   chunkOf,
+  earthOf,
+  EARTH,
+  GROWING,
   BACK,
   roughOf,
   ACROSS,
@@ -33,6 +36,37 @@ function world(shaped) {
 }
 
 var KEY = 300 * ACROSS + 417; // tiles 20016.., 14400..
+
+describe("the earth of a tile cleared", function () {
+  function earth(t, waits, green) {
+    return earthOf(
+      { bareFor: () => t, beingCleared: () => waits },
+      5,
+      5,
+      0,
+      green,
+    );
+  }
+
+  it("lies bare, then has the grass come up over it, then is gone", function () {
+    var H = 3600000;
+
+    expect(earth(-1, false, true)).toBe(0);
+    expect(earth(0, false, true)).toBe(EARTH);
+    // bare 0.275 to 0.525 of the twelve hours, by the tile
+    expect(earth(3.2 * H, false, true)).toBe(EARTH);
+    expect(earth(6.4 * H, false, true)).toBe(EARTH | GROWING);
+  });
+
+  it("is grass still while the bulldozer is on its way", function () {
+    expect(earth(0, true, true)).toBe(0);
+  });
+
+  it("is the zone's own ground again at once where no grass grows", function () {
+    expect(earth(0, false, false)).toBe(EARTH);
+    expect(earth(23000000, false, false)).toBe(0);
+  });
+});
 
 describe("a chunk's stand-in (step 10, the review)", function () {
   it("is a sheet over the chunk with a skirt, as chunkOf's is shaped", function () {
