@@ -22,7 +22,7 @@ import { ACROSS, CHUNK, GROUND, BLOCKS } from "./chunkmesh";
 // flight at once; how far round a chunk the page reads the ground, tiles
 // (the rock's rule, a tile's far corners)
 var BUDGET = 24 << 20,
-  TREES_BUDGET = 40 << 20,
+  TREES_BUDGET = 34 << 20,
   FLIGHT = 3,
   REACH = 5;
 
@@ -43,8 +43,8 @@ function Remote() {
   this.ready = false;
   // who takes the relief's shadow as it comes (shade.js)
   this.onShade = null;
-  // the grounds (about 80 KB a chunk) and the trees (up to 1.6 MB a
-  // chunk's nearest level), each to its own budget: a wood's trees do not
+  // the grounds (about 80 KB a chunk) and the trees (0.4 MB a
+  // chunk of deep wood far off, to 6 at its nearest level), each to its own budget: a wood's trees do not
   // push the ground out
   this.kept = new Lru(BUDGET);
   this.keptTrees = new Lru(TREES_BUDGET);

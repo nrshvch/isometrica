@@ -42,6 +42,18 @@ var BOUNDS = [
   // among them. Measured 513,428-648,115 likewise: the most seed 14's yaw
   // 270)
   { name: "zoomed out", calls: 130, triangles: 650000 },
+  // (step 12, review 2: between the two, where most of the trees are at
+  // their third level. Measured 303,062-645,265 and 40-62 over seeds 9, 1
+  // and 14, eight ways round the town's middle and the opening view: the
+  // most on the diagonals)
+  {
+    name: "in between",
+    tilt: 45,
+    scale: 13,
+    calls: 68,
+    triangles: 650000,
+    turned: 45,
+  },
 ];
 
 // a farm's lot across a switch of level (farmLevels), at the most: the
@@ -2322,7 +2334,9 @@ export async function tools(o) {
   for (var bound of BOUNDS) {
     var seen = [];
 
-    for (var yw of o.full ? [0, 90, 180, 270] : [0, 180]) {
+    for (var yw of (o.full ? [0, 90, 180, 270] : [0, 180]).map(
+      (a) => a + (bound.turned || 0),
+    )) {
       await p(
         function (a) {
           window.__p.set({

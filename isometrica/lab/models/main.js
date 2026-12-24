@@ -123,6 +123,8 @@ function plantMaterial() {
 
   m.shadowSide = DoubleSide;
   snowy(m, { value: 1 });
+  // (a far spruce's tiers are cut by it)
+  m.alphaToCoverage = true;
 
   return m;
 }

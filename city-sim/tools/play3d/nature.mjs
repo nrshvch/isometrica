@@ -22,13 +22,29 @@ var DATA = path.join(
 var SWITCH = { changed: [4, 9, 9], mean: [4, 6, 6] },
   // and a kind's own pixels, it alone drawn, unshadowed: how many more or
   // fewer (of 1) and how far their mean colour (of 255) goes, at any switch
-  // (light: the light crowns' sunlit pixels)
+  // (light: the sunlit pixels of what LIGHT names)
   OWN = { pixels: 0.1, colour: 8, light: 0.25 },
   KINDS = {
     spruce: "^spruce",
     crowns: "^(oak|beech|ash|alder|birch)",
     pine: "^pine",
-    stones: "stone",
+    // (by heap: those of five and those of three)
+    stones: "^stone(-m)?$",
+    "three stones": "^stone0",
+    "red stones": "^desertstone(-m)?$",
+    "white stones": "^desertstone0",
+    cacti: "^(cactus|pricklypear)",
+  },
+  // what counts as sunlit, over red and green (of 255): a birch's or an oak's
+  // leaf, not a spruce's or the shade; a white stone's top
+  LIGHT = { crowns: [70, 100], "white stones": [190, 0] },
+  // the pictures' places: the most trees, the most cacti, the most spruces
+  // where all of the snow lies on them and where a little does
+  PLACES = {
+    wood: "a wood",
+    savannah: "a savannah",
+    deep: "a wood in deep snow",
+    light: "a wood in light snow",
   };
 
 // the plants' names by their codes and the stones' by theirs, from the data
@@ -150,11 +166,11 @@ async function kinds(o, p) {
 async function levels(o, p) {
   var limits = await p("window.world3d.view.trees.limits.length");
 
-  for (var where of ["wood", "savannah"]) {
+  for (var where in PLACES) {
     var at = o.found.places[where];
 
     if (!at) {
-      o.check("nature levels: a " + where + " found", false, "");
+      o.check("nature levels: " + PLACES[where] + " found", false, "");
       continue;
     }
 
@@ -175,8 +191,8 @@ async function levels(o, p) {
     }
     await p("window.__n.force(-1)");
     o.check(
-      "nature levels: a " +
-        where +
+      "nature levels: " +
+        PLACES[where] +
         " looks the same across each switch (pixels changed <= " +
         SWITCH.changed.join(", ") +
         "%, mean colour <= " +
@@ -205,7 +221,10 @@ async function kindsOwn(o, p, limits) {
     for (var k = 0; k < limits; k++) {
       await p(([a, k]) => window.__n.from(a, k), [o.found.places[name], k]);
 
-      var r = await p(([only, k]) => window.__n.own(only, k), [KINDS[name], k]),
+      var r = await p(
+          ([only, k, lit]) => window.__n.own(only, k, lit),
+          [KINDS[name], k, LIGHT[name] || [255, 255]],
+        ),
         pixels = +(r[1].n / r[0].n - 1).toFixed(3),
         light = +(r[1].light / (r[0].light || 1) - 1).toFixed(3),
         colour = Math.max(
@@ -225,7 +244,7 @@ async function kindsOwn(o, p, limits) {
         r[0].n < 150 ||
         Math.abs(pixels) > OWN.pixels ||
         colour > OWN.colour ||
-        (name === "crowns" && Math.abs(light) > OWN.light)
+        (LIGHT[name] && Math.abs(light) > OWN.light)
       )
         bad.push(name + " " + k);
     }
@@ -236,7 +255,7 @@ async function kindsOwn(o, p, limits) {
       OWN.pixels * 100 +
       "%, mean colour within " +
       OWN.colour +
-      " of 255, the crowns' sunlit pixels within " +
+      " of 255, the crowns' and the white stones' sunlit pixels within " +
       OWN.light * 100 +
       "%)",
     bad.length === 0,
@@ -643,6 +662,27 @@ function helpers(table) {
         for (var e = -4; e <= 4; e++) look(x0 + e * 700, y, 24);
       }
 
+    // the spruces in the snow, northwards: all of it, and a third or so
+    for (d = 400; d < y0; d += 200)
+      for (e = -4; e <= 4; e++) {
+        var x = x0 + e * 700,
+          snow = land.snow(x + 12, y0 - d + 12),
+          kind = snow > 0.97 ? "deep" : snow > 0.1 && snow < 0.4 ? "light" : "",
+          n = 0;
+
+        if (kind === "") continue;
+        for (i = 0; i < 576; i++)
+          if (
+            /^spruce/.test(
+              nameAt(tileOf(x + (i % 24), y0 - d + ((i / 24) | 0))),
+            )
+          )
+            n++;
+        if (n <= (most[kind] || 0)) continue;
+        most[kind] = n;
+        places[kind] = [x + 12, y0 - d + 12];
+      }
+
     return { names: all, at: at, places: places };
   }
 
@@ -732,7 +772,7 @@ function helpers(table) {
     },
     // the pixels of the kinds `only` matches alone at level k and the next:
     // how many, their mean colour; no shadow falls on them nor counts
-    own: async function (only, k) {
+    own: async function (only, k, lit) {
       var match = new RegExp(only),
         rest = v.trees.except,
         out = [];
@@ -757,8 +797,8 @@ function helpers(table) {
         await window.__n.to(at);
 
         var now = await all(),
-          m = v.trees.material,
-          own = [m.onBeforeCompile, m.customProgramCacheKey],
+          paints = [v.trees.material, v.trees.far].filter(Boolean),
+          own = paints.map((m) => [m.onBeforeCompile, m.customProgramCacheKey]),
           flat = [],
           n = 0,
           light = 0,
@@ -767,24 +807,35 @@ function helpers(table) {
         // how much of each pixel is theirs: the same picture with them one
         // flat colour, then another
         for (var colour of ["1.0, 0.0, 1.0", "0.0, 1.0, 0.0"]) {
-          m.onBeforeCompile = function (shader) {
-            shader.fragmentShader =
-              "void main() { gl_FragColor = vec4( " + colour + ", 1.0 ); }";
-          };
-          m.customProgramCacheKey = () => "play3d-own " + colour;
-          m.needsUpdate = true;
+          paints.forEach(function (m, i) {
+            m.onBeforeCompile = function (shader, renderer) {
+              var end;
+
+              own[i][0].call(this, shader, renderer);
+              // (its outline as it is: what a pixel has of it stays)
+              end = shader.fragmentShader.lastIndexOf("}");
+              shader.fragmentShader =
+                shader.fragmentShader.slice(0, end) +
+                "gl_FragColor.rgb = vec3( " +
+                colour +
+                " ); }";
+            };
+            m.customProgramCacheKey = () => i + "play3d-own " + colour;
+            m.needsUpdate = true;
+          });
           await frames(2);
           await window.__p.settle();
           flat.push(shot(300, 200).data);
         }
-        [m.onBeforeCompile, m.customProgramCacheKey] = own;
-        m.needsUpdate = true;
+        paints.forEach(function (m, i) {
+          [m.onBeforeCompile, m.customProgramCacheKey] = own[i];
+          m.needsUpdate = true;
+        });
         for (var i = 0; i < now.data.length; i += 4) {
           var part = Math.max(0, flat[0][i] - flat[1][i]) / 255;
 
           n += part;
-          // (a sunlit leaf of a birch or an oak, not a spruce's or the shade)
-          if (now.data[i] > 70 && now.data[i + 1] > 100) light += part;
+          if (now.data[i] > lit[0] && now.data[i + 1] > lit[1]) light += part;
           for (var c = 0; c < 3; c++) mean[c] += now.data[i + c] * part;
         }
         n = Math.round(n);

@@ -386,6 +386,24 @@ describe("ChunkLod", function () {
     expect(t.log.filter((s) => s === "0:0").length).toBe(2);
   });
 
+  it("a chunk gone, or with nothing at its level, holds no geometry", function () {
+    var empty = false,
+      t = lod({
+        build: function () {
+          return empty ? null : stub(300);
+        },
+      });
+
+    t.lod.update(0, 0, 5);
+    expect(bufferBytes(t.lod.group)).toBe(10 * 6000);
+    t.lod.remove(3);
+    expect(bufferBytes(t.lod.group)).toBe(9 * 6000);
+    empty = true;
+    t.lod.invalidate(4);
+    expect(bufferBytes(t.lod.group)).toBe(8 * 6000);
+    expect(t.lod.meshes[3].visible || t.lod.meshes[4].visible).toBe(false);
+  });
+
   it("builds at most maxBuilds a update, the rest keeping their level", function () {
     var t = lod({ maxBuilds: 4 });
 

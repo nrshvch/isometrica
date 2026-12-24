@@ -460,8 +460,10 @@ View3D.prototype.attach = function (el) {
     return m;
   });
   this.trees = new Trees(this.core, this.ground, this.height);
-  hillShaded(this.trees.material, this.sky);
-  lit(this.trees.material, this.sky, this.fogFloor);
+  [this.trees.material, this.trees.far].forEach(function (m) {
+    hillShaded(m, self.sky);
+    lit(m, self.sky, self.fogFloor);
+  });
   // what is held till a bulldozer comes, the trees going over, the dust
   this.felling = new Felling(
     this.core,

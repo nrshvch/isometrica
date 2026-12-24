@@ -1,7 +1,7 @@
 # 12-nature - report
 
-Status: built, committed on `build12`; round 1 of the verifier's review
-answered (last section). How it works is written once, in the
+Status: built; rounds 1 and 2 of the verifier's review answered (the last
+two sections). How it works is written once, in the
 skills: `generators` models.md (Nature; Animals), `buildings` going-up.md
 (Clearing ground), roads-vehicles-smoke.md (Smoke). `2D.md` was checked
 against the code as it was used; nothing in it was found wrong.
@@ -44,8 +44,9 @@ against the code as it was used; nothing in it was found wrong.
 
 ## Levels
 
-They end at 26, 36 and 88 tiles from the eye (as many pixels on every
-canvas); the last is for a tree ten pixels tall or less. A chunk's nearest
+They end at 26, 36 and 68 tiles from the eye (as many pixels on every
+canvas; the last at 88 till round 2); the last is for a tree some twelve
+pixels tall or less. A chunk's nearest
 geometry is cut in 3 by 3 cells, each at the first or the second level by its
 own distance; further out a chunk changes whole. From the second on a plant
 casts as fewer faces than are seen. Triangles, the four levels:
@@ -55,12 +56,14 @@ casts as fewer faces than are seen. Triangles, the four levels:
 | oak, beech             | 64      | 26     | 18     | 13     |
 | ash                    | 74, 82  | 26     | 18     | 13     |
 | alder, birch           | 68      | 26     | 18     | 13     |
-| pine                   | 94      | 42     | 15     | 9      |
+| pine                   | 94      | 42     | 15     | 15     |
 | spruce                 | 12      | 12     | 12     | 3      |
 | snag, dead tree        | 31-73   | 13-34  | 7-19   | 7-19   |
 | stump, log, logs       | 28-50   | 12-24  | 4-8    | 2-4    |
-| saguaro, prickly pear  | 158, 84 | 51, 60 | 39, 40 | 12, 40 |
-| a heap of 5 or 6, of 3 | 130, 90 | 35, 21 | 11, 12 | 7, 6   |
+| saguaro, the first     | 218     | 69     | 54     | 15     |
+| the second             | 158     | 51     | 39     | 12     |
+| prickly pear, both     | 84, 42  | 60, 30 | 40, 24 | 40, 24 |
+| a heap of 5 or 6, of 3 | 130, 90 | 35, 21 | 8, 12  | 6, 6   |
 
 What play3d holds at each switch is in the last section.
 
@@ -87,9 +90,9 @@ Counts, not timings (software GL, a shared machine).
   them, each its own outline.
 - Bytes: a chunk's plants are in two-byte positions now (20 bytes a vertex
   for 26). At pan3d's window over seed 9, at the furthest zoom, 89.4 MB are
-  held (82.4 before; its bound is 96); at 45 px a tile 78.2 (31.7). As first
-  built; now in the last section.
-  pan3d itself was not run (told not to).
+  held (82.4 before; its bound is 96); at 45 px a tile 78.2 (31.7). A
+  standing camera's, as first built: pan3d's own, panning, are in the last
+  section.
 
 ## Pictures
 
@@ -100,7 +103,8 @@ third. 3D's are the lab's models page's.
 - `broadleaf-1.jpg` (oak, beech, ash), `broadleaf-2.jpg` (alder, birch),
   `conifers.jpg` (pine, spruce, snag), `deadwood.jpg` (stump, log, logs),
   `dry-1.jpg`, `dry-2.jpg` (the savannah's), `stones.jpg`, `bears.jpg`.
-- `fix1-*.jpg`: the review's places before and after (last section).
+- `fix1-*.jpg`, `fix2-*.jpg`: the reviews' places before and after (the
+  last two sections).
 - `game.jpg` (from before the review): seed 9 - a wood being cleared (earth only where a bulldozer
   has got to), the grass coming back over it, the wood at a low sun, the savannah, the north under snow, trees a blast
   knocked down.
@@ -235,11 +239,9 @@ tile). The models' sheets are made anew.
    turn, on a three-sided trunk seen below them; 2D's height and width.
 7. The catalogue's claim is taken back above, the missing differences added.
 
-Bytes at pan3d's window over seed 9, furthest zoom: 38.4 MB drawn and 51.8
-kept, 90.2 together of its bound's 96 (90.9 with the models of the review,
-measured the same way). To hold it a far spruce casts by the corners it is seen
-by (`addAgain`, `shared/mesh`), and levels not shown go sooner (36 MB, was 64;
-the worker's are kept beside). pan3d itself was not run.
+Bytes: 90.2 MB of pan3d's 96 was written here, of a camera standing still.
+pan3d itself had not been run; run, it failed in all five phases (101.5 to
+108.4 MB): round 2's section.
 
 Tests put back: a spruce's tiers nest and narrow upwards over its trunk;
 winding after a plant is turned, put on its tile and on three slopes (400
@@ -253,6 +255,98 @@ looked at), and `play3d --prod --seeds=9 --nature --slow=4`. Not run:
 
 Close to their bounds: the stones' mean colour at the last switch (7.8 of 8),
 the triangles furthest out (648,000 of 650,000 at a view play3d does not
-take; 622,000 at the most of those it does), pan3d's bytes (90 of 96 MB).
+take; 622,000 at the most of those it does).
 Still to be seen at the second switch: the darkest slits between a heap's
 stones close a little, a pixel or two at 23 px a tile.
+
+## Verifier round 2 fixes
+
+`fix2-snow.jpg` (39783,13326 over 34783,13726) and `fix2-desert.jpg`
+(36383,33326, the second switch over the last): the models of the review
+before and after the switch, then these, each at the distance its own switch
+comes at. `conifers.jpg`, `stones.jpg` and `dry-2.jpg` are made anew.
+
+1. **Snowy spruces at the last switch.** A far spruce is still three
+   triangles, but its shader now finds the three tiers and the trunk in them
+   (`tiered`, `trees.js`), each with its own snow, colour, light and outline,
+   so it is the near one's picture, close by too. The far pine keeps the
+   third level's four lots of tufts (15 triangles for 9): its two had another
+   pattern of snow. The last switch comes at 68 tiles for 88, which pays for
+   the pines. Pixels changed at it, and the mean's move, at the review's
+   places, 1000 by 640:
+
+   | place                   | before     | now       |
+   | ----------------------- | ---------- | --------- |
+   | 39783,13326, full snow  | 15.3%, 2.5 | 2.3%, 0   |
+   | 34783,13726, light snow | 37.1%, 7.3 | 6.7%, 0.8 |
+   | 39183,33326, none       | 1.0%, 1.2  | 0.9%, 0.2 |
+
+   play3d's switch check has a wood in deep snow and one in light snow, at
+   the same bounds; on the models of the review the light one fails (24%).
+   Pines, crowns, logs and stones in snow keep their pixels; their mean
+   colour moves by up to 14 of 255 for pines, 22 for logs and 28 for
+   stones where a little snow lies (stones and logs whiter from the third
+   level on): not the spruces' fault, but there.
+
+2. **The desert.** Own pixels at the three switches at 36383,33326: stones
+   +3.3, +3.0 and +6.2% (the last was +24.0), cacti +0.3, -2.5 and -3.5%
+   (was -21.3); the white stones' sunlit pixels +6, -24 and -9% of a bound
+   of 25. Stones have a top and three sides at the third level, light and
+   dark faces at the last, and take as much of the picture as the near ones
+   (`coverOf`). The check now has stones by heap (of five, of three, red,
+   white) and cacti; the models of the review fail it on all of them.
+3. **Wood stones** at 37391,29911: +4.5, -5.3 (was -12.8) and +1.2%.
+4. **Counts**, 640 by 400, 13 h, eight yaws from the town's middle and from
+   the opening place, seeds 9, 1 and 14. Both earlier numbers for the zoom
+   between were right: 658,000 from the town's middle, 636,183 from the
+   opening place. It has its bound now, checked on the diagonals, where the
+   most is: 650,000 triangles, 68 calls.
+
+   | view (tilt, px a tile) | triangles       | the most         | calls  |
+   | ---------------------- | --------------- | ---------------- | ------ |
+   | near (45, 20)          | 365,000-612,000 | seed 1, yaw 0    | 33-48  |
+   | between (45, 13)       | 303,000-645,000 | seed 1, yaw 45   | 40-62  |
+   | furthest (30, 4.6)     | 505,000-645,000 | seed 14, yaw 270 | 92-115 |
+
+5. **Near calls**: these are `stats()`'s, the shadow map's draws among them,
+   and they move with the cars and herds in sight: play3d,
+   which holds near to 46 at yaws 0 to 270, counts 37 to 43. In the sweep
+   above, with its own cars about, the most is 48, over that bound: the bound
+   stands, and is of play3d's views. The saguaro's triangles are in the table
+   of levels: 218 the first, 158 the second.
+6. **Bytes.** Two causes. Since before this step a chunk gone, or with
+   nothing at its level, left its last geometry on its mesh, where it still
+   counted and held memory (to 27 MB; the old trees' was to 14). And
+   what only casts carried colours, normals and details no shadow reads. Both
+   gone; the worker's trees are kept to 34 MB for 40, about as many chunks as
+   before as each is lighter. `addAgain` is out of `shared/mesh` again. pan3d,
+   seed 9, MB held (bound 96) and its parts now:
+
+   | phase           | before | now  | drawn | kept |
+   | --------------- | ------ | ---- | ----- | ---- |
+   | near, out       | 108.4  | 76.5 | 29.3  | 47.2 |
+   | near, back      | 101.5  | 76.6 | 29.0  | 47.6 |
+   | zoom out and in | 102.5  | 78.2 | 26.2  | 52.0 |
+   | far, out        | 103.8  | 85.5 | 24.7  | 60.8 |
+   | far, back       | 104.1  | 89.2 | 28.4  | 60.8 |
+
+   49 of 51 chunks still come from the cache on the way back near.
+
+New tests: a chunk gone holds no geometry; what only casts is places alone; a
+far spruce is one pyramid all of it is in; stones and saguaros take as much
+of the picture far off. One budget is wider: the far pine's, 9 to 15
+triangles.
+
+Not measured: what the far spruce's shader costs on a real graphics card (it
+runs on their pixels alone, past 68 tiles).
+
+Checks, on the finished tree: `lint`, `format:check`, `npm test` (281, 52,
+395), `bench`, `build`, `build:lab`, `test:3d`, `test:contract`,
+`test:play3d -- --prod --jobs=2` with `--update` (its golden moved by the
+edges of spruces, whose tiers now stand right over one another: looked at)
+and then plain, `play3d --prod --seeds=9 --nature --slow=4`: all passed.
+`test:pan3d` in full and alone, twice: the second passed; the first failed
+on one timing, the ground's part of a frame zooming (p99 22.6 ms of 18), its
+bytes the same. A first play3d found three pixels brighter under a cloud on
+a near spruce's edge: a corner's colour run on past the edge to under black,
+now held at black (`snowy`).

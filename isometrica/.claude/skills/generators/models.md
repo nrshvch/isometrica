@@ -136,14 +136,21 @@ Every plant and stone as a model out of its own generator's plan: a tree's
   the second without what is under a
   pixel there (twigs, flecks, roots), the third its shape in as few faces as
   keep it (a spruce is the same tree at all three: nothing changes at the
-  switches), the last its silhouette, for a tree under ten pixels tall. A
+  switches), the last its silhouette, for a tree some twelve pixels tall. A
   crown or a stone of fewer faces is widened till it looks as big from round
-  it (`seenOf`). The tests hold each within its triangles, as tall, as wide,
+  it (`seenOf`), far stones and saguaros till they take as much of the
+  picture (`coverOf`, `sized`). The tests hold each within its triangles, as tall, as wide,
   of one colour (`meanColour`), wound as it is lit; play3d counts each
   kind's own pixels across every switch.
 - From the second level on `castModel` casts, not what is seen: slimmed, no
   thin trunk far off, nothing for what lies low. A mesh holds it after its
   own faces (`cast`) and draws it for the shadow map alone.
+- A far spruce is one pyramid (3 triangles, MATERIAL.TIERS) its three tiers
+  and trunk are in (`ENVELOPE`): `tiered` in `trees.js` finds, for each
+  pixel, which of them the look through it meets first, and takes that
+  one's colour, snow and light; past them all it is cut away (alpha to
+  coverage, the last level's own material, `Trees#far`). Change `TIERS` or
+  `TRUNK` and the shader follows. What casts for it is a plain pyramid.
 - What is finer than a face is the material's (`snowy` in `trees.js`), by a
   vertex's detail (MATERIAL): a birch's flecks, a cactus's ribs, a log's
   moss, each running out into its mean where it is under a pixel.

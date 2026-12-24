@@ -6,7 +6,7 @@
  * those in the buildings' own list: a tree planted, one knocked down by a
  * blast (treesOf). See trees.js, which draws them.
  */
-import { reset, finish, writer, addTurned, addAgain } from "shared/mesh";
+import { reset, finish, writer, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import Rotation from "../core/rotation";
@@ -295,8 +295,6 @@ var MOST = CHUNK * CHUNK,
     sx: new Float32Array(MOST),
     sz: new Float32Array(MOST),
     lies: new Float32Array(MOST),
-    // where its own faces' corners start in the level being made
-    first: new Uint32Array(MOST),
   },
   ON = { name: "", turns: 0, way: null };
 
@@ -373,12 +371,6 @@ function put(w, k, casting) {
       ? castModel(name, k > (/stone/.test(name) ? 2 : 1))
       : plantModel(name, k);
     if (model === null) continue;
-    if (casting && k === 3 && /^spruce/.test(name)) {
-      // what casts for a far spruce is what is seen of it: the same corners
-      addAgain(w, F.first[n], model.indices);
-      continue;
-    }
-    if (!casting) F.first[n] = v0;
     plant(
       w,
       model,
@@ -411,6 +403,8 @@ export function treesOf(core, key, k, w, count, except) {
     cy = ((key / ACROSS) | 0) * CHUNK,
     cells = null,
     cast = -1,
+    // where the corners that only cast start
+    seen = 0,
     all = 0,
     c;
 
@@ -420,6 +414,7 @@ export function treesOf(core, key, k, w, count, except) {
     all = found.n;
     put(w, k);
     cast = w.t;
+    seen = w.v;
     put(w, k, true);
   } else {
     var n = SPLIT * SPLIT,
@@ -446,6 +441,7 @@ export function treesOf(core, key, k, w, count, except) {
       cells[n * 2 + c] = rest[1].t;
       put(rest[1], 1, true);
     }
+    seen = w.v + rest[0].v;
     // each lot after all of the one before
     for (var l = 0; l < 2; l++) {
       for (c = 0; c < n; c++) cells[n * (l + 1) + c] += w.t;
@@ -459,6 +455,13 @@ export function treesOf(core, key, k, w, count, except) {
   var g = finish(w);
 
   g.positions = wholes(g.positions);
+  // what only casts is where it is and no more (a shadow's draw reads
+  // nothing else): the rest of a corner is over two thirds of its bytes
+  if (seen < g.vertices) {
+    g.normals = g.normals.slice(0, seen * 3);
+    g.colors = g.colors.slice(0, seen * 3);
+    if (g.details) g.details = g.details.slice(0, seen * 4);
+  }
   if (cells !== null) g.cells = cells;
   if (cast >= 0) g.cast = cast;
   return g;
