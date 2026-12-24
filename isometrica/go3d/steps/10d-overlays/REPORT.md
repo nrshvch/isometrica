@@ -525,3 +525,29 @@ open within the 90 s then allowed; not tried again.
 - `npm run test:play3d -- --prod --jobs=2 --update`, then plain: all
   parts passed both times, 168 ok lines each.
 - Not run: `npm run test:pan3d`; CI itself.
+
+## Review round 4 fixes
+
+Three play3d checks that had come to prove less, mended. Each was run
+against a build broken on purpose (the farms read once only; the camera
+kept after 1500 ms and saved every 20 ticks; the worker asked for ground
+60 tiles round) and failed there.
+
+- The farms read again by the view itself (`tools.mjs` `animalsRead`): the
+  camera 200 tiles off and back, the page's clock held and moved on 1000
+  ms through the view's own frames, `read` never touched. Let go of far
+  off, none out at once on return, out after it. On the broken build the
+  farms are never let go of, and the checks that force the read pass.
+- The camera at rest: kept within 500 ms of its last frame (300 is its
+  own), asked by a timer of the page's set after the keeping's, so a slow
+  page delays both alike; in the save within 5 of the world's ticks. The
+  wall clock is a hang's guard only.
+- Opening (the start, reloaded, a new town): the time is printed, 300 s
+  stays as the guard, and the work is bounded: chunks in sight (3 to 4,
+  bound 8), each meshed once, blocks of ground from the worker (7 to 13,
+  bound 24), its answers (3 to 9, bound 18) - the same at 1, 4 and 8 times
+  slower. No bound on frames or ticks: fewer frames go by the slower the
+  page (37, 26, 24), and the world's clock is the wall's. So the same work
+  done slower does not fail; it shows in the printed time.
+- The catalogue: at most 30 frames from the press to its cards (2 to 8
+  measured, at 1 and 4 times slower), the time printed.

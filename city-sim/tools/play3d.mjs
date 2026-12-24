@@ -63,6 +63,15 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   GOLDEN_SEED = 9,
   // how long the world's clock is given to move on, ms
   CLOCK_MS = 30000,
+  // how long the game is given to open, ms: a hang's guard, no measure (a
+  // busy runner takes minutes). What it does to open is bounded instead
+  // (opens): the chunks in sight meshed once each (a spare or two: the
+  // town may change under one), so many chunks, blocks of ground and
+  // answers of the worker's at the most - the same however slow the
+  // machine: 3 to 4, 7 to 13, 3 to 9 on seeds 9, 1, 14 at 1 to 8 times
+  // slower. Frames are not: fewer go by the slower it is (37 to 24)
+  OPEN_MS = 300000,
+  OPENS = { again: 2, wanted: 8, blocks: 24, answers: 18 },
   // --slow=<n>: the page's processor n times slower, as a busy runner's
   slow = Number(flag("slow", "1")),
   seeds = flag("seeds", "9,1,14").split(",").map(Number),
@@ -171,12 +180,9 @@ for (seed of seeds) {
 
   try {
     await page.addInitScript(seeded(seed));
+    await page.addInitScript(watchOpening);
     await page.goto(base + "/?debug=off");
-    await page.waitForFunction(
-      "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
-      null,
-      { timeout: 300000 },
-    );
+    await opens("the start");
     await page.evaluate(helpers);
 
     // it opens with a tile 2D's size on screen whatever the window (go3d
@@ -210,6 +216,7 @@ for (seed of seeds) {
         helpers,
         full,
         overlays: over,
+        opens,
       });
   } catch (e) {
     check("ran", false, e.stack || String(e));
@@ -294,6 +301,48 @@ async function players() {
     ),
   );
   return bad;
+}
+
+// In a page from its start: what it had done when its view was first
+// whole, into window.__opened
+function watchOpening() {
+  function look() {
+    var v = window.world3d && window.world3d.view;
+
+    if (!v || v.progress() < 1) return requestAnimationFrame(look);
+
+    var s = v.stats(),
+      far = v.ground.remote;
+
+    window.__opened = {
+      ms: Math.round(performance.now()),
+      wanted: s.wanted,
+      builds: s.builds,
+      blocks: far === null ? 0 : far.blocksIn,
+      answers: far === null ? 0 : far.answers,
+      frames: far === null ? 0 : far.frame,
+    };
+  }
+  requestAnimationFrame(look);
+}
+
+// the page just gone to is open: what it took
+async function opens(what) {
+  await page.waitForFunction("window.__opened", null, { timeout: OPEN_MS });
+
+  var o = await page.evaluate("window.__opened");
+
+  check(
+    "opens (" +
+      what +
+      ") with no more work than it takes: its chunks meshed once, blocks and answers of the worker's within bounds",
+    o.wanted > 0 &&
+      o.wanted <= OPENS.wanted &&
+      o.builds <= o.wanted + OPENS.again &&
+      o.blocks <= OPENS.blocks &&
+      o.answers <= OPENS.answers,
+    "after " + (o.ms / 1000).toFixed(1) + " s, " + JSON.stringify(o),
+  );
 }
 
 // window.__p: what the scenarios ask of the page
