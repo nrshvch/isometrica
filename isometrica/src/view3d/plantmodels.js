@@ -284,9 +284,9 @@ function normalOf(a, b, c, from) {
   return [n[0] * s, n[1] * s, n[2] * s];
 }
 
-// a crown far off, as wide and as tall as the crown on the whole: three
-// corners low down and a ridge over them, five faces - or, a round one, a
-// top of four corners over a rim of four, ten. Nothing under it (never
+// a crown far off, as wide and as tall as the crown on the whole: a top of
+// three corners over a rim of three, seven faces - or, a round one, of four
+// over four, ten. Nothing under it (never
 // seen from under)
 function dome(skin, rgb, turn) {
   var h = skin.high - skin.low,
@@ -302,15 +302,18 @@ function dome(skin, rgb, turn) {
     return [skin.x + x * c - y * s, skin.z + x * s + y * c, z];
   }
 
-  if (r * 1.7 > h) {
-    var low = [],
-      high = [];
+  var low = [],
+    high = [],
+    a,
+    b,
+    i,
+    j;
 
-    for (var i = 0; i < 4; i++) {
+  if (r * 1.35 > h) {
+    for (i = 0; i < 4; i++) {
       // a little twisted, and aslant: a crown, not a box
-      var a = (Math.PI * i) / 2,
-        b = a + 0.5;
-
+      a = (Math.PI * i) / 2;
+      b = a + 0.5;
       low.push(
         at(
           Math.cos(a) * r * 1.2,
@@ -327,8 +330,7 @@ function dome(skin, rgb, turn) {
       );
     }
     for (i = 0; i < 4; i++) {
-      var j = (i + 1) % 4;
-
+      j = (i + 1) % 4;
       leafFace(null, low[i], low[j], high[i], from, rgb);
       leafFace(null, low[j], high[i], high[j], from, rgb);
     }
@@ -337,20 +339,33 @@ function dome(skin, rgb, turn) {
     return;
   }
 
-  // one end of the ridge over a corner, the other over the side across
-  var p = [0, 1, 2].map(function (i) {
-      var a = (2 * Math.PI * i) / 3;
-
-      return at(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3, z0);
-    }),
-    u = at(top, 0, skin.high),
-    v = at(-top, 0, skin.high - h * 0.08);
-
-  leafFace(null, p[0], p[1], u, from, rgb);
-  leafFace(null, p[1], u, v, from, rgb);
-  leafFace(null, p[1], p[2], v, from, rgb);
-  leafFace(null, p[2], v, u, from, rgb);
-  leafFace(null, p[2], p[0], u, from, rgb);
+  // three corners low down, three between them under the top, a top aslant
+  low = [];
+  high = [];
+  for (i = 0; i < 3; i++) {
+    a = (2 * Math.PI * i) / 3;
+    b = a + Math.PI / 3;
+    low.push(
+      at(
+        Math.cos(a) * r * 1.24,
+        Math.sin(a) * r * 1.24,
+        z0 + h * (i === 1 ? 0.2 : 0.06),
+      ),
+    );
+    high.push(
+      at(
+        Math.cos(b) * top * 0.95,
+        Math.sin(b) * top * 0.95,
+        skin.high - (i === 0 ? 0 : h * 0.2),
+      ),
+    );
+  }
+  for (i = 0; i < 3; i++) {
+    j = (i + 1) % 3;
+    leafFace(null, low[i], low[j], high[i], from, rgb);
+    leafFace(null, low[j], high[i], high[j], from, rgb);
+  }
+  leafFace(null, high[0], high[1], high[2], from, rgb);
 }
 
 // a tuft of needles: five corners round its middle, pulled in and out, a
