@@ -160,7 +160,7 @@ lists no tree.
 - The play part takes four to five minutes more on seed 9; its waits go
   through frames without drawing them.
 
-## Checks (the tree merged with the go3d branch at 7217c97)
+## Checks of the first build (the tree merged with the go3d branch at 7217c97)
 
 - `lint`, `format:check`: clean. `npm test`: shared 281, engine 51,
   isometrica 387, no timeout. `bench`: 27 files. `build`, `build:lab`.
@@ -200,10 +200,10 @@ tile). The models' sheets are made anew.
 
    | kind   | old: first, second | now: first, second, third |
    | ------ | ------------------ | ------------------------- |
-   | spruce | 0, +6.5%           | 0, 0, -2.8%               |
-   | crowns | +2.5%, **-21.3%**  | -2.1%, -2.1%, +1.6%       |
-   | pine   | -1.9%, -5.6%       | -6.0%, +3.6%, -3.4%       |
-   | stones | -8.6%, **-49.0%**  | +5.5%, -7.1%, -1.4%       |
+   | spruce | 0, +6.5%           | 0, 0, -2.6%               |
+   | crowns | +2.5%, **-21.3%**  | -2.1%, -2.1%, +1.9%       |
+   | pine   | -1.9%, -5.6%       | -6.0%, +3.6%, -3.8%       |
+   | stones | -8.6%, **-49.0%**  | +5.5%, -7.1%, -2.2%       |
 
    The old models fail it (crowns and stones at the second switch; the
    crowns' sunlit pixels -28%, now -12, 0 and -22%). A whole wood's mean
@@ -219,14 +219,14 @@ tile). The models' sheets are made anew.
    | between (45, 13)       | 358,000-658,000 | seed 1, yaw 45   | to 63  |
    | furthest (30, 4.6)     | 513,000-648,000 | seed 14, yaw 270 | to 113 |
 
-   (657,795 at the review's view then; 661,000 at seed 1's yaw 0 with the
-   new models before the last cuts.) Both raised bounds are lowered to what
-   the worst way round needs: near 640,000 to 620,000, zoomed out 740,000 to
-   650,000. What was cut: the far level's shapes, and there only trees cast, the second level ending at 36 tiles where it ended at 62, no undersides
-   on what stands. The rest of the worst near view, 355,000, is the town itself: its
-   buildings, ground and cars. A stone
-   heap is 21 to 35 at the second level and 6 to 7 far, a far log 2 and stump
-   4, the second pine 42.
+   (657,795 at the review's view then; 661,000 at seed 1's yaw 0 with the new
+   models before the last cuts.) Both raised bounds are lowered to what the
+   worst way round needs: near 640,000 to 620,000, zoomed out 740,000 to
+   650,000. What was cut: the far level's shapes, and there only trees cast,
+   the second level ending at 36 tiles where it ended at 62, no undersides on
+   what stands. The rest of the worst near view, 355,000, is the town itself:
+   its buildings, ground and cars. A stone heap is 21 to 35 at the second
+   level and 6 to 7 far, a far log 2 and stump 4, the second pine 42.
 
 5. **The first switch**: a spruce is one tree on both sides of it and casts
    tier on tier on both, so its dark lines stay; a stone keeps a flat top and
@@ -244,3 +244,15 @@ the worker's are kept beside). pan3d itself was not run.
 Tests put back: a spruce's tiers nest and narrow upwards over its trunk;
 winding after a plant is turned, put on its tile and on three slopes (400
 tiles, every level); the climate's snow reaches the leaves.
+
+Checks, all passed: `lint`, `format:check`, `npm test` (282, 51, 393),
+`bench`, `build`, `build:lab`, `test:3d` (no golden moved), `test:contract`,
+`test:play3d -- --prod --jobs=2` with `--update` and then plain (the golden
+looked at), and `play3d --prod --seeds=9 --nature --slow=4`. Not run:
+`test:pan3d`.
+
+Close to their bounds: the stones' mean colour at the last switch (7.8 of 8),
+the triangles furthest out (648,000 of 650,000 at a view play3d does not
+take; 622,000 at the most of those it does), pan3d's bytes (90 of 96 MB).
+Still to be seen at the second switch: the darkest slits between a heap's
+stones close a little, a pixel or two at 23 px a tile.

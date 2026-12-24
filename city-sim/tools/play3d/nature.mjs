@@ -236,7 +236,9 @@ async function kindsOwn(o, p, limits) {
       OWN.pixels * 100 +
       "%, mean colour within " +
       OWN.colour +
-      " of 255)",
+      " of 255, the crowns' sunlit pixels within " +
+      OWN.light * 100 +
+      "%)",
     bad.length === 0,
     bad.join(", ") + " " + JSON.stringify(out),
   );
