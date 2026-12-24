@@ -30,7 +30,7 @@ var ACROSS = Math.ceil(65536 / CHUNK),
   // Further on a higher canvas, whose pixels are smaller
   NEAR = 26,
   FAR = 36,
-  FURTHEST = 92,
+  FURTHEST = 88,
   TALL = 625,
   // how far off a chunk's plants still cast shadows, tiles (the shadow's
   // own box is no wider: view3d SHADOW_MAX)

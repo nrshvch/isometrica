@@ -44,7 +44,7 @@ against the code as it was used; nothing in it was found wrong.
 
 ## Levels
 
-They end at 26, 36 and 92 tiles from the eye (as many pixels on every
+They end at 26, 36 and 88 tiles from the eye (as many pixels on every
 canvas); the last is for a tree ten pixels tall or less. A chunk's nearest
 geometry is cut in 3 by 3 cells, each at the first or the second level by its
 own distance; further out a chunk changes whole. From the second on a plant
@@ -215,15 +215,14 @@ tile). The models' sheets are made anew.
 
    | view (tilt, px a tile) | triangles       | the most         | calls  |
    | ---------------------- | --------------- | ---------------- | ------ |
-   | near (45, 20)          | 414,000-611,000 | seed 1, yaw 0    | to 50  |
-   | between (45, 13)       | 354,000-652,000 | seed 1, yaw 45   | to 64  |
-   | furthest (30, 4.6)     | 518,000-643,000 | seed 14, yaw 270 | to 114 |
+   | near (45, 20)          | 417,000-614,000 | seed 1, yaw 0    | to 50  |
+   | between (45, 13)       | 358,000-658,000 | seed 1, yaw 45   | to 63  |
+   | furthest (30, 4.6)     | 513,000-648,000 | seed 14, yaw 270 | to 113 |
 
    (657,795 at the review's view then; 661,000 at seed 1's yaw 0 with the
    new models before the last cuts.) Both raised bounds are lowered to what
    the worst way round needs: near 640,000 to 620,000, zoomed out 740,000 to
-   650,000. What was cut: the far level's shapes and nothing low in the
-   shadow, the second level ending at 36 tiles where it ended at 62, no undersides
+   650,000. What was cut: the far level's shapes, and there only trees cast, the second level ending at 36 tiles where it ended at 62, no undersides
    on what stands. The rest of the worst near view, 355,000, is the town itself: its
    buildings, ground and cars. A stone
    heap is 21 to 35 at the second level and 6 to 7 far, a far log 2 and stump
@@ -236,8 +235,8 @@ tile). The models' sheets are made anew.
    turn, on a three-sided trunk seen below them; 2D's height and width.
 7. The catalogue's claim is taken back above, the missing differences added.
 
-Bytes at pan3d's window over seed 9, furthest zoom: 37.9 MB drawn and 54.3
-kept, 92.2 together of its bound's 96 (90.9 with the models of the review,
+Bytes at pan3d's window over seed 9, furthest zoom: 38.4 MB drawn and 51.8
+kept, 90.2 together of its bound's 96 (90.9 with the models of the review,
 measured the same way). To hold it a far spruce casts by the corners it is seen
 by (`addAgain`, `shared/mesh`), and levels not shown go sooner (36 MB, was 64;
 the worker's are kept beside). pan3d itself was not run.

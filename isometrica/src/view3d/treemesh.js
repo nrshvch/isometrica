@@ -367,7 +367,11 @@ function put(w, k, casting) {
       dressed(w, v0, F.lies[n], F.sx[n], F.sz[n]);
       continue;
     }
-    model = casting ? castModel(name, k > 1) : plantModel(name, k);
+    // (a heap's dark sides are what its stones cast on one another: till they
+    // are a few pixels)
+    model = casting
+      ? castModel(name, k > (/stone/.test(name) ? 2 : 1))
+      : plantModel(name, k);
     if (model === null) continue;
     if (casting && k === 3 && /^spruce/.test(name)) {
       // what casts for a far spruce is what is seen of it: the same corners
