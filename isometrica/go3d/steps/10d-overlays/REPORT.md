@@ -555,3 +555,13 @@ kept after 1500 ms and saved every 20 ticks; the worker asked for ground
   light, and a cloud drifting over the line, lit since round 3, failed it
   in one run. Measured with no cloud now; with the sky wholly clouded by
   hand it passes so and fails without.
+- Also found, with `--overlays` alone at 4 times slower: the only word
+  "a press on the screens brings them back" looks for is the site's just
+  laid, which was built, its word rightly gone, before it asked. The world
+  is held from the laying to the end of that check.
+
+Checks (other work ran on the machine): lint and format clean. play3d on
+the production build: `--prod --jobs=2` plain, seeds 9, 1, 14, all parts
+passed (before the last item above); with it seed 9's tools plain and
+`--slow=4`, and `--overlays --slow=4`, passed. Seed 1 `--brief --slow=4`
+passed before the last two items, which it does not run.

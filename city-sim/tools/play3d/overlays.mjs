@@ -684,9 +684,12 @@ export async function overlays(o) {
         near(good.drawn[0].y, good.mid[1], 64),
       JSON.stringify({ tags: good.tags, drawn: good.drawn, mid: good.mid }),
     );
-    // laid where it can go up: its site, its word over it
+    // laid where it can go up: its site, its word over it - and the world
+    // held there (its host's frames), or a slow page's site is up, its word
+    // gone, before the tap that hides has asked for it
     await p(function (a) {
       window.world3d.buildman.active.click((a[1] << 16) ^ a[0]);
+      window.world3d.host.frame = function () {};
     }, laid);
     await page.locator('button[aria-label="Done"]').first().click();
     await p("window.__p.frames(3)");
@@ -839,6 +842,7 @@ export async function overlays(o) {
   }
 
   // (the site laid for its word built out, as the world's clock would)
+  await p("delete window.world3d.host.frame");
   if (laidAt !== null)
     for (var k = 0; k < 30; k++) {
       var st = await p(function (a) {
