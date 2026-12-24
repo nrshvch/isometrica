@@ -439,6 +439,7 @@ meaning, none found:
 
 For the owner: a cloud's shadow does not dim the city's border (it is
 lit as open flat ground is everywhere); the ground under it is dimmer.
+(No longer so: Review round 3 fix.)
 
 ### Checks (round 2, the merged tree)
 
@@ -454,3 +455,73 @@ lit as open flat ground is everywhere); the ground under it is dimmer.
   The golden was drawn again (the light step's clouds and this step's
   border in one picture) and looked at.
 - `npm run test:pan3d`: not run.
+
+## Review round 3 fix
+
+### The city's border takes the ground's shade (should fix)
+
+- engine-three `Lines` has a `lit` option: a Lambert material with the
+  ribbon and its dash put into three's own chunks, a normal a vertex from
+  `shared/strokes` (the surface the line lies in). Shadows are asked at
+  the ribbon's own place, not at the one pulled nearer the eye.
+- The `ground` layer's lines go through `view3d/sky.js` `lit`, the hook
+  the ground's material uses: slope, the sun's map, the ground's depth
+  map, the relief's field, clouds, fog. The flat light `marks.js` set is
+  gone. Tool marks and words are not lit.
+
+New play3d checks compare the line's light with the ground's beside it,
+in shade over in light (`step` 1 is in step; bound 5%, the pixels'
+middle half within 10%, 200 pixels at least):
+
+| Where                          | pixels | ground | line  | step  | before       |
+| ------------------------------ | ------ | ------ | ----- | ----- | ------------ |
+| under a cloud                  | 321    | 0.536  | 0.531 | 0.997 | 1.575        |
+| a mountain's shadow, from noon | 2403   | 0.400  | 0.405 | 1.017 | (no reading) |
+
+On the build before the fix both checks fail; the second finds none of
+the pixels it looks for there, so it has no number for before. Picture,
+before on the left (near the town, under clouds, in a mountain's shadow
+at 20 h): `after3-border-shade.jpg`.
+
+### CI: `test:play3d` red on a slow runner
+
+- The golden 0.245% off: stale since a merge. Drawn again: 1150 pixels
+  (0.449%) differ from the old one, in three wheat fields and along the
+  border.
+- "words" income null: the word's 1.8 s were over within two of the
+  runner's frames. The check now holds and moves the page's clock.
+- "10d. reloaded" at an older pose: a race in the check (800 ms slept,
+  the camera is kept 300 ms after its last frame), now waited for. Under
+  it a small real loss: a move no frame had drawn yet when the page went
+  away was not kept. `session.js` now keeps the camera as the page is
+  hidden or unloads, always.
+- "animals" moved 0: their time goes on 100 ms a frame at most, and 12 s
+  by the wall were a few frames. The check steps them itself, and asks
+  that frames step them too.
+
+The same kind found and cured: quick finger taps read as a double tap;
+the tilt's drag started on the top bar once the funds had grown wide;
+waits of 60 and 90 s too short for a slow page; the frames counted while
+the animals' pool grows. `--overlays` did not reach the seeds'
+processes and ran everything.
+
+Time: nearly all of CI's 2070 s was frames drawn in software and not
+looked at (farm levels 644 s, taps 403 s). The checks now settle without
+drawing, and look for a road's place in one question to the page instead
+of one a frame. No check dropped.
+
+`--slow=<n>` slows the page's processor. At 4 times, three runs side by
+side: seed 1 in part passed; seed 9's play and tools passed after the
+tilt's drag and the waits above were cured. At 6 times the page did not
+open within the 90 s then allowed; not tried again.
+
+### Checks (round 3 fix; other work ran on the machine)
+
+- `npm run lint`, `npm run format:check`: clean.
+- `npm test`: shared 275 of 277, `interest` and `tileray` each one test
+  over its 5 s; those two files alone with `--testTimeout=30000`: 16 of 16. Engine 50, isometrica 290.
+- `npm run bench`: 26 files. `npm run test:3d`, `npm run test:contract`:
+  passed, no golden moved.
+- `npm run test:play3d -- --prod --jobs=2 --update`, then plain: all
+  parts passed both times, 168 ok lines each.
+- Not run: `npm run test:pan3d`; CI itself.
