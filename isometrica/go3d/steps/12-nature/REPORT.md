@@ -300,7 +300,9 @@ comes at. `conifers.jpg`, `stones.jpg` and `dry-2.jpg` are made anew.
    the opening place, seeds 9, 1 and 14. Both earlier numbers for the zoom
    between were right: 658,000 from the town's middle, 636,183 from the
    opening place. It has its bound now, checked on the diagonals, where the
-   most is: 650,000 triangles, 68 calls.
+   most is: 650,000 triangles, 68 calls. (After review round 3: play3d now
+   comes to it from near, where chunks keep their finer level and seed 1
+   draws 673,172; the bound is 680,000.)
 
    | view (tilt, px a tile) | triangles       | the most         | calls  |
    | ---------------------- | --------------- | ---------------- | ------ |

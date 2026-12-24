@@ -74,9 +74,9 @@ review: 09, 09b, 09c, 09d (the look), 10-world (the big world streamed,
 worker meshing, stand-ins), 10b-tools (ground and road tools on relief,
 grid switch, hours, night by a moon).
 
-- `LEDGER.md`: 297 features of 2D against 3D - 132 missing, 49 differ,
-  77 same, 21 dropped as pixels' own (an agent's verdicts: the owner has
-  not confirmed them), 18 unchecked. The plan is made from it.
+- `LEDGER.md`: about 300 features of 2D against 3D - some 105 missing, 49
+  differ, 116 same, 20 dropped as pixels' own (an agent's verdicts: the
+  owner has not confirmed them), 14 unchecked. The plan is made from it.
 - Layout and budgets: `knowledge/threejs.md`; costs:
   `knowledge/world-costs.md`; the contract: `isometrica/docs/view.md`.
 - Open from 10-world: skirts cost ~3 ms a chunk meshed on the page
@@ -86,55 +86,49 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-Resumed 2026-12-23 on another model (the owner: "use opus 5.6 instead
-fable now"); the three below run in parallel, a checkout each.
+Nothing being built. This session's steps have passed review: 10e-handed,
+10c-light (round 5), 10d-overlays (round 4), 11-models (round 5),
+12-nature (round 3). The owner's look at them comes next.
 
-On the branch: 10e-handed (PASS), 10c-light (PASS, round 5), 10d-overlays
-(PASS, round 3), 11-models (PASS, round 5).
-
-- `11-models` - verifier round 5 PASS. Left as notes: level 2's walls
-  paler than level 1's (look again when the placeholders are gone), farms
-  40-58 % of a near town chunk's triangles.
-- `10d-overlays` - round 3's should-fix done (the city's border lit as
-  the ground under it) and play3d's races on CI's slow runner cured (its
-  REPORT.md, Review round 3 fix): a reviewer's look and CI's run owed.
-- `12-nature` - `2D.md` and `BRIEF.md` ready; the builder was cut off
-  before writing any code. Four choices are as 2D unless the owner says
-  otherwise (end of the brief).
-- Owed once these land: every check on a quiet machine, `test:pan3d`
-  alone (no clean run since 10e), CI green, then the owner looks.
+Notes left by the reviews: level 2's farm walls paler than level 1's;
+farms 40-58 % of a near town chunk's triangles; buildings' level limits
+not worked out again on a resize; a blank city opens at tile 0,0 in deep
+sea; pin-pricks of sky through cliffs where tiles meet and water standing
+on seed 1's cliff (10c-light's REVIEW, there before); the furthest zoom
+under 1 % from its triangle bound, so what is added far off needs a trim
+first; never measured on a real graphics card: the far spruce's shader,
+the second 2048 shadow map.
 
 ## Next step
 
 In order; each reads 2D's code first and updates its LEDGER rows.
 
-1. Land `10c-light` and `11-models`: merge, every check re-run by the
-   orchestrator, review to PASS, then the owner looks.
-2. `10d-overlays` (brief and `2D.md` written): the tap that hides, the
-   dashed border, the tools' marks, ghosts, price tags, words over
-   buildings, keys Q/E/T/N. Touches the ground's drawing: after 10c.
-3. `12-nature`: every tree kind of `shared/gen/trees.js`, stumps, logs,
-   cacti, stones, snow on the tops, farm animals in their pens, wild
-   ones; trees felled.
-4. `14-weather`: falling snow in the world's space (stays put as the
+1. The owner's look at the light, overlays, models and nature; what they
+   find, first.
+2. `14-weather`: falling snow in the world's space (stays put as the
    camera moves, straight down unless the wind blows; 2D's effect liked),
    the blizzard as 2D's, snow cover moving with the snow line, living
    water and waves on the shore. No rain.
-5. `13-map`: the world's own colours, kept levels that pan fast, the map
+3. `13-map`: the world's own colours, kept levels that pan fast, the map
    filling the dialog with axes and buttons over it, pinch, no go-to, the
    player's dot with the camera's cone kept after a jump; no compass.
-6. Sound wired to the 3D camera (all of it is silent: LEDGER).
-7. From the LEDGER, to be cut into steps then: camera (glide, where the
+4. Sound wired to the 3D camera (all of it is silent: LEDGER).
+5. From the LEDGER, to be cut into steps then: camera (glide, where the
    player left off, double tap), picking what is seen, the buildings'
    models beyond the croft and farm, night lights, then the city's
    things - fire, demolition and blasts, bulldozers and machines,
    responders, smoke.
-8. Last: the terrain generator tool.
+6. Last: the terrain generator tool.
 
 ## Waiting on the owner
 
-- A second look at the light once `10c-light` passes; a look at the
-  models once `11-models` passes.
+- The look at this session's steps.
+- Nature, built as 2D: only two kinds of bear, or more wild animals; they
+  walk over roads and through buildings; no stump left after felling;
+  trees still in the wind; no trees in the build menu.
+- Overlays: the tools' "Done" hides the selection (the reviewer would
+  keep it so); missing: the town limit signs, the one-way arrow in a
+  road's preview, the "Another" button.
 - LEDGER's 21 "dropped as pixels' own" rows: his to confirm.
 - 10b's night grid is pale (a dark line vanishes at night): his call.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
@@ -245,3 +239,11 @@ In order; each reads 2D's code first and updates its LEDGER rows.
 - 2026-12-22 - the owner's look at 10b: four faults in the light
   (`10c-light`), overlays missed (`10d-overlays`), and the rule that 2D's
   code is the specification. `LEDGER.md` written. `11-models` started.
+- 2026-12-24 - 10c-light (5 rounds), 10d-overlays (4), 11-models (5) and
+  12-nature (3) passed. Nature's rounds: snow as blots, dust as balls,
+  far levels that showed, then snowy spruces changing at the last switch;
+  the far spruce now finds its tiers in the shader. `test:pan3d`, not run
+  since 10e, found the view holding 108 MB of 96: chunks gone kept their
+  geometry (`ChunkLod`, older than nature); now 89 at the most. play3d's
+  races on CI's slow runner cured. Lesson: run pan3d on every step that
+  adds geometry; a still view's bytes are not a pan's.

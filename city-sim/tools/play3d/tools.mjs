@@ -43,15 +43,16 @@ var BOUNDS = [
   // 270)
   { name: "zoomed out", calls: 130, triangles: 650000 },
   // (step 12, review 2: between the two, where most of the trees are at
-  // their third level. Measured 303,062-645,265 and 40-62 over seeds 9, 1
-  // and 14, eight ways round the town's middle and the opening view: the
-  // most on the diagonals)
+  // their third level. Reached from near: a chunk keeps the finer level it
+  // came with till well past its limit (ChunkLod), so seed 1's yaw 45 is
+  // 673,172 that way, review 3, and 645,265 from further out)
   {
     name: "in between",
     tilt: 45,
     scale: 13,
+    from: 20,
     calls: 68,
-    triangles: 650000,
+    triangles: 680000,
     turned: 45,
   },
 ];
@@ -2332,30 +2333,22 @@ export async function tools(o) {
   var caps = await p("window.__p.caps()");
 
   for (var bound of BOUNDS) {
-    var seen = [];
+    var seen = [],
+      last = bound.scale || caps.scaleMin;
 
     for (var yw of (o.full ? [0, 90, 180, 270] : [0, 180]).map(
       (a) => a + (bound.turned || 0),
     )) {
-      await p(
-        function (a) {
-          window.__p.set({
-            x: a[0],
-            y: a[1],
-            yaw: a[2],
-            tilt: a[3],
-            scale: a[4],
-          });
-        },
-        [
-          town[0],
-          town[1],
-          yw,
-          bound.tilt || caps.tiltMin,
-          bound.scale || caps.scaleMin,
-        ],
-      );
-      await o.settle();
+      for (var scale of bound.from ? [bound.from, last] : [last]) {
+        await p((v) => window.__p.set(v), {
+          x: town[0],
+          y: town[1],
+          yaw: yw,
+          tilt: bound.tilt || caps.tiltMin,
+          scale: scale,
+        });
+        await o.settle();
+      }
       await p("window.__p.grab()");
 
       var st = await p("window.__p.stats()");
