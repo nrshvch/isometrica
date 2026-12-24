@@ -1,6 +1,7 @@
 # 12-nature - report
 
-Status: built, committed on `build12`. How it works is written once, in the
+Status: built, committed on `build12`; round 1 of the verifier's review
+answered (last section). How it works is written once, in the
 skills: `generators` models.md (Nature; Animals), `buildings` going-up.md
 (Clearing ground), roads-vehicles-smoke.md (Smoke). `2D.md` was checked
 against the code as it was used; nothing in it was found wrong.
@@ -11,17 +12,18 @@ against the code as it was used; nothing in it was found wrong.
    generator's own plan of it (`shared/gen/trees` `model`: the limbs and
    the crown's lumps, 2D's sizes and colours): oak, beech, ash, alder and
    birch a skin round their own lumps (`shared/skin`, new); the pine a bare
-   red trunk, branches on 2D's spiral, a tuft each; the spruce five
-   three-sided pyramids at one turn (the owner's rule); snag, stump, log,
+   red trunk, branches on 2D's spiral, a tuft each; the spruce three
+   three-sided pyramids over a trunk, one turn (the owner's words); snag, stump, log,
    crossed logs, dead tree, dry stump, log and logs; the saguaro's two
    forms, the prickly pear's two. Both seeds of each.
-   Three levels to the fog, a mesh a chunk and level (every kind in one
-   draw), not a pool a kind: 34 kinds and forms by three levels would be up
-   to 100 draws, the chunks are what it was before.
+   Four levels to the fog, a mesh a chunk and level (every kind in one
+   draw), not a pool a kind: 34 kinds and forms by four levels would be up
+   to 136 draws, the chunks are what it was before.
 2. **Stones**: the four pictures and their mirrors, stone for stone where
    the picture has them, on the slope, where `getRock` says.
-3. **Snow** by 2D's own sums in the shader: at most 0.7 of the leaves in
-   clumps, none on what stands upright, whole tops of stones and dead wood.
+3. **Snow** by 2D's share in the shader: at most 0.7 of the leaves, from the
+   top of each tier, tuft and crown down, none on trunks; stones and dead
+   wood from their tops.
 4. **Two bears** in `view/herds.js` by 2D's RANGES: 0.3 and 0.1 of the
    regions, one or two, only on their zones' uncleared tiles, polar ones
    over the ice, never out of their region, the ground followed.
@@ -34,37 +36,37 @@ against the code as it was used; nothing in it was found wrong.
    drew the earth at the order and never took it away. A
    blast's trees go over as it gets to them (500 ms, 220, 144 a tile), away
    from it, and lie there, saved.
-6. **Planted trees** drawn where they were planted; their ghost and their
-   picture in the catalogue too.
+6. **Planted trees** drawn where they were planted, their ghost too. The
+   catalogue lists no trees, as 2D's did not (an earlier claim here of their
+   picture in it was wrong).
 7. **Light, shadows, picking**: `lit`, the hill's shade, cast and taken
    shadows as trees had; a tap on a crown picks the ground behind it.
 
 ## Levels
 
-The first ends at 26 tiles from the eye, the second at 62 (as many pixels
-on every canvas). A chunk's nearest geometry is cut in 3 by 3 cells, each
-at the first or the second level by its own distance. The second casts with
-the far level's shapes, slimmed. Triangles, the three levels:
+They end at 26, 36 and 92 tiles from the eye (as many pixels on every
+canvas); the last is for a tree ten pixels tall or less. A chunk's nearest
+geometry is cut in 3 by 3 cells, each at the first or the second level by its
+own distance; further out a chunk changes whole. From the second on a plant
+casts as fewer faces than are seen. Triangles, the four levels:
 
-| kind                  | near    | middle | far    |
-| --------------------- | ------- | ------ | ------ |
-| oak, beech            | 64      | 26     | 13     |
-| ash                   | 82      | 26     | 10     |
-| alder, birch          | 68      | 26     | 10     |
-| pine                  | 144     | 63     | 15     |
-| spruce                | 19      | 15     | 3      |
-| snag, dead tree       | 31, 73  | 16, 34 | 7, 19  |
-| stump, log, logs      | 43-50   | 12-24  | 8-16   |
-| saguaro, prickly pear | 218, 84 | 69, 60 | 54, 32 |
-| a heap of 5, of 3     | 130, 90 | 65, 39 | 15, 9  |
+| kind                   | near    | second | third  | far    |
+| ---------------------- | ------- | ------ | ------ | ------ |
+| oak, beech             | 64      | 26     | 18     | 13     |
+| ash                    | 74, 82  | 26     | 18     | 13     |
+| alder, birch           | 68      | 26     | 18     | 13     |
+| pine                   | 94      | 42     | 15     | 9      |
+| spruce                 | 12      | 12     | 12     | 3      |
+| snag, dead tree        | 31-73   | 13-34  | 7-19   | 7-19   |
+| stump, log, logs       | 28-50   | 12-24  | 4-8    | 2-4    |
+| saguaro, prickly pear  | 158, 84 | 51, 60 | 39, 40 | 12, 40 |
+| a heap of 5 or 6, of 3 | 130, 90 | 35, 21 | 11, 12 | 7, 6   |
 
-play3d changes the level with the camera held, on seed 9: a wood 1.8% and
-0.9% of the pixels changed (first switch, second), mean colour 1.7 and 2.7
-of 255; a savannah 0.4% and 0.7%, 0.1 and 0.5. Held at 4% and 9%, 4 and 6.
+What play3d holds at each switch is in the last section.
 
 ## Counts
 
-640 by 400, four yaws over the same places, before (cd344a5) and after.
+As first built (now: the last section). 640 by 400, four yaws over the same places, before (cd344a5) and after.
 Counts, not timings (software GL, a shared machine).
 
 | seed, view | calls before | after   | triangles before | after           |
@@ -83,50 +85,59 @@ Counts, not timings (software GL, a shared machine).
 - The triangles are the plants': 41,000-46,000 things drawn far out were
   trees of one pyramid each; now 39,000-56,000, stones and dead wood among
   them, each its own outline.
-- **Two of play3d's bounds are raised** for it: near 490,000 to 640,000
-  (measured to 601,632 on seed 1), zoomed out 560,000 to 740,000 (to
-  709,396). The calls' bounds (46, 130) hold as they were.
 - Bytes: a chunk's plants are in two-byte positions now (20 bytes a vertex
   for 26). At pan3d's window over seed 9, at the furthest zoom, 89.4 MB are
-  held (82.4 before; its bound is 96); at 45 px a tile 78.2 (31.7).
+  held (82.4 before; its bound is 96); at 45 px a tile 78.2 (31.7). As first
+  built; now in the last section.
   pan3d itself was not run (told not to).
 
 ## Pictures
 
 Each row a model: 2D's generator's two sides, then 3D near from three
-sides, middle, far, under snow. 3D's are the lab's models page's.
+sides, the second, third and far levels, then under snow near and at the
+third. 3D's are the lab's models page's.
 
 - `broadleaf-1.jpg` (oak, beech, ash), `broadleaf-2.jpg` (alder, birch),
   `conifers.jpg` (pine, spruce, snag), `deadwood.jpg` (stump, log, logs),
   `dry-1.jpg`, `dry-2.jpg` (the savannah's), `stones.jpg`, `bears.jpg`.
-- `game.jpg`: seed 9 - a wood being cleared (earth only where a bulldozer
+- `fix1-*.jpg`: the review's places before and after (last section).
+- `game.jpg` (from before the review): seed 9 - a wood being cleared (earth only where a bulldozer
   has got to), the grass coming back over it, the wood at a low sun, the savannah, the north under snow, trees a blast
   knocked down.
 
 ## Differences from 2D, for the owner
 
-- A spruce is flat-sided three-cornered tiers (your rule), not 2D's shaggy
-  cone; crowns are one faceted lump, where 2D painted patches of three
-  greens.
+- A spruce is three three-sided pyramids over a trunk that shows (your
+  words), where 2D's was a shaggy cone to the ground of five tiers.
+- Crowns are one faceted lump each of one kind's green, toned by face, where
+  2D painted patches of three greens; a birch's is less bright than 2D's.
+- Far trees are simpler shapes; 2D drew every tree whole at every zoom.
+- Snow lies from the top of each tier and crown down to a ragged edge; 2D
+  had as much of it, in clumps all over.
+- Stones follow the slope and are drawn out by it on the steepest; 2D's lay
+  flat.
 - A plant stands in the middle of its tile; 2D stood trees on the corner
   nearest the camera, so that the sprite covered the tile.
 - A tree goes over smoothly; 2D had three pictures of it (30, 60, 90
   degrees). Turned round or seen from above it still falls; 2D's was gone.
-- The dust is low-poly puffs that blend; 2D's were pictures, dithered.
+- The dust is soft puffs that blend and are lit, each drawn 2.3 times 2D's
+  width, thin to its rim; 2D's were pictures, dithered.
 - Trees further than 90 tiles from the point looked at do not fall, they are
   gone (2D: those out of the picture).
 - The six snowed-over tree kinds and the snowed-over stones are the lab's
   only, as in 2D.
 
 Not this step's, and still missing beside it: the bulldozers themselves and
-the dust they drive up, the blast's fireball and dust, a road or a building
-left standing till the bulldozer is there, a burning or blasted yard's own
-trees.
+the dust they drive up (trees go over with nothing seen pushing them), the
+blast's fireball and dust (a house is rubble about a second before the trees
+round it move), a road or a building left standing till the bulldozer is
+there, a burning or blasted yard's own trees.
 
 As 2D, unless you say otherwise: two kinds of wild animal; bears walk with
 no heed of roads or houses, and are silent; they are a quarter of a tile
 long, a few pixels at the game's own zoom; no stump is left after felling;
-no tree moves in the wind.
+no tree moves in the wind; a tree stands in one of four turns; the catalogue
+lists no tree.
 
 ## Tests
 
@@ -158,3 +169,79 @@ no tree moves in the wind.
   named above, cured since; then plain: all parts passed. The golden
   was looked at: only the plants differ.
 - Not run: `test:pan3d` (told not to), `test:play3d -- --slow`.
+
+## Verifier round 1 fixes
+
+Each at the review's own places: `fix1-snow.jpg` (over: before; 34783,13726
+at 90 px a tile, 39783,13326 at 45 and 90; 2D's is in `review1-snow.jpg`),
+`fix1-dust.jpg` (the blast and a clearing at 0.05, 0.3, 0.8 and 2.3 s after
+the first tree lands, before over after, then the blast at a low sun),
+`fix1-switch.jpg` (each row a switch, the camera held: the old first and
+second, then the new three), `fix1-wood.jpg` (the opening view, 45 and 90 px a
+tile). The models' sheets are made anew.
+
+1. **Snow** lies on the top of each tier, tuft, crown, log and stone, its
+   ragged lower edge coming down as the share rises, in the shade under the
+   tier above. Each model says how high each corner is on what the snow lies
+   on; a crown's heights are set by how much of it is higher (`evened`), so
+   that the white is 2D's share. Computed over the faces, by kind and level:
+   0.67-0.73 at the full 0.7 (0.74-0.79 on far broadleaves), 0.35-0.45 at
+   0.35; at 0.1 a far broadleaf has 0.23-0.30, the others 0.10-0.18.
+2. **Dust** is soft from its first frame: a puff turned to the eye, thickest
+   in its middle and nothing at its rim, torn by a noise that opens as it
+   ages, lit and shaded as the ground under it. 2D's life, rise, amount,
+   sizes and colours are as they were.
+3. **The far switch.** A fourth level. The third keeps a spruce whole and the
+   crowns round and upright; the far one is an upright crown as big as the
+   near one looks. A crown or a stone of fewer faces is widened till it is as
+   big from round it. play3d now counts each kind's own pixels, it alone
+   drawn, across every switch: as many within 10%, mean colour within 8 of
+   255, the crowns' sunlit pixels within 25%. Own pixels changed, seed 9:
+
+   | kind   | old: first, second | now: first, second, third |
+   | ------ | ------------------ | ------------------------- |
+   | spruce | 0, +6.5%           | 0, 0, -2.8%               |
+   | crowns | +2.5%, **-21.3%**  | -2.1%, -2.1%, +1.6%       |
+   | pine   | -1.9%, -5.6%       | -6.0%, +3.6%, -3.4%       |
+   | stones | -8.6%, **-49.0%**  | +5.5%, -7.1%, -1.4%       |
+
+   The old models fail it (crowns and stones at the second switch; the
+   crowns' sunlit pixels -28%, now -12, 0 and -22%). A whole wood's mean
+   colour moves 0.5, 0.3 and 1.4 of 255 (was 1.7 and 2.7). Every level check
+   now waits till every chunk and cell shown is at the level asked for, and
+   fails if one is not.
+
+4. **Counts**, 640 by 400, 13 h, over the town's middle, eight ways round:
+
+   | view (tilt, px a tile) | triangles       | the most         | calls  |
+   | ---------------------- | --------------- | ---------------- | ------ |
+   | near (45, 20)          | 414,000-611,000 | seed 1, yaw 0    | to 50  |
+   | between (45, 13)       | 354,000-652,000 | seed 1, yaw 45   | to 64  |
+   | furthest (30, 4.6)     | 518,000-643,000 | seed 14, yaw 270 | to 114 |
+
+   (657,795 at the review's view then; 661,000 at seed 1's yaw 0 with the
+   new models before the last cuts.) Both raised bounds are lowered to what
+   the worst way round needs: near 640,000 to 620,000, zoomed out 740,000 to
+   650,000. What was cut: the far level's shapes and nothing low in the
+   shadow, the second level ending at 36 tiles where it ended at 62, no undersides
+   on what stands. The rest of the worst near view, 355,000, is the town itself: its
+   buildings, ground and cars. A stone
+   heap is 21 to 35 at the second level and 6 to 7 far, a far log 2 and stump
+   4, the second pine 42.
+
+5. **The first switch**: a spruce is one tree on both sides of it and casts
+   tier on tier on both, so its dark lines stay; a stone keeps a flat top and
+   sloping sides.
+6. **The spruce**: three tiers, each drawn down over the one under it, one
+   turn, on a three-sided trunk seen below them; 2D's height and width.
+7. The catalogue's claim is taken back above, the missing differences added.
+
+Bytes at pan3d's window over seed 9, furthest zoom: 37.9 MB drawn and 54.3
+kept, 92.2 together of its bound's 96 (90.9 with the models of the review,
+measured the same way). To hold it a far spruce casts by the corners it is seen
+by (`addAgain`, `shared/mesh`), and levels not shown go sooner (36 MB, was 64;
+the worker's are kept beside). pan3d itself was not run.
+
+Tests put back: a spruce's tiers nest and narrow upwards over its trunk;
+winding after a plant is turned, put on its tile and on three slopes (400
+tiles, every level); the climate's snow reaches the leaves.

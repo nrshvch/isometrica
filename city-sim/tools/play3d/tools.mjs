@@ -29,19 +29,19 @@ var BOUNDS = [
   // 280,304-479,244; seed 1's 476,060-479,244 is one town chunk at its
   // whole level, 100,515 triangles drawn twice, and 136,058 of trees)
   // (step 12: every plant its own model, the stones and the dead wood
-  // drawn, in four levels, less cast than seen: the plants' share 218,000 to
-  // 263,000 at this view, 106,000-197,000 before; the rest of the frame as
-  // it was. Measured 466,202-560,816 over seeds 9, 14 and 1; turned round,
-  // the worst of eight ways is seed 1's yaw 0, 661,705)
-  { name: "near", tilt: 45, scale: 20, calls: 46, triangles: 575000 },
+  // drawn, in four levels, less cast than seen: the plants' share 206,000 to
+  // 282,000 where it was 106,000-197,000; the rest of the frame as it was.
+  // Measured 413,528-611,478 over seeds 9, 1 and 14, eight ways round: the
+  // most seed 1's yaw 0)
+  { name: "near", tilt: 45, scale: 20, calls: 46, triangles: 620000 },
   // (step 10: the trees drawn out to the fog, where they stopped 80 tiles
   // from the eye - a call a chunk and three triangles a tree more;
   // measured 93-109 and 369,000-468,000 over three starts)
   // (step 12: a far tree 3 to 13 triangles where every kind was one
   // pyramid of 3; 50,000 things for 41,000, the stones and the dead wood
-  // among them. Measured 554,363-618,203; the worst of eight ways round
-  // 642,737, seed 14's yaw 270)
-  { name: "zoomed out", calls: 130, triangles: 630000 },
+  // among them. Measured 518,480-642,565 likewise: the most seed 14's yaw
+  // 270)
+  { name: "zoomed out", calls: 130, triangles: 650000 },
 ];
 
 // a farm's lot across a switch of level (farmLevels), at the most: the

@@ -212,7 +212,7 @@ In order; each reads 2D's code first and updates its LEDGER rows.
   round, 2D run beside it both times.
 - 2026-12-22 - 10-world built: the world as made on a worker (Terragen's
   blocks, untouched chunks' ground and trees), kept by bytes (`shared/lru`,
-  `shared/jobs`), trees at three levels to the fog, the shaders' noise from
+  `shared/jobs`), trees at four levels to the fog, the shaders' noise from
   a texture, the kerb smear (buildings' shadows by both sides); the
   ground on the page's thread 166-323 ms worst -> 3.5-8.3 ms
   (`test:pan3d`, new). Not built: coarser far ground (not needed by the

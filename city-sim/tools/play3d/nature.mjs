@@ -22,7 +22,8 @@ var DATA = path.join(
 var SWITCH = { changed: [4, 9, 9], mean: [4, 6, 6] },
   // and a kind's own pixels, it alone drawn, unshadowed: how many more or
   // fewer (of 1) and how far their mean colour (of 255) goes, at any switch
-  OWN = { pixels: 0.1, colour: 8 },
+  // (light: the light crowns' sunlit pixels)
+  OWN = { pixels: 0.1, colour: 8, light: 0.25 },
   KINDS = {
     spruce: "^spruce",
     crowns: "^(oak|beech|ash|alder|birch)",
@@ -206,13 +207,26 @@ async function kindsOwn(o, p, limits) {
 
       var r = await p(([only, k]) => window.__n.own(only, k), [KINDS[name], k]),
         pixels = +(r[1].n / r[0].n - 1).toFixed(3),
+        light = +(r[1].light / (r[0].light || 1) - 1).toFixed(3),
         colour = Math.max(
           ...r[0].mean.map((c, i) => Math.abs(c - r[1].mean[i])),
         );
 
-      out[name].push([r[0].n, r[1].n, pixels, +colour.toFixed(1)]);
+      out[name].push([
+        r[0].n,
+        r[1].n,
+        pixels,
+        +colour.toFixed(1),
+        r[0].light,
+        light,
+      ]);
       // (fewer are too few to go by)
-      if (r[0].n < 150 || Math.abs(pixels) > OWN.pixels || colour > OWN.colour)
+      if (
+        r[0].n < 150 ||
+        Math.abs(pixels) > OWN.pixels ||
+        colour > OWN.colour ||
+        (name === "crowns" && Math.abs(light) > OWN.light)
+      )
         bad.push(name + " " + k);
     }
   }
@@ -745,6 +759,7 @@ function helpers(table) {
           own = [m.onBeforeCompile, m.customProgramCacheKey],
           flat = [],
           n = 0,
+          light = 0,
           mean = [0, 0, 0];
 
         // how much of each pixel is theirs: the same picture with them one
@@ -766,10 +781,16 @@ function helpers(table) {
           var part = Math.max(0, flat[0][i] - flat[1][i]) / 255;
 
           n += part;
+          // (a sunlit leaf of a birch or an oak, not a spruce's or the shade)
+          if (now.data[i] > 70 && now.data[i + 1] > 100) light += part;
           for (var c = 0; c < 3; c++) mean[c] += now.data[i + c] * part;
         }
         n = Math.round(n);
-        out.push({ n: n, mean: mean.map((c) => +(c / (n || 1)).toFixed(1)) });
+        out.push({
+          n: n,
+          light: Math.round(light),
+          mean: mean.map((c) => +(c / (n || 1)).toFixed(1)),
+        });
       }
       v.sun.castShadow = true;
       v.trees.except = rest;

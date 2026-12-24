@@ -112,6 +112,17 @@ describe("a chunk's plants", function () {
     expect(N[0]).toBe(1);
   });
 
+  it("a far spruce casts by the corners it is seen by", function () {
+    var g = treesOf(world({ [tile(3, 5)]: SPRUCE }), KEY, 3, W, N);
+
+    expect(g.positions.length).toBe(
+      plantModel(nameOf(SPRUCE), 3).positions.length,
+    );
+    expect(Array.from(g.indices.subarray(g.cast))).toEqual(
+      Array.from(g.indices.subarray(0, g.cast)),
+    );
+  });
+
   it("the nearest level holds each cell at two levels and what it casts", function () {
     var trees = {},
       n = SPLIT * SPLIT,

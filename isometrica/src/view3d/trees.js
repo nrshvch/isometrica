@@ -29,8 +29,8 @@ var ACROSS = Math.ceil(65536 / CHUNK),
   // over four - a tree ten pixels tall, the steps of its tiers under one.
   // Further on a higher canvas, whose pixels are smaller
   NEAR = 26,
-  FAR = 46,
-  FURTHEST = 100,
+  FAR = 36,
+  FURTHEST = 92,
   TALL = 625,
   // how far off a chunk's plants still cast shadows, tiles (the shadow's
   // own box is no wider: view3d SHADOW_MAX)
@@ -228,7 +228,9 @@ export default function Trees(core, ground, height) {
     material: this.material,
     limits: this.limits,
     hysteresis: STAY,
-    budget: 64 * 1048576,
+    // (the worker's meshes are kept beside: a level dropped here is only put
+    // up again, not made)
+    budget: 36 * 1048576,
     maxBuilds: 3,
     castShadow: true,
     unit: UNIT,

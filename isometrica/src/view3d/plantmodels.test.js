@@ -6,6 +6,7 @@ import Rocks from "../data/rocks";
 import { model } from "../shared/gen/trees";
 import {
   castModel,
+  wholeModel,
   LEVELS,
   meanColour,
   plantModel,
@@ -27,7 +28,7 @@ var KINDS = TREES.TREES.map(function (t) {
   BUDGET = [225, 70, 55, 40],
   STONE = [140, 36, 12, 7],
   // of what woods are made of, by the thousand
-  WOODS = { spruce: [15, 12, 12, 3], pine: [150, 42, 15, 9] },
+  WOODS = { spruce: [12, 12, 12, 3], pine: [96, 42, 15, 9] },
   CROWNS = [85, 28, 18, 13],
   ALL = [0, 1, 2, 3];
 
@@ -54,7 +55,9 @@ describe("a plant's model", function () {
           expect(t[k]).toBeGreaterThan(0);
           expect(t[k]).toBeLessThanOrEqual(most[k]);
         }
-        expect(t[1]).toBeLessThan(t[0]);
+        // (a spruce is one tree at its first three levels)
+        if (/^spruce/.test(name)) expect(t[1]).toBe(t[0]);
+        else expect(t[1]).toBeLessThan(t[0]);
         expect(t[2]).toBeLessThanOrEqual(t[1]);
         expect(t[3]).toBeLessThanOrEqual(t[2]);
       },
@@ -73,6 +76,10 @@ describe("a plant's model", function () {
         [1, 2, 3].forEach(function (k) {
           var b = plantModel(name, k),
             has = meanColour(b);
+
+          // no trunk shows of a far spruce: its tiers' own colour
+          if (k === 3 && /^spruce/.test(name))
+            want = meanColour(castModel(name, false));
 
           expect(Math.abs(b.bounds[4] - tall)).toBeLessThan(
             Math.max(0.05, tall * 0.12),
@@ -235,6 +242,24 @@ describe("a plant's model", function () {
         // enough of it under the lowest to see: a tenth of the tree
         expect(up[0].low).toBeGreaterThan(up[2].high * 0.15);
       });
+    });
+  });
+
+  it("one that falls has the undersides one that stands is spared", function () {
+    ["spruce-1", "pine-2"].forEach(function (name) {
+      function under(g) {
+        var n = 0;
+
+        for (var t = 0; t < g.indices.length; t += 3)
+          if (
+            g.details[g.indices[t] * 4] === MATERIAL.LEAVES &&
+            g.normals[g.indices[t] * 3 + 1] < -20
+          )
+            n++;
+        return n;
+      }
+      expect(under(plantModel(name, 0))).toBe(0);
+      expect(under(wholeModel(name))).toBeGreaterThan(2);
     });
   });
 

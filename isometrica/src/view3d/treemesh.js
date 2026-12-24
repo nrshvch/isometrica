@@ -6,7 +6,7 @@
  * those in the buildings' own list: a tree planted, one knocked down by a
  * blast (treesOf). See trees.js, which draws them.
  */
-import { reset, finish, writer, addTurned } from "shared/mesh";
+import { reset, finish, writer, addTurned, addAgain } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import Rotation from "../core/rotation";
@@ -14,7 +14,7 @@ import BuildingClassCode from "../data/classcode";
 import TREES from "../data/trees";
 import Rocks from "../data/rocks";
 import { CHUNK, STEP } from "./chunkmesh";
-import { plantModel, castModel, MATERIAL } from "./plantmodels";
+import { castModel, plantModel, wholeModel, MATERIAL } from "./plantmodels";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   CORNERS = [0, 0, 0, 0],
@@ -99,14 +99,14 @@ export function lie(terrain, tile, out) {
 var WAYS = { "x+": [1, 0], "x-": [-1, 0], "y+": [0, 1], "y-": [0, -1] };
 
 /**
- * A tree `name` lying as it fell `way`: its nearest level's model,
+ * A tree `name` lying as it fell `way`: its whole model,
  * over by `angle` (radians from standing) about its foot, on its trunk as
  * thick as that is (gen/trees felled), turned `turns` before it fell -
  * into writer w, its foot at x, y, z, the ground sloping sx, sz.
  */
 export function felled(w, name, turns, way, angle, x, y, z, sx, sz) {
   var d = WAYS[way],
-    m = plantModel(name, 0),
+    m = wholeModel(name),
     v0 = w.v,
     // the way it lies: along the ground, however that slopes
     rise = Math.atan(d[0] * sx + d[1] * sz),
@@ -295,6 +295,8 @@ var MOST = CHUNK * CHUNK,
     sx: new Float32Array(MOST),
     sz: new Float32Array(MOST),
     lies: new Float32Array(MOST),
+    // where its own faces' corners start in the level being made
+    first: new Uint32Array(MOST),
   },
   ON = { name: "", turns: 0, way: null };
 
@@ -367,6 +369,12 @@ function put(w, k, casting) {
     }
     model = casting ? castModel(name, k > 1) : plantModel(name, k);
     if (model === null) continue;
+    if (casting && k === 3 && /^spruce/.test(name)) {
+      // what casts for a far spruce is what is seen of it: the same corners
+      addAgain(w, F.first[n], model.indices);
+      continue;
+    }
+    if (!casting) F.first[n] = v0;
     plant(
       w,
       model,

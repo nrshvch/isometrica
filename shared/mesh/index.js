@@ -988,6 +988,12 @@ export function addTurned(w, src, x, y, z, turns, sx, sz) {
   w.t += src.indices.length;
 }
 
+/** Faces `indices` over again, of corners written already, from v on. */
+export function addAgain(w, v, indices) {
+  room(w, 0, indices.length);
+  for (var i = 0; i < indices.length; i++) w.indices[w.t++] = v + indices[i];
+}
+
 /** The writer's geometry, trimmed: indices Uint16 when they fit. */
 export function finish(w) {
   var g = {

@@ -126,25 +126,40 @@ Every plant and stone as a model out of its own generator's plan: a tree's
 - A round crown (oak, beech, ash, alder, birch) is one skin round all its
   lumps (`shared/skin`), few faces, each toned by how open it is to the sky
   (`openness`, 2D's); a pine a bare red trunk, its branches, a tuft each; a
-  spruce three-sided pyramids stacked, all at one turn (the owner's); dead
+  spruce three three-sided pyramids stacked, each pulled down over the one
+  under it, on a tall one of a trunk seen below them, all at one turn (the
+  owner's words, before 2D's shape); dead
   wood tapered tubes and stubs; a cactus ribbed tubes; a prickly pear pads;
   stones six-sided domes.
-- Three levels (`plantModel(name, k)`): the second without what is under a
-  pixel there (twigs, flecks, roots), the far one its silhouette and mean
-  colour in 3 to 60 triangles. The tests hold each within its triangles, as
-  tall, as wide, of one colour (`meanColour`), wound as it is lit.
+- Four levels (`plantModel(name, k)`): the first without the undersides no
+  one sees of a tree that stands (`wholeModel` has them, for one that falls),
+  the second without what is under a
+  pixel there (twigs, flecks, roots), the third its shape in as few faces as
+  keep it (a spruce is the same tree at all three: nothing changes at the
+  switches), the last its silhouette, for a tree under ten pixels tall. A
+  crown or a stone of fewer faces is widened till it looks as big from round
+  it (`seenOf`). The tests hold each within its triangles, as tall, as wide,
+  of one colour (`meanColour`), wound as it is lit; play3d counts each
+  kind's own pixels across every switch.
+- From the second level on `castModel` casts, not what is seen: slimmed, no
+  thin trunk far off, nothing for what lies low. A mesh holds it after its
+  own faces (`cast`) and draws it for the shadow map alone.
 - What is finer than a face is the material's (`snowy` in `trees.js`), by a
   vertex's detail (MATERIAL): a birch's flecks, a cactus's ribs, a log's
-  moss, the snow - 2D's lit pass's own sums, at most 0.7 of leaves, none on
-  what stands upright - each running out into its mean where it is under a
-  pixel.
+  moss, each running out into its mean where it is under a pixel.
+- Snow lies from the top of each tier, tuft, crown, stone and log down to a
+  ragged edge. A vertex says how high it is on what the snow lies on (0 at
+  its foot, near 1 at its top, over 1 under the tier above); the shader
+  brings the edge down to 0.95 (1 - sqrt(share)), which leaves as much of
+  the leaves white as 2D's share, at most 0.7 (`evened` sets a crown's
+  heights so at every level). None on trunks.
 - A chunk is one mesh a level (`treesOf`): its plants, planted trees and
   those a blast knocked down, and the stones. The nearest level is cut in
   3 by 3 cells, each at the first or second level by its own distance
   (`Trees#cut`), so a level never changes a whole chunk at once in front of
-  the player; what casts for the second is the far level's shapes, slimmed.
+  the player.
 - `felled` lays a tree over by an angle, along a slope; `plantedAt` is a
   ghost's and the catalogue's picture. What is being felled is
   `felling.js`'s (skill `buildings`, going-up.md).
 - A new kind: its plan in the generator, a branch in `plantModel`, looked at
-  on the lab's models page (`nature/<name>`, three levels, snow).
+  on the lab's models page (`nature/<name>`, four levels, snow).

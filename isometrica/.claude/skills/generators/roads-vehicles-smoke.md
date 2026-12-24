@@ -108,7 +108,8 @@ pivot (its middle, on the ground) of every pose every way; names
 ## Smoke (`shared/gen/smoke.js`)
 
 On 3D so far the dust alone (go3d step 12): `src/view/puffs.js` has 2D's
-numbers and sums (KINDS), `view3d/felling.js` draws them as low-poly puffs;
+numbers and sums (KINDS), `view3d/felling.js` draws them as soft puffs turned to
+the eye (torn by a noise, lit and shaded as the ground under them);
 a new kind is a row there. The rest of this names 2D's files.
 
 A puff in frames 0..FRAMES-1 as it grows rising: "steam<f>" (white, a

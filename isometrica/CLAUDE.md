@@ -109,7 +109,7 @@ detail atlas; skill `generators`, models.md), `detail.js` (the painted
 detail and bump on a material), `roads.js` (a road tile as the
 generator's piece for its kind and joins, on the road's surface, through
 shared/layers), `trees.js` + `treemesh.js` + `plantmodels.js` (every plant
-and stone where core/ambient says, planted or knocked down, three levels
+and stone where core/ambient says, planted or knocked down, four levels
 to the fog, snow by the climate in the shader; skill `generators`,
 models.md, Nature), `felling.js` (`view/fells.js` and the dust drawn), `carmodels.js` (a street type's model: one
 body lofted from `shared/gen/vehicleshapes.js`'s sections, its glass,

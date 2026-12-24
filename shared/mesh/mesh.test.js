@@ -13,6 +13,7 @@ import {
   addCone,
   addPlaced,
   addTurned,
+  addAgain,
   finish,
   reset,
   edges,
@@ -507,6 +508,19 @@ function extent(g) {
 }
 
 describe("writer", function () {
+  it("writes faces over again of corners it has, growing as it must", function () {
+    var w = writer(1, 1);
+
+    addTriangle(w, 5, 0, 0, 5, 1, 0, 6, 0, 0, 1, 2, 3);
+    addTriangle(w, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 2, 3);
+    for (var i = 0; i < 40; i++) addAgain(w, 3, [0, 1, 2]);
+    var g = finish(w);
+
+    expect(g.vertices).toBe(6);
+    expect(g.triangles).toBe(42);
+    expect(Array.from(g.indices.subarray(41 * 3))).toEqual([3, 4, 5]);
+  });
+
   it("writes quads and triangles facing their fronts, Int8 normals", function () {
     var w = writer(1, 1);
 

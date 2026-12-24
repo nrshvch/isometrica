@@ -358,7 +358,7 @@ function normalOf(a, b, c, from) {
 
 // a crown a few pixels tall: a top of n corners over a rim of n (four),
 // upright, as tall as the crown and, `area`, as wide as it looks
-function dome(skin, rgb, area, n) {
+function dome(tree, skin, area, n) {
   var h = skin.high - skin.low,
     z0 = skin.low + h * 0.18,
     from = [skin.x, skin.z, z0 + h * 0.3],
@@ -375,10 +375,10 @@ function dome(skin, rgb, area, n) {
 
       low.push([skin.x + Math.cos(a) * r, skin.z + Math.sin(a) * r, z0]);
       high.push([
-        skin.x + Math.cos(b) * r * 0.62,
-        skin.z + Math.sin(b) * r * 0.62,
+        skin.x + Math.cos(b) * r * 0.76,
+        skin.z + Math.sin(b) * r * 0.76,
         // a ridge from one corner to the one across
-        n > 3 && i & 1 ? skin.high - h * 0.25 : skin.high,
+        n > 3 && i & 1 ? skin.high - h * 0.18 : skin.high,
       ]);
     }
     for (i = 0; i < n; i++) {
@@ -405,7 +405,11 @@ function dome(skin, rgb, area, n) {
       b,
       c,
       from,
-      rgb,
+      toneAt(
+        tree,
+        [0, 1, 2].map((i) => ((a[i] + b[i] + c[i]) / 3) * tree.scale),
+        normalOf(a, b, c, from),
+      ),
       [a, b, c].map((p) => (TOP * (p[2] - z0)) / (skin.high - z0)),
     );
   });
@@ -414,7 +418,7 @@ function dome(skin, rgb, area, n) {
 // a tuft of needles: five corners round its middle, pulled in and out, a
 // point over and one under them - 10 faces; or (plain) three sides to a
 // point, open under
-function tuft(l, plain, low, high, turn) {
+function tuft(l, plain, low, high, turn, whole) {
   var from = [l[0], l[1], l[2]],
     n = plain ? 3 : 5,
     top = [l[0], l[1], l[2] + l[5] * (plain ? 1.2 : 1.15)],
@@ -440,7 +444,7 @@ function tuft(l, plain, low, high, turn) {
       0,
       TOP,
     ]);
-    if (!plain) leafFace(rim[i], rim[j], under, from, low, [0, 0, 0]);
+    if (whole) leafFace(rim[i], rim[j], under, from, low, [0, 0, 0]);
   }
 }
 
@@ -545,7 +549,7 @@ function broadleaf(name, tree, k, leaves) {
     W.t = had[1];
   }
   if (k === 3) {
-    dome(skin, tones(tree.kind)[1], tree.seen, leaves ? 3 : 4);
+    dome(tree, skin, tree.seen, leaves ? 3 : 4);
     return;
   }
   // the limbs an open crown stands on, where they show under it
@@ -583,7 +587,7 @@ function splinter(a, b, ra, rgb) {
   );
 }
 
-function pine(tree, k, leaves) {
+function pine(tree, k, leaves, whole) {
   var c = tones(tree.kind),
     plan = tree.plan,
     tufts = plan.lobes.length;
@@ -644,7 +648,14 @@ function pine(tree, k, leaves) {
     limb(b.from, b.to, b.ra * 1.25, 0, 3, barkOf(tree.kind), {});
   });
   plan.lobes.forEach(function (l, i) {
-    tuft(l, k > 0, mix(c[0], c[1], 0.45), mix(c[1], c[2], 0.35), i * 1.1);
+    tuft(
+      l,
+      k > 0,
+      mix(c[0], c[1], 0.45),
+      mix(c[1], c[2], 0.35),
+      i * 1.1,
+      whole,
+    );
   });
 }
 
@@ -659,7 +670,7 @@ var TIERS = [
   [34.5, 54.5, 9.2],
 ];
 
-function spruce(tree, k, leaves) {
+function spruce(tree, k, leaves, whole) {
   var c = tones(tree.kind),
     turn = 0.5 + (tree.seed % 7);
 
@@ -685,7 +696,7 @@ function spruce(tree, k, leaves) {
       t[2],
       turn,
       mix(c[0], c[1], 0.5 + i * 0.16),
-      k === 0 ? dark(c[0], 0.75) : null,
+      whole ? dark(c[0], 0.75) : null,
       // where the tier over it comes down on its sides
       over ? t[1] - ((t[1] - over[0]) * over[2]) / t[2] + 4 : 0,
     );
@@ -1035,7 +1046,7 @@ function stoneFace(s, a, b, c, from, high) {
 var MADE = new Map(),
   GROWN = new Map();
 
-function make(name, k, leaves) {
+function make(name, k, leaves, whole) {
   var m = /^([a-z]+)-(\d+)$/.exec(name),
     foot = 0;
 
@@ -1054,8 +1065,8 @@ function make(name, k, leaves) {
     scale = tree.scale;
     foot = tree.foot;
     if (ROUND[kind]) broadleaf(kind, tree, k, leaves);
-    else if (kind === "pine") pine(tree, k, leaves);
-    else if (kind === "spruce") spruce(tree, k, leaves);
+    else if (kind === "pine") pine(tree, k, leaves, whole);
+    else if (kind === "spruce") spruce(tree, k, leaves, whole);
     else if (kind === "cactus") cactus(tree, k);
     else if (kind === "pricklypear") pear(tree, k);
     else bare(kind, tree, k);
@@ -1131,6 +1142,19 @@ function boundsOf(g) {
 // (sky.js: some from everywhere, most of it from the sun up there)
 function lightOf(ny) {
   return 0.45 + 0.75 * Math.max(0, 0.2 + 0.75 * ny);
+}
+
+/**
+ * A tree as it goes over and lies: its nearest level with the undersides of
+ * its tiers and tufts, which nothing sees of one that stands.
+ */
+export function wholeModel(name) {
+  var key = name + "/whole",
+    g = MADE.get(key);
+
+  if (g === undefined) MADE.set(key, (g = make(name, 0, false, true)));
+
+  return g;
 }
 
 /**
@@ -1211,13 +1235,11 @@ export function plantModel(name, k) {
 
   if (g === undefined) {
     g = make(name, k);
-    // (a far spruce, one smooth pyramid, is in none of its own tiers' shade)
-    if (k > 0)
-      matched(
-        g,
-        plantModel(name, 0),
-        k === 3 && /^spruce/.test(name) ? 0.97 : 1,
-      );
+    // (a far spruce, one pyramid, shows no trunk: of its tiers' colour, and
+    // none of their shade on one another)
+    if (k === 3 && /^spruce/.test(name))
+      matched(g, castModel(name, false), 0.96);
+    else if (k > 0) matched(g, plantModel(name, 0), 1);
     MADE.set(key, g);
   }
   return g;
