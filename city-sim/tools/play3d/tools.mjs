@@ -723,12 +723,14 @@ async function animalsCheck(p, check, settle) {
       core = window.world3d.core,
       at = [0, 0, 0, 0],
       n = v.animals.herds.count(),
+      farms = 0,
       off = 0;
 
     for (var i = 0; i < n; i++) {
       v.animals.at(i, at);
       // (a wild bear, view/herds KINDS 4 and 5, has no farm: nature.mjs)
       if (at[3] >= 4) continue;
+      farms++;
 
       var b = core.buildings.get(Math.round(at[0]), Math.round(at[1]));
 
@@ -739,8 +741,7 @@ async function animalsCheck(p, check, settle) {
       )
         off++;
     }
-    if (n > 0) {
-      v.animals.at(0, at);
+    if (window.__p.farmAnimal(at)) {
       window.__p.set({
         x: at[0] + 0.5,
         y: at[1] + 0.5,
@@ -749,7 +750,7 @@ async function animalsCheck(p, check, settle) {
         scale: 60,
       });
     }
-    return { n: n, off: off, visible: v.animals.group.visible };
+    return { n: farms, off: off, visible: v.animals.group.visible };
   });
 
   if (a.n === 0) {
@@ -895,8 +896,7 @@ async function animalsRead(p, check, settle) {
       a = v.animals,
       at = [0, 0, 0, 0];
 
-    if (a.herds.count() === 0) return null;
-    a.at(0, at);
+    if (!window.__p.farmAnimal(at)) return null;
 
     var farm = window.world3d.core.buildings.get(
         Math.round(at[0]),
@@ -917,7 +917,7 @@ async function animalsRead(p, check, settle) {
       // come to, no time gone by; then the time it has
       for (var by of [0, ms]) {
         await clock.to(by);
-        out.push({ out: a.farms.has(farm), drawn: a.count });
+        out.push({ out: a.farms.has(farm), drawn: window.__p.farmsDrawn() });
       }
     }
 
@@ -952,9 +952,9 @@ async function animalsRead(p, check, settle) {
 // the scene, not only the pools the view knows, a mesh a herd, as many
 // instances as are drawn, each on a record.
 async function animalsGrown(p, check, settle) {
-  var n = await p("window.world3d.view.animals.herds.count()");
+  var n = await p("window.__p.farmAnimal([0, 0, 0, 0])");
 
-  if (n === 0) return;
+  if (!n) return;
   for (var step of [
     { scale: 60, yaw: 225, near: true },
     { yaw: 225 },
@@ -969,7 +969,7 @@ async function animalsGrown(p, check, settle) {
         at = [0, 0, 0, 0],
         cam = v.getCamera({});
 
-      v.animals.at(0, at);
+      window.__p.farmAnimal(at);
       window.__p.set({
         x: a.near ? at[0] + 0.5 : c.x + 0.5,
         y: a.near ? at[1] + 0.5 : c.y + 0.5,

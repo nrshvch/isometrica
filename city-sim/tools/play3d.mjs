@@ -386,6 +386,29 @@ function helpers() {
     set: function (c) {
       v.setCamera(c);
     },
+    // where the first animal of a farm's stands, into out (view3d/animals
+    // `at`); false if there is none. A wild one (view/herds KINDS 4 and 5)
+    // has no farm
+    farmAnimal: function (out) {
+      var a = v.animals;
+
+      for (var i = 0; i < a.herds.count(); i++)
+        if (a.at(i, out)[3] < 4) return true;
+      return false;
+    },
+    // how many of the farms' animals are in the pens drawn
+    farmsDrawn: function () {
+      var a = v.animals,
+        c = a.herds.animals.cols,
+        n = 0;
+
+      for (var i = 0; i < a.herds.count(); i++) {
+        var s = a.herds.animals.live[i];
+
+        if (c.kind[s] < 4 && a.shown[c.pen[s]]) n++;
+      }
+      return n;
+    },
     // the view's frames going by (its chunks read, its clocks run), none
     // drawn, till the function it gives is called: a picture no one looks
     // at is most of a frame's time in software GL
