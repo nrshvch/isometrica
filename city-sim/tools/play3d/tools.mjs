@@ -1142,6 +1142,19 @@ export async function tools(o) {
     return [c.x + 0.5, c.y + 0.5];
   });
 
+  // what fn, run in the page, first finds of a list, or null: in one go,
+  // as each question to a busy page waits for its frame
+  function firstOf(list, fn) {
+    return p(
+      "(function (list, fn) { for (var q of list) { var a = fn(q);" +
+        " if (a !== null) return a; } return null; })(" +
+        JSON.stringify(list) +
+        ", " +
+        fn +
+        ")",
+    );
+  }
+
   // the camera straight down over tile x, y, then a click on its middle
   async function clickTile(x, y) {
     await p(
@@ -1286,113 +1299,97 @@ export async function tools(o) {
   var roads = await p(function (t) {
     return window.__t.roadsNear(t[0], t[1], 20);
   }, town);
-  var laid = null;
 
-  for (var r of roads) {
-    // the free tile past a road's end, then on along that way
-    for (var d of [
+  // (the tiles past each road's end, then on along that way)
+  var ways = roads.flatMap((r) =>
+    [
       [1, 0],
       [-1, 0],
       [0, 1],
       [0, -1],
-    ]) {
-      var a = await p(
-        function (q) {
-          var core = window.world3d.core,
-            tiles = [],
-            ramps = 0;
+    ].map((d) => [r[1], r[2], d[0], d[1]]),
+  );
+  var laid = await firstOf(ways, function (q) {
+    var core = window.world3d.core,
+      tiles = [],
+      ramps = 0;
 
-          // off one of the city's own roads (a road of no part of it
-          // joins nothing to the network)
-          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
-            return null;
+    // off one of the city's own roads (a road of no part of it
+    // joins nothing to the network)
+    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+      return null;
 
-          // the surface a road has on a tile (core/surface natural): the
-          // ground's where it is flat or a ramp, flat at its top otherwise
-          function surface(t) {
-            var m = core.buildingService.get(t);
+    // the surface a road has on a tile (core/surface natural): the
+    // ground's where it is flat or a ramp, flat at its top otherwise
+    function surface(t) {
+      var m = core.buildingService.get(t);
 
-            if (m !== null && Array.isArray(m.surface)) return m.surface;
+      if (m !== null && Array.isArray(m.surface)) return m.surface;
 
-            var g = core.terrain.tileCorners(t, [0, 0, 0, 0]),
-              hi = Math.max(...g),
-              lo = Math.min(...g),
-              ramp =
-                hi - lo === 1 &&
-                ((g[0] === g[1] && g[2] === g[3]) ||
-                  (g[0] === g[2] && g[1] === g[3]));
+      var g = core.terrain.tileCorners(t, [0, 0, 0, 0]),
+        hi = Math.max(...g),
+        lo = Math.min(...g),
+        ramp =
+          hi - lo === 1 &&
+          ((g[0] === g[1] && g[2] === g[3]) ||
+            (g[0] === g[2] && g[1] === g[3]));
 
-            if (ramp) ramps++;
+      if (ramp) ramps++;
 
-            return hi === lo || ramp ? g : [hi, hi, hi, hi];
-          }
+      return hi === lo || ramp ? g : [hi, hi, hi, hi];
+    }
 
-          // the corners of a surface on its side towards dx, dy
-          function edge(s, dx, dy) {
-            return dx > 0
-              ? [s[1], s[3]]
-              : dx < 0
-                ? [s[0], s[2]]
-                : dy > 0
-                  ? [s[2], s[3]]
-                  : [s[0], s[1]];
-          }
+    // the corners of a surface on its side towards dx, dy
+    function edge(s, dx, dy) {
+      return dx > 0
+        ? [s[1], s[3]]
+        : dx < 0
+          ? [s[0], s[2]]
+          : dy > 0
+            ? [s[2], s[3]]
+            : [s[0], s[1]];
+    }
 
-          // a car can drive it from the road only where each tile meets
-          // the one before level along their edge (core/roadrules meets):
-          // never over a step nor onto a ramp's side
-          var before = surface((q[1] << 16) ^ q[0]);
+    // a car can drive it from the road only where each tile meets
+    // the one before level along their edge (core/roadrules meets):
+    // never over a step nor onto a ramp's side
+    var before = surface((q[1] << 16) ^ q[0]);
 
-          ramps = 0;
-          for (var n = 1; n <= 4; n++) {
-            var x = q[0] + q[2] * n,
-              y = q[1] + q[3] * n,
-              t = (y << 16) ^ x;
+    ramps = 0;
+    for (var n = 1; n <= 4; n++) {
+      var x = q[0] + q[2] * n,
+        y = q[1] + q[3] * n,
+        t = (y << 16) ^ x;
 
-            if (core.buildingService.get(t) !== null) return null;
-            if (Math.min(...core.terrain.tileCorners(t, [0, 0, 0, 0])) <= 0)
-              return null;
+      if (core.buildingService.get(t) !== null) return null;
+      if (Math.min(...core.terrain.tileCorners(t, [0, 0, 0, 0])) <= 0)
+        return null;
 
-            var s = surface(t),
-              ours = edge(before, q[2], q[3]),
-              theirs = edge(s, -q[2], -q[3]);
+      var s = surface(t),
+        ours = edge(before, q[2], q[3]),
+        theirs = edge(s, -q[2], -q[3]);
 
-            if (
-              ours[0] !== ours[1] ||
-              ours[0] !== theirs[0] ||
-              ours[1] !== theirs[1]
-            )
-              return null;
-            before = s;
-            tiles.push([t, x, y]);
-          }
-          if (ramps === 0) return null;
+      if (ours[0] !== ours[1] || ours[0] !== theirs[0] || ours[1] !== theirs[1])
+        return null;
+      before = s;
+      tiles.push([t, x, y]);
+    }
+    if (ramps === 0) return null;
 
-          // and a road can go on each (not every slope takes one): the
-          // quote of the road beside it, laid there
-          var city = core.cities.getCity(0),
-            code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
-            quote = city.buildingService.quoteSelection(
-              code,
-              tiles.map((a) => a[0]),
-              0,
-            );
-
-          return quote.length === tiles.length &&
-            quote.every((x) => x.error === 0)
-            ? tiles
-            : null;
-        },
-        [r[1], r[2], d[0], d[1]],
+    // and a road can go on each (not every slope takes one): the
+    // quote of the road beside it, laid there
+    var city = core.cities.getCity(0),
+      code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+      quote = city.buildingService.quoteSelection(
+        code,
+        tiles.map((a) => a[0]),
+        0,
       );
 
-      if (a !== null) {
-        laid = a;
-        break;
-      }
-    }
-    if (laid !== null) break;
-  }
+    return quote.length === tiles.length && quote.every((x) => x.error === 0)
+      ? tiles
+      : null;
+  });
 
   if (laid === null)
     check("5. a road across a slope", false, "no sloped run beside a road");
@@ -1601,59 +1598,43 @@ export async function tools(o) {
   // 5b (step 09c). a road dragged along a slope's side is levelled, not
   // tilted across its width: the tools plan the run (view/roadplan) as
   // 2D did - on their own its tiles would take the ground's ramp
-  var across = null;
+  var across = await firstOf(ways, function (q) {
+    var core = window.world3d.core,
+      tiles = [],
+      tilted = 0;
 
-  for (r of roads) {
-    for (d of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
-      across = await p(
-        function (q) {
-          var core = window.world3d.core,
-            tiles = [],
-            tilted = 0;
+    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+      return null;
+    for (var n = 1; n <= 3; n++) {
+      var x = q[0] + q[2] * n,
+        y = q[1] + q[3] * n,
+        t = (y << 16) ^ x,
+        c = core.terrain.tileCorners(t, [0, 0, 0, 0]);
 
-          if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
-            return null;
-          for (var n = 1; n <= 3; n++) {
-            var x = q[0] + q[2] * n,
-              y = q[1] + q[3] * n,
-              t = (y << 16) ^ x,
-              c = core.terrain.tileCorners(t, [0, 0, 0, 0]);
-
-            if (core.buildingService.get(t) !== null) return null;
-            if (Math.min(...c) <= 0 || Math.max(...c) - Math.min(...c) > 1)
-              return null;
-            // the ground a ramp facing across the way the run goes
-            if (
-              q[2] !== 0
-                ? c[0] === c[1] && c[2] === c[3] && c[0] !== c[2]
-                : c[0] === c[2] && c[1] === c[3] && c[0] !== c[1]
-            )
-              tilted++;
-            tiles.push([t, x, y]);
-          }
-          if (tilted < 2) return null;
-
-          var quote = core.cities.getCity(0).buildingService.quoteSelection(
-            core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
-            tiles.map((a) => a[0]),
-            0,
-          );
-
-          return quote.length === 3 && quote.every((x) => x.error === 0)
-            ? tiles
-            : null;
-        },
-        [r[1], r[2], d[0], d[1]],
-      );
-      if (across !== null) break;
+      if (core.buildingService.get(t) !== null) return null;
+      if (Math.min(...c) <= 0 || Math.max(...c) - Math.min(...c) > 1)
+        return null;
+      // the ground a ramp facing across the way the run goes
+      if (
+        q[2] !== 0
+          ? c[0] === c[1] && c[2] === c[3] && c[0] !== c[2]
+          : c[0] === c[2] && c[1] === c[3] && c[0] !== c[1]
+      )
+        tilted++;
+      tiles.push([t, x, y]);
     }
-    if (across !== null) break;
-  }
+    if (tilted < 2) return null;
+
+    var quote = core.cities.getCity(0).buildingService.quoteSelection(
+      core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
+      tiles.map((a) => a[0]),
+      0,
+    );
+
+    return quote.length === 3 && quote.every((x) => x.error === 0)
+      ? tiles
+      : null;
+  });
   if (across === null)
     console.log(
       "     5b. a road along a slope's side: no such ground by a road of this town (not checked here)",
