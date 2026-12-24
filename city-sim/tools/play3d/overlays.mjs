@@ -380,8 +380,16 @@ export async function overlays(o) {
         inside = await screen(edge[0], edge[1] + edge[3], edge[2]),
         m = await p(
           function (q) {
+            // (no cloud over it: the line is dimmed by one as the ground is)
             var v = window.world3d.view,
-              pair = window.__o.both(v.marks.group);
+              cloud = v.sky.uniforms.skyCloud.value,
+              cover = cloud[0];
+
+            cloud[0] = 0;
+
+            var pair = window.__o.both(v.marks.group);
+
+            cloud[0] = cover;
 
             return window.__o.measure(pair, q[0], q[1], q[2], q[3]);
           },

@@ -551,3 +551,7 @@ kept after 1500 ms and saved every 20 ticks; the worker asked for ground
   done slower does not fail; it shows in the printed time.
 - The catalogue: at most 30 frames from the press to its cards (2 to 8
   measured, at 1 and 4 times slower), the time printed.
+- Found on the way, round 3's: the border's white is asked in clear
+  light, and a cloud drifting over the line, lit since round 3, failed it
+  in one run. Measured with no cloud now; with the sky wholly clouded by
+  hand it passes so and fails without.
