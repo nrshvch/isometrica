@@ -1360,7 +1360,7 @@ var PICK_RIGHT = 0.9;
 // their ratio, from 1), how far apart the pixels' middle half may lie, and
 // how many pixels of the line it takes: measured 0.998, 0.032, 302 under a
 // cloud and 1.017, 0.027, 2403 in a mountain's shadow (lit as open flat
-// ground is, as it was before: 1.5 and more)
+// ground is, as it was before: 1.58 under the cloud)
 var LIT_STEP = 0.05,
   LIT_SPREAD = 0.1,
   LIT_PIXELS = 200,
