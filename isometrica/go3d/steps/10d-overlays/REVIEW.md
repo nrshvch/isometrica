@@ -107,3 +107,51 @@ A phone or GPU; a tap on a moving car; the cost words caught in a picture as the
 ### Not checked
 
 A phone or GPU; a sheer cliff beside a ghost (the steepest found was a 6-step tile); a burning building's line; the suites, lint and benches (not rerun).
+
+## Round 4 (commit 7217c97)
+
+**PASS.** The border takes the ground's light everywhere I looked, and the camera is kept rightly. Three checks now prove a little less than they did; worth mending, no player sees it.
+
+### The border's light
+
+Seed 9, 1000x700. Ground and line on it, 0-255 (the brightest third of the line's pixels):
+
+| Where                                       | ground       | line            |
+| ------------------------------------------- | ------------ | --------------- |
+| 11 h, 45 / 20 / 8 px a tile                 | 85 / 83 / 85 | 171 / 157 / 138 |
+| midnight, 45 / 20 / 8                       | 34 / 34 / 33 | 64 / 59 / 55    |
+| 5 h, 19.5 h, 20 px a tile                   | 25, 49       | 45, 91          |
+| the sea, 11 h, 19.5 h, midnight             | 60, 43, 28   | 141, 104, 58    |
+| a steep hillside, 18 h                      | 66           | 121             |
+| furthest zoom, the town 40 and 75 tiles off | 96, 134      | 133, 153        |
+
+- In step with the ground, tree shadows fall on it, and into the fog it fades as the ground does. Always over the ground, faint at night, as 2D's was (`review4-border-day-night.jpg`, `review4-border-fog-mountain.jpg`).
+- No acne and no flicker: solid lines on the most sloping ground by the town, 8, 11, 17, 19 h, five small steps of pan and turn each: 0 to 0.15% of the pixels darker than their neighbours, the mean within 5 levels from step to step (`review4-border-slopes.jpg`).
+- Handles and words are as bright by night as by day. The amber line round what stands apart is lit with the border, so it is dim at night while something is placed (`review4-sea-tool-marks.jpg`); it is on the border's layer in 2D too.
+
+### Checks that assert less than they did
+
+1. `play3d/tools.mjs:676, 759, 876`: the farms' animals are always read at once (`read = -Infinity`). Line 876 took the place of a wait of 20 frames. Nothing in play3d now shows that the view reads them again by itself (`animals.js` EVERY, 700 ms): were that broken, a pan would leave farms empty and the checks pass.
+2. `play3d/tools.mjs:62, 2300`: the camera at rest may take 30 s to be kept and saved; it was 0.8 s and 2.5 s. Neither the time nor the ticks it took are printed. Count the world's ticks instead, or print it.
+3. `play3d.mjs:178`, `tools.mjs:1198, 2321, 2388`: opening may take 300 s (90 before), the catalogue 300 (60 before), and no time is printed. A hang still fails; a much slower opening does not.
+
+Not weaker: the settling without drawing (two frames drawn after, or the check's own picture); the taps (they ask what is picked, not what is drawn); the words (the view's own frames at 600, 1799 and 1801 ms); the animals' walk (stepped by hand, and the view's frames must step them too); the road's place; the tilt's drag (both caps still asked); the border's white, now against the sky's light, with the two new checks beside it.
+
+### The camera kept on hide and unload
+
+No wrong pose and no save where none should be, played:
+
+- hidden again and again while the page loads: the save's view unchanged, the city opened where it was;
+- a city left for a new one: the old one's view as it was left, nothing written over it after;
+- a new blank city, moved in, hidden, reloaded: no save made;
+- reloaded from the City screen: reopened at the same place, yaw and tilt.
+
+By the code: the view is put up and turned to the save's place in one go, so no half-set pose can be kept; after a newer save from the server the city is let go of first, so nothing is written.
+
+### Outside the step
+
+A blank city opens at tile 0,0, in deep sea. Not compared with 2D.
+
+### Not checked
+
+The border deep in a mountain's shadow and wholly under a cloud, measured by me: my hillside was mostly in the sun and my cloud covered part of a line, so there I go by the builder's check (0.400 to 0.405, 0.536 to 0.531) and its picture. A phone or GPU; the world on a worker or the server; a real tab hidden (the event was sent by hand); a sheer cliff; the suites, lint and benches (not rerun).

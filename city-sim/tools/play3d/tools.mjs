@@ -66,9 +66,19 @@ var FARMS = 24,
 var FARM_PAN = { mean: 3.5, most: 9 },
   FIELD_PIXELS = 40;
 
-// how long a camera at rest is given to be in the city's save, ms (at once
-// on a quick machine: 300 ms and a tick of the world's)
-var KEPT_MS = 30000;
+// a camera at rest is kept KEEP_AFTER (session.js) after its last frame,
+// ms, and some; and is in the city's save in as many of the world's ticks
+// (core CityPersistence). KEPT_MS: a hang's guard, ms, no measure
+var KEPT = { after: 300 + 200, ticks: 5 },
+  KEPT_MS = 120000;
+
+// how long after the view comes to a farm its animals are out, ms (the
+// farms are read every 700: view3d/animals.js)
+var FARMS_OUT = 1000;
+
+// how many frames the catalogue takes to come up at the most (3 to 8
+// measured, up to 4 times slower), and a hang's guard, ms
+var CATALOGUE = { frames: 30, ms: 300000 };
 
 // what the page is asked, in it
 export function helpers3() {
@@ -420,6 +430,29 @@ export function helpers3() {
   }
 
   window.__t = {
+    // the page's clock held where it is: `to` moves it on by ms and lets
+    // the view's own frames see it, `free` gives the page its own again
+    // once that has caught up
+    hold: function () {
+      var real = performance.now,
+        now = performance.now();
+
+      performance.now = function () {
+        return now;
+      };
+
+      return {
+        to: function (ms) {
+          now += ms;
+          return window.__p.frames(2);
+        },
+        free: async function () {
+          while (real.call(performance) < now)
+            await new Promise((r) => setTimeout(r, 50));
+          delete performance.now;
+        },
+      };
+    },
     counts: counts,
     roofs: roofs,
     farms: farms,
@@ -691,12 +724,14 @@ async function animalsCheck(p, check, settle) {
       core = window.world3d.core,
       at = [0, 0, 0, 0],
       n = v.animals.herds.count(),
+      farms = 0,
       off = 0;
 
     for (var i = 0; i < n; i++) {
       v.animals.at(i, at);
       // (a wild bear, view/herds KINDS 4 and 5, has no farm: nature.mjs)
       if (at[3] >= 4) continue;
+      farms++;
 
       var b = core.buildings.get(Math.round(at[0]), Math.round(at[1]));
 
@@ -707,8 +742,7 @@ async function animalsCheck(p, check, settle) {
       )
         off++;
     }
-    if (n > 0) {
-      v.animals.at(0, at);
+    if (window.__p.farmAnimal(at)) {
       window.__p.set({
         x: at[0] + 0.5,
         y: at[1] + 0.5,
@@ -717,7 +751,7 @@ async function animalsCheck(p, check, settle) {
         scale: 60,
       });
     }
-    return { n: n, off: off, visible: v.animals.group.visible };
+    return { n: farms, off: off, visible: v.animals.group.visible };
   });
 
   if (a.n === 0) {
@@ -852,15 +886,76 @@ async function animalsCheck(p, check, settle) {
   );
 }
 
+// The farms read again by the view itself, as the camera comes to them: far
+// from a farm its animals are let go of, back over it they are out within
+// FARMS_OUT of the page's clock, held and moved on through the view's own
+// frames - nothing of the animals' touched (the other checks have the
+// farms read at once)
+async function animalsRead(p, check, settle) {
+  var r = await p(async function (ms) {
+    var v = window.world3d.view,
+      a = v.animals,
+      at = [0, 0, 0, 0];
+
+    if (!window.__p.farmAnimal(at)) return null;
+
+    var farm = window.world3d.core.buildings.get(
+        Math.round(at[0]),
+        Math.round(at[1]),
+      ).tile,
+      draw = window.__p.undrawn(),
+      clock = window.__t.hold(),
+      out = [];
+
+    async function over(dy) {
+      window.__p.set({
+        x: at[0] + 0.5,
+        y: at[1] + 0.5 + dy,
+        yaw: 225,
+        tilt: 45,
+        scale: 60,
+      });
+      // come to, no time gone by; then the time it has
+      for (var by of [0, ms]) {
+        await clock.to(by);
+        out.push({ out: a.farms.has(farm), drawn: window.__p.farmsDrawn() });
+      }
+    }
+
+    try {
+      await over(200);
+      await over(0);
+    } finally {
+      await clock.free();
+      draw();
+    }
+    return { left: out[1], back: out[2], read: out[3] };
+  }, FARMS_OUT);
+
+  if (r === null) return;
+  await settle();
+  check(
+    "animals: the view reads the farms again by itself: let go of far off, out within " +
+      FARMS_OUT +
+      " ms of the camera coming back",
+    !r.left.out &&
+      r.left.drawn === 0 &&
+      !r.back.out &&
+      r.read.out &&
+      r.read.drawn > 0,
+    JSON.stringify(r),
+  );
+}
+
 // A herd's pool grown while looked at (step 11, review 3: the old pool was
 // left in the scene, frozen): close at a farm, out over the town to 48
 // tiles, turned until every pen is in sight - then every animal mesh under
 // the scene, not only the pools the view knows, a mesh a herd, as many
 // instances as are drawn, each on a record.
 async function animalsGrown(p, check, settle) {
-  var n = await p("window.world3d.view.animals.herds.count()");
+  var n = await p("window.__p.farmAnimal([0, 0, 0, 0])");
 
-  if (n === 0) return;
+  if (!n) return;
   for (var step of [
     { scale: 60, yaw: 225, near: true },
     { yaw: 225 },
@@ -875,7 +970,7 @@ async function animalsGrown(p, check, settle) {
         at = [0, 0, 0, 0],
         cam = v.getCamera({});
 
-      v.animals.at(0, at);
+      window.__p.farmAnimal(at);
       window.__p.set({
         x: a.near ? at[0] + 0.5 : c.x + 0.5,
         y: a.near ? at[1] + 0.5 : c.y + 0.5,
@@ -1205,8 +1300,42 @@ export async function tools(o) {
   // bar's Build, the catalogue's corner shop (1x1; a card builds at once),
   // placed by a tap, Done
   async function pickHouse() {
+    // the frames from the press to the catalogue's cards, counted in the
+    // page: Playwright's own wait is a busy page's, many times that
+    await p(function () {
+      window.__cards = null;
+      window.addEventListener(
+        "click",
+        function () {
+          var frames = 0,
+            at = performance.now();
+
+          (function look() {
+            if (document.querySelector("button h3") === null) {
+              frames++;
+              requestAnimationFrame(look);
+            } else
+              window.__cards = {
+                frames: frames,
+                ms: Math.round(performance.now() - at),
+              };
+          })();
+        },
+        { capture: true, once: true },
+      );
+    });
     await button("Build");
-    await page.waitForSelector("h3", { timeout: 300000 });
+    await page.waitForFunction("window.__cards", null, {
+      timeout: CATALOGUE.ms,
+    });
+
+    var cards = await p("window.__cards");
+
+    check(
+      "the catalogue up within " + CATALOGUE.frames + " frames of the press",
+      cards.frames <= CATALOGUE.frames,
+      cards.frames + " frames, " + cards.ms + " ms",
+    );
 
     var names = await page.locator("button h3").allTextContents();
 
@@ -1888,12 +2017,8 @@ export async function tools(o) {
 
       // the page's clock held, and moved on by hand: a floating word lives
       // 1800 ms by it, less than two frames of a busy machine
-      var real = performance.now,
-        now = performance.now();
+      var clock = window.__t.hold();
 
-      performance.now = function () {
-        return now;
-      };
       w.income(w.player.city(), 1234);
       v.label("test", t[0], t[1], "Testville");
       await window.__p.frames(2);
@@ -1913,12 +2038,10 @@ export async function tools(o) {
       // a floating word rises, and is gone after 1800 ms (2D's): the view's
       // own frames at 600 ms, at 1799 and at 1801 of its life
       var from = income,
-        born = now,
         lived = [];
 
-      for (var ms of [600, 1799, 1801]) {
-        now = born + ms;
-        await window.__p.frames(2);
+      for (var ms of [600, 1199, 2]) {
+        await clock.to(ms);
         lived.push(where("+$1,234"));
       }
 
@@ -1926,10 +2049,7 @@ export async function tools(o) {
         last = lived[1],
         ended = lived[2];
 
-      // the page's clock again, once it has caught up
-      while (real.call(performance) < now)
-        await new Promise((r) => setTimeout(r, 50));
-      delete performance.now;
+      await clock.free();
       await window.__p.frames(3);
 
       var gone = ended === null && where("+$1,234") === null,
@@ -2191,6 +2311,7 @@ export async function tools(o) {
   );
 
   await animalsCheck(p, check, o.settle);
+  await animalsRead(p, check, o.settle);
   await animalsGrown(p, check, o.settle);
   await farmLevels(p, check, o.settle);
 
@@ -2302,35 +2423,80 @@ export async function tools(o) {
     );
   }
 
-  // left at rest: kept a moment after the camera's last frame, and saved
-  // with the city by the world's clock, a tick or two on - waited for, as
-  // a frame may be a second and more
-  await put(rested.concat(65));
+  // left at rest: kept a moment after the camera's last frame - asked by a
+  // timer of the page's own set after the keeping's and due later, so that
+  // a busy page fires it later too, and never first - then saved with the
+  // city, counted in the world's ticks
+  var atRest = await p(
+    async function (a) {
+      var v = window.world3d.view,
+        kept = window.world3d.core.persistence,
+        world = kept.world,
+        at = performance.now(),
+        ticks = 0;
 
-  var keptView = null,
-    savedView = null;
+      window.__p.set({ x: a.x, y: a.y, yaw: a.yaw, tilt: a.tilt });
+      while (v.moved) await window.__p.frames(1);
+      await new Promise((r) => setTimeout(r, a.after));
 
-  for (
-    var since = Date.now();
-    Date.now() - since < KEPT_MS && !viewOf(savedView, rested, 0);
-  ) {
-    await page.waitForTimeout(100);
-    [keptView, savedView] = await p(function () {
-      var kept = window.world3d.core.persistence,
-        saved = kept.store().read(kept.cityId());
+      var seen = kept.view(),
+        ms = Math.round(performance.now() - at);
 
-      return [kept.view(), saved ? saved.view : null];
-    });
-  }
+      // the first save made from here on
+      var made = await new Promise(function (resolve) {
+        world.tick = function () {
+          ticks++;
+          return Object.getPrototypeOf(world).tick.apply(world, arguments);
+        };
+        kept.save = function () {
+          var r = Object.getPrototypeOf(kept).save.apply(kept, arguments);
+
+          resolve(true);
+          return r;
+        };
+        setTimeout(() => resolve(false), a.guard);
+      });
+
+      delete world.tick;
+      delete kept.save;
+
+      var saved = kept.store().read(kept.cityId());
+
+      return {
+        kept: seen,
+        ms: ms,
+        made: made,
+        ticks: ticks,
+        saved: saved ? saved.view : null,
+      };
+    },
+    {
+      x: rested[0],
+      y: rested[1],
+      yaw: rested[2],
+      tilt: 65,
+      after: KEPT.after,
+      guard: KEPT_MS,
+    },
+  );
+
+  check(
+    "10d. the camera at rest is kept within " +
+      KEPT.after +
+      " ms of its last frame, and in the city's save within " +
+      KEPT.ticks +
+      " ticks of the world's",
+    viewOf(atRest.kept, rested, 0) &&
+      atRest.made &&
+      atRest.ticks <= KEPT.ticks &&
+      viewOf(atRest.saved, rested, 0),
+    "at rest at " + rested.join(", ") + "; " + JSON.stringify(atRest),
+  );
 
   // and left on the move: the page away before a frame has drawn it
   await put(left.concat(55));
   await page.reload();
-  await page.waitForFunction(
-    "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
-    null,
-    { timeout: 300000 },
-  );
+  await o.opens("reloaded");
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);
 
@@ -2348,20 +2514,12 @@ export async function tools(o) {
     reopened = await p("window.world3d.core.persistence.view()");
 
   check(
-    "10d. reloaded: opens where it was left, turned as it was (the save's view), left on the move too",
-    viewOf(keptView, rested, 0) &&
-      viewOf(savedView, rested, 0) &&
-      viewOf(reopened, left, 1) &&
+    "10d. reloaded: opens where it was left, turned as it was (the save's view), left on the move",
+    viewOf(reopened, left, 1) &&
       Math.abs(back.x - left[0]) < 0.01 &&
       Math.abs(back.y - left[1]) < 0.01 &&
       Math.abs(back.yaw - left[2]) < 0.1,
-    "at rest at " +
-      rested.join(", ") +
-      "; kept " +
-      JSON.stringify(keptView) +
-      ", saved " +
-      JSON.stringify(savedView) +
-      "; left at " +
+    "left at " +
       left.join(", ") +
       ", saved " +
       JSON.stringify(reopened) +
@@ -2393,11 +2551,7 @@ export async function tools(o) {
   }, town);
 
   await page.goto(base + "/" + next + "?debug=off");
-  await page.waitForFunction(
-    "window.world3d && window.world3d.view && window.world3d.view.progress() >= 1",
-    null,
-    { timeout: 300000 },
-  );
+  await o.opens("a new town");
   await page.evaluate(o.helpers);
   await page.evaluate(helpers3);
   await p(function () {
