@@ -58,9 +58,9 @@ the far level's shapes, slimmed. Triangles, the three levels:
 | saguaro, prickly pear | 218, 84 | 69, 60 | 54, 32 |
 | a heap of 5, of 3     | 130, 90 | 65, 39 | 15, 9  |
 
-play3d changes the level with the camera held, on seed 9: a wood 1.9% and
-0.9% of the pixels changed (first switch, second), mean colour 1.6 and 2.6
-of 255; a savannah 1.3% and 1.8%, 0.7 and 1.1. Held at 4% and 9%, 4 and 6.
+play3d changes the level with the camera held, on seed 9: a wood 1.8% and
+0.9% of the pixels changed (first switch, second), mean colour 1.7 and 2.7
+of 255; a savannah 0.4% and 0.7%, 0.1 and 0.5. Held at 4% and 9%, 4 and 6.
 
 ## Counts
 
