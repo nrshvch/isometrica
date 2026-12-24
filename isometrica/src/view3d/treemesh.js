@@ -6,7 +6,7 @@
  * those in the buildings' own list: a tree planted, one knocked down by a
  * blast (treesOf). See trees.js, which draws them.
  */
-import { reset, finish, writer, addTurned, addAgain } from "shared/mesh";
+import { reset, finish, writer, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import Rotation from "../core/rotation";
@@ -295,8 +295,6 @@ var MOST = CHUNK * CHUNK,
     sx: new Float32Array(MOST),
     sz: new Float32Array(MOST),
     lies: new Float32Array(MOST),
-    // where its own faces' corners start in the level being made
-    first: new Uint32Array(MOST),
   },
   ON = { name: "", turns: 0, way: null };
 
@@ -373,12 +371,6 @@ function put(w, k, casting) {
       ? castModel(name, k > (/stone/.test(name) ? 2 : 1))
       : plantModel(name, k);
     if (model === null) continue;
-    if (casting && k === 3 && /^spruce/.test(name)) {
-      // what casts for a far spruce is what is seen of it: the same corners
-      addAgain(w, F.first[n], model.indices);
-      continue;
-    }
-    if (!casting) F.first[n] = v0;
     plant(
       w,
       model,

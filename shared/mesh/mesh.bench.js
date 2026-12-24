@@ -4,7 +4,6 @@ import {
   boxes,
   setBox,
   writer,
-  addAgain,
   addBox,
   addGable,
   addPlaced,
@@ -12,8 +11,6 @@ import {
   reset,
   edges,
 } from "./index.js";
-
-var PYRAMID = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 // a Peepsopolis-size ground (138x102 tiles, four corners each), and a
 // chunk's worth of buildings (about 40 a 24x24 chunk; 1,000 in all)
@@ -151,10 +148,6 @@ test("mesh", async function ({ bench }) {
       reset(w);
       for (var h = 0; h < 40; h++) house(h);
       finish(w);
-    }),
-    bench("writer, 2,300 pyramids' faces over again", function () {
-      reset(w);
-      for (var n = 0; n < 2300; n++) addAgain(w, n * 9, PYRAMID);
     }),
     bench("edges of 40 houses (a chunk's ink lines)", function () {
       edges(houses, 20);

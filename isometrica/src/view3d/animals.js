@@ -140,6 +140,10 @@ function landOf(core) {
     zone: function (tx, ty) {
       return Climate.zoneAt(tx, ty).id;
     },
+    // how much snow lies on what stands there, 0..1
+    snow: function (tx, ty) {
+      return Climate.snowAt(tx, ty);
+    },
     cleared: function (tx, ty) {
       return !!terrain.clearedTiles[Terrain.convertToIndex(tx, ty)];
     },

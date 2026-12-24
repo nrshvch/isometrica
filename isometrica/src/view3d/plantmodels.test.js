@@ -6,11 +6,15 @@ import Rocks from "../data/rocks";
 import { model } from "../shared/gen/trees";
 import {
   castModel,
+  coverOf,
+  ENVELOPE,
   wholeModel,
   LEVELS,
   meanColour,
   plantModel,
   MATERIAL,
+  TIERS,
+  TRUNK,
 } from "./plantmodels";
 
 var KINDS = TREES.TREES.map(function (t) {
@@ -27,8 +31,9 @@ var KINDS = TREES.TREES.map(function (t) {
   // (measured, a little over: step 12's REPORT.md)
   BUDGET = [225, 70, 55, 40],
   STONE = [140, 36, 12, 7],
-  // of what woods are made of, by the thousand
-  WOODS = { spruce: [12, 12, 12, 3], pine: [96, 42, 15, 9] },
+  // of what woods are made of, by the thousand (a far pine keeps its four
+  // lots of tufts: two had another pattern of snow, review 2)
+  WOODS = { spruce: [12, 12, 12, 3], pine: [96, 42, 15, 15] },
   CROWNS = [85, 28, 18, 13],
   ALL = [0, 1, 2, 3];
 
@@ -106,6 +111,37 @@ describe("a plant's model", function () {
       expect(plantModel(KINDS[i], 0).positions).not.toEqual(
         plantModel(KINDS[i + 1], 0).positions,
       );
+  });
+
+  it("stones and saguaros take as much of the picture far off as near", function () {
+    STONES.concat(["cactus-1", "cactus-2"]).forEach(function (name) {
+      var want = coverOf(plantModel(name, 0));
+
+      [2, 3].forEach(function (k) {
+        var has = coverOf(plantModel(name, k));
+
+        expect(Math.abs(has / want - 1), name + " " + k).toBeLessThan(0.1);
+      });
+    });
+  });
+
+  it("a far spruce is one pyramid all of its tiers and trunk are in", function () {
+    var g = plantModel("spruce-1", 3),
+      [foot, top, wide] = ENVELOPE;
+
+    expect(g.triangles).toBe(3);
+    for (var v = 0; v < g.details.length; v += 4)
+      expect(g.details[v]).toBe(MATERIAL.TIERS);
+    TIERS.concat([TRUNK]).forEach(function (t) {
+      // its rim, or where it comes in at the pyramid's foot
+      var from = Math.max(t[0], foot),
+        r = (t[2] * (t[1] - from)) / (t[1] - t[0]);
+
+      expect(r).toBeLessThanOrEqual(
+        (wide * (top - from)) / (top - foot) + 0.15,
+      );
+      expect(t[1]).toBeLessThanOrEqual(top);
+    });
   });
 
   it("a crown is as big as the generator's own", function () {
@@ -320,7 +356,9 @@ describe("a plant's model", function () {
             y = g.normals[v * 3 + 1],
             z = g.normals[v * 3 + 2];
 
-          if (g.details[v * 4] !== MATERIAL.LEAVES || y <= 0) continue;
+          if (![MATERIAL.LEAVES, MATERIAL.TIERS].includes(g.details[v * 4]))
+            continue;
+          if (y <= 0) continue;
 
           var turn = (Math.atan2(z, x) * 180) / Math.PI;
 

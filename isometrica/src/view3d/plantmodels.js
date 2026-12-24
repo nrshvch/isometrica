@@ -32,11 +32,22 @@ export var LEVELS = 4;
  * MOSS: trees.js brings the snow down from there); how far up the trunk,
  * over 40 units (BIRCH); how far across a rib (RIBS).
  */
-export var MATERIAL = { PLAIN: 0, LEAVES: 1, BIRCH: 2, RIBS: 3, MOSS: 4 };
+export var MATERIAL = {
+  PLAIN: 0,
+  LEAVES: 1,
+  BIRCH: 2,
+  RIBS: 3,
+  MOSS: 4,
+  // a spruce's leaves, its tiers one pyramid: how far up it for its detail,
+  // its lower corners told apart by SIDE
+  TIERS: 5,
+};
 
 // how high the top of a thing is said to be: under where the shade of the
 // tier above begins (trees.js)
 var TOP = 0.92;
+
+export var SIDE = 512 / 255;
 
 /* --- Putting triangles down -------------------------------------------- */
 
@@ -459,11 +470,22 @@ function pyramid(x, y, z0, z1, r, turn, rgb, under, shown) {
     }),
     top = [x, y, z1],
     from = [x, y, z0 + (z1 - z0) * 0.2],
+    // (shown under 0: the tiers one pyramid)
+    one = shown < 0,
     d = [0, 0, shown ? (z1 - z0) / (shown - z0) : TOP],
-    tone = shown ? [1.12, 1.12, Math.max(0.1, 1.12 - 0.5 * d[2])] : null;
+    tone = shown > 0 ? [1.12, 1.12, Math.max(0.1, 1.12 - 0.5 * d[2])] : null;
 
   for (var i = 0; i < 3; i++)
-    leafFace(p[i], p[(i + 1) % 3], top, from, rgb, d, tone);
+    tri(
+      p[i],
+      p[(i + 1) % 3],
+      top,
+      from,
+      rgb,
+      one ? MATERIAL.TIERS : MATERIAL.LEAVES,
+      one ? [SIDE, SIDE * 2, 1] : d,
+      tone,
+    );
   if (under) leafFace(p[0], p[1], p[2], from, under, [0, 0, 0]);
 }
 
@@ -596,16 +618,17 @@ function pine(tree, k, leaves, whole) {
     // the tufts by twos and threes: a pyramid where each lot of them is
     if (!leaves) trunkOf(tree, plan.trunk.height, 3, { point: true });
 
-    var lots =
-      k === 2
+    // (what casts for it a few pixels tall: two)
+    var two = leaves && k === 3,
+      lots = two
         ? [
-            [1, 4],
-            [2, 5],
-            [3, 6],
+            [1, 2, 3, 4, 5, 6],
             [7, 8, 9, 0],
           ]
         : [
-            [1, 2, 3, 4, 5, 6],
+            [1, 4],
+            [2, 5],
+            [3, 6],
             [7, 8, 9, 0],
           ];
 
@@ -628,9 +651,9 @@ function pine(tree, k, leaves, whole) {
       pyramid(
         x,
         y,
-        last ? z - 5 : z - (k === 2 ? 4 : 6),
-        last ? plan.lobes[0][2] + plan.lobes[0][5] : z + (k === 2 ? 4 : 5),
-        r * (k === 2 ? 2.65 : last ? 3.1 : 4.1),
+        last ? z - 5 : z - (two ? 6 : 4),
+        last ? plan.lobes[0][2] + plan.lobes[0][5] : z + (two ? 5 : 4),
+        r * (!two ? 2.65 : last ? 3.1 : 4.1),
         i,
         mix(c[0], c[1], 0.7),
       );
@@ -663,34 +686,87 @@ function pine(tree, k, leaves, whole) {
 // pulled down over the one under it, on one tall three-sided pyramid of a
 // trunk that shows under the lowest; one turn to them all. As tall and as
 // wide as the generator's cone
-var TIERS = [
+export var TIERS = [
   // from, to (units up), how wide
   [12.5, 33.5, 19.5],
   [23.5, 44, 14.4],
   [34.5, 54.5, 9.2],
 ];
 
+TIERS.forEach(function (t, i) {
+  var over = TIERS[i + 1];
+
+  // how high it is seen to: where the tier over it comes down on its sides,
+  // or its point
+  t.push(
+    over
+      ? t[1] - ((t[1] - over[0]) * over[2]) / t[2] + 4
+      : t[0] + (t[1] - t[0]) / TOP,
+  );
+});
+
+// the trunk: from, to and how wide, as a tier's; and the pyramid all of a
+// spruce is in
+export var TRUNK = [-SUNK, 30, 3.8, 30],
+  ENVELOPE = [
+    6,
+    TIERS[2][1],
+    (TIERS[0][2] * (TIERS[2][1] - 6)) / (TIERS[2][1] - TIERS[0][0]),
+  ];
+
+/** A spruce's tier i, linear, 0..1 - or its trunk, 3 (trees.js, far off). */
+export function tierColour(i) {
+  var kind = treeOf("spruce", 1).kind,
+    c = tones(kind);
+
+  if (i === 3) return kind.bark[1].map((v) => toLinear(v / 255));
+
+  return mix(c[0], c[1], 0.5 + i * 0.16).map((v) => toLinear(v / 255));
+}
+
 function spruce(tree, k, leaves, whole) {
   var c = tones(tree.kind),
     turn = 0.5 + (tree.seed % 7);
 
   // the first two levels are one: nothing changes between them
+  if (k === 3 && leaves)
+    // what casts for it: as much shade as the three's
+    return pyramid(0, 0, 1, TIERS[2][1], 16.4, turn, c[1]);
   if (k === 3) {
-    // a few pixels tall: as much of the picture as the three take
-    pyramid(0, 0, 1, TIERS[2][1], 16.4, turn, mix(c[0], c[1], 0.58));
+    // the three's rims stand on one pyramid: it, and down to where its foot
+    // hides the trunk's; trees.js finds the tiers and the trunk in it
+    pyramid(
+      0,
+      0,
+      ENVELOPE[0],
+      ENVELOPE[1],
+      ENVELOPE[2],
+      turn,
+      mix(c[0], c[1], 0.58),
+      null,
+      -1,
+    );
     return;
   }
   if (!leaves)
-    limb([0, 0, -SUNK], [0, 0, 30], 3.8, 0, 3, tree.kind.bark[1], {
-      turn: turn,
-    });
+    limb(
+      [0, 0, TRUNK[0]],
+      [0, 0, TRUNK[1]],
+      TRUNK[2],
+      0,
+      3,
+      tree.kind.bark[1],
+      {
+        turn: turn,
+      },
+    );
   TIERS.forEach(function (t, i) {
-    var l = tree.plan.lobes[2 + i * 3],
-      over = TIERS[i + 1];
+    var over = TIERS[i + 1];
 
     pyramid(
-      i === 2 ? 0 : l[0],
-      i === 2 ? 0 : l[1],
+      // (each right over the last: far off they are one)
+      0,
+      0,
       t[0],
       t[1],
       t[2],
@@ -698,7 +774,7 @@ function spruce(tree, k, leaves, whole) {
       mix(c[0], c[1], 0.5 + i * 0.16),
       whole ? dark(c[0], 0.75) : null,
       // where the tier over it comes down on its sides
-      over ? t[1] - ((t[1] - over[0]) * over[2]) / t[2] + 4 : 0,
+      over ? t[3] : 0,
     );
   });
 }
@@ -833,9 +909,11 @@ function cactus(tree, k) {
     n = k === 0 ? 8 : k === 1 ? 5 : 3;
 
   function post(a, b, ra, rb, sides) {
-    // a few pixels tall: a spike
+    // a few pixels tall: a post without its top, its arms spikes
     if (k === 3)
-      return limb(a, b, ra * 1.6, 0, sides, sage, { m: MATERIAL.RIBS });
+      return limb(a, b, ra * fat, a[2] < 0 ? rb * fat : 0, sides, sage, {
+        m: MATERIAL.RIBS,
+      });
 
     var top = [b[0], b[1], b[2] + rb * 0.9];
 
@@ -990,7 +1068,14 @@ function stones(name, k) {
 
         sides(ring(3, wide, -0.4, 0), top);
         lid(top);
-      } else if (k === 2 && big) tent(ring(4, wide, -0.4, 0), high * 1.05);
+      } else if (k === 2 && big) {
+        // its top, and a side down from each edge of it to a point
+        var over = ring(3, wide * 0.76, high * 0.95, 0),
+          foot = ring(3, wide * 0.8, -0.4, Math.PI / 3);
+
+        lid(over);
+        for (var j = 0; j < 3; j++) put(over[j], over[(j + 1) % 3], foot[j]);
+      }
       // a few pixels of it: its top
       else lid(ring(big ? 4 : 3, wide, high * 0.85, 0));
     }
@@ -1012,15 +1097,19 @@ function stones(name, k) {
         [1, 1.75, 2.1, 1.55][k],
         wide * Math.sqrt(seen(0, 1) / seen(k, wide)),
       );
-    faces(k, wide, function (a, b, c) {
-      stoneFace(s, a, b, c, from, high);
+
+    var at = 0;
+
+    faces(k, wide * fat, function (a, b, c) {
+      // far off half of what is seen of them is a top, half a side
+      stoneFace(s, a, b, c, from, high, k === 3 && (at++ + i) & 1);
     });
   });
 }
 
 // a stone's tone by which way it looks, as 2D had it: its top the lightest,
 // its sides the next two
-function stoneFace(s, a, b, c, from, high) {
+function stoneFace(s, a, b, c, from, high, side) {
   var n = normalOf(a, b, c, from);
 
   tri(
@@ -1028,11 +1117,11 @@ function stoneFace(s, a, b, c, from, high) {
     b,
     c,
     from,
-    n[2] > 0.88
+    n[2] > 0.88 && !side
       ? s.colours[0]
-      : n[2] > 0.5
+      : n[2] > 0.5 && !side
         ? mix(s.colours[0], s.colours[1], 0.6)
-        : n[2] > -0.05
+        : n[2] > -0.05 && !side
           ? mix(s.colours[1], s.colours[2], 0.35)
           : s.colours[2],
     MATERIAL.PLAIN,
@@ -1046,6 +1135,96 @@ function stoneFace(s, a, b, c, from, high) {
 var MADE = new Map(),
   GROWN = new Map();
 
+// how much wider than its own sums say a level's stones or posts are made
+// (sized)
+var fat = 1;
+
+/**
+ * How much of the picture a model takes over level ground, from 4 ways
+ * round it at 40 degrees up, in quarters of a unit: what hides behind
+ * another part of it or is under the ground is not counted.
+ */
+export function coverOf(g) {
+  var N = 160,
+    p = g.positions,
+    all = 0,
+    up = Math.sin((40 * Math.PI) / 180),
+    out = Math.cos((40 * Math.PI) / 180);
+
+  for (var way = 0; way < 4; way++) {
+    var c = Math.cos(way * (Math.PI / 2) + 0.4),
+      s = Math.sin(way * (Math.PI / 2) + 0.4),
+      seen = new Uint8Array(N * N);
+
+    for (var t = 0; t < g.indices.length; t += 3) {
+      var q = [0, 1, 2].map(function (i) {
+          var o = g.indices[t + i] * 3,
+            x = (p[o] * c - p[o + 2] * s) * TILE,
+            z = (p[o] * s + p[o + 2] * c) * TILE,
+            y = p[o + 1] * TILE;
+
+          return [x * 2 + N / 2, (y * out - z * up) * 2 + N / 3, y];
+        }),
+        a = q[0],
+        b = q[1],
+        d = q[2],
+        area = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+
+      if (Math.abs(area) < 1e-9) continue;
+      for (
+        var j = Math.max(0, Math.ceil(Math.min(a[1], b[1], d[1])));
+        j <= Math.min(N - 1, Math.max(a[1], b[1], d[1]));
+        j++
+      )
+        for (
+          var i = Math.max(0, Math.ceil(Math.min(a[0], b[0], d[0])));
+          i <= Math.min(N - 1, Math.max(a[0], b[0], d[0]));
+          i++
+        ) {
+          var u =
+              ((i - a[0]) * (d[1] - a[1]) - (j - a[1]) * (d[0] - a[0])) / area,
+            v =
+              ((b[0] - a[0]) * (j - a[1]) - (b[1] - a[1]) * (i - a[0])) / area;
+
+          if (u < 0 || v < 0 || u + v > 1) continue;
+          if (a[2] + (b[2] - a[2]) * u + (d[2] - a[2]) * v < 0) continue;
+          seen[j * N + i] = 1;
+        }
+    }
+    for (i = 0; i < seen.length; i++) all += seen[i];
+  }
+
+  return all / 4;
+}
+
+// level k of a heap of stones or a saguaro as much of the picture as its
+// nearest: its stones, its posts so much wider
+function sized(name, k) {
+  var want = coverOf(plantModel(name, 0)),
+    g;
+
+  fat = 1;
+  for (var n = 0; n < 5; n++) {
+    g = make(name, k);
+
+    var has = coverOf(g);
+
+    if (Math.abs(has / want - 1) < 0.02) break;
+    fat *= Math.pow(want / has, /stone/.test(name) ? 0.6 : 1);
+  }
+  fat = 1;
+
+  return g;
+}
+
+function treeOf(kind, seed) {
+  var tree = GROWN.get(kind + seed);
+
+  if (!tree) GROWN.set(kind + seed, (tree = grown(kind, seed)));
+
+  return tree;
+}
+
 function make(name, k, leaves, whole) {
   var m = /^([a-z]+)-(\d+)$/.exec(name),
     foot = 0;
@@ -1056,12 +1235,8 @@ function make(name, k, leaves, whole) {
     stones(name, k);
   } else {
     var kind = m[1].replace(/^snow/, ""),
-      tree = GROWN.get(kind + m[2]);
+      tree = treeOf(kind, +m[2]);
 
-    if (!tree) {
-      tree = grown(kind, +m[2]);
-      GROWN.set(kind + m[2], tree);
-    }
     scale = tree.scale;
     foot = tree.foot;
     if (ROUND[kind]) broadleaf(kind, tree, k, leaves);
@@ -1234,9 +1409,12 @@ export function plantModel(name, k) {
     g = MADE.get(key);
 
   if (g === undefined) {
-    g = make(name, k);
-    // (a far spruce, one pyramid, shows no trunk: of its tiers' colour, and
-    // none of their shade on one another)
+    g =
+      (k > 1 && /stone/.test(name)) || (k === 3 && /^cactus/.test(name))
+        ? sized(name, k)
+        : make(name, k);
+    // (a far spruce's own corners are of its tiers' mean colour: trees.js
+    // draws the tiers' and the trunk's own)
     if (k === 3 && /^spruce/.test(name))
       matched(g, castModel(name, false), 0.96);
     else if (k > 0) matched(g, plantModel(name, 0), 1);

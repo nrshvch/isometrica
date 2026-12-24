@@ -13,24 +13,30 @@
  * cleared (the Feed's rows). See isometrica/.claude/skills/generators/
  * models.md (Nature).
  */
-import { DoubleSide, MeshLambertMaterial } from "three";
+import {
+  CustomBlending,
+  DoubleSide,
+  MeshLambertMaterial,
+  OneFactor,
+  ZeroFactor,
+} from "three";
 import { ChunkLod, WAIT, levelFor } from "engine-three";
 import { writer } from "shared/mesh";
 import { CHANGE } from "../view/contract";
 import { CHUNK, TREES, BLOCKS } from "./chunkmesh";
 import { linear as toLinear } from "./sky";
-import { MATERIAL } from "./plantmodels";
+import { MATERIAL, TIERS, TRUNK, ENVELOPE, tierColour } from "./plantmodels";
 import { treesOf, SLOPE, SPLIT, UNIT } from "./treemesh";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   // where the first level of a cell and the second and third of a chunk
   // end, tiles from the eye on a canvas TALL CSS px high: there a pixel is a
   // unit of the generators' (1/32 of a tile: 2D's own pixel), over two, and
-  // over four - a tree ten pixels tall, the steps of its tiers under one.
+  // near three - a tree some twelve pixels tall.
   // Further on a higher canvas, whose pixels are smaller
   NEAR = 26,
   FAR = 36,
-  FURTHEST = 88,
+  FURTHEST = 68,
   TALL = 625,
   // how far off a chunk's plants still cast shadows, tiles (the shadow's
   // own box is no wider: view3d SHADOW_MAX)
@@ -60,6 +66,69 @@ function glsl(r, g, b) {
   );
 }
 
+// a far spruce (MATERIAL.TIERS) is one pyramid its three tiers and their
+// trunk are in (plantmodels ENVELOPE). What a pixel of it shows is found in
+// there: which of the four the look through it meets first - each three
+// sides and a floor, in the axes of the pyramid's face: out from the trunk,
+// up, across, units - or none, and it is cut away
+var PARTS = TIERS.concat([TRUNK]),
+  F = (n) => n.toFixed(4),
+  TIERED = `
+#ifdef ALPHA_TO_COVERAGE
+varying float vSide;
+varying vec3 vLook;
+// each one's foot, point and width, how high it is seen to; its colour
+const vec4 parts[4] = vec4[4](${PARTS.map((t) => `vec4(${t.map(F).join(", ")})`).join(", ")});
+const vec3 tints[4] = vec3[4](${PARTS.map((t, i) => `vec3(${tierColour(i).map(F).join(", ")})`).join(", ")});
+const vec2 sides[3] = vec2[3](vec2(1.0, 0.0), vec2(-0.5, 0.8660), vec2(-0.5, -0.8660));
+// how far up its tier (its snow's height) and how much of that a pixel is,
+// how much of the pixel is tree; its colour, which way its face looks and
+// how far from here it is met. wide: a pixel, units
+vec3 tiered(float up, float wide, out vec3 tint, out vec3 looks, out vec3 off) {
+	const float foot = ${F(ENVELOPE[2])};
+	vec3 at = vec3((1.0 - up) * foot * 0.5, ${F(ENVELOPE[0])} + up * ${F(ENVELOPE[1] - ENVELOPE[0])}, vSide * foot * 0.8660);
+	float best = 1e9, most = 0.0;
+	vec3 on = vec3(0.0, 1.0, 0.0);
+	tint = tints[0];
+	looks = vec3(1.0, 0.25, 0.0);
+	off = vec3(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 t = parts[i];
+		float lean = t.z * 0.5 / (t.y - t.x), down = min(vLook.y, -1e-4);
+		// in by the last of the sides that look this way, out by the first of
+		// the others or the floor; each side over how fast it is neared
+		float into = -1e6, from = (t.x - at.y) / down;
+		vec3 a = vec3(0.0), b = vec3(0.0, 1.0 / down, 0.0);
+		for (int k = 0; k < 3; k++) {
+			vec3 n = vec3(sides[k].x, lean, sides[k].y);
+			float d = dot(n, at) - t.y * lean, f = dot(n, vLook);
+			f = f < 0.0 ? min(f, -1e-5) : max(f, 1e-5);
+			d /= -f;
+			if (f < 0.0 && d > into) { into = d; a = n / f; }
+			if (f > 0.0 && d < from) { from = d; b = n / f; }
+		}
+		float c = clamp((from - into) / (length(a - b) * wide) + 0.5, 0.0, 1.0);
+		// the first one met; at the outline, only just missed, the nearest by
+		bool met = c >= 0.5 ? into < best : best > 1e8 && c > most;
+		most = max(most, c);
+		if (!met) continue;
+		if (c >= 0.5) best = into;
+		else into = (into + from) * 0.5;
+		looks = a * -1.0;
+		off = vLook * into;
+		float high = clamp(at.y + off.y - t.x, 0.0, t.y - t.x);
+		// (as dark in under the next tier as its corners' tones make it)
+		float point = pow(max(0.1, 1.12 - 0.5 * (t.y - t.x) / (t.w - t.x)), 2.2);
+		on.x = i < 3 ? high / (t.w - t.x) : 0.0;
+		on.y = length(vec3(0.0, 1.0, 0.0) - a * vLook.y) * wide / (t.w - t.x);
+		tint = tints[i] * (i < 2 ? mix(1.283, point, high / (t.y - t.x)) : 1.0);
+	}
+	on.z = most;
+	return on;
+}
+#endif
+`;
+
 var SNOW_COLOUR = glsl(237, 242, 250),
   FLECK = glsl(44, 42, 40),
   GROOVE = glsl(72, 104, 68),
@@ -85,12 +154,21 @@ export function snowy(material, cover) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute vec4 detail;\nvarying vec3 vPlant;\nvarying vec3 vPlantAt;\nvoid main() {",
+        "attribute vec4 detail;\nvarying vec3 vPlant;\nvarying float vSide;\nvarying vec3 vLook;\nvarying vec3 vPlantAt;\nvoid main() {",
       )
       .replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" +
-          "\tvPlant = vec3(floor(detail.x / 256.0), mod(detail.x, 256.0) / 255.0, detail.y / 255.0);\n" +
+          "\tvPlant = vec3(floor(detail.x / 256.0), mod(detail.x, 256.0) / 255.0, mod(detail.y, 512.0) / 255.0);\n" +
+          // a far spruce's face: which way across it is (its lower corners'
+          // SIDE, plantmodels), and the look through it in the face's axes
+          "\tvSide = 0.0;\n\tvLook = vec3(0.0);\n" +
+          `\tif (floor(detail.x / 256.0) == ${MATERIAL.TIERS}.0) {\n` +
+          "\t\tvec3 eye = (modelViewMatrix * vec4(position, 1.0)).xyz;\n" +
+          "\t\tvSide = detail.y < 512.0 ? 0.0 : detail.y < 1024.0 ? -1.0 : 1.0;\n" +
+          "\t\tvec3 out_ = normalize(vec3(normal.x, 0.0, normal.z));\n" +
+          "\t\tvLook = eye * mat3(modelViewMatrix) * mat3(out_, vec3(0.0, 1.0, 0.0), vec3(-out_.z, 0.0, out_.x));\n" +
+          "\t}\n" +
           // (in tiles, whatever a unit of the positions is: treemesh UNIT)
           "\tvPlantAt = position * length(modelMatrix[0].xyz);",
       );
@@ -107,15 +185,21 @@ export function snowy(material, cover) {
           "\t\tmix(snowHash(i + vec3(0, 1, 0)), snowHash(i + vec3(1, 1, 0)), f.x), f.y),\n" +
           "\t\tmix(mix(snowHash(i + vec3(0, 0, 1)), snowHash(i + vec3(1, 0, 1)), f.x),\n" +
           "\t\tmix(snowHash(i + vec3(0, 1, 1)), snowHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);\n}\n" +
+          TIERED +
           "void main() {",
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+	// (a corner's colour run on past an edge is no less than black)
+	diffuseColor.rgb = max(diffuseColor.rgb, 0.0);
+	vec3 facing = vec3(0.0);
 	{
 		int plant = int(vPlant.x + 0.5);
+		float height = vPlant.z, each = fwidth(vPlant.z);
 		// how wide a pixel is here, tiles
 		float px = length(fwidth(vPlantAt));
+		vec3 at = vPlantAt;
 		if (plant == ${MATERIAL.BIRCH}) {
 			float up = vPlant.z * 40.0;
 			float gone = smoothstep(0.02, 0.045, px);
@@ -131,23 +215,48 @@ export function snowy(material, cover) {
 				float moss = snowNoise(vPlantAt * 14.4 + 7.0) - 0.56, soft = 0.03 + min(0.3, px * 4.0);
 				diffuseColor.rgb = mix(diffuseColor.rgb, ${MOSS}, step(0.6, vPlant.z) * smoothstep(-soft, soft, moss));
 			}
-			bool leafy = plant == ${MATERIAL.LEAVES};
+			bool tiers = plant == ${MATERIAL.TIERS};
+			#ifdef ALPHA_TO_COVERAGE
+			if (tiers) {
+				vec3 tint, off, up = vec3(0.0, 1.0, 0.0);
+				vec2 one = dFdx(vViewPosition.xy / vViewPosition.z);
+				vec3 on = tiered(vPlant.z, length(one) * vViewPosition.z * 32.0, tint, facing, off);
+				// (all of it where the canvas has no samples to cover)
+				if (on.z <= 0.0) discard;
+				vec3 way = inverseTransformDirection(normalize(vNormal), viewMatrix);
+				way = normalize(vec3(way.x, 0.0, way.z));
+				mat3 axes = mat3(way, up, cross(way, up));
+				facing = normalize(axes * facing);
+				at += axes * off / 32.0;
+				height = on.x;
+				each = on.y * 1.27;
+				diffuseColor = vec4(tint, on.z);
+			}
+			#endif
+			bool leafy = tiers || plant == ${MATERIAL.LEAVES};
 			float snow = vPlant.y * snowCover * (leafy ? ${SNOW_LEAVES.toFixed(2)} : 1.0);
 			if (snow > 0.0) {
 				// down from the top of what it lies on to a ragged edge, lower
 				// the more there is (measured: as much of it as 2D's share)
 				float far = smoothstep(0.03, 0.12, px);
-				float rag = (snowNoise(vPlantAt * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.5 +
-					(snowNoise(vPlantAt * vec3(26.0, 11.0, 26.0) + 5.0) - 0.5) * 0.28 * (1.0 - far);
-				float deep = vPlant.z + rag * mix(1.0, 0.5, far) * smoothstep(0.0, 0.12, vPlant.z) - (0.95 - (leafy ? 0.95 : 0.7) * sqrt(snow));
-				float soft = max(0.03, fwidth(deep) * 0.7);
+				float rag = (snowNoise(at * vec3(9.0, 3.0, 9.0)) - 0.5) * 0.5 +
+					(snowNoise(at * vec3(26.0, 11.0, 26.0) + 5.0) - 0.5) * 0.28 * (1.0 - far);
+				float deep = height + rag * mix(1.0, 0.5, far) * smoothstep(0.0, 0.12, height) - (0.95 - (leafy ? 0.95 : 0.7) * sqrt(snow));
+				float soft = max(0.03, (tiers ? each : fwidth(deep)) * 0.7);
 				// thin at its edge, in the shade under the tier above
 				vec3 white = ${SNOW_COLOUR} * (0.84 + 0.16 * smoothstep(0.0, 0.3, deep)) *
-					(1.0 - 0.45 * smoothstep(0.95, 1.25, vPlant.z));
-				diffuseColor.rgb = mix(diffuseColor.rgb, white, smoothstep(-soft, soft, deep) * smoothstep(0.0, 0.04, vPlant.z));
+					(1.0 - 0.45 * smoothstep(0.95, 1.25, height));
+				diffuseColor.rgb = mix(diffuseColor.rgb, white, smoothstep(-soft, soft, deep) * smoothstep(0.0, 0.04, height));
 			}
 		}
 	}`,
+      )
+      .replace(
+        "#include <normal_fragment_begin>",
+        `#include <normal_fragment_begin>
+	#ifdef ALPHA_TO_COVERAGE
+	if (facing.y > 0.0) normal = normalize((viewMatrix * vec4(facing, 0.0)).xyz);
+	#endif`,
       );
   };
   material.customProgramCacheKey = function () {
@@ -223,6 +332,20 @@ export default function Trees(core, ground, height) {
   // how much of the climate's snow lies now, 0..1 (the weather's, in time)
   this.snow = { value: 1 };
   snowy(this.material, this.snow);
+  // the last level's, whose spruces are cut out of a pyramid: by the
+  // samples of a pixel, and only there (what cuts is slower to draw)
+  this.far = new MeshLambertMaterial({
+    vertexColors: true,
+    alphaToCoverage: true,
+    // (what it cuts by is no see-through: the canvas's own alpha stays)
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: ZeroFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
+  });
+  this.far.shadowSide = DoubleSide;
+  snowy(this.far, this.snow);
   this.writer = writer(1 << 14, 1 << 15);
   this.lod = new ChunkLod({
     material: this.material,
@@ -342,6 +465,7 @@ Trees.prototype.show = function (i, k) {
   var c = this.cells.get(i * 4 + k),
     mesh = this.lod.meshes[i];
 
+  mesh.material = k === this.limits.length ? this.far : this.material;
   if (c === undefined) return ranged(mesh, null);
   c.mesh = mesh;
   if (k > 0) return ranged(mesh, c);
@@ -586,5 +710,6 @@ Trees.prototype.total = function () {
 Trees.prototype.dispose = function () {
   this.lod.dispose();
   this.material.dispose();
+  this.far.dispose();
   this.slots.clear();
 };
