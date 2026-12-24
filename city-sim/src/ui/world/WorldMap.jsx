@@ -45,14 +45,15 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-//the tile under the middle of the screen, or null without a view
+//the tile under the middle of the screen and the yaw it is looked at with,
+//or null without a view
 function cameraTile() {
   var view = getView();
 
   if (view === null) return null;
   view.getCamera(CAM);
 
-  return [CAM.x, CAM.y];
+  return [CAM.x, CAM.y, CAM.yaw];
 }
 
 function keptMode() {
@@ -359,7 +360,11 @@ export default function WorldMap() {
       var to = getView();
 
       if (to === null) return;
-      camera = [clamp(t.x, EDGE, WORLD - EDGE), clamp(t.y, EDGE, WORLD - EDGE)];
+      camera = [
+        clamp(t.x, EDGE, WORLD - EDGE),
+        clamp(t.y, EDGE, WORLD - EDGE),
+        to.getCamera(CAM).yaw,
+      ];
       to.setCamera({ x: camera[0], y: camera[1] });
       again();
     }
@@ -422,7 +427,9 @@ export default function WorldMap() {
 
         if (
           now &&
-          (!camera || Math.hypot(now[0] - camera[0], now[1] - camera[1]) >= 0.5)
+          (!camera ||
+            now[2] !== camera[2] ||
+            Math.hypot(now[0] - camera[0], now[1] - camera[1]) >= 0.5)
         ) {
           camera = now;
           again();
@@ -551,8 +558,8 @@ export default function WorldMap() {
             }}
           />
           <MapButton
-            icon="home"
-            label="Back to where the camera is"
+            icon="locate"
+            label="Where I am"
             onClick={function () {
               if (map.current) map.current.camera();
             }}

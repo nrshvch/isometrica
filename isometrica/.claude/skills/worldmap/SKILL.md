@@ -45,7 +45,8 @@ pipeline could make them, or a bucket serve them, by the same names.
 ## Rules
 
 - Satellite is what the ground is in the world: its colours by kind, never
-  by height. Heights has no snow, ice nor white: only height.
+  by height; its water shallow or deep, as in the world, never its bed;
+  woods a soft shade. Heights has no snow, ice nor white: only height.
 - `sample.js` gives the same bytes on a worker, the page and in node; a
   tile's apron is its neighbours' texels (tested).
 - The rock's rule and the bare earth's are the 3D view's (`chunkmesh.js`):

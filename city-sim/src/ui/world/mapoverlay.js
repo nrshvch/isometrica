@@ -10,6 +10,9 @@ export var FRAME = 14;
 var BAR = 8,
   // how long a length of the bar is about, CSS pixels
   LENGTH = 72,
+  // the camera's beam: how far it goes, CSS pixels, and half its angle
+  BEAM = 64,
+  BEAM_WIDE = 0.5,
   DARK = "#1b2340",
   PAPER = "#f7fbff";
 
@@ -31,9 +34,42 @@ function label(g, text, x, y) {
   g.fillText(text, x, y);
 }
 
+// the way the camera looks from x, y: a beam going out, as a phone's map
+// has it. The eye stands off towards (sin yaw, cos yaw), so it looks the
+// other way; the map has y going up
+function looking(g, x, y, yaw) {
+  var a = (yaw * Math.PI) / 180,
+    way = Math.atan2(Math.cos(a), -Math.sin(a)),
+    light = g.createRadialGradient(x, y, 6, x, y, BEAM);
+
+  light.addColorStop(0, "rgb(222 90 70 / 0.95)");
+  light.addColorStop(0.5, "rgb(222 90 70 / 0.6)");
+  light.addColorStop(1, "rgb(222 90 70 / 0)");
+  g.beginPath();
+  g.moveTo(x, y);
+  g.arc(x, y, BEAM, way - BEAM_WIDE, way + BEAM_WIDE);
+  g.closePath();
+  g.fillStyle = light;
+  g.fill();
+
+  // its sides, for it to show on any ground
+  light = g.createRadialGradient(x, y, 6, x, y, BEAM);
+  light.addColorStop(0, "rgb(247 251 255 / 0.95)");
+  light.addColorStop(1, "rgb(247 251 255 / 0)");
+  g.strokeStyle = light;
+  g.lineWidth = 2;
+  g.beginPath();
+  [-BEAM_WIDE, BEAM_WIDE].forEach(function (side) {
+    g.moveTo(x, y);
+    g.lineTo(x + BEAM * Math.cos(way + side), y + BEAM * Math.sin(way + side));
+  });
+  g.stroke();
+}
+
 /**
  * @param v {{x, y, s, width, height}} the middle, tiles a CSS pixel, size
- * @param on {{cities, camera, clear}} cities: [{x, y, name}]; camera [x, y];
+ * @param on {{cities, camera, clear}} cities: [{x, y, name}]; camera [x, y,
+ *        yaw] (isometrica view/contract);
  *        clear: how far down the figures of y keep out of the buttons' way
  */
 export function drawOverlay(canvas, v, on) {
@@ -91,11 +127,12 @@ export function drawOverlay(canvas, v, on) {
 
   // where the screen's middle is
   if (on.camera) {
+    looking(g, sx(on.camera[0]), sy(on.camera[1]), on.camera[2]);
     g.fillStyle = "#de5a46";
     g.strokeStyle = PAPER;
     g.lineWidth = 2.5;
     g.beginPath();
-    g.arc(sx(on.camera[0]), sy(on.camera[1]), 6, 0, Math.PI * 2);
+    g.arc(sx(on.camera[0]), sy(on.camera[1]), 7, 0, Math.PI * 2);
     g.fill();
     g.stroke();
   }

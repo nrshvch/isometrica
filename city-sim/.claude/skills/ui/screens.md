@@ -99,8 +99,9 @@ with clearing included, its own kind among them for another look.
   ground as it is in the world, or Heights, a chart of them (kept in the
   browser). `mapoverlay.js` draws over it: the frame, a chart's black and
   white bar in round numbers of tiles, their figures on the map, the cities
-  by their middles (City#center), the camera. Dragged (it glides on), pinched
-  or wheeled; + and - only where there is a mouse; the house goes back to the
+  by their middles (City#center), the camera and a beam the way it looks
+  (its yaw; north is always up). Dragged (it glides on), pinched
+  or wheeled; + and - only where there is a mouse; the sight goes back to the
   camera; a tap puts the camera there; Esc or a tap off the sheet closes it.
   It never zooms out past the world's edges. It runs apart from React, a
   frame only when something changed.

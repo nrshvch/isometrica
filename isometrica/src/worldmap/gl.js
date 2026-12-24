@@ -116,7 +116,7 @@ void main() {
   float level = 0.0, high = 0.0;
   vec2 rise = vec2(0.0);
   vec3 ground = vec3(0.0);
-  float land = 0.0, wood = 0.0, snow = 0.0, ice = 0.0;
+  float land = 0.0, trees = 0.0, snow = 0.0, ice = 0.0;
 
   for (int j = 0; j < 4; j++)
     for (int i = 0; i < 4; i++) {
@@ -126,6 +126,8 @@ void main() {
 
       level += t.r * wx[i] * wy[j];
       high += h * wx[i] * wy[j];
+      // a wood a soft shade, not its trees
+      trees += float(int(t.g) >> 4) / 15.0 * wx[i] * wy[j];
       rise += h * vec2(sx[i] * wy[j], wx[i] * sy[j]);
       if (i < 1 || i > 2 || j < 1 || j > 2) continue;
 
@@ -137,7 +139,6 @@ void main() {
       w += 0.0001;
       land += w;
       ground += w * KINDS[k & 7];
-      wood += w * float(k >> 4) / 15.0;
       snow += w * t.b / 255.0;
     }
 
@@ -146,29 +147,32 @@ void main() {
     dry = clamp((level - ${SHORE.toFixed(1)}) / edge + 0.5, 0.0, 1.0);
 
   // the light, from the north-west: a step is a quarter of a tile high,
-  // drawn taller the further out, or nothing would show
-  float tall = mix(1.0, 1.5, uTopo) * pow(uStep, 0.45);
+  // drawn taller the further out, or nothing would show - little so from
+  // above, for a long slope not to look a wall
+  float tall = mix(pow(uStep, 0.3), 1.5 * pow(uStep, 0.45), uTopo);
   vec2 g = rise * 0.25 * tall / uStep;
   float lit = dot(normalize(vec3(-g, 1.0)), normalize(vec3(-1.0, 1.0, 1.5)))
     / normalize(vec3(-1.0, 1.0, 1.5)).z;
-  lit = clamp(mix(1.0, lit, 0.75), 0.4, 1.35);
+  // from above, the steeper the less darker for it: black is for no slope
+  float soft = lit < 1.0 ? 1.0 - 0.5 * (1.0 - exp(-1.5 * (1.0 - lit)))
+    : 1.0 + 0.6 * (lit - 1.0);
+  lit = mix(soft, clamp(mix(1.0, lit, 0.75), 0.4, 1.35), uTopo);
 
   float deep = clamp((${SEA.toFixed(1)} - level) / ${(2 * DEEPEST).toFixed(1)},
     0.0, 1.0);
 
   // as it looks from above
   vec3 real = land > 0.001 ? ground / land : vec3(0.86, 0.79, 0.59);
-  wood /= max(land, 0.0001);
   snow /= max(land, 0.0001);
-  real = mix(real, vec3(0.16, 0.29, 0.13), wood * 0.62);
-  real = mix(real, vec3(0.93, 0.95, 0.98), snow * (1.0 - 0.45 * wood) * 0.9);
+  real = mix(real, vec3(0.16, 0.29, 0.13), trees * 0.45);
+  real = mix(real, vec3(0.93, 0.95, 0.98), snow * (1.0 - 0.45 * trees) * 0.9);
   real = mix(vec3(0.86, 0.79, 0.59), real,
     max(smoothstep(47.0, 54.0, level), min(1.0, snow * 2.0)));
   real *= lit;
-  vec3 sea = mix(vec3(0.20, 0.52, 0.70), vec3(0.05, 0.24, 0.47),
-    pow(deep, 0.6));
-  sea = mix(sea, mix(vec3(0.80, 0.89, 0.94), vec3(0.70, 0.82, 0.90), deep),
-    smoothstep(0.2, 0.8, ice));
+  // the shallows and the deep, no bed under them: the world's water
+  vec3 sea = mix(vec3(0.20, 0.52, 0.70), vec3(0.07, 0.29, 0.53),
+    smoothstep(${(SEA - 0.5).toFixed(1)}, ${(SEA - 1.5).toFixed(1)}, level));
+  sea = mix(sea, vec3(0.76, 0.86, 0.92), smoothstep(0.2, 0.8, ice));
   real = mix(sea, real, dry);
 
   // the heights alone

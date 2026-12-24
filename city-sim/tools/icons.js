@@ -225,6 +225,16 @@ var SIGNS = {
     line([10, 20], [10, 15], [14, 15], [14, 20]),
   ],
 
+  //a sight, as a navigator's - back to where one is on the map
+  locate: [
+    ring(12, 12, 6),
+    dot(12, 12, 2),
+    line([12, 2.5], [12, 6]),
+    line([12, 18], [12, 21.5]),
+    line([2.5, 12], [6, 12]),
+    line([18, 12], [21.5, 12]),
+  ],
+
   clock: [ring(12, 12, 9), line([12, 7], [12, 12], [15.5, 14])],
 
   dollar: [
