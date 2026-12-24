@@ -478,3 +478,137 @@ eye than 2D's pixel.
 or blast played to its ruin or rubble; ruins and rubble in the game; farms
 at night or under snow; wheat on a real GPU (software GL here, four
 samples); the overlays of step 10d, left to their review.
+
+## Round 5
+
+Verdict: **PASS**. Round 4's three must-fixes are fixed and nothing I
+passed before is broken. Read on seeds 1, 9 and 14 at 7282e8e and cd344a5
+(the same code).
+
+| Model                         | Reads as                       | Defects                             | Counts                                               |
+| ----------------------------- | ------------------------------ | ----------------------------------- | ---------------------------------------------------- |
+| Farms, level 0                | farms                          | none                                | as round 4                                           |
+| Farms, level 1                | farms, wheat even gold far off | none                                | seed 9's far chunk 12,474 of farms (level 0: 18,457) |
+| Farms, level 2                | farms                          | walls paler than level 1's (note 1) | -                                                    |
+| Ruins, rubble                 | burnt farms, heaps             | none; every crown on its trunk      | -                                                    |
+| Cows, sheep                   | cows, sheep                    | none                                | pools grew to 128/512, 64/256, 128/256               |
+| Police car, taxi, bus, pickup | what they are                  | none                                | -                                                    |
+
+### Round 4's must-fixes
+
+1. **Wheat: fixed** (`review5-wheat.jpg`: level 1 above, level 2 below, at
+   45, 60, 80 and 100 tiles). No stripes, dots or bands at any distance I
+   looked at, nor at a slant (six yaws, tilts 30 and 60), at pixel ratio 1
+   and 2. How far a field's pixel moves under half a pixel of pan, of 255
+   on average, the field's edges left out, six fields on three seeds:
+
+   | Tiles | Level 1 | Level 2 |
+   | ----- | ------- | ------- |
+   | 45    | 2.7-4.2 | 1.3-3.2 |
+   | 70    | 3.3-5.2 | 1.5-4.4 |
+   | 90    | 4.1-6.8 | 2.1-5.6 |
+
+   Round 4 gave 17-25 and 3-7 on the seed 9 field, over its edges too, so
+   the two are not the same measure. At ratio 2, where half a pixel of the
+   page is a whole one of the screen, 5.7-11.0 and 3.3-9.1.
+   The mean colour of seed 9's field stays within 9 of 255 a channel from
+   20 to 100 tiles at one level, and moves by 3-7 between levels.
+
+2. **Olive: fixed.** The field at seed 9, 37780,30113 is gold at level 2:
+   168,145,89 at 45 tiles against 164,141,88 at level 1. No other field I
+   looked at is off.
+3. **Crowns: fixed** on all six kinds' rubble (`review5-rubble.jpg`), one
+   sample a kind from two sides; the builder's test covers every design.
+
+**The switch at 19 tiles** (`review5-first-switch.jpg`, level 0 left):
+rows with sides and dark gaps become a finer, flatter weave. Mean colour
+moves by 6 of 255 at the most. Side by side it can be told; I do not
+think a player sees it go by.
+
+### The level check
+
+Better, and its bounds catch the round 4 defect. Not all it says:
+
+- It is not "every converted farm of a town". `farms(24)` keeps the 24
+  standing clearest; I count 55, 38 and 60 round the towns of seeds 1, 9
+  and 14 (sites, if any, counted too).
+- Lots past its 9 % / 10 remain, by my measure:
+
+  | Seed | Lots | First switch, most | Second switch, most                 | Over 9 % or 10 |
+  | ---- | ---- | ------------------ | ----------------------------------- | -------------- |
+  | 1    | 17   | 1.6 % / 2.2        | 12.3 % / 10.3 (4013 at 32650,22140) | 1              |
+  | 9    | 15   | 2.9 % / 1.7        | 9.4 % / 8.4 (4012 at 37777,30110)   | 1              |
+  | 14   | 17   | 1.1 % / 1.4        | 13.1 % / 11.9 (4013 at 41274,16838) | 1              |
+
+  My rectangle takes in neighbours and stands 10 % past the limit, not
+  2 %, so these are not its figures to the decimal. Seed 14's lot is what
+  it was in round 4 to the decimal: it was never the wheat.
+
+**Is it seen?** Hardly. Seed 14's lot at 90 tiles, enlarged six times,
+is `review5-second-switch.jpg`: walls lose their dark windows and shutters
+and go paler. At the game's own size I could not pick the farms out. The
+stand-ins beside them jump from grey to white in the same frame and
+drown it; they are not this step's.
+
+### Notes, none a must-fix
+
+1. Level 2's walls are paler than level 1's look from afar. When the
+   stand-ins are gone this will be the biggest change at 91 tiles. Look
+   again then.
+2. Say "24 clearest" in the check, or take them all once.
+3. Farms are still 40-58 % of the town chunk near the eye, as in round 4.
+
+### Checked and right
+
+- **Pools**: cut to one and grown, 86 frames a seed: no double, none lost,
+  instances equal to those wanted; cars' pools grown to 4-8, right.
+- **Near counts**, 640x400, four yaws: seed 1 39-40 calls and
+  449,274-463,712 triangles; seed 9 35-39 and 349,508-362,038; seed 14
+  37-42 and 439,368-447,212. Within 46 and 490,000.
+- **Under a cloud** (`review5-cloud.jpg`: sun, a cloud's edge, its middle;
+  the clouds put there by hand): farm, animals and cars darken together.
+  Ground in an animal's shadow has 0.68 of the light beside it in the sun
+  and 0.88 under the cloud; in a car's, 0.68 and 0.88. They fade alike.
+- Police band front and back, ruins' soot, sites 1 and 2, taxi, bus,
+  pickup, cow and sheep on the models page. 290 unit tests pass in
+  `src/view3d` and `src/view`.
+
+### Different from 2D, for the owner
+
+None is mine to accept. The report's 1 to 12 are in its earlier lists;
+13 to 26 as they stand now:
+
+- **13, 22.** Small things go with distance: hens, flowers, sills, frames
+  and thin edges from 19 tiles; windows, doors, shutters, beams, chimneys,
+  trunks, fences and the scarecrow from 91. 2D drew one picture.
+- **14.** Not a difference, and out of date: level 1 now saves a quarter,
+  not a tenth.
+- **15.** A ruin's lot is sooted grass; the charring while it burns is not
+  done.
+- **16.** Rubble heaps do not run into one another; rubble of what burnt
+  first is not charred.
+- **17.** The catalogue's picture: no perspective, plain sky, no parked
+  cars.
+- **18.** Stand-ins change at their switch (not this step's).
+- **19.** Soot and dust are one shade a box; 2D's ran in streaks.
+- **20.** A trough's water is a black slab in a ruin with its walls
+  standing, as 2D's generator makes it.
+- **21.** Past 91 tiles a wall is one colour.
+- **23.** Not a difference a player sees: level 1 casts its own shadow.
+- **24.** Gone.
+- **25** (the report's round 4, "From 19 tiles"). A field is a flat slab
+  with painted rows: no sides, no shade of one row on the next; two fields
+  in one run are one slab over the strip of lawn between them. By about 45
+  tiles at pixel ratio 1 the rows are hardly told apart.
+- **26** (its "A ruin's tree"). A tree beside a ruin keeps its whole trunk;
+  2D left a stub with the crown above it.
+
+I found none that the report lacks.
+
+### Not checked
+
+`play3d`, `test:3d`, `pan3d`, the contract and the engine's tests; timings;
+a real fire or blast played to its ruin or rubble; ruins and rubble in the
+game; farms at night; a real GPU (software GL, four samples); clouds as
+they drift, only three places of one; every design of rubble by eye; the
+overlays, left to their review.

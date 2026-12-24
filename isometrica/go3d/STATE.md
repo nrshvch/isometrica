@@ -90,14 +90,14 @@ Resumed 2026-12-23 on another model (the owner: "use opus 5.6 instead
 fable now"); the three below run in parallel, a checkout each.
 
 On the branch: 10e-handed (PASS), 10c-light (PASS, round 5), 10d-overlays
-(PASS, round 3), 11-models with its round 4 fixes (not verified yet).
+(PASS, round 3), 11-models (PASS, round 5).
 
-- `11-models` - verifier round 5 was stopped before a verdict: run it
-  again on the tip (wheat rows, the olive field, the crown in the rubble,
-  the level check's bounds, everything under the new light).
+- `11-models` - verifier round 5 PASS. Left as notes: level 2's walls
+  paler than level 1's (look again when the placeholders are gone), farms
+  40-58 % of a near town chunk's triangles.
 - `10d-overlays` - round 3's should-fix done (the city's border lit as
-  the ground under it) and play3d's races on CI's slow runner cured
-  (its REPORT.md, Review round 3 fix): not verified yet.
+  the ground under it) and play3d's races on CI's slow runner cured (its
+  REPORT.md, Review round 3 fix): a reviewer's look and CI's run owed.
 - `12-nature` - `2D.md` and `BRIEF.md` ready; the builder was cut off
   before writing any code. Four choices are as 2D unless the owner says
   otherwise (end of the brief).
