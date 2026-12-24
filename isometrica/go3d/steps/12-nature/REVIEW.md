@@ -286,3 +286,109 @@ as REPORT's table says for the 20 models I read (but `cactus-1`: 218, 69, 54,
 `pan3d` and memory, the full play3d, `test:3d`; timings; a real GPU; the
 frame where a level changes in motion (stills only); snow at a middle share
 (0.35) by eye; seeds 1 and 14 by eye.
+
+## Round 3 (commit aa0cbd0)
+
+**PASS.** The must-fix of round 2 is gone and nothing new shows at a glance.
+
+### The must-fix: spruces in the snow at the last switch
+
+Seed 9, 13 h, yaw 225, tilt 40, 1000x640. No border between the two kinds of
+tree at the game's own levels at 15, 10 and 7.4 px a tile, at any of the three
+shares (`review3-snow.jpg`; its fourth picture is night). Across the switch,
+one view:
+
+| Place       | Climate's snow (on leaves, x0.7) | Second switch: changed, mean | Last switch |
+| ----------- | -------------------------------- | ---------------------------- | ----------- |
+| 34783,13726 | 0.42 (0.29)                      | 9.9%, 0.1                    | 6.7%, 0.8   |
+| 39283,15100 | 0.45 (0.32)                      | 8.0%, 0.4                    | 8.6%, 0.9   |
+| 39783,13326 | 1 (0.7)                          | 1.8%, 0.1                    | 2.3%, 0     |
+
+The step's bound is 9% and 6. The second switch at the first place is over it
+by its pines, whose thin snowy boughs become tufts; the mean does not move.
+
+**The far spruce** (`review3-far-spruce.jpg`, near models left, far ones
+right, forced side by side at 50 to 90 px a tile, five times closer than the
+game shows them): the same tiers, trunk, snow and tone. Looked at from tilt 30
+(the lowest) to 90, at five yaws, among other trees, behind a store and farms,
+on the steep ground at 37489,29841, on the hill at 37543,29848 in fog, under
+clouds, at 19:12 and at midnight: no halo, no hole, no wrong tree in front.
+What differs is only seen that close: the trunk is a little lighter, the shadow
+a plain triangle for a notched one, a thin dark line down a ridge.
+
+**In motion**: nine steps of 0.6 tiles and 0.02 px a tile, in snow and in a
+wood, chunks changing level at some of them: a step with a change differs from
+the one before no more than a step without (67.8-68.5 and 15.1-15.7 of 255, the
+move itself).
+
+### Pines, logs and stones under a little snow
+
+A player does not see it. By `own()` at 34783,13726:
+
+| Kind   | Second switch                          | Last switch                |
+| ------ | -------------------------------------- | -------------------------- |
+| Pines  | +1.2% of their pixels, colour within 6 | the same pixels            |
+| Logs   | 23 to 18 pixels, within 8              | 84 to 97 pixels, within 44 |
+| Stones | none there                             | 71 to 74 pixels, within 21 |
+
+The logs' colour moves further than REPORT's 22, but that is some 90 pixels of
+the picture turning whiter on white snow. By eye only the pines show, held
+still and side by side: redder trunks, a little less white. No fix asked.
+
+### Round 2's should-fixes
+
+1. **Desert** at 36383,33326: stones +2.8% and +4.7% at the second and last
+   switch (was -5.5, +24.0), sunlit -18 and +6%; cacti -2.7% at the last (was
+   -21.3). `review3-desert.jpg`. Fixed.
+2. **Wood stones** at 37391,29911: -4.4 and +0.8% (was -12.8). Fixed.
+3. **The zoom between** has its bound; see should-fix 1 below.
+4. **REPORT's numbers** agree with mine but for that and the logs.
+
+### The far pine's budget, 9 to 15 triangles
+
+Justified. Two tufts could not carry four tufts' snow, the pixels at the last
+switch are now the same, and the scene's bounds did not move for it: furthest
+531,570-643,947 on seed 14 (647,499 before) under 650,000. There is under 1%
+to spare there: the next thing added far off has to pay for itself.
+
+### The memory change
+
+Seed 9, 37784,30119: five trips (400 to 15,000 tiles off, out to 7.4 px, in to 80) and a rush of ten jumps, back each time to the same 6,593 plants, none
+wrong against the core, the picture within 0.1% of the first (0.6% once, its
+animals and clouds), shadows there. The same after felling a grove, after
+three farms built in the wood, and after an oak planted; no page error.
+`review3-back.jpg`: before, after the rush, the grove felled, the farms built.
+
+### Must-fix
+
+None.
+
+### Should-fix
+
+1. **The bound between (45, 13) holds only for play3d's way there.** Levels lag
+   by where the camera comes from: on seed 1, yaw 45, from 20 px a tile out
+   to 13 it is 673,172 at 32666.12,22138.74 and 656,103 one tile off; from
+   far in, 617,206. The bound is 650,000 and REPORT's most 645,000. Measure it
+   coming from the near side, and raise the bound to what is so or trim.
+
+### For the owner
+
+Nothing new; round 2's list stands.
+
+### Counts
+
+640x400, 13 h, eight yaws from the opening place:
+
+| Seed | Near (45, 20)        | Between (45, 13)     | Furthest (30, 4.6)    |
+| ---- | -------------------- | -------------------- | --------------------- |
+| 1    | 502,504-597,824 / 32 | 491,994-636,814 / 46 | 522,011-619,712 / 106 |
+| 14   | 449,496-572,884 / 32 | 400,643-460,029 / 36 | 531,570-643,947 / 106 |
+
+Seeds 1 and 14 by eye, six views each (opening, middle, far, dusk, two places
+elsewhere; 14 has the edge of the snow in sight): nothing wrong.
+
+### Not checked
+
+The far spruce's shader on a real graphics card, its cost and its edges there;
+a canvas without samples, where its edges fall back to whole pixels; pan3d, the
+full play3d and `test:3d` (run by the builder); seed 9's counts again.
