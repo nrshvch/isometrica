@@ -28,6 +28,8 @@ import {
 } from "three";
 import { ChunkBatch } from "engine-three";
 import { bytesOf } from "shared/mesh";
+import Climate from "../core/climate";
+import Terrain from "../core/terrain";
 import { swatch } from "../shared/gen/terrain";
 import { CHANGE } from "../view/contract";
 import { linear } from "./sky";
@@ -46,6 +48,9 @@ import {
   BED,
   SANDROCK,
   ICE,
+  EARTH,
+  GROWING,
+  earthOf,
   HIGH_SCALE,
   HIGH_UNDER,
   SHORE_WATER,
@@ -63,6 +68,10 @@ export { CHUNK, STEP };
 // how high a chunk not yet meshed may reach, steps: its box for the
 // frustum test until its own is known
 var HIGH = 400,
+  // how often the earth drawn is looked over for the grass coming back, ms
+  // (2D's REGROWTH_EVERY); what of a texel says which earth it is
+  REGROWN_EVERY = 2000,
+  LAND = 7 | GROWING,
   // what one update may mesh on this thread at most, chunks and ms, where
   // there is no worker; with one, the chunks the player touched, one an
   // update, and what it may put up of what the worker sent, ms
@@ -170,7 +179,10 @@ var SKIN = 48,
     ["water_shallow"],
     ["water_deep"],
     ["ice"],
-  ];
+    ["earth_regrowing"],
+  ],
+  // earth the grass is coming up over: its layer
+  GROWING_AT = 11;
 
 var BOX = new Box3(),
   FRUSTUM = new Frustum(),
@@ -368,7 +380,7 @@ function shore(at) {
 // gSea its colour - shallow, deep or ice by the map, lighter in the last
 // of the shallows (2D's paintShore), snow lying on the ice
 var SEA_COLOUR = [
-  "\tivec4 gWl = min(gK >> 4, ivec4(2));",
+  "\tivec4 gWl = min((gK >> 4) & 3, ivec4(2));",
   "\tvec4 gWm = groundMix(gWl, gB4, gS);",
   "\tvec3 gSea = skinMix((gWl + " +
     WATER_AT +
@@ -446,7 +458,13 @@ function grounded(material, self) {
           " * (0.86 + 0.28 * skyNoise4(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0)).w);\n" +
           "\t} else {\n" +
           round("vTile") +
-          "\t\tivec4 gL = gK & 7;\n\t\tvec4 gM = groundMix(gL, gB4, gS);\n" +
+          "\t\tivec4 gL = (gK & 7) + " +
+          (GROWING_AT - EARTH) +
+          " * ((gK & " +
+          GROWING +
+          ") / " +
+          GROWING +
+          ");\n\t\tvec4 gM = groundMix(gL, gB4, gS);\n" +
           "\t\tgCol = skinMix(gL * " +
           VARIANTS +
           " + gVar, gM, gUv, gDx, gDy);\n" +
@@ -738,6 +756,10 @@ export default function Ground(core) {
   this.standFor = STAND_MS;
   this.updated = 0;
   // the last chunk meshed: its vertices and bytes, for tests and counts
+  // the tiles drawn as earth: how (their texels' LAND), and when they were
+  // last looked over (regrown)
+  this.earth = new Map();
+  this.looked = 0;
   this.last = { vertices: 0, tops: 0, triangles: 0, bytes: 0 };
 }
 
@@ -832,6 +854,8 @@ function apply(self, key, data, rough) {
       if (what === TILE) {
         kinds[k] = texels[o];
         kinds[k + 1] = texels[o + 1];
+        if ((texels[o] & 7) === EARTH)
+          self.earth.set(Terrain.convertToIndex(x0 + i, y), texels[o] & LAND);
       }
       kinds[k + 2] = texels[o + 2];
     }
@@ -1013,6 +1037,11 @@ Ground.prototype.update = function () {
     start = performance.now(),
     i,
     n;
+
+  if (start - this.looked > REGROWN_EVERY) {
+    this.looked = start;
+    regrown(this);
+  }
 
   // let go of what is meshed and no longer wanted
   for (i = 0, n = 0; i < this.meshedCount; i++) {
@@ -1222,6 +1251,31 @@ function stale(self, x, y) {
   var key = ((y / CHUNK) | 0) * ACROSS + ((x / CHUNK) | 0);
 
   if (self.state[key] & MESHED) self.state[key] |= STALE;
+}
+
+// the grass grows back by the clock, nobody tells of it: the earth drawn
+// looked over, a chunk with a tile no longer as drawn stale (2D's Regrowth)
+function regrown(self) {
+  self.earth.forEach(function (drawn, tile) {
+    var x = tile & 0xffff,
+      y = tile >>> 16,
+      s = self.state[((y / CHUNK) | 0) * ACROSS + ((x / CHUNK) | 0)];
+
+    if (!(s & MESHED)) self.earth.delete(tile);
+    else if (
+      earthOf(
+        self.core.terrain,
+        tile,
+        x,
+        y,
+        Climate.groundAt(x, y) === "grass",
+      ) !== drawn
+    ) {
+      // (what it is meshed as says it again)
+      self.earth.delete(tile);
+      stale(self, x, y);
+    }
+  });
 }
 
 /**

@@ -29,11 +29,13 @@ export var ACROSS = Math.ceil(65536 / CHUNK),
   LOW = -64;
 
 // a texel (4 bytes a tile): r the land's kind (3 bits), a road on it
-// (ROAD), the water's kind (from bit 4); g how much snow lies (core/climate
+// (ROAD), the water's kind (2 bits from bit 4), grass coming up over the
+// earth (GROWING); g how much snow lies (core/climate
 // snowAt); b the height of the tile's grid point over the sea
 // (HIGH_SCALE); a what of it is this chunk's to say: all (TILE), the
 // height alone (POINT), nothing (a tile off the world)
 export var ROAD = 8,
+  GROWING = 64,
   TILE = 255,
   POINT = 128;
 
@@ -101,8 +103,9 @@ function tileOf(core, x, y, c, out, o, colours, p) {
   else {
     land = KIND[zone.ground];
     if (land === undefined) land = GRASS;
-    // cleared down to the earth, not yet grown over (2D's BARE)
-    if (bare(core.terrain, tile, x, y)) land = EARTH;
+    var earth = earthOf(core.terrain, tile, x, y, land === GRASS);
+
+    if (earth > 0) land = earth;
     else if (
       // the steepest ground bare rock (2D's steepRock), an edge of the
       // tile rising over a step
@@ -183,15 +186,22 @@ function hash(x, y) {
 var BARE_SHARE = 0.4,
   BARE_JITTER = 0.25;
 
-function bare(terrain, tile, x, y) {
-  if (typeof terrain.bareFor !== "function") return false;
+/**
+ * The earth tile x, y was cleared down to, as its texel says it (2D's
+ * client/terrain groundOf): EARTH lying bare, EARTH | GROWING with the grass
+ * coming up over it - on grass land, green - or 0: none, grown over, or
+ * still waiting for the bulldozer.
+ */
+export function earthOf(terrain, tile, x, y, green) {
+  if (typeof terrain.bareFor !== "function") return 0;
 
   var t = terrain.bareFor(tile);
 
-  return (
-    t >= 0 &&
-    t < Terrain.REGROWS * (BARE_SHARE + BARE_JITTER * (hash(x, y) - 0.5))
-  );
+  if (t < 0 || terrain.beingCleared(tile)) return 0;
+  if (t < Terrain.REGROWS * (BARE_SHARE + BARE_JITTER * (hash(x, y) - 0.5)))
+    return EARTH;
+
+  return green ? EARTH | GROWING : 0;
 }
 
 /**
@@ -800,6 +810,7 @@ export function buffersOf(g, list) {
   list.push(g.positions.buffer, g.normals.buffer, g.colors.buffer);
   list.push(g.indices.buffer);
   if (g.details) list.push(g.details.buffer);
+  if (g.cells) list.push(g.cells.buffer);
 
   return list;
 }

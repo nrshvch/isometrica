@@ -1,5 +1,5 @@
 /**
- * The farms' animals as models, no three: shared/gen/animals' boxes for a
+ * The farms' animals and the wild bears as models, no three: shared/gen/animals' boxes for a
  * kind in a pose (blocky, as 2D painted them) made one closed model
  * (shared/boxmodel), in tiles at the buildings' and the cars' one scale, its
  * nose towards +x, standing on y = 0 about its middle. herdModel is a herd
@@ -14,7 +14,7 @@ import { linear as toLinear } from "./sky";
 export var UNITS = 32;
 
 /** The kinds modelled (view/herds KINDS, in its order). */
-export var KINDS = ["cow", "brown", "sheep", "black"];
+export var KINDS = ["cow", "brown", "sheep", "black", "polar", "bear"];
 
 // a face narrower than this is left out (a patch a tenth of a unit proud
 // of the body is its face alone), units
@@ -24,10 +24,15 @@ function linear(c) {
   return Math.round(toLinear(c / 255) * 255);
 }
 
-/** The herds drawn, each one pool: its kinds are one shape in two coats. */
+/**
+ * The herds drawn, each one pool: its kinds are one shape in two coats - a
+ * bear's one, for a brown one has a hump and a polar one none.
+ */
 export var HERDS = {
   cows: ["cow", "brown"],
   sheep: ["sheep", "black"],
+  polar: ["polar"],
+  bear: ["bear"],
 };
 
 var MADE = new Map();
@@ -209,7 +214,10 @@ export function herdModel(herd) {
           throw new Error("animalmodels: a part's shape changes with its pose");
         return m;
       }),
-      other = modelOf(kinds[1], coats[1][pi].poses[at]);
+      other = modelOf(
+        kinds[kinds.length - 1],
+        coats[coats.length - 1][pi].poses[at],
+      );
 
     if (other.vertices !== first.vertices)
       throw new Error("animalmodels: a herd's kinds are not one shape");

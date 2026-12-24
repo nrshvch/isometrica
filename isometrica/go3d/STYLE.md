@@ -42,6 +42,8 @@ the ground.
   surface - asphalt 20 of a tile's 32 units wide with a gravel edge out
   of town; kerbed pavements and zebra crossings where buildings stand by
   a city's road; dashes on straights and ramps, none in junctions.
+- Trees and stones since step 12: every kind its own model from 2D's plan,
+  19 to 220 triangles near, 3 to 60 far (steps/12-nature/REPORT.md). Before:
 - Trees (09c): sized and coloured by 2D's kinds. A fir (spruce 3 tiers,
   pine 2) 15 or 11 triangles, every tier turned the same; a broadleaf one
   five-sided crown on a trunk, 23; one pyramid (4) or a plain crown (10)

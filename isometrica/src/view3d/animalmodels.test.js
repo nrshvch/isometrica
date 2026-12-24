@@ -41,7 +41,9 @@ describe("the farms' animals as models (step 11)", function () {
         to = [null, g.to1, g.to2, g.to3];
 
       expect(g.colorsb.length).toBe(g.colors.length);
-      expect(g.colorsb).not.toEqual(g.colors);
+      // a bear is a herd of one coat: a brown one has a hump, a polar none
+      if (HERDS[name].length > 1) expect(g.colorsb).not.toEqual(g.colors);
+      else expect(g.colorsb).toEqual(g.colors);
       expect(g.triangles).toBeLessThanOrEqual(260);
       POSES.forEach(function (pose, k) {
         var b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];

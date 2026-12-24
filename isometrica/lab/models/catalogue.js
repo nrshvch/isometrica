@@ -7,6 +7,10 @@
 import { TYPES, COLORS } from "../../src/shared/gen/vehicles.js";
 import { BRANDS } from "../../src/shared/gen/brands.js";
 import { NAMES, looksOf, modelsOf, atlas } from "../../src/view3d/carmodels.js";
+import { plantModel } from "../../src/view3d/plantmodels.js";
+import { alone } from "../../src/view3d/treemesh.js";
+import TREES from "../../src/data/trees.js";
+import Rocks from "../../src/data/rocks.js";
 import { MODELS } from "../../src/view3d/buildings.js";
 import { houseModels, lookModels } from "../../src/view3d/models.js";
 import { FOOTPRINTS, lookFor } from "../../src/shared/gen/houses.js";
@@ -175,6 +179,36 @@ export function catalogue() {
       });
     });
   });
+  // what grows and lies on the land (plantmodels), each as it is and with
+  // all the snow the climate can lay on it
+  TREES.TREES.map(function (t) {
+    return t.sprite;
+  })
+    .concat(
+      Rocks.map(function (r) {
+        return r.path.replace("gen/scenery/", "");
+      }),
+    )
+    .filter(function (name) {
+      return !/^snow/.test(name);
+    })
+    .forEach(function (name) {
+      function levels(snow) {
+        return [0, 1, 2].map(function (k) {
+          return alone(plantModel(name, k), snow);
+        });
+      }
+
+      list.push({
+        id: "nature/" + name,
+        name: name,
+        kind: "nature",
+        levels: levels(0),
+        snowed: levels(1),
+        colours: ["plain", "snow"],
+        texture: 0,
+      });
+    });
   list.forEach(function (m) {
     m.bytes = function (level) {
       return bytesOf(m.levels[level]);

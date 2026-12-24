@@ -54,7 +54,7 @@ ringed in five zones (ZONES), out from the middle:
   the savannah cacti and prickly pears where a tree would live, dried-out
   trees where one would be dead, bleached dead wood, fewer towards the
   desert. Snow is not painted on anything in the game - trees, stones,
-  what is built: the lit pass lays it, as
+  what is built: the lit pass (on 3D the plants' material) lays it, as
   much as `core/climate` snowAt has (from SNOW_EDGE degrees short of where
   the ground turns to snow, all of it SNOW_DEEP past); for it a tree's bark
   keeps more of its own way when lit as drawn (FLAT_BARK, against the
@@ -82,6 +82,7 @@ ringed in five zones (ZONES), out from the middle:
   "pile/<rubble>/<mask>[/<slope>]" that join their neighbours and lie on the
   slope (PILE_RISE). Pivot 32, 24. Rocks are only to look at; a new one goes
   on the end of `data/rocks.js`.
+- As drawn now (3D): models.md, Nature.
 
 ## Terrain (`shared/gen/terrain.js`)
 

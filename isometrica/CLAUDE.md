@@ -64,8 +64,10 @@ that puts the overlays away), `labels.js` (the words over the buildings),
 `fade.js` (the buildings round a selection see-through), `grid.js` (the grid's
 line as numbers: its one width, cover, fade), `orders.js` (what a tool sends the
 world: quotes, commands, error words), `roadplan.js` (a dragged run of
-road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `herds.js` (the farms' cows and sheep as records: pens, grazing, walking -
-2D's client/herds; `herds.test.js`), `shaping.js` (clearing, raising,
+road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `herds.js` (the
+farms' cows and sheep and the wild bears as records: pens, ranges, grazing,
+walking - 2D's client/herds), `fells.js` (what stands till a bulldozer comes,
+trees going over), `puffs.js` (dust, 2D's client/smoke), `shaping.js` (clearing, raising,
 lowering the ground), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
@@ -106,15 +108,16 @@ shared/boxmodel, three levels, what lies on a wall paint in its plane, the
 detail atlas; skill `generators`, models.md), `detail.js` (the painted
 detail and bump on a material), `roads.js` (a road tile as the
 generator's piece for its kind and joins, on the road's surface, through
-shared/layers), `trees.js` + `treemesh.js` (firs, crowns and dead trunks
-by 2D's kinds where core/ambient says, three levels to the fog, snow by
-the climate in the shader), `carmodels.js` (a street type's model: one
+shared/layers), `trees.js` + `treemesh.js` + `plantmodels.js` (every plant
+and stone where core/ambient says, planted or knocked down, three levels
+to the fog, snow by the climate in the shader; skill `generators`,
+models.md, Nature), `felling.js` (`view/fells.js` and the dust drawn), `carmodels.js` (a street type's model: one
 body lofted from `shared/gen/vehicleshapes.js`'s sections, its glass,
 lamps and liveries an atlas, wheels geometry, three levels; no three),
 `cars.js` (the traffic, a pool a type, paint and livery by instance, one
 scale, in the sun's shadows, one leaving dissolved), `animalmodels.js` +
-`animals.js` (the farms' animals: a pool a herd, posed and coloured in
-the shader, near farms only),
+`animals.js` (the farms' animals and the wild bears: a pool a herd,
+posed and coloured in the shader, near only),
 `words.js` (words over the city, a 2D canvas over it, as 2D drew them),
 `thumbnail.js`, `marks.js` (highlights: 2D's lines and fills on the
 relief), `ghost.js` (what is being placed, see-through), `fade.js`,

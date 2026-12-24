@@ -164,9 +164,10 @@ function slopeRocks(x, y, low) {
 
 /**
  * The rock code of the stones on the tile, or null. Only dry land has them,
- * sloped or not, and never a tile anything was built on or cleared.
+ * sloped or not, and never a tile anything was built on or cleared - but
+ * for ever: what lay there before.
  */
-function rockAt(self, tile) {
+function rockAt(self, tile, ever) {
   var terrain = self.root.terrain,
     x = Terrain.extractX(tile),
     y = Terrain.extractY(tile),
@@ -179,7 +180,7 @@ function rockAt(self, tile) {
     density,
     kinds;
 
-  if (self._usedTiles[tile] !== undefined) return null;
+  if (!ever && self._usedTiles[tile] !== undefined) return null;
 
   a = terrain.getGridPointHeight(tile);
   b = terrain.getGridPointHeight(tile + Terrain.dx);
@@ -249,7 +250,12 @@ Ambient.events = events;
  * @returns {number|null}
  */
 Ambient.prototype.getTree = function (tile) {
-  var world = this.root,
+  return this._usedTiles[tile] === undefined ? treeOn(this, tile) : null;
+};
+
+//the tree the world grew on the tile, whatever was done there since
+function treeOn(self, tile) {
+  var world = self.root,
     terrain = world.terrain,
     terrainType = terrain.getTerrainType(tile),
     resource = terrain.getResource(tile);
@@ -259,12 +265,20 @@ Ambient.prototype.getTree = function (tile) {
     terrainType !== TerrainType.water &&
     terrainType !== TerrainType.shore &&
     resource === null &&
-    this._usedTiles[tile] === undefined &&
-    rockAt(this, tile) === null
+    rockAt(self, tile, true) === null
   )
-    return treeAt(this, tile);
+    return treeAt(self, tile);
 
   return null;
+}
+
+/**
+ * What the world had on the tile before it was built on or cleared: {tree,
+ * rock}, their codes as getTree's and getRock's, null for none - for whoever
+ * shows it a while after (view/fells).
+ */
+Ambient.prototype.had = function (tile) {
+  return { tree: treeOn(this, tile), rock: rockAt(this, tile, true) };
 };
 
 /**

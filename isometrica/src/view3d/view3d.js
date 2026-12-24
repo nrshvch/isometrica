@@ -34,7 +34,8 @@ import CastMap, { CAST_LAYER } from "./castmap";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
 import Animals from "./animals";
-import Trees, { hillShaded } from "./trees";
+import Trees, { hillShaded, snowy } from "./trees";
+import Felling from "./felling";
 import Words from "./words";
 import { render } from "./thumbnail";
 import { withDetail } from "./detail";
@@ -145,6 +146,7 @@ export default function View3D(core) {
   this.shade = new Shade(this.sky, this.ground.remote);
   this.buildings = null;
   this.trees = null;
+  this.felling = null;
   // the traffic's records drawn (drive), and their stand-ins
   this.traffic = null;
   this.vehicles = null;
@@ -457,9 +459,26 @@ View3D.prototype.attach = function (el) {
 
     return m;
   });
-  this.trees = new Trees(this.core, this.ground);
+  this.trees = new Trees(this.core, this.ground, this.height);
   hillShaded(this.trees.material, this.sky);
   lit(this.trees.material, this.sky, this.fogFloor);
+  // what is held till a bulldozer comes, the trees going over, the dust
+  this.felling = new Felling(
+    this.core,
+    this.trees,
+    function (m) {
+      snowy(m, self.trees.snow);
+      hillShaded(m, self.sky);
+      lit(m, self.sky, self.fogFloor);
+
+      return m;
+    },
+    function (m) {
+      lit(m, self.sky, self.fogFloor);
+
+      return m;
+    },
+  );
   this.vehicles = new Vehicles();
   lit(this.vehicles.material, this.sky, this.fogFloor);
   this.animals = new Animals(this.core);
@@ -499,6 +518,7 @@ View3D.prototype.attach = function (el) {
     this.ground.group,
     this.buildings.group,
     this.trees.group,
+    this.felling.group,
     this.vehicles.group,
     this.animals.group,
     this.markGroup,
@@ -547,6 +567,7 @@ View3D.prototype.detach = function () {
   this.cast = null;
   if (this.buildings !== null) this.buildings.dispose();
   if (this.trees !== null) this.trees.dispose();
+  if (this.felling !== null) this.felling.dispose();
   if (this.vehicles !== null) this.vehicles.dispose();
   if (this.animals !== null) this.animals.dispose();
   if (this.words !== null) this.words.dispose();
@@ -600,6 +621,7 @@ View3D.prototype.frame = function () {
     if (this.ground.read(feed)) this.dirty = true;
     this.buildings.read(feed, this.ground);
     this.trees.read(feed);
+    this.felling.read(feed);
     // the ground or what stands on it changed: the marks laid on it again
     this.marks.stale();
     feed.clear();
@@ -614,7 +636,8 @@ View3D.prototype.frame = function () {
   }
   if (this.ground.update()) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
-  if (this.trees.update(V.x, V.y, V.z)) this.dirty = true;
+  if (this.felling.update(performance.now(), o.x, o.z)) this.dirty = true;
+  if (this.trees.update(V.x, V.y - o.y, V.z)) this.dirty = true;
   if (far !== null) far.pump();
   if (this.vehicles.setLevel(this.vehicles.levelFor(o.distance)))
     this.dirty = true;

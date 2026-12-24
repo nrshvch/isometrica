@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import Herds, { GRAZE, STAND, WALK, KINDS } from "./herds";
+import Herds, { GRAZE, STAND, WALK, KINDS, RANGES } from "./herds";
 import { KINDS as GEN } from "../shared/gen/animals";
 
 var PENS = [
@@ -130,5 +130,120 @@ describe("herds (2D's client/herds as records)", function () {
     expect(moved).toBeGreaterThan(6);
     // a cow walks a tenth of a tile a second: never further in a step
     expect(h.speeds[0] * 100).toBeCloseTo(0.01, 5);
+  });
+});
+
+// a land for the wild ones: all of one zone, dry, bare of people, but for
+// what is said of it
+function land(over) {
+  return Object.assign(
+    {
+      zone: () => "temperate",
+      cleared: () => false,
+      dry: () => true,
+      height: () => 2,
+    },
+    over,
+  );
+}
+
+// the herds of a land with regions 0..n-1 near
+function roamed(l, n) {
+  var h = new Herds(GEN, l);
+
+  for (var key = 0; key < n; key++) h.roam(key);
+  return h;
+}
+
+function regions(h) {
+  var n = 0;
+
+  h.wild.forEach(function (p) {
+    if (p !== null) n++;
+  });
+  return n;
+}
+
+describe("the wild bears (2D's client/herds ranges)", function () {
+  it("2D's numbers: three regions of ten in the north, one of ten in the green, one or two on each", function () {
+    expect([RANGES[1].chance, RANGES[1].most]).toEqual([0.3, 2]);
+    expect([RANGES[2].chance, RANGES[2].most]).toEqual([0.1, 2]);
+
+    var north = roamed(land({ zone: () => "arctic" }), 2000),
+      green = roamed(land(), 2000);
+
+    expect(regions(north) / 2000).toBeGreaterThan(0.27);
+    expect(regions(north) / 2000).toBeLessThan(0.33);
+    expect(regions(green) / 2000).toBeGreaterThan(0.08);
+    expect(regions(green) / 2000).toBeLessThan(0.12);
+    [
+      [north, "polar"],
+      [green, "bear"],
+    ].forEach(function (p) {
+      var sizes = new Set();
+
+      p[0].herd.forEach(function (herd) {
+        sizes.add(herd.length);
+      });
+      expect([...sizes].sort()).toEqual([1, 2]);
+      rows(p[0]).forEach(function (r) {
+        expect(KINDS[r[2]]).toBe(p[1]);
+      });
+    });
+  });
+
+  it("none in the other zones, on the water in the green, or where people cleared; polar bears over the ice", function () {
+    ["desert", "savannah", "tropical"].forEach(function (zone) {
+      expect(roamed(land({ zone: () => zone }), 500).count()).toBe(0);
+    });
+    expect(roamed(land({ dry: () => false }), 500).count()).toBe(0);
+    expect(roamed(land({ cleared: () => true }), 500).count()).toBe(0);
+    expect(
+      roamed(land({ zone: () => "polar", dry: () => false }), 500).count(),
+    ).toBeGreaterThan(100);
+  });
+
+  it("the same again when the region is near again, gone while it is not", function () {
+    var h = roamed(land(), 300),
+      was = rows(h);
+
+    expect(was.length).toBeGreaterThan(5);
+    for (var key = 0; key < 300; key++) h.tame(key);
+    expect(h.count()).toBe(0);
+    for (key = 0; key < 300; key++) h.roam(key);
+    expect(rows(h)).toEqual(was);
+  });
+
+  it("they walk on their region's land alone, on its ground, never where people are", function () {
+    // people's ground in stripes, water beyond a line
+    var l = land({
+        cleared: (x) => x % 8 === 3,
+        dry: (x, y) => y % 32 < 24,
+        height: (x) => x % 5,
+      }),
+      h = roamed(l, 300),
+      a = h.animals,
+      from = rows(h),
+      walked = 0;
+
+    for (var ms = 0; ms < 240000; ms += 100) {
+      h.step(100);
+      if (ms % 1000) continue;
+      for (var i = 0; i < a.count; i++) {
+        var s = a.live[i],
+          c = a.cols,
+          x = Math.round(c.x[s]),
+          y = Math.round(c.y[s]);
+
+        expect(l.cleared(x, y)).toBe(false);
+        expect(l.dry(x, y)).toBe(true);
+        expect(c.z[s]).toBeCloseTo(l.height(c.x[s], c.y[s]), 3);
+      }
+    }
+    expect(inside(h)).toBe(true);
+    rows(h).forEach(function (r, i) {
+      if (Math.hypot(r[0] - from[i][0], r[1] - from[i][1]) > 1) walked++;
+    });
+    expect(walked).toBeGreaterThan(from.length / 3);
   });
 });

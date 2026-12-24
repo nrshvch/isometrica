@@ -797,13 +797,13 @@ export function lit(material, sky, floor, over, ground) {
         // the ray from the eye in three's axes (the view's rotation
         // undone: only its length and its fall are read), and the place
         // in the world's own (space.js: the mesh only moved, under the
-        // mirror)
+        // mirror, and sized by the unit of its positions)
         "vFogRay = ( vec4( mvPosition.xyz, 0.0 ) * viewMatrix ).xyz;\n" +
           "\tvec4 skyP = vec4( transformed, 1.0 );\n" +
           "#ifdef USE_INSTANCING\n\tskyP = instanceMatrix * skyP;\n#endif\n" +
           "\tvec3 skyO = " +
           ORIGIN_GLSL +
-          ";\n\tvSkyAt = skyP.xyz + vec3( mod( skyO.x, " +
+          ";\n\tvSkyAt = skyP.xyz * length( modelMatrix[ 0 ].xyz ) + vec3( mod( skyO.x, " +
           f(WRAP) +
           " ), skyO.y, mod( skyO.z, " +
           f(WRAP) +

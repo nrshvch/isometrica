@@ -1,6 +1,7 @@
 /**
- * The farms' animals on 3D: the cows and sheep of every farm near the
- * point looked at (view/herds: 2D's records, pens and walking), stepped
+ * The animals on 3D: the cows and sheep of every farm near the point looked
+ * at and the wild bears of the regions there (view/herds: 2D's records,
+ * pens, ranges and walking), stepped
  * and drawn only while the view is near enough to see them - an
  * InstancePool a herd (cows, sheep: animalmodels.js herdModel, an
  * instance's `posed` its pose and which of the herd's two coats, put on
@@ -25,10 +26,13 @@ import Herds from "../view/herds";
 import { KINDS as GEN } from "../shared/gen/animals";
 import { housesOf, pensOf } from "../shared/gen/houses";
 import Terrain from "../core/terrain";
+import TerrainType from "../core/terraintype";
+import Climate from "../core/climate";
 import BuildingState from "../core/buildingstate";
 import Rotation from "../core/rotation";
 import { regionOf, SIZE as REGION } from "../core/persistence/regions";
 import { STEP } from "./ground";
+import { groundAt } from "./treemesh";
 import { MIRROR } from "./space";
 import { MODELS, lookOf } from "./buildings";
 import { KINDS, HERDS, herdModel } from "./animalmodels";
@@ -49,7 +53,7 @@ var FAR = 70,
   // their shadows reach into the picture under a low sun
   SHADE = 1.5,
   // an animal's height, tiles, at the most
-  HIGH = 0.3,
+  HIGH = 0.4,
   UNITS = 32;
 
 // the pool each of view/herds' kinds is in, and which of its coats
@@ -92,7 +96,7 @@ function posed(coloured) {
 
 export default function Animals(core) {
   this.core = core;
-  this.herds = new Herds(GEN);
+  this.herds = new Herds(GEN, landOf(core));
   this.group = new Group();
   this.material = new MeshLambertMaterial({ vertexColors: true });
   this.material.onBeforeCompile = posed(true);
@@ -112,6 +116,8 @@ export default function Animals(core) {
   // the farms whose pens are out, by tile; when they were last read and
   // the herds last stepped, ms
   this.farms = new Set();
+  // the regions whose wild ones are out
+  this.regions = new Set();
   this.read = -Infinity;
   this.stepped = 0;
   this.near = false;
@@ -122,6 +128,31 @@ export default function Animals(core) {
   // by pen slot (view/herds): whether it is in sight, this frame and last
   this.shown = new Uint8Array(16);
   this.pens = 0;
+}
+
+// the ground the wild ones range over (view/herds): a tile's climate and
+// whether anyone cleared it, and how high it stands under a point - as it
+// is drawn, a tile's four corners (the middle of tile x, y is x, y)
+function landOf(core) {
+  var terrain = core.terrain;
+
+  return {
+    zone: function (tx, ty) {
+      return Climate.zoneAt(tx, ty).id;
+    },
+    cleared: function (tx, ty) {
+      return !!terrain.clearedTiles[Terrain.convertToIndex(tx, ty)];
+    },
+    dry: function (tx, ty) {
+      return (
+        terrain.getTerrainType(Terrain.convertToIndex(tx, ty)) ===
+        TerrainType.grass
+      );
+    },
+    height: function (x, y) {
+      return groundAt(terrain, x, y) / STEP;
+    },
+  };
 }
 
 var FRUSTUM = new Frustum(),
@@ -152,7 +183,9 @@ function sight(self, camera) {
   for (var p = 0; p < n; p++) {
     var on = 0;
 
-    if (herds.grass[p]) {
+    // the wild ones on their own, not all of the region they range over
+    if (herds.grass[p] && herds.ranges(p)) on = inSight(herds, p) ? 1 : 0;
+    else if (herds.grass[p]) {
       var k = p * 5,
         y = boxes[k + 4] * STEP;
 
@@ -171,6 +204,23 @@ function sight(self, camera) {
   }
   self.pens = seen;
   return changed;
+}
+
+// whether any animal of range p is in sight (FRUSTUM)
+function inSight(herds, p) {
+  var a = herds.animals;
+
+  return herds.herd[p].some(function (h) {
+    var s = a.slot(h),
+      x = a.cols.x[s] + 0.5,
+      z = a.cols.y[s] + 0.5,
+      y = a.cols.z[s] * STEP;
+
+    BOX.min.set(x - SHADE, y, z - SHADE);
+    BOX.max.set(x + SHADE, y + HIGH, z + SHADE);
+
+    return FRUSTUM.intersectsBox(BOX);
+  });
 }
 
 // pool p made, or made bigger, its instances kept
@@ -281,11 +331,16 @@ function floorOf(terrain, b) {
 function farmsNear(self, x, y) {
   var buildings = self.core.buildings,
     terrain = self.core.terrain,
-    seen = new Set();
+    seen = new Set(),
+    regions = new Set();
 
   for (var j = -REACH; j <= REACH; j++)
     for (var i = -REACH; i <= REACH; i++) {
-      var list = buildings.inRegion(regionOf(x + i * REGION, y + j * REGION));
+      var region = regionOf(x + i * REGION, y + j * REGION),
+        list = buildings.inRegion(region);
+
+      regions.add(region);
+      self.herds.roam(region);
 
       for (var k = 0; k < list.length; k++) {
         var b = list[k],
@@ -317,6 +372,10 @@ function farmsNear(self, x, y) {
     if (!seen.has(tile)) self.herds.release(tile);
   });
   self.farms = seen;
+  self.regions.forEach(function (region) {
+    if (!regions.has(region)) self.herds.tame(region);
+  });
+  self.regions = regions;
 }
 
 /**

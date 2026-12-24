@@ -245,6 +245,9 @@ camera and the pointer go per frame.** So:
   `count` - growing by doubling, nothing allocated a frame. The view reads
   them once a frame and `clear()`s; what stands there now it reads from the
   core. Rows are by tile, not by chunk: the chunk size is the view's (48).
+- What is shown a while after it is gone from the core - a tree standing
+  till the bulldozer is there, one going over - is `view/fells.js`'s, told by
+  the core's events and `core.works.view`, stepped by the view.
 - No general emitter in `view3d`. Moving things are records the world
   keeps (the cars' by region and tier, herds', `core.works`, responders')
   and the view walks their arrays.
@@ -327,7 +330,9 @@ run to flat ground from the lowest tilt, where that is further than it is
   laid it: the generator's piece for its kind and joins - `buildings.js`
   `pieceAt`, 2D's `Road.profile`: joined where `roadrules.meets`, a ramp
   straight up its slope, paved by buildings in a city's network - on the
-  road's own surface, concrete under it), `trees.js`, `thumbnail.js`
+  road's own surface, concrete under it), `trees.js` (the
+  plants and the stones), `felling.js` (trees going over, the dust),
+  `thumbnail.js`
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
   `ghost.js` (what is being placed, see-through), `fade.js` (buildings
   faded round a selection), `input.js` (gestures), `cars.js` (the

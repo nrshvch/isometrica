@@ -92,8 +92,9 @@ One body, its glass and trim paint on it.
 
 ## Animals (`view3d/animalmodels.js`, `view3d/animals.js`, `view/herds.js`)
 
-The farms' cows and sheep are the generator's boxes as they are (blocky is
-2D's own look for them). A herd (cows; sheep) is one geometry and one
+The farms' cows and sheep and the wild bears are the generator's boxes as they are (blocky is
+2D's own look for them). A herd (cows; sheep; polar
+bears; brown ones) is one geometry and one
 InstancePool: each part that moves on its own (body, a leg, the neck, the
 head) a closed model (boxmodel), a vertex carrying its way to each other
 pose and its colour on the herd's second kind (`herdModel`: `to1`-`to3`,
@@ -110,3 +111,40 @@ shadows cast into the picture: `sight`) are written to the pools, so the
 shadow pass draws no more than the picture needs. A pool that fills is
 replaced by engine-three's `InstancePool#grown` (the cars' too): never
 make the bigger pool by hand - an old mesh was left in the scene that way.
+The wild bears (`herds.roam`, a region's of those near) have the ground
+handed to `Herds` as `land` (`landOf`: a tile's zone, whether people cleared
+it, whether it is dry, how high it is); each is culled by itself, its range
+being a whole region.
+
+## Nature (`view3d/plantmodels.js`, `treemesh.js`, `trees.js`)
+
+Every plant and stone as a model out of its own generator's plan: a tree's
+`model(name)` (shared/gen/trees: its limbs and its crown's lumps), stones'
+`layout(name)` (shared/gen/stones), 2D's sizes and colours. No three in
+`plantmodels.js` and `treemesh.js`: the chunks' worker makes them too.
+
+- A round crown (oak, beech, ash, alder, birch) is one skin round all its
+  lumps (`shared/skin`), few faces, each toned by how open it is to the sky
+  (`openness`, 2D's); a pine a bare red trunk, its branches, a tuft each; a
+  spruce three-sided pyramids stacked, all at one turn (the owner's); dead
+  wood tapered tubes and stubs; a cactus ribbed tubes; a prickly pear pads;
+  stones six-sided domes.
+- Three levels (`plantModel(name, k)`): the second without what is under a
+  pixel there (twigs, flecks, roots), the far one its silhouette and mean
+  colour in 3 to 60 triangles. The tests hold each within its triangles, as
+  tall, as wide, of one colour (`meanColour`), wound as it is lit.
+- What is finer than a face is the material's (`snowy` in `trees.js`), by a
+  vertex's detail (MATERIAL): a birch's flecks, a cactus's ribs, a log's
+  moss, the snow - 2D's lit pass's own sums, at most 0.7 of leaves, none on
+  what stands upright - each running out into its mean where it is under a
+  pixel.
+- A chunk is one mesh a level (`treesOf`): its plants, planted trees and
+  those a blast knocked down, and the stones. The nearest level is cut in
+  3 by 3 cells, each at the first or second level by its own distance
+  (`Trees#cut`), so a level never changes a whole chunk at once in front of
+  the player; what casts for the second is the far level's shapes, slimmed.
+- `felled` lays a tree over by an angle, along a slope; `plantedAt` is a
+  ghost's and the catalogue's picture. What is being felled is
+  `felling.js`'s (skill `buildings`, going-up.md).
+- A new kind: its plan in the generator, a branch in `plantModel`, looked at
+  on the lab's models page (`nature/<name>`, three levels, snow).

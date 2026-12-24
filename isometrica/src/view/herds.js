@@ -1,15 +1,18 @@
 /**
- * The farms' animals - cows and sheep walking about their pens - as 2D's
- * client/herds had them, without a view: rows of typed columns (where,
+ * The farms' animals - cows and sheep walking about their pens - and the
+ * wild ones, a bear or two on the land of a region, as 2D's client/herds
+ * had them, without a view: rows of typed columns (where,
  * where to, the way it faces, its kind, what it is doing and for how long,
  * how far into its steps, its pen), filled from the farm's tile (toss:
  * the same ones in the same places each time), stepped by whoever draws
- * them, and only while it does. A view hands in a farm's pens (penned)
- * and lets go of them (release); view3d/animals.js draws the rows.
+ * them, and only while it does. A view hands in a farm's pens (penned) and
+ * the regions near (roam), and lets go of them (release, tame);
+ * view3d/animals.js draws the rows.
  * See isometrica/.claude/skills/generators/roads-vehicles-smoke.md (Animals).
  */
 import { Store } from "shared/typed";
 import Random, { toss } from "shared/random";
+import { SIZE, cornerX, cornerY } from "../core/persistence/regions";
 
 // what an animal is doing: head down eating, looking about, walking on
 export var GRAZE = 0,
@@ -23,12 +26,39 @@ export var STANDING = 0,
 
 // the kinds, by number, and which of them a pen of cows or sheep is made
 // of: mostly the first, now and then the second
-export var KINDS = ["cow", "brown", "sheep", "black"];
+export var KINDS = ["cow", "brown", "sheep", "black", "polar", "bear"];
 
 var HERDS = {
   cows: { kinds: [0, 1], odd: 0.4 },
   sheep: { kinds: [2, 3], odd: 0.08 },
+  polar: { kinds: [4, 4], odd: 0 },
+  bear: { kinds: [5, 5], odd: 0 },
 };
+
+// the wild ones' ranges, by number (0 is a farm's pen): no fence, the land
+// of a whole region - only the tiles of the zones (core/climate) each lives
+// in, never one people cleared or built on, over the water only where it is
+// frozen; how likely a region is to have any, and how many at most
+export var RANGES = [
+  null,
+  {
+    herd: "polar",
+    zones: { arctic: true, polar: true },
+    water: true,
+    chance: 0.3,
+    most: 2,
+  },
+  {
+    herd: "bear",
+    zones: { temperate: true },
+    water: false,
+    chance: 0.1,
+    most: 2,
+  },
+];
+
+// a region's rolls apart from any farm's
+var WILD = 1 << 20;
 
 // how long it grazes, stands, ms; how long a step of its legs lasts as it
 // walks; how far it walks at most and at least, tiles
@@ -47,8 +77,13 @@ var GRAZE_MS = [5000, 16000],
 /**
  * @param kinds {Object} shared/gen/animals KINDS: each kind's length
  *        (units, 32 a tile) and speed (tiles a second)
+ * @param [land] {Object} the ground the wild ones range over: zone(tx, ty)
+ *        a tile's climate zone's id, cleared(tx, ty) whether people did,
+ *        dry(tx, ty) whether it is land, height(x, y) the ground there,
+ *        steps
  */
-export default function Herds(kinds) {
+export default function Herds(kinds, land) {
+  this.land = land || null;
   // every animal: where it is and where it walks to, tiles (the middle of
   // tile x, y is x, y); the ground under it, steps; the way it faces,
   // radians anticlockwise from +x; its kind (KINDS); what it is doing and
@@ -69,7 +104,9 @@ export default function Herds(kinds) {
     },
     64,
   );
-  this.pens = Store({ owner: Float64Array }, 16);
+  this.pens = Store({ owner: Float64Array, range: Uint8Array }, 16);
+  // the regions whose wild ones were rolled: each its range's pen, or null
+  this.wild = new Map();
   // by pen slot: its grass as [x0, x1, y0, y1] in tiles, its animals
   this.grass = [];
   this.herd = [];
@@ -125,23 +162,109 @@ Herds.prototype.release = function (owner) {
   if (had === undefined) return;
 
   had.pens.forEach(function (h) {
-    var p = self.pens.slot(h);
-
-    if (p < 0) return;
-    self.herd[p].forEach(function (a) {
-      self.animals.remove(a);
-    });
-    self.herd[p] = null;
-    self.grass[p] = null;
-    self.pens.remove(h);
+    drop(self, h);
   });
   this.owners.delete(owner);
 };
 
+// a pen gone, and its animals with it
+function drop(self, h) {
+  var p = self.pens.slot(h);
+
+  if (p < 0) return;
+  self.herd[p].forEach(function (a) {
+    self.animals.remove(a);
+  });
+  self.herd[p] = null;
+  self.grass[p] = null;
+  self.pens.remove(h);
+}
+
+/**
+ * The wild ones of a region (core/persistence/regions) come near, the same
+ * each time: the range of the zone at its middle, its whole land, rolled to
+ * have a bear or two on it - or none.
+ */
+Herds.prototype.roam = function (key) {
+  if (this.wild.has(key)) return;
+  this.wild.set(key, null);
+  if (key < 0 || this.land === null) return;
+
+  var x0 = cornerX(key),
+    y0 = cornerY(key),
+    zone = this.land.zone(x0 + (SIZE >> 1), y0 + (SIZE >> 1)),
+    r;
+
+  for (r = 1; r < RANGES.length; r++) if (RANGES[r].zones[zone]) break;
+  if (r === RANGES.length || roll(key, WILD, 0) >= RANGES[r].chance) return;
+
+  this.wild.set(
+    key,
+    fill(
+      this,
+      {
+        kind: RANGES[r].herd,
+        n: 1 + Math.floor(roll(key, WILD, 1) * RANGES[r].most),
+        rects: [[x0, x0 + SIZE - 1, y0, y0 + SIZE - 1]],
+      },
+      0,
+      key,
+      0,
+      r,
+    ),
+  );
+};
+
+/** A region out of reach again: its wild ones gone, until it is near. */
+Herds.prototype.tame = function (key) {
+  var h = this.wild.get(key);
+
+  this.wild.delete(key);
+  if (h !== null && h !== undefined) drop(this, h);
+};
+
+/** Whether pen slot p is a range, its animals wild. */
+Herds.prototype.ranges = function (p) {
+  return this.pens.cols.range[p] > 0;
+};
+
+// whether an animal of pen p may stand at x, y: anywhere in a farm's pen;
+// on a range, only on its land
+function walks(self, p, x, y) {
+  var range = RANGES[self.pens.cols.range[p]],
+    land = self.land;
+
+  if (range === null) return true;
+
+  var tx = Math.round(x),
+    ty = Math.round(y);
+
+  if (!range.zones[land.zone(tx, ty)]) return false;
+  if (land.cleared(tx, ty)) return false;
+
+  return range.water || land.dry(tx, ty);
+}
+
+// whether its way from x0, y0 to x1, y1 keeps to the land it may stand on
+function walksTo(self, p, x0, y0, x1, y1) {
+  if (self.pens.cols.range[p] === 0) return true;
+  for (var k = 1; k <= 4; k++)
+    if (!walks(self, p, x0 + ((x1 - x0) * k) / 4, y0 + ((y1 - y0) * k) / 4))
+      return false;
+
+  return true;
+}
+
+// the ground at x, y, or the water's face where it is under it
+function groundAt(self, x, y) {
+  return Math.max(0, self.land.height(x, y));
+}
+
 // a pen and its animals: each its kind and its place by the farm's tile,
 // the same every time - put down apart from one another - grazing, the
-// most of them, or about to look up
-function fill(self, pen, z, tile, k) {
+// most of them, or about to look up. On a range (RANGES), only where its
+// land is: one with nowhere to stand is left out
+function fill(self, pen, z, tile, k, range) {
   var h = self.pens.add(),
     p = self.pens.slot(h),
     rects = pen.rects,
@@ -149,6 +272,7 @@ function fill(self, pen, z, tile, k) {
     total = 0;
 
   self.pens.cols.owner[p] = tile;
+  self.pens.cols.range[p] = range || 0;
   self.grass[p] = rects;
   self.herd[p] = [];
   if ((p + 1) * 5 > self.boxes.length) {
@@ -192,8 +316,17 @@ function fill(self, pen, z, tile, k) {
 
       c.x[s] = at[0];
       c.y[s] = at[1];
-      if (clear(self, p, s, at[0], at[1], at[0], at[1])) break;
+      if (
+        walks(self, p, at[0], at[1]) &&
+        clear(self, p, s, at[0], at[1], at[0], at[1])
+      )
+        break;
     }
+    if (!walks(self, p, c.x[s], c.y[s])) {
+      self.animals.remove(a);
+      continue;
+    }
+    if (range) c.z[s] = groundAt(self, c.x[s], c.y[s]);
     c.tx[s] = c.x[s];
     c.ty[s] = c.y[s];
     self.herd[p].push(a);
@@ -315,6 +448,7 @@ function wander(self, s) {
       dy = ty - y;
 
     if (dx * dx + dy * dy < NEAR_ENOUGH * NEAR_ENOUGH) continue;
+    if (!walksTo(self, p, x, y, tx, ty)) continue;
     if (!clear(self, p, s, x, y, tx, ty)) continue;
 
     c.tx[s] = tx;
@@ -347,6 +481,8 @@ function step(self, s, dt) {
     if (by >= left) {
       c.x[s] = c.tx[s];
       c.y[s] = c.ty[s];
+      if (self.pens.cols.range[c.pen[s]] > 0)
+        c.z[s] = groundAt(self, c.x[s], c.y[s]);
       c.state[s] = random.next() < 0.6 ? GRAZE : STAND;
       c.left[s] = between(
         c.state[s] === GRAZE ? GRAZE_MS : STAND_MS,
@@ -368,6 +504,7 @@ function step(self, s, dt) {
 
     c.x[s] = nx;
     c.y[s] = ny;
+    if (self.pens.cols.range[c.pen[s]] > 0) c.z[s] = groundAt(self, nx, ny);
     return;
   }
 
