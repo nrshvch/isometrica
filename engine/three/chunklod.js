@@ -47,12 +47,14 @@ function distance(b, o, px, py, pz) {
  * @param {{material: import("three").Material, limits: number[],
  *   build: (chunk: number, level: number) => object|null,
  *   hysteresis?: number, budget?: number, maxBuilds?: number,
- *   castShadow?: boolean, shadowLevels?: number, receiveShadow?: boolean,
+ *   castShadow?: boolean, unit?: number, shadowLevels?: number, receiveShadow?: boolean,
  *   onShow?: (chunk: number, level: number, was: number) => void}} o
  *   limits: where each level but the last ends (levels = limits.length + 1);
  *   build: shared/mesh geometry for a chunk's level (null: nothing there;
  *   WAIT: not yet);
  *   budget: bytes of geometry kept; maxBuilds: builds an update may do;
+ *   unit: world units a unit of the geometries' positions (whole numbers in
+ *   an Int16Array, say: half the bytes), 1 without;
  *   shadowLevels: only levels under it cast (the far ones' shadows unseen)
  */
 export default function ChunkLod(o) {
@@ -64,6 +66,7 @@ export default function ChunkLod(o) {
   this.budget = o.budget === undefined ? Infinity : o.budget;
   this.maxBuilds = o.maxBuilds === undefined ? Infinity : o.maxBuilds;
   this.castShadow = !!o.castShadow;
+  this.unit = o.unit || 1;
   this.shadowLevels =
     o.shadowLevels === undefined ? this.levels : o.shadowLevels;
   this.receiveShadow = !!o.receiveShadow;
@@ -139,6 +142,7 @@ ChunkLod.prototype.add = function (x, y, z, x0, y0, z0, x1, y1, z1) {
   mesh.matrixAutoUpdate = false;
   mesh.visible = false;
   mesh.position.set(x, y, z);
+  mesh.scale.setScalar(this.unit);
   mesh.updateMatrix();
   this.meshes[i] = mesh;
   this.group.add(mesh);

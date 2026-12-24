@@ -20,7 +20,7 @@ import { CHANGE } from "../view/contract";
 import { CHUNK, TREES, BLOCKS } from "./chunkmesh";
 import { linear as toLinear } from "./sky";
 import { MATERIAL } from "./plantmodels";
-import { treesOf, SLOPE, SPLIT } from "./treemesh";
+import { treesOf, SLOPE, SPLIT, UNIT } from "./treemesh";
 
 var ACROSS = Math.ceil(65536 / CHUNK),
   // where the first level of a cell and the second of a chunk end, tiles
@@ -89,7 +89,8 @@ export function snowy(material, cover) {
         "#include <begin_vertex>",
         "#include <begin_vertex>\n" +
           "\tvPlant = vec3(floor(detail.x / 256.0), mod(detail.x, 256.0) / 255.0, detail.y / 255.0);\n" +
-          "\tvPlantAt = position;",
+          // (in tiles, whatever a unit of the positions is: treemesh UNIT)
+          "\tvPlantAt = position * length(modelMatrix[0].xyz);",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -220,9 +221,10 @@ export default function Trees(core, ground, height) {
     material: this.material,
     limits: this.limits,
     hysteresis: STAY,
-    budget: 96 * 1048576,
+    budget: 64 * 1048576,
     maxBuilds: 3,
     castShadow: true,
+    unit: UNIT,
     // every level casts: a wood's shadows do not stop where its trees get
     // plainer
     receiveShadow: true,

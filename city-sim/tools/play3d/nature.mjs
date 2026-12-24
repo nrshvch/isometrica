@@ -544,9 +544,20 @@ function helpers(table) {
     alone: alone,
     // the hour, the clouds and what moves by itself held, and the camera
     hold: function () {
-      var h = v.hours();
+      var h = v.hours(),
+        was = v.getCamera({}),
+        c = w.player.city().center();
 
+      // over the town, wherever what was played before left it
+      window.__p.set({
+        x: c.x + 0.5,
+        y: c.y + 0.5,
+        yaw: 225,
+        tilt: 45,
+        scale: 20,
+      });
       held = {
+        was: was,
         hours: h,
         still: v.sky.still,
         camera: v.getCamera({}),
@@ -567,7 +578,7 @@ function helpers(table) {
           false,
           held.hours.held === null ? undefined : held.hours.held,
         );
-      window.__p.set(held.camera);
+      window.__p.set(held.was);
     },
     // the camera over x, y as far off as level k ends
     from: function (at, k) {

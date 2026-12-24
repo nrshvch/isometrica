@@ -7,7 +7,7 @@ import Terrain from "../core/terrain";
 import TREES from "../data/trees";
 import { plantModel } from "./plantmodels";
 import { ACROSS, CHUNK } from "./chunkmesh";
-import { nameOf, plantedAt, rockOf, SPLIT, treesOf } from "./treemesh";
+import { nameOf, plantedAt, rockOf, SPLIT, treesOf, UNIT } from "./treemesh";
 
 var CX = 417,
   CY = 300,
@@ -51,8 +51,8 @@ function box(g) {
   var b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
 
   for (var v = 0; v < g.positions.length; v++) {
-    b[v % 3] = Math.min(b[v % 3], g.positions[v]);
-    b[(v % 3) + 3] = Math.max(b[(v % 3) + 3], g.positions[v]);
+    b[v % 3] = Math.min(b[v % 3], g.positions[v] * UNIT);
+    b[(v % 3) + 3] = Math.max(b[(v % 3) + 3], g.positions[v] * UNIT);
   }
   return b;
 }

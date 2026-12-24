@@ -26,6 +26,9 @@ export var SPLIT = 3;
 
 var CELL = CHUNK / SPLIT;
 
+// a chunk's vertices are whole numbers of these, tiles: 2 bytes each, not 4
+export var UNIT = 1 / 256;
+
 // a slope of one (a tile up a tile along) in a vertex's detail
 export var SLOPE = 256;
 
@@ -385,7 +388,7 @@ function put(w, k, casting) {
  * first two levels and that, by cell: its `cells`, where each cell's
  * indices start at the first level, then each's at the second, then each's
  * casting, and the end of all. except: {has(tile)} the tiles whose plants
- * someone else draws (view/fells).
+ * someone else draws (view/fells). Its positions are in UNITs.
  */
 export function treesOf(core, key, k, w, count, except) {
   var cx = (key % ACROSS) * CHUNK,
@@ -441,9 +444,19 @@ export function treesOf(core, key, k, w, count, except) {
 
   var g = finish(w);
 
+  g.positions = wholes(g.positions);
   if (cells !== null) g.cells = cells;
   if (cast >= 0) g.cast = cast;
   return g;
+}
+
+// positions in UNITs
+function wholes(p) {
+  var out = new Int16Array(p.length);
+
+  for (var i = 0; i < p.length; i++) out[i] = Math.round(p[i] / UNIT);
+
+  return out;
 }
 
 var CELLS = [writer(1 << 12, 1 << 13), writer(1 << 12, 1 << 13)];

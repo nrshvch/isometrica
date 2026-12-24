@@ -72,7 +72,8 @@ pivot (its middle, on the ground) of every pose every way; names
   `src/view/herds.js` (no view; `herds.test.js`), the models
   `view3d/animalmodels.js`, the drawing and the farms' pens
   `view3d/animals.js` (models.md, Animals); `houses.js` gives a house's
-  pens as `pensOf(id)`. The bears are step 12's. What follows names 2D's
+  pens as `pensOf(id)`. The bears are there too (step 12: `roam`, `tame`,
+  RANGES). What follows names 2D's
   files.
 - Pens: a farm painted in `houses.js` says where its animals may walk -
   `pen(kind, n, rects)` beside the barn, the shed, the byre's hay plot, the
@@ -105,6 +106,10 @@ pivot (its middle, on the ground) of every pose every way; names
   (sound skill, in-game.md).
 
 ## Smoke (`shared/gen/smoke.js`)
+
+On 3D so far the dust alone (go3d step 12): `src/view/puffs.js` has 2D's
+numbers and sums (KINDS), `view3d/felling.js` draws them as low-poly puffs;
+a new kind is a row there. The rest of this names 2D's files.
 
 A puff in frames 0..FRAMES-1 as it grows rising: "steam<f>" (white, a
 chimney), "soot<f>" (black, an engine on fire, greyer higher up), "dust<f>"

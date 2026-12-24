@@ -318,6 +318,24 @@ describe("levelFor", function () {
 });
 
 describe("ChunkLod", function () {
+  it("draws whole-number positions at their unit, where the chunk is", function () {
+    var g = triangle(),
+      l = new ChunkLod({
+        material: new MeshBasicMaterial(),
+        limits: [],
+        unit: 1 / 256,
+        build: () => g,
+      }),
+      at = new Vector3(256, 0, 512);
+
+    g.positions = new Int16Array([0, 0, 0, 0, 0, 512, 256, 0, 0]);
+    l.add(48, 0, 96, 48, 0, 96, 49, 0, 98);
+    l.update(0, 0, 0);
+    at.applyMatrix4(l.meshes[0].matrix);
+    expect([at.x, at.y, at.z]).toEqual([49, 0, 98]);
+    expect(l.meshes[0].geometry.boundingBox.max.z).toBe(512);
+  });
+
   it("draws each chunk at its distance's level, building only what is shown", function () {
     var t = lod();
 

@@ -96,7 +96,11 @@ type in view and every instance at scale 1 (L4; so near calls <= 42); 5b, a road
 a slope's side level across its width; L1 for a road tile's cross-section
 and its neighbours' edges meeting (`view3d/roads.test.js`), the planner
 (`view/roadplan.test.js`), the cars' one scale (`view3d/cars.test.js`), a
-fir's tiers' one turn and a tree's snow (`view3d/trees.test.js`). Each
+fir's tiers' one turn and a tree's snow (now `view3d/plantmodels.test.js`).
+Step 12 (`city-sim/tools/play3d/nature.mjs`; `-- --nature` alone): every
+plant and stone drawn where the core says, each kind gone to and seen, the
+switches of level in a wood and a savannah, the bears, a tree planted,
+felled by bulldozers and by a blast. Each
 later phase adds its own.
 
 ## While 2D lives

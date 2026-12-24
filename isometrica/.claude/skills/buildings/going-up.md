@@ -43,6 +43,13 @@
   (`shared/gen/trees.js` FALLS: `gen/trees/oak-1/r1/x+/1`..`/3`), a puff of
   dust along it, lies a moment, dithers away. A stump, wood, a stone just
   goes; seen from straight above or turned mid-fall, it is gone too.
+- On 3D (go3d step 12): plants and stones are held, go over and are let go
+  by `view/fells.js` (rows by tile; it listens to the core's events and to
+  `core.works.view`: reaching, reached), the dust is `view/puffs.js`, both
+  drawn by `view3d/felling.js`; the chunks' own plants leave out what it
+  holds (`Trees#except`) and take it back (`touch`). A blast's trees wait
+  for it (a fuse, then 144 ms a tile), go over and stay lying. A road or a
+  building cleared, and the bulldozers themselves, are not drawn there yet.
 - Till a bulldozer has been over it, a tile is being cleared
   (`core/terrain.js` beingCleared): nothing built, no road, no shaping.
 - Cleared or reshaped earth lies bare for half a day of game time

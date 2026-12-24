@@ -682,6 +682,8 @@ async function animalsCheck(p, check, settle) {
 
     for (var i = 0; i < n; i++) {
       v.animals.at(i, at);
+      // (a wild bear, view/herds KINDS 4 and 5, has no farm: nature.mjs)
+      if (at[3] >= 4) continue;
 
       var b = core.buildings.get(Math.round(at[0]), Math.round(at[1]));
 
