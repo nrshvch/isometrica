@@ -7,7 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 var SW = "sw.js",
-  MARK = "var BUILT = null;";
+  MARK = "var BUILT = null;",
+  //the world map's finest files, megabytes: fetched as looked at, and
+  //offline the coarser ones show (isometrica worldmap/levels.js)
+  FINE_MAP = /(^|\/)16-[^/]*\.worldmap$/;
 
 //every file under dir, by its path from there, with / between
 function files(dir, under) {
@@ -58,7 +61,9 @@ export default function precache(options) {
           list = [base].concat(
             files(outDir)
               .filter(function (file) {
-                return file !== SW && file !== "index.html";
+                return (
+                  file !== SW && file !== "index.html" && !FINE_MAP.test(file)
+                );
               })
               .sort()
               .map(function (file) {

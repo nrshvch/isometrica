@@ -339,9 +339,17 @@ function kindAt(x, y, w) {
  * where none does - the same every time it is asked.
  *
  * @param low {number} the height of the lowest corner of the tile
+ * @param [high] {number} how high it is for the climate, where that is known:
+ *        nothing asked of the ground, nothing kept (Climate.zoneFor)
  */
-function treeAt(x, y, low) {
-  var flora = FLORA[Climate.zoneAt(x, y).id],
+function treeAt(x, y, low, high) {
+  var flora =
+      FLORA[
+        (high === undefined
+          ? Climate.zoneAt(x, y)
+          : Climate.zoneFor(x, y, high)
+        ).id
+      ],
     density = 1,
     heat = 0,
     kind;
@@ -350,7 +358,7 @@ function treeAt(x, y, low) {
     //nothing grows there at all
     if (flora.density === 0) return null;
 
-    heat = Climate.heat(x, y);
+    heat = Climate.heat(x, y, high);
     density = flora.density;
     if (flora.thin !== undefined)
       density *=

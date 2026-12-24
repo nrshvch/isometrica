@@ -93,19 +93,14 @@ with clearing included, its own kind among them for another look.
   the view drew last (draw calls, triangles: its `stats()`), the ground's
   chunks meshed of those wanted, the cars, the GPU's buffers, the heap - a
   few times a second; green easy on a phone, red too much (LIMITS).
-- `WorldMap.jsx` (the HUD's map button, debugging): the world from above,
-  north up, as far as asked (65536 tiles down to a few hundred), coarse on
-  purpose (a pixel is a tile or two's height, coloured by the climate zone;
-  on Terragen's ground by a height ramp to 75 steps, shaded from the north-
-  west by its neighbours, as the terrain program's world pictures),
-  its pixels fixed to the world's grid so a drag keeps what is still shown
-  and works out only what comes in (a zoom shows the old ones scaled till
-  then), coarse to fine (a sample every 16 pixels, its block filled, then
-  8, 4, 2, 1 - the whole map at once, then sharper), 8 ms of it a frame;
-  the heights rough (Terrain#getRoughHeight:
-  on Terragen's ground the Earth unshaped, no block of it worked out - a
-  block a sample hung the game); every road and building fills the pixels
-  it stands on, at least one (the core's buildings by region, marked again
-  each second); tile coordinates, the camera and cities marked (a city at
-  its middle, City#center, as its name in the world goes); drag, wheel,
-  Go to; a click puts the camera there.
+- `WorldMap.jsx` (the HUD's map button): the world from above, north up, a
+  sheet over the dimmed game that is all map. Its ground and what is built
+  are isometrica's (`worldmap/`, its skill `worldmap`): Satellite, the
+  ground as it is in the world, or Heights, a chart of them (kept in the
+  browser). `mapoverlay.js` draws over it: the frame, a chart's black and
+  white bar in round numbers of tiles, their figures on the map, the cities
+  by their middles (City#center), the camera. Dragged (it glides on), pinched
+  or wheeled; + and - only where there is a mouse; the house goes back to the
+  camera; a tap puts the camera there; Esc or a tap off the sheet closes it.
+  It never zooms out past the world's edges. It runs apart from React, a
+  frame only when something changed.

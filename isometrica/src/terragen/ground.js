@@ -106,6 +106,9 @@ export function makeGround(earth) {
   }
 
   return {
+    //which world it is, and its heights as the Earth has them (worldmap/)
+    seed: earth.seed,
+    height: earth.height,
     pointHeight: pointHeight,
     //the Earth's height unshaped, to the step: cheap where no block is
     //worked out yet - for a quick look over a wide area (citygen's sites)

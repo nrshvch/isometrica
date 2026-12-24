@@ -20,7 +20,8 @@ import { smoothstep, fbm } from "./lib.js";
 import { gullies } from "./gullies.js";
 import { makeDrainage } from "./drainage.js";
 
-export function makeEarth() {
+//opt.seed: another world than the default one
+export function makeEarth(opt = {}) {
   //gullies and walls that wander (round 04)
   var M = {
     ...DEFAULTS,
@@ -32,6 +33,7 @@ export function makeEarth() {
 
   //continents kept apart, of more even sizes (round 04)
   var W = makeWorld({
+      seed: opt.seed,
       apart: true,
       even: true,
       continents: 5,
@@ -278,6 +280,7 @@ export function makeEarth() {
   }
 
   return {
+    seed: W.seed,
     name: "A - round 02's world, round 03's massifs",
     replicates:
       "plates + stream power; ridges, troughs, gullies (erosion filter)",

@@ -43,6 +43,8 @@ shared/<lib>/
 - `pixels` - pictures as RGBA pixels ({width, height, data}), put together
   the way a 2D canvas would, without one: over, silhouette, lighten,
   fromImage.
+- `raster` - pack, unpack: a grid of bytes, a few channels each, as a
+  small lossless file (predicted, deflated by the platform).
 - `typed` - the containers: Store (records as typed columns, handles that
   tell a removed record from its slot's next one), List, Heap, BitSet,
   NumMap (numbers to numbers, no objects), RadixSort, Ring (two threads),

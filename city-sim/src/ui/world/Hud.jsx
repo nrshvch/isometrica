@@ -702,7 +702,7 @@ export default function Hud() {
         />
       )}
       <div className="flex gap-2 justify-self-end [grid-area:tools]">
-        {/* for debugging: players only ever pan (WorldMap) */}
+        {/* the whole world, to look about and jump (WorldMap) */}
         <HudButton
           icon="map"
           label="World map"

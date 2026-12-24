@@ -141,6 +141,10 @@ into sprites - their next use is to be converted to 3D models, go3d step
   north's storm), `calls.js` (the animals), `motors.js`, `horns.js` (the
   cars'), `siren.js` (the police's).
 
+`worldmap/` - the map of the world, seen from above, on a GPU canvas of
+its own: tiles of numbers, some made ahead for a seed's world
+(`worlds/`), some worked out on workers (skill `worldmap`).
+
 `data/` - what can stand in the world (`buildings.js`, `houses.js`,
 `shops.js`, ...).
 `initialcity.js` is Peepstown's save (179 KB, denied).
@@ -165,7 +169,9 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run test` - `src/view`'s unit tests (Vitest).
+- `npm run test` - `src/view`'s and `src/worldmap`'s unit tests (Vitest).
+- `npm run map:world` - the world's map made ahead, after the generator
+  changed (`tools/worldmap.mjs`; `-- --check` whether it is due).
 - `npm run generate:sounds`, `generate:music` - every sound and piece out
   as WAV files (`tools/gen*.js`); `npm run map:climate`
   (`tools/climatemap.mjs`).
@@ -200,6 +206,7 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   dsp...), and what the game plays when (`src/audio`). New sounds and
   reworking how the game sounds go through the root `sound-design` program
   (state in `sound-design/`).
+- `worldmap` - the map of the world: its tiles, levels, files, shader.
 - `lab` - the lab's pages, adding a page, building and deploying the lab.
 
 ## Docs
