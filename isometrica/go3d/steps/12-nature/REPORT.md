@@ -148,3 +148,13 @@ no tree moves in the wind.
   left to tell by, 1346 without them, in step (0.999).
 - The play part takes four to five minutes more on seed 9; its waits go
   through frames without drawing them.
+
+## Checks (the tree merged with the go3d branch at 7217c97)
+
+- `lint`, `format:check`: clean. `npm test`: shared 281, engine 51,
+  isometrica 387, no timeout. `bench`: 27 files. `build`, `build:lab`.
+- `test:3d`: all scenes ok, no golden moved. `test:contract`: all passed.
+- `test:play3d -- --prod --jobs=2 --update`: all passed but 10d's check
+  named above, cured since; then plain: all parts passed. The golden
+  was looked at: only the plants differ.
+- Not run: `test:pan3d` (told not to), `test:play3d -- --slow`.
