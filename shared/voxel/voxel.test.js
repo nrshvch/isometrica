@@ -93,6 +93,36 @@ describe("surface", function () {
     ).toBeGreaterThan(0);
   });
 
+  it("puts vertices where it is told, none of the triangles left flat", function () {
+    // a step from 2 to 5 up between two flats, its wall put on one line
+    var f = field(10, function (x, y) {
+        return (x < 5 ? 2.5 : 5.5) - y;
+      }),
+      g = surface(f, 10, 10, 10, [1, 9, 1, 9], function (i, j, k, p) {
+        p[0] = i + 0.5;
+        p[1] = i === 4 && j > 2 ? 5.5 : i < 5 ? 2.5 : 5.5;
+        p[2] = k + 0.5;
+      }),
+      p = g.at,
+      area = 0;
+
+    for (var t = 0; t < g.indices.length; t += 3) {
+      var [a, b, c] = [0, 1, 2].map((n) => g.indices[t + n] * 3),
+        u = [0, 1, 2].map((n) => p[b + n] - p[a + n]),
+        v = [0, 1, 2].map((n) => p[c + n] - p[a + n]),
+        s = Math.hypot(
+          u[1] * v[2] - u[2] * v[1],
+          u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0],
+        );
+
+      expect(s).toBeGreaterThan(0);
+      area += s / 2;
+    }
+    // eight by eight from above, and a wall three high
+    expect(area).toBeCloseTo(64 + 24, 4);
+  });
+
   it("two pieces make the whole", function () {
     var f = field(21, ball(6)),
       a = surface(f, 21, 21, 21, [0, 10, 0, 21]),

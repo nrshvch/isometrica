@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import Terrain from "../core/terrain";
 import { Dug } from "../terragen/solid";
 import { solidOf, BARE } from "./solidmesh";
 
@@ -51,6 +52,73 @@ describe("solidOf", function () {
     var t = world((x) => 40 + (x % 3));
 
     expect(solidOf(t, X, Y, 48, 48, colours)).toBe(null);
+  });
+
+  it("ground by a cliff keeps the tiles' corners, and a small wall stands where the slope allows less", function () {
+    // a cliff at x 10, a wall of three steps at x 30; a hump between
+    var t = world(
+        (x) =>
+          (x > X + 10 ? 100 : 60) +
+          (x > X + 30 ? 3 : 0) +
+          (x === X + 20 ? 1 : 0),
+      ),
+      was = Terrain.MAX_SLOPE,
+      // the least a triangle by x looks up, 1 level
+      steep = (g, x) => {
+        var p = g.positions,
+          least = 1;
+
+        for (var i = 0; i < g.cast; i += 3) {
+          var [a, b, c] = [0, 1, 2].map((n) => g.indices[i + n] * 3);
+
+          if (Math.abs((p[a] + p[b] + p[c]) / 3 - x) > 1) continue;
+
+          var u = [0, 1, 2].map((n) => p[b + n] - p[a + n]),
+            v = [0, 1, 2].map((n) => p[c + n] - p[a + n]),
+            up = u[2] * v[0] - u[0] * v[2];
+
+          least = Math.min(
+            least,
+            up /
+              Math.hypot(
+                u[1] * v[2] - u[2] * v[1],
+                up,
+                u[0] * v[1] - u[1] * v[0],
+              ),
+          );
+        }
+
+        return least;
+      };
+
+    var g = solidOf(t, X, Y, 48, 48, colours);
+
+    expect(down(g, 20, 20.3)[0][0]).toBeCloseTo(25.25, 4);
+    expect(down(g, 20.5, 20.3)[0][0]).toBeCloseTo(25.125, 4);
+    expect(down(g, 30.5, 20.3)[0][0]).toBeCloseTo(25.375, 4);
+    expect(steep(g, 30.5)).toBeCloseTo(0.8, 2);
+    Terrain.MAX_SLOPE = 2;
+    g = solidOf(t, X, Y, 48, 48, colours);
+    Terrain.MAX_SLOPE = was;
+    expect(steep(g, 30.5)).toBeLessThan(0.6);
+  });
+
+  it("a road's bed in a tunnel is level with the road", function () {
+    var t = world(() => 60);
+
+    t.dug.add([X + 5, Y + 20.5, 7], [X + 40, Y + 20.5, 7], 1.5);
+    // a way in, for some light
+    t.dug.add([X + 24, Y + 20.5, 7], [X + 24, Y + 20.5, 16], 1.5);
+    // a slope up a step a tile, then level
+    t.dug.bed(X + 19, Y + 20, 1, 1, [22, 23, 22, 23]);
+    t.dug.bed(X + 20, Y + 20, 1, 1, [23, 23, 23, 23]);
+
+    var g = solidOf(t, X, Y, 48, 48, colours),
+      floor = (x) => down(g, x, 20.3).at(-1)[0];
+
+    expect(floor(19.1)).toBeCloseTo(5.525, 3);
+    expect(floor(19.9)).toBeCloseTo(5.725, 3);
+    expect(floor(20.6)).toBeCloseTo(5.75, 3);
   });
 
   it("a tunnel under a hill: the hill's top, a ceiling and a floor", function () {
@@ -126,6 +194,6 @@ describe("solidOf", function () {
         if (seen.has(k)) shared++;
       }
     // the ground's row and the tunnel's ring, both
-    expect(shared).toBeGreaterThan(100);
+    expect(shared).toBeGreaterThan(60);
   });
 });

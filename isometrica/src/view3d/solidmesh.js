@@ -14,7 +14,8 @@
  * See isometrica/docs/view.md (The ground in three axes).
  */
 import { flood, surface } from "shared/voxel";
-import { fill, off, RES } from "../terragen/solid";
+import Terrain from "../core/terrain";
+import { fill, off, LAYERS } from "../terragen/solid";
 import { hash } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
@@ -28,10 +29,10 @@ export var WOOD = 115,
 // sample takes of them; one floor in how many has a mushroom
 var LIGHT = 9,
   GLOW = 6,
-  LESS = Math.ceil(255 / (LIGHT * RES)),
-  FAINTER = Math.ceil(255 / (GLOW * RES)),
+  LESS = Math.ceil(255 / LIGHT),
+  FAINTER = Math.ceil(255 / GLOW),
   GROWS = 26,
-  // a skirt: how far inside the edge, samples, and how long, tiles
+  // a skirt: how far inside the edge and how long, tiles
   BACK = 0.25,
   HUNG = 4;
 
@@ -69,13 +70,16 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       },
       { x: x0 - pad, y: y0 - pad, w: w + 2 * pad, h: h + 2 * pad },
       strokes,
+      Terrain.MAX_SLOPE,
+      Terrain.reach(),
     ),
     f = s.f,
     nx = s.nx,
     ny = s.ny,
     nz = s.nz,
-    m = pad * RES,
-    box = [m, m + w * RES + 1, m, m + h * RES + 1],
+    // the chunk's first tile's sample
+    m = pad + 1,
+    box = [m, m + w, m, m + h],
     day = null,
     glow = null;
 
@@ -105,7 +109,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   if (deep) mushrooms(out, s, day, glow, x0, y0, w, h, pad);
   if (deep) flood(glow, air, nx, ny, nz, FAINTER);
 
-  var g = surface(f, nx, ny, nz, box),
+  // the vertices where the ground breaks (place)
+  var breaks = [],
+    g = surface(f, nx, ny, nz, box, place),
     v0 = out.v;
 
   for (var v = 0; v < g.vertices; v++) {
@@ -114,21 +120,20 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       Z = g.at[v * 3 + 2],
       // the ground's slope over a tile either side: it lies as smooth as
       // the tiles' mesh, its steps not seen
-      R = RES,
-      gx = at(f, X - R, Y, Z) - at(f, X + R, Y, Z),
-      gy = at(f, X, Y - R, Z) - at(f, X, Y + R, Z),
-      gz = at(f, X, Y, Z - R) - at(f, X, Y, Z + R),
+      gx = at(f, X - 1, Y, Z) - at(f, X + 1, Y, Z),
+      gy = at(f, X, Y - LAYERS, Z) - at(f, X, Y + LAYERS, Z),
+      gz = at(f, X, Y, Z - 1) - at(f, X, Y, Z + 1),
       l = 32767 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1),
       dark = deep ? 255 - most(day, X, Y, Z) : 0;
 
     // what the tiles share out, between their middles
-    var tx = Math.min(w + 0.99, Math.max(0, (X - m) / RES + 0.5)),
-      ty = Math.min(h + 0.99, Math.max(0, (Z - m) / RES + 0.5));
+    var tx = Math.min(w + 0.99, Math.max(0, X - m + 1)),
+      ty = Math.min(h + 0.99, Math.max(0, Z - m + 1));
 
     out.vertex(
-      (X - m) / RES,
-      s.z0 + Y / RES,
-      (Z - m) / RES,
+      X - m + 0.5,
+      s.z0 + Y / LAYERS,
+      Z - m + 0.5,
       gx * l,
       gy * l,
       gz * l,
@@ -139,11 +144,22 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   }
 
   for (var t = 0; t < g.indices.length; t += 3)
-    out.triangle(
-      v0 + g.indices[t],
-      v0 + g.indices[t + 1],
-      v0 + g.indices[t + 2],
-    );
+    if (
+      breaks[g.indices[t]] ||
+      breaks[g.indices[t + 1]] ||
+      breaks[g.indices[t + 2]]
+    )
+      out.facet(
+        v0 + g.indices[t],
+        v0 + g.indices[t + 1],
+        v0 + g.indices[t + 2],
+      );
+    else
+      out.triangle(
+        v0 + g.indices[t],
+        v0 + g.indices[t + 1],
+        v0 + g.indices[t + 2],
+      );
 
   var hem = out.v;
 
@@ -153,38 +169,113 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   return g;
 
+  // the ground nobody dug, and a bed, as the tiles have it: their corners
+  // where they meet, at their height - what stands on them stands on it.
+  // Where tiles break apart the wall between them stands upright, its foot
+  // and brow at their heights, its turns cut across
+  function place(i, j, k, P) {
+    var z = s.z0 + j / LAYERS,
+      plain = true,
+      bed = false,
+      sum = 0,
+      n = 0,
+      lo = Infinity,
+      hi = -Infinity;
+
+    for (var q = 0; q < 4; q++) {
+      var c = (k + (q >> 1)) * nx + i + (q & 1),
+        a = f[c * ny + j],
+        b = f[c * ny + j + 1],
+        own = s.corners[c * 4 + 3 - q],
+        laid = a > 0 && b <= 0 ? s.beds.get(c) : undefined;
+
+      if (
+        laid !== undefined &&
+        Math.abs(
+          z +
+            a / (a - b) / LAYERS -
+            (laid[0] + laid[1] + laid[2] + laid[3]) / 4,
+        ) < 0.15
+      ) {
+        if (!bed) sum = n = 0;
+        bed = true;
+        sum += laid[3 - q];
+        n++;
+        continue;
+      }
+      lo = Math.min(lo, own);
+      hi = Math.max(hi, own);
+      if (
+        Math.abs(a - s.tops[c] + z) > 1e-4 ||
+        Math.abs(b - s.tops[c] + z + 1 / LAYERS) > 1e-4
+      )
+        plain = false;
+      else if (!bed && a > 0 && b <= 0) {
+        sum += own;
+        n++;
+      }
+    }
+    if (bed || (plain && hi - lo < 1e-4)) {
+      P[0] = i + 0.5;
+      P[1] = ((bed ? sum / n : lo) - s.z0) * LAYERS;
+      P[2] = k + 0.5;
+    } else if (plain) {
+      if (n > 0) P[1] = (sum / n - s.z0) * LAYERS;
+      upright(i, j, k, P);
+    }
+    breaks.push(!bed && plain && hi - lo >= 1e-4);
+  }
+
+  // a vertex over the middle of the edges from rock to air beside it
+  function upright(i, j, k, P) {
+    var x = 0,
+      z = 0,
+      n = 0;
+
+    for (var d = 0; d < 2; d++) {
+      var o = (k * nx + i) * ny + j + d,
+        a = f[o] > 0,
+        b = f[o + ny] > 0,
+        c = f[o + nx * ny] > 0,
+        e = f[o + nx * ny + ny] > 0;
+
+      if (a !== b) ((x += 0.5), n++);
+      if (c !== e) ((x += 0.5), z++, n++);
+      if (a !== c) ((z += 0.5), n++);
+      if (b !== e) ((z += 0.5), x++, n++);
+    }
+    P[0] = i + (n > 0 ? x / n : 0.5);
+    P[2] = k + (n > 0 ? z / n : 0.5);
+  }
+
   // a skirt under each edge, inside it, as the tiles' mesh has (chunkmesh
   // skirted): a chunk beside it still its stand-in stands a step off. None
   // where the rock under the edge is not whole: a tunnel goes through
   function skirt() {
-    var W = w * RES,
-      H = h * RES,
-      sides = [
-        [W, (n) => [n, BACK], false],
-        [W, (n) => [n, H - BACK], true],
-        [H, (n) => [BACK, n], true],
-        [H, (n) => [W - BACK, n], false],
-      ];
+    var sides = [
+      [w, (n) => [n, BACK], false],
+      [w, (n) => [n, h - BACK], true],
+      [h, (n) => [BACK, n], true],
+      [h, (n) => [w - BACK, n], false],
+    ];
 
     sides.forEach(function (side) {
       var last = -1;
 
       for (var n = 0; n <= side[0]; n++) {
         var at = side[1](n),
-          X = at[0] + m,
-          Z = at[1] + m,
-          top = whole(Math.round(X), Math.round(Z)),
+          top = rim(Math.round(at[0]), Math.round(at[1])),
           v = -1;
 
         if (top !== null) {
-          var tx = at[0] / RES + 0.5,
-            ty = at[1] / RES + 0.5;
+          var tx = at[0] + 0.5,
+            ty = at[1] + 0.5;
 
           for (var d = 0; d < 2; d++) {
             v = out.vertex(
-              at[0] / RES,
+              at[0],
               top - 0.06 - d * HUNG,
-              at[1] / RES,
+              at[1],
               0,
               32767,
               0,
@@ -208,6 +299,28 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     });
   }
 
+  // how high the ground is at least at a corner of the chunk's tiles, or
+  // null: a tunnel goes through under it
+  function rim(x, y) {
+    var top = Infinity;
+
+    for (var q = 0; q < 4; q++) {
+      var i = m - 1 + x + (q & 1),
+        k = m - 1 + y + (q >> 1),
+        c = k * nx + i,
+        t = whole(i, k);
+
+      if (t === null) return null;
+      // the map's own: its corner; another's middle, some way under it
+      top = Math.min(
+        top,
+        Math.abs(t - s.tops[c]) < 1e-3 ? s.corners[c * 4 + 3 - q] : t - 0.3,
+      );
+    }
+
+    return top;
+  }
+
   // the rock's top at a sample's column, tiles; null where there is air
   // within a skirt's length under it
   function whole(i, k) {
@@ -215,10 +328,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       j = ny - 1;
 
     while (j > 0 && f[c + j] <= 0) j--;
-    for (var n = 1; n <= HUNG * RES && j - n >= 0; n++)
+    for (var n = 1; n <= HUNG * LAYERS && j - n >= 0; n++)
       if (f[c + j - n] <= 0) return null;
 
-    return s.z0 + (j + f[c + j] / (f[c + j] - f[c + j + 1])) / RES;
+    return s.z0 + (j + f[c + j] / (f[c + j] - f[c + j + 1])) / LAYERS;
   }
 
   // what a vertex says of a wood's floor or bare rock (ground.js gIn): from
@@ -237,9 +350,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   function bare(X, Y, Z) {
     if (!deep) return 0;
 
-    var x = x0 - pad + X / RES,
-      y = y0 - pad + Z / RES,
-      z = s.z0 + Y / RES;
+    var x = x0 - pad + X - 0.5,
+      y = y0 - pad + Z - 0.5,
+      z = s.z0 + Y / LAYERS;
 
     return strokes.reduce(function (most, t) {
       return Math.max(most, Math.min(1, 1 - off(t, x, y, z) / NEAR));
@@ -308,6 +421,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
 // whether an edge of a tile in the chunk or beside it is a cliff's
 function walled(terrain, x0, y0, w, h) {
+  var most = Terrain.MAX_SLOPE;
+
   for (var y = y0 - 2; y <= y0 + h + 2; y++)
     for (var x = x0 - 2; x <= x0 + w + 2; x++) {
       if (x < 0 || y < 0 || x > 0xfffe || y > 0xfffe) continue;
@@ -315,8 +430,8 @@ function walled(terrain, x0, y0, w, h) {
       var a = terrain.getGridPointHeight(x, y);
 
       if (
-        Math.abs(a - terrain.getGridPointHeight(x + 1, y)) > 3 ||
-        Math.abs(a - terrain.getGridPointHeight(x, y + 1)) > 3
+        Math.abs(a - terrain.getGridPointHeight(x + 1, y)) > most ||
+        Math.abs(a - terrain.getGridPointHeight(x, y + 1)) > most
       )
         return true;
     }
@@ -339,19 +454,19 @@ function mushrooms(out, s, day, glow, x0, y0, w, h, pad) {
 
       if ((r % 1000) / 1000 > troop / GROWS) continue;
 
-      var o = ((y + pad) * RES * s.nx + (x + pad) * RES) * ny;
+      var o = ((y + pad + 1) * s.nx + x + pad + 1) * ny;
 
       for (var j = 1; j < ny - 4; j++) {
         var a = s.f[o + j - 1],
           b = s.f[o + j];
 
         if (!(a > 0 && b <= 0)) continue;
-        if (s.z0 + j / RES > s.tops[o / ny] - 1 || day[o + j] > 90) continue;
+        if (s.z0 + j / LAYERS > s.tops[o / ny] - 1 || day[o + j] > 90) continue;
         if (s.f[o + j + 3] > 0) continue;
         glow[o + j + 1] = 255;
         if (x < 0 || y < 0 || x >= w || y >= h) continue;
 
-        var foot = s.z0 + (j - 1 + a / (a - b)) / RES;
+        var foot = s.z0 + (j - 1 + a / (a - b)) / LAYERS;
 
         for (var n = 0; n < 1 + ((r >>> 10) % 3); n++) {
           var q = hash(913 + n, x0 + x, y0 + y),
@@ -359,9 +474,9 @@ function mushrooms(out, s, day, glow, x0, y0, w, h, pad) {
 
           mushroom(
             out,
-            x + (n ? (((q >>> 7) % 100) / 100 - 0.5) * 1.6 : 0),
+            x + 0.5 + (n ? (((q >>> 7) % 100) / 100 - 0.5) * 1.6 : 0),
             foot - 0.12,
-            y + (n ? (((q >>> 14) % 100) / 100 - 0.5) * 1.6 : 0),
+            y + 0.5 + (n ? (((q >>> 14) % 100) / 100 - 0.5) * 1.6 : 0),
             size,
           );
         }
@@ -445,6 +560,36 @@ Writer.prototype.triangle = function (a, b, c) {
     dark = g[a * 3 + 1] >= 255 && g[b * 3 + 1] >= 255 && g[c * 3 + 1] >= 255;
 
   (dark ? this.hidden : this.lit).push(a, b, c);
+};
+
+// one with its own vertices, lit flat: at a break, a crease
+Writer.prototype.facet = function (a, b, c) {
+  var p = this.positions,
+    q = this.colors,
+    u = [0, 1, 2].map((n) => p[b * 3 + n] - p[a * 3 + n]),
+    w = [0, 1, 2].map((n) => p[c * 3 + n] - p[a * 3 + n]),
+    x = u[1] * w[2] - u[2] * w[1],
+    y = u[2] * w[0] - u[0] * w[2],
+    z = u[0] * w[1] - u[1] * w[0],
+    l = 32767 / (Math.sqrt(x * x + y * y + z * z) || 1),
+    self = this,
+    own = [a, b, c].map(function (v) {
+      v *= 3;
+
+      return self.vertex(
+        p[v],
+        p[v + 1],
+        p[v + 2],
+        x * l,
+        y * l,
+        z * l,
+        q[v],
+        q[v + 1],
+        q[v + 2],
+      );
+    });
+
+  this.triangle(own[0], own[1], own[2]);
 };
 
 // a skirt's: drawn, but it casts nothing

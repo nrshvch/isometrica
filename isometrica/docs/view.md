@@ -297,8 +297,9 @@ A trial (2026-12-25): the ground is rock that can be dug anywhere, not a
 height over a place.
 
 - The map is Terragen's own, untouched: `terragen/solid.js` `fill` says how
-  solid each place x, y, z is (two samples a tile) - rock up to the map's
-  height. On a cliff alone the map is read up to a tile and a half off
+  solid each place x, y, z is - rock up to the map's height. A voxel is a
+  tile across, sampled at the tiles' middles, and half a tile high (a wall
+  of three steps is lower than a tile). On a cliff alone the map is read up to a tile and a half off
   (noise in three axes): a rock face with ledges, not a wall between tiles.
 - What was dug or heaped up is `terrain.dug` (`Dug`): strokes, a ball gone
   from one place to another - a pit, a ditch, a tunnel - in the order they
@@ -308,6 +309,14 @@ height over a place.
   that (`shared/voxel` surface); any other keeps the tiles' mesh, the same
   ground at a quarter of the triangles. Two such chunks meet exactly; beside
   a tiles' one they overlap by a quarter tile, a skirt under each edge.
+- What nobody dug keeps the tiles' corners at their heights to the step, and
+  so does a bed (`solidmesh.js` `place`): roads and houses stand on it.
+  Where the ground breaks its wall stands upright, in flat facets.
+- An edge breaks where it rises more than `Terrain.MAX_SLOPE` steps: 3;
+  `View3D#setSlope(2)` is a trial (city-sim's "Slope" button), the page's
+  and its worker's, not saved. At 2 a broken tile lies level
+  (`Terrain.reach`), all its rise a wall. The core's rules for building on a
+  slope change with it; Terragen's map does not.
 - Light: daylight goes 9 tiles into a hollow, less each step; mushrooms grow
   where little comes and glow. What no day reaches is drawn only when the
   world is cut open (`View3D#setCut`). `View3D#hit`: the drawn ground under

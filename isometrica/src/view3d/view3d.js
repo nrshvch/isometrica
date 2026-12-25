@@ -966,6 +966,30 @@ View3D.prototype.setCut = function (h) {
 };
 
 /**
+ * How many steps an edge of a tile may rise before the ground breaks into a
+ * wall there (core/terrain MAX_SLOPE): a trial of 2 against 3, for all of
+ * the page and not kept - the core's rules for what stands on a slope go by
+ * it too. The world drawn anew.
+ */
+View3D.prototype.setSlope = function (steps) {
+  Terrain.MAX_SLOPE = steps;
+  if (!this.stage) return;
+
+  var buildings = this.buildings,
+    trees = this.trees;
+
+  this.ground.renew();
+  buildings.slots.forEach(function (i) {
+    buildings.stale.add(i);
+  });
+  trees.slots.forEach(function (i) {
+    trees.stale.add(i);
+  });
+  this.marks.stale();
+  this.dirty = true;
+};
+
+/**
  * Where the ground is under a canvas pixel, as it is drawn - dug out, a
  * cave's wall, a cliff's - into out: x, y, z tiles, and the way its face
  * looks; null where there is none.

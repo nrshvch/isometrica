@@ -325,6 +325,13 @@ Terrain.prototype.rock = function () {
 //wall (terragen/shape): the noise's ground never rises more than one
 Terrain.MAX_SLOPE = TERRAGEN_MAX;
 
+//how far a tile at a break stretches toward its other side: as far as a
+//slope may - but none with the slope held under the world's own (view3d
+//setSlope), or most of a small wall would be slope again
+Terrain.reach = function () {
+  return Terrain.MAX_SLOPE < TERRAGEN_MAX ? 0 : Terrain.MAX_SLOPE;
+};
+
 /**
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
  * into out: its grid points, unless an edge rises more than MAX_SLOPE,
@@ -423,7 +430,7 @@ Terrain.prototype.mapCorners = function (tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeTile([a, b, c, d], m);
+    var t = shapeTile([a, b, c, d], m, Terrain.reach());
 
     a = t[0];
     b = t[1];

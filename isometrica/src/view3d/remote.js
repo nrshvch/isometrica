@@ -60,6 +60,7 @@ function Remote() {
         kind: id % 8,
         key: key,
         need: need(key).slice(),
+        slope: Terrain.MAX_SLOPE,
       });
     },
     { flight: FLIGHT },
@@ -88,7 +89,8 @@ function Remote() {
     if (ground !== null)
       for (var i = 0; i < m.blocks.length; i++)
         ground.put(m.blocks[i].bx, m.blocks[i].by, m.blocks[i].b);
-    if (m.data !== null) {
+    // (made for another slope: not kept, asked for again)
+    if (m.data !== null && m.slope === Terrain.MAX_SLOPE) {
       if (m.kind !== GROUND)
         m.data.bytes = m.data.trees === null ? 64 : bytesOf(m.data.trees);
       (m.kind === GROUND ? self.kept : self.keptTrees).set(
@@ -185,7 +187,16 @@ Remote.prototype.pump = function () {
 
 /** A field of the relief's shadow asked for (shade.js): m, its bytes moved. */
 Remote.prototype.shade = function (m, moved) {
+  m.slope = Terrain.MAX_SLOPE;
   this.worker.postMessage(m, moved);
+};
+
+/** Terrain.MAX_SLOPE changed: nothing kept is so any more. */
+Remote.prototype.sloped = function () {
+  this.kept.clear();
+  this.keptTrees.clear();
+  // the relief's shadow too, as if new ground had come (shade.js)
+  this.blocksIn++;
 };
 
 /** Bytes kept. */

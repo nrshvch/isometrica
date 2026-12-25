@@ -68,7 +68,8 @@ export function noise3(seed, x, y, z) {
 
 // the cell's vertex by its place in the box, a cell (surface); a crossing's
 // corner of the four cells round an edge
-var slots = new Int32Array(0);
+var slots = new Int32Array(0),
+  P = [0, 0, 0];
 
 /**
  * The skin between a field's rock and its air:
@@ -79,11 +80,15 @@ var slots = new Int32Array(0);
  *        first sample: x0, x1, z0, z1 (the last left out). Two pieces of
  *        one field side by side, each with a sample's margin, meet with no
  *        gap: their shared vertices come out the same
+ * @param {function(number, number, number, number[])} [place] moves the
+ *        vertex of the cell from sample i, j, k: called with them and where
+ *        it is (x, y, z in samples), to change in place. Vertices put in
+ *        one place leave no triangle between them
  * @returns {{at: Float32Array, indices: Uint32Array, vertices: number}}
  *          at: x, y, z a vertex in samples; three indices a triangle,
  *          anticlockwise seen from the air
  */
-export function surface(f, nx, ny, nz, box) {
+export function surface(f, nx, ny, nz, box, place) {
   var at = [],
     indices = [],
     count = 0,
@@ -139,15 +144,40 @@ export function surface(f, nx, ny, nz, box) {
         if (c > 0 !== h > 0) ((Z += c / (c - h)), X++, n++);
         if (d > 0 !== m > 0) ((Z += d / (d - m)), X++, Y++, n++);
         slots[o] = count++;
-        at.push(i + X / n, j + Y / n, k + Z / n);
+        P[0] = i + X / n;
+        P[1] = j + Y / n;
+        P[2] = k + Z / n;
+        if (place) place(i, j, k, P);
+        at.push(P[0], P[1], P[2]);
       }
     }
 
   // a quad round every edge crossed, its four cells' vertices: a, b, c, d
-  // go round it, the other way where the rock is on the other side
+  // go round it, the other way where the rock is on the other side; split
+  // along the shorter way across, a to c where neither is
   function quad(a, b, c, d, turn) {
-    if (turn) indices.push(a, c, b, a, d, c);
-    else indices.push(a, b, c, a, c, d);
+    if (far(b, d) < far(a, c) - 1e-6) {
+      triangle(a, b, d, turn);
+      triangle(b, c, d, turn);
+    } else {
+      triangle(a, b, c, turn);
+      triangle(a, c, d, turn);
+    }
+  }
+
+  function triangle(a, b, c, turn) {
+    if (place && (far(a, b) === 0 || far(b, c) === 0 || far(a, c) === 0))
+      return;
+    if (turn) indices.push(a, c, b);
+    else indices.push(a, b, c);
+  }
+
+  function far(a, b) {
+    var x = at[a * 3] - at[b * 3],
+      y = at[a * 3 + 1] - at[b * 3 + 1],
+      z = at[a * 3 + 2] - at[b * 3 + 2];
+
+    return x * x + y * y + z * z;
   }
 
   for (k = Math.max(1, box[2]); k < Math.min(nz - 1, box[3]); k++)

@@ -1,8 +1,10 @@
 /**
  * The trial of digging: its tools (ui/dig.js), how wide they dig, and the
- * world cut open at a height to look inside (isometrica view3d setCut).
+ * world cut open at a height to look inside (isometrica view3d setCut); and
+ * of how steep the ground may be before it breaks into a cliff (setSlope).
  */
 import { useState } from "react";
+import Terrain from "isometrica/core/terrain";
 import { getView } from "../session";
 import { digging } from "../dig";
 import { cx } from "../kit";
@@ -22,7 +24,8 @@ export default function Underground() {
   var [cut, setCut] = useState(0),
     [top, setTop] = useState(0),
     [tool, setTool] = useState(digging.tool),
-    [r, setR] = useState(digging.r);
+    [r, setR] = useState(digging.r),
+    [slope, setSlope] = useState(Terrain.MAX_SLOPE);
 
   // down from the ground looked at when it was first cut
   function open(down) {
@@ -74,6 +77,21 @@ export default function Underground() {
         }}
       >
         {"⌀ " + r * 2}
+      </button>
+      <button
+        type="button"
+        title="How many steps a tile may rise before it is a cliff"
+        className="w-full py-1.5"
+        onClick={function () {
+          var steps = slope === 3 ? 2 : 3,
+            view = getView();
+
+          if (!view) return;
+          view.setSlope(steps);
+          setSlope(steps);
+        }}
+      >
+        {"Slope " + slope}
       </button>
       <input
         type="range"

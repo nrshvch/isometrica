@@ -146,6 +146,7 @@ function topsOf(x0, z0, x1, z1) {
 self.onmessage = function (e) {
   var m = e.data;
 
+  Terrain.MAX_SLOPE = m.slope;
   if (m.shade) {
     var box = m.box;
 
@@ -164,7 +165,14 @@ self.onmessage = function (e) {
     return;
   }
 
-  var out = { id: m.id, kind: m.kind, key: m.key, blocks: [], data: null },
+  var out = {
+      id: m.id,
+      kind: m.kind,
+      key: m.key,
+      slope: m.slope,
+      blocks: [],
+      data: null,
+    },
     list = [];
 
   if (m.kind === GROUND) {

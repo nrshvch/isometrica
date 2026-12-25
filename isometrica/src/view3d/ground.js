@@ -1476,6 +1476,13 @@ Ground.prototype.read = function (feed) {
   return any;
 };
 
+/** All of it to be meshed again (view3d setSlope); shown till then. */
+Ground.prototype.renew = function () {
+  if (this.remote !== null) this.remote.sloped();
+  for (var i = 0; i < this.meshedCount; i++)
+    this.state[this.meshed[i]] |= STALE;
+};
+
 Ground.prototype.dispose = function () {
   this.batch.dispose();
   this.water.dispose();

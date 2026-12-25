@@ -16,8 +16,9 @@
 import D from "shared/detmath";
 export var MAX = 2;
 
-//four raw corner heights -> the tile's own (a new array)
-export function shapeTile(h, max = MAX) {
+//four raw corner heights -> the tile's own (a new array); reach: how far a
+//broken tile stretches toward the other side (0: not at all, all of it wall)
+export function shapeTile(h, max = MAX, reach = max) {
   var a = h[0],
     b = h[1],
     c = h[2],
@@ -49,10 +50,10 @@ export function shapeTile(h, max = MAX) {
   if (g === groups.length - 1 && g > 0) {
     //the upper side: down at most max toward the brow
     hi = groups[g][groups[g].length - 1];
-    lo = hi - max;
+    lo = Math.min(groups[g][0], hi - reach);
   } else {
     lo = groups[g][0];
-    hi = lo + max;
+    hi = Math.max(groups[g][groups[g].length - 1], lo + reach);
   }
 
   return [a, b, c, d].map((v) => Math.min(hi, Math.max(lo, v)));

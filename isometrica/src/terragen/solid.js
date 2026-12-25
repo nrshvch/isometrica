@@ -10,13 +10,17 @@
  */
 import { noise3 } from "shared/voxel";
 import { smoothstep } from "./lib.js";
+import { shapeTile } from "./shape.js";
 
-//samples a tile, each way; a step of the map's heights in tiles
-export var RES = 2,
+//a voxel is a tile across, sampled at the tiles' middles, and LAYERS to a
+//tile up: a wall of three steps still has a layer to stand in; a step of
+//the map's heights in tiles
+export var LAYERS = 2,
   STEP = 0.25;
 
-//an edge rising more than this many steps is a cliff's (Terrain.MAX_SLOPE),
-//whole from CLIFF steps up; how far its face stands off its line, tiles
+//an edge rising more than WALL steps begins to be a rock face, off its line,
+//whole from CLIFF steps up (a wall under that stands straight); how far it
+//stands off, tiles
 var WALL = 3,
   CLIFF = 8,
   OFF = 1.2,
@@ -170,9 +174,9 @@ function cut(s, f, x, y, z) {
   return s.heap ? Math.max(f, -d) : Math.min(f, d);
 }
 
-//how far x, y is out of a bed's tiles, half a tile round them its own
+//how far x, y is out of a bed's tiles: short of the middles beside them
 function beside(s, x, y) {
-  return Math.max(s.ax - x, x - s.bx, s.ay - y, y - s.by) - 0.5;
+  return Math.max(s.ax - x, x - s.bx, s.ay - y, y - s.by) - 0.45;
 }
 
 function bedTop(s, x, y) {
@@ -232,19 +236,26 @@ export function broken(dug, x, y, top) {
 }
 
 /**
- * How solid the world is over a box of it, sampled RES a tile.
+ * How solid the world is over a box of it, sampled at its tiles' middles
+ * from half a tile before it to half a tile past it.
  *
  * @param {number} seed the world's
  * @param {function(number, number): number} heightAt the map's height at a
  *        grid point, steps
- * @param {{x: number, y: number, w: number, h: number}} box tiles; its
- *        samples are both edges' too
+ * @param {{x: number, y: number, w: number, h: number}} box tiles
  * @param {Object[]} strokes what was dug near it (Dug near)
+ * @param {number} slope how many steps an edge may rise before the ground
+ *        breaks there (Terrain.MAX_SLOPE)
+ * @param {number} [reach] how far a tile at a break stretches (Terrain
+ *        reach); as far as a slope
  * @returns {{f: Float32Array, nx, ny, nz, z0: number,
- *        tops: Float32Array}} f as shared/voxel's field (its y up from z0
- *        tiles); tops the map's height over each column, tiles
+ *        tops: Float32Array, corners: Float32Array,
+ *        beds: Map<number, number[]>}} f as shared/voxel's field (its y up
+ *        from z0 tiles), a column a tile; tops the map's height in each
+ *        one's middle, corners its own four (shape.js shapeTile), beds the
+ *        four of the bed in it, by column, all tiles
  */
-export function fill(seed, heightAt, box, strokes) {
+export function fill(seed, heightAt, box, strokes, slope, reach) {
   // the map's grid points, PAD round the box: what a face's wandering reads
   var PAD = 4,
     gw = box.w + 1 + 2 * PAD,
@@ -252,6 +263,8 @@ export function fill(seed, heightAt, box, strokes) {
     G = new Float32Array(gw * gh),
     raw = new Float32Array(gw * gh),
     C = new Float32Array(gw * gh),
+    // each tile's own corners
+    S = new Float32Array(gw * gh * 4),
     lo = Infinity,
     hi = -Infinity,
     cliffs = false,
@@ -293,8 +306,25 @@ export function fill(seed, heightAt, box, strokes) {
         );
       }
 
-  var nx = box.w * RES + 1,
-    nz = box.h * RES + 1,
+  for (k = 0; k < gh - 1; k++)
+    for (i = 0; i < gw - 1; i++) {
+      q = k * gw + i;
+
+      var own = [G[q], G[q + 1], G[q + gw], G[q + gw + 1]];
+
+      // (four steps a tile: exact)
+      S.set(
+        shapeTile(
+          own,
+          slope * STEP,
+          (reach === undefined ? slope : reach) * STEP,
+        ),
+        q * 4,
+      );
+    }
+
+  var nx = box.w + 2,
+    nz = box.h + 2,
     z0 = Math.floor(lo) - 3;
 
   for (q = 0; q < strokes.length; q++) {
@@ -304,42 +334,46 @@ export function fill(seed, heightAt, box, strokes) {
     if (t.heap) hi = Math.max(hi, Math.max(t.az, t.bz) + t.r);
   }
 
-  var ny = (Math.ceil(hi) + 3 - z0) * RES + 1,
+  var ny = (Math.ceil(hi) + 3 - z0) * LAYERS + 1,
     f = new Float32Array(nx * ny * nz),
     tops = new Float32Array(nx * nz),
+    corners = new Float32Array(nx * nz * 4),
+    beds = new Map(),
     o;
 
   for (k = 0; k < nz; k++)
     for (i = 0; i < nx; i++) {
-      var u = PAD + i / RES,
-        v = PAD + k / RES,
+      var u = PAD + i - 0.5,
+        v = PAD + k - 0.5,
         c = k * nx + i,
-        top = tent(G, gw, u, v),
+        top = level(S, gw, u, v),
         gx = tent(G, gw, u + 1, v) - tent(G, gw, u - 1, v),
         gy = tent(G, gw, u, v + 1) - tent(G, gw, u, v - 1),
         steep = Math.sqrt(gx * gx + gy * gy) / 2,
         face = cliffs ? OFF * tent(C, gw, u, v) : 0,
-        x = box.x + i / RES,
-        y = box.y + k / RES;
+        x = box.x + i - 0.5,
+        y = box.y + k - 0.5;
 
       tops[c] = top;
+      q = (Math.floor(v) * gw + Math.floor(u)) * 4;
+      for (j = 0; j < 4; j++) corners[c * 4 + j] = S[q + j];
       o = c * ny;
       if (face < 0.02) {
         // the ground as the map has it: exact, whatever its slope
-        for (j = 0; j < ny; j++) f[o + j] = top - (z0 + j / RES);
+        for (j = 0; j < ny; j++) f[o + j] = top - (z0 + j / LAYERS);
         continue;
       }
 
       var near = 1 / Math.sqrt(1 + steep * steep);
 
       for (j = 0; j < ny; j++) {
-        var z = z0 + j / RES;
+        var z = z0 + j / LAYERS;
 
         // a rock face: the map read a little off, another way at another
         // height - ledges, ribs, overhangs
         f[o + j] =
-          (tent(
-            G,
+          (level(
+            S,
             gw,
             u + face * 1.3 * noise3(seed + 521, x / 5, z / 2.6, y / 5),
             v + face * 1.3 * noise3(seed + 522, x / 5, z / 2.6, y / 5),
@@ -350,24 +384,46 @@ export function fill(seed, heightAt, box, strokes) {
     }
 
   strokes.forEach(carve);
+  strokes.forEach(function (s) {
+    if (!s.bed) return;
+    for (var y = s.ay; y < s.by; y++)
+      for (var x = s.ax; x < s.bx; x++) {
+        var i = x - box.x + 1,
+          k = y - box.y + 1;
+
+        if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+        beds.set(k * nx + i, [
+          bedTop(s, x, y),
+          bedTop(s, x + 1, y),
+          bedTop(s, x, y + 1),
+          bedTop(s, x + 1, y + 1),
+        ]);
+      }
+  });
 
   // only the samples a stroke comes near: it is no nearer than it is to
   // its box
   function carve(s) {
     var R = s.r + 2,
-      i0 = Math.max(0, Math.floor((Math.min(s.ax, s.bx) - R - box.x) * RES)),
-      i1 = Math.min(nx, Math.ceil((Math.max(s.ax, s.bx) + R - box.x) * RES)),
-      k0 = Math.max(0, Math.floor((Math.min(s.ay, s.by) - R - box.y) * RES)),
-      k1 = Math.min(nz, Math.ceil((Math.max(s.ay, s.by) + R - box.y) * RES)),
-      j0 = Math.max(0, Math.floor((Math.min(s.az, s.bz) - R - z0) * RES)),
-      j1 = Math.min(ny, Math.ceil((Math.max(s.az, s.bz) + R - z0) * RES));
+      i0 = Math.max(0, Math.floor(Math.min(s.ax, s.bx) - R - box.x)),
+      i1 = Math.min(nx, Math.ceil(Math.max(s.ax, s.bx) + R - box.x) + 1),
+      k0 = Math.max(0, Math.floor(Math.min(s.ay, s.by) - R - box.y)),
+      k1 = Math.min(nz, Math.ceil(Math.max(s.ay, s.by) + R - box.y) + 1),
+      j0 = Math.max(0, Math.floor((Math.min(s.az, s.bz) - R - z0) * LAYERS)),
+      j1 = Math.min(ny, Math.ceil((Math.max(s.az, s.bz) + R - z0) * LAYERS));
 
     for (var k = k0; k < k1; k++)
       for (var i = i0; i < i1; i++)
         for (var j = j0; j < j1; j++) {
           var p = (k * nx + i) * ny + j;
 
-          f[p] = cut(s, f[p], box.x + i / RES, box.y + k / RES, z0 + j / RES);
+          f[p] = cut(
+            s,
+            f[p],
+            box.x + i - 0.5,
+            box.y + k - 0.5,
+            z0 + j / LAYERS,
+          );
         }
   }
 
@@ -378,6 +434,8 @@ export function fill(seed, heightAt, box, strokes) {
     nz: nz,
     z0: z0,
     tops: tops,
+    corners: corners,
+    beds: beds,
   };
 }
 
@@ -385,19 +443,28 @@ function clamp(v) {
   return v < 0 ? 0 : v > 0xffff ? 0xffff : v;
 }
 
-//a grid's value between its points, the two triangles of a tile split as
-//the ground's mesh splits it (shared/mesh ground)
+//a grid's value between its points
 function tent(g, w, x, y) {
   var i = Math.floor(x),
     j = Math.floor(y),
-    u = x - i,
-    v = y - j,
-    k = j * w + i,
-    a = g[k],
-    b = g[k + 1],
-    c = g[k + w],
-    d = g[k + w + 1];
+    k = j * w + i;
 
+  return between(g[k], g[k + 1], g[k + w], g[k + w + 1], x - i, y - j);
+}
+
+//the ground's, each tile with its own corners (s, four a tile): a step
+//where two disagree
+function level(s, w, x, y) {
+  var i = Math.floor(x),
+    j = Math.floor(y),
+    k = (j * w + i) * 4;
+
+  return between(s[k], s[k + 1], s[k + 2], s[k + 3], x - i, y - j);
+}
+
+//a tile's two triangles, split as the ground's mesh splits it (shared/mesh
+//ground)
+function between(a, b, c, d, u, v) {
   if (a + d === b + c || Math.abs(a - d) > Math.abs(b - c))
     return u + v <= 1
       ? a + u * (b - a) + v * (c - a)
