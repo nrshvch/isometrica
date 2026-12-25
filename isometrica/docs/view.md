@@ -296,32 +296,34 @@ run to flat ground from the lowest tilt, where that is further than it is
 A trial (2026-12-25): the ground is rock that can be dug anywhere, not a
 height over a place.
 
-- The map is Terragen's own, untouched: `terragen/solid.js` `fill` says how
-  solid each place x, y, z is - rock up to the map's height. A voxel is a
-  tile across, sampled at the tiles' middles, and half a tile high, a
-  quarter with the slope held under 3 (`layersOf`: the low walls there). On a cliff alone the map is read up to a tile and a half off
-  (noise in three axes): a rock face with ledges, not a wall between tiles.
-- What was dug or heaped up is `terrain.dug` (`Dug`): strokes, a ball gone
-  from one place to another - a pit, a ditch, a tunnel - in the order they
-  came, free of the tiles. `Terrain#dig` adds one (refused under or beside
-  what is built) and fires `dug`; the Feed turns it into changed chunks.
+- The map is Terragen's own: `terragen/solid.js` `fill` says how solid each
+  place x, y, z is - rock up to the map's height. A voxel is a tile across,
+  sampled at the tiles' middles, and half a tile high, a quarter with the
+  slope held under 3 (`layersOf`: the low walls there).
+- Digging goes by the ground's own rules: whole steps at the tiles' corners,
+  a slope's rise at most, else a wall. `Terrain#dig` on the open ground moves
+  the map's grid points (`planDig`), as shaping does; with rock over it, it
+  leaves a hollow (`Dug#hollow`, `bandAt`): a floor and a ceiling. Refused
+  where something built is in the way. `dug` tells of both; the Feed turns it
+  into changed chunks.
+- Older saves have free strokes (`Dug#add`), a ball gone from one place to
+  another, no corner of theirs on a step: kept as they were, and digging by
+  one adds another.
 - `view3d/solidmesh.js` meshes a chunk with a cliff or a stroke in it out of
   that (`shared/voxel` surface); any other keeps the tiles' mesh, the same
   ground at a quarter of the triangles. Two such chunks meet exactly; beside
   a tiles' one they overlap by a quarter tile, a skirt under each edge.
-- What nobody dug keeps the tiles' corners at their heights to the step, and
-  so do a bed and any tile with something built on it, whatever was dug or
-  breaks beside it (`fill`'s `held`, `solidmesh.js` `place`): roads and
-  houses stand on it. The heights the ground tool shows (`view/shaping.js`
-  `heights`) are of the ground as drawn: both sides of a break, tenths of a
-  step where it was dug.
-  Where the ground breaks its wall stands on the tiles' line, in flat
-  facets: the grid's lines are the ground's edges. Only from five steps up
-  does a face leave its line (`solid.js` `WALL`).
+- Every tile is drawn to its lines at its own corners (`solidmesh.js`
+  `place`): the map's, a hollow's, a bed's, and what is built on, whatever is
+  beside it. The heights the ground tool shows (`view/shaping.js` `heights`)
+  are the same ones, both sides of a break; tenths only at a free stroke.
+- A wall stands on the tiles' line, in flat facets; from five steps up its
+  face goes in and out behind the line (`face`), its brow and foot not.
 - An edge breaks where it rises more than `Terrain.MAX_SLOPE` steps: 3;
   `View3D#setSlope` to 2 or 1 is a trial (city-sim's "Slope" button), the
-  page's and its worker's, not saved. Under 3 a broken tile lies level
-  (`Terrain.reach`), all its rise a wall. The core's rules for building on a
+  page's and its worker's, not saved. Under 3 a broken tile lies level, all
+  its rise a wall, or, in places, goes a step up to it as scree does
+  (`Terrain.reach`; none by the sea). The core's rules for building on a
   slope change with it; Terragen's map does not.
 - Light: daylight goes 9 tiles into a hollow, less each step; mushrooms grow
   where little comes and glow. What no day reaches is drawn only when the

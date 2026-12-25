@@ -14,6 +14,10 @@ describe("Water", () => {
     Terrain.prototype.getGridPointHeight = function (i, y) {
       const x = y === undefined ? i & 0xffff : i;
 
+      const p = y === undefined ? i : (y << 16) ^ i;
+
+      if (this.gridPoints[p] !== undefined) return this.gridPoints[p];
+
       return x < 100 ? -4 : 1 + Math.floor((x - 100) / 8);
     };
     t = new Terrain({ buildingService: { get: () => null } });
@@ -29,12 +33,9 @@ describe("Water", () => {
     run(w, 20);
     expect(w.flow.count).toBe(0);
     t.dig([98, 200.5, 0], [110, 200.5, 0], 1.5);
-    run(w, 1500);
-
-    const s = w.flow.at(108, 200);
-
-    expect(s).toBeGreaterThanOrEqual(0);
-    expect(w.flow.bed[s] + w.flow.depth[s]).toBeCloseTo(0.075, 1);
+    // the map's own ground is under the sea there now: the sea is
+    expect(w.ground(108, 200, 1)).toBe(null);
+    expect(w.ground(108, 206, 1)).toBeGreaterThan(0);
     w.dispose();
   });
 
@@ -49,7 +50,7 @@ describe("Water", () => {
     const back = new Terrain({ buildingService: { get: () => null } });
 
     back.rock = () => 1;
-    back.load({ dug: t.save().dug });
+    back.load(t.save());
     expect(new Water(back).flow.count).toBeGreaterThan(60);
   });
 });

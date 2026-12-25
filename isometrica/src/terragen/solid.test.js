@@ -26,7 +26,7 @@ function skin(s) {
 
 describe("solid", function () {
   it("leaves the map's ground where the map has it", function () {
-    var s = fill(1, hills, BOX, [], 3),
+    var s = fill(hills, BOX, [], 3),
       top = skin(s);
 
     // a tile's corners the map's, its middle on it
@@ -37,43 +37,61 @@ describe("solid", function () {
             (q) => hills(BOX.x + x + (q & 1), BOX.y + y + (q >> 1)) * STEP,
           );
 
-        expect(Array.from(s.corners.slice(c * 4, c * 4 + 4))).toEqual(own);
+        expect(s.skin(c)[0].own.slice(0, 4)).toEqual(own);
         expect(top[c]).toBeCloseTo(s.tops[c], 4);
         expect(top[c]).toBeGreaterThanOrEqual(Math.min(...own) - 1e-4);
         expect(top[c]).toBeLessThanOrEqual(Math.max(...own) + 1e-4);
       }
   });
 
-  it("moves the ground at a cliff only, and hangs rock over air there", function () {
-    var s = fill(1, cliff, BOX, [], 3),
-      top = skin(s),
-      over = 0;
+  it("has the ground by a cliff as the map has it, up to the wall", function () {
+    var s = fill(cliff, BOX, [], 3);
 
-    for (var y = 0; y < 48; y++)
-      for (var x = 0; x < 48; x++) {
-        if (x > 20 && x < 29) continue;
-        expect(top[(y + 1) * s.nx + x + 1]).toBeCloseTo(
-          s.tops[(y + 1) * s.nx + x + 1],
-          4,
-        );
-      }
-    for (var c = 0; c < s.nx * s.nz; c++)
-      for (var j = 1; j < s.ny; j++)
-        if (s.f[c * s.ny + j - 1] <= 0 && s.f[c * s.ny + j] > 0) {
-          over++;
-          break;
-        }
-    expect(over).toBeGreaterThan(20);
+    skin(s).forEach((top, c) => expect(top).toBeCloseTo(s.tops[c], 4));
+  });
+
+  it("digs a hollow by the tiles: whole steps at their corners, a slope's at most", function () {
+    var dug = new Dug(),
+      flat = () => 100;
+
+    // down six tiles over thirty
+    dug.hollow([30005, 36020.3, 16], [30035, 36020.3, 10], 1.7);
+
+    var s = fill(flat, BOX, dug.strokes, 3),
+      n = 0;
+
+    for (var x = 6; x < 34; x++) {
+      var list = s.skin((20 + 1) * s.nx + x + 1);
+
+      if (list.length < 3) continue;
+      n++;
+      expect(list.length).toBe(3);
+      list.forEach((at) => {
+        expect(at.own).not.toBe(null);
+        at.own.slice(0, 4).forEach((h) => expect((h / STEP) % 1).toBe(0));
+        expect(Math.max(...at.own) - Math.min(...at.own)).toBeLessThan(1);
+      });
+      // the floor goes on into the next tile's
+      var next = s.skin((20 + 1) * s.nx + x + 2)[0].own;
+
+      expect(next[0]).toBe(list[0].own[1]);
+    }
+    expect(n).toBeGreaterThan(20);
+    // back from a save the same
+    var again = new Dug();
+
+    dug.rows().forEach((r) => again.put(r));
+    expect(fill(flat, BOX, again.strokes, 3).f).toEqual(s.f);
   });
 
   it("breaks the ground where it rises more than the slope allows", function () {
     // three steps between two flats
     var step = (x) => (x > 30024 ? 63 : 60),
       row = (slope) => {
-        var s = fill(1, step, BOX, [], slope),
+        var s = fill(step, BOX, [], slope),
           c = 20 * s.nx + 25;
 
-        return Array.from(s.corners.slice(c * 4, c * 4 + 4));
+        return s.skin(c)[0].own.slice(0, 4);
       };
 
     expect(row(3)).toEqual([15, 15.75, 15, 15.75]);
@@ -93,7 +111,7 @@ describe("solid", function () {
     dug.add([30010, 36010.5, 6], [30039, 36010.5, 6], 2);
     expect(dug.near(30048, 36000, 30096, 36048)).toEqual([]);
 
-    var s = fill(1, hills, BOX, dug.near(30000, 36000, 30048, 36048), 3);
+    var s = fill(hills, BOX, dug.near(30000, 36000, 30048, 36048), 3);
 
     for (var x = 30010; x <= 30038; x++) {
       expect(at(s, x, 36010, 6)).toBeCloseTo(-2, 4);
@@ -111,7 +129,7 @@ describe("solid", function () {
     dug.add([30005, 36020, 15], [30040, 36024, 15], 1.5);
     dug.add([30020, 36015, 14], [30020, 36030, 14], 1.5, true);
 
-    var s = fill(1, flat, BOX, dug.strokes, 3),
+    var s = fill(flat, BOX, dug.strokes, 3),
       top = skin(s),
       c = (x, y) => top[(y + 1) * s.nx + x + 1];
 

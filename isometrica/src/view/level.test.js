@@ -68,4 +68,48 @@ describe("the ground in what was dug", () => {
     back.load({ dug: decode(encode(p)).dug });
     expect(back.dug.strokes).toEqual(t.dug.strokes);
   });
+
+  it("digs and heaps the open ground as the map's: whole steps, no needles", () => {
+    Terrain.prototype.getGridPointHeight = function (i, y) {
+      const p = y === undefined ? i : (y << 16) ^ i;
+
+      return this.gridPoints[p] === undefined ? 20 : this.gridPoints[p];
+    };
+
+    const n = t.dug.strokes.length,
+      high = (x, y) => t.getGridPointHeight(x, y);
+
+    expect(t.dig([200, 200, 5], [206, 200, 5], 1.5)).toBe(true);
+    expect(t.dig([200, 210, 5], [200, 210, 5], 1.5, true)).toBe(true);
+    // the map's, nothing kept beside it
+    expect(t.dug.strokes.length).toBe(n);
+    expect(high(203, 200)).toBe(14);
+    expect(high(203, 202)).toBe(20);
+    expect(high(200, 210)).toBe(26);
+    Object.values(t.gridPoints).forEach((h) => expect(h % 1).toBe(0));
+    // one point alone goes no deeper than a slope
+    expect(t.dig([300, 300, 5], [300, 300, 5], 0.8)).toBe(true);
+    expect(high(300, 300)).toBe(17);
+    // a tool finds the pit's floor as the ground, and the ground's shown
+    expect(t.tileCorners(at(203, 200))[0]).toBe(14);
+  });
+
+  it("digs a hollow under it, its floor whole steps, and leaves the map be", () => {
+    t.dig([200, 300.5, 2.1], [220, 300.5, 2.1], 1.5);
+    expect(Object.keys(t.gridPoints).length).toBe(0);
+    expect(t.dug.strokes[t.dug.strokes.length - 1].band).toBeDefined();
+    expect(t.levelAt(at(210, 300), 3, 6)).toBe(2);
+    expect(t.dug.floors(210.5, 300.5, 5)).toEqual(
+      [2, 20].map((h) => expect.closeTo(h, 1)),
+    );
+    // where an old free stroke is, one more
+    t.dig([119, 100.5, 2], [124, 100.5, 2], 1.5);
+    expect(t.dug.strokes[t.dug.strokes.length - 1].band).toBeUndefined();
+  });
+
+  it("nothing is dug from under what is built", () => {
+    t.world.buildingService.get = (i) => (i === at(203, 200) ? {} : null);
+    expect(t.dig([200, 200, 5], [206, 200, 5], 1.5)).toBe(false);
+    expect(Object.keys(t.gridPoints).length).toBe(0);
+  });
 });

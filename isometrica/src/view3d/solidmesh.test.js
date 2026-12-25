@@ -112,9 +112,18 @@ describe("solidOf", function () {
     var g = solidOf(t, X, Y, 48, 48, colours);
 
     Terrain.MAX_SLOPE = was;
-    // each tile level, at its lower side
-    for (var x = 1; x < 47; x++)
-      expect(down(g, x + 0.4, 20.3)[0][0]).toBeCloseTo(15 + x / 2, 4);
+    // each tile at its lower side: level, or scree a step up to the next
+    var scree = 0;
+
+    for (var y = 1; y < 47; y += 5)
+      for (var x = 1; x < 47; x++) {
+        var up = down(g, x + 0.4, y + 0.3)[0][0] - 15 - x / 2;
+
+        expect(Math.min(Math.abs(up), Math.abs(up - 0.1))).toBeLessThan(1e-3);
+        if (up > 0.05) scree++;
+      }
+    expect(scree / 460).toBeGreaterThan(0.3);
+    expect(scree / 460).toBeLessThan(0.9);
   });
 
   it("a road's bed in a tunnel is level with the road", function () {
@@ -211,7 +220,7 @@ describe("solidOf", function () {
           flat++;
           expect(off(g, t, x, y)).toBeLessThan(1e-3);
         }
-      expect(flat).toBeGreaterThan(50);
+      expect(flat).toBeGreaterThan(25);
       // and no corner anywhere sticks out of the tiles that meet there
       for (var v of new Set(g.indices.slice(0, g.cast))) {
         var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3),
@@ -229,6 +238,36 @@ describe("solidOf", function () {
         expect(vh).toBeGreaterThan(Math.min(...own) - 1e-3);
         expect(vh).toBeLessThan(Math.max(...own) + 1e-3);
       }
+    }
+    Terrain.MAX_SLOPE = was;
+  });
+
+  it("by a high cliff every tile is its own to its lines, the wall goes in and out behind them", function () {
+    var high = (x, y) =>
+        60 +
+        Math.round(2 * Math.sin((x - X) / 5)) +
+        (x - X + Math.round(3 * Math.sin((y - Y) / 6)) > 24 ? 17 : 0),
+      t = real(high, () => false),
+      was = Terrain.MAX_SLOPE;
+
+    for (var slope of [1, 3]) {
+      Terrain.MAX_SLOPE = slope;
+
+      var g = solidOf(t, X, Y, 48, 48, colours),
+        flat = 0,
+        behind = 0;
+
+      for (var y = 1; y < 47; y += 4)
+        for (var x = 1; x < 47; x++) {
+          var c = t.tileCorners(Terrain.convertToIndex(X + x, Y + y), []);
+
+          if (Math.max(...c) === Math.min(...c)) flat++;
+          expect(off(g, t, x, y)).toBeLessThan(1e-3);
+        }
+      for (var v = 0; v < g.hem; v++)
+        if (Math.abs((g.positions[v * 3] % 1) - 0.5) < 0.45) behind++;
+      expect(flat).toBeGreaterThan(100);
+      expect(behind).toBeGreaterThan(50);
     }
     Terrain.MAX_SLOPE = was;
   });

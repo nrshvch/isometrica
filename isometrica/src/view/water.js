@@ -112,34 +112,48 @@ Water.prototype.dug = function (s) {
     }
 };
 
-// the bed dug from spring s on (river) wet from the start: a long river
-// would be half an hour filling it
+// the bed from spring s on (river) wet from the start: a long river would
+// be half an hour filling it. From there down, never up, over what was dug
 Water.prototype.fill = function (s) {
   var f = this.flow,
-    x = s.ax,
-    y = s.ay;
+    x = Math.floor(s.ax),
+    y = Math.floor(s.ay),
+    seen = new Set([y * 65536 + x]),
+    list = [[x, y, this.ground(x, y, s.az + 1)]];
 
-  this.terrain.dug.strokes.forEach(function (t) {
-    if (t.heap || t.bed || t.spring || t.ax !== x || t.ay !== y) return;
-    x = t.bx;
-    y = t.by;
+  for (var i = 0; i < list.length && i < MOST / 2; i++) {
+    var at = list[i],
+      c = f.wake(at[0], at[1], at[2] + FULL + 0.3);
 
-    var n = Math.ceil(Math.hypot(t.bx - t.ax, t.by - t.ay));
+    if (c >= 0) f.depth[c] = Math.max(f.depth[c], at[2] + FULL - f.bed[c]);
+    for (var k = 0; k < 4; k++) {
+      x = at[0] + SIDE[k][0];
+      y = at[1] + SIDE[k][1];
+      if (seen.has(y * 65536 + x)) continue;
 
-    for (var i = 0; i < n; i++)
-      for (var side = -1; side <= 1; side++) {
-        var u = i / n,
-          level = t.az + (t.bz - t.az) * u - t.r + FULL,
-          // across the way it goes
-          c = f.wake(
-            Math.floor(t.ax + (t.bx - t.ax) * u - (side * (t.by - t.ay)) / n),
-            Math.floor(t.ay + (t.by - t.ay) * u + (side * (t.bx - t.ax)) / n),
-            level + 0.3,
-          );
+      var g = this.ground(x, y, at[2] + 0.5);
 
-        if (c >= 0) f.depth[c] = Math.max(f.depth[c], level - f.bed[c]);
-      }
-  });
+      // under its water there: a bed is not even across
+      if (g === null || !(g <= at[2] + FULL - 0.1) || !this.isDug(x, y))
+        continue;
+      seen.add(y * 65536 + x);
+      list.push([x, y, Math.min(g, at[2])]);
+    }
+  }
+};
+
+// whether tile x, y is not as the world made it: a corner of it shaped, or
+// a stroke over it
+Water.prototype.isDug = function (x, y) {
+  for (var k = 0; k < 4; k++)
+    if (
+      this.terrain.gridPoints[
+        Terrain.convertToIndex(x + (k & 1), y + (k >> 1))
+      ] !== undefined
+    )
+      return true;
+
+  return this.terrain.dug.near(x + 0.5, y + 0.5, x + 0.5, y + 0.5).length > 0;
 };
 
 // how deep that is, tiles
@@ -209,18 +223,17 @@ export function river(terrain, x, y) {
   for (i = 0; i < n; i++) {
     var sx = 0,
       sy = 0,
-      g = Infinity,
       c = 0;
 
     for (j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) {
       sx += way[j][0] + 0.5;
       sy += way[j][1] + 0.5;
-      g = Math.min(g, way[j][2] * STEP);
       c++;
     }
 
     var r = NARROW + (BROAD - NARROW) * Math.min(1, i / 60),
-      deep = g - BED;
+      // down a hill as steep as it is
+      deep = Math.min(way[i][2], high(terrain, sx / c, sy / c)) * STEP - BED;
 
     // never up again, but where that would be a gorge: a lake before it
     low = low < deep && deep - low < GORGE ? low - 0.004 : deep;
@@ -233,28 +246,33 @@ export function river(terrain, x, y) {
   return n * PACE;
 }
 
+// the ground at x, y, steps: as shaped where it is worked out, else near
+// enough
+function high(terrain, x, y) {
+  var ground = Terrain.ground();
+
+  x = Math.floor(x);
+  y = Math.floor(y);
+
+  return ground === null || !ground.has || ground.has(x >> 6, y >> 6)
+    ? terrain.getGridPointHeight(x, y)
+    : terrain.getRoughHeight(x, y);
+}
+
 // the way down from x, y: a flood from there, the lowest ground reached
 // first, till the sea - [x, y, steps up] each, from the spring on
 function downhill(terrain, x, y) {
   var seen = new Map(),
     heap = [],
-    ground = Terrain.ground(),
     best = -1,
     low = Infinity;
-
-  function high(x, y) {
-    // as shaped where it is worked out, else near enough
-    return ground === null || !ground.has || ground.has(x >> 6, y >> 6)
-      ? terrain.getGridPointHeight(x, y)
-      : terrain.getRoughHeight(x, y);
-  }
 
   function push(x, y, from, over) {
     var k = y * 65536 + x;
 
     if (x < 1 || y < 1 || x > 0xfffe || y > 0xfffe || seen.has(k)) return;
 
-    var h = high(x, y);
+    var h = high(terrain, x, y);
 
     seen.set(k, [from, h]);
     // on the level it wanders

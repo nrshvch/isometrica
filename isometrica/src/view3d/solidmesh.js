@@ -13,13 +13,19 @@
  * the dark, how much a glowing mushroom lights it.
  * See isometrica/docs/view.md (The ground in three axes).
  */
-import { flood, surface } from "shared/voxel";
+import { flood, noise3, surface } from "shared/voxel";
 import Terrain from "../core/terrain";
-import { fill, off } from "../terragen/solid";
-import { hash } from "../terragen/lib";
+import { fill, off, STEP } from "../terragen/solid";
+import { hash, smoothstep } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
 var NEAR = 0.8;
+
+// a wall higher than WALL steps is a rock face, whole from CLIFF steps up:
+// how far it may stand back behind its line, tiles
+var WALL = 4,
+  CLIFF = 9,
+  FACE = 0.48;
 
 // a byte: what a wood's floor takes of it, and from where the ground is bare
 export var WOOD = 115,
@@ -66,14 +72,13 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   if (!deep && !walled(terrain, x0, y0, w, h)) return null;
 
   var s = fill(
-      seed,
       function (x, y) {
         return terrain.getGridPointHeight(x, y);
       },
       { x: x0 - pad, y: y0 - pad, w: w + 2 * pad, h: h + 2 * pad },
       strokes,
       Terrain.MAX_SLOPE,
-      Terrain.reach(),
+      Terrain.reach,
       function (x, y) {
         return built !== undefined && built.get((y << 16) ^ x) !== null;
       },
@@ -175,68 +180,114 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   return g;
 
-  // the ground nobody dug, a bed, and under what is built, as the tiles
-  // have it: their corners where they meet, at their height - what stands
-  // on them stands on it. Beside what was dug such a tile keeps its height,
-  // its edge the curve's.
-  // Where tiles break apart the wall between them stands on their line, its
-  // foot and brow at their heights: the grid's lines are the ground's edges
+  // a vertex where tiles meet stands on their corner, at the height they
+  // have there (solid.js skin): the map's ground, a bed, a hollow's floor
+  // and ceiling, under what is built. A wall between two stands on their
+  // line; a high one's face goes in and out behind it (FACE), its brow and
+  // foot not. Only what a free stroke dug, in saves from before, lies as the
+  // net has it
   function place(i, j, k, P) {
-    var z = s.z0 + j / LAYERS,
-      plain = true,
-      bed = false,
+    var y = s.z0 + P[1] / LAYERS,
+      loose = false,
       beside = false,
-      sum = 0,
-      n = 0,
-      lo = Infinity,
-      hi = -Infinity;
+      bed = false,
+      flat = true,
+      best = 0,
+      tally = new Map(),
+      lo = -Infinity,
+      hi = Infinity,
+      inX = 0,
+      inZ = 0,
+      seen = [];
 
     for (var q = 0; q < 4; q++) {
       var c = (k + (q >> 1)) * nx + i + (q & 1),
-        a = f[c * ny + j],
-        b = f[c * ny + j + 1],
-        own = s.corners[c * 4 + 3 - q],
-        top = s.tops[c] - z,
-        laid = s.beds.get(c);
+        o = c * ny + j,
+        list = s.skin(c),
+        laid = s.beds.get(c),
+        z = s.z0 + j / LAYERS;
 
       if (laid !== undefined && z > laid[4] - 1 && z < laid[4] + 1.5)
         beside = true;
+      if (s.free !== null && (s.free[o] || s.free[o + 1])) loose = true;
+      for (var d = 0; d < 2; d++) {
+        var way = f[o + d] > 0 ? 1 : -1;
 
-      if (
-        laid !== undefined &&
-        a > 0 &&
-        b <= 0 &&
-        Math.abs(z + a / (a - b) / LAYERS - laid[4]) < 0.15
-      ) {
-        if (!bed) sum = n = 0;
-        bed = true;
-        sum += laid[3 - q];
-        n++;
-        continue;
+        inX += q & 1 ? way : -way;
+        inZ += q >> 1 ? way : -way;
       }
-      lo = Math.min(lo, own);
-      hi = Math.max(hi, own);
-      if (Math.abs(a - top) > 1e-4 || Math.abs(b - top + 1 / LAYERS) > 1e-4)
-        plain = false;
-      if (
-        !bed &&
-        a > 0 &&
-        b <= 0 &&
-        Math.abs(a / (a - b) / LAYERS - top) < 1e-3
-      ) {
-        sum += own;
-        n++;
+      for (var e = 0; e < list.length; e++) {
+        var at = list[e],
+          h = at.own === null ? at.z : at.own[3 - q];
+
+        if (at.j < j) lo = Math.max(lo, h);
+        else if (at.j > j) hi = Math.min(hi, h);
+        else if (at.own !== null) {
+          // one vertex for them all: two heights so near are not both had.
+          // What is built on goes first, a flat tile next, then the most
+          var own = at.own,
+            worth =
+              (at.bed ? 100 : 0) +
+              (own[0] === own[1] && own[1] === own[2] && own[2] === own[3]
+                ? 10
+                : 0);
+
+          if (at.bed) bed = true;
+          tally.set(h, (tally.get(h) || 0) + 1 + worth);
+        }
+      }
+      seen.push(list);
+    }
+
+    tally.forEach(function (most, h) {
+      if (most > best) {
+        best = most;
+        y = h;
+      }
+    });
+    if (best === 0 && !loose)
+      y = lo < hi ? Math.min(hi, Math.max(lo, y)) : (lo + hi) / 2;
+    P[1] = (y - s.z0) * LAYERS;
+    if (loose && !beside && !bed) {
+      breaks.push(false);
+      return;
+    }
+    P[0] = i + 0.5;
+    P[2] = k + 0.5;
+    if (best === 0 && !beside && !loose) {
+      var l = Math.hypot(inX, inZ),
+        far = face(x0 - pad + i, y, y0 - pad + k, lo, hi);
+
+      if (l > 0) {
+        P[0] += (inX / l) * far;
+        P[2] += (inZ / l) * far;
       }
     }
-    if (bed || n > 0) P[1] = (sum / n - s.z0) * LAYERS;
-    // no tile's top, a wall's between two: no higher or lower than they are
-    else if (plain)
-      P[1] = (Math.min(hi, Math.max(lo, s.z0 + P[1] / LAYERS)) - s.z0) * LAYERS;
-    if (bed || plain || beside) {
-      P[0] = i + 0.5;
-      P[2] = k + 0.5;
-    }
-    breaks.push(!bed && plain && hi - lo >= 1e-4);
+    for (q = 0; q < 4; q++)
+      flat =
+        flat &&
+        seen[q].some(function (at) {
+          return at.own !== null && Math.abs(at.own[3 - q] - y) < 0.01;
+        });
+    breaks.push(!bed && !flat);
+  }
+
+  // how far a wall from lo to hi stands back from its line at x, y, z, tiles
+  function face(x, y, z, lo, hi) {
+    var high = smoothstep(WALL * STEP, CLIFF * STEP, hi - lo),
+      edge = smoothstep(0, 0.6, Math.min(y - lo, hi - y));
+
+    if (high * edge === 0) return 0;
+
+    return (
+      FACE *
+      high *
+      edge *
+      Math.min(
+        1,
+        Math.max(0, 0.5 + noise3(seed + 521, x / 3.1, y / 1.3, z / 3.1)),
+      )
+    );
   }
 
   // a skirt under each edge, inside it, as the tiles' mesh has (chunkmesh
@@ -303,10 +354,11 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
       if (t === null) return null;
       // the map's own: its corner; another's middle, some way under it
-      top = Math.min(
-        top,
-        Math.abs(t - s.tops[c]) < 1e-3 ? s.corners[c * 4 + 3 - q] : t - 0.3,
-      );
+      var list = s.skin(c),
+        own = list[list.length - 1].own;
+
+      // its corner; a free stroke's, some way under its middle
+      top = Math.min(top, own !== null ? own[3 - q] : t - 0.3);
     }
 
     return top;

@@ -5,8 +5,9 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
+import { noise3 } from "shared/voxel";
 import { shapeTile } from "../terragen/shape.js";
-import { Dug, off } from "../terragen/solid.js";
+import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
 import { MAX as TERRAGEN_MAX } from "../terragen/ground.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
@@ -325,11 +326,25 @@ Terrain.prototype.rock = function () {
 //wall (terragen/shape): the noise's ground never rises more than one
 Terrain.MAX_SLOPE = TERRAGEN_MAX;
 
-//how far a tile at a break stretches toward its other side: as far as a
-//slope may - but none with the slope held under the world's own (view3d
-//setSlope), or most of a small wall would be slope again
-Terrain.reach = function () {
-  return Terrain.MAX_SLOPE < TERRAGEN_MAX ? 0 : Terrain.MAX_SLOPE;
+//how far tile x, y at a break stretches toward its other side, its corners
+//from `low` up, steps: as far as a slope may - but with the slope held under
+//the world's own (view3d setSlope) a step, as scree lies against a cliff's
+//foot, and only in places, never by the sea: elsewhere all of it is wall
+Terrain.reach = function (x, y, low) {
+  if (Terrain.MAX_SLOPE >= TERRAGEN_MAX) return Terrain.MAX_SLOPE;
+  if (low <= 0) return 0;
+
+  return noise3(907, x / 4.3, 0.5, y / 4.3) > SCREE ? 1 : 0;
+};
+
+//the less, the more of the walls have it: about two in three
+var SCREE = -0.12;
+
+rule.slope = function () {
+  return Terrain.MAX_SLOPE;
+};
+rule.reach = function (x, y, low) {
+  return Terrain.reach(x, y, low);
 };
 
 /**
@@ -430,7 +445,15 @@ Terrain.prototype.mapCorners = function (tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeTile([a, b, c, d], m, Terrain.reach());
+    var t = shapeTile(
+      [a, b, c, d],
+      m,
+      Terrain.reach(
+        tile & 0xffff,
+        (tile >>> 16) & 0xffff,
+        Math.min(a, b, c, d),
+      ),
+    );
 
     a = t[0];
     b = t[1];
@@ -857,15 +880,12 @@ Terrain.prototype.load = function (data) {
 };
 
 /**
- * Digs along a stroke, or heaps up (terragen/solid Dug): a pit, a ditch, a
- * tunnel - free of the tiles, at any height. Refused, false, where
- * something stands or would be left with less than a tile of rock under it.
- *
- * @param from {number[]} x, y, z tiles, z up from the sea
- * @param to {number[]}
- * @param r {number} the radius, tiles
- * @param [heap] {boolean}
- * @returns {boolean}
+ * Digs along a stroke - a ball of radius r, from one place (x, y, z; tiles)
+ * to another - or, heap true, heaps earth up, by the ground's own rules
+ * (docs/view.md): on the open ground the map's grid points go down or up,
+ * whole steps, as shaped (modify); under it a hollow (Dug hollow). Where a
+ * free stroke of an older save is, one more of those. False, and nothing
+ * done, where something built is in the way or there is nothing to move.
  */
 Terrain.prototype.dig = function (from, to, r, heap) {
   var x0 = Math.floor(Math.min(from[0], to[0]) - r) - 1,
@@ -874,6 +894,7 @@ Terrain.prototype.dig = function (from, to, r, heap) {
     y1 = Math.ceil(Math.max(from[1], to[1]) + r) + 1,
     buildings = this.world && this.world.buildingService,
     stroke = new Dug().add(from, to, r, heap),
+    free = this.dug.freeAt(from) || this.dug.freeAt(to),
     tiles = [],
     c = [0, 0, 0, 0],
     x,
@@ -882,6 +903,19 @@ Terrain.prototype.dig = function (from, to, r, heap) {
 
   if (this.rock() === null || x0 < 0 || y0 < 0 || x1 > 0xffff || y1 > 0xffff)
     return false;
+
+  if (!free && !this.under(stroke)) {
+    var plan = this.planDig(stroke, x0, y0, x1, y1);
+
+    if (plan === null) return false;
+    for (i = 0; buildings && i < plan.tiles.length; i++)
+      if (buildings.get(plan.tiles[i]) !== null) return false;
+    this.modify(plan);
+    // (not kept: the map has it; whoever follows the water is told)
+    Events.fire(this, events.dug, { stroke: stroke, tiles: plan.tiles });
+
+    return true;
+  }
 
   for (y = y0; y <= y1; y++)
     for (x = x0; x <= x1; x++) {
@@ -899,7 +933,8 @@ Terrain.prototype.dig = function (from, to, r, heap) {
       if (off(stroke, x + 0.5, y + 0.5, top) < 1.5) tiles.push(i);
     }
 
-  this.dug.add(from, to, r, heap);
+  if (free) this.dug.add(from, to, r, heap);
+  else stroke = this.dug.hollow(from, to, r, heap);
   //deep under it nothing of the ground's changed, but its chunk is drawn
   if (tiles.length === 0)
     tiles.push(
@@ -910,6 +945,88 @@ Terrain.prototype.dig = function (from, to, r, heap) {
   Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
 
   return true;
+};
+
+/** Whether a stroke has rock over it somewhere on its way. */
+Terrain.prototype.under = function (s) {
+  var n = Math.ceil(Math.hypot(s.bx - s.ax, s.by - s.ay)) + 1,
+    c = [0, 0, 0, 0];
+
+  for (var i = 0; i <= n; i++) {
+    var u = i / n;
+
+    this.mapCorners(
+      Terrain.convertToIndex(
+        Math.floor(s.ax + (s.bx - s.ax) * u),
+        Math.floor(s.ay + (s.by - s.ay) * u),
+      ),
+      c,
+    );
+    if (
+      (c[0] + c[1] + c[2] + c[3]) / 16 - (s.az + (s.bz - s.az) * u + s.r) >=
+      CRUST
+    )
+      return true;
+  }
+
+  return false;
+};
+
+/**
+ * The grid points a stroke on the open ground moves, as #modify takes them,
+ * or null: each to the ball's underside (heaping, its top) over it, but none
+ * left more than a slope past all four beside it (terragen/shape
+ * clampNeedles).
+ */
+Terrain.prototype.planDig = function (s, x0, y0, x1, y1) {
+  var self = this,
+    way = s.heap ? 1 : -1,
+    points = Object.create(null),
+    seen = Object.create(null),
+    tiles = [],
+    p,
+    q;
+
+  function high(p) {
+    return points[p] !== undefined ? points[p] : self.getGridPointHeight(p);
+  }
+
+  for (var y = y0; y <= y1; y++)
+    for (var x = x0; x <= x1; x++) {
+      var a = along(s, x, y);
+
+      if (a.d >= Math.max(s.r, 0.75)) continue;
+
+      // a little of it goes at its rim too
+      var z =
+          (way > 0 ? a.hi : a.lo) +
+          way * Math.sqrt(Math.max(0.0625, s.r * s.r - a.d * a.d)),
+        h = Math.round(z * 4);
+
+      p = Terrain.convertToIndex(x, y);
+      if ((h - this.getGridPointHeight(p)) * way > 0) points[p] = h;
+    }
+
+  for (p in points) {
+    var near = neighbourPoints(+p).map(high),
+      most = Terrain.MAX_SLOPE;
+
+    points[p] =
+      way > 0
+        ? Math.min(points[p], Math.max.apply(null, near) + most)
+        : Math.max(points[p], Math.min.apply(null, near) - most);
+    if (points[p] === this.getGridPointHeight(+p)) delete points[p];
+  }
+  for (p in points)
+    for (q = 0; q < 4; q++) {
+      var tile = gridpointTile(+p, q);
+
+      if (seen[tile] === true) continue;
+      seen[tile] = true;
+      tiles.push(tile);
+    }
+
+  return tiles.length > 0 ? { points: points, tiles: tiles } : null;
 };
 
 /** A spring at x, y, z (tiles): water comes up there (view/water.js). */

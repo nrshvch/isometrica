@@ -64,7 +64,8 @@ describe("the heights shown while the ground is shaped", () => {
     expect(at(25, 34)).toEqual([4]);
     expect(at(40, 60)).toEqual([7]);
     Terrain.MAX_SLOPE = 2;
-    expect(at(40, 60)).toEqual([4, 7]);
+    // (scree a step up against it, or none)
+    expect([at(40, 60)[0], at(40, 60).pop()]).toEqual([4, 7]);
     Terrain.MAX_SLOPE = was;
   });
 });

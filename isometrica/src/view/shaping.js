@@ -5,6 +5,7 @@
  * tiles that show the ground's shape under water. view/tools draws them
  * through the contract. Skill buildings (core.md, commands).
  */
+import { topOf } from "../terragen/solid.js";
 import Terrain from "../core/terrain";
 import ErrorCode from "../core/errorcode";
 
@@ -153,7 +154,7 @@ function groundsAt(terrain, x, y, known) {
       ),
       g = known.get(tile);
 
-    if (g === undefined) known.set(tile, (g = topOf(terrain, tile)));
+    if (g === undefined) known.set(tile, (g = groundOf(terrain, tile)));
     sum += g.top;
     if (g.corners !== null && own.indexOf(g.corners[k]) === -1)
       own.push(g.corners[k]);
@@ -166,24 +167,22 @@ function groundsAt(terrain, x, y, known) {
 }
 
 // a tile's ground, the highest there: its middle, steps; its corners, or
-// null where it was dug or heaped over
-function topOf(terrain, tile) {
-  var c = terrain.tileCorners(tile, [0, 0, 0, 0]),
-    // the middle of its two triangles (terragen/solid between)
-    top =
-      Math.abs(c[0] - c[3]) > Math.abs(c[1] - c[2])
-        ? (c[1] + c[2]) / 2
-        : (c[0] + c[3]) / 2,
-    floors = terrain.dug.floors(
-      Terrain.extractX(tile) + 0.5,
-      Terrain.extractY(tile) + 0.5,
-      top / 4,
-    ),
-    floor = floors === null ? top : floors[floors.length - 1];
+// null where a free stroke went over it
+function groundOf(terrain, tile) {
+  var x = Terrain.extractX(tile),
+    y = Terrain.extractY(tile),
+    c = topOf(terrain.dug, x, y, terrain.tileCorners(tile, [0, 0, 0, 0])),
+    floors;
 
-  return Math.abs(floor - top) < 0.15
-    ? { top: top, corners: c }
-    : { top: floor, corners: null };
+  if (c !== null) return { top: 0, corners: c };
+  c = terrain.mapCorners(tile);
+  floors = terrain.dug.floors(
+    x + 0.5,
+    y + 0.5,
+    (c[0] + c[1] + c[2] + c[3]) / 16,
+  );
+
+  return { top: floors[floors.length - 1], corners: null };
 }
 
 function cornersOf(tiles) {
