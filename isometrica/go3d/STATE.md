@@ -74,6 +74,10 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   animals through buildings, no stumps, no wind for now, no planting of
   trees. (TODO.md; the words in CONSTRAINTS.md.)
 
+- 2026-12-25, the LEDGER's 20 "dropped" rows confirmed. Turning by a
+  drag from the screen's edge is wanted back (it takes back 2026-12-22's
+  "ok" without it): the game should be playable with one hand.
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
@@ -83,8 +87,8 @@ worker meshing, stand-ins), 10b-tools (ground and road tools on relief,
 grid switch, hours, night by a moon).
 
 - `LEDGER.md`: about 300 features of 2D against 3D - some 105 missing, 49
-  differ, 116 same, 20 dropped as pixels' own (an agent's verdicts: the
-  owner has not confirmed them), 14 unchecked. The plan is made from it.
+  differ, 116 same, 20 dropped as pixels' own (the
+  owner agreed to these on 2026-12-25), 14 unchecked. The plan is made from it.
 - Layout and budgets: `knowledge/threejs.md`; costs:
   `knowledge/world-costs.md`; the contract: `isometrica/docs/view.md`.
 - Open from 10-world: skirts cost ~3 ms a chunk meshed on the page
@@ -116,7 +120,9 @@ In order; each reads 2D's code first and updates its LEDGER rows.
 1. `TODO.md`: what the owner asked for on their look of 2026-12-25 - the
    grid only round what is edited, no plate under farms, the bear and the
    bus in one body, mountains at noon, the fog, the camera's angle, the
-   main thread's stutter (another session may have it).
+   main thread's stutter (another session may have it); then cars turning
+   smoothly, what stands in front cut away while building, one-handed
+   turning from the screen's edge, zoom buttons (not decided).
 2. `14-weather`: falling snow in the world's space (stays put as the
    camera moves, straight down unless the wind blows; 2D's effect liked),
    the blizzard as 2D's, snow cover moving with the snow line, living
@@ -138,8 +144,6 @@ In order; each reads 2D's code first and updates its LEDGER rows.
 - Overlays: the tools' "Done" hides the selection (the reviewer would
   keep it so); missing: the town limit signs, the one-way arrow in a
   road's preview, the "Another" button.
-- LEDGER's 20 "dropped as pixels' own" rows: listed to the owner on
-  2026-12-25, theirs to confirm.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log

@@ -93,7 +93,54 @@ this is the same, structured, for later sessions. Nothing here is built.
 - The owner has told another session about this: look there first, so as
   not to do it twice.
 
+### 9. Cars: turn smoothly, shake a little
+
+- Cars can stand at any angle now but still turn in steps, at a bend or
+  turning round. Make the turn fully smooth.
+- An idea: a slight shake as they drive, the small cars most of all.
+- Note: the angle drawn is the driver's own heading (`view3d/cars.js`, yaw
+  from `driver.hx, hy`), unrounded, but its path is a line of straight pieces
+  and the heading jumps to the next piece's at each point
+  (`view/traffic/traffic.js` `aim`). Ease the angle drawn in the view and
+  leave the driving's rules alone: they round the heading to four ways.
+  The shake is the view's too, none while standing.
+
+### 10. Building: what stands in front is cut away, not see-through
+
+- While something is being built, what stands between the camera and the
+  place aimed at is cut off, as an object is when a camera moves through
+  it. Of a building in front only the base or the lowest floors stay, as
+  far as that can be done.
+- Note: replaces the fade (`view/fade.js`: within 3 tiles, whichever side;
+  `view3d/fade.js`). The new rule goes by the line of sight, so it changes
+  as the camera turns. To settle: a cut open building shows its inside
+  (cap it, or close it with a flat colour); trees in the way; whether a
+  tap goes through what is cut; its shadow, whole or cut.
+
+### 11. Phone: turn the camera with one finger, from the edge
+
+- A drag that starts at the screen's edge turns the camera, as in 2D: it
+  worked well and was liked. Turning is done often, and the two-finger
+  twist is awkward. The aim: **the game can be played with one hand**.
+- Two fingers stay for zoom.
+- Note: this takes back "no turning by drag from screen edge" (2026-12-22).
+  2D: within 32 px of the left or right edge, half a screen a quarter turn
+  (`8032b30^:isometrica/src/client/cameracontrol.js` 41-97); it settled on
+  the nearest side, which a free camera has no need of. Mind the phone's
+  own "back" swipe from the edge, and a selection dragged to the edge,
+  which pans the map (`view3d/input.js` EDGE).
+
+### 12. Zoom buttons, and switches for the controls
+
+- Not decided: perhaps plus and minus buttons again, as another way to
+  zoom beside the pinch (one hand again). They were dropped before.
+- These controls (turning from the edge, zoom buttons) can be switched on
+  and off in the settings, so they are in nobody's way.
+
 ## Settled: no work
+
+- The 20 features dropped as pixels' own (LEDGER.md): the owner agrees with
+  the list, but for what 9-12 take from it.
 
 - Animals walk through buildings: fine.
 - No stumps after felling: fine. No wind in the trees: fine for now.
@@ -103,5 +150,4 @@ this is the same, structured, for later sessions. Nothing here is built.
 ## Not answered yet
 
 - "Done" hides a tool's selection (the reviewer would keep it so).
-- The features dropped as pixels' own (LEDGER.md, "dropped"): the list was
-  given to the owner on 2026-12-25; a verdict is awaited.
+- Zoom buttons: back or not (12).
