@@ -76,7 +76,7 @@ export function groundAt(terrain, x, y) {
     iy = Math.floor(y + 0.5),
     fx = x + 0.5 - ix,
     fy = y + 0.5 - iy,
-    c = terrain.tileCorners(Terrain.convertToIndex(ix, iy), CORNERS);
+    c = terrain.mapCorners(Terrain.convertToIndex(ix, iy), CORNERS);
 
   return (
     ((c[0] * (1 - fx) + c[1] * fx) * (1 - fy) +
@@ -87,7 +87,7 @@ export function groundAt(terrain, x, y) {
 
 /** How a tile's ground lies, into out: its middle's height, its slope (tiles). */
 export function lie(terrain, tile, out) {
-  var c = terrain.tileCorners(tile, CORNERS);
+  var c = terrain.mapCorners(tile, CORNERS);
 
   out[0] = ((c[0] + c[1] + c[2] + c[3]) / 4) * STEP;
   out[1] = ((c[1] + c[3] - c[0] - c[2]) / 2) * STEP;

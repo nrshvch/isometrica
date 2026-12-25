@@ -147,6 +147,20 @@ function groundRange(terrain, tile, sizeX, sizeY) {
       if (h > max) max = h;
     }
 
+  //in what was dug (Terrain#standing), the ground there
+  if (terrain.standing(tile) !== null) {
+    min = Infinity;
+    max = -Infinity;
+    for (x = x0; x < x0 + sizeX; x++)
+      for (y = y0; y < y0 + sizeY; y++)
+        Surface.ground(terrain, Terrain.convertToIndex(x, y)).forEach(
+          function (c) {
+            min = Math.min(min, c);
+            max = Math.max(max, c);
+          },
+        );
+  }
+
   return { min: min, max: max };
 }
 

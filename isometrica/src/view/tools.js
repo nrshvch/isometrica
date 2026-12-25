@@ -24,7 +24,8 @@ import ErrorCode from "../core/errorcode";
 import Replacement from "../core/replacement";
 import Rotation from "../core/rotation";
 import Selection, { RESIZE } from "./selection";
-import { castRay } from "./pick";
+import { castRay, heightMet } from "./pick";
+import { follow } from "./level";
 import * as Orders from "./orders";
 import * as Shaping from "./shaping";
 import * as RoadPlan from "./roadplan";
@@ -210,7 +211,11 @@ function busy(self) {
 function tileAt(self, sx, sy) {
   var w = self.world;
 
-  return castRay(w.view.ray(sx, sy, RAY), w.core.terrain, HIT);
+  return castRay(w.view.ray(sx, sy, RAY), w.core.terrain, HIT, cutOf(w));
+}
+
+function cutOf(w) {
+  return w.view.cutAt ? w.view.cutAt() : null;
 }
 
 /**
@@ -250,7 +255,7 @@ function say(self, tile, text, over, lift) {
 
   self.words.push({ tile: tile, text: text });
   if (self.words.length > 16) self.words.shift();
-  if (view.say && tile >= 0)
+  if (view.say && tile !== -1)
     view.say(
       Terrain.extractX(at) + sx / 2,
       Terrain.extractY(at) + sy / 2,
@@ -298,8 +303,8 @@ Tools.prototype.click = function (sx, sy) {
   var looking = this.looked !== null,
     core = this.world.core,
     b =
-      castSolids(core, RAY, tile < 0 ? Infinity : HIT[2], shows) ||
-      (tile < 0 ? null : core.buildingService.get(tile)),
+      castSolids(core, RAY, tile === -1 ? Infinity : HIT[2], shows) ||
+      (tile === -1 ? null : core.buildingService.get(tile)),
     shown = b !== null && shows(b);
 
   this.inspect(shown && b !== this.looked ? b : null);
@@ -563,6 +568,8 @@ Tools.prototype.build = function (code, options) {
     tokens = [],
     // Done just sent an order: update() once
     ordered = false,
+    // the ground dug where the selection is (level)
+    dug = { aims: new Map(), rock: new Set() },
     // and since then the selection is out of sight, until update() again
     out = false,
     // a type's variant by the selection's slot, kept while it is dragged
@@ -617,7 +624,54 @@ Tools.prototype.build = function (code, options) {
     });
   }
 
+  // the ground in what was dug the selection is on (view/level), from
+  // where it was put down
+  function level() {
+    var at = null;
+
+    core.terrain.aim(null);
+    if (sel.put) at = sel.put;
+    dug = at
+      ? follow(core.terrain, sel.tiles(), at.tile, at.height)
+      : { aims: new Map(), rock: new Set() };
+    core.terrain.aim(dug.aims);
+  }
+
+  // what each anchor's ground is there: its level, steps, or undefined on
+  // the map's own
+  function levels(anchors) {
+    return anchors.map(function (t) {
+      var c = dug.aims.get(t);
+
+      return c === undefined ? undefined : c[0];
+    });
+  }
+
   function quote(anchors) {
+    var quotes = asked(anchors),
+      sx = Rotation.sizeX(data, rotation),
+      sy = Rotation.sizeY(data, rotation);
+
+    // in the rock, or half in what was dug and half off it: nowhere to stand
+    if (dug.aims.size > 0)
+      quotes.forEach(function (q) {
+        var first = dug.aims.get(q.tile);
+
+        if (q.error !== ErrorCode.NONE) return;
+        for (var y = 0; y < sy; y++)
+          for (var x = 0; x < sx; x++) {
+            var t = q.tile + x + y * Terrain.dy,
+              c = dug.aims.get(t);
+
+            if (dug.rock.has(t) || (c === undefined) !== (first === undefined))
+              q.error = ErrorCode.LAND_NOT_SUITABLE;
+          }
+      });
+
+    return quotes;
+  }
+
+  function asked(anchors) {
     return Orders.founding(core)
       ? Orders.quoteOf(core, code, anchors, rotation)
       : Orders.quoteOf(
@@ -659,6 +713,7 @@ Tools.prototype.build = function (code, options) {
     }
 
     if (oneWay() && anchors.length === 1) start = anchors[0];
+    level();
 
     var quotes = quote(anchors),
       ok = [],
@@ -880,10 +935,13 @@ Tools.prototype.build = function (code, options) {
       function (tile, text) {
         say(self, tile, text);
       },
+      undefined,
+      levels(anchors),
     );
   }
 
   function leave() {
+    core.terrain.aim(null);
     tokens.forEach(function (t) {
       view.unhighlight(t);
     });
@@ -959,17 +1017,24 @@ Tools.prototype.build = function (code, options) {
 
   // the selection in the middle of the screen
   sel.placeAt(middle(w), true);
+  putAt(sel, middle(w));
   update();
 };
+
+// the selection put down on tile where the pointer met the ground (pick):
+// the ground it is on, in what was dug, is followed from there (level)
+function putAt(sel, tile) {
+  sel.put = { tile: tile, height: heightMet() };
+}
 
 // the tile in the middle of the screen (or under the camera's point)
 function middle(w) {
   var view = w.view,
     r = view.ray(view.width / 2, view.height / 2, RAY),
-    tile = castRay(r, w.core.terrain, HIT),
+    tile = castRay(r, w.core.terrain, HIT, cutOf(w)),
     c = view.getCamera({});
 
-  return tile >= 0
+  return tile !== -1
     ? tile
     : Terrain.convertToIndex(Math.floor(c.x), Math.floor(c.y));
 }
@@ -984,15 +1049,19 @@ export function handling(sel, update, hidden) {
 
   return {
     click: function (tile) {
-      if (tile < 0) return;
+      if (tile === -1) return;
       if (hidden && hidden()) {
         sel.placeAt(tile);
+        putAt(sel, tile);
         update();
       } else if (!sel.contains(Terrain.extractX(tile), Terrain.extractY(tile)))
-        if (sel.placeAt(tile)) update();
+        if (sel.placeAt(tile)) {
+          putAt(sel, tile);
+          update();
+        }
     },
     dragStart: function (tile) {
-      if (tile < 0 || (hidden && hidden())) return false;
+      if (tile === -1 || (hidden && hidden())) return false;
 
       var x = Terrain.extractX(tile),
         y = Terrain.extractY(tile),
@@ -1006,7 +1075,7 @@ export function handling(sel, update, hidden) {
       return true;
     },
     drag: function (tile) {
-      if (drag === null || tile < 0) return;
+      if (drag === null || tile === -1) return;
       if (drag.mode === RESIZE && drag.handle === null) {
         drag.handle = sel.choose(
           drag.options,
@@ -1015,8 +1084,11 @@ export function handling(sel, update, hidden) {
         );
         if (drag.handle === null) return;
       }
-      if (sel.dragTo(drag, Terrain.extractX(tile), Terrain.extractY(tile)))
+      if (sel.dragTo(drag, Terrain.extractX(tile), Terrain.extractY(tile))) {
+        // carried off whole: on the ground it is carried over
+        if (drag.mode !== RESIZE) putAt(sel, tile);
         update();
+      }
     },
     dragEnd: function () {
       drag = null;

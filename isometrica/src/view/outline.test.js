@@ -8,6 +8,8 @@ var T = Terrain.convertToIndex;
 // unless step says so for a tile)
 function ground(height, lift) {
   return {
+    // nothing dug
+    standing: () => null,
     tileCorners: function (tile, out) {
       var x = Terrain.extractX(tile),
         y = Terrain.extractY(tile),

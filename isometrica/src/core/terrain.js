@@ -276,6 +276,8 @@ function Terrain(world) {
   //what was dug out of the rock and heaped up on it, past what a height
   //over a place can say (terragen/solid)
   this.dug = new Dug();
+  //the tiles a tool is at in there (aim)
+  this.aims = null;
   //the tiles shaping the ground left empty
   this.clearedTiles = Object.create(null);
   //and when, of the game's time, the ground of each was last cleared or
@@ -287,6 +289,12 @@ function Terrain(world) {
 }
 
 Terrain.REGROWS = REGROWS;
+
+//how far off the ground dug there something may be put up, steps: the bed
+//made for it digs or heaps the rest
+var BED_REACH = 6;
+
+Terrain.BED_REACH = BED_REACH;
 
 Terrain.SlopeType = SlopeType;
 
@@ -328,6 +336,79 @@ Terrain.MAX_SLOPE = TERRAGEN_MAX;
  * @returns {number[]}
  */
 Terrain.prototype.tileCorners = function (tile, out) {
+  var own = this.standing(tile);
+
+  if (own === null) return this.mapCorners(tile, out);
+  out = out || [0, 0, 0, 0];
+  out[0] = own[0];
+  out[1] = own[1];
+  out[2] = own[2];
+  out[3] = own[3];
+
+  return out;
+};
+
+/**
+ * The ground a tile has in what was dug, not on the map: the one a tool is
+ * at (aim), or the bed what stands there was put up on - its corners, or
+ * null.
+ */
+Terrain.prototype.standing = function (tile) {
+  if (this.aims !== null) {
+    var aimed = this.aims.get(tile);
+
+    if (aimed !== undefined) return aimed;
+  }
+  if (this.dug.beds.size === 0) return null;
+
+  var bed = this.dug.bedAt(tile & 0xffff, (tile >>> 16) & 0xffff),
+    b = bed === undefined ? null : this.world.buildingService.get(tile);
+
+  return b !== null &&
+    Array.isArray(b.surface) &&
+    Math.max.apply(null, b.surface) === Math.max.apply(null, bed)
+    ? bed
+    : null;
+};
+
+/**
+ * Tiles taken for the time being to be where a tool points in what was dug
+ * (view/level) - or where a command puts something up (raise): a Map of
+ * tile to corners; null: none.
+ */
+Terrain.prototype.aim = function (aims) {
+  this.aims = aims !== null && aims.size > 0 ? aims : null;
+};
+
+/**
+ * The ground of tile nearest to `near` steps up, as what was dug left it:
+ * whole steps - or null where the map's own ground is the nearest, NaN
+ * where there is only rock within `reach` steps.
+ */
+Terrain.prototype.levelAt = function (tile, near, reach) {
+  var x = tile & 0xffff,
+    y = (tile >>> 16) & 0xffff,
+    c = this.mapCorners(tile),
+    top = (c[0] + c[1] + c[2] + c[3]) / 4,
+    list =
+      this.rock() === null
+        ? null
+        : this.dug.floors(x + 0.5, y + 0.5, top * 0.25),
+    best = NaN;
+
+  if (list === null) list = [top];
+  for (var i = 0; i < list.length; i++)
+    if (
+      Math.abs(list[i] - near) <= reach &&
+      !(Math.abs(list[i] - near) >= Math.abs(best - near))
+    )
+      best = list[i];
+
+  return Math.abs(best - top) < 0.5 ? null : Math.round(best);
+};
+
+/** The map's own corners of tile, whatever was dug there (tileCorners). */
+Terrain.prototype.mapCorners = function (tile, out) {
   var a = this.getGridPointHeight(tile),
     b = this.getGridPointHeight(tile + 1),
     c = this.getGridPointHeight(tile + dy),
@@ -711,7 +792,14 @@ Terrain.prototype.save = function () {
   });
   bare.sort(firstByTile);
 
-  return { points: points, cleared: cleared, bare: bare };
+  return {
+    points: points,
+    cleared: cleared,
+    bare: bare,
+    //what was dug, in its order (terragen/solid rows) - none, nothing: a
+    //save from before it was kept reads the same
+    dug: this.dug.strokes.length > 0 ? this.dug.rows() : undefined,
+  };
 };
 
 function firstByTile(a, b) {
@@ -747,6 +835,11 @@ Terrain.prototype.load = function (data) {
   for (i = 0; i < bare.length; i++) {
     this.bareSince[bare[i][0]] = bare[i][1];
     touch(this, bare[i][0]);
+  }
+
+  for (i = 0; data.dug && i < data.dug.length; i++) {
+    this.dug.put(data.dug[i]);
+    touch(this, tileOf(data.dug[i]));
   }
 
   for (i = 0; i < cleared.length; i++) {
@@ -806,6 +899,56 @@ Terrain.prototype.dig = function (from, to, r, heap) {
       Terrain.convertToIndex(Math.floor(from[0]), Math.floor(from[1])),
       Terrain.convertToIndex(Math.floor(to[0]), Math.floor(to[1])),
     );
+  touch(this, Terrain.convertToIndex(Math.floor(from[0]), Math.floor(from[1])));
+  Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
+
+  return true;
+};
+
+/**
+ * What a saved row of what was dug (terragen/solid rows) is kept with: the
+ * tile it starts on.
+ */
+export function tileOf(row) {
+  return Terrain.convertToIndex(Math.floor(row[2]), Math.floor(row[3]));
+}
+
+/**
+ * Something put up on sx by sy tiles of what was dug, `level` steps up: do
+ * puts it there on level ground, and has its bed made under it once it
+ * stands (its surface's shape). False, and nothing done, where there is no
+ * such ground.
+ *
+ * @param put {function()} Whether it stands: its surface, or null
+ */
+Terrain.prototype.raise = function (tile, sx, sy, level, put) {
+  var x = Terrain.extractX(tile),
+    y = Terrain.extractY(tile),
+    was = this.aims,
+    aims = new Map(),
+    tiles = [],
+    surface = null;
+
+  for (var j = 0; j < sy; j++)
+    for (var i = 0; i < sx; i++) {
+      var t = Terrain.convertToIndex(x + i, y + j),
+        there = this.levelAt(t, level, BED_REACH);
+
+      if (there === null || isNaN(there)) return false;
+      aims.set(t, [level, level, level, level]);
+      tiles.push(t);
+    }
+  this.aims = aims;
+  try {
+    surface = put();
+  } finally {
+    this.aims = was;
+  }
+  if (!Array.isArray(surface)) return true;
+
+  var stroke = this.dug.bed(x, y, sx, sy, surface);
+
+  touch(this, tile);
   Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
 
   return true;

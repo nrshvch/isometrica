@@ -30,7 +30,7 @@ function tile(i, j) {
 // a flat world (ground at a tile up) with these on it, by tile
 function world(trees, rocks, built) {
   return {
-    terrain: { tileCorners: (t, out) => (out.fill(4), out) },
+    terrain: { mapCorners: (t, out) => (out.fill(4), out) },
     envService: {
       getTree: (t) => (trees && trees[t] !== undefined ? trees[t] : null),
       getRock: (t) => (rocks && rocks[t] !== undefined ? rocks[t] : null),
@@ -195,7 +195,7 @@ describe("a chunk's plants", function () {
     ].forEach(function (ground) {
       var w = world(trees, rocks);
 
-      w.terrain.tileCorners = function (t, out) {
+      w.terrain.mapCorners = function (t, out) {
         for (var c = 0; c < 4; c++) out[c] = ground[c];
 
         return out;

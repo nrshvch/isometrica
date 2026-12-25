@@ -68,7 +68,10 @@ Surface.fits = function (terrain, tile, surface) {
   var g = Surface.ground(terrain, tile),
     shape = Surface.shapeOf(surface);
 
-  if (shape === -1 || Math.max.apply(null, g) <= 0) return false;
+  if (shape === -1) return false;
+  //(in what was dug it may lie under the sea's level, and be dry)
+  if (Math.max.apply(null, g) <= 0 && terrain.standing(tile) === null)
+    return false;
   if (shape !== 0 && terrain.getTerrainType(tile) === TerrainType.shore)
     return false;
 

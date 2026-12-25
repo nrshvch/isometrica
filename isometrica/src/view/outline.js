@@ -36,7 +36,8 @@ export function cornersOf(terrain, tile, underwater, out, lots) {
     return out;
   }
   terrain.tileCorners(tile, out);
-  if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
+  if (!underwater && terrain.standing(tile) === null)
+    for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
 
   return out;
 }

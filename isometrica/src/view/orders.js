@@ -82,6 +82,8 @@ export function quoteOf(core, code, tiles, rotation, looks) {
  * @param [surfaces] {Array<number[]>} a road's planned surface (Road.plan)
  * @param say {function(number, string)} a reason said over a tile
  * @param [relaid] {function(Object)} a road there laid again in more
+ * @param [levels] {Array<number|undefined>} the ground each is on in what
+ *        was dug, steps (core/commands build)
  */
 export function build(
   core,
@@ -94,6 +96,7 @@ export function build(
   surfaces,
   say,
   relaid,
+  levels,
 ) {
   var messaging = core.messagingService,
     errors = [],
@@ -156,6 +159,7 @@ export function build(
           rotation: rotation,
           look: looks[i],
           surface: surfaces ? surfaces[i] : undefined,
+          level: levels ? levels[i] : undefined,
         },
         built.bind(null, there, was),
       );
@@ -289,7 +293,7 @@ export function flowOf(tiles, start, turn, way, roadAt) {
     if (around(tile) > 1) return;
 
     var d =
-      start < 0
+      start === -1
         ? 0
         : Math.abs(Terrain.extractX(tile) - Terrain.extractX(start)) +
           Math.abs(Terrain.extractY(tile) - Terrain.extractY(start));
@@ -300,7 +304,7 @@ export function flowOf(tiles, start, turn, way, roadAt) {
     }
   });
 
-  if (first < 0) first = on[start] === true ? start : tiles[0];
+  if (first === -1) first = on[start] === true ? start : tiles[0];
 
   var queue = [first],
     seen = Object.create(null);

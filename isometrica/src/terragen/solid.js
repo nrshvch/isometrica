@@ -19,7 +19,10 @@ export var RES = 2,
 //whole from CLIFF steps up; how far its face stands off its line, tiles
 var WALL = 3,
   CLIFF = 8,
-  OFF = 1.2;
+  OFF = 1.2,
+  //a bed's air over it, its rock under it, tiles
+  HEAD = 1.5,
+  UNDER = 1.5;
 
 /**
  * What was dug and heaped up in a world, in its order: strokes, each the
@@ -29,6 +32,8 @@ var WALL = 3,
  */
 export function Dug() {
   this.strokes = [];
+  //the beds in it (bed), by tile
+  this.beds = new Map();
 }
 
 /** Takes the rock out along a stroke - or, heap true, puts it there. */
@@ -49,6 +54,125 @@ Dug.prototype.add = function (from, to, r, heap) {
   return s;
 };
 
+/**
+ * A level bed on what was dug, for something to stand on: w by h tiles from
+ * x, y, its top at the heights of corners A, B, C, D (core/surface; steps) -
+ * rock under it, HEAD tiles of air over it.
+ */
+Dug.prototype.bed = function (x, y, w, h, corners) {
+  var s = {
+    ax: x,
+    ay: y,
+    az: Math.min.apply(null, corners) * STEP - UNDER,
+    bx: x + w,
+    by: y + h,
+    bz: Math.max.apply(null, corners) * STEP + HEAD,
+    r: 0.5,
+    heap: false,
+    bed: corners.slice(),
+  };
+
+  this.strokes.push(s);
+  for (var j = 0; j < h; j++)
+    for (var i = 0; i < w; i++) this.beds.set((y + j) * 65536 + x + i, s.bed);
+
+  return s;
+};
+
+/** Tile x, y's last bed (its corners), or undefined. */
+Dug.prototype.bedAt = function (x, y) {
+  return this.beds.get(y * 65536 + x);
+};
+
+/** The strokes as rows of numbers, for a save, and back (Terrain#save). */
+Dug.prototype.rows = function () {
+  return this.strokes.map(function (s, i) {
+    return s.bed
+      ? [i, 2, s.ax, s.ay, s.bx - s.ax, s.by - s.ay].concat(s.bed)
+      : [i, s.heap ? 1 : 0, s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.r, 0];
+  });
+};
+
+Dug.prototype.put = function (r) {
+  return r[1] === 2
+    ? this.bed(r[2], r[3], r[4], r[5], r.slice(6, 10))
+    : this.add([r[2], r[3], r[4]], [r[5], r[6], r[7]], r[8], r[1] === 1);
+};
+
+/**
+ * The grounds one may stand on over x, y, steps from the sea, lowest first:
+ * the floors of what was dug, heaps' tops, the map's own top (tiles) where
+ * it is left - each with a tile of air over it. Null: nothing dug there.
+ */
+Dug.prototype.floors = function (x, y, top) {
+  var near = this.near(x, y, x, y),
+    lo = top,
+    hi = top,
+    out = [],
+    rock = true,
+    floor = 0,
+    z,
+    i;
+
+  if (near.length === 0) return null;
+  for (i = 0; i < near.length; i++) {
+    lo = Math.min(lo, Math.min(near[i].az, near[i].bz) - near[i].r);
+    hi = Math.max(hi, Math.max(near[i].az, near[i].bz) + near[i].r);
+  }
+  lo -= 0.5;
+  for (z = lo; z <= hi + 1.5; z += 0.0625) {
+    var v = solidAt(near, top, x, y, z) > 0;
+
+    if (rock && !v) floor = z - 0.03125;
+    if (!rock && v && z - floor >= 1) out.push(floor / STEP);
+    rock = v;
+  }
+  out.push(floor / STEP);
+
+  return out;
+};
+
+/** How solid x, y, z is with strokes in a ground whose top is there `top`. */
+export function solidAt(strokes, top, x, y, z) {
+  var f = top - z;
+
+  for (var i = 0; i < strokes.length; i++) f = cut(strokes[i], f, x, y, z);
+
+  return f;
+}
+
+//a field's value f at x, y, z with stroke s gone over it
+function cut(s, f, x, y, z) {
+  if (s.bed) {
+    var out = beside(s, x, y),
+      v = z - bedTop(s, x, y);
+
+    f = Math.min(f, Math.max(out, -v, v - HEAD));
+
+    return Math.max(f, Math.min(-out, -v, v + UNDER));
+  }
+
+  var d = off(s, x, y, z);
+
+  return s.heap ? Math.max(f, -d) : Math.min(f, d);
+}
+
+//how far x, y is out of a bed's tiles, half a tile round them its own
+function beside(s, x, y) {
+  return Math.max(s.ax - x, x - s.bx, s.ay - y, y - s.by) - 0.5;
+}
+
+function bedTop(s, x, y) {
+  var u = Math.min(1, Math.max(0, (x - s.ax) / (s.bx - s.ax))),
+    v = Math.min(1, Math.max(0, (y - s.ay) / (s.by - s.ay))),
+    c = s.bed;
+
+  return (
+    ((c[0] * (1 - u) + c[1] * u) * (1 - v) + (c[2] * (1 - u) + c[3] * u) * v) *
+    STEP
+  );
+}
+
 /** The strokes reaching into x0..x1, y0..y1, tiles. */
 Dug.prototype.near = function (x0, y0, x1, y1) {
   return this.strokes.filter(function (s) {
@@ -63,6 +187,12 @@ Dug.prototype.near = function (x0, y0, x1, y1) {
 
 /** How far x, y, z is from a stroke's skin, tiles: under 0 inside it. */
 export function off(s, x, y, z) {
+  if (s.bed) {
+    var t0 = z - bedTop(s, x, y);
+
+    return Math.max(beside(s, x, y), -t0, t0 - HEAD);
+  }
+
   var dx = s.bx - s.ax,
     dy = s.by - s.ay,
     dz = s.bz - s.az,
@@ -221,10 +351,9 @@ export function fill(seed, heightAt, box, strokes) {
     for (var k = k0; k < k1; k++)
       for (var i = i0; i < i1; i++)
         for (var j = j0; j < j1; j++) {
-          var d = off(s, box.x + i / RES, box.y + k / RES, z0 + j / RES),
-            p = (k * nx + i) * ny + j;
+          var p = (k * nx + i) * ny + j;
 
-          f[p] = s.heap ? Math.max(f[p], -d) : Math.min(f[p], d);
+          f[p] = cut(s, f[p], box.x + i / RES, box.y + k / RES, z0 + j / RES);
         }
   }
 

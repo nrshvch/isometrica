@@ -301,7 +301,7 @@ OnServer.prototype.connect = function (opened) {
     tile = city !== null && typeof city.tile === "number" ? city.tile : -1;
 
   //a city the page has nothing of: the server says which share it is in
-  this.home = tile < 0 ? -1 : shareOfTile(tile);
+  this.home = tile === -1 ? -1 : shareOfTile(tile);
   if (this.home >= 0) this.client.into(this.home, this.world);
 
   var base = new URL(this.url, location.href);

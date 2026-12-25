@@ -312,9 +312,18 @@ height over a place.
   where little comes and glow. What no day reaches is drawn only when the
   world is cut open (`View3D#setCut`). `View3D#hit`: the drawn ground under
   a pixel, a tunnel's wall too.
-- Not yet: strokes are not saved nor sent to a mirror or a share; the core's
-  heights (`getGridPointHeight`: what may be built, cars, the click's tile)
-  do not know of them; water does not run into what is dug.
+- Picking (`view/pick.js`) follows the ray through the strokes too, from the
+  cut when the world is cut open, and keeps how high it met the ground. From
+  there `view/level.js` follows the dug ground tile by tile, and
+  `Terrain#aim` lends it to the tools: marks, ghosts, quotes and road runs
+  find it as those tiles' own corners (`tileCorners`; `mapCorners` is always
+  the map's).
+- Something put up there carries its `level` (core/commands `build`):
+  `Terrain#raise` puts it up and makes its bed - a stroke of its own, level
+  or a ramp, that digs and heaps what is needed. A tile holds one building,
+  in the tunnel or on the hill over it.
+- Saved with the ground, in order (`Dug` rows; a region's `DUG` record).
+- Not yet: digging is not sent to a mirror or a share.
 
 ## Deliberately not in the contract
 

@@ -912,6 +912,13 @@ View3D.prototype.unhighlight = function (token) {
   this.marks.remove(token);
 };
 
+/** The height the world is cut open at, tiles, or null (setCut). */
+View3D.prototype.cutAt = function () {
+  return this.ground === null || this.ground === undefined
+    ? null
+    : this.ground.cut;
+};
+
 /**
  * Cuts the world open at a height over the sea, tiles - all above it gone
  * from the picture, the caves under it seen - or makes it whole (null).
