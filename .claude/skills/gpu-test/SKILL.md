@@ -22,9 +22,10 @@ file: the 3D view's numbers so far and what to do about them.
 2. Build here, never on the NAS: `npm run build:city-sim`.
 3. From the clone:
    `node send.mjs /home/user/isometrica/city-sim/dist <name> --shots=3d`.
-   It pushes the build, waits, prints a line a scene and leaves the pictures
-   and `result.json` in `results/<name>/`. In the background or with a
-   10-minute limit: `3d` takes about 5 minutes.
+   It pushes the build, waits its turn, prints a line a scene and leaves the
+   pictures and `result.json` in `results/<name>-<4 letters>/`. In the
+   background: `3d` takes about 5 minutes, and others may be before it. Cut
+   off, it is taken up again with `node send.mjs --wait=<name>-<letters>`.
 4. Look at the pictures (Read), not at the numbers alone, and check each is
    the scene meant - the city's name is in the corner.
 
@@ -53,16 +54,29 @@ Shots (`shots/<name>.json`; add a scene there, or a file for a task):
   smoothed run with one that is not.
 - A 404 in the errors is `/api`: there is no Worker behind the build.
 
+## Several sessions at once
+
+Any number may send; nothing is to be agreed first. There is one runner: the
+runs wait in turn, none is cancelled, and `send.mjs` says whose are before
+it. Each has a name of its own by its letters, so none overwrites another's.
+
+The NAS has other work too (`riepulaiks`' jobs), and that does run beside a
+test. `DISTURBED` in the output says how much of the processor others held
+just before and after it. Then the pictures, calls and triangles stand, the
+times do not: the 2D game's frame read 33 and 50 ms so, 17 ms undisturbed.
+Look at the pictures, and run again before trusting or reporting a time. Work
+that came and went in the middle is not seen: a number out of line is run
+again as well.
+
 ## Rules
 
 - The runner stays on the private repository, never on `isometrica`: it is
   public, and a stranger's pull request would run on the NAS.
-- One run at a time; the NAS also runs `riepulaiks`' jobs. If a number looks
-  off, see whether one was running, and run again.
-- Many scenes in one run rather than many runs. The same `<name>` again
-  overwrites the last, so the repository does not fill with builds.
-- "queued" for minutes: the NAS is off or its app (`isometrica-gpu`,
-  TrueNAS) is stopped. The owner's to start.
+- Many scenes in one run rather than many runs: others are waiting.
+- A build's branch (`run/...`) is deleted by the run itself; `results/...`
+  stay, for the owner to look at. Never delete another session's.
+- "waiting for the runner" for minutes: the NAS is off, or its app
+  (`isometrica-gpu`, TrueNAS) is stopped. The owner's to start.
 - "NO GPU": Chromium fell back to software. The container lost `/dev/dri`
   or Mesa; its setup is `runner/truenas-compose.yml` there.
 - A generated city opens under an id of exactly 6 or 12 letters and digits;
