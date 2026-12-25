@@ -13,19 +13,13 @@
  * the dark, how much a glowing mushroom lights it.
  * See isometrica/docs/view.md (The ground in three axes).
  */
-import { flood, noise3, surface } from "shared/voxel";
+import { flood, surface } from "shared/voxel";
 import Terrain from "../core/terrain";
 import { fill, off, STEP } from "../terragen/solid";
-import { hash, smoothstep } from "../terragen/lib";
+import { hash } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
 var NEAR = 0.8;
-
-// a wall higher than WALL steps is a rock face, whole from CLIFF steps up:
-// how far it may stand back behind its line, tiles
-var WALL = 4,
-  CLIFF = 9,
-  FACE = 0.48;
 
 // a byte: what a wood's floor takes of it, and from where the ground is bare
 export var WOOD = 115,
@@ -120,6 +114,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   if (deep) mushrooms(out, s, day, glow, x0, y0, w, h, pad);
   if (deep) flood(glow, air, nx, ny, nz, FAINTER);
 
+  // a wall's corners (node), and how many parts a half voxel has
+  var nodes = new Map(),
+    parts = Math.max(1, Terrain.MAX_SLOPE);
+
   // the vertices where the ground breaks (place)
   var breaks = [],
     g = surface(f, nx, ny, nz, box, place),
@@ -182,10 +180,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   // a vertex where tiles meet stands on their corner, at the height they
   // have there (solid.js skin): the map's ground, a bed, a hollow's floor
-  // and ceiling, under what is built. A wall between two stands on their
-  // line; a high one's face goes in and out behind it (FACE), its brow and
-  // foot not. Only what a free stroke dug, in saves from before, lies as the
-  // net has it
+  // and ceiling, under what is built. A wall between two has its brow and
+  // foot on their line and between them a corner a storey (node). Only what
+  // a free stroke dug, in saves from before, lies as the net has it
   function place(i, j, k, P) {
     var y = s.z0 + P[1] / LAYERS,
       loose = false,
@@ -196,8 +193,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       tally = new Map(),
       lo = -Infinity,
       hi = Infinity,
-      inX = 0,
-      inZ = 0,
+      built = false,
       seen = [];
 
     for (var q = 0; q < 4; q++) {
@@ -210,16 +206,11 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       if (laid !== undefined && z > laid[4] - 1 && z < laid[4] + 1.5)
         beside = true;
       if (s.free !== null && (s.free[o] || s.free[o + 1])) loose = true;
-      for (var d = 0; d < 2; d++) {
-        var way = f[o + d] > 0 ? 1 : -1;
-
-        inX += q & 1 ? way : -way;
-        inZ += q >> 1 ? way : -way;
-      }
       for (var e = 0; e < list.length; e++) {
         var at = list[e],
           h = at.own === null ? at.z : at.own[3 - q];
 
+        if (at.bed) built = true;
         if (at.j < j) lo = Math.max(lo, h);
         else if (at.j > j) hi = Math.min(hi, h);
         else if (at.own !== null) {
@@ -245,8 +236,13 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         y = h;
       }
     });
-    if (best === 0 && !loose)
-      y = lo < hi ? Math.min(hi, Math.max(lo, y)) : (lo + hi) / 2;
+
+    var on = null;
+
+    if (best === 0 && !loose) {
+      on = lo < hi ? nearest(x0 - pad + i, y, y0 - pad + k, lo, hi) : null;
+      y = on !== null ? on.y : lo < hi ? (y - lo < hi - y ? lo : hi) : lo;
+    }
     P[1] = (y - s.z0) * LAYERS;
     if (loose && !beside && !bed) {
       breaks.push(false);
@@ -254,14 +250,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
     P[0] = i + 0.5;
     P[2] = k + 0.5;
-    if (best === 0 && !beside && !loose) {
-      var l = Math.hypot(inX, inZ),
-        far = face(x0 - pad + i, y, y0 - pad + k, lo, hi);
-
-      if (l > 0) {
-        P[0] += (inX / l) * far;
-        P[2] += (inZ / l) * far;
-      }
+    if (on !== null && !beside && !built) {
+      P[0] += on.x;
+      P[2] += on.z;
     }
     for (q = 0; q < 4; q++)
       flat =
@@ -272,22 +263,86 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     breaks.push(!bed && !flat);
   }
 
-  // how far a wall from lo to hi stands back from its line at x, y, z, tiles
-  function face(x, y, z, lo, hi) {
-    var high = smoothstep(WALL * STEP, CLIFF * STEP, hi - lo),
-      edge = smoothstep(0, 0.6, Math.min(y - lo, hi - y));
+  // A voxel is a cube a tile a side. The corner a wall has in it, one a
+  // storey, is in its middle or up to `parts` parts of the half cube off it
+  // along each axis: at slope 1 three places each way, 27 in the cube, at 2
+  // five, at 3 seven
+  function node(x, m, z) {
+    var key = x + "," + m + "," + z,
+      at = nodes.get(key);
 
-    if (high * edge === 0) return 0;
+    if (at === undefined) {
+      at = {
+        x: moved(0, x, m, z) / (2 * parts),
+        y: m + moved(1, x, m, z) / (2 * parts),
+        z: moved(2, x, m, z) / (2 * parts),
+      };
+      nodes.set(key, at);
+    }
 
-    return (
-      FACE *
-      high *
-      edge *
-      Math.min(
-        1,
-        Math.max(0, 0.5 + noise3(seed + 521, x / 3.1, y / 1.3, z / 3.1)),
-      )
+    return at;
+  }
+
+  // parts moved along an axis, -parts to parts. Blocks of one to five voxels
+  // a side move as one, each axis with blocks of its own (block): two corners
+  // side by side differ along one axis only, by half a voxel at most, or the
+  // wall folds through itself
+  function moved(axis, x, m, z) {
+    var bx = block(axis, 0, x),
+      bm = block(axis, 1, m),
+      bz = block(axis, 2, z);
+
+    // (never more than `parts` under a block beside it)
+    return Math.max(
+      raw(axis, bx, bm, bz),
+      raw(axis, bx - 1, bm, bz) - parts,
+      raw(axis, bx + 1, bm, bz) - parts,
+      raw(axis, bx, bm - 1, bz) - parts,
+      raw(axis, bx, bm + 1, bz) - parts,
+      raw(axis, bx, bm, bz - 1) - parts,
+      raw(axis, bx, bm, bz + 1) - parts,
     );
+  }
+
+  // which block of an axis's a voxel is in, along x, up or z: of every three
+  // voxels each axis has a block begin at one, in an order of their own
+  function block(axis, along, v) {
+    var three = Math.floor(v / 3),
+      order = hash(seed + 525 + along, three, 0) % 6,
+      at = (order < 3 ? order + axis : order + 2 * axis) % 3;
+
+    return v - three * 3 < at ? three - 1 : three;
+  }
+
+  // (a third of them in the middle)
+  function raw(axis, x, m, z) {
+    var v = (hash(seed + 521 + axis, x + m * 65536, z) / 0x100000000) * 2 - 1,
+      n = Math.ceil((Math.abs(v) - 1 / 3) * 1.5 * parts);
+
+    return n <= 0 ? 0 : v < 0 ? -n : n;
+  }
+
+  // the corner of a wall from lo to hi nearest to y, null: its brow or foot
+  function nearest(x, y, z, lo, hi) {
+    // under a voxel's height there is none; and a corner is half a voxel
+    // clear of its brow and foot, or a tile sloped as steep as may be
+    if (hi - lo < 1) return null;
+
+    var best = null,
+      off = Math.min(y - lo, hi - y),
+      clear = Math.max(2, parts) * STEP - 1e-6;
+
+    for (var m = Math.floor(y) - 1; m <= Math.floor(y) + 2; m++) {
+      var at = node(x, m, z);
+
+      if (at.y - lo < clear || hi - at.y < clear) continue;
+      if (Math.abs(at.y - y) < off) {
+        off = Math.abs(at.y - y);
+        best = at;
+      }
+    }
+
+    return best;
   }
 
   // a skirt under each edge, inside it, as the tiles' mesh has (chunkmesh

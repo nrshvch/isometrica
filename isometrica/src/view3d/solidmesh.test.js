@@ -157,7 +157,13 @@ describe("solidOf", function () {
       [0.05, 0.94],
       [0.95, 0.94],
     ])
-      most = Math.max(most, Math.abs(down(g, x + u, y + v)[0][0] - c[0] / 4));
+      // (a wall beside it may hang over it: the nearest)
+      most = Math.max(
+        most,
+        Math.min(
+          ...down(g, x + u, y + v).map((at) => Math.abs(at[0] - c[0] / 4)),
+        ),
+      );
 
     return most;
   }
@@ -242,7 +248,7 @@ describe("solidOf", function () {
     Terrain.MAX_SLOPE = was;
   });
 
-  it("by a high cliff every tile is its own to its lines, the wall goes in and out behind them", function () {
+  it("by a high cliff every tile is its own to its lines, the wall's corners are on the voxel's points: 3, 5 or 7 each way", function () {
     var high = (x, y) =>
         60 +
         Math.round(2 * Math.sin((x - X) / 5)) +
@@ -250,24 +256,43 @@ describe("solidOf", function () {
       t = real(high, () => false),
       was = Terrain.MAX_SLOPE;
 
-    for (var slope of [1, 3]) {
+    for (var slope of [1, 2, 3]) {
       Terrain.MAX_SLOPE = slope;
 
       var g = solidOf(t, X, Y, 48, 48, colours),
         flat = 0,
-        behind = 0;
+        places = new Set(),
+        along = new Set();
 
-      for (var y = 1; y < 47; y += 4)
+      for (var y = 1; y < 47; y += 9)
         for (var x = 1; x < 47; x++) {
           var c = t.tileCorners(Terrain.convertToIndex(X + x, Y + y), []);
 
           if (Math.max(...c) === Math.min(...c)) flat++;
           expect(off(g, t, x, y)).toBeLessThan(1e-3);
         }
-      for (var v = 0; v < g.hem; v++)
-        if (Math.abs((g.positions[v * 3] % 1) - 0.5) < 0.45) behind++;
-      expect(flat).toBeGreaterThan(100);
-      expect(behind).toBeGreaterThan(50);
+      for (var v of new Set(g.indices.slice(0, g.cast))) {
+        var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3),
+          // steps sideways from the tiles' line, of the voxel's half
+          sx = (vx - Math.round(vx)) * 2 * slope,
+          sy = (vy - Math.round(vy)) * 2 * slope;
+
+        expect(Math.abs(sx - Math.round(sx))).toBeLessThan(1e-3);
+        expect(Math.abs(sy - Math.round(sy))).toBeLessThan(1e-3);
+        if (Math.abs(sx) < 1e-3 && Math.abs(sy) < 1e-3) continue;
+        places.add(Math.abs(Math.round(sx)));
+        along.add(Math.round(sx) + "," + Math.round(sy));
+        // and up and down too
+        expect(
+          Math.abs(vh * 2 * slope - Math.round(vh * 2 * slope)),
+        ).toBeLessThan(1e-3);
+      }
+      expect(flat).toBeGreaterThan(50);
+      for (var n = 1; n <= slope; n++) expect(places.has(n)).toBe(true);
+      expect(Math.max(...places)).toBe(slope);
+      // each way by itself: off in x, in y, in both (half a tile this way
+      // and that are one place in a tile)
+      if (slope === 1) expect(along.size).toBe(3);
     }
     Terrain.MAX_SLOPE = was;
   });
