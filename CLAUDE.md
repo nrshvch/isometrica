@@ -167,3 +167,9 @@ Many files are 20-120 KB, a third of it comments.
   step 10; `city-sim/tools/pan3d.mjs`; `-- --prod`, `-- --json=<file>`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).
+
+## A real GPU
+
+From a cloud session, pictures and frame times on the owner's X230: the root
+skill `gpu-test` (`/gpu-test`). Check there whatever changes how the world
+is drawn; the goal there is a steady 20 fps.
