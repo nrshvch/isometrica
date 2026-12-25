@@ -51,6 +51,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   if (seed === null) return null;
 
+  var built = terrain.world && terrain.world.buildingService;
+
   // as far round the chunk as light comes from
   var strokes = terrain.dug.near(
       x0 - LIGHT,
@@ -72,6 +74,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       strokes,
       Terrain.MAX_SLOPE,
       Terrain.reach(),
+      function (x, y) {
+        return built !== undefined && built.get((y << 16) ^ x) !== null;
+      },
     ),
     LAYERS = s.layers,
     f = s.f,
@@ -170,14 +175,17 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   return g;
 
-  // the ground nobody dug, and a bed, as the tiles have it: their corners
-  // where they meet, at their height - what stands on them stands on it.
-  // Where tiles break apart the wall between them stands upright, its foot
-  // and brow at their heights, its turns cut across
+  // the ground nobody dug, a bed, and under what is built, as the tiles
+  // have it: their corners where they meet, at their height - what stands
+  // on them stands on it. Beside what was dug such a tile keeps its height,
+  // its edge the curve's.
+  // Where tiles break apart the wall between them stands on their line, its
+  // foot and brow at their heights: the grid's lines are the ground's edges
   function place(i, j, k, P) {
     var z = s.z0 + j / LAYERS,
       plain = true,
       bed = false,
+      beside = false,
       sum = 0,
       n = 0,
       lo = Infinity,
@@ -188,15 +196,17 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         a = f[c * ny + j],
         b = f[c * ny + j + 1],
         own = s.corners[c * 4 + 3 - q],
-        laid = a > 0 && b <= 0 ? s.beds.get(c) : undefined;
+        top = s.tops[c] - z,
+        laid = s.beds.get(c);
+
+      if (laid !== undefined && z > laid[4] - 1 && z < laid[4] + 1.5)
+        beside = true;
 
       if (
         laid !== undefined &&
-        Math.abs(
-          z +
-            a / (a - b) / LAYERS -
-            (laid[0] + laid[1] + laid[2] + laid[3]) / 4,
-        ) < 0.15
+        a > 0 &&
+        b <= 0 &&
+        Math.abs(z + a / (a - b) / LAYERS - laid[4]) < 0.15
       ) {
         if (!bed) sum = n = 0;
         bed = true;
@@ -206,47 +216,24 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       }
       lo = Math.min(lo, own);
       hi = Math.max(hi, own);
-      if (
-        Math.abs(a - s.tops[c] + z) > 1e-4 ||
-        Math.abs(b - s.tops[c] + z + 1 / LAYERS) > 1e-4
-      )
+      if (Math.abs(a - top) > 1e-4 || Math.abs(b - top + 1 / LAYERS) > 1e-4)
         plain = false;
-      else if (!bed && a > 0 && b <= 0) {
+      if (
+        !bed &&
+        a > 0 &&
+        b <= 0 &&
+        Math.abs(a / (a - b) / LAYERS - top) < 1e-3
+      ) {
         sum += own;
         n++;
       }
     }
-    if (bed || (plain && hi - lo < 1e-4)) {
+    if (bed || n > 0) P[1] = (sum / n - s.z0) * LAYERS;
+    if (bed || plain || beside) {
       P[0] = i + 0.5;
-      P[1] = ((bed ? sum / n : lo) - s.z0) * LAYERS;
       P[2] = k + 0.5;
-    } else if (plain) {
-      if (n > 0) P[1] = (sum / n - s.z0) * LAYERS;
-      upright(i, j, k, P);
     }
     breaks.push(!bed && plain && hi - lo >= 1e-4);
-  }
-
-  // a vertex over the middle of the edges from rock to air beside it
-  function upright(i, j, k, P) {
-    var x = 0,
-      z = 0,
-      n = 0;
-
-    for (var d = 0; d < 2; d++) {
-      var o = (k * nx + i) * ny + j + d,
-        a = f[o] > 0,
-        b = f[o + ny] > 0,
-        c = f[o + nx * ny] > 0,
-        e = f[o + nx * ny + ny] > 0;
-
-      if (a !== b) ((x += 0.5), n++);
-      if (c !== e) ((x += 0.5), z++, n++);
-      if (a !== c) ((z += 0.5), n++);
-      if (b !== e) ((z += 0.5), x++, n++);
-    }
-    P[0] = i + (n > 0 ? x / n : 0.5);
-    P[2] = k + (n > 0 ? z / n : 0.5);
   }
 
   // a skirt under each edge, inside it, as the tiles' mesh has (chunkmesh

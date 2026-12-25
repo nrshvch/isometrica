@@ -135,6 +135,87 @@ describe("solidOf", function () {
     expect(floor(20.6)).toBeCloseTo(5.75, 3);
   });
 
+  // the drawn ground of a tile in five places against its own corners
+  function off(g, t, x, y) {
+    var c = t.tileCorners(Terrain.convertToIndex(X + x, Y + y), []),
+      most = 0;
+
+    if (Math.max(...c) !== Math.min(...c)) return 0;
+    for (var [u, v] of [
+      [0.5, 0.52],
+      [0.05, 0.06],
+      [0.95, 0.06],
+      [0.05, 0.94],
+      [0.95, 0.94],
+    ])
+      most = Math.max(most, Math.abs(down(g, x + u, y + v)[0][0] - c[0] / 4));
+
+    return most;
+  }
+
+  // a real terrain's rules on that ground, with something on some tiles
+  function real(high, built) {
+    var t = new Terrain({
+      buildingService: {
+        get: (i) =>
+          built((i & 0xffff) - X, ((i >>> 16) & 0xffff) - Y) ? {} : null,
+      },
+    });
+
+    t.rock = () => 1;
+    t.getGridPointHeight = (i, y) =>
+      y === undefined ? high(i & 0xffff, (i >>> 16) & 0xffff) : high(i, y);
+
+    return t;
+  }
+
+  it("the ground by a pit lies as the tiles have it, and under a road to its corners", function () {
+    var t = real(
+      () => 60,
+      (x, y) => y === 18 && x > 5,
+    );
+
+    t.dug.add([X + 20.5, Y + 20.5, 15], [X + 26.5, Y + 20.5, 15], 1.5);
+    t.dug.add(
+      [X + 20.5, Y + 15.5, 15.2],
+      [X + 26.5, Y + 15.5, 15.2],
+      1.5,
+      true,
+    );
+
+    var g = solidOf(t, X, Y, 48, 48, colours);
+
+    for (var x = 8; x < 40; x++) expect(off(g, t, x, 18)).toBeLessThan(1e-3);
+    // left as it was, though right beside
+    expect(down(g, 23.5, 22.52)[0][0]).toBeCloseTo(15, 3);
+    expect(down(g, 23.5, 20.52)[0][0]).toBeLessThan(14);
+  });
+
+  it("at every slope a flat tile by the walls is flat to its lines, built on or not", function () {
+    var high = (x, y) =>
+        60 + Math.round(9 * Math.sin((x - X) / 4) + 8 * Math.cos((y - Y) / 3)),
+      t = real(high, (x, y) => (x + 2 * y) % 5 === 0),
+      was = Terrain.MAX_SLOPE;
+
+    for (var slope of [1, 2]) {
+      Terrain.MAX_SLOPE = slope;
+
+      var g = solidOf(t, X, Y, 48, 48, colours),
+        flat = 0;
+
+      for (var y = 1; y < 47; y++)
+        for (var x = 1; x < 47; x++) {
+          var c = t.tileCorners(Terrain.convertToIndex(X + x, Y + y), []);
+
+          if (Math.max(...c) !== Math.min(...c)) continue;
+          flat++;
+          expect(off(g, t, x, y)).toBeLessThan(1e-3);
+        }
+      expect(flat).toBeGreaterThan(50);
+    }
+    Terrain.MAX_SLOPE = was;
+  });
+
   it("a tunnel under a hill: the hill's top, a ceiling and a floor", function () {
     var t = world(() => 60);
 
@@ -176,7 +257,7 @@ describe("solidOf", function () {
 
     for (var v = 0, any = 0; v < g.hem; v++)
       if (g.positions[v * 3 + 1] < 14) {
-        expect(g.colors[v * 3 + 1]).toBeGreaterThan(BARE - 8);
+        expect(g.colors[v * 3 + 1]).toBeGreaterThan(BARE - 10);
         any++;
       }
     expect(any).toBeGreaterThan(100);

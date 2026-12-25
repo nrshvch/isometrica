@@ -310,8 +310,14 @@ height over a place.
   ground at a quarter of the triangles. Two such chunks meet exactly; beside
   a tiles' one they overlap by a quarter tile, a skirt under each edge.
 - What nobody dug keeps the tiles' corners at their heights to the step, and
-  so does a bed (`solidmesh.js` `place`): roads and houses stand on it.
-  Where the ground breaks its wall stands upright, in flat facets.
+  so do a bed and any tile with something built on it, whatever was dug or
+  breaks beside it (`fill`'s `held`, `solidmesh.js` `place`): roads and
+  houses stand on it. The heights the ground tool shows (`view/shaping.js`
+  `heights`) are of the ground as drawn: both sides of a break, tenths of a
+  step where it was dug.
+  Where the ground breaks its wall stands on the tiles' line, in flat
+  facets: the grid's lines are the ground's edges. Only from five steps up
+  does a face leave its line (`solid.js` `WALL`).
 - An edge breaks where it rises more than `Terrain.MAX_SLOPE` steps: 3;
   `View3D#setSlope` to 2 or 1 is a trial (city-sim's "Slope" button), the
   page's and its worker's, not saved. Under 3 a broken tile lies level

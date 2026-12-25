@@ -102,35 +102,88 @@ var MOST = 900;
 
 /**
  * The corners of the picked tiles and of the rings round them, with how
- * high the map has each: [{x, y, h (steps from the sea), over}], over
- * against the height most of the picked ground's corners have. Too much
- * ground: the picked tiles' alone, or none.
+ * high the ground is there, as it is drawn: [{x, y, h (steps from the sea),
+ * over}], over against the height most of the picked ground's corners have.
+ * Where the ground breaks a corner has the heights of both its sides, where
+ * it was dug it may be between two steps. Too much ground: the picked
+ * tiles' alone, or none.
  */
 export function heights(terrain, tiles, ring) {
   var picked = cornersOf(tiles),
     all = cornersOf(tiles.concat(Object.keys(ring).map(Number))),
     count = new Map(),
+    known = new Map(),
     base = 0,
-    most = 0;
+    most = 0,
+    out = [];
 
-  picked.forEach(function (c) {
-    var h = terrain.getGridPointHeight(c.x, c.y),
-      n = (count.get(h) || 0) + 1;
-
-    count.set(h, n);
-    if (n > most || (n === most && h < base)) {
-      most = n;
-      base = h;
-    }
-  });
   if (all.size > MOST) all = picked;
   if (all.size > MOST) return [];
+  picked.forEach(function (c) {
+    groundsAt(terrain, c.x, c.y, known).forEach(function (h) {
+      var n = (count.get(h) || 0) + 1;
 
-  return Array.from(all.values(), function (c) {
-    var h = terrain.getGridPointHeight(c.x, c.y);
-
-    return { x: c.x, y: c.y, h: h, over: h - base };
+      count.set(h, n);
+      if (n > most || (n === most && h < base)) {
+        most = n;
+        base = h;
+      }
+    });
   });
+  all.forEach(function (c) {
+    groundsAt(terrain, c.x, c.y, known).forEach(function (h) {
+      out.push({ x: c.x, y: c.y, h: h, over: h - base });
+    });
+  });
+
+  return out;
+}
+
+// the heights grid point x, y has, lowest first: the corners there of the
+// tiles left as they were - or where all four were dug, the mean of their
+// middles, to a tenth (view3d/solidmesh place)
+function groundsAt(terrain, x, y, known) {
+  var own = [],
+    sum = 0;
+
+  for (var k = 0; k < 4; k++) {
+    var tile = Terrain.convertToIndex(
+        Math.max(0, Math.min(0xffff, x - (k & 1))),
+        Math.max(0, Math.min(0xffff, y - (k >> 1))),
+      ),
+      g = known.get(tile);
+
+    if (g === undefined) known.set(tile, (g = topOf(terrain, tile)));
+    sum += g.top;
+    if (g.corners !== null && own.indexOf(g.corners[k]) === -1)
+      own.push(g.corners[k]);
+  }
+  if (own.length === 0) return [Math.round(sum * 2.5) / 10];
+
+  return own.sort(function (a, b) {
+    return a - b;
+  });
+}
+
+// a tile's ground, the highest there: its middle, steps; its corners, or
+// null where it was dug or heaped over
+function topOf(terrain, tile) {
+  var c = terrain.tileCorners(tile, [0, 0, 0, 0]),
+    // the middle of its two triangles (terragen/solid between)
+    top =
+      Math.abs(c[0] - c[3]) > Math.abs(c[1] - c[2])
+        ? (c[1] + c[2]) / 2
+        : (c[0] + c[3]) / 2,
+    floors = terrain.dug.floors(
+      Terrain.extractX(tile) + 0.5,
+      Terrain.extractY(tile) + 0.5,
+      top / 4,
+    ),
+    floor = floors === null ? top : floors[floors.length - 1];
+
+  return Math.abs(floor - top) < 0.15
+    ? { top: top, corners: c }
+    : { top: floor, corners: null };
 }
 
 function cornersOf(tiles) {

@@ -25,9 +25,9 @@ export function layersOf(slope) {
 }
 
 //an edge rising more than WALL steps begins to be a rock face, off its line,
-//whole from CLIFF steps up (a wall under that stands straight); how far it
+//whole from CLIFF steps up (lower walls stand on the tiles' lines); how far it
 //stands off, tiles
-var WALL = 3,
+var WALL = 4,
   CLIFF = 8,
   OFF = 1.2,
   //a bed's air over it, its rock under it, tiles
@@ -146,7 +146,17 @@ Dug.prototype.floors = function (x, y, top) {
   for (z = lo; z <= hi + 1.5; z += 0.0625) {
     var v = solidAt(near, top, x, y, z) > 0;
 
-    if (rock && !v) floor = z - 0.03125;
+    if (rock && !v) {
+      // where between the last two looks it ends
+      var a = z - 0.0625,
+        b = z;
+
+      for (i = 0; i < 6; i++) {
+        floor = (a + b) / 2;
+        if (solidAt(near, top, x, y, floor) > 0) a = floor;
+        else b = floor;
+      }
+    }
     if (!rock && v && z - floor >= 1) out.push(floor / STEP);
     rock = v;
   }
@@ -254,14 +264,17 @@ export function broken(dug, x, y, top) {
  *        breaks there (Terrain.MAX_SLOPE)
  * @param {number} [reach] how far a tile at a break stretches (Terrain
  *        reach); as far as a slope
+ * @param {function(number, number): boolean} [held] whether something stands
+ *        on tile x, y: the ground there is the tile's own, whatever is by it
  * @returns {{f: Float32Array, nx, ny, nz, z0, layers: number,
  *        tops: Float32Array, corners: Float32Array,
  *        beds: Map<number, number[]>}} f as shared/voxel's field (its y up
  *        from z0 tiles), a column a tile; tops the map's height in each
  *        one's middle, corners its own four (shape.js shapeTile), beds the
- *        four of the bed in it, by column, all tiles
+ *        four of the bed in it or of what stands there, and its middle, by
+ *        column, all tiles
  */
-export function fill(seed, heightAt, box, strokes, slope, reach) {
+export function fill(seed, heightAt, box, strokes, slope, reach, held) {
   // the map's grid points, PAD round the box: what a face's wandering reads
   var PAD = 4,
     gw = box.w + 1 + 2 * PAD,
@@ -404,9 +417,25 @@ export function fill(seed, heightAt, box, strokes, slope, reach) {
           bedTop(s, x + 1, y),
           bedTop(s, x, y + 1),
           bedTop(s, x + 1, y + 1),
+          bedTop(s, x + 0.5, y + 0.5),
         ]);
       }
   });
+  if (held)
+    for (k = 0; k < nz; k++)
+      for (i = 0; i < nx; i++) {
+        c = k * nx + i;
+        if (beds.has(c) || !held(box.x + i - 1, box.y + k - 1)) continue;
+        beds.set(
+          c,
+          Array.from(corners.subarray(c * 4, c * 4 + 4)).concat(tops[c]),
+        );
+        // (nothing is dug nearer under it: Terrain#dig)
+        for (j = 0; j < ny; j++) {
+          z = tops[c] - (z0 + j / LAYERS);
+          if (Math.abs(z) <= 0.75) f[c * ny + j] = z;
+        }
+      }
 
   // only the samples a stroke comes near: it is no nearer than it is to
   // its box

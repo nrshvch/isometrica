@@ -1458,7 +1458,8 @@ Ground.prototype.read = function (feed) {
       stale(this, x, y);
       any = true;
     }
-    if (kind !== CHANGE.GROUND) continue;
+    // (the ground meets what is built at its corners: solidmesh)
+    if (kind !== CHANGE.GROUND && kind !== CHANGE.BUILDING) continue;
 
     stale(this, x, y);
     stale(this, x - 1, y);
@@ -1470,6 +1471,12 @@ Ground.prototype.read = function (feed) {
     stale(this, x + 1, y - 1);
     stale(this, x - 1, y + 1);
     stale(this, x + 1, y + 1);
+    // what is built may be two tiles long
+    if (kind === CHANGE.BUILDING) {
+      stale(this, x + 2, y);
+      stale(this, x, y + 2);
+      stale(this, x + 2, y + 2);
+    }
     any = true;
   }
 
