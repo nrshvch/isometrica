@@ -212,6 +212,23 @@ describe("solidOf", function () {
           expect(off(g, t, x, y)).toBeLessThan(1e-3);
         }
       expect(flat).toBeGreaterThan(50);
+      // and no corner anywhere sticks out of the tiles that meet there
+      for (var v of new Set(g.indices.slice(0, g.cast))) {
+        var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3),
+          own = [3, 2, 1, 0].map(
+            (k) =>
+              t.tileCorners(
+                Terrain.convertToIndex(
+                  X + Math.round(vx) - (k & 1),
+                  Y + Math.round(vy) - (k >> 1),
+                ),
+                [],
+              )[k] / 4,
+          );
+
+        expect(vh).toBeGreaterThan(Math.min(...own) - 1e-3);
+        expect(vh).toBeLessThan(Math.max(...own) + 1e-3);
+      }
     }
     Terrain.MAX_SLOPE = was;
   });

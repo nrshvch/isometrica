@@ -229,6 +229,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       }
     }
     if (bed || n > 0) P[1] = (sum / n - s.z0) * LAYERS;
+    // no tile's top, a wall's between two: no higher or lower than they are
+    else if (plain)
+      P[1] = (Math.min(hi, Math.max(lo, s.z0 + P[1] / LAYERS)) - s.z0) * LAYERS;
     if (bed || plain || beside) {
       P[0] = i + 0.5;
       P[2] = k + 0.5;
