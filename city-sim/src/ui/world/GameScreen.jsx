@@ -14,6 +14,7 @@ import WorldCanvas from "./WorldCanvas";
 import Hud from "./Hud";
 import DebugPanel from "./DebugPanel";
 import WorldMap from "./WorldMap";
+import Underground from "./Underground";
 import Prompt from "./Prompt";
 import Splash from "./Splash";
 import Welcome from "./Welcome";
@@ -88,6 +89,7 @@ export default function GameScreen() {
         }}
       >
         {phase === "ready" && <Hud />}
+        {phase === "ready" && !covered && <Underground />}
         {phase === "ready" && debug && <DebugPanel />}
         {phase === "ready" && worldMap && <WorldMap />}
         {/* the screens are of the city, and wait for it to be up */}

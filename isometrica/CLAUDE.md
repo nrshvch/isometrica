@@ -81,6 +81,7 @@ engine (but `events`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
+`solidmesh.js` (cliffs and what is dug, out of `terragen/solid.js`),
 `space.js` (the one mapping from the world's x, y, h to three's space:
 the world's axes are left-handed, 2D's, and hang under one mirror at the
 scene's root - `stage.world`; read it before adding anything to the scene),

@@ -11,6 +11,7 @@ import Terrain from "../core/terrain";
 import Climate from "../core/climate";
 import { rockOf } from "../shared/gen/slopes";
 import BuildingClassCode from "../data/classcode";
+import { solidOf, WOOD } from "./solidmesh";
 
 // tiles a chunk a side (go3d/knowledge/threejs.md: ground and buildings on
 // one grid); a step of height in tiles (city-data.md, Units)
@@ -248,6 +249,16 @@ export function chunkOf(core, key) {
 
   var w = Math.min(CHUNK, 65536 - cx * CHUNK),
     h = Math.min(CHUNK, 65536 - cy * CHUNK),
+    rock =
+      typeof terrain.rock === "function"
+        ? solidOf(terrain, x0 + 1, y0 + 1, w, h, colours)
+        : null,
+    g;
+
+  if (rock !== null) g = whole(rock);
+  else {
+    for (i = 1; i < colours.length; i += 3)
+      colours[i] = (colours[i] * WOOD) / 255;
     g = ground({
       corners: corners,
       colours: colours,
@@ -259,10 +270,11 @@ export function chunkOf(core, key) {
       h: h,
       scale: STEP,
       smooth: true,
-    }),
-    water = waterOf(w, h);
+    });
+    g = skirted(g, w, h);
+  }
 
-  g = skirted(g, w, h);
+  var water = waterOf(w, h);
 
   return {
     key: key,
@@ -272,6 +284,16 @@ export function chunkOf(core, key) {
     bytes:
       bytesOf(g) + (water === null ? 0 : bytesOf(water)) + texels.byteLength,
   };
+}
+
+// a rock's skin as a chunk's ground: all of it but its skirt casts (castmap.js)
+function whole(g) {
+  g.tops = g.vertices;
+  g.walls = 0;
+  g.walled = g.cast;
+  g.skirt = g.hem;
+
+  return g;
 }
 
 // the height, steps, of the top of the tile whose corners start at k, at
@@ -778,6 +800,13 @@ export function touched(core, key) {
     y1 = Math.min(0xffff, cy * CHUNK + CHUNK + ROCK_REACH + 1),
     x,
     y;
+
+  // dug as far off as its light comes from (solidmesh)
+  if (
+    terrain.dug &&
+    terrain.dug.near(x0 - 9, y0 - 9, x1 + 9, y1 + 9).length > 0
+  )
+    return true;
 
   for (y = y0; y <= y1; y++) {
     var row = Terrain.convertToIndex(0, y);

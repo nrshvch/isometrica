@@ -6,6 +6,7 @@ import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeTile } from "../terragen/shape.js";
+import { Dug, off } from "../terragen/solid.js";
 import { MAX as TERRAGEN_MAX } from "../terragen/ground.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
@@ -17,6 +18,8 @@ var events = {
   gridUpdate: 1,
   //what was on a tile being cleared is gone (endClearing): the tile
   clearingEnded: 2,
+  //the rock was dug or heaped up along a stroke (dig): {stroke, tiles}
+  dug: 3,
 };
 
 //how long, of the game's time, the earth a tile was cleared down to lies
@@ -270,6 +273,9 @@ function Terrain(world) {
   //only the grid points that were edited - everything else is worked
   //out from the noise every time it is asked for
   this.gridPoints = Object.create(null);
+  //what was dug out of the rock and heaped up on it, past what a height
+  //over a place can say (terragen/solid)
+  this.dug = new Dug();
   //the tiles shaping the ground left empty
   this.clearedTiles = Object.create(null);
   //and when, of the game's time, the ground of each was last cleared or
@@ -297,6 +303,14 @@ Terrain.useGround = function (g) {
 
 Terrain.ground = function () {
   return ground;
+};
+
+/**
+ * The seed of the rock under the ground, its caves (terragen/solid) - null
+ * on the noise's ground, which is a height over a place and no more.
+ */
+Terrain.prototype.rock = function () {
+  return ground === null || ground.seed === undefined ? null : ground.seed;
 };
 
 //how many steps a tile's edge may rise before the ground breaks into a
@@ -740,6 +754,61 @@ Terrain.prototype.load = function (data) {
     this.clearTile(cleared[i]);
     touch(this, cleared[i]);
   }
+};
+
+/**
+ * Digs along a stroke, or heaps up (terragen/solid Dug): a pit, a ditch, a
+ * tunnel - free of the tiles, at any height. Refused, false, where
+ * something stands or would be left with less than a tile of rock under it.
+ *
+ * @param from {number[]} x, y, z tiles, z up from the sea
+ * @param to {number[]}
+ * @param r {number} the radius, tiles
+ * @param [heap] {boolean}
+ * @returns {boolean}
+ */
+Terrain.prototype.dig = function (from, to, r, heap) {
+  var x0 = Math.floor(Math.min(from[0], to[0]) - r) - 1,
+    x1 = Math.ceil(Math.max(from[0], to[0]) + r) + 1,
+    y0 = Math.floor(Math.min(from[1], to[1]) - r) - 1,
+    y1 = Math.ceil(Math.max(from[1], to[1]) + r) + 1,
+    buildings = this.world && this.world.buildingService,
+    stroke = new Dug().add(from, to, r, heap),
+    tiles = [],
+    c = [0, 0, 0, 0],
+    x,
+    y,
+    i;
+
+  if (this.rock() === null || x0 < 0 || y0 < 0 || x1 > 0xffff || y1 > 0xffff)
+    return false;
+
+  for (y = y0; y <= y1; y++)
+    for (x = x0; x <= x1; x++) {
+      i = Terrain.convertToIndex(x, y);
+      this.tileCorners(i, c);
+
+      var top = ((c[0] + c[1] + c[2] + c[3]) / 4) * 0.25;
+
+      if (
+        buildings &&
+        buildings.get(i) !== null &&
+        off(stroke, x + 0.5, y + 0.5, top) < 1.2
+      )
+        return false;
+      if (off(stroke, x + 0.5, y + 0.5, top) < 1.5) tiles.push(i);
+    }
+
+  this.dug.add(from, to, r, heap);
+  //deep under it nothing of the ground's changed, but its chunk is drawn
+  if (tiles.length === 0)
+    tiles.push(
+      Terrain.convertToIndex(Math.floor(from[0]), Math.floor(from[1])),
+      Terrain.convertToIndex(Math.floor(to[0]), Math.floor(to[1])),
+    );
+  Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
+
+  return true;
 };
 
 Terrain.prototype.getAreaGrid = function (x0, y0, w, l) {

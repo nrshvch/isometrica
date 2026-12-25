@@ -8,6 +8,7 @@
  */
 import { reset, finish, writer, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
+import { broken } from "../terragen/solid";
 import Climate from "../core/climate";
 import Rotation from "../core/rotation";
 import BuildingClassCode from "../data/classcode";
@@ -299,7 +300,9 @@ var MOST = CHUNK * CHUNK,
   ON = { name: "", turns: 0, way: null };
 
 function find(core, cx, cy, i0, j0, size, except) {
-  var F = found;
+  var F = found,
+    dug = core.terrain.dug,
+    any = dug !== undefined && dug.strokes.length > 0;
 
   F.n = 0;
   for (var j = j0; j < j0 + size; j++)
@@ -311,8 +314,12 @@ function find(core, cx, cy, i0, j0, size, except) {
       if (except && except.has(tile)) continue;
       if (!plantOn(core, tile, ON)) continue;
 
-      var at = lie(core.terrain, tile, LAID),
-        n = F.n++;
+      var at = lie(core.terrain, tile, LAID);
+
+      // the ground it stood on dug away, or heaped over it
+      if (any && broken(dug, tx, ty, at[0])) continue;
+
+      var n = F.n++;
 
       F.name[n] = ON.name;
       F.way[n] = ON.way;

@@ -16,6 +16,10 @@ import {
   AmbientLight,
   MeshLambertMaterial,
   PerspectiveCamera,
+  Plane,
+  Raycaster,
+  SRGBColorSpace,
+  Vector2,
   Vector3,
 } from "three";
 import { Stage, Orbit } from "engine-three";
@@ -27,7 +31,7 @@ import BuildingClassCode from "../data/classcode";
 import Climate from "../core/climate";
 import Config from "../core/config";
 import VTime from "../core/vtime";
-import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
+import Ground, { STEP, CHUNK, GRID_OVER, snowed, CUT_ROCK } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
 import CastMap, { CAST_LAYER } from "./castmap";
@@ -104,6 +108,13 @@ var DAY_MS = 86400000,
   TINT = [1, 1, 1];
 
 var SKY_COLOUR = new Color(SKY),
+  // rock cut through (setCut)
+  CUT = new Color().setRGB(
+    CUT_ROCK[0] / 255,
+    CUT_ROCK[1] / 255,
+    CUT_ROCK[2] / 255,
+    SRGBColorSpace,
+  ),
   V = new Vector3(),
   SUN = new Vector3(0, 1, 0),
   ACROSS = new Vector3(),
@@ -347,6 +358,8 @@ function shine(self, o, r) {
     self.fog.color.r *= TINT[0];
     self.fog.color.g *= TINT[1];
     self.fog.color.b *= TINT[2];
+    // the world cut open (setCut): it goes on as rock cut through
+    if (self.ground.cut !== null) self.fog.color.copy(CUT);
     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
     // the grid pale where the ground is dark (view/grid.js)
     gridInk(sky.dark, TINT);
@@ -806,6 +819,8 @@ View3D.prototype.setCamera = function (c) {
   if (c.scale !== undefined && c.scale > 0)
     o.zoom(this.height / (2 * Math.tan((FOV / 2) * RAD) * c.scale));
   o.y = groundAt(this, o.x, o.z) * STEP;
+  // the world cut open under there: what is looked at is where it is cut
+  if (this.ground.cut !== null) o.y = Math.min(o.y, this.ground.cut);
   sync(this);
 };
 
@@ -895,6 +910,48 @@ View3D.prototype.highlight = function (tiles, style) {
 
 View3D.prototype.unhighlight = function (token) {
   this.marks.remove(token);
+};
+
+/**
+ * Cuts the world open at a height over the sea, tiles - all above it gone
+ * from the picture, the caves under it seen - or makes it whole (null).
+ */
+View3D.prototype.setCut = function (h) {
+  var stage = this.stage;
+
+  if (!stage) return;
+  this.ground.setCut(h);
+  this.fog.color.copy(h === null ? SKY_COLOUR : CUT);
+  stage.scene.background.copy(this.fog.color);
+  stage.renderer.clippingPlanes =
+    h === null ? [] : [new Plane(new Vector3(0, -1, 0), h)];
+  this.setCamera({});
+  this.dirty = true;
+};
+
+/**
+ * Where the ground is under a canvas pixel, as it is drawn - dug out, a
+ * cave's wall, a cliff's - into out: x, y, z tiles, and the way its face
+ * looks; null where there is none.
+ */
+View3D.prototype.hit = function (sx, sy) {
+  var ray = new Raycaster(),
+    cut = this.ground.cut,
+    hits;
+
+  ray.setFromCamera(
+    new Vector2((sx / this.width) * 2 - 1, 1 - (sy / this.height) * 2),
+    this.camera,
+  );
+  hits = ray.intersectObject(this.ground.batch.group, true);
+  for (var i = 0; i < hits.length; i++) {
+    var p = tiles(hits[i].point, [], 0);
+
+    p[2] *= STEP;
+    if (cut === null || p[2] < cut) return p;
+  }
+
+  return null;
 };
 
 /** The grid over the ground shown or not (the game's toggle). */

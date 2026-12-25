@@ -120,6 +120,9 @@ shared/<lib>/
   on asphalt, a pavement beside it) as the fewest rectangles that show
   (rects; `ring`: edges split by their own cells alone) and the walls
   between cells of different heights (walls).
+- `voxel` - solid ground as a field in three axes: noise3; surface (naive
+  surface nets: the skin between rock and air, caves and arches too); flood
+  (how far daylight or a glow gets into the hollows).
 - `texel` - pixel textures at one texel density, painted by code: a small
   palette (some colours glow), tiles painted by fill, rect, speckle and
   courses (bricks, boards, shingles), one atlas whose alpha is the glow,

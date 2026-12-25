@@ -15,6 +15,8 @@ import {
   Box3,
   DataArrayTexture,
   DataTexture,
+  DoubleSide,
+  FrontSide,
   LinearMipmapLinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
@@ -61,6 +63,7 @@ import {
   touched,
 } from "./chunkmesh";
 import { remote } from "./remote";
+import { WOOD, BARE } from "./solidmesh";
 import { CAST_LAYER } from "./castmap";
 
 export { CHUNK, STEP };
@@ -307,7 +310,7 @@ function grid(at) {
 
 /** GLSL for sky.js lit's `over`: the grid on the ground, and on the water. */
 export var GRID_OVER = {
-  ground: "\tfloat gridShown = 1.0 - vGround.w;\n" + grid("vTile"),
+  ground: "\tfloat gridShown = 1.0 - gRock;\n" + grid("vTile"),
   water: "\tfloat gridShown = 1.0;\n" + grid("vTile"),
 };
 
@@ -356,6 +359,34 @@ var SKIN_PARS = [
   "}",
   "",
 ].join("\n");
+
+// rock cut through (setCut)
+export var CUT_ROCK = [44, 38, 36];
+
+// GLSL: bare rock on a face looking any way, its painted surface laid from
+// the three sides and mixed by which it looks to; in a cave darker, earth on
+// its floor; courses along a wall
+var CAVE_PARS =
+  "varying vec3 vOut;\nuniform float caveLamp;\n" +
+  "vec3 rockFace(vec3 p, vec2 w, int v, bool dry, float cave) {\n" +
+  "\tvec3 n = normalize(vOut), k = abs(n);\n" +
+  "\tk = pow(k, vec3(4.0));\n\tk /= k.x + k.y + k.z;\n" +
+  "\tint l = (dry ? " +
+  SANDROCK +
+  " : " +
+  ROCK +
+  ") * " +
+  VARIANTS +
+  " + v;\n" +
+  "\tvec3 dx = dFdx(p), dy = dFdy(p), c = vec3(0.0);\n" +
+  "\tif (k.y > 0.01) c += k.y * mix(skinOf(l, p.xz, dx.xz, dy.xz),\n" +
+  "\t\tskinOf(" +
+  EARTH * VARIANTS +
+  " + v, p.xz, dx.xz, dy.xz) * 0.8, cave * smoothstep(0.5, 0.8, n.y));\n" +
+  "\tif (k.x > 0.01) c += k.x * skinOf(l, p.zy, dx.zy, dy.zy);\n" +
+  "\tif (k.z > 0.01) c += k.z * skinOf(l, p.xy, dx.xy, dy.xy);\n" +
+  "\tfloat course = skyNoise4(vec2((w.x + w.y) * 0.35, p.y * 3.0)).w;\n" +
+  "\treturn c * mix(1.0, 0.8 + 0.4 * course, 1.0 - k.y);\n}\n";
 
 // GLSL: where the water's edge is at a fragment (after noises and round):
 // gShore the ground's height over the water's level there, steps, ragged
@@ -423,21 +454,23 @@ function grounded(material, self) {
     shader.uniforms.gridOn = self.grid;
     shader.uniforms.gridWide = self.gridWide;
     shader.uniforms.gridInk = self.gridInk;
+    shader.uniforms.caveLamp = self.lamp;
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        "attribute vec3 color;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\nvoid main() {",
+        "attribute vec3 color;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\nvarying vec3 vOut;\nvoid main() {",
       )
       .replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n\tvGround = vec4(color.rgb, step(normal.y, 0.001));\n" +
-          "\tvTile = position.xz;\n\tvUp = normal.y;",
+          "\tvTile = position.xz;\n\tvUp = normal.y;\n\tvOut = normal;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
+          CAVE_PARS +
           "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
           "void main() {",
       )
@@ -446,17 +479,20 @@ function grounded(material, self) {
         noises("vTile") +
           shore("vTile") +
           "\tvec3 gCol;\n\tfloat gWet = 0.0;\n" +
-          "\tif (vGround.w > 0.5) {\n" +
-          // a wall: bare rock, in courses
-          "\t\tgCol = skinOf((vGround.z > 0.5 ? " +
-          SANDROCK +
-          " : " +
-          ROCK +
+          // how dark it is, and whether it is a cave's or a rock face's:
+          // rock, whichever way it looks (solidmesh.js)
+          "\tfloat gDark = clamp((vGround.y - " +
+          (BARE / 255).toFixed(4) +
           ") * " +
-          VARIANTS +
-          " + gVar, vec2(gUv.x + gUv.y, vSkyAt.y * 2.0), gDx + gDy, vec2(0.0, 2.0 * dFdy(vSkyAt.y)))" +
-          " * (0.86 + 0.28 * skyNoise4(vec2((gW.x + gW.y) * 1.5, vSkyAt.y * 6.0)).w);\n" +
-          "\t} else {\n" +
+          (255 / (255 - BARE)).toFixed(4) +
+          ", 0.0, 1.0);\n" +
+          "\tfloat gIn = smoothstep(0.52, 0.64, vGround.y + (gN.x - 0.5) * 0.08);\n" +
+          "\tfloat gRock = max(gIn, 1.0 - smoothstep(0.5, 0.68, vUp + (gN.x - 0.5) * 0.2 + (gN.z - 0.5) * 0.1));\n" +
+          "\tfloat gGlow = vGround.z * smoothstep(0.45, 0.7, gDark);\n" +
+          "\tvec3 gFace = vec3(0.0);\n" +
+          "\tif (gRock > 0.0) gFace = rockFace(vec3(gUv.x, vSkyAt.y, gUv.y), gW, gVar, vGround.z > 0.5 && gDark < 0.4, gIn);\n" +
+          "\tif (gRock >= 1.0) gCol = gFace;\n" +
+          "\telse {\n" +
           round("vTile") +
           "\t\tivec4 gL = (gK & 7) + " +
           (GROWING_AT - EARTH) +
@@ -474,7 +510,9 @@ function grounded(material, self) {
           glsl(FLOOR) +
           ", " +
           UNDER.toFixed(2) +
-          " * smoothstep(0.3, 0.7, vGround.y + (gN.x - 0.5) * 0.5));\n" +
+          " * smoothstep(0.3, 0.7, (vGround.y > 0.5 ? 0.0 : vGround.y) * " +
+          (255 / WOOD).toFixed(3) +
+          " + (gN.x - 0.5) * 0.5));\n" +
           "\t\tfloat gSnowy = vGround.x * snowCover;\n" +
           // near the water's level: the beach by the height over it -
           // sand, wet sand - then the water
@@ -534,7 +572,10 @@ function grounded(material, self) {
           "\t\t\tgWet = 1.0 - smoothstep(-gEdge, gEdge, gShore);\n" +
           "\t\t\tgCol = mix(gCol, gSea, gWet);\n" +
           "\t\t}\n" +
+          "\t\tgCol = mix(gCol, gFace, gRock * (1.0 - gWet));\n" +
           "\t}\n" +
+          // a mushroom: its hat, and its stalk
+          "\tif (vGround.y > 0.998 && vGround.z > 0.77) gCol = mix(vec3(0.55, 0.6, 0.5), vec3(0.1, 0.75, 0.62), smoothstep(0.8, 0.95, vGround.z));\n" +
           "\tdiffuseColor.rgb = gCol;",
       )
       .replace(
@@ -542,6 +583,24 @@ function grounded(material, self) {
         "#include <normal_fragment_maps>\n" +
           // the water it draws lies level
           "\tnormal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, gWet));",
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        // (after the sky's own: sky.js lit) daylight as far as it comes in,
+        // the mushrooms' glow, and the lamp of a ground cut open
+        "#include <lights_fragment_end>\n" +
+          "\tfloat gDay = (1.0 - gDark) * (1.0 - gDark);\n" +
+          "\treflectedLight.directDiffuse *= gDay;\n" +
+          "\treflectedLight.indirectDiffuse *= max(gDay, 0.05);\n" +
+          "\treflectedLight.indirectDiffuse += vec3(0.12, 0.85, 0.7) * gGlow * gGlow * 0.9;\n" +
+          "\treflectedLight.indirectDiffuse += caveLamp * gIn * vec3(0.55, 0.47, 0.38) * (0.65 + 0.35 * vUp);",
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        // rock cut through, seen from inside
+        "#ifdef DOUBLE_SIDED\n\tif (!gl_FrontFacing) outgoingLight = " +
+          glsl(CUT_ROCK) +
+          ";\n#endif\n#include <opaque_fragment>",
       );
   };
   material.customProgramCacheKey = function () {
@@ -714,6 +773,10 @@ export default function Ground(core) {
   this.gridWide = { value: 0.05 };
   // its colour: blackish by day, pale by night (view/grid.js ink)
   this.gridInk = { value: new Vector3(0.05, 0.06, 0.07) };
+  // the height the ground is cut open at, or null (setCut); and a lamp in
+  // the caves then, to see them by
+  this.cut = null;
+  this.lamp = { value: 0 };
   this.material = new MeshLambertMaterial();
   grounded(this.material, this);
   this.batch = new ChunkBatch(this.material, { receiveShadow: true });
@@ -821,8 +884,34 @@ function unskirted(renderer, scene, camera, geometry) {
     geometry.setDrawRange(0, this.userData.drawn);
 }
 
+// how much of a chunk's ground is drawn
+function show(self, mesh) {
+  mesh.userData.shown = self.cut === null ? mesh.userData.seen : Infinity;
+  mesh.geometry.setDrawRange(0, mesh.userData.shown);
+}
+
+/**
+ * The ground cut open at a height, tiles: the caves under it drawn, and the
+ * rock cut through dark (its faces seen from inside); null: whole again.
+ * What cuts everything there is the view's (view3d setCut).
+ */
+Ground.prototype.setCut = function (h) {
+  var self = this,
+    was = this.cut;
+
+  this.cut = h;
+  this.lamp.value = h === null ? 0 : 1;
+  if ((was === null) === (h === null)) return;
+  this.material.side = h === null ? FrontSide : DoubleSide;
+  this.material.needsUpdate = true;
+  this.batch.meshes.forEach(function (mesh) {
+    show(self, mesh);
+  });
+};
+
 function whole(renderer, scene, camera, geometry) {
-  if (camera.isOrthographicCamera) geometry.setDrawRange(0, Infinity);
+  if (camera.isOrthographicCamera)
+    geometry.setDrawRange(0, this.userData.shown);
 }
 
 function apply(self, key, data, rough) {
@@ -876,6 +965,9 @@ function apply(self, key, data, rough) {
   if (g.walled > 0) mesh.layers.enable(CAST_LAYER);
   else mesh.layers.disable(CAST_LAYER);
   mesh.userData.drawn = g.walls + g.walled;
+  // what no day comes to, only when the ground is cut open (setCut)
+  mesh.userData.seen = g.seen === undefined ? Infinity : g.seen;
+  show(self, mesh);
   mesh.onBeforeRender = unskirted;
   mesh.onAfterRender = whole;
 

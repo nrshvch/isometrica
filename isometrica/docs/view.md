@@ -291,6 +291,31 @@ run to flat ground from the lowest tilt, where that is further than it is
   `ground.covered()` is the share of the view with something to show,
   `progress()` the share that is the ground itself.
 
+## The ground in three axes
+
+A trial (2026-12-25): the ground is rock that can be dug anywhere, not a
+height over a place.
+
+- The map is Terragen's own, untouched: `terragen/solid.js` `fill` says how
+  solid each place x, y, z is (two samples a tile) - rock up to the map's
+  height. On a cliff alone the map is read up to a tile and a half off
+  (noise in three axes): a rock face with ledges, not a wall between tiles.
+- What was dug or heaped up is `terrain.dug` (`Dug`): strokes, a ball gone
+  from one place to another - a pit, a ditch, a tunnel - in the order they
+  came, free of the tiles. `Terrain#dig` adds one (refused under or beside
+  what is built) and fires `dug`; the Feed turns it into changed chunks.
+- `view3d/solidmesh.js` meshes a chunk with a cliff or a stroke in it out of
+  that (`shared/voxel` surface); any other keeps the tiles' mesh, the same
+  ground at a quarter of the triangles. Two such chunks meet exactly; beside
+  a tiles' one they overlap by a quarter tile, a skirt under each edge.
+- Light: daylight goes 9 tiles into a hollow, less each step; mushrooms grow
+  where little comes and glow. What no day reaches is drawn only when the
+  world is cut open (`View3D#setCut`). `View3D#hit`: the drawn ground under
+  a pixel, a tunnel's wall too.
+- Not yet: strokes are not saved nor sent to a mirror or a share; the core's
+  heights (`getGridPointHeight`: what may be built, cars, the click's tile)
+  do not know of them; water does not run into what is dug.
+
 ## Deliberately not in the contract
 
 - The camera's gestures (drag, pinch, wheel, easing): the view's own.
