@@ -103,6 +103,20 @@ describe("solidOf", function () {
     expect(steep(g, 30.5)).toBeLessThan(0.6);
   });
 
+  it("walls of two steps stand on a slope of them, held to one step", function () {
+    var t = world((x) => 60 + (x - X) * 2),
+      was = Terrain.MAX_SLOPE;
+
+    Terrain.MAX_SLOPE = 1;
+
+    var g = solidOf(t, X, Y, 48, 48, colours);
+
+    Terrain.MAX_SLOPE = was;
+    // each tile level, at its lower side
+    for (var x = 1; x < 47; x++)
+      expect(down(g, x + 0.4, 20.3)[0][0]).toBeCloseTo(15 + x / 2, 4);
+  });
+
   it("a road's bed in a tunnel is level with the road", function () {
     var t = world(() => 60);
 

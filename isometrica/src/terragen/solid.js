@@ -12,11 +12,17 @@ import { noise3 } from "shared/voxel";
 import { smoothstep } from "./lib.js";
 import { shapeTile } from "./shape.js";
 
-//a voxel is a tile across, sampled at the tiles' middles, and LAYERS to a
-//tile up: a wall of three steps still has a layer to stand in; a step of
-//the map's heights in tiles
-export var LAYERS = 2,
-  STEP = 0.25;
+//a step of the map's heights in tiles
+export var STEP = 0.25;
+
+/**
+ * A voxel is a tile across, sampled at the tiles' middles; how many there
+ * are to a tile up: enough for a layer to come between the tops either side
+ * of the lowest wall there may be, with an edge's slope held to `slope`.
+ */
+export function layersOf(slope) {
+  return slope < 3 ? 4 : 2;
+}
 
 //an edge rising more than WALL steps begins to be a rock face, off its line,
 //whole from CLIFF steps up (a wall under that stands straight); how far it
@@ -248,7 +254,7 @@ export function broken(dug, x, y, top) {
  *        breaks there (Terrain.MAX_SLOPE)
  * @param {number} [reach] how far a tile at a break stretches (Terrain
  *        reach); as far as a slope
- * @returns {{f: Float32Array, nx, ny, nz, z0: number,
+ * @returns {{f: Float32Array, nx, ny, nz, z0, layers: number,
  *        tops: Float32Array, corners: Float32Array,
  *        beds: Map<number, number[]>}} f as shared/voxel's field (its y up
  *        from z0 tiles), a column a tile; tops the map's height in each
@@ -263,6 +269,7 @@ export function fill(seed, heightAt, box, strokes, slope, reach) {
     G = new Float32Array(gw * gh),
     raw = new Float32Array(gw * gh),
     C = new Float32Array(gw * gh),
+    LAYERS = layersOf(slope),
     // each tile's own corners
     S = new Float32Array(gw * gh * 4),
     lo = Infinity,
@@ -433,6 +440,7 @@ export function fill(seed, heightAt, box, strokes, slope, reach) {
     ny: ny,
     nz: nz,
     z0: z0,
+    layers: LAYERS,
     tops: tops,
     corners: corners,
     beds: beds,

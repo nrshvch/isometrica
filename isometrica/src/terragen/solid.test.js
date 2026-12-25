@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Dug, fill, LAYERS, STEP } from "./solid.js";
+import { Dug, fill, STEP } from "./solid.js";
 
 var BOX = { x: 30000, y: 36000, w: 48, h: 48 };
 
@@ -19,7 +19,7 @@ function skin(s) {
       var a = s.f[c * s.ny + j],
         b = s.f[c * s.ny + j + 1];
 
-      if (a > 0) return s.z0 + (j + a / (a - b)) / LAYERS;
+      if (a > 0) return s.z0 + (j + a / (a - b)) / s.layers;
     }
   });
 }
@@ -83,7 +83,7 @@ describe("solid", function () {
   // at a tile's middle
   function at(s, x, y, z) {
     return s.f[
-      ((y - BOX.y + 1) * s.nx + (x - BOX.x + 1)) * s.ny + (z - s.z0) * LAYERS
+      ((y - BOX.y + 1) * s.nx + (x - BOX.x + 1)) * s.ny + (z - s.z0) * s.layers
     ];
   }
 

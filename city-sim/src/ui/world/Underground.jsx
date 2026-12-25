@@ -83,7 +83,7 @@ export default function Underground() {
         title="How many steps a tile may rise before it is a cliff"
         className="w-full py-1.5"
         onClick={function () {
-          var steps = slope === 3 ? 2 : 3,
+          var steps = slope === 1 ? 3 : slope - 1,
             view = getView();
 
           if (!view) return;

@@ -967,7 +967,7 @@ View3D.prototype.setCut = function (h) {
 
 /**
  * How many steps an edge of a tile may rise before the ground breaks into a
- * wall there (core/terrain MAX_SLOPE): a trial of 2 against 3, for all of
+ * wall there (core/terrain MAX_SLOPE): a trial of 1 and 2 against 3, for all of
  * the page and not kept - the core's rules for what stands on a slope go by
  * it too. The world drawn anew.
  */

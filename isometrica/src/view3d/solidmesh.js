@@ -15,7 +15,7 @@
  */
 import { flood, surface } from "shared/voxel";
 import Terrain from "../core/terrain";
-import { fill, off, LAYERS } from "../terragen/solid";
+import { fill, off } from "../terragen/solid";
 import { hash } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
@@ -73,6 +73,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       Terrain.MAX_SLOPE,
       Terrain.reach(),
     ),
+    LAYERS = s.layers,
     f = s.f,
     nx = s.nx,
     ny = s.ny,
@@ -444,7 +445,8 @@ function walled(terrain, x0, y0, w, h) {
  * comes, in troops, into out; and where each glows, into glow.
  */
 function mushrooms(out, s, day, glow, x0, y0, w, h, pad) {
-  var ny = s.ny;
+  var ny = s.ny,
+    LAYERS = s.layers;
 
   for (var y = -pad + 1; y < h + pad; y++)
     for (var x = -pad + 1; x < w + pad; x++) {
@@ -456,13 +458,13 @@ function mushrooms(out, s, day, glow, x0, y0, w, h, pad) {
 
       var o = ((y + pad + 1) * s.nx + x + pad + 1) * ny;
 
-      for (var j = 1; j < ny - 4; j++) {
+      for (var j = 1; j < ny - 2 * LAYERS; j++) {
         var a = s.f[o + j - 1],
           b = s.f[o + j];
 
         if (!(a > 0 && b <= 0)) continue;
         if (s.z0 + j / LAYERS > s.tops[o / ny] - 1 || day[o + j] > 90) continue;
-        if (s.f[o + j + 3] > 0) continue;
+        if (s.f[o + j + 1.5 * LAYERS] > 0) continue;
         glow[o + j + 1] = 255;
         if (x < 0 || y < 0 || x >= w || y >= h) continue;
 
