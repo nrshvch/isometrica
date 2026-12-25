@@ -44,6 +44,9 @@ belongs:
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
   state is in `isometrica/sound-design/`.
+- A real GPU from a cloud session (pictures and frame times on the owner's
+  X230; the goal there is a steady 20 fps) → the root skill `gpu-test`
+  (`/gpu-test`). Check there whatever changes how the world is drawn.
 - A game's screens, saves, rules, deploy → that game's folder. Never in
   `isometrica/` or `engine/`, and never in the other game.
 

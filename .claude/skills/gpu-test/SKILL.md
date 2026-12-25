@@ -1,0 +1,69 @@
+---
+name: gpu-test
+description: Runs a build of a game on a real, slow GPU (the owner's ThinkPad X230, Intel HD 4000) from a cloud session - screenshots, frame times, camera pans and turns, what each part of a frame costs. Use on /gpu-test; whenever a change to how the world is drawn needs its look or its speed checked and the container has only software GL; when asked to test on the GPU, on the X230 or on the NAS; and before and after any rendering optimization.
+---
+
+# Testing on a real GPU
+
+A cloud session has no GPU: software GL draws 1-3 frames a second and ranks
+variants backwards. The owner's NAS, a ThinkPad X230, has an Intel HD 4000
+(2012) and takes jobs as a GitHub runner of the private repository
+`nrshvch/isometrica-gpu-tests`. It is slow, and that is its use: what costs
+shows plainly, and it stands in for cheap phones and their batteries.
+
+**The goal (the owner's, 2026-12-25): a steady 20 fps at least on the X230 in
+every scene** - 50 ms a frame, the camera moving. `3d-todo.md`, beside this
+file: the 3D view's numbers so far and what to do about them.
+
+## A run
+
+1. Attach `nrshvch/isometrica-gpu-tests` (the `add_repo` tool, access
+   push) and clone it where the tool says, `/home/user/isometrica-gpu-tests`.
+2. Build here, never on the NAS: `npm run build:city-sim`.
+3. From the clone:
+   `node send.mjs /home/user/isometrica/city-sim/dist <name> --shots=3d`.
+   It pushes the build, waits, prints a line a scene and leaves the pictures
+   and `result.json` in `results/<name>/`. In the background or with a
+   10-minute limit: `3d` takes about 5 minutes.
+4. Look at the pictures (Read), not at the numbers alone, and check each is
+   the scene meant - the city's name is in the corner.
+
+Shots (`shots/<name>.json`; add a scene there, or a file for a task):
+
+- `3d` - a town, a wood near and furthest, Peepsopolis; pans and turns.
+- `3d-parts` - the same frame with trees, ground, buildings, shadows... off
+  one at a time: what each costs. The first thing to run on a slow scene.
+- `2d` - the 2D game's first screen, a picture and its frame time.
+
+## Reading it
+
+- `draw` - a frame drawn and waited for, processor and GPU, not held to 60
+  Hz: the number to compare. `fps` is the screen's, 60 at most.
+- `js worst` - the view's own frame on the page's thread at its longest: a
+  hitch there is the page's; a long frame without it, something else's (the
+  GPU, an upload, a worker's message handled).
+- Compare on the X230 with itself, the same shots, before and after. Not
+  with another machine, and not as what players get; `npm run perf:gpu`
+  is the owner's own computer.
+- Between runs `draw` came out within 1-2% (2026-12-25). The worst frames
+  vary more: run twice before saying one is gone.
+- Not smoothed (no MSAA) unless `--smooth`: the owner's, to spare the
+  machine. Edges, and whatever is cut out by the pixel's samples (the 3D
+  view's far spruces), are judged with `--smooth`; never compare a
+  smoothed run with one that is not.
+- A 404 in the errors is `/api`: there is no Worker behind the build.
+
+## Rules
+
+- The runner stays on the private repository, never on `isometrica`: it is
+  public, and a stranger's pull request would run on the NAS.
+- One run at a time; the NAS also runs `riepulaiks`' jobs. If a number looks
+  off, see whether one was running, and run again.
+- Many scenes in one run rather than many runs. The same `<name>` again
+  overwrites the last, so the repository does not fill with builds.
+- "queued" for minutes: the NAS is off or its app (`isometrica-gpu`,
+  TrueNAS) is stopped. The owner's to start.
+- "NO GPU": Chromium fell back to software. The container lost `/dev/dri`
+  or Mesa; its setup is `runner/truenas-compose.yml` there.
+- A generated city opens under an id of exactly 6 or 12 letters and digits;
+  with any other the game quietly opens a new player's town.
