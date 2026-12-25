@@ -24,6 +24,8 @@ import {
 } from "three";
 import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
+import Water from "../view/water";
+import FlowMesh from "./flow";
 import Feed from "../view/feed";
 import { wide as gridWide, ink as gridInk } from "../view/grid";
 import { SHOWS } from "../view/contract";
@@ -153,6 +155,12 @@ export default function View3D(core) {
     GRID_OVER.water,
     true,
   );
+  lit(this.ground.flowMaterial, this.sky, this.fogFloor, null, true);
+  // the water that runs (view/water.js), and the water's clock: as the
+  // world's goes on
+  this.water = new FlowMesh(new Water(core.terrain), this.ground.flowMaterial);
+  this.waterAt = 0;
+  this.waterClock = -1;
   // the relief's shadow, from the world's worker (shade.js)
   this.shade = new Shade(this.sky, this.ground.remote);
   this.buildings = null;
@@ -211,6 +219,8 @@ export default function View3D(core) {
   // it - which so covers them (marks.js, engine-three Lines `ground`)
   this.ground.group.renderOrder = GROUND_ORDER - 1;
   this.ground.water.group.renderOrder = GROUND_ORDER - 1;
+  this.water.mesh.renderOrder = GROUND_ORDER - 1;
+  this.ground.group.add(this.water.mesh);
   this.ghosts = null;
   this.fader = new Fade();
   this.token = 0;
@@ -576,6 +586,7 @@ View3D.prototype.detach = function () {
   if (this.ghosts !== null) this.ghosts.dispose();
   this.ghosts = null;
   this.fader.dispose();
+  this.water.dispose();
   this.ground.dispose();
   this.shade.dispose();
   if (this.cast !== null) this.cast.dispose();
@@ -650,6 +661,7 @@ View3D.prototype.frame = function () {
     this.trees.follow(this.ground);
   }
   if (this.ground.update()) this.dirty = true;
+  if (waves(this, performance.now())) this.dirty = true;
   if (this.buildings.update(V.x, V.y, V.z)) this.dirty = true;
   if (this.felling.update(performance.now(), o.x, o.z)) this.dirty = true;
   if (this.trees.update(V.x, V.y - o.y, V.z)) this.dirty = true;
@@ -691,6 +703,23 @@ View3D.prototype.frame = function () {
   if (moved && this.input !== null && typeof this.input.camera === "function")
     this.input.camera();
 };
+
+// the water on by a frame while the world's clock goes: whether it is seen
+function waves(self, now) {
+  var clock = self.core.clock || 0,
+    dt = Math.min(0.1, (now - self.waterAt) / 1000),
+    goes = clock !== self.waterClock;
+
+  self.waterAt = now;
+  self.waterClock = clock;
+
+  var ran = self.water.update(now);
+
+  if (!goes) return ran;
+  self.ground.time.value = (self.ground.time.value + dt) % 3600;
+
+  return self.water.mesh.visible || self.ground.water.meshes.size > 0;
+}
 
 // moved since the chunks were last asked for: not all there yet; and
 // what stands on them, while chunks wait for their level

@@ -905,6 +905,15 @@ Terrain.prototype.dig = function (from, to, r, heap) {
   return true;
 };
 
+/** A spring at x, y, z (tiles): water comes up there (view/water.js). */
+Terrain.prototype.spring = function (at, rate) {
+  var stroke = this.dug.spring(at, rate),
+    tile = Terrain.convertToIndex(Math.floor(at[0]), Math.floor(at[1]));
+
+  touch(this, tile);
+  Events.fire(this, events.dug, { stroke: stroke, tiles: [tile] });
+};
+
 /**
  * What a saved row of what was dug (terragen/solid rows) is kept with: the
  * tile it starts on.

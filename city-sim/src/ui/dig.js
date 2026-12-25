@@ -1,10 +1,13 @@
+import { river } from "isometrica/view/water";
+
 /**
  * The trial of digging: what a tap or a drag on the world does while one of
  * its tools is in hand (world/Underground.jsx) - free of the tiles, at any
  * height, along strokes (isometrica core/terrain dig). dig: a pit where it
  * is tapped, a ditch where it is drawn, deeper each time over; heap: earth
  * put there instead; tunnel: from one tap to the next, straight through
- * whatever is between.
+ * whatever is between; river: a spring where it is tapped, and its bed dug
+ * down to the sea.
  */
 export var digging = { tool: null, r: 1.5, from: null };
 
@@ -33,7 +36,8 @@ export function tap(client, sx, sy) {
   var p = at(client.view, sx, sy, d.tool === "tunnel" ? 0.6 : 0);
 
   if (p === null) return true;
-  if (d.tool !== "tunnel") terrain.dig(p, p, d.r, d.tool === "heap");
+  if (d.tool === "river") river(terrain, p[0], p[1]);
+  else if (d.tool !== "tunnel") terrain.dig(p, p, d.r, d.tool === "heap");
   else if (d.from === null) d.from = p;
   else {
     terrain.dig(d.from, p, d.r);

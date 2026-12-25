@@ -325,6 +325,24 @@ height over a place.
 - Saved with the ground, in order (`Dug` rows; a region's `DUG` record).
 - Not yet: digging is not sent to a mirror or a share.
 
+## Water
+
+A trial (2026-12-25).
+
+- The sea is the map's, a sheet at its level (`ground.js` `watered`): the bed
+  is drawn under it, and the water hides it by how far the look goes through
+  (`waterOver`): a shoal shows its bed, the deep closes as a fog. Its line is
+  a B-spline of the grid points' heights (`shoreHigh`), no tile's corner in it.
+- What runs is `view/water.js` over `shared/flow`: columns a tile wide, only
+  the wet ones there. The sea comes into what is dug beside it lower than it;
+  a spring (`Terrain#spring`, a row of what is dug) runs down to it, filling
+  what holds it. `river` finds the way down, digs the bed and puts the spring.
+  Drawn by `view3d/flow.js`, depth and run a vertex's.
+- Kept are the bed and the spring: a world opened starts with its rivers'
+  beds wet and finds the rest again.
+- Not yet: rivers and lakes of the map's own; the core does not know of
+  running water (houses, roads, trees stand in it); one level a tile.
+
 ## Deliberately not in the contract
 
 - The camera's gestures (drag, pinch, wheel, easing): the view's own.

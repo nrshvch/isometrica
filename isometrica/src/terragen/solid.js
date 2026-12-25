@@ -79,6 +79,15 @@ Dug.prototype.bed = function (x, y, w, h, corners) {
   return s;
 };
 
+/** A spring at x, y, z: `rate` tiles of water a second (view/water.js). */
+Dug.prototype.spring = function (at, rate) {
+  var s = this.add(at, at, 0, false);
+
+  s.spring = rate;
+
+  return s;
+};
+
 /** Tile x, y's last bed (its corners), or undefined. */
 Dug.prototype.bedAt = function (x, y) {
   return this.beds.get(y * 65536 + x);
@@ -89,11 +98,15 @@ Dug.prototype.rows = function () {
   return this.strokes.map(function (s, i) {
     return s.bed
       ? [i, 2, s.ax, s.ay, s.bx - s.ax, s.by - s.ay].concat(s.bed)
-      : [i, s.heap ? 1 : 0, s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.r, 0];
+      : s.spring
+        ? [i, 3, s.ax, s.ay, s.az, s.spring, 0, 0, 0, 0]
+        : [i, s.heap ? 1 : 0, s.ax, s.ay, s.az, s.bx, s.by, s.bz, s.r, 0];
   });
 };
 
 Dug.prototype.put = function (r) {
+  if (r[1] === 3) return this.spring([r[2], r[3], r[4]], r[5]);
+
   return r[1] === 2
     ? this.bed(r[2], r[3], r[4], r[5], r.slice(6, 10))
     : this.add([r[2], r[3], r[4]], [r[5], r[6], r[7]], r[8], r[1] === 1);
@@ -187,6 +200,7 @@ Dug.prototype.near = function (x0, y0, x1, y1) {
 
 /** How far x, y, z is from a stroke's skin, tiles: under 0 inside it. */
 export function off(s, x, y, z) {
+  if (s.spring) return Infinity;
   if (s.bed) {
     var t0 = z - bedTop(s, x, y);
 

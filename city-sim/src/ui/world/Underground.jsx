@@ -14,6 +14,7 @@ var DEEP = 24,
     ["dig", "Dig"],
     ["heap", "Heap"],
     ["tunnel", "Tunnel"],
+    ["river", "River"],
   ],
   WIDE = [1, 1.5, 2.5, 4];
 

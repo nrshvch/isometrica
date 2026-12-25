@@ -17,6 +17,9 @@ import { flood, surface } from "shared/voxel";
 import { fill, off, RES } from "../terragen/solid";
 import { hash } from "../terragen/lib";
 
+// how far round a stroke the ground goes over from bare rock, tiles
+var NEAR = 0.8;
+
 // a byte: what a wood's floor takes of it, and from where the ground is bare
 export var WOOD = 115,
   BARE = 170;
@@ -130,9 +133,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       gy * l,
       gz * l,
       share(tx, ty, 0),
-      dark > 0 || bare(X, Y, Z)
-        ? BARE + (dark * (255 - BARE)) / 255
-        : (share(tx, ty, 1) * WOOD) / 255,
+      ground(share(tx, ty, 1), bare(X, Y, Z), dark),
       dark > 100 ? most(glow, X, Y, Z) : share(tx, ty, 2),
     );
   }
@@ -220,17 +221,29 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     return s.z0 + (j + f[c + j] / (f[c + j] - f[c + j + 1])) / RES;
   }
 
-  // whether a vertex is on what a stroke cut or heaped, not the old ground
+  // what a vertex says of a wood's floor or bare rock (ground.js gIn): from
+  // one to the other by how far it is, so the line between them is a curve
+  function ground(wood, bared, dark) {
+    var old = (wood * WOOD) / 255;
+
+    return Math.max(
+      old + (BARE - old) * bared,
+      dark > 0 ? BARE + (dark * (255 - BARE)) / 255 : 0,
+    );
+  }
+
+  // how near a vertex is to what a stroke cut or heaped: 1 on it, 0 on the
+  // old ground NEAR tiles off it
   function bare(X, Y, Z) {
-    if (!deep) return false;
+    if (!deep) return 0;
 
     var x = x0 - pad + X / RES,
       y = y0 - pad + Z / RES,
       z = s.z0 + Y / RES;
 
-    return strokes.some(function (t) {
-      return off(t, x, y, z) < 0.3;
-    });
+    return strokes.reduce(function (most, t) {
+      return Math.max(most, Math.min(1, 1 - off(t, x, y, z) / NEAR));
+    }, 0);
   }
 
   // the field between its samples

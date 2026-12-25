@@ -150,13 +150,8 @@ var FLOOR = [40, 70, 38],
 // the grid's numbers are view/grid.js's: a line GRID_PX wide at the
 // nearest zoom, scaling with the ground, blackish and half see-through
 
-// the last of the shallows (2D's paintShore): this colour mixed in this
-// much, to this deep, steps
-var SHALLOWS = [120, 176, 196],
-  // ground this many steps over the sea and higher is no shore: not read
+var // ground this many steps over the sea and higher is no shore: not read
   SHORE_NEAR = 4,
-  SHALLOWS_MIX = 0.3,
-  SHALLOWS_DEEP = 0.16,
   // wet sand as a share of the dry sand's colour
   WET_OF_SAND = WET_SAND.map(function (v, k) {
     return (linear(v / 255) / linear(SAND[k] / 255)).toFixed(4);
@@ -222,7 +217,8 @@ var MAP_PARS =
   "\treturn p / (p.x + p.y + p.z + p.w);\n}\n";
 
 // GLSL: the noises fixed to the ground at W (tiles), cells of half a tile
-// (n.x, n.y) and an eighth (n.z, n.w) - 2D's patches; px tiles a pixel,
+// (n.x, n.y) and an eighth (n.z, n.w) - 2D's patches, of three tiles and one
+// and a half (gBend, what takes the lines off the tiles); px tiles a pixel,
 // near 1 where they are wider than a few pixels, 0 where they would alias
 function noises(at) {
   return (
@@ -238,7 +234,7 @@ function noises(at) {
     // and cells of two tiles, to bend a line between kinds off the tiles
     "\tfloat gFar = 1.0 - smoothstep(0.5, 1.5, gPx);\n" +
     "\tvec4 gWide = skyNoise4(gW * 0.5);\n" +
-    "\tvec2 gBend = mix(vec2(0.5), gWide.xy, gFar);\n"
+    "\tvec2 gBend = mix(vec2(0.5), 0.65 * skyNoise4(gW * 0.3).xy + 0.35 * gWide.xy, gFar);\n"
   );
 }
 
@@ -250,7 +246,7 @@ function round(at) {
   return (
     "\tvec2 gQ = " +
     at +
-    " + (gBend - 0.5) * 0.7 + (gN.xy - 0.5) * 0.4 + (gN.zw - 0.5) * 0.16 - 0.5;\n" +
+    " + (gBend - 0.5) * 3.2 + (gN.xy - 0.5) * 0.5 + (gN.zw - 0.5) * 0.16 - 0.5;\n" +
     "\tivec2 gT = ivec2(floor(gQ)) + ivec2(" +
     ORIGIN_GLSL +
     ".xz);\n" +
@@ -336,11 +332,9 @@ var SKIN_PARS = [
   "\treturn c;",
   "}",
   // the ground's height over the sea at a grid point, steps (the map's
-  // b), no higher than a beach cares about; and between the four points
-  // round `at` (a chunk's tiles, its corner o) eased from one to the
-  // next: level at every point, so a waterline bends round them - a pool
-  // at one low point is round - and a channel a tile wide stays water,
-  // along the tiles or corner to corner
+  // b), no higher than a beach cares about; and the nine points round `at`
+  // (a chunk's tiles, its corner o) smoothed into one another (a quadratic
+  // B-spline): a waterline is a curve, with no corner of a tile in it
   "float groundHigh(ivec2 t) {",
   "\treturn min(groundTile(t).b * " +
     (255 / HIGH_SCALE).toFixed(4) +
@@ -349,13 +343,14 @@ var SKIN_PARS = [
     ", 4.0);",
   "}",
   "float shoreHigh(vec2 at, ivec2 o) {",
-  "\tvec2 n = floor(at), f = at - n, e = f * f * (3.0 - 2.0 * f);",
+  "\tvec2 n = floor(at + 0.5), f = at - n;",
+  "\tvec3 x = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x)),",
+  "\t\ty = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));",
   "\tivec2 t = ivec2(n) + o;",
-  "\tfloat a = groundHigh(t), b = groundHigh(t + ivec2(1, 0)),",
-  "\t\tc = groundHigh(t + ivec2(0, 1)), d = groundHigh(t + ivec2(1, 1));",
-  "\tfloat h = mix(mix(a, b, e.x), mix(c, d, e.x), e.y);",
-  // two low points corner to corner: a channel between them, not two pools
-  "\treturn min(h, min(max(a, d) + 2.0 * abs(f.x - f.y), max(b, c) + 2.0 * abs(f.x + f.y - 1.0)));",
+  "\tfloat h = 0.0;",
+  "\tfor (int j = 0; j < 3; j++)",
+  "\t\th += y[j] * dot(x, vec3(groundHigh(t + ivec2(-1, j - 1)), groundHigh(t + ivec2(0, j - 1)), groundHigh(t + ivec2(1, j - 1))));",
+  "\treturn h;",
   "}",
   "",
 ].join("\n");
@@ -407,36 +402,78 @@ function shore(at) {
   ].join("\n");
 }
 
-// GLSL: the water at a fragment gDeep steps deep (after round and shore):
-// gSea its colour - shallow, deep or ice by the map, lighter in the last
-// of the shallows (2D's paintShore), snow lying on the ice
-var SEA_COLOUR = [
-  "\tivec4 gWl = min((gK >> 4) & 3, ivec4(2));",
-  "\tvec4 gWm = groundMix(gWl, gB4, gS);",
-  "\tvec3 gSea = skinMix((gWl + " +
-    WATER_AT +
-    ") * " +
-    VARIANTS +
-    " + gVar, gWm, gUv, gDx, gDy);",
-  "\tfloat gIce = dot(gWm, vec4(equal(gWl, ivec4(" + ICE + "))));",
-  // a swell's lighter and darker
-  "\tgSea *= 0.92 + 0.16 * mix(0.5, 0.6 * gWide.z + 0.4 * gN.y, gFar);",
-  "\tgSea = mix(gSea, " +
-    glsl(SHALLOWS) +
+// GLSL: water over a bed: gDeep steps deep, seen along vFogRay, running
+// gRun tiles a second. gSea its colour and gClear how much of the bed it
+// hides: light is lost by how far it goes through the water, so a shoal
+// shows its bed and the deep closes over it as a fog would; the sky in it
+// by how low it is looked at, foam where it thins out on the land. gLean
+// the way its ripples lean
+var WATER_PARS = [
+  "uniform float waterTime;",
+  "vec4 waterOver(float deep, vec2 at, vec2 run, float px, out vec2 lean) {",
+  "\tfloat up = clamp(-vFogRay.y / length(vFogRay), 0.15, 1.0);",
+  "\tfloat near = 1.0 - smoothstep(0.15, 0.9, px);",
+  "\tvec2 p = at;",
+  "\tvec4 a = skyNoise4(vec3(p * vec2(0.9, 1.5) + vec2(0.11, 0.07) * waterTime, waterTime * 0.35)),",
+  "\t\tb = skyNoise4(vec3(p * 3.1 - vec2(0.13, -0.19) * waterTime, waterTime * 0.6));",
+  // a run's own ripples, drawn along it: two turns of them, one fading in
+  // as the other goes, so none is ever carried far
+  "\tfloat fast = min(length(run), 3.0);",
+  "\tif (fast > 0.05) {",
+  "\t\tfloat u = fract(waterTime * 0.5), v = fract(waterTime * 0.5 + 0.5);",
+  "\t\tvec4 c = mix(skyNoise4((at - run * u * 1.2) * 4.0), skyNoise4((at - run * v * 1.2) * 4.0 + 13.0), abs(u * 2.0 - 1.0));",
+  "\t\tb = mix(b, c, min(1.0, fast));",
+  "\t}",
+  "\tlean = ((a.xy - 0.5) * 0.5 + (b.xy - 0.5) * 0.5) * near;",
+  "\tfloat path = max(deep, 0.0) * " + STEP.toFixed(2) + " * (0.5 + 0.6 / up);",
+  "\tfloat hides = 1.0 - exp(-path * 1.7);",
+  "\tvec3 c = mix(" +
+    glsl([92, 176, 178]) +
     ", " +
-    SHALLOWS_MIX.toFixed(2) +
-    " * (1.0 - gIce) * (1.0 - smoothstep(0.0, " +
-    SHALLOWS_DEEP.toFixed(2) +
-    ", gDeep + (gN.w - 0.5) * 0.08)));",
-  "\tfloat gIced = groundTile(gT).g * snowCover * gIce;",
-  "\tif (gIced > 0.0) {",
-  "\t\tfloat gSnowy = gIced, gUp = 1.0;",
+    glsl([22, 74, 112]) +
+    ", 1.0 - exp(-path * 1.3));",
+  "\tfloat low = pow(1.0 - clamp(up + (lean.x + lean.y) * 0.35, 0.0, 1.0), 3.0);",
+  "\tfloat sky = 0.05 + 0.6 * low;",
+  "\tc = mix(c, " + glsl([190, 214, 230]) + ", sky);",
+  "\thides = 1.0 - (1.0 - hides) * (1.0 - sky);",
+  // light caught on the ripples
+  "\tc *= 0.9 + 0.2 * mix(0.5, a.z * 0.6 + b.w * 0.4, near);",
+  "\tc += 0.12 * near * (0.25 + low) * smoothstep(0.55, 0.95, a.z * 0.4 + b.w * 0.6);",
+  // foam: a line in and out along the land, and white where it runs fast
+  "\tfloat edge = 0.16 + 0.1 * sin(waterTime * 0.9 + a.w * 6.0);",
+  "\tfloat foam = (1.0 - smoothstep(edge * 0.4, edge, deep)) * smoothstep(0.35, 0.6, b.z) * near * step(fast, 0.05);",
+  "\tfoam = max(foam, smoothstep(0.7, 2.4, fast) * smoothstep(0.45, 0.7, b.z) * 0.8);",
+  "\tc = mix(c, vec3(0.85), foam * 0.7);",
+  "\treturn vec4(c, max(hides, foam * 0.7) * smoothstep(0.0, 0.05, deep));",
+  "}",
+  "",
+].join("\n");
+
+// GLSL: the sea at a fragment gDeep steps deep (after round and shore) -
+// or, by the map, the ice on it, snow lying on that
+var SEA_COLOUR = [
+  "\tvec2 gLean;",
+  "\tvec4 gOver = waterOver(gDeep, gW, vec2(0.0), gPx, gLean);",
+  "\tvec3 gSea = gOver.rgb;",
+  "\tfloat gClear = gOver.a;",
+  "\tivec4 gWl = min((gK >> 4) & 3, ivec4(2));",
+  "\tfloat gIce = dot(groundMix(gWl, gB4, gS), vec4(equal(gWl, ivec4(" +
+    ICE +
+    "))));",
+  "\tif (gIce > 0.0) {",
+  "\t\tvec3 gFloe = skinOf(" +
+    (ICE + WATER_AT) * VARIANTS +
+    " + gVar, gUv, gDx, gDy);",
+  "\t\tfloat gSnowy = groundTile(gT).g * snowCover * gIce, gUp = 1.0;",
   "\t" + LIES.trim(),
-  "\t\tgSea = mix(gSea, " +
+  "\t\tgFloe = mix(gFloe, " +
     glsl(SNOW_COLOR, false) +
     ", 0.8 * " +
     white("gLies") +
     ");",
+  "\t\tgSea = mix(gSea, gFloe, gIce);",
+  "\t\tgClear = mix(gClear, smoothstep(0.0, 0.05, gDeep), gIce);",
+  "\t\tgLean *= 1.0 - gIce;",
   "\t}",
   "",
 ].join("\n");
@@ -444,8 +481,8 @@ var SEA_COLOUR = [
 // the ground's own shader: what a fragment's ground is, in place of a
 // colour a vertex. A vertex carries (as its colour) the snow there, how
 // much of a wood's floor and whether the land is dry; a wall is known by
-// its level normal. Under the water's ragged line it draws the water
-// itself, level, so the line is not where the mesh happens to cut it
+// its level normal. Under the water's line but over its sheet it draws the
+// water itself, level, so the line is not where the mesh happens to cut it
 function grounded(material, self) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
@@ -455,6 +492,7 @@ function grounded(material, self) {
     shader.uniforms.gridWide = self.gridWide;
     shader.uniforms.gridInk = self.gridInk;
     shader.uniforms.caveLamp = self.lamp;
+    shader.uniforms.waterTime = self.time;
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
@@ -471,6 +509,7 @@ function grounded(material, self) {
         MAP_PARS +
           SKIN_PARS +
           CAVE_PARS +
+          WATER_PARS +
           "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
           "void main() {",
       )
@@ -478,7 +517,7 @@ function grounded(material, self) {
         "#include <color_fragment>",
         noises("vTile") +
           shore("vTile") +
-          "\tvec3 gCol;\n\tfloat gWet = 0.0;\n" +
+          "\tvec3 gCol;\n\tfloat gWet = 0.0;\n\tvec2 gTilt = vec2(0.0);\n" +
           // how dark it is, and whether it is a cave's or a rock face's:
           // rock, whichever way it looks (solidmesh.js)
           "\tfloat gDark = clamp((vGround.y - " +
@@ -566,13 +605,15 @@ function grounded(material, self) {
           white("gLies") +
           ");\n" +
           "\t\t}\n" +
-          "\t\tif (gShore < gEdge) {\n" +
+          "\t\tgCol = mix(gCol, gFace, gRock);\n" +
+          "\t\tif (gShore < 0.0 && vSkyAt.y > " +
+          (SHORE_WATER * STEP - 0.004).toFixed(4) +
+          " && gDark < 0.01) {\n" +
           "\t\t\tfloat gDeep = -gShore;\n" +
           SEA_COLOUR +
-          "\t\t\tgWet = 1.0 - smoothstep(-gEdge, gEdge, gShore);\n" +
+          "\t\t\tgWet = gClear;\n\t\t\tgTilt = gLean;\n" +
           "\t\t\tgCol = mix(gCol, gSea, gWet);\n" +
           "\t\t}\n" +
-          "\t\tgCol = mix(gCol, gFace, gRock * (1.0 - gWet));\n" +
           "\t}\n" +
           // a mushroom: its hat, and its stalk
           "\tif (vGround.y > 0.998 && vGround.z > 0.77) gCol = mix(vec3(0.55, 0.6, 0.5), vec3(0.1, 0.75, 0.62), smoothstep(0.8, 0.95, vGround.z));\n" +
@@ -582,7 +623,7 @@ function grounded(material, self) {
         "#include <normal_fragment_maps>",
         "#include <normal_fragment_maps>\n" +
           // the water it draws lies level
-          "\tnormal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, gWet));",
+          "\tnormal = normalize(mix(normal, (viewMatrix * vec4(gTilt.x, 1.0, gTilt.y, 0.0)).xyz, gWet));",
       )
       .replace(
         "#include <lights_fragment_end>",
@@ -608,10 +649,10 @@ function grounded(material, self) {
   };
 }
 
-// the water's: shallow, deep or ice by the map, snow lying on the ice -
-// and none of it past the ragged line the ground draws its beach to (its
-// alpha there, for alpha to coverage: a soft edge, nothing blended)
-function watered(material, self) {
+// the water's: the sea's by the map (its depth, its ice), or, flowing, what
+// runs and stands on the land (flow.js): its depth and its run a vertex's.
+// The bed shows through it by its alpha
+function watered(material, self, flowing) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
     shader.uniforms.groundSkin = self.skin;
@@ -619,40 +660,56 @@ function watered(material, self) {
     shader.uniforms.gridOn = self.grid;
     shader.uniforms.gridWide = self.gridWide;
     shader.uniforms.gridInk = self.gridInk;
+    shader.uniforms.waterTime = self.time;
     shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec2 vTile;\nvoid main() {")
+      .replace(
+        "void main() {",
+        "varying vec2 vTile;\n" +
+          (flowing ? "attribute vec3 flow;\nvarying vec3 vFlow;\n" : "") +
+          "void main() {",
+      )
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n\tvTile = position.xz;",
+        "#include <begin_vertex>\n\tvTile = position.xz;" +
+          (flowing ? "\n\tvFlow = flow;" : ""),
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "void main() {",
         MAP_PARS +
           SKIN_PARS +
+          WATER_PARS +
           "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec2 vTile;\n" +
+          (flowing ? "varying vec3 vFlow;\n" : "") +
           "void main() {",
       )
       .replace(
         "#include <color_fragment>",
-        noises("vTile") +
-          shore("vTile") +
-          round("vTile") +
-          "\tfloat gShore = shoreHigh(gUv, ivec2(" +
-          ORIGIN_GLSL +
-          ".xz)) + gRag - " +
-          SHORE_WATER +
-          ";\n" +
-          "\tfloat gEdge = max(fwidth(gShore), 0.004);\n" +
-          "\tdiffuseColor.a = 1.0 - smoothstep(-gEdge, gEdge, gShore);\n" +
-          "\tif (diffuseColor.a <= 0.0) discard;\n" +
-          "\tfloat gDeep = -gShore;\n" +
-          SEA_COLOUR +
-          "\tdiffuseColor.rgb = gSea;",
+        flowing
+          ? "\tvec2 gLean;\n" +
+              "\tfloat gPx = max(fwidth(vTile.x), fwidth(vTile.y));\n" +
+              "\tvec4 gOver = waterOver(vFlow.x, vSkyAt.xz, vFlow.yz, gPx, gLean);\n" +
+              "\tdiffuseColor = gOver;\n"
+          : noises("vTile") +
+              shore("vTile") +
+              round("vTile") +
+              "\tfloat gDeep = " +
+              SHORE_WATER +
+              " - gRag - shoreHigh(gUv, ivec2(" +
+              ORIGIN_GLSL +
+              ".xz));\n" +
+              "\tif (gDeep <= 0.0) discard;\n" +
+              SEA_COLOUR +
+              "\tdiffuseColor = vec4(gSea, gClear);",
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        "#include <normal_fragment_maps>\n" +
+          "\tnormal = normalize((viewMatrix * vec4(gLean.x, 1.0, gLean.y, 0.0)).xyz);",
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-water";
+    return "view3d-water" + (flowing ? "-flow" : "");
   };
 }
 
@@ -762,6 +819,8 @@ export default function Ground(core) {
   this.texture.generateMipmaps = false;
   this.texture.needsUpdate = true;
   this.map = { value: this.texture };
+  // the water's clock, seconds (view3d.js frame)
+  this.time = { value: 0 };
   // every kind's painted surface (SKINS)
   this.skins = skins();
   this.skin = { value: this.skins };
@@ -783,9 +842,14 @@ export default function Ground(core) {
   this.group = this.batch.group;
   // the sea and lakes: a flat surface at the water's level, a chunk a mesh
   this.waterMaterial = new MeshLambertMaterial();
-  // its edge is its alpha (watered), by coverage: soft, nothing blended
-  this.waterMaterial.alphaToCoverage = true;
-  watered(this.waterMaterial, this);
+  // the bed seen through it (watered)
+  this.waterMaterial.transparent = true;
+  this.waterMaterial.depthWrite = false;
+  watered(this.waterMaterial, this, false);
+  // the water that runs (flow.js): its own depth, over the sea's
+  this.flowMaterial = this.waterMaterial.clone();
+  this.flowMaterial.side = DoubleSide;
+  watered(this.flowMaterial, this, true);
   this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: true });
   this.group.add(this.water.group);
   this.state = new Uint8Array(ACROSS * ACROSS);

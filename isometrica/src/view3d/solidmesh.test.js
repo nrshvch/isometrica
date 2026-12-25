@@ -94,7 +94,7 @@ describe("solidOf", function () {
 
     for (var v = 0, any = 0; v < g.hem; v++)
       if (g.positions[v * 3 + 1] < 14) {
-        expect(g.colors[v * 3 + 1]).toBeGreaterThanOrEqual(BARE);
+        expect(g.colors[v * 3 + 1]).toBeGreaterThan(BARE - 8);
         any++;
       }
     expect(any).toBeGreaterThan(100);
