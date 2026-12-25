@@ -317,12 +317,16 @@ height over a place.
   `place`): the map's, a hollow's, a bed's, and what is built on, whatever is
   beside it. The heights the ground tool shows (`view/shaping.js` `heights`)
   are the same ones, both sides of a break; tenths only at a free stroke.
-- A wall has its brow and foot on the tiles' line, in flat facets, and
-  between them a corner a storey (`node`), a voxel being a cube a tile a
-  side: in its middle, or half a tile off at most along each axis, in as
-  many parts as `Terrain.MAX_SLOPE` says - 3x3x3 places at slope 1, 5x5x5 at
-  2, 7x7x7 at 3. They move in blocks (`moved`), a third of them
-  not at all; a wall under a tile high, or beside what is built, is straight.
+- A wall is the tiles' ground set on its side, in the same steps (a quarter
+  tile) and by the same rule: brow and foot on the tiles' line, between them a
+  corner a storey (`moved`), in its place or whole steps out or in, two side
+  by side at most a slope's rise apart. At slope 1 a face is flat, or has an
+  edge or a corner a step off, or two across from each other one out and one
+  in. A wall under a tile high, beside what is built or in a hollow is
+  straight.
+- A hollow's floor rises and its ceiling falls from the middle as a slope lets
+  them (`bandAt`): a round tunnel's section has eight sides. Side by side they
+  make a hall with a flat roof, and rock heaped at one hangs from it.
 - An edge breaks where it rises more than `Terrain.MAX_SLOPE` steps: 3;
   `View3D#setSlope` to 2 or 1 is a trial (city-sim's "Slope" button), the
   page's and its worker's, not saved. Under 3 a broken tile lies level, all

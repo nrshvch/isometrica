@@ -248,7 +248,7 @@ describe("solidOf", function () {
     Terrain.MAX_SLOPE = was;
   });
 
-  it("by a high cliff every tile is its own to its lines, the wall's corners are on the voxel's points: 3, 5 or 7 each way", function () {
+  it("by a high cliff every tile is its own to its lines, the wall's corners in their place or whole steps out or in", function () {
     var high = (x, y) =>
         60 +
         Math.round(2 * Math.sin((x - X) / 5)) +
@@ -261,8 +261,7 @@ describe("solidOf", function () {
 
       var g = solidOf(t, X, Y, 48, 48, colours),
         flat = 0,
-        places = new Set(),
-        along = new Set();
+        places = new Set();
 
       for (var y = 1; y < 47; y += 9)
         for (var x = 1; x < 47; x++) {
@@ -273,26 +272,18 @@ describe("solidOf", function () {
         }
       for (var v of new Set(g.indices.slice(0, g.cast))) {
         var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3),
-          // steps sideways from the tiles' line, of the voxel's half
-          sx = (vx - Math.round(vx)) * 2 * slope,
-          sy = (vy - Math.round(vy)) * 2 * slope;
+          // steps sideways from the tiles' line
+          sx = Math.abs(vx - Math.round(vx)) * 4,
+          sy = Math.abs(vy - Math.round(vy)) * 4;
 
-        expect(Math.abs(sx - Math.round(sx))).toBeLessThan(1e-3);
-        expect(Math.abs(sy - Math.round(sy))).toBeLessThan(1e-3);
-        if (Math.abs(sx) < 1e-3 && Math.abs(sy) < 1e-3) continue;
-        places.add(Math.abs(Math.round(sx)));
-        along.add(Math.round(sx) + "," + Math.round(sy));
-        // and up and down too
-        expect(
-          Math.abs(vh * 2 * slope - Math.round(vh * 2 * slope)),
-        ).toBeLessThan(1e-3);
+        expect(sx).toBeCloseTo(Math.round(sx), 3);
+        expect(sy).toBeCloseTo(Math.round(sy), 3);
+        // as the ground, whole steps up and down too
+        expect(vh * 4).toBeCloseTo(Math.round(vh * 4), 3);
+        places.add(Math.round(Math.max(sx, sy)));
       }
       expect(flat).toBeGreaterThan(50);
-      for (var n = 1; n <= slope; n++) expect(places.has(n)).toBe(true);
-      expect(Math.max(...places)).toBe(slope);
-      // each way by itself: off in x, in y, in both (half a tile this way
-      // and that are one place in a tile)
-      if (slope === 1) expect(along.size).toBe(3);
+      expect([...places].sort()).toEqual(slope === 1 ? [0, 1] : [0, 1, 2]);
     }
     Terrain.MAX_SLOPE = was;
   });
@@ -316,6 +307,56 @@ describe("solidOf", function () {
     expect(g.seen).toBeLessThan(g.indices.length);
     // and what was cut is bare
     expect(Math.max(...g.colors)).toBe(255);
+  });
+
+  it("a round tunnel's section has eight sides, a hall's roof is flat, and a block hangs from it", function () {
+    var was = Terrain.MAX_SLOPE,
+      // its floor and ceiling across it, steps
+      section = (t) => {
+        var g = solidOf(t, X, Y, 48, 48, colours),
+          // the dark of it too, kept apart (seen)
+          all = Object.assign({}, g, { cast: g.indices.length }),
+          at = [19.1, 19.9, 20.1, 20.9, 21.1, 21.9];
+
+        return at.map((z) => {
+          var hits = down(all, 30.2, z).map((h) => h[0] * 4);
+
+          return [hits[2], hits[1]];
+        });
+      };
+
+    for (var slope of [1, 2, 3]) {
+      Terrain.MAX_SLOPE = slope;
+
+      var t = real(
+          () => 80,
+          () => false,
+        ),
+        side = 0.9 * slope,
+        near = 0.1 * slope;
+
+      t.dug.hollow([X + 5.5, Y + 20.5, 10], [X + 40.5, Y + 20.5, 10], 1.5);
+
+      var want = [side, near, 0, 0, near, side].map((up) => [34 + up, 46 - up]);
+
+      section(t).forEach((got, i) => {
+        expect(got[0]).toBeCloseTo(want[i][0], 2);
+        expect(got[1]).toBeCloseTo(want[i][1], 2);
+      });
+
+      for (var y of [18.5, 19.5, 21.5, 22.5])
+        t.dug.hollow([X + 5.5, Y + y, 10], [X + 40.5, Y + y, 10], 1.5);
+      section(t).forEach((got) => expect(got[1]).toBeCloseTo(46, 2));
+
+      t.dug.hollow(
+        [X + 28.5, Y + 20.5, 12],
+        [X + 32.5, Y + 20.5, 12],
+        1.5,
+        true,
+      );
+      expect(section(t)[2][1]).toBeCloseTo(42, 2);
+    }
+    Terrain.MAX_SLOPE = was;
   });
 
   it("a ditch bent across the tiles is open to the day, and bare", function () {

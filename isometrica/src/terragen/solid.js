@@ -232,15 +232,11 @@ export function bandAt(s, x, y) {
     for (var q = 0; q < 4; q++) {
       var a = along(s, x + (q & 1), y + (q >> 1));
 
-      lo.push(Math.round((a.lo - s.r) / STEP));
-      hi.push(
-        Math.max(
-          lo[q] + ROOM,
-          Math.round(
-            (a.hi + Math.sqrt(Math.max(0, s.r * s.r - a.d * a.d))) / STEP,
-          ),
-        ),
-      );
+      // round, as a slope lets it be: up from the middle, its ceiling down
+      var up = Math.round(Math.max(0, a.d - 0.5) * slope);
+
+      lo.push(Math.round((a.lo - s.r) / STEP) + up);
+      hi.push(Math.max(lo[q] + ROOM, Math.round((a.hi + s.r) / STEP) - up));
     }
     b = { lo: own(lo, slope, x, y), hi: own(hi, slope, x, y) };
   }
