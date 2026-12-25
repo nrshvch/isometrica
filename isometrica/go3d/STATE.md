@@ -66,6 +66,14 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   is converted - the croft, the cars, the trees (CONSTRAINTS.md, last
   section).
 
+- 2026-12-25, the look at light, overlays, models, nature: "it turned out
+  cool on the whole". No grid over the world any more, only round what is
+  edited; farms straight on the world's ground, no plate; animals and
+  vehicles one body, trim by texture and bump; the fog thicker with more
+  air, not with less; a slight perspective to try. Fine as they are:
+  animals through buildings, no stumps, no wind for now, no planting of
+  trees. (TODO.md; the words in CONSTRAINTS.md.)
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
@@ -86,9 +94,11 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-Nothing being built. This session's steps have passed review: 10e-handed,
-10c-light (round 5), 10d-overlays (round 4), 11-models (round 5),
-12-nature (round 3). The owner's look at them comes next.
+Nothing being built. 10e-handed, 10c-light, 10d-overlays, 11-models and
+12-nature have passed review, and the owner looked at them on 2026-12-25:
+liked as a whole, the remarks in `TODO.md`. What the steps taught is in
+the skill `modelling` (`isometrica/.claude/skills/modelling`): a brief for
+anything drawn names its checklist.
 
 Notes left by the reviews: level 2's farm walls paler than level 1's;
 farms 40-58 % of a near town chunk's triangles; buildings' level limits
@@ -103,8 +113,10 @@ the second 2048 shadow map.
 
 In order; each reads 2D's code first and updates its LEDGER rows.
 
-1. The owner's look at the light, overlays, models and nature; what they
-   find, first.
+1. `TODO.md`: what the owner asked for on their look of 2026-12-25 - the
+   grid only round what is edited, no plate under farms, the bear and the
+   bus in one body, mountains at noon, the fog, the camera's angle, the
+   main thread's stutter (another session may have it).
 2. `14-weather`: falling snow in the world's space (stays put as the
    camera moves, straight down unless the wind blows; 2D's effect liked),
    the blizzard as 2D's, snow cover moving with the snow line, living
@@ -122,15 +134,12 @@ In order; each reads 2D's code first and updates its LEDGER rows.
 
 ## Waiting on the owner
 
-- The look at this session's steps.
-- Nature, built as 2D: only two kinds of bear, or more wild animals; they
-  walk over roads and through buildings; no stump left after felling;
-  trees still in the wind; no trees in the build menu.
+- More wild animals than the two bears, or not (built as 2D's).
 - Overlays: the tools' "Done" hides the selection (the reviewer would
   keep it so); missing: the town limit signs, the one-way arrow in a
   road's preview, the "Another" button.
-- LEDGER's 21 "dropped as pixels' own" rows: his to confirm.
-- 10b's night grid is pale (a dark line vanishes at night): his call.
+- LEDGER's 20 "dropped as pixels' own" rows: listed to the owner on
+  2026-12-25, theirs to confirm.
 - Fine-tuning later: the look, the tilt's lower cap, the zoom's range.
 
 ## Run log

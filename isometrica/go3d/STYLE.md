@@ -53,6 +53,12 @@ the ground.
 - One sun from the south-west casting shadows within 40 units of the point
   looked at; a soft sky-and-ground ambient. Water lies 0.05 over its bed.
 
+## The owner's look, 2026-12-25
+
+The references for new things: the cars, the trees, the cacti, the dust,
+the city border's thickness. The rules that came of it and of the reviews
+are checklists in the skill `modelling`; what is to change, `TODO.md`.
+
 ## Open
 
 Palette, light (round 02), ground by climate, water, snow, night - and the

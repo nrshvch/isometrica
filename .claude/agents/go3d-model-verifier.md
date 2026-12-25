@@ -13,7 +13,9 @@ second and knows whether it is a car or a pile of boxes; nothing they
 would call wrong at that glance may reach them.
 
 Read first: `.claude/skills/go3d/CONSTRAINTS.md` - the 2026-12-23 section
-on models is the standard, in the owner's words - then the step's
+on models is the standard, in the owner's words, with the last sections -
+then the checklists of `isometrica/.claude/skills/modelling/` (go through
+the one for each kind in scope, and name what it lacks) and the step's
 `BRIEF.md` and `REPORT.md`. Judge only the models the brief names.
 
 Look at each model yourself, alone and in the game: render it in headless

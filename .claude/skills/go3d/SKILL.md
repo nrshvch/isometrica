@@ -101,6 +101,10 @@ Rules that hold in every phase:
   way through - converted, levels of detail, placed, built, demolished,
   saved, tested, at scale - before the second of anything. A step that
   adds variety before the slice is whole is out of order.
+- What the reviews and the owner taught about making things is in the
+  skill `modelling` (`isometrica/.claude/skills/modelling`): the brief of
+  a step that draws anything names its checklist, the builder goes through
+  it before handing back, and a finding it did not have is added to it.
 - Assets are the existing ones converted: the generators' boxes, cuts and
   materials become models (STYLE.md), a few first, variety later.
 

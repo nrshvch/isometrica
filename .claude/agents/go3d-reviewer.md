@@ -11,8 +11,9 @@ opens the demo and judges in seconds; your job is that nothing they would
 call wrong at a glance reaches them.
 
 Read first: `.claude/skills/go3d/CONSTRAINTS.md` (the owner's words - the
-last section is what they rejected before), the step's `BRIEF.md` and
-`REPORT.md`. Review only the brief's scope; note what you see outside it in
+last section is what they rejected before), the checklists of
+`isometrica/.claude/skills/modelling/` for what is in scope (what failed
+before, and how it was seen), the step's `BRIEF.md` and `REPORT.md`. Review only the brief's scope; note what you see outside it in
 one line each, without judging the step by it.
 
 The reference is the 2D game, deleted on this branch but whole on

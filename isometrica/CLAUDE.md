@@ -206,6 +206,9 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   dsp...), and what the game plays when (`src/audio`). New sounds and
   reworking how the game sounds go through the root `sound-design` program
   (state in `sound-design/`).
+- `modelling` - checklists for making anything the 3D view draws
+  (buildings, vehicles, animals, nature, ground, light, overlays): what
+  the reviews and the owner taught.
 - `worldmap` - the map of the world: its tiles, levels, files, shader.
 - `lab` - the lab's pages, adding a page, building and deploying the lab.
 

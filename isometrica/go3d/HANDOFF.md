@@ -2,7 +2,8 @@
 
 Read `STATE.md` (where it stands, what is in flight, what is next), the
 last sections of `.claude/skills/go3d/CONSTRAINTS.md` (the owner's own
-words, newest last: they win over anything older) and the skill. This
+words, newest last: they win over anything older) and the skill; for
+anything drawn, the checklists of the skill `modelling` too. This
 file is how the work is run, learnt over the sessions so far.
 
 ## The loop for a step

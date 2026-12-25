@@ -10,7 +10,8 @@ Phase: <P#>  Model: <which, and why in five words>  Branch: <branch>
 What this step settles or builds, in two or three sentences.
 
 ## Read first
-- <skill or note>, <file:lines> - only what is needed.
+- <skill or note>, <file:lines> - only what is needed. For anything drawn,
+  the skill `modelling`: its common checklist and the kind's own.
 
 ## Do
 - Numbered, concrete.
