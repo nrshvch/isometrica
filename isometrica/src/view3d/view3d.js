@@ -756,7 +756,7 @@ View3D.prototype.say = function (x, y, text, colour, lift) {
 
 /**
  * A label that stays over x, y under key (a price tag, what a building
- * goes without, a city's name); text null: gone. style: {colour, opacity,
+ * goes without, a city's name); text null: gone. style: {colour, opacity, size,
  * lift: how high over the ground, tiles (1: 2D's, to clear what it is over)}.
  */
 View3D.prototype.label = function (key, x, y, text, style) {

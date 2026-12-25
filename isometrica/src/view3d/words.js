@@ -55,7 +55,7 @@ Words.prototype.resize = function (width, height, ratio) {
 
 /**
  * A label that stays at x, y, h (tiles, steps) under key, until unlabel.
- * style: {colour (CSS; white), opacity (1)}.
+ * style: {colour (CSS; white), opacity (1), size (1: the font's)}.
  */
 Words.prototype.label = function (key, x, y, h, text, style) {
   var l = this.labels.get(key);
@@ -71,6 +71,7 @@ Words.prototype.label = function (key, x, y, h, text, style) {
   l.text = text;
   l.colour = (style && style.colour) || WHITE;
   l.opacity = style && style.opacity !== undefined ? style.opacity : 1;
+  l.size = (style && style.size) || 1;
   this.dirty = true;
 };
 
@@ -86,6 +87,7 @@ Words.prototype.say = function (x, y, h, text, colour) {
     y: y,
     h: h,
     text: text,
+    size: 1,
     colour: colour || WHITE,
     opacity: 1,
     at: performance.now(),
@@ -98,11 +100,19 @@ Words.prototype.active = function () {
   return this.floating.length > 0;
 };
 
+// the font and the stroke for words of a size
+function sized(self, size, zoom) {
+  self.size = size;
+  self.ctx.font = "bold " + FONT_PX * zoom * size + "px " + FONT;
+  self.ctx.lineWidth = STROKE_PX * zoom * size;
+}
+
 function put(self, view, w, h, zoom) {
   var s = view.toScreen(w.x, w.y, h, OUT),
     ctx = self.ctx;
 
   if (!(s[2] > 0) || s[0] < -200 || s[0] > view.width + 200) return;
+  if (w.size !== self.size) sized(self, w.size, zoom);
   ctx.globalAlpha = w.opacity;
   ctx.strokeText(w.text, s[0], s[1]);
   ctx.fillStyle = w.colour;
@@ -114,7 +124,7 @@ function put(self, view, w, h, zoom) {
     opacity: w.opacity,
     x: s[0],
     y: s[1],
-    px: FONT_PX * zoom,
+    px: FONT_PX * zoom * w.size,
   });
 }
 
@@ -137,11 +147,10 @@ Words.prototype.draw = function (view, scale, now) {
   ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
   ctx.clearRect(0, 0, view.width, view.height);
   if (this.labels.size === 0 && this.floating.length === 0) return;
-  ctx.font = "bold " + FONT_PX * zoom + "px " + FONT;
+  sized(this, 1, zoom);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  ctx.lineWidth = STROKE_PX * zoom;
   ctx.strokeStyle = "black";
   this.labels.forEach(function (l) {
     put(self, view, l, l.h, zoom);

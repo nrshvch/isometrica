@@ -95,6 +95,8 @@ export default function Tools(world) {
   this.lookedTokens = [];
   // the price tags up over a tool's selection: [{tile, text, grey}]
   this.tags = [];
+  // how many corners' heights are up (measure)
+  this.heights = 0;
   // the tiles whose buildings are drawn see-through, and how (view/fade)
   this.faded = new Map();
   // the overlays put away by a tap on nothing (view/hidden), and the
@@ -181,6 +183,27 @@ function tag(self, list) {
         t.text,
         { colour: t.grey ? GREY : COST },
       );
+  }
+}
+
+// how high each corner is while the ground is shaped (Shaping.heights): white
+// as the picked ground, HIGHER and LOWER than it; in the place of those up
+function measure(self, list) {
+  var view = self.world.view,
+    was = self.heights;
+
+  self.heights = list.length;
+  if (!view.label) return;
+  for (var i = 0; i < Math.max(was, list.length); i++) {
+    var c = list[i];
+
+    if (c === undefined) view.label("high" + i, 0, 0, null);
+    else
+      view.label("high" + i, c.x, c.y, String(c.h), {
+        colour: c.over > 0 ? HIGHER : c.over < 0 ? LOWER : "white",
+        size: 0.75,
+        lift: 0.1,
+      });
   }
 }
 
@@ -1096,6 +1119,10 @@ export function handling(sel, update, hidden) {
   };
 }
 
+// the corners' heights over and under the picked ground's
+var HIGHER = "#ffd75e",
+  LOWER = "#7fd4ff";
+
 // the rings round picked ground, nearest first: no tint, a dashed line a
 // pixel wide round each tile, fading outwards; the picked tiles a solid
 // white line 2 wide; all on the sea's bed, where it is shaped (2D:
@@ -1164,6 +1191,7 @@ Tools.prototype.shape = function (mode) {
       mark(list, RINGS[i]);
     });
     mark(tiles, PICKED);
+    measure(self, Shaping.heights(core.terrain, tiles, ring));
 
     var handles = handleMarks(sel);
 
@@ -1237,6 +1265,7 @@ Tools.prototype.shape = function (mode) {
     });
     tokens = [];
     tag(self, []);
+    measure(self, []);
     fade(self, null);
     self.active = null;
     gameScreen.showWorld();

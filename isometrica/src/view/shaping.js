@@ -96,3 +96,54 @@ export function areaOf(bounds) {
     sizeY: bounds.y1 - bounds.y0 + 1,
   };
 }
+
+// more corners than this are not numbered: the words would be a wall
+var MOST = 900;
+
+/**
+ * The corners of the picked tiles and of the rings round them, with how
+ * high the map has each: [{x, y, h (steps from the sea), over}], over
+ * against the height most of the picked ground's corners have. Too much
+ * ground: the picked tiles' alone, or none.
+ */
+export function heights(terrain, tiles, ring) {
+  var picked = cornersOf(tiles),
+    all = cornersOf(tiles.concat(Object.keys(ring).map(Number))),
+    count = new Map(),
+    base = 0,
+    most = 0;
+
+  picked.forEach(function (c) {
+    var h = terrain.getGridPointHeight(c.x, c.y),
+      n = (count.get(h) || 0) + 1;
+
+    count.set(h, n);
+    if (n > most || (n === most && h < base)) {
+      most = n;
+      base = h;
+    }
+  });
+  if (all.size > MOST) all = picked;
+  if (all.size > MOST) return [];
+
+  return Array.from(all.values(), function (c) {
+    var h = terrain.getGridPointHeight(c.x, c.y);
+
+    return { x: c.x, y: c.y, h: h, over: h - base };
+  });
+}
+
+function cornersOf(tiles) {
+  var out = new Map();
+
+  tiles.forEach(function (t) {
+    for (var i = 0; i < 4; i++) {
+      var x = Terrain.extractX(t) + (i & 1),
+        y = Terrain.extractY(t) + (i >> 1);
+
+      out.set(x + "," + y, { x: x, y: y });
+    }
+  });
+
+  return out;
+}
