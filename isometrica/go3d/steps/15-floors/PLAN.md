@@ -34,19 +34,18 @@ height over a place; hollows are extra floors under it, kept sparse.
 ground on top, so **every tile index in the code and in saves is a cell
 already**. `extractX`, `extractY` work on cells as they are (they take the low
 32 bits); `Terrain.tileOf(cell)` is `cell | 0`, `Terrain.floorOf(cell)` the
-name. A hollow's name is its floor's height when dug (+ a bias, over 0), so
-`cell + 1`, `cell + Terrain.dy` is the next cell of a level tunnel. It never
+name. A hollow's name is its floor's height when dug, + NAME_BIAS, and never
 changes after.
 
 Traps: `| 0`, `>>> 0`, `^`, Int32Array, `(y << 16) ^ x` drop the floor;
 `TileIterator`, `Terrain.min/max`, `convertToIndex(x + dx, ...)` rebuild a tile
 on the ground. Each such place in the core and the view's tools is gone over.
 
-**Beside**: `terrain.beside(cell, side)` - the cell one walks to over that
-side, or -1 for a wall: of the floors on the next tile whose air meets ours
-along the edge, the one nearest in height, within `reach` steps (a road's 1;
-a walker's any way down, STEP_UP up). The one rule for roads, cars, the
-camera and marks. With no hollow on either tile it is `cell + d`, at once.
+**Beside**: `terrain.beside(cell, side)` - the cell over that side whose air
+meets ours along the whole edge, the nearest in height, or -1 (rock); and the
+rise at the edge, to which each caller applies its own reach (a road's
+`meets`, a walker's STEP_UP). One rule for roads, cars, the camera and marks.
+Two grounds always meet: a cliff is a rise.
 
 `tileCorners(cell)` gives a hollow's floor; `ceilingOf(cell)` its ceiling
 (Infinity on top). `Surface.fits`, `Buildings.test`, quotes, road plans and
@@ -95,6 +94,39 @@ G. **Cutaway.** All above a height gone inside a disk on the screen round what
    head). Rock cut through gets a dark cap per tile at that height. In every
    material of the world (ground, buildings, trees, cars); picking goes by
    the same rule. The debug slider goes.
+
+## What the review of the plan changed (2026-12-26)
+
+- Row 32767 + `Terrain.dy` is 2^31 + x: the right tile, but it would read as
+  floor 1; so would the `>>> 0` tiles of `core/works.js`. Cells are made by
+  `Terrain.cellOf` and stepped by `Terrain.step(cell, side)` only; names start
+  at 16, and `floorOf` reads anything under that as the ground.
+- A pit cannot be made of grid points (a 1x1 would sink 5 tiles, a 2x2 12). It
+  is a tile's own corners, kept apart (`terrain.sunk`), read by `tileCorners`;
+  what reads grid points raw follows it: solid.js `fill`, solidmesh `walled`,
+  buildings `groundRange`, `planLevel`. Built last in C.
+- A floor under a step over the sea is refused: 0 and less is water.
+- A mouth is whole or not at all: a dig that would leave a sliver between a
+  hollow and the air beside it is refused.
+- Chunks' skirts (4 tiles down) would curtain tunnels: clipped to the crust.
+- castmap draws faces turned from the sun only, so a hill's top casts nothing:
+  hollows' ceilings and walls cast too.
+- `chunkmesh` `touched()` asks for hollows as well (the page meshes them);
+  the re-mesh round a mouth goes as far as the carving reads (3 tiles).
+- Saves: cells never go into `clearedTiles` / `bareSince`; sorts tie-break by
+  floor; HOLLOWS in regions' encode, empty, split, assemble, gather, before
+  the buildings.
+- Heights: `heightOf(data, level)` moves to the core (view/stands has them).
+  ROOM holds every farm, croft, bus and new stand-in; 39 of 105 outgrow it
+  upgraded, so the upgrade's quote asks as well.
+- `dig` works through the mirror (it replays commands); refused in shares only.
+- Every `setCamera` resets the height to the ground: only x, y handed from
+  outside are a jump. Saves keep x, y: reopening lands on top.
+- Cutaway: not `clippingPlanes`; in sky.js's wrapper round the materials, a
+  separate compiled variant (idle `discard` costs early depth), measured on
+  the X230. solids.js `castSolids` follows it.
+- Traffic is the biggest part: a driver's tile is its rounded x, y and keys
+  `index`; it gets a `cell` of its own, advanced from its waypoints.
 
 ## Not in it
 

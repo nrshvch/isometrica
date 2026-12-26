@@ -154,8 +154,24 @@ export function roadAxes(roadman, tile) {
   return 3;
 }
 
+/**
+ * The road tile next to one, going dir: the one on its floor, or whichever
+ * floor its own leads onto (core/terrain beside) - -1 for rock. A roadman
+ * with no floors has no beside.
+ */
+export function nextTo(roadman, from, dir) {
+  return roadman.beside === undefined
+    ? from + dir[2]
+    : roadman.beside(from, SIDE_OF[dir[0] + "," + dir[1]]);
+}
+
+//going the other way along each
+export function back(dir) {
+  return [-dir[0], -dir[1], -dir[2]];
+}
+
 export function canDrive(roadman, from, dir) {
-  var to = from + dir[2],
+  var to = nextTo(roadman, from, dir),
     axis = dir[0] !== 0 ? 1 : 2,
     a = roadman.getRoad(from),
     b = roadman.getRoad(to);
@@ -177,7 +193,7 @@ export function canDrive(roadman, from, dir) {
 export function neighbours(roadman, tile, out) {
   for (var i = 0; i < DIRECTIONS.length; i++)
     if (canDrive(roadman, tile, DIRECTIONS[i]))
-      out.push(tile + DIRECTIONS[i][2]);
+      out.push(nextTo(roadman, tile, DIRECTIONS[i]));
 
   return out;
 }
@@ -194,7 +210,7 @@ export function joins(roadman, tile) {
 
     if (
       canDrive(roadman, tile, d) ||
-      canDrive(roadman, tile + d[2], [-d[0], -d[1], -d[2]])
+      canDrive(roadman, nextTo(roadman, tile, d), back(d))
     )
       n++;
   }

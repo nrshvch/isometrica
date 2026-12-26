@@ -36,6 +36,13 @@ var ErrorCode = {
   //a fire fought once it has burnt too much of the building: it burns
   //down (core/fire SAVE_FROM)
   TOO_LATE: 20,
+  //dug so that too little rock would be left over a hollow, or beside it
+  //(core/hollows check)
+  TOO_THIN: 21,
+  //put up in a hollow, or a storey more on it, higher than its ceiling
+  NO_HEADROOM: 22,
+  //dug or filled where there is nothing to
+  NOTHING_TO_DIG: 23,
 };
 
 export default ErrorCode;

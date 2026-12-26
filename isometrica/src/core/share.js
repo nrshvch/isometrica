@@ -179,6 +179,8 @@ export function recordsOf(world) {
 export function plan(c) {
   if (c === null || typeof c !== "object") return null;
   if (c.type === "release" || c.type === "adopt") return null;
+  //the hollows are not in shares yet
+  if (c.type === "dig" || c.type === "fill") return null;
 
   if (
     (c.type === "clear" || c.type === "terraform") &&

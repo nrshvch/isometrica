@@ -125,6 +125,19 @@ var run = {
   },
 
   /**
+   * {type: "dig", blocks: [[tile, floor's height]], taller: [cells]} - rock
+   * dug out into a cave or a tunnel (City#dig).
+   */
+  dig: function (world, c) {
+    return cityOf(world, c).dig(c.blocks || [], c.taller);
+  },
+
+  /** {type: "fill", cells} - and put back. */
+  fill: function (world, c) {
+    return cityOf(world, c).fill(c.cells);
+  },
+
+  /**
    * {type: "look", tile, look} - what stands on tile to look so from now on
    * (kept with it, saved): a block's parts picked as it is first drawn
    * (client/compoundbuilding), a road made a bus stop (client/carman).

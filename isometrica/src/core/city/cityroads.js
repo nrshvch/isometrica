@@ -315,7 +315,7 @@ CityRoads.prototype.plan = function (code, anchors, sizeX, sizeY) {
     taken[tile] = true;
   }
 
-  var hung = workOut(things);
+  var hung = workOut(things, this.city.world.terrain);
 
   for (i = 0; i < things.length; i++) {
     t = things[i];
@@ -396,18 +396,27 @@ function alongside(building) {
   for (i = 0; i < tiles.length; i++) {
     tile = tiles[i];
 
-    offer(sides, footprint, tile + 1);
-    offer(sides, footprint, tile - 1);
-    offer(sides, footprint, tile + Terrain.dy);
-    offer(sides, footprint, tile - Terrain.dy);
+    WAYS.forEach(function (side) {
+      var next = building.world.terrain.beside(tile, side);
+
+      if (next !== -1) offer(sides, footprint, next);
+    });
   }
 
   return sides;
 }
 
+//+x, -x, +y, -y (core/terrain step)
+var WAYS = [2, 0, 3, 1];
+
 function offer(sides, footprint, tile) {
   if (footprint[tile] !== true && sides.indexOf(tile) === -1) sides.push(tile);
 }
+
+//the ground what is worked out now stands on (workOut), and the floors of a
+//tile near another (Terrain#near)
+var land = null,
+  FLOORS = [];
 
 /**
  * Every tile a thing's area shares a tile with the area of another on (REACH)
@@ -424,7 +433,8 @@ function near(thing, offsets) {
     seen = {},
     next,
     i,
-    j;
+    j,
+    k;
 
   offsets = offsets || REACH;
 
@@ -432,12 +442,15 @@ function near(thing, offsets) {
 
   for (i = 0; i < tiles.length; i++)
     for (j = 0; j < offsets.length; j++) {
-      next = tiles[i] + offsets[j][0] + offsets[j][1] * Terrain.dy;
+      FLOORS.length = 0;
+      land.near(tiles[i], offsets[j][0], offsets[j][1], FLOORS);
+      for (k = 0; k < FLOORS.length; k++) {
+        next = FLOORS[k];
+        if (own[next] === true || seen[next] === true) continue;
 
-      if (own[next] === true || seen[next] === true) continue;
-
-      seen[next] = true;
-      out.push(next);
+        seen[next] = true;
+        out.push(next);
+      }
     }
 
   return out;
@@ -534,7 +547,7 @@ function update(self) {
   self._version++;
 
   var things = holders(self.city),
-    hung = workOut(things),
+    hung = workOut(things, self.city.world.terrain),
     network = {},
     tiles = [],
     i;
@@ -562,7 +575,9 @@ function update(self) {
  * @returns {{partOf: Object, main: number, hall: Object|null}} partOf thing
  *          id -> part
  */
-function workOut(things) {
+function workOut(things, terrain) {
+  land = terrain;
+
   var byTile = {},
     //thing id -> its place in the order they went up
     order = {},
@@ -718,8 +733,8 @@ function prune(things, byTile) {
     if (at[road.id] === undefined) continue;
 
     //the road's tiles side by side
-    for (j = 0; j < STEP.length; j++) {
-      other = byTile[road.tile + STEP[j]];
+    for (j = 0; j < 4; j++) {
+      other = byTile[land.beside(road.tile, j)];
 
       if (other !== undefined && at[other.id] !== undefined && other.road)
         joins[at[road.id]].push(at[other.id]);
@@ -817,7 +832,7 @@ function country(roads, inside, village, byTile) {
 
   //the country road next to a tile, side by side, or what is inside an area
   function step(tile, k, inArea) {
-    var next = byTile[tile + STEP[k]];
+    var next = byTile[land.beside(tile, k)];
 
     return next !== undefined &&
       next.road &&
@@ -989,9 +1004,6 @@ function ringsWith(joins, root) {
 
   return on;
 }
-
-//from a tile to the next one at each side, -x, -y, +x, +y
-var STEP = [-1, -Terrain.dy, 1, Terrain.dy];
 
 //what a thing (holders) adds to the part it is in
 function weigh(part, thing, at) {

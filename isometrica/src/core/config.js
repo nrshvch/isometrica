@@ -10,6 +10,8 @@ Core.Config = {
   //that is a bulldozed tile or a tree or rock a construction site has to
   //make way for
   clearTileCost: 250,
+  //a block of rock dug out, or put back (core/hollows)
+  digTileCost: 5000,
   //what it costs to raise, lower or flatten one tile of land, counting every
   //tile the ground moves under - any tree or rock on it is cleared on top
   //of that, at clearTileCost

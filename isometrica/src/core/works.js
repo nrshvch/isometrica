@@ -83,9 +83,16 @@ function headingOf(dx, dy) {
   return (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8;
 }
 
-//a tile as a key of a NumMap (keys are not negative)
+//a tile, or a cell under it (Terrain.cellOf), as a key of a NumMap (keys are
+//not negative) - and back
 function key(tile) {
-  return tile >>> 0;
+  return Terrain.isUnder(tile)
+    ? Terrain.floorOf(tile) * 4294967296 + (tile >>> 0)
+    : tile >>> 0;
+}
+
+function unkey(k) {
+  return Terrain.cellOf(k | 0, Math.floor(k / 4294967296));
 }
 
 /**
@@ -582,7 +589,7 @@ function builtOver(self) {
     over = [];
 
   self.waiting.forEach(function (k) {
-    var tile = k | 0,
+    var tile = unkey(k),
       b = buildings.get(tile);
 
     if (b !== null && !b.demolishing && !(b.clearing && b.clearing()))
@@ -614,12 +621,10 @@ function stretchOf(self, start, seen) {
   seen[start] = true;
 
   while (open.length > 0) {
-    var tile = open.pop(),
-      x = Terrain.extractX(tile),
-      y = Terrain.extractY(tile);
+    var tile = open.pop();
 
     AROUND.forEach(function (d) {
-      var t = Terrain.convertToIndex(x + d[0], y + d[1]);
+      var t = Terrain.off(tile, d[0], d[1]);
 
       if (!self.waiting.has(key(t)) || seen[t] === true) return;
 
@@ -808,7 +813,7 @@ function dozer(self, queue) {
 
     if (
       terrain.getTerrainType(x + w[0], y + w[1]) !== TerrainType.water &&
-      !self.waiting.has(key(Terrain.convertToIndex(x + w[0], y + w[1])))
+      !self.waiting.has(key(Terrain.off(tile, w[0], w[1])))
     ) {
       from = [x + w[0], y + w[1]];
       break;
@@ -900,7 +905,7 @@ Works.prototype.save = function () {
   }
 
   this.waiting.forEach(function (k, until) {
-    waiting.push([k | 0, until < 0 ? -1 : until - clock]);
+    waiting.push([unkey(k), until < 0 ? -1 : until - clock]);
   });
 
   return { dozers: dozers, waiting: waiting };
@@ -985,7 +990,7 @@ Works.prototype.catchUp = function (ms) {
       queued[tile] = true;
     });
   this.waiting.forEach(function (k) {
-    if (queued[k | 0] !== true) orphans.push(k | 0);
+    if (queued[unkey(k)] !== true) orphans.push(unkey(k));
   });
   orphans.forEach(function (tile) {
     reach(self, tile, -1);

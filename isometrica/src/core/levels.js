@@ -7,6 +7,8 @@
  * (Upgrades).
  */
 
+import Rotation from "./rotation";
+
 //the highest level, MAX + 1 storeys
 export var MAX = 10;
 
@@ -65,6 +67,54 @@ export function storeysAt(level) {
  */
 export function storeysOf(data, level) {
   return levelled(data) ? storeysAt(level) : data.compound.storeys;
+}
+
+//a storey in tiles
+export var STOREY = 0.375;
+
+//storeys where a building's row has none: a box's worth
+var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
+
+/** How many storeys a building is drawn, its level's or a guess. */
+export function storeys(data, level) {
+  if (data.compound) {
+    if (levelled(data)) return storeysOf(data, level || 0);
+    if (data.compound.storeys > 0) return data.compound.storeys;
+  }
+
+  return GUESS[data.compound && data.compound.gen] || 2;
+}
+
+/**
+ * How high a roof rises over its eaves, tiles: a small low building's is
+ * pitched, a third of its narrower side between its walls (view3d
+ * standin.js, buildings.js INSET 0.06); any other's flat, 0.
+ */
+export function roofOf(data, level, sx, sy) {
+  return storeys(data, level) <= 3 && sx * sy <= 4
+    ? 0.35 * (Math.min(sx, sy) - 0.12)
+    : 0;
+}
+
+/**
+ * How high it stands over its lot at a level, whole steps of the ground (a
+ * quarter of a tile): what a hollow's ceiling must leave it
+ * (ErrorCode.NO_HEADROOM). A road's: the highest that drives on it.
+ */
+export function heightOf(data, level, rotation) {
+  if (!data.compound && data.sizeX * data.sizeY === 1 && data.classCode === 1)
+    return 3;
+
+  return Math.ceil(
+    4 *
+      (storeys(data, level) * STOREY +
+        roofOf(
+          data,
+          level,
+          Rotation.sizeX(data, rotation),
+          Rotation.sizeY(data, rotation),
+        )),
+  );
 }
 
 /**
@@ -145,6 +195,7 @@ export default {
   baseOf: baseOf,
   storeysAt: storeysAt,
   storeysOf: storeysOf,
+  heightOf: heightOf,
   scaled: scaled,
   share: share,
   nameAt: nameAt,

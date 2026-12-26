@@ -217,6 +217,7 @@ function rockAt(self, tile, ever) {
  * there was anything or not, whoever draws it is told.
  */
 function clear(self, tile) {
+  if (Terrain.isUnder(tile)) return;
   if (self._usedTiles[tile] !== undefined) return;
 
   self._usedTiles[tile] = true;
@@ -313,6 +314,9 @@ Ambient.prototype.getRock = function (tile) {
  * @returns {boolean}
  */
 Ambient.prototype.hasScenery = function (tile) {
+  //nothing grows under a roof
+  if (Terrain.isUnder(tile)) return false;
+
   return this.getTree(tile) !== null || rockAt(this, tile) !== null;
 };
 

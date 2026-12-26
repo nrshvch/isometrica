@@ -92,6 +92,11 @@ RoadGraph.prototype.anyRoad = function (tile) {
   return model === null ? null : wrap(this, tile, model);
 };
 
+/** The cell a road on tile leads onto over side (core/terrain beside). */
+RoadGraph.prototype.beside = function (tile, side) {
+  return this.core.terrain.beside(tile, side);
+};
+
 RoadGraph.GraphRoad = GraphRoad;
 
 export default RoadGraph;

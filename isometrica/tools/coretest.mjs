@@ -344,6 +344,208 @@ function reopen(Logic, save, away) {
 }
 
 /**
+ * Floors (core/hollows): a hill raised beside the town, a tunnel dug through
+ * it with a road in it and a road over it, a house in a cave off the tunnel
+ * and one on the hill over that - the core's side of building at several
+ * heights over a tile. {what: whether} of all that is to be so.
+ */
+function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
+  var real = Date.UTC(2026, 0, 1),
+    // data/buildingcode road
+    ROAD = 4,
+    HOUSE = 4012,
+    out = {};
+
+  function open(data) {
+    var world = new Logic({
+      tick: TICK,
+      saves: "coretest",
+      storage: memory(),
+      catchUp: true,
+      initialCity: null,
+      now: function () {
+        return real + world.clock;
+      },
+    });
+
+    world.driveBy();
+    world.start();
+    if (data.savedAt === undefined)
+      world.persistence.open("coretest0001", data);
+    else {
+      world.persistence._store.write("coretest0001", data, data.city.name);
+      world.persistence.open("coretest0001");
+    }
+
+    return world;
+  }
+
+  var world = open(save),
+    terrain = world.terrain,
+    city = world.cities.getCities()[0],
+    X = T.extractX(city.tile()) + 60,
+    Y = T.extractY(city.tile()) + 60,
+    at = function (x, y) {
+      return T.convertToIndex(X + x, Y + y);
+    },
+    // the tunnel's floor, a storey of it
+    LOW = 4,
+    plan = { points: {}, tiles: [] },
+    x,
+    y;
+
+  city.resourcesModule.addResource("money", 100000000);
+  // the plain at 4, the hill 24 on x 4..13, y 0..11
+  for (x = -4; x <= 20; x++)
+    for (y = -4; y <= 16; y++) {
+      plan.points[at(x, y)] = x >= 4 && x <= 14 && y >= 0 && y <= 12 ? 24 : LOW;
+      plan.tiles.push(at(x, y));
+    }
+  terrain.modify(plan);
+
+  function send(c) {
+    c.city = city.id();
+
+    return world.command(c);
+  }
+
+  // on the floor at height h of tile x, y
+  function cell(x, y, h) {
+    var o = terrain.hollows.under(at(x, y)).find(function (o) {
+      return o.floor[0] === h;
+    });
+
+    return o ? o.cell : -1;
+  }
+
+  function build(code, tile, rotation) {
+    var was = world.buildingService.get(tile);
+
+    send({ type: "build", code: code, tile: tile, rotation: rotation || 0 });
+
+    return world.buildingService.get(tile) !== was;
+  }
+
+  var blocks = [];
+
+  for (x = 4; x < 14; x++) blocks.push([at(x, 5), LOW]);
+  // a cave off it, a lot's worth
+  blocks.push([at(8, 6), LOW], [at(8, 7), LOW]);
+  out.dug = send({ type: "dig", blocks: blocks }).error === ErrorCode.NONE;
+  out.thin =
+    send({ type: "dig", blocks: [[at(6, 5), LOW + 4]] }).error ===
+    ErrorCode.TOO_THIN;
+
+  out.road = true;
+  for (x = 0; x < 18; x++)
+    out.road =
+      build(ROAD, x >= 4 && x < 14 ? cell(x, 5, LOW) : at(x, 5)) && out.road;
+  for (y = 1; y < 11; y++) out.road = build(ROAD, at(6, y)) && out.road;
+
+  out.under = build(HOUSE, cell(8, 6, LOW));
+  out.over = build(HOUSE, at(8, 6));
+  out.high =
+    world.buildingService.test(BLOCK, cell(9, 5, LOW), 0) !== ErrorCode.NONE;
+  // the hill is not taken down onto what is in it
+  out.kept =
+    city.quoteTerraform([at(10, 5)], -1).error === ErrorCode.NONE ||
+    city.quoteTerraform([at(10, 5)], -1).error === ErrorCode.TOO_THIN;
+  out.full =
+    send({ type: "fill", cells: [cell(8, 6, LOW)] }).error ===
+    ErrorCode.TILE_TAKEN;
+
+  for (
+    var f = 0;
+    f < 36000 &&
+    (world.buildingService.get(cell(8, 6, LOW)).getProgress() < 1 ||
+      world.buildingService.get(at(8, 6)).getProgress() < 1);
+    f++
+  )
+    world.advance(FRAME);
+  out.up =
+    world.buildingService.get(cell(8, 6, LOW)).getProgress() === 1 &&
+    world.buildingService.get(at(8, 6)).getProgress() === 1;
+
+  // driven through, and over it, neither onto the other
+  function drive(world, from, dir, n) {
+    var roads = new RoadGraph(world),
+      cells = [from];
+
+    for (var i = 0; i < n; i++) {
+      if (!RoadRules.canDrive(roads, from, dir)) break;
+      from = RoadRules.nextTo(roads, from, dir);
+      cells.push(from);
+    }
+
+    return cells;
+  }
+
+  function driven(world) {
+    var through = drive(world, at(0, 5), RoadRules.DIRECTIONS[0], 40),
+      over = drive(world, at(6, 1), RoadRules.DIRECTIONS[2], 40);
+
+    return (
+      through.length === 18 &&
+      through[17] === at(17, 5) &&
+      T.isUnder(through[6]) &&
+      over.length === 10 &&
+      over[4] === at(6, 5)
+    );
+  }
+
+  out.driven = driven(world);
+  // the cave's house on the tunnel's road, not on the one over it
+  out.linked =
+    city.roadService
+      .linked(world.buildingService.get(cell(8, 6, LOW)))
+      .toString() ===
+    city.roadService
+      .linked(world.buildingService.get(cell(8, 7, LOW)))
+      .toString();
+
+  // saved by region, and opened again the same
+  world.persistence.save();
+  var data = world.persistence.snapshot(),
+    said = JSON.stringify(data.terrain.hollows);
+
+  world.pause();
+  world.persistence.halt();
+  real += world.clock;
+
+  var again = open(JSON.parse(JSON.stringify(data))),
+    then = again.persistence.snapshot();
+
+  out.saved =
+    data.terrain.hollows.length === 12 &&
+    JSON.stringify(then.terrain.hollows) === said &&
+    JSON.stringify(then.city.buildings) === JSON.stringify(data.city.buildings);
+  out.again = driven(again);
+
+  // brought down by a bulldozer in there, the one over it left standing
+  world = again;
+  city = world.cities.getCities()[0];
+  terrain = world.terrain;
+
+  var house = cell(8, 6, LOW);
+
+  send({ type: "clear", tiles: [house] });
+  for (f = 0; f < 36000 && world.buildingService.get(house) !== null; f++)
+    world.advance(FRAME);
+  out.down =
+    world.buildingService.get(house) === null &&
+    world.buildingService.get(at(8, 6)) !== null;
+  for (f = 0; f < 3000 && terrain.beingCleared(house); f++)
+    world.advance(FRAME);
+  out.filled =
+    send({ type: "fill", cells: [house, cell(8, 7, LOW)] }).error ===
+      ErrorCode.NONE && cell(8, 6, LOW) === -1;
+  world.pause();
+  world.persistence.halt();
+
+  return out;
+}
+
+/**
  * A building site waiting for its ground to be cleared, saved and opened
  * again at once: still waiting, then up once the bulldozers are done
  * (citybuildings restore, clearing).
@@ -1341,6 +1543,26 @@ try {
       "beyond its reach; one put out by a helicopter (" +
       firesOk.map(Number).join("") +
       ")",
+  );
+
+  var levels = floors(
+      Logic,
+      (await server.ssrLoadModule("/src/core/terrain.js")).default,
+      await server.ssrLoadModule("/src/core/roadrules.js"),
+      (await server.ssrLoadModule("/src/core/roadgraph.js")).default,
+      ErrorCode,
+      JSON.parse(JSON.stringify(out.save)),
+    ),
+    wrong = Object.keys(levels).filter(function (k) {
+      return levels[k] !== true;
+    });
+
+  check(
+    wrong.length === 0,
+    "a tunnel dug through a hill, a road in it and one over it, a house in " +
+      "a cave and one over that, driven through and over, saved by region " +
+      "and opened again, brought down and filled" +
+      (wrong.length > 0 ? " - not: " + wrong.join(", ") : ""),
   );
 
   var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));

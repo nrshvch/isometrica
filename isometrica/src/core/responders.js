@@ -1025,7 +1025,7 @@ function graphFor(self, goal, avoid) {
         if (!turns && k === (came ^ 1)) continue;
         if (!RoadRules.canDrive(roads, tile, dirs[k])) continue;
 
-        var to = tile + dirs[k][2];
+        var to = RoadRules.nextTo(roads, tile, dirs[k]);
 
         if (avoid !== null && avoid.has(to)) continue;
         if (!owned(self, to)) continue;
@@ -1095,7 +1095,11 @@ function straight(roads, t) {
 
     if (
       RoadRules.canDrive(roads, t, d) ||
-      RoadRules.canDrive(roads, t + d[2], [-d[0], -d[1], -d[2]])
+      RoadRules.canDrive(
+        roads,
+        RoadRules.nextTo(roads, t, d),
+        RoadRules.back(d),
+      )
     )
       mask |= 1 << k;
   }
@@ -1106,28 +1110,31 @@ function straight(roads, t) {
 //a road of the city's - one the network has, finished - by tiles, as near
 //as there is (SCENE_NEAR), where the road goes straight through if one
 //does; -1 for none
+var NEAR = [];
+
 function sceneRoad(self, tiles, city) {
   var best = -1;
 
   for (var r = 1; r <= SCENE_NEAR; r++) {
     for (var i = 0; i < tiles.length; i++) {
-      var x = X(tiles[i]),
-        y = Y(tiles[i]);
-
       for (var dx = -r; dx <= r; dx++)
         for (var dy = -r; dy <= r; dy++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
 
-          var t = Terrain.convertToIndex(x + dx, y + dy);
+          NEAR.length = 0;
+          self.world.terrain.near(tiles[i], dx, dy, NEAR);
+          for (var n = 0; n < NEAR.length; n++) {
+            var t = NEAR[n];
 
-          if (
-            !city.roads.inNetwork(t) ||
-            self.roads.getRoad(t) === null ||
-            !owned(self, t)
-          )
-            continue;
-          if (straight(self.roads, t)) return t;
-          if (best === -1) best = t;
+            if (
+              !city.roads.inNetwork(t) ||
+              self.roads.getRoad(t) === null ||
+              !owned(self, t)
+            )
+              continue;
+            if (straight(self.roads, t)) return t;
+            if (best === -1) best = t;
+          }
         }
     }
 

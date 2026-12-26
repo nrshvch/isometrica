@@ -47,7 +47,8 @@ TileIterator.next = function (iterator) {
 
   if (tile === iterator.tile1) iterator.done = true;
 
-  return tile;
+  //on the floor it was asked on (Terrain.cellOf)
+  return iterator.floor === 0 ? tile : Terrain.cellOf(tile, iterator.floor);
 };
 
 TileIterator.reset = function (iterator) {
@@ -63,6 +64,7 @@ TileIterator.setup = function (iterator, tile0, tile1) {
   t0 = Terrain.min(tile0, tile1);
   t1 = Terrain.max(tile0, tile1);
 
+  iterator.floor = Terrain.floorOf(tile0);
   iterator.tile0 = t0;
   iterator.tile1 = t1;
   iterator.w = Terrain.extractX(t1 - t0 + tileOne);

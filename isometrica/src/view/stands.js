@@ -4,14 +4,10 @@
  * drawn as (the core's, or one picked by its tile), how many storeys a
  * stand-in stands, a storey's height. No view in it. See docs/view.md.
  */
-import { levelled, storeysOf } from "../core/levels";
 import { PARTS, lookFor } from "../shared/gen/houses";
 
-// a storey in tiles (city-data.md, Units)
-export var STOREY = 0.375;
-
-// storeys where a building's row has none (lab/3d city.js): a box's worth
-var GUESS = { house: 2, shop: 1.5, church: 4, townhall: 4 };
+// how high they stand: the core's
+export { STOREY, storeys, roofOf } from "../core/levels";
 
 // the buildings drawn as their generator's own models (go3d step 09), by
 // code: the looks one is drawn as (picked by its tile), and its site's
@@ -73,27 +69,6 @@ export function lookOf(look, tile, code) {
     PICKED.set(key, made);
   }
   return made;
-}
-
-/** How many storeys a building stands, its level's (core/levels) or a guess. */
-export function storeys(data, level) {
-  if (data.compound) {
-    if (levelled(data)) return storeysOf(data, level || 0);
-    if (data.compound.storeys > 0) return data.compound.storeys;
-  }
-
-  return GUESS[data.compound && data.compound.gen] || 2;
-}
-
-/**
- * How high a stand-in's roof rises over its eaves, tiles: a small low
- * building's is pitched, a third of its narrower side between its walls
- * (view3d standin.js, buildings.js INSET 0.06); any other's flat, 0.
- */
-export function roofOf(data, level, sx, sy) {
-  return storeys(data, level) <= 3 && sx * sy <= 4
-    ? 0.35 * (Math.min(sx, sy) - 0.12)
-    : 0;
 }
 
 // a cheap hash of a tile, 0..2^16

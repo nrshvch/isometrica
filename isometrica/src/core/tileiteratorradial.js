@@ -30,10 +30,10 @@ TileRadialIterator.next = function (iterator) {
   //a tile is spoken for the moment it goes on the open list, not when it
   //comes off it - marking it later let the same tile be pushed by each
   //of its neighbours in turn and handed out several times over
-  push(iterator, closed, open, tile + 1);
-  push(iterator, closed, open, tile - 1);
-  push(iterator, closed, open, tile + Terrain.dy);
-  push(iterator, closed, open, tile - Terrain.dy);
+  push(iterator, closed, open, Terrain.step(tile, 2));
+  push(iterator, closed, open, Terrain.step(tile, 0));
+  push(iterator, closed, open, Terrain.step(tile, 3));
+  push(iterator, closed, open, Terrain.step(tile, 1));
 
   if (open.length === 0) iterator.done = true;
 

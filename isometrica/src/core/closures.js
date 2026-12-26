@@ -15,12 +15,11 @@ function bit(side) {
 //the side of tile `to` something comes into it by from the tile next to
 //it, 0..3 - -1 for one not next to it
 function sideInto(from, to) {
-  var d = to - from;
-
-  if (d === 1) return 0;
-  if (d === -1) return 2;
-  if (d === Terrain.dy) return 1;
-  if (d === -Terrain.dy) return 3;
+  //(whatever floor each is on)
+  from = Terrain.tileOf(from);
+  to = Terrain.tileOf(to);
+  for (var side = 0; side < 4; side++)
+    if (Terrain.step(to, side) === from) return side;
 
   return -1;
 }

@@ -24,6 +24,7 @@ import ErrorCode from "./errorcode";
 import Terrain from "./terrain";
 import TerrainType from "./terraintype";
 import TileIterator from "./tileiterator";
+import { baseOf, heightOf } from "./levels";
 import "./tileiteratoraction";
 import { Heap, NumMap } from "shared/typed";
 /**
@@ -70,6 +71,8 @@ function buildTest(self, code, tile, rotation) {
     tileIterator = new TileIterator(tile, tile1),
     //how far the ground under it rises and falls
     ground = groundRange(self.world.terrain, tile, sizeX, sizeY),
+    //in a hollow, how high what goes up there stands (core/levels)
+    high = Terrain.isUnder(tile) ? heightOf(data, baseOf(data), rotation) : 0,
     //a building stands on a flat surface at its highest corner, on concrete
     //where the ground is lower (core/surface) - as long as that fits every
     //tile of it. A tree grows on the slope as it is, a road has a surface of
@@ -83,6 +86,11 @@ function buildTest(self, code, tile, rotation) {
     tile = TileIterator.next(tileIterator);
 
     terrain = self.world.terrain;
+    if (high > 0) {
+      if (!terrain.hasCell(tile)) return ErrorCode.LAND_NOT_SUITABLE;
+      if (ground.max + high > Math.min.apply(null, terrain.ceilingOf(tile)))
+        return ErrorCode.NO_HEADROOM;
+    }
     terrainType = terrain.getTerrainType(tile);
     resource = terrain.getResource(tile);
 
@@ -141,10 +149,24 @@ function groundRange(terrain, tile, sizeX, sizeY) {
     y0 = Terrain.extractY(tile),
     min = Infinity,
     max = -Infinity,
+    x,
+    y,
     h;
 
-  for (var x = x0; x <= x0 + sizeX; x++)
-    for (var y = y0; y <= y0 + sizeY; y++) {
+  //a hollow's floor, tile by tile
+  if (Terrain.isUnder(tile)) {
+    for (x = 0; x < sizeX; x++)
+      for (y = 0; y < sizeY; y++)
+        terrain.tileCorners(Terrain.off(tile, x, y)).forEach(function (h) {
+          min = Math.min(min, h);
+          max = Math.max(max, h);
+        });
+
+    return { min: min, max: max };
+  }
+
+  for (x = x0; x <= x0 + sizeX; x++)
+    for (y = y0; y <= y0 + sizeY; y++) {
       h = terrain.getGridPointHeight(x, y);
       if (h < min) min = h;
       if (h > max) max = h;

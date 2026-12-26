@@ -6,7 +6,7 @@ var at = Terrain.convertToIndex,
   D = [-1, -Terrain.dy, 1, Terrain.dy],
   // far into the world, where a tile's index is under 0
   Y = 40000,
-  UNDER = 7;
+  UNDER = 20;
 
 // a hill from x 10 to 19, walls all round, a tunnel through it along y = Y
 function hill(tunnel) {

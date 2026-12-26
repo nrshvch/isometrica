@@ -87,21 +87,15 @@ function fits(code, sizeX, sizeY) {
  */
 function frontOf(tile, sizeX, sizeY, rotation) {
   var face = FACES[Rotation.turns(rotation)],
-    x0 = Terrain.extractX(tile),
-    y0 = Terrain.extractY(tile),
     out = [],
     i;
 
   if (face[1] !== 0)
     for (i = 0; i < sizeX; i++)
-      out.push(
-        Terrain.convertToIndex(x0 + i, face[1] < 0 ? y0 - 1 : y0 + sizeY),
-      );
+      out.push(Terrain.off(tile, i, face[1] < 0 ? -1 : sizeY));
   else
     for (i = 0; i < sizeY; i++)
-      out.push(
-        Terrain.convertToIndex(face[0] < 0 ? x0 - 1 : x0 + sizeX, y0 + i),
-      );
+      out.push(Terrain.off(tile, face[0] < 0 ? -1 : sizeX, i));
 
   return out;
 }

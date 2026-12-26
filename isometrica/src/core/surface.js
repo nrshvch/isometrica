@@ -102,15 +102,13 @@ Surface.natural = function (terrain, tile) {
  */
 Surface.footprint = function (building) {
   var data = BuildingData[building.buildingCode],
-    x0 = Terrain.extractX(building.tile),
-    y0 = Terrain.extractY(building.tile),
     sizeX = Rotation.sizeX(data, building.rotation),
     sizeY = Rotation.sizeY(data, building.rotation),
     tiles = [];
 
-  for (var x = x0; x < x0 + sizeX; x++)
-    for (var y = y0; y < y0 + sizeY; y++)
-      tiles.push(Terrain.convertToIndex(x, y));
+  for (var x = 0; x < sizeX; x++)
+    for (var y = 0; y < sizeY; y++)
+      tiles.push(Terrain.off(building.tile, x, y));
 
   return tiles;
 };

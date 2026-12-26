@@ -670,6 +670,24 @@ function nearest(tile, tiles) {
   return best;
 }
 
+//what stands on tile x, y on a level with a cell, more or less (Terrain#near)
+function nearBuilding(world, from, x, y) {
+  var cells = world.terrain.near(
+    from,
+    x - Terrain.extractX(from),
+    y - Terrain.extractY(from),
+    [],
+  );
+
+  for (var i = 0; i < cells.length; i++) {
+    var b = world.buildingService.get(cells[i]);
+
+    if (b !== null) return b;
+  }
+
+  return null;
+}
+
 /**
  * What a blast off tiles hits round it (explode) - its parts, the tiles of
  * the building that went up, not its yard: every building within reach of
@@ -686,8 +704,7 @@ function nearest(tile, tiles) {
  *          parts {tile, distance, damage, yard} each; nearest first
  */
 City.prototype.blast = function (tiles, except, yard) {
-  var service = this.world.buildingService,
-    reach = BLAST.length - 1,
+  var reach = BLAST.length - 1,
     x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -706,7 +723,7 @@ City.prototype.blast = function (tiles, except, yard) {
 
   for (var x = x0 - reach; x <= x1 + reach; x++)
     for (var y = y0 - reach; y <= y1 + reach; y++) {
-      var b = service.get(Terrain.convertToIndex(x, y));
+      var b = nearBuilding(this.world, tiles[0], x, y);
 
       //nor a building being demolished: the bulldozers bring that down, a
       //tile at a time (demolish)
@@ -774,6 +791,9 @@ City.prototype.treesIn = function (tiles) {
   tiles.forEach(function (t) {
     for (var dx = -TREES_FALL; dx <= TREES_FALL; dx++)
       for (var dy = -TREES_FALL; dy <= TREES_FALL; dy++) {
+        //(no tree stands under a roof)
+        if (Terrain.isUnder(t)) continue;
+
         var u = t + dx + dy * Terrain.dy;
 
         if (seen[u]) continue;
@@ -1130,6 +1150,21 @@ City.prototype.fireUp = function (tile) {
   return ErrorCode.NONE;
 };
 
+//whether what stands in a hollow would at a level not fit under its ceiling
+function tooHigh(terrain, building, level) {
+  if (!Terrain.isUnder(building.tile)) return false;
+
+  var top =
+    Math.max.apply(null, building.surface) +
+    Levels.heightOf(building.data, level, building.rotation);
+
+  return building.tiles().some(function (t) {
+    var c = terrain.ceilingOf(t);
+
+    return c !== null && Math.min.apply(null, c) < top;
+  });
+}
+
 /**
  * What upgrading the building on tile would come to (core/levels): what it
  * costs and the level it goes up to - or why it cannot be: it has no levels,
@@ -1158,6 +1193,11 @@ City.prototype.quoteUpgrade = function (tile) {
   else {
     r.cost = Levels.costOf(building.data, building.level);
     r.level = building.level + 1;
+    if (tooHigh(this.world.terrain, building, r.level)) {
+      r.cost = 0;
+      r.error = ErrorCode.NO_HEADROOM;
+      return r;
+    }
     if (!this.resourcesService.hasEnoughResource(Resource.money, r.cost))
       r.error = ErrorCode.NOT_ENOUGH_RES;
   }
@@ -1206,6 +1246,9 @@ City.prototype.upgrade = function (tile) {
  *          under, and kept what stood on them and stays
  */
 City.prototype.terraform = function (tiles, direction) {
+  if (Terrain.isUnder(tiles[0]))
+    return reshape(this, this.quoteTerraform(tiles, direction));
+
   var quote = this.quoteTerraform(tiles, direction),
     terrain = this.world.terrain,
     keep = Object.create(null),
@@ -1239,6 +1282,108 @@ City.prototype.terraform = function (tiles, direction) {
   };
 };
 
+//what a plan of the hollows (core/hollows) comes to, cost each of them, and
+//what is in its way: {error, tile, cost, plan, blocked}, as #quoteTerraform
+function quoteReshape(self, plan, cost, tile0) {
+  var world = self.world,
+    terrain = world.terrain,
+    after = terrain.hollowedBy(plan),
+    count = plan.put.length + plan.gone.length,
+    blocked = [],
+    check;
+
+  if (count === 0)
+    return { error: ErrorCode.NOTHING_TO_DIG, tile: tile0, cost: 0 };
+
+  plan.gone
+    .concat(
+      plan.put.map(function (h) {
+        return h.cell;
+      }),
+    )
+    .forEach(function (cell) {
+      var b = world.buildingService.get(cell);
+
+      if (
+        b !== null &&
+        blocked.indexOf(cell) === -1 &&
+        !(after.hasCell(cell) && Surface.standsOn(after, b))
+      )
+        blocked.push.apply(blocked, b.tiles());
+    });
+  if (blocked.length > 0)
+    return {
+      error: ErrorCode.TILE_TAKEN,
+      tile: blocked[0],
+      cost: 0,
+      blocked: blocked,
+    };
+
+  check = after.hollows.check(after, after.hollows.tilesOf(plan));
+  if (check.error !== ErrorCode.NONE)
+    return { error: check.error, tile: check.tile, cost: 0 };
+
+  return {
+    error: self.resourcesService.hasEnoughResource(Resource.money, count * cost)
+      ? ErrorCode.NONE
+      : ErrorCode.NOT_ENOUGH_RES,
+    tile: tile0,
+    cost: count * cost,
+    plan: plan,
+  };
+}
+
+function reshape(self, quote) {
+  if (quote.error !== ErrorCode.NONE)
+    return { error: quote.error, tile: quote.tile, cost: 0 };
+
+  self.world.terrain.reshape(quote.plan);
+  self.resourcesModule.subResource(Resource.money, quote.cost);
+
+  return {
+    error: ErrorCode.NONE,
+    tile: quote.tile,
+    cost: quote.cost,
+    tiles: self.world.terrain.hollows.tilesOf(quote.plan),
+    kept: [],
+  };
+}
+
+/**
+ * What digging blocks of rock out would come to, or raising the ceilings of
+ * taller a storey (core/hollows dig): as #quoteTerraform.
+ *
+ * @param blocks {number[][]} [tile, the floor's height, steps] each
+ * @param [taller] {number[]} cells
+ */
+City.prototype.quoteDig = function (blocks, taller) {
+  return quoteReshape(
+    this,
+    this.world.terrain.hollows.dig(blocks, taller),
+    Config.digTileCost,
+    blocks.length > 0 ? blocks[0][0] : taller ? taller[0] : -1,
+  );
+};
+
+/** Digs what #quoteDig says, as #terraform. */
+City.prototype.dig = function (blocks, taller) {
+  return reshape(this, this.quoteDig(blocks, taller));
+};
+
+/** What putting the rock back into cells would come to, as #quoteTerraform. */
+City.prototype.quoteFill = function (cells) {
+  return quoteReshape(
+    this,
+    this.world.terrain.hollows.fill(cells),
+    Config.digTileCost,
+    cells[0],
+  );
+};
+
+City.prototype.fill = function (cells) {
+  return reshape(this, this.quoteFill(cells));
+};
+
 /**
  * What #terraform would do and charge, without doing it: cost is the price
  * even when the city cannot afford it (NOT_ENOUGH_RES), and 0 when it cannot
@@ -1254,6 +1399,14 @@ City.prototype.terraform = function (tiles, direction) {
  *          in the way stand on - the whole of each of them
  */
 City.prototype.quoteTerraform = function (tiles, direction) {
+  if (Terrain.isUnder(tiles[0]))
+    return quoteReshape(
+      this,
+      this.world.terrain.hollows.shift(tiles, direction),
+      Config.terraformTileCost,
+      tiles[0],
+    );
+
   var world = this.world,
     terrain = world.terrain,
     plan = terrain.planLevel(tiles, direction),
@@ -1274,6 +1427,12 @@ City.prototype.quoteTerraform = function (tiles, direction) {
     return { error: ErrorCode.TERRAFORM_TOO_LARGE, tile: tile0, cost: 0 };
 
   after = terrain.after(plan);
+
+  //rock enough left over the caves under it, none of them broken into
+  var rock = terrain.hollows.check(after, plan.tiles);
+
+  if (rock.error !== ErrorCode.NONE)
+    return { error: rock.error, tile: rock.tile, cost: 0 };
 
   for (i = 0; i < plan.tiles.length; i++) {
     tile = plan.tiles[i];

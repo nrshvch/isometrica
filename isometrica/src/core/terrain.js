@@ -8,6 +8,7 @@ import Simplex from "../shared/seeded-simplex";
 import { shapeLevel } from "../terragen/shape.js";
 import { cornerAt } from "../terragen/cliffs.js";
 import Climate from "./climate";
+import Hollows from "./hollows";
 //var TileIterator = require("./tileiterator");
 
 namespace("Isometrica.Core").Terrain = Terrain;
@@ -17,6 +18,8 @@ var events = {
   gridUpdate: 1,
   //what was on a tile being cleared is gone (endClearing): the tile
   clearingEnded: 2,
+  //hollows were dug, filled or their floors moved (reshape): {tiles}
+  hollowed: 3,
 };
 
 //how long, of the game's time, the earth a tile was cleared down to lies
@@ -278,6 +281,8 @@ function Terrain(world) {
   //the tiles being cleared, and since when, real time (startClearing) -
   //not kept: the bulldozers' save puts them back (core/works load)
   this.clearing = Object.create(null);
+  //the caves and tunnels under it: more floors over a tile (cellOf)
+  this.hollows = new Hollows(Terrain);
 }
 
 Terrain.REGROWS = REGROWS;
@@ -323,6 +328,9 @@ Terrain.MAX_SLOPE = 4;
  * @returns {number[]}
  */
 Terrain.prototype.tileCorners = function (tile, out) {
+  if (tile !== (tile | 0) && Terrain.floorOf(tile) !== 0)
+    return hollowCorners(this, tile, out);
+
   var a = this.getGridPointHeight(tile),
     b = this.getGridPointHeight(tile + 1),
     c = this.getGridPointHeight(tile + dy),
@@ -357,6 +365,8 @@ Terrain.prototype.tileCorners = function (tile, out) {
  * cut off it (terragen/cliffs cornerAt; view3d/solidmesh draws it so).
  */
 Terrain.prototype.isCut = function (tile) {
+  if (Terrain.isUnder(tile)) return false;
+
   var seed = this.rock();
 
   if (seed === null) return false;
@@ -411,8 +421,11 @@ Terrain.extractY = function (index) {
 /**
  * A cell is a floor over a tile: the tile and the floor's name, 0 the ground
  * on top - so a tile is a cell as it is - over 0 a hollow's (core/hollows).
+ * Made here and stepped by #step alone: past row 32767 tile + dy is another
+ * number for the same tile, as tile >>> 0 is, and neither is a floor.
  */
-var FLOORS = 4294967296;
+var FLOORS = 4294967296,
+  FIRST = 16;
 
 Terrain.cellOf = function (tile, floor) {
   return (tile | 0) + floor * FLOORS;
@@ -425,7 +438,35 @@ Terrain.tileOf = function (cell) {
 
 /** The name of a cell's floor. */
 Terrain.floorOf = function (cell) {
-  return Math.round((cell - (cell | 0)) / FLOORS);
+  var name = Math.round((cell - (cell | 0)) / FLOORS);
+
+  return name < FIRST ? 0 : name;
+};
+
+/** Whether a cell is a hollow's floor. */
+Terrain.isUnder = function (cell) {
+  return cell !== (cell | 0) && Terrain.floorOf(cell) !== 0;
+};
+
+//over a tile's sides, -x, -y, +x, +y (core/roadrules SIDE_OF)
+var OVER = [-1, -65536, 1, 65536];
+
+/** The cell of the same name over a side, 0..3 for -x, -y, +x, +y. */
+Terrain.step = function (cell, side) {
+  var next = ((cell | 0) + OVER[side]) | 0;
+
+  return cell === (cell | 0)
+    ? next
+    : Terrain.cellOf(next, Terrain.floorOf(cell));
+};
+
+/** The cell of the same name dx, dy tiles off. */
+Terrain.off = function (cell, dx, dy) {
+  var next = ((cell | 0) + dx + dy * 65536) | 0;
+
+  return cell === (cell | 0)
+    ? next
+    : Terrain.cellOf(next, Terrain.floorOf(cell));
 };
 
 Terrain.dx = Terrain.convertToIndex(1, 0);
@@ -619,8 +660,11 @@ Terrain.prototype.after = function (plan) {
  * @param tile {number}
  */
 Terrain.prototype.clear = function (tile) {
-  this.clearedTiles[tile] = true;
-  this.bareSince[tile] = now(this);
+  //(nothing grows in a hollow: what was built there goes, no more)
+  if (!Terrain.isUnder(tile)) {
+    this.clearedTiles[tile] = true;
+    this.bareSince[tile] = now(this);
+  }
   touch(this, tile);
   this.clearTile(tile);
 };
@@ -660,6 +704,7 @@ function clock(self) {
  * @param tile {number}
  */
 Terrain.prototype.bare = function (tile) {
+  if (Terrain.isUnder(tile)) return;
   this.clearedTiles[tile] = true;
   this.bareSince[tile] = now(this);
   touch(this, tile);
@@ -760,7 +805,13 @@ Terrain.prototype.save = function () {
   });
   bare.sort(firstByTile);
 
-  return { points: points, cleared: cleared, bare: bare };
+  return {
+    points: points,
+    cleared: cleared,
+    bare: bare,
+    //none, nothing: as a save from before there were any
+    hollows: this.hollows.size() > 0 ? this.hollows.rows() : undefined,
+  };
 };
 
 function firstByTile(a, b) {
@@ -803,6 +854,99 @@ Terrain.prototype.load = function (data) {
     this.clearTile(cleared[i]);
     touch(this, cleared[i]);
   }
+
+  if (data.hollows) {
+    this.hollows.load(data.hollows);
+    for (i = 0; i < data.hollows.length; i++) touch(this, data.hollows[i][0]);
+  }
+};
+
+//a hollow's floor as its tile's corners
+function hollowCorners(self, cell, out) {
+  var h = self.hollows.get(cell);
+
+  out = out || [0, 0, 0, 0];
+  for (var k = 0; k < 4; k++) out[k] = h === undefined ? -1e6 : h.floor[k];
+
+  return out;
+}
+
+/** Whether there is such a floor: the ground always, a hollow while dug. */
+Terrain.prototype.hasCell = function (cell) {
+  return !Terrain.isUnder(cell) || this.hollows.get(cell) !== undefined;
+};
+
+/** A cell's ceiling, its four corners in steps, or null: the sky. */
+Terrain.prototype.ceilingOf = function (cell) {
+  var h = Terrain.isUnder(cell) ? this.hollows.get(cell) : undefined;
+
+  return h === undefined ? null : h.ceiling;
+};
+
+/**
+ * The cell one comes to over side of a cell (0..3 for -x, -y, +x, +y), whose
+ * air meets its own there, the nearest in height - -1 for rock, or for one
+ * that rises more than up steps. The one rule for roads, cars, the camera
+ * and marks; two grounds side by side always meet, a cliff a rise.
+ */
+Terrain.prototype.beside = function (cell, side, up) {
+  var next = Terrain.step(Terrain.tileOf(cell), side),
+    under = Terrain.isUnder(cell);
+
+  if (up === undefined) up = Infinity;
+  if (!under && this.hollows.under(next).length === 0) {
+    if (up === Infinity) return next;
+    cell = Terrain.tileOf(cell);
+  }
+
+  return this.hollows.beside(this, cell, next, side, up);
+};
+
+/**
+ * Every cell on the tile dx, dy off a cell that is on a level with it, more
+ * or less (a tile up or down), into out: the ground of another ground
+ * whatever its height, as it always was. What is "near" for a city.
+ */
+Terrain.prototype.near = function (cell, dx, dy, out) {
+  var ground = Terrain.off(Terrain.tileOf(cell), dx, dy),
+    list = this.hollows.under(ground),
+    under = Terrain.isUnder(cell);
+
+  if (!under) out.push(ground);
+  if (!under && list.length === 0) return out;
+
+  var z = middle(this.tileCorners(cell));
+
+  if (under && Math.abs(middle(this.tileCorners(ground)) - z) <= LEVEL)
+    out.push(ground);
+  for (var i = 0; i < list.length; i++)
+    if (Math.abs(middle(list[i].floor) - z) <= LEVEL) out.push(list[i].cell);
+
+  return out;
+};
+
+var LEVEL = 4;
+
+function middle(c) {
+  return (c[0] + c[1] + c[2] + c[3]) / 4;
+}
+
+/** This ground with its hollows as a plan (core/hollows) would leave them. */
+Terrain.prototype.hollowedBy = function (plan) {
+  var ground = Object.create(this);
+
+  ground.hollows = this.hollows.after(plan);
+
+  return ground;
+};
+
+/** Carries out a plan of core/hollows: dug, filled, or floors moved. */
+Terrain.prototype.reshape = function (plan) {
+  var tiles = this.hollows.tilesOf(plan);
+
+  this.hollows.apply(plan);
+  for (var i = 0; i < tiles.length; i++) touch(this, tiles[i]);
+  Events.fire(this, events.hollowed, { tiles: tiles });
 };
 
 Terrain.prototype.getAreaGrid = function (x0, y0, w, l) {
@@ -969,6 +1113,7 @@ Terrain.prototype.getResource = function (idxOrX, y) {
   var x;
 
   if (arguments.length === 1) {
+    if (Terrain.isUnder(idxOrX)) return null;
     x = Terrain.extractX(idxOrX);
     y = Terrain.extractY(idxOrX);
   } else x = idxOrX;

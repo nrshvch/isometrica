@@ -9,6 +9,7 @@
  */
 import { Quadtree } from "shared/spatial";
 import { Reader, Writer } from "shared/replica";
+import { ROW, byTileAndName } from "../hollows";
 import { Records, fromText, toText } from "shared/records";
 
 //a region is a quadtree's leaf 24 tiles across - the chunks the ground is
@@ -60,7 +61,7 @@ export function cornerY(key) {
 //tile keys sorted as unsigned: what a JS object's own order is for every
 //index below 2^31 (Terrain#save keeps to it for the rest)
 export function byTile(a, b) {
-  return (a >>> 0) - (b >>> 0);
+  return (a >>> 0) - (b >>> 0) || a - b;
 }
 
 //the kinds of record in a region's frame
@@ -75,7 +76,8 @@ var POINT_TILES = 1,
   RESIDENT_COUNTS = 9,
   DOZER = 10,
   //(12 is taken: what a trial of digging left in some saves, passed over)
-  WAITING = 11;
+  WAITING = 11,
+  HOLLOWS = 13;
 
 var INT = 0,
   FLOAT = 1;
@@ -124,7 +126,8 @@ export function encode(p) {
       p.buildings.length +
       p.residents.length +
       p.dozers.length +
-      p.waiting.length ===
+      p.waiting.length +
+      p.hollows.length ===
     0
   )
     return null;
@@ -193,6 +196,9 @@ export function encode(p) {
     column(WAITING, w);
   }
 
+  //the hollows (core/hollows rows), ROW numbers each
+  if (p.hollows.length > 0) column(HOLLOWS, [].concat.apply([], p.hollows));
+
   return writer.end(0);
 }
 
@@ -240,6 +246,7 @@ export function empty() {
     residents: [],
     dozers: [],
     waiting: [],
+    hollows: [],
   };
 }
 
@@ -295,6 +302,11 @@ export function decode(bytes, p) {
         break;
       case BUILDING_JSON:
         p.buildings.push(JSON.parse(r.text()));
+        break;
+      case HOLLOWS:
+        list = readColumn(r);
+        for (i = 0; i < list.length; i += ROW)
+          p.hollows.push(list.slice(i, i + ROW));
         break;
       case RESIDENT_TILES:
         rt = readColumn(r);
@@ -415,6 +427,8 @@ export function split(data) {
   for (i = 0; i < t.cleared.length; i++)
     at(t.cleared[i]).cleared.push(t.cleared[i]);
   for (i = 0; i < t.bare.length; i++) at(t.bare[i][0]).bare.push(t.bare[i]);
+  for (i = 0; t.hollows && i < t.hollows.length; i++)
+    at(t.hollows[i][0]).hollows.push(t.hollows[i]);
   for (i = 0; i < c.buildings.length; i++)
     at(c.buildings[i].tile).buildings.push(c.buildings[i]);
   for (var tile in c.population.residents)
@@ -457,6 +471,7 @@ export function assemble(header, parts) {
   var points = [],
     cleared = [],
     bare = [],
+    hollows = [],
     buildings = [],
     residents = [],
     dozerRows = [],
@@ -469,6 +484,7 @@ export function assemble(header, parts) {
     points.push.apply(points, p.points);
     cleared.push.apply(cleared, p.cleared);
     bare.push.apply(bare, p.bare);
+    hollows.push.apply(hollows, p.hollows);
     buildings.push.apply(buildings, p.buildings);
     residents.push.apply(residents, p.residents);
     dozerRows.push.apply(dozerRows, p.dozers);
@@ -482,6 +498,7 @@ export function assemble(header, parts) {
   points.sort(first);
   cleared.sort(byTile);
   bare.sort(first);
+  hollows.sort(byTileAndName);
   residents.sort(first);
   //the city's buildings in the order they were put up: by name
   buildings.sort(function (a, b) {
@@ -504,7 +521,12 @@ export function assemble(header, parts) {
     time: header.time,
     seed: header.seed,
     named: header.named,
-    terrain: { points: points, cleared: cleared, bare: bare },
+    terrain: {
+      points: points,
+      cleared: cleared,
+      bare: bare,
+      hollows: hollows.length > 0 ? hollows : undefined,
+    },
     city: {
       id: c.id,
       name: c.name,
@@ -679,11 +701,14 @@ function gather(world, city, key, works) {
           p.going = true;
         } else delete bare[t];
       }
+      if (terrain.hollows.under(t).length > 0)
+        p.hollows.push.apply(p.hollows, terrain.hollows.rows(t));
     }
 
   p.points.sort(firstByTile);
   p.cleared.sort(byTile);
   p.bare.sort(firstByTile);
+  p.hollows.sort(byTileAndName);
 
   var list = world.buildingService.inRegion(key),
     population = city.populationService,
