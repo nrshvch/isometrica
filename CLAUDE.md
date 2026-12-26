@@ -153,7 +153,7 @@ Many files are 20-120 KB, a third of it comments.
   on two seeds; three starts - seeds 9, 1, 14, the first in full, the
   others the town, the fog, the road and its car, the counts, draw calls
   and triangles near and far within bounds; `-- --seeds=a,b` others,
-  `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone, `-- --nature` the plants, stones and bears;
+  `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone, `-- --nature` the plants, stones and bears; `-- --floors` the tunnels: dug at a cliff, walked into, cut open, roads and houses on two floors, seed 9;
   `-- --prod` against a production build served as deployed; served
   once, the seeds played by a process each, half the cores' worth at a
   time (`-- --jobs=<n>`), about 1350 s on four cores (two at a time);

@@ -33,6 +33,8 @@ var LABELS = {
   clear: "Clear",
   raise: "Raise",
   lower: "Lower",
+  dig: "Dig",
+  fill: "Fill",
 };
 
 function labelOf(b) {

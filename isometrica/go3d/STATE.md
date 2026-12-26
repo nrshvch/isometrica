@@ -104,7 +104,15 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
-Nothing being built. 10e-handed, 10c-light, 10d-overlays, 11-models and
+15-floors (the owner's order of 2026-12-26: floors, a tunnel like the metro's,
+cells picked on walls, a camera on foot, the world cut open): built, on branch
+`claude/dazzling-dijkstra-bfw8uq`; for the owner to look at. How it works:
+`docs/view.md`, "The walker", "The world cut open", "Floors"; the plan
+`steps/15-floors/PLAN.md`. Left out: a pit from above, a taller ceiling's
+button (the command is there), shares on a server, floors over the ground
+(bridges).
+
+Before it: 10e-handed, 10c-light, 10d-overlays, 11-models and
 12-nature have passed review, and the owner looked at them on 2026-12-25:
 liked as a whole, the remarks in `TODO.md`. What the steps taught is in
 the skill `modelling` (`isometrica/.claude/skills/modelling`): a brief for
@@ -121,14 +129,8 @@ the second 2048 shadow map.
 
 ## Next step
 
-The ground, each a session of its own (the owner, 2026-12-26): an editor of
-the terrain in the game; the camera (`TODO.md`); something at several heights
-over a tile - a road in a tunnel and another over it, storeys - which first
-needs addresses with a floor (cell and storey) for houses, roads, cars and
-saves. How it works now: `docs/view.md`, "The ground in three axes". The trial
-of digging, its light in caves and running water is in git at `395897c`
-(`Terrain#dig`, `view/level.js`, `view/water.js`, `shared/flow`): wide pits
-came out with ledges, steep tunnels with steps, and one building a tile.
+The owner's look at 15-floors. The first trial of digging, its light in caves
+and running water is in git at `395897c` (`view/water.js`, `shared/flow`).
 Known: a sunlit cliff has about 4 % false shade (`test:play3d`'s bound is 3 %).
 
 Then, in order; each reads 2D's code first and updates its LEDGER rows.

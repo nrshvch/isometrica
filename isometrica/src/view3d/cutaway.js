@@ -246,7 +246,28 @@ export function cutFragment(kind) {
           "\tif ( !gl_FrontFacing ) {\n\t\tcutRock = true;\n" +
           "\t\tcutPast = clamp( ( vCutAt.y - cutAt.z ) / min( vFogRay.y, -1e-4 ), 0.0, 1.0 );\n" +
           "\t\tcutHere = vCutAt.xz - cutPast * vFogRay.xz * vec2( 1.0, -1.0 );\n\t}\n" +
-          (kind === HOLLOW ? "\tcutIn = true;\n" : "")) +
+          (kind === HOLLOW
+            ? "\tcutIn = true;\n"
+            : // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall is
+              // beside ground lower than the cut, never far into the rest
+              "\telse if ( vCutAt.y < cutAt.z && cutTop( vCutAt.xz ) > cutAt.z && " +
+              [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ]
+                .map(function (d) {
+                  return (
+                    "cutTop( vCutAt.xz + vec2( " +
+                    d[0] +
+                    ".0, " +
+                    d[1] +
+                    ".0 ) ) > cutAt.z"
+                  );
+                })
+                .join(" && ") +
+              " ) discard;\n")) +
       "#endif\n",
     // by lamps in there, whatever the hour and wherever the sun is
     light:

@@ -213,6 +213,8 @@ export default function View3D(core) {
   this.lift = 0;
   this.lookedAt = 0;
   this.liftAt = 0;
+  this.onWall = false;
+  this.wasUnder = false;
   this.width = W0;
   this.height = H0;
   this.opened = false;
@@ -353,15 +355,19 @@ function seenAt(self, x, y) {
 }
 
 // the orbit's point where the walker is, `went` tiles on from where it was:
-// a height that jumps - a wall gone up, a hole come out of - is caught up
-// with over a moment (frame), Infinity: at once
-function look(self, went) {
+// a height that jumps - a hole come out of, a wall behind the eye's back - is
+// caught up with over a moment (frame), Infinity: at once; at a wall that
+// faces the eye (near: how much nearer the eye one came) one is on its face,
+// to be walked over (pan)
+function look(self, went, near) {
   var o = self.orbit,
     w = self.walker,
     was = o.y,
     terrain = self.core.terrain,
+    below = w.isUnder() || self.wasUnder,
     to;
 
+  self.wasUnder = w.isUnder();
   o.x = w.x;
   o.z = w.y;
   if (w.isUnder()) {
@@ -384,6 +390,11 @@ function look(self, went) {
     may = went * (Math.tan(Math.min(o.tilt, 80) * RAD) + 0.5) + 0.02;
 
   self.lift = Math.abs(gap) <= may ? 0 : Math.max(-CATCH, Math.min(CATCH, gap));
+  self.onWall =
+    self.lift !== 0 &&
+    near !== undefined &&
+    !below &&
+    (self.onWall || gap * near > 0);
   self.lookedAt = to;
   o.y = to + self.lift;
 }
@@ -831,7 +842,7 @@ function caughtUp(self, now) {
   var dt = Math.min(100, now - self.liftAt);
 
   self.liftAt = now;
-  if (self.lift === 0) return;
+  if (self.lift === 0 || self.onWall) return;
   self.lift *= Math.exp(-dt / CATCH_MS);
   if (Math.abs(self.lift) < 0.01) self.lift = 0;
   self.orbit.y = self.lookedAt + self.lift;
@@ -938,7 +949,7 @@ View3D.prototype.fade = function (map) {
 View3D.prototype.progress = function () {
   if (this.stage === null) return 0;
 
-  if (this.lift !== 0) return 0.99;
+  if (this.lift !== 0 && !this.onWall) return 0.99;
 
   var p = this.ground.progress();
 
@@ -1015,12 +1026,29 @@ View3D.prototype.pan = function (dx, dy) {
 
   var w = this.walker,
     x = w.x,
-    y = w.y;
+    y = w.y,
+    ex = Math.sin(o.yaw * RAD),
+    ey = Math.cos(o.yaw * RAD),
+    near;
 
   o.pan(-dx * k, (dy * k) / Math.max(0.5, Math.sin(o.tilt * RAD)));
+  near = (o.x - x) * ex + (o.z - y) * ey;
+  // over the face of a wall first: as far as it is high on the screen
+  if (this.onWall) {
+    var steep = Math.tan(Math.min(o.tilt, 89) * RAD),
+      aside = Math.abs((o.x - x) * ey - (o.z - y) * ex),
+      share = near * this.lift > 0 ? Math.min(1, this.lift / steep / near) : 0;
+
+    o.y -= share * near * steep;
+    o.x -= share * near * ex;
+    o.z -= share * near * ey;
+    o.y -=
+      Math.sign(this.lift) *
+      Math.min(Math.abs(o.y - this.lookedAt), aside * steep);
+  }
   // (from far off nobody goes into a hole they did not see)
   w.walk(o.x - x, o.z - y, o.distance <= CAVES);
-  look(this, Math.hypot(w.x - x, w.y - y));
+  look(this, Math.hypot(w.x - x, w.y - y), near);
   sync(this);
 };
 

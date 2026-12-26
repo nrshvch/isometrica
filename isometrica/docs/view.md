@@ -66,7 +66,7 @@ Kept code, not the view's (`src/view/`):
 ### Camera
 
 - `x, y` the point turned about, mid-screen; `h` how high it rides - the
-  view's choice (the ground under it), read only.
+  view's choice, read only (The walker, below).
 - `yaw`: the eye stands off toward (sin yaw, cos yaw) on the ground
   (x, y), as `Orbit`'s numbers and as 2D's `getCamera` had it: 2D's four
   sides are 225 (unturned, where the view opens), 135, 45, 315; from
@@ -80,10 +80,45 @@ Kept code, not the view's (`src/view/`):
   fog (Streaming) hides the horizon; the view from above is tilt 90; it
   opens at 30, 2D's (`OPENING_TILT`; the game keeps the one left), a tile
   45.25 px on screen whatever the window, 2D's zoom 1 (`OPENING_SCALE`). The
-  eye 10 to 120 tiles from the point; `h` the ground under it (its tile's
-  corners' middle); a step 0.25 tiles high.
+  eye 10 to 120 tiles from the point; a step 0.25 tiles high.
 - The UI is told the camera moved by one plain function
   (`setInput({camera})`, a frame at most) and reads `getCamera`.
+
+### The walker
+
+The camera looks at somebody on foot (`view/walker.js`, no view in it): a pan
+is their walk, tile edge by tile edge, on the floor they are on. At a wall
+with a way in - a tunnel's mouth, `Terrain#beside` - they go in; at one
+without, up on top. In a tunnel a wall stops them: they slide along it, and
+only leaning on it for `PUSH` tiles comes up on top. `setCamera` with another
+x, y puts them on top of the ground there (`cell`: on that floor); turning,
+tilting and zooming leave them where they are. From further than `CAVES`
+tiles off no cave is gone into.
+
+- Under the ground `h` is the floor's. On top it is the ground's or, if
+  higher, what stands between it and the eye there (`view3d.js` `seenAt`):
+  over a brow it is the brow that is looked at still, and one comes down as
+  the ground at the cliff's foot comes in sight - no fall in one step.
+- What still jumps (a wall climbed, a hole come out of) is caught up with over
+  about a tenth of a second (`lift`), never for a `setCamera`.
+
+### The world cut open
+
+While the walker is under the ground the world is open round them, 60 tiles
+(`view3d/cutaway.js`; `cutAt()` says {x, y, r, h, floor}): every tile whose
+lowest corner is over the cut - a little over two steps above their floor - is
+gone down to it, with what stands on it. Under it nothing is: houses in a cave
+and on the plain before the hill are drawn whole. One rule for the drawing and
+the pick (`view/pick.js` `isCutAway`); the shader reads the tiles' lowest
+corners from a texture (`cutTops`).
+
+- The rock cut through is drawn where the look meets the inside of a skin -
+  the back of a cliff or of a tunnel's wall, or a sheet under it all - as the
+  cut's surface, the grid on it: one digs there by tapping it.
+- A material (sky.js `lit`) is told what it is of: SKIN, HOLLOW, or a THING.
+  The shaders have the cut only while it is open (`VIEW_CUT`), made ready once
+  there are hollows. Lamps' light in there, whatever the hour. Shadow maps
+  are never cut: the hill still shades.
 
 ### Picking
 
@@ -103,6 +138,11 @@ buildings standing on the tiles it passes over, each as boxes
 it stands, any other its footprint as high as its storeys - and the
 nearest met before the ground is the building; else the core's at the
 ground's tile (`Tools#click`). Numbers only, no view in it.
+
+What is hit is a **cell** (Floors, below): the ground's tile, or the floor of a
+hollow seen through its mouth or in the world cut open. `castRay`'s hit says
+more where asked (7 long): the wall's side, the height, and the air it was
+seen from.
 
 - Not yet in the cast: water's surface; a roof's slope and a round thing
   are the box round them.
@@ -217,6 +257,15 @@ Done has ordered something the build tool's selection is out of sight
 until it is touched again (quoted over what it has just put there it
 stood red, as if the order had failed).
 
+A selection lies at a **level** (`view/level.js`): the ground, or a height
+under it. What is tapped says which: the ground's top; a tunnel's floor; for
+the ground's tool also a wall - the block of rock behind it, its floor at the
+wall's foot or a storey (8 steps) or more up - and rock cut through, at the
+walker's floor. At a level the pointer drags over that height, rock or not,
+and each tile is the cell there: a floor, or a block to be dug, drawn as a box
+through the rock. The ground's tool has Dig and Fill there besides Clear,
+Raise and Lower; Done digs and goes on by one into the rock.
+
 The grid is the game's switch, not a tool's (as 2D's): `setGrid(on)`,
 off until asked for. Its numbers are `src/view/grid.js`: a line as wide
 in the world as `GRID_PX` (3) pixels at the nearest zoom, so it scales
@@ -294,8 +343,8 @@ run to flat ground from the lowest tilt, where that is further than it is
 ## The ground in three axes
 
 The ground is the skin of the rock, not a height over a place: a cliff is a
-wall of its own. Nothing is dug or changed in three axes yet; it is shaped by
-its grid points alone (what was tried: `go3d/STATE.md`).
+wall of its own. Its top is shaped by its grid points; under it are hollows,
+dug by blocks (Floors).
 
 - The map is Terragen's own: `terragen/solid.js` `fill` says how solid each
   place x, y, z is - rock up to the map's height. A voxel is a tile across,
@@ -335,9 +384,35 @@ its grid points alone (what was tried: `go3d/STATE.md`).
   level (`watered`), the bed drawn under it: the water hides it by how far the
   look goes through (`waterOver`). Its line is a B-spline of the grid points'
   heights, no tile's corner in it.
-- The world is cut open at a height by `View3D#setCut` (city-sim's slider,
-  `Underground.jsx`): all above it gone, the rock cut through dark; a pick
-  goes on from the cut (`cutAt`, `view/pick.js`).
+
+## Floors
+
+A place has more than one floor: the ground, and hollows under it - tunnels
+and caves (`core/hollows.js`), each with a floor and a ceiling of its own, four
+corners each, steps. Sparse: a world without any pays nothing.
+
+- **A cell is a number**: the tile, and over 2^32 the floor's name (0: the
+  ground, so a tile is a cell as it is). Everything that was kept by tile is
+  kept by cell - buildings, roads, commands, saves. Go from one to another by
+  `Terrain.off` and `Terrain.step` (the same name) or `terrain.beside(cell,
+side)` (where one gets to over that side, the nearest in height, -1 for
+  rock), never by adding to a tile. `Terrain.tileOf`, `isUnder`, `hasCell`,
+  `tileCorners(cell)`, `ceilingOf`.
+- Dug by blocks: a tile across, `ROOM` (6) steps of air, flat, with `CRUST` (2)
+  of rock left over and between; floors a `STOREY` (8) apart. Commands `dig`
+  {blocks: [tile, height], taller: cells}, `fill` {cells}; `terraform` of cells
+  moves floors, and what joined them slopes. Every plan is looked over as a
+  whole before it is done (`Hollows#check`): the ground's too, so no ground is
+  lowered into a cave.
+- What stands in a hollow needs its height (`core/levels.js` `heightOf`:
+  NO_HEADROOM). A footprint of several tiles wants floors of one name; a block
+  takes the name of the floor it goes on from.
+- Drawn like a tunnel, not a hole: a flat floor, straight walls, a flat ceiling
+  (`view3d/hollowmesh.js`), daylight fading in from the mouths; the cliff's skin
+  held straight round a mouth and cut out (`solidmesh.js`).
+- A mouth needs a wall 8 steps high: a cliff's. The ground's own tool makes
+  slopes, not walls, so a tunnel is begun at a cliff or from another tunnel.
+- Not yet: a share on a server refuses `dig` and `fill` (`core/share.js`).
 
 ## Deliberately not in the contract
 
@@ -383,7 +458,8 @@ its grid points alone (what was tried: `go3d/STATE.md`).
   `thumbnail.js`
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
   `ghost.js` (what is being placed, see-through), `fade.js` (buildings
-  faded round a selection), `input.js` (gestures), `cars.js` (the
+  faded round a selection), `cutaway.js` (the world cut open),
+  `hollowmesh.js` (tunnels), `input.js` (gestures), `cars.js` (the
   traffic's cars), `words.js` (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
   `shared`, `engine-three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).

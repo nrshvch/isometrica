@@ -179,7 +179,8 @@ function actionButtons(controls) {
 
   //one that cannot be confirmed as it stands has its tick all the same,
   //not to be pressed, so that the bar stays as it is
-  buttons[4] = {
+  //(after its toggles, however many)
+  buttons[Math.max(4, tools ? tools.length + 1 : 0)] = {
     icon: "check",
     label: "Done",
     go: true,

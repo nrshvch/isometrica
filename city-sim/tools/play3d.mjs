@@ -33,6 +33,7 @@ import { handed } from "./play3d/handed.mjs";
 import { cliffs } from "./play3d/walls.mjs";
 import { overlays } from "./play3d/overlays.mjs";
 import { nature } from "./play3d/nature.mjs";
+import { floors } from "./play3d/floors.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.join(here, ".."),
@@ -205,6 +206,12 @@ for (seed of seeds) {
       await context.close();
       continue;
     }
+    // the floors under the ground (step 15): the golden seed's; --floors alone
+    if (part === "floors") {
+      await floors({ page, check, out: OUT, opens, helpers });
+      await context.close();
+      continue;
+    }
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
     // the plants, the stones and the bears (go3d step 12)
@@ -253,11 +260,13 @@ async function players() {
   seeds.forEach(function (s, i) {
     var whole = i === 0 && !brief,
       alone = process.argv.includes("--nature"),
-      parts =
-        part !== "both"
+      below = process.argv.includes("--floors"),
+      parts = below
+        ? ["floors"]
+        : part !== "both"
           ? [part]
           : whole && !alone
-            ? ["play", "tools"]
+            ? ["play", "tools"].concat(s === GOLDEN_SEED ? ["floors"] : [])
             : ["both"];
 
     for (var q of parts)
