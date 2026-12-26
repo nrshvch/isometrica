@@ -12,7 +12,8 @@ import TileIterator from "isometrica/core/tileiterator";
 var Terrain = Core.Terrain;
 
 /**
- * The tiles a footprint's area covers - within two tiles of any of them.
+ * The tiles a footprint's area covers - within two tiles of any of them, on
+ * the ground, whatever floor it is on.
  *
  * @param tiles {number[]}
  * @param [into] {Object} tile -> true, the tiles so far, added to
@@ -25,8 +26,11 @@ export function areaOfTiles(tiles, into) {
 
   for (i = 0; i < tiles.length; i++)
     for (j = 0; j < CityRoads.AREA.length; j++)
-      on[tiles[i] + CityRoads.AREA[j][0] + CityRoads.AREA[j][1] * Terrain.dy] =
-        true;
+      on[
+        Terrain.tileOf(tiles[i]) +
+          CityRoads.AREA[j][0] +
+          CityRoads.AREA[j][1] * Terrain.dy
+      ] = true;
 
   return on;
 }

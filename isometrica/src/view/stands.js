@@ -42,7 +42,9 @@ function seeded(s) {
   };
 }
 
-var PICKED = new Map();
+// by code, by cell
+var PICKED = new Map(),
+  kept = 0;
 
 /**
  * The look a building of MODELS is drawn as: the one the core keeps on it
@@ -60,13 +62,17 @@ export function lookOf(look, tile, code) {
   )
     return look;
 
-  var key = tile * 8192 + code,
-    made = PICKED.get(key);
+  var picked = PICKED.get(code),
+    made = picked && picked.get(tile);
 
   if (made === undefined) {
     made = lookFor(MODELS[code].footprint, seeded(hash(tile, code)));
-    if (PICKED.size > 4096) PICKED.clear();
-    PICKED.set(key, made);
+    if (kept++ > 4096) {
+      PICKED.clear();
+      kept = 1;
+    }
+    if (!PICKED.has(code)) PICKED.set(code, new Map());
+    PICKED.get(code).set(tile, made);
   }
   return made;
 }

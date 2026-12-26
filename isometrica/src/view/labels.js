@@ -104,13 +104,15 @@ Labels.prototype.refresh = function () {
         continue;
 
       // over one in a cave while one is in there, over none cut away with
-      // its hill
+      // its hill, on a floor over the cut or on top
       var under = Terrain.isUnder(b.tile),
         open = view.cutAt ? view.cutAt() : null,
         corners = self.world.core.terrain.tileCorners(b.tile, C);
 
       if (
-        under ? open === null : open !== null && isCutAway(open, x, y, corners)
+        under
+          ? open === null || Math.min.apply(null, corners) >= open.h
+          : open !== null && isCutAway(open, x, y, corners)
       )
         continue;
 

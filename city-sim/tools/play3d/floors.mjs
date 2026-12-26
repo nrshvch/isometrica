@@ -191,7 +191,9 @@ export async function floors({ page, check, out, opens, helpers }) {
   );
   await set({ x: X - 1, y: Y + 0.5, yaw: 250, tilt: 35, scale: 45 });
   await shot("both");
+  await set({ yaw: 270 });
   await walk(5);
+  await set({ yaw: 250 });
   await p("window.__p.settle()");
   await shot("road");
 
@@ -215,7 +217,7 @@ export async function floors({ page, check, out, opens, helpers }) {
 
   check(
     "15. a car drives into the tunnel past one standing on the road over it, drawn on its own floor",
-    cars.in && cars.passed && Math.abs(cars.h - dug[0][0]) < 0.5,
+    cars.in && cars.passed && cars.over && Math.abs(cars.h - dug[0][0]) < 0.5,
     JSON.stringify(cars),
   );
   await shot("car");
@@ -447,40 +449,33 @@ function inPage(at) {
       };
     },
     cars: async function () {
+      // the traffic's own are asleep, the town far off: a police car
+      // standing on the road over the tunnel, a fire engine going in
       var t = v.traffic,
-        free = t.agents.filter((a) => a.driver && a.responder === -1),
-        a = free[0],
-        b = free[1],
-        r = { in: false, passed: false, h: 0, agents: free.length };
+        way = [],
+        r = { in: false, passed: false, h: -1 },
+        b = t.responder("police", [tile(5, 0)], [0, 1], true),
+        q = [0, 0, 0];
 
-      if (!a || !b) return r;
-      // one standing right over the tunnel, one before its mouth
-      b.driver.parkAt(tile(5, 0), [0, 1], true);
-      b.driver.v0 = 0;
-      a.driver.parkAt(tile(-3, 0), [1, 0], true);
-      a.headFor(under(7, 0).cell);
-      for (var i = 0; i < 200 && a.driver; i++) {
+      for (var i = -4; i <= 7; i++)
+        way.push(i <= 0 ? tile(i, 0) : under(i, 0).cell);
+
+      var a = t.responder("firetruck", way, [1, 0], true);
+
+      // too few roads here for a car out: its count of them put off; and
+      // the world's, so that they stand by at the end, not leave
+      t.elapsed = -1e9;
+      a.responder = b.responder = 1e9;
+
+      for (i = 0; i < 300 && a.driver && !r.passed; i++) {
         t.frame(100, performance.now());
-        if (i % 10 === 0) await window.__p.frames(1);
-
-        var here = a.driver.here();
-
-        if (Terrain.isUnder(here)) {
-          r.in = true;
-          r.h = terrain.tileCorners(here)[0];
-          if (a.driver.x > at[0] + 6) {
-            r.passed = true;
-            break;
-          }
-        }
+        r.x = +(a.driver.x - at[0]).toFixed(2);
+        r.in = r.in || Terrain.isUnder(a.driver.here());
+        r.passed = r.x > 5.6;
       }
-      r.x = a.driver && a.driver.x - at[0];
+      r.over = b.driver.here() === tile(5, 0);
       v.vehicles.count = -1;
       v.vehicles.update(t, v.getCamera({}).scale);
-
-      var q = [0, 0, 0];
-
-      r.h = -1;
       for (i = 0; i < v.vehicles.count; i++) {
         v.vehicles.at(i, q);
         if (

@@ -214,6 +214,7 @@ export default function View3D(core) {
   this.lookedAt = 0;
   this.liftAt = 0;
   this.onWall = false;
+  this.wallYaw = 0;
   this.wasUnder = false;
   this.width = W0;
   this.height = H0;
@@ -389,14 +390,21 @@ function look(self, went, near) {
   var gap = was - to,
     may = went * (Math.tan(Math.min(o.tilt, 80) * RAD) + 0.5) + 0.02;
 
-  self.lift = Math.abs(gap) <= may ? 0 : Math.max(-CATCH, Math.min(CATCH, gap));
-  self.onWall =
-    self.lift !== 0 &&
-    near !== undefined &&
-    !below &&
-    (self.onWall || gap * near > 0);
+  if (Math.abs(gap) <= may) gap = 0;
+  // still on it when only looked at again: a zoom, the ground touched
+  // somewhere; not once turned away from it
+  if (gap === 0 || below) self.onWall = false;
+  else if (self.onWall)
+    self.onWall = Math.cos((o.yaw - self.wallYaw) * RAD) > 0.7;
+  else if (near !== undefined && gap * near > 0) {
+    self.onWall = true;
+    self.wallYaw = o.yaw;
+  }
+  self.lift = self.onWall ? gap : Math.max(-CATCH, Math.min(CATCH, gap));
   self.lookedAt = to;
   o.y = to + self.lift;
+  // the lines on the ground (a city's border) would float over the cut
+  self.marks.under.first.visible = self.cutaway.open === null;
 }
 
 // the camera, the fog and the far plane put where the orbit says, now
@@ -730,6 +738,8 @@ View3D.prototype.frame = function () {
   var arrived = far !== null && far.arrived;
 
   if (this.rough && arrived) this.setCamera({});
+  else if (arrived && this.cutaway.open !== null && this.cutaway.rough)
+    grounded(this);
   if (far !== null) far.arrived = false;
   caughtUp(this, performance.now());
 
@@ -851,11 +861,12 @@ function caughtUp(self, now) {
 
 // the ground changed under who is looked at: their floor may be gone
 function grounded(self) {
-  var w = self.walker;
+  var w = self.walker,
+    was = self.orbit.y;
 
   if (w.isUnder() && !self.core.terrain.hasCell(w.cell)) w.put(w.x, w.y);
   look(self, 0);
-  sync(self);
+  if (self.orbit.y !== was) sync(self);
 }
 
 // the sea's ripples on by a frame while the world's clock goes: whether it is seen

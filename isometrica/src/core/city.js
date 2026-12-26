@@ -558,6 +558,14 @@ City.prototype.quoteReplace = function (tile, code, rotation) {
   )
     r.error = ErrorCode.CITY_HALL_ALREADY_BUILT;
   else if (
+    tooHigh(
+      this.world.terrain,
+      building,
+      Levels.heightOf(data, Levels.baseOf(data), rotation),
+    )
+  )
+    r.error = ErrorCode.NO_HEADROOM;
+  else if (
     !this.resourcesService.hasEnoughResource(Resource.money, money) ||
     !this.resourcesService.hasEnough(withoutMoney(cost))
   )
@@ -1150,13 +1158,12 @@ City.prototype.fireUp = function (tile) {
   return ErrorCode.NONE;
 };
 
-//whether what stands in a hollow would at a level not fit under its ceiling
-function tooHigh(terrain, building, level) {
+//whether something `high` steps high, where a building of a hollow stands,
+//would not fit under its ceiling
+function tooHigh(terrain, building, high) {
   if (!Terrain.isUnder(building.tile)) return false;
 
-  var top =
-    Math.max.apply(null, building.surface) +
-    Levels.heightOf(building.data, level, building.rotation);
+  var top = Math.max.apply(null, building.surface) + high;
 
   return building.tiles().some(function (t) {
     var c = terrain.ceilingOf(t);
@@ -1193,7 +1200,13 @@ City.prototype.quoteUpgrade = function (tile) {
   else {
     r.cost = Levels.costOf(building.data, building.level);
     r.level = building.level + 1;
-    if (tooHigh(this.world.terrain, building, r.level)) {
+    if (
+      tooHigh(
+        this.world.terrain,
+        building,
+        Levels.heightOf(building.data, r.level, building.rotation),
+      )
+    ) {
       r.cost = 0;
       r.error = ErrorCode.NO_HEADROOM;
       return r;
@@ -1289,28 +1302,27 @@ function quoteReshape(self, plan, cost, tile0) {
     terrain = world.terrain,
     after = terrain.hollowedBy(plan),
     count = plan.put.length + plan.gone.length,
+    cells = plan.gone.concat(
+      plan.put.map(function (h) {
+        return h.cell;
+      }),
+    ),
     blocked = [],
     check;
 
   if (count === 0)
     return { error: ErrorCode.NOTHING_TO_DIG, tile: tile0, cost: 0 };
 
-  plan.gone
-    .concat(
-      plan.put.map(function (h) {
-        return h.cell;
-      }),
-    )
-    .forEach(function (cell) {
-      var b = world.buildingService.get(cell);
+  cells.forEach(function (cell) {
+    var b = world.buildingService.get(cell);
 
-      if (
-        b !== null &&
-        blocked.indexOf(cell) === -1 &&
-        !(after.hasCell(cell) && Surface.standsOn(after, b))
-      )
-        blocked.push.apply(blocked, b.tiles());
-    });
+    if (
+      b !== null &&
+      blocked.indexOf(cell) === -1 &&
+      !(after.hasCell(cell) && Surface.standsOn(after, b))
+    )
+      blocked.push.apply(blocked, b.tiles());
+  });
   if (blocked.length > 0)
     return {
       error: ErrorCode.TILE_TAKEN,
@@ -1318,6 +1330,14 @@ function quoteReshape(self, plan, cost, tile0) {
       cost: 0,
       blocked: blocked,
     };
+
+  //as the ground's (#quoteTerraform)
+  for (var i = 0; i < cells.length; i++)
+    if (
+      terrain.beingCleared(cells[i]) ||
+      world.buildingService.reserved(cells[i])
+    )
+      return { error: ErrorCode.BEING_CLEARED, tile: cells[i], cost: 0 };
 
   check = after.hollows.check(after, after.hollows.tilesOf(plan));
   if (check.error !== ErrorCode.NONE)

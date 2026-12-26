@@ -48,6 +48,8 @@ export default function Cutaway(terrain) {
   // where it is open: x, y, r tiles, h steps (view/pick castRay), floor the
   // steps of who is in there (view/level) - or null
   this.open = null;
+  // whether heights round it are not known yet (gather)
+  this.rough = false;
   this.materials = [];
   // the tile each texel is of, and its lowest corner, tiles
   this.of = new Int32Array(SIZE * SIZE).fill(-1);
@@ -86,6 +88,8 @@ Cutaway.prototype.stale = function (x, y) {
 function gather(self, x0, y0) {
   var changed = false;
 
+  self.rough = false;
+
   for (var j = -SIZE / 2; j < SIZE / 2; j++)
     for (var i = -SIZE / 2; i < SIZE / 2; i++) {
       var x = x0 + i,
@@ -101,7 +105,10 @@ function gather(self, x0, y0) {
           : topOf(self.terrain, x, y);
 
       self.of[k] = top === null ? -1 : tile;
-      if (top === null) top = self.terrain.getRoughHeight(x, y) * STEP;
+      if (top === null) {
+        self.rough = true;
+        top = self.terrain.getRoughHeight(x, y) * STEP;
+      }
       if (self.tops[k] !== top) {
         self.tops[k] = Math.fround(top);
         changed = true;
@@ -248,26 +255,13 @@ export function cutFragment(kind) {
           "\t\tcutHere = vCutAt.xz - cutPast * vFogRay.xz * vec2( 1.0, -1.0 );\n\t}\n" +
           (kind === HOLLOW
             ? "\tcutIn = true;\n"
-            : // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall is
-              // beside ground lower than the cut, never far into the rest
-              "\telse if ( vCutAt.y < cutAt.z && cutTop( vCutAt.xz ) > cutAt.z && " +
-              [
-                [1, 0],
-                [-1, 0],
-                [0, 1],
-                [0, -1],
-              ]
-                .map(function (d) {
-                  return (
-                    "cutTop( vCutAt.xz + vec2( " +
-                    d[0] +
-                    ".0, " +
-                    d[1] +
-                    ".0 ) ) > cutAt.z"
-                  );
-                })
-                .join(" && ") +
-              " ) discard;\n")) +
+            : // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall
+              // faces ground lower than the cut, a tile on at the most
+              "\telse if ( cutTop( vCutAt.xz ) > cutAt.z ) {\n" +
+              "\t\tvec3 n = cross( dFdx( vCutAt ), dFdy( vCutAt ) );\n" +
+              "\t\tvec2 out2 = n.xz * ( dot( n, vFogRay * vec3( 1.0, 1.0, -1.0 ) ) > 0.0 ? -1.0 : 1.0 );\n" +
+              "\t\tvec2 side = abs( out2.x ) > abs( out2.y ) ? vec2( sign( out2.x ), 0.0 ) : vec2( 0.0, sign( out2.y ) );\n" +
+              "\t\tif ( cutTop( vCutAt.xz + side ) > cutAt.z && cutTop( vCutAt.xz + out2 / max( length( out2 ), 1e-9 ) ) > cutAt.z ) discard;\n\t}\n")) +
       "#endif\n",
     // by lamps in there, whatever the hour and wherever the sun is
     light:

@@ -111,5 +111,7 @@ describe("a tool's level", function () {
     l.h = 4;
     expect(l.through([5.5, 5.5, 24, 1, 0, -2], HIT)).toBe(at(15, 5));
     expect(l.through([5.5, 5.5, 24, 1, 0, 0], HIT)).toBe(-1);
+    // or at the height a block's face was taken hold of
+    expect(l.through([5.5, 5.5, 24, 1, 0, -2], HIT, 14)).toBe(at(10, 5));
   });
 });

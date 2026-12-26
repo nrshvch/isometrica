@@ -1,6 +1,7 @@
 import { Follower } from "shared/shares";
 import Mirror from "./mirror";
 import { copyOf, plan } from "./share";
+import ErrorCode from "./errorcode";
 
 /**
  * A client of the world's shares (core/share): a copy of every share it is
@@ -182,7 +183,11 @@ ShareClient.prototype.subscribe = function (added, removed) {
 ShareClient.prototype.command = function (c, done) {
   var parts = plan(c);
 
-  if (parts === null) return false;
+  if (parts === null) {
+    //what is not in shares yet: said, not kept quiet about
+    if (done) done({ error: ErrorCode.CANT_BUILD_HERE, tile: -1, cost: 0 });
+    return false;
+  }
 
   var n = ++this.ids,
     answers = parts[parts.length - 1].share,

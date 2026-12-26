@@ -17,7 +17,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
-- Ground: `terrain.js` (tile index, heights), `surface.js`, `climate.js`,
+- Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor),
+  `hollows.js` (tunnels and caves: floors under the ground), `surface.js`, `climate.js`,
   `woods.js`, `ambient.js`. Also `rotation.js`, `roadrules.js`.
 - `works.js` - the bulldozers as records: clearing, sweeping, demolishing a
   tile at a time; stepped by any stretch at once, saved with the city.
@@ -49,7 +50,9 @@ written against 2D's camera and lighting, not yet on 3D: the sound skill),
 
 `view/` - the view contract (`docs/view.md`): `contract.js` (what a view
 is, its units), and what is not the view's own - `pick.js` (a screen point to a
-tile: the view's ray cast over the ground, `shared/tileray`), `solids.js`
+cell: the view's ray cast over the ground, `shared/tileray`), `walker.js` (who
+the camera looks at, on foot: which floor they are on), `level.js` (the floor a
+tool works on, a wall tapped the rock behind it), `solids.js`
 (a tap on what stands: the ray against the buildings' boxes,
 `shared/raybox`; `stands.js` which are drawn as models, their looks, a
 stand-in's storeys - the view's and the pick's), `feed.js`
@@ -68,7 +71,7 @@ road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `herds.j
 farms' cows and sheep and the wild bears as records: pens, ranges, grazing,
 walking - 2D's client/herds), `fells.js` (what stands till a bulldozer comes,
 trees going over), `puffs.js` (dust, 2D's client/smoke), `shaping.js` (clearing, raising,
-lowering the ground), `tools.js` (the player's tools over the contract),
+lowering the ground, digging and filling), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
 clock: skill `rendering`), `traffic/` (`traffic.js` driving, 91 KB;
@@ -81,6 +84,8 @@ engine (but `events`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
+`cutaway.js` (the world cut open round a walker under the ground),
+`hollowmesh.js` (tunnels' floors, walls, ceilings),
 `solidmesh.js` (a chunk with cliffs, out of `terragen/solid.js` and
 `terragen/cliffs.js`),
 `space.js` (the one mapping from the world's x, y, h to three's space:

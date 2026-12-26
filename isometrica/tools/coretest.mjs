@@ -466,6 +466,21 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
     world.buildingService.get(cell(8, 6, LOW)).getProgress() === 1 &&
     world.buildingService.get(at(8, 6)).getProgress() === 1;
 
+  // nor put up in the place of a pump station there what is higher than the
+  // cave (data/houses: 3 storeys, 8 steps)
+  send({
+    type: "dig",
+    blocks: [
+      [at(10, 6), LOW],
+      [at(11, 6), LOW],
+      [at(10, 7), LOW],
+      [at(11, 7), LOW],
+    ],
+  });
+  out.replaced =
+    build(11, cell(10, 6, LOW)) &&
+    city.quoteReplace(cell(10, 6, LOW), 430, 0).error === ErrorCode.NO_HEADROOM;
+
   // driven through, and over it, neither onto the other
   function drive(world, from, dir, n) {
     var roads = new RoadGraph(world),
@@ -516,7 +531,7 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
     then = again.persistence.snapshot();
 
   out.saved =
-    data.terrain.hollows.length === 12 &&
+    data.terrain.hollows.length === 16 &&
     JSON.stringify(then.terrain.hollows) === said &&
     JSON.stringify(then.city.buildings) === JSON.stringify(data.city.buildings);
   out.again = driven(again);
@@ -528,7 +543,12 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
 
   var house = cell(8, 6, LOW);
 
-  send({ type: "clear", tiles: [house] });
+  send({ type: "clear", tiles: [house, cell(12, 5, LOW)] });
+  // no rock put back where a bulldozer is still at it
+  out.busy =
+    !terrain.beingCleared(cell(12, 5, LOW)) ||
+    send({ type: "fill", cells: [cell(12, 5, LOW)] }).error ===
+      ErrorCode.BEING_CLEARED;
   for (f = 0; f < 36000 && world.buildingService.get(house) !== null; f++)
     world.advance(FRAME);
   out.down =

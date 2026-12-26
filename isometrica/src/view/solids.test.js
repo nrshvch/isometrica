@@ -188,6 +188,25 @@ describe("what stands, as boxes for a tap (view/solids)", () => {
     expect(castSolids(w, r.ray, r.ground, (b) => b !== near)).toBe(far);
   });
 
+  it("cut open: not what stands on a floor over the cut", () => {
+    var cell = (h) => Terrain.cellOf(T(10, 20), h + 16),
+      low = building({ tile: cell(4), data: BLOCK, surface: [4, 4, 4, 4] }),
+      high = building({
+        tile: cell(12),
+        data: BLOCK,
+        surface: [12, 12, 12, 12],
+      }),
+      w = world(24, [low, high]),
+      floor = (h) => ({ cell: cell(h), floor: [h, h, h, h] });
+
+    w.terrain.hollows = { under: () => [floor(4), floor(12)] };
+
+    var ray = [10.5, 20.5, 40, 0.001, 0, -1],
+      cut = { x: 10.5, y: 20.5, r: 60, h: 6.2, floor: 4 };
+
+    expect(castSolids(w, ray, 36, undefined, cut)).toBe(low);
+  });
+
   it("a ray that meets no ground still lands on what stands in its way", () => {
     var b = building({ tile: T(10, 20), data: BLOCK }),
       w = world(0, [b]);

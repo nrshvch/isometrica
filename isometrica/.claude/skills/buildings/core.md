@@ -88,13 +88,18 @@ for.
 
 ## Commands
 
+- **A cell, not a tile**: whatever says `tile` in the core is a cell - a tile,
+  or a floor of a hollow under it (`core/hollows.js`; `docs/view.md`, Floors).
+  Over 32 bits: no `|0`, `^`, `>>` on it, no adding `dy` - `Terrain.off`,
+  `step`, `terrain.beside`; `Terrain.tileOf` for its place.
 - What the player does to the world goes through `Logic#command({type,
 ...})` (`core/commands.js`): `build` (code, tile, rotation, look,
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),
   `upgrade` (tile: a block a level up, going-up.md),
-  `terraform` (tiles, direction), `found` (tile, name), `look` (tile, look:
+  `terraform` (tiles, direction), `dig` (blocks: [tile, floor's height],
+  taller: cells), `fill` (cells), `found` (tile, name), `look` (tile, look:
   a block's parts picked, a bus stop); `city` names the city, the first
   otherwise. Plain JSON, sent as such through the host (`view/host.js`,
   server.md), done in the page there and then, on a worker a frame later.

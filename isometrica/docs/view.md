@@ -99,15 +99,20 @@ tiles off no cave is gone into.
   higher, what stands between it and the eye there (`view3d.js` `seenAt`):
   over a brow it is the brow that is looked at still, and one comes down as
   the ground at the cliff's foot comes in sight - no fall in one step.
-- What still jumps (a wall climbed, a hole come out of) is caught up with over
-  about a tenth of a second (`lift`), never for a `setCamera`.
+- A wall that faces the eye is walked over, as far as it is high on the screen
+  (`onWall`): the ground dragged stays under the finger, and halfway up one
+  stays there, over a zoom too, until the camera is turned away from it. What
+  else jumps (a wall behind the eye's back, a hole come out of) is caught up
+  with over about a tenth of a second (`lift`), from `CATCH` tiles off at the
+  most; never for a `setCamera`.
 
 ### The world cut open
 
 While the walker is under the ground the world is open round them, 60 tiles
 (`view3d/cutaway.js`; `cutAt()` says {x, y, r, h, floor}): every tile whose
 lowest corner is over the cut - a little over two steps above their floor - is
-gone down to it, with what stands on it. Under it nothing is: houses in a cave
+gone down to it, with what stands on it. A slope through the cut's
+height is flat from there up, and what stands on it stays. Under it nothing is: houses in a cave
 and on the plain before the hill are drawn whole. One rule for the drawing and
 the pick (`view/pick.js` `isCutAway`); the shader reads the tiles' lowest
 corners from a texture (`cutTops`).
@@ -413,6 +418,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
 - A mouth needs a wall 8 steps high: a cliff's. The ground's own tool makes
   slopes, not walls, so a tunnel is begun at a cliff or from another tunnel.
 - Not yet: a share on a server refuses `dig` and `fill` (`core/share.js`).
+- `npm run test:play3d -- --floors` plays all of it at a cliff of seed 9.
 
 ## Deliberately not in the contract
 

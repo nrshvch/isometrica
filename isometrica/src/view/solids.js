@@ -305,16 +305,18 @@ export function castSolids(core, ray, ground, wanted, open) {
     if (tile === last) continue;
     last = tile;
 
-    if (
-      !open ||
-      !isCutAway(open, tx, ty, core.terrain.tileCorners(tile, CORNERS))
-    )
-      meet(core.buildingService.get(tile));
+    var away =
+      !!open &&
+      isCutAway(open, tx, ty, core.terrain.tileCorners(tile, CORNERS));
+
+    if (!away) meet(core.buildingService.get(tile));
 
     var under = core.terrain.hollows ? core.terrain.hollows.under(tile) : [];
 
     for (var i = 0; i < under.length; i++)
-      meet(core.buildingService.get(under[i].cell));
+      // (a floor over the cut is gone with the hill)
+      if (!away || Math.min.apply(null, under[i].floor) < open.h)
+        meet(core.buildingService.get(under[i].cell));
   }
   SEEN.length = 0;
 

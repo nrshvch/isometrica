@@ -59,6 +59,9 @@ describe("the cars drawn (step 09c)", function () {
               y: 20,
               hx: i % 2 ? 0.6 : 0,
               hy: i % 2 ? 0.8 : 1,
+              tile: function () {
+                return (20 << 16) ^ (10 + i);
+              },
             },
           };
         }),

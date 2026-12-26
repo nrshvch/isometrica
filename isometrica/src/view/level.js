@@ -119,11 +119,11 @@ Level.prototype.tap = function (cell, hit) {
 };
 
 /**
- * Where a ray comes through the level, into hit x, y (fractions of a tile):
- * the tile there, or -1.
+ * Where a ray comes through the level, or height h, into hit x, y (fractions
+ * of a tile): the tile there, or -1.
  */
-Level.prototype.through = function (ray, hit) {
-  var t = (this.h - ray[2]) / ray[5],
+Level.prototype.through = function (ray, hit, h) {
+  var t = ((h === undefined ? this.h : h) - ray[2]) / ray[5],
     x = ray[0] + ray[3] * t,
     y = ray[1] + ray[4] * t;
 

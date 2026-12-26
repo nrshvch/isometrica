@@ -1072,10 +1072,10 @@ function middle(w, level) {
 export function handling(sel, update, hidden, level) {
   var drag = null;
 
-  // the tile under the pointer at the selection's level: what it lies over
-  // or in, rock too
-  function at(cell) {
-    if (level && level.h !== null) return level.through(RAY, HIT);
+  // the tile under the pointer at the selection's level, or at height h:
+  // what it lies over or in, rock too
+  function at(cell, h) {
+    if (level && level.h !== null) return level.through(RAY, HIT, h);
 
     return cell === -1 ? -1 : Terrain.tileOf(cell);
   }
@@ -1111,21 +1111,32 @@ export function handling(sel, update, hidden, level) {
     dragStart: function (cell) {
       if (hidden && hidden()) return false;
 
-      var tile = at(cell);
+      // what is touched: a block's face, over the floor its handles lie on
+      var tap = level && level.h !== null ? level.tap(cell, HIT) : null,
+        x = HIT[0],
+        y = HIT[1],
+        h = HIT[5],
+        tile = at(cell),
+        handle = (tile !== -1 && sel.handles[tile]) || null;
 
-      if (tile === -1) return false;
-
-      var handle = sel.handles[tile] || null;
-
-      if (handle === null && !has(tile)) return false;
+      if (handle === null && tap !== null && has(tap.tile)) {
+        tile = tap.tile;
+        HIT[0] = x;
+        HIT[1] = y;
+      } else {
+        h = undefined;
+        if (tile === -1 || (handle === null && !has(tile))) return false;
+      }
       drag = sel.grab(Terrain.extractX(tile), Terrain.extractY(tile), handle);
       drag.fx = HIT[0];
       drag.fy = HIT[1];
+      // dragged over at the height it was taken by
+      drag.h = h;
 
       return true;
     },
     drag: function (cell) {
-      var tile = drag === null ? -1 : at(cell);
+      var tile = drag === null ? -1 : at(cell, drag.h);
 
       if (tile === -1) return;
       if (drag.mode === RESIZE && drag.handle === null) {

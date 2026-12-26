@@ -44,13 +44,15 @@ function corners(x, y, out) {
  * given: the one rule for what is drawn and what is picked (view3d/cutaway).
  */
 export function isCutAway(cut, x, y, c) {
+  return isRound(cut, x, y) && Math.min(c[0], c[1], c[2], c[3]) > cut.h;
+}
+
+// whether tile x, y is as near as the cut goes
+function isRound(cut, x, y) {
   var dx = x + 0.5 - cut.x,
     dy = y + 0.5 - cut.y;
 
-  return (
-    dx * dx + dy * dy < cut.r * cut.r &&
-    Math.min(c[0], c[1], c[2], c[3]) > cut.h
-  );
+  return dx * dx + dy * dy < cut.r * cut.r;
 }
 
 // the air over a tile: over the ground, in each hollow - or, cut open, over
@@ -74,10 +76,10 @@ function columns(x, y, out) {
     out.add(o.cell, o.floor, away && high > cut.h ? null : o.ceiling);
   }
   if (opened) return;
-  if (away) {
-    CORNERS[0] = CORNERS[1] = CORNERS[2] = CORNERS[3] = cut.h;
-    out.add(ROCK, CORNERS, null);
-  } else out.add(tile, CORNERS, null);
+  // a slope through the cut is flat from there up
+  if (cut !== null && inWorld && isRound(cut, x, y))
+    for (i = 0; i < 4; i++) CORNERS[i] = Math.min(CORNERS[i], cut.h);
+  out.add(away ? ROCK : tile, CORNERS, null);
 }
 
 /**
