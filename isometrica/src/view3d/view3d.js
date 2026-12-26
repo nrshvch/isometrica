@@ -948,7 +948,8 @@ View3D.prototype.setCut = function (h) {
   this.fog.color.copy(h === null ? SKY_COLOUR : CUT);
   stage.scene.background.copy(this.fog.color);
   stage.renderer.clippingPlanes =
-    h === null ? [] : [new Plane(new Vector3(0, -1, 0), h)];
+    // (a hair over: ground level with the cut is whole)
+    h === null ? [] : [new Plane(new Vector3(0, -1, 0), h + 0.01)];
   this.setCamera({});
   this.dirty = true;
 };
