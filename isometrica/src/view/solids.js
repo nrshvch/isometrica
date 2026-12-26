@@ -15,6 +15,7 @@ import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";
 import BuildingCode from "../data/buildingcode";
 import { housesOf, houseBoxes } from "../shared/gen/houses";
+import { isCutAway } from "./pick";
 import { MODELS, lookOf, storeys, roofOf, STOREY } from "./stands";
 
 // the generators' units a tile (isobox TILE), tiles a step of the ground's
@@ -93,17 +94,12 @@ function lookSolids(look) {
 // what the view stands the building on - its own surface where it keeps
 // one (core/surface), else the highest corner (view3d/buildings.js)
 function spanOf(terrain, b, sx, sy) {
-  var tx = Terrain.extractX(b.tile),
-    ty = Terrain.extractY(b.tile),
-    low = Infinity,
+  var low = Infinity,
     high = -Infinity;
 
   for (var j = 0; j < sy; j++)
     for (var i = 0; i < sx; i++) {
-      var c = terrain.tileCorners(
-        Terrain.convertToIndex(tx + i, ty + j),
-        CORNERS,
-      );
+      var c = terrain.tileCorners(Terrain.off(b.tile, i, j), CORNERS);
 
       low = Math.min(low, c[0], c[1], c[2], c[3]);
       high = Math.max(high, c[0], c[1], c[2], c[3]);
@@ -270,8 +266,10 @@ var SEEN = [];
  *
  * @param core the world (terrain, buildingService)
  * @param [wanted] {function(building): boolean} which buildings count
+ * @param [open] {?Object} where the world is cut open (View#cutAt): what
+ *   stands on the rock cut away is not there
  */
-export function castSolids(core, ray, ground, wanted) {
+export function castSolids(core, ray, ground, wanted, open) {
   var flat = Math.hypot(ray[3], ray[4]),
     down = -ray[5],
     end = ground === Infinity ? (down > 0 ? ray[2] / down : 0) : ground,
@@ -281,6 +279,19 @@ export function castSolids(core, ray, ground, wanted) {
     best = null,
     at = ground,
     last = -1;
+
+  function meet(b) {
+    if (b === null || SEEN.indexOf(b) >= 0) return;
+    SEEN.push(b);
+    if (!stands(b) || (wanted && !wanted(b))) return;
+
+    var hit = meetSolid(core.terrain, b, ray, at);
+
+    if (hit >= 0) {
+      at = hit;
+      best = b;
+    }
+  }
 
   SEEN.length = 0;
   for (var t = from; t <= end; t += dt) {
@@ -294,18 +305,16 @@ export function castSolids(core, ray, ground, wanted) {
     if (tile === last) continue;
     last = tile;
 
-    var b = core.buildingService.get(tile);
+    if (
+      !open ||
+      !isCutAway(open, tx, ty, core.terrain.tileCorners(tile, CORNERS))
+    )
+      meet(core.buildingService.get(tile));
 
-    if (b === null || SEEN.indexOf(b) >= 0) continue;
-    SEEN.push(b);
-    if (!stands(b) || (wanted && !wanted(b))) continue;
+    var under = core.terrain.hollows ? core.terrain.hollows.under(tile) : [];
 
-    var hit = meetSolid(core.terrain, b, ray, at);
-
-    if (hit >= 0) {
-      at = hit;
-      best = b;
-    }
+    for (var i = 0; i < under.length; i++)
+      meet(core.buildingService.get(under[i].cell));
   }
   SEEN.length = 0;
 

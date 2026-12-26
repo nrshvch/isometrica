@@ -410,6 +410,24 @@ var WORLD = {
   //its head pressed into the plot, over more of its back
   lower: plot(0.6).concat(vertical(3, 17)),
 
+  //a hill with a tunnel's mouth in it, an arrow going in - rock dug out
+  dig: [
+    line([2, 20], [7, 5], [17, 5], [22, 20], [2, 20]),
+    line([8, 20], [8, 11], [16, 11], [16, 20]),
+    line([12, 20], [12, 15]),
+    line([10, 16.5], [12, 14.5], [14, 16.5]),
+  ],
+
+  //the same hill, its mouth full of rock again
+  fill: [
+    line([2, 20], [7, 5], [17, 5], [22, 20], [2, 20]),
+    line([8, 20], [8, 11], [16, 11], [16, 20]),
+    line([8, 15.5], [16, 15.5]),
+    line([12, 11], [12, 15.5]),
+    line([10, 15.5], [10, 20]),
+    line([14, 15.5], [14, 20]),
+  ],
+
   //the grid over the ground: a stretch of it, its tiles marked out
   grid: (function () {
     var at = tile(12, 12, 21),

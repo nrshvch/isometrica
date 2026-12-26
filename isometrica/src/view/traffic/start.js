@@ -48,6 +48,14 @@ Roads.prototype.anyRoad = function (tile) {
   return this.cars.roads.anyRoad(tile);
 };
 
+Roads.prototype.beside = function (tile, side) {
+  return this.cars.roads.beside(tile, side);
+};
+
+Roads.prototype.floors = function () {
+  return this.cars.roads.floors();
+};
+
 Roads.prototype.getRoadTiles = function () {
   fresh(this);
   return this.tiles;

@@ -312,18 +312,13 @@ var CORNERS = [0, 0, 0, 0];
 function floorOf(terrain, b) {
   if (Array.isArray(b.surface)) return Math.max.apply(null, b.surface);
 
-  var tx = Terrain.extractX(b.tile),
-    ty = Terrain.extractY(b.tile),
-    sx = Rotation.sizeX(b.data, b.rotation),
+  var sx = Rotation.sizeX(b.data, b.rotation),
     sy = Rotation.sizeY(b.data, b.rotation),
     high = -Infinity;
 
   for (var j = 0; j < sy; j++)
     for (var i = 0; i < sx; i++) {
-      var c = terrain.tileCorners(
-        Terrain.convertToIndex(tx + i, ty + j),
-        CORNERS,
-      );
+      var c = terrain.tileCorners(Terrain.off(b.tile, i, j), CORNERS);
 
       high = Math.max(high, c[0], c[1], c[2], c[3]);
     }

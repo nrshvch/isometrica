@@ -15,6 +15,9 @@ errorText[ErrorCode.TILE_TAKEN] = "building in the way";
 errorText[ErrorCode.TERRAFORM_TOO_LARGE] = "too much land";
 errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing to clear";
 errorText[ErrorCode.BEING_CLEARED] = "being cleared";
+errorText[ErrorCode.TOO_THIN] = "too little rock left";
+errorText[ErrorCode.NO_HEADROOM] = "ceiling too low";
+errorText[ErrorCode.NOTHING_TO_DIG] = "nothing there";
 
 /** How far round the picked tiles the ground is ringed, tiles. */
 export var HALO_RADIUS = 3;
@@ -29,11 +32,19 @@ export var TOOLS = [
   { mode: "lower", icon: "lower" },
 ];
 
+/** And at a level under the ground (view/level): blocks dug and filled. */
+export var UNDER_TOOLS = [
+  { mode: "dig", icon: "dig" },
+  { mode: "fill", icon: "fill" },
+].concat(TOOLS);
+
 /** The question each asks, by mode; and the way the ground goes. */
 export var QUESTIONS = {
   clear: "Clear these tiles",
   raise: "Raise this land",
   lower: "Lower this land",
+  dig: "Dig this rock out",
+  fill: "Fill this with rock",
 };
 
 var DIRECTION = { raise: 1, lower: -1 };
@@ -69,8 +80,33 @@ export function rings(tiles) {
   return ring;
 }
 
+/**
+ * Which of cells mode is done to: under the ground, dig is of rock alone, the
+ * rest of what is dug (level: whether they lie at one, view/level).
+ */
+export function meant(terrain, mode, cells, level) {
+  if (!level) return cells;
+
+  return cells.filter(function (c) {
+    return mode === "dig"
+      ? !terrain.hasCell(c)
+      : terrain.hasCell(c) && (mode === "clear" || Terrain.isUnder(c));
+  });
+}
+
+function blocksOf(cells) {
+  return cells.map(function (c) {
+    return [Terrain.tileOf(c), Terrain.floorOf(c) - 16];
+  });
+}
+
 /** What mode would come to on tiles in city: {cost, error, blocked?}. */
 export function quote(city, mode, tiles) {
+  if (tiles.length === 0)
+    return { error: ErrorCode.NOTHING_TO_DIG, tile: -1, cost: 0 };
+  if (mode === "dig") return city.quoteDig(blocksOf(tiles));
+  if (mode === "fill") return city.quoteFill(tiles);
+
   return mode === "clear"
     ? city.quoteClear(tiles)
     : city.quoteTerraform(tiles, DIRECTION[mode]);
@@ -78,6 +114,10 @@ export function quote(city, mode, tiles) {
 
 /** The command that does mode to tiles in city (core/commands). */
 export function command(city, mode, tiles) {
+  if (mode === "dig")
+    return { type: "dig", city: city.id(), blocks: blocksOf(tiles) };
+  if (mode === "fill") return { type: "fill", city: city.id(), cells: tiles };
+
   return mode === "clear"
     ? { type: "clear", city: city.id(), tiles: tiles }
     : {

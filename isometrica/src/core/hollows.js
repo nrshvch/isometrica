@@ -115,7 +115,7 @@ Hollows.prototype.dig = function (blocks, taller) {
 
   blocks.forEach(function (b) {
     var h = b[1],
-      name = NAMED + h,
+      name = nameBeside(self, plan, b[0], h),
       there = self.under(b[0]).some(function (o) {
         return o.floor[0] === h;
       });
@@ -148,6 +148,35 @@ Hollows.prototype.dig = function (blocks, taller) {
 
   return plan;
 };
+
+// the name a block dug at height h goes by: that of the floor beside it at
+// that height, however it was named - what stands on both is one's of a name
+// (Terrain.off) - else the height's own
+function nameBeside(self, plan, tile, h) {
+  for (var side = 0; side < 4; side++) {
+    var next = self.Terrain.step(tile, side),
+      there = self.under(next).concat(
+        plan.put.filter(function (o) {
+          return self.Terrain.tileOf(o.cell) === next;
+        }),
+      );
+
+    for (var i = 0; i < there.length; i++) {
+      var o = there[i],
+        name = self.Terrain.floorOf(o.cell);
+
+      if (
+        o.floor.every(function (f) {
+          return f === h;
+        }) &&
+        !self.byCell.has(self.Terrain.cellOf(tile, name))
+      )
+        return name;
+    }
+  }
+
+  return NAMED + h;
+}
 
 /** Cells to be filled with rock again. */
 Hollows.prototype.fill = function (cells) {

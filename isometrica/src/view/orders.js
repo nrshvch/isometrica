@@ -41,6 +41,7 @@ errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing there";
 errorText[ErrorCode.CANT_BURN] = "won't burn";
 errorText[ErrorCode.CANT_UPGRADE] = "can't upgrade";
 errorText[ErrorCode.TOP_LEVEL] = "top level";
+errorText[ErrorCode.NO_HEADROOM] = "ceiling too low";
 
 /**
  * The error in a command's result: a number for a fire, {error} otherwise -
@@ -215,9 +216,6 @@ export function clearOf(core, tile) {
   return t;
 }
 
-/** The ground's tiles x, y round tile one way to the next (-x, -y, +x, +y). */
-export var WAY_STEPS = [-1, -Terrain.dy, 1, Terrain.dy];
-
 /**
  * The toggles a road is laid with, by what it is laid in (city-sim's icons,
  * by name): off, both ways, one way, one way the other way round.
@@ -246,6 +244,8 @@ export var ROAD_TOOLS = [
   },
 ];
 
+var WAYS = [0, 1, 2, 3];
+
 /** Which ways a road toggled on again goes next. */
 export var NEXT_WAY = { two: "one", one: "back", back: "two" };
 
@@ -253,9 +253,10 @@ export var NEXT_WAY = { two: "one", one: "back", back: "two" };
  * The way each tile of a one-way road goes, 0..3 for -x, -y, +x, +y
  * (client/road wayOf): from the end nearest where it was started (start),
  * on along the run, each tile the way it is come into; turned (turn odd)
- * or "back", the other way. roadAt(tile) a road there or null.
+ * or "back", the other way. roadAt(tile) a road there or null; beside(tile,
+ * side) the one a road goes on to over side 0..3, or -1 (Terrain#beside).
  */
-export function flowOf(tiles, start, turn, way, roadAt) {
+export function flowOf(tiles, start, turn, way, roadAt, beside) {
   var on = Object.create(null),
     out = Object.create(null),
     first = -1,
@@ -266,8 +267,8 @@ export function flowOf(tiles, start, turn, way, roadAt) {
   });
 
   function around(tile) {
-    return WAY_STEPS.filter(function (step) {
-      return on[tile + step] === true;
+    return WAYS.filter(function (side) {
+      return on[beside(tile, side)] === true;
     }).length;
   }
 
@@ -276,10 +277,10 @@ export function flowOf(tiles, start, turn, way, roadAt) {
   if (tiles.length === 1) {
     var tile = tiles[0],
       alongY =
-        (roadAt(tile + Terrain.dy) !== null ||
-          roadAt(tile - Terrain.dy) !== null) &&
-        roadAt(tile + 1) === null &&
-        roadAt(tile - 1) === null;
+        (roadAt(beside(tile, 3)) !== null ||
+          roadAt(beside(tile, 1)) !== null) &&
+        roadAt(beside(tile, 2)) === null &&
+        roadAt(beside(tile, 0)) === null;
 
     out[tile] = ((alongY ? 3 : 2) + turn + (way === "back" ? 2 : 0)) % 4;
     return out;
@@ -308,8 +309,8 @@ export function flowOf(tiles, start, turn, way, roadAt) {
   seen[first] = true;
 
   for (var head = 0; head < queue.length; head++)
-    WAY_STEPS.forEach(function (step, side) {
-      var next = queue[head] + step;
+    WAYS.forEach(function (side) {
+      var next = beside(queue[head], side);
 
       if (on[next] !== true || seen[next] === true) return;
 

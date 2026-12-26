@@ -324,8 +324,14 @@ Vehicles.prototype.update = function (traffic, scale) {
         root,
         dr.x + (ux / l) * half,
         dr.y + (uy / l) * half,
+        dr.tile(),
       ),
-      back = groundHeight(root, dr.x - (ux / l) * half, dr.y - (uy / l) * half);
+      back = groundHeight(
+        root,
+        dr.x - (ux / l) * half,
+        dr.y - (uy / l) * half,
+        dr.tile(),
+      );
 
     places[at] = dr.x;
     places[at + 1] = dr.y;

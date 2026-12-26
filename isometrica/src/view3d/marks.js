@@ -237,6 +237,50 @@ function line(layer, points, slopes, n, one, lift) {
   stroke(layer.batch, pts, n, true, normals, LINE);
 }
 
+// a line's colour and dash
+function dressed(border, dash) {
+  LINE.r = border[0];
+  LINE.g = border[1];
+  LINE.b = border[2];
+  LINE.a = Math.round(border[3] * 255);
+  LINE.on = dash && dash.length > 0 ? along(dash[0]) : 0;
+  LINE.period =
+    dash && dash.length > 0
+      ? along(dash[0] + (dash.length > 1 ? dash[1] : dash[0]))
+      : 0;
+}
+
+// a box's sides and top, its corners along x, up and along y, and the way
+// each looks
+var FACES = [
+  [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, -1, 0, 0],
+  [1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0],
+  [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, -1],
+  [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1],
+  [0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0],
+];
+
+// a block over tile from height h, `tall` steps: a line round each side of
+// it and the tint on it (x, h in steps, y: tinted)
+function block(layer, tile, h, tall) {
+  var x = Terrain.extractX(tile),
+    y = Terrain.extractY(tile),
+    p = layer.tints.positions;
+
+  FACES.forEach(function (f) {
+    for (var k = 0; k < 4; k++) {
+      RING[k * 3] = x + f[k * 3];
+      RING[k * 3 + 1] = (h + f[k * 3 + 1] * tall) * STEP;
+      RING[k * 3 + 2] = y + f[k * 3 + 2];
+      for (var a = 0; a < 3; a++) NORMALS[k * 3 + a] = f[12 + a];
+    }
+    stroke(layer.batch, RING, 4, true, NORMALS, LINE);
+    [0, 1, 2, 0, 2, 3].forEach(function (k) {
+      p.push(RING[k * 3], RING[k * 3 + 1] / STEP, RING[k * 3 + 2]);
+    });
+  });
+}
+
 function one(self, m) {
   var style = m.style,
     list = m.list,
@@ -255,6 +299,21 @@ function one(self, m) {
     tints = layer.tints,
     from = tints.positions.length,
     i;
+
+  if (style.box) {
+    LINE.width = wide(style.width || TILE_WIDTH);
+    dressed(border, style.dash);
+    for (i = 0; i < list.length; i++)
+      block(
+        layer,
+        list[i],
+        cornersOf(terrain, list[i], true, CORNERS)[0],
+        style.box,
+      );
+    if (fill[3] > 0) tinted(tints, from, fill);
+    else tints.positions.length = from;
+    return;
+  }
 
   // the tint: per tile, or over the whole set where an outline has one
   if (fill[3] > 0 && (!style.outline || style.fill)) {
@@ -290,20 +349,10 @@ function one(self, m) {
 
   if (!(border[3] > 0)) return;
 
-  var dash = style.dash;
-
   LINE.width = wide(
     style.width > 0 ? style.width : style.outline ? OUTLINE_WIDTH : TILE_WIDTH,
   );
-  LINE.r = border[0];
-  LINE.g = border[1];
-  LINE.b = border[2];
-  LINE.a = Math.round(border[3] * 255);
-  LINE.on = dash && dash.length > 0 ? along(dash[0]) : 0;
-  LINE.period =
-    dash && dash.length > 0
-      ? along(dash[0] + (dash.length > 1 ? dash[1] : dash[0]))
-      : 0;
+  dressed(border, style.dash);
 
   if (style.outline) {
     var found = rings(terrain, list, wide(style.inset || 0), under, lots);

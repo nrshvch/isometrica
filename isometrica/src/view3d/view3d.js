@@ -882,14 +882,14 @@ function floorAt(self, x, y) {
 /**
  * Words floating up from the ground at x, y (tiles) and gone: a cost, an
  * error, income (2D's EvaporatingText). colour a CSS colour, or white;
- * lift: from so many tiles over the ground.
+ * lift: from so many tiles over the ground; h: over that height, steps.
  */
-View3D.prototype.say = function (x, y, text, colour, lift) {
+View3D.prototype.say = function (x, y, text, colour, lift, h) {
   if (this.words !== null)
     this.words.say(
       x,
       y,
-      floorAt(this, x, y) + (lift || 0) / STEP,
+      (h === undefined ? floorAt(this, x, y) : h) + (lift || 0) / STEP,
       text,
       colour,
     );
@@ -908,7 +908,7 @@ View3D.prototype.label = function (key, x, y, text, style) {
       key,
       x,
       y,
-      floorAt(this, x, y) +
+      (style && style.h !== undefined ? style.h : floorAt(this, x, y)) +
         (style && style.lift !== undefined ? style.lift : LIFT) / STEP,
       text,
       style,

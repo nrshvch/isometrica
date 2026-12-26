@@ -95,10 +95,6 @@ function same(a, b) {
   return a !== null && b !== null && a[0] === b[0] && a[1] === b[1];
 }
 
-function tileAt(x, y) {
-  return Terrain.convertToIndex(Math.round(x), Math.round(y));
-}
-
 /**
  * The points a vehicle drives through on one tile of its route, each in its
  * lane. Straight on, the middle of its lane; turning, it cuts the corner
@@ -1069,7 +1065,10 @@ Driver.prototype.jammedAt = function () {
     if (d[0] === -din[0] && d[1] === -din[1]) continue;
     if (d[0] === dout[0] && d[1] === dout[1]) continue;
     if (!canDrive(this.traffic.roadman, tile, d)) continue;
-    if (!this.traffic.laneFree(tile + d[2], d)) continue;
+    if (
+      !this.traffic.laneFree(RoadRules.nextTo(this.traffic.roadman, tile, d), d)
+    )
+      continue;
 
     outs.push([d[0], d[1]]);
   }
@@ -1082,7 +1081,12 @@ Driver.prototype.jammedAt = function () {
  * gone from under it.
  */
 Driver.prototype.here = function () {
-  return tileAt(this.x, this.y);
+  return this.cellAt(this.x, this.y);
+};
+
+/** The road tile at x, y, near it, on the floor it is on. */
+Driver.prototype.cellAt = function (x, y) {
+  return RoadRules.cellAt(this.traffic.roadman, this.tile(), x, y);
 };
 
 /**
@@ -1252,7 +1256,7 @@ Driver.prototype.scan = function (from, to) {
   var traffic = this.traffic,
     best = null,
     seen = traffic.seen,
-    tiles = traffic.tilesAlong(SEG, to),
+    tiles = traffic.tilesAlong(this, SEG, to),
     i,
     j,
     k;
@@ -2060,8 +2064,12 @@ var LOOP_FILL = 0.5,
   LOOP_MOST = 12;
 
 //the tile one step on from tile going d
-function stepTile(tile, d) {
-  return tile + d[0] * Terrain.dx + d[1] * Terrain.dy;
+function stepTile(roadman, tile, d) {
+  return RoadRules.nextTo(roadman, tile, [
+    d[0],
+    d[1],
+    d[0] * Terrain.dx + d[1] * Terrain.dy,
+  ]);
 }
 
 //whether self may come through junction - ready otherwise - onto the
@@ -2072,10 +2080,13 @@ function mayEnter(self, junction) {
     last = junction.tiles[junction.tiles.length - 1],
     din = DIRS[junction.moves[0].i],
     dout = DIRS[junction.moves[junction.moves.length - 1].o],
-    loop = traffic.loopOf(stepTile(last, dout));
+    loop = traffic.loopOf(stepTile(traffic.roadman, last, dout));
 
   //not onto one, or going round it already
-  if (loop === null || loop.has(stepTile(first, [-din[0], -din[1]])))
+  if (
+    loop === null ||
+    loop.has(stepTile(traffic.roadman, first, [-din[0], -din[1]]))
+  )
     return true;
 
   var taken = 0,
@@ -2126,7 +2137,7 @@ function reach(roadman, from, forward) {
 
     for (var i = 0; i < DIRECTIONS.length; i++) {
       var d = DIRECTIONS[i],
-        to = t + d[2],
+        to = RoadRules.nextTo(roadman, t, d),
         ok = forward
           ? canDrive(roadman, t, d)
           : canDrive(roadman, to, [-d[0], -d[1], -d[2]]);
@@ -2328,7 +2339,7 @@ Driver.prototype.overtake = function (lead) {
     return;
 
   for (var a = -0.5; a <= back + PASS_LOOK; a += 0.5) {
-    var t = tileAt(this.x + hx * a, this.y + hy * a);
+    var t = this.cellAt(this.x + hx * a, this.y + hy * a);
 
     if (a <= back + 0.5 && traffic.isJunction(t)) return;
   }
@@ -2341,7 +2352,13 @@ Driver.prototype.overtake = function (lead) {
     var x = self.x + hx * along + lx * side,
       y = self.y + hy * along + ly * side;
 
-    return { tile: tileAt(x, y), x: x, y: y, din: [hx, hy], dout: [hx, hy] };
+    return {
+      tile: self.cellAt(x, y),
+      x: x,
+      y: y,
+      din: [hx, hy],
+      dout: [hx, hy],
+    };
   }
 
   var path = [
@@ -2525,7 +2542,7 @@ Driver.prototype.canPullOver = function () {
   if (at < need) return false;
 
   for (var a = 0; a <= need; a += 0.25)
-    if (this.traffic.isJunction(tileAt(this.x + hx * a, this.y + hy * a)))
+    if (this.traffic.isJunction(this.cellAt(this.x + hx * a, this.y + hy * a)))
       return false;
 
   return true;
@@ -2546,7 +2563,7 @@ Driver.prototype.pullOver = function () {
 
   this.setPath([
     { tile: this.tile(), x: this.x, y: this.y, din: d, dout: d },
-    { tile: tileAt(x, y), x: x, y: y, din: d, dout: null },
+    { tile: this.cellAt(x, y), x: x, y: y, din: d, dout: null },
   ]);
   this.stopAtEnd = this.pullIn = this.pullingOver = true;
   this.passable = false;
@@ -2646,7 +2663,7 @@ Driver.prototype.pullOut = function (route, park) {
 
     if (Math.abs(side) < 0.01 && fwd > PULL_OVER + 0.15)
       next.unshift({
-        tile: tileAt(lx + d[0] * PULL_OVER, ly + d[1] * PULL_OVER),
+        tile: this.cellAt(lx + d[0] * PULL_OVER, ly + d[1] * PULL_OVER),
         x: lx + d[0] * PULL_OVER,
         y: ly + d[1] * PULL_OVER,
         din: d,
@@ -2752,7 +2769,7 @@ function index(self, d) {
 
   for (k = -1; k <= 1; k++) {
     var o = (k * d.length) / 2,
-      t = tileAt(d.x + d.hx * o, d.y + d.hy * o);
+      t = d.cellAt(d.x + d.hx * o, d.y + d.hy * o);
 
     if (t === last) continue;
     last = t;
@@ -2849,7 +2866,7 @@ Traffic.prototype.laneFree = function (tile, d) {
   return true;
 };
 
-Traffic.prototype.tilesAlong = function (segs, far) {
+Traffic.prototype.tilesAlong = function (driver, segs, far) {
   var out = this._tiles,
     i,
     s,
@@ -2863,7 +2880,7 @@ Traffic.prototype.tilesAlong = function (segs, far) {
     if (s[4] > far) break;
 
     for (k = 0; k <= 2; k++) {
-      t = tileAt(
+      t = driver.cellAt(
         s[0] + ((s[2] - s[0]) * k) / 2,
         s[1] + ((s[3] - s[1]) * k) / 2,
       );
@@ -2894,7 +2911,11 @@ Traffic.prototype.isJunction = function (tile) {
   for (var i = 0; i < DIRECTIONS.length; i++) {
     var d = DIRECTIONS[i],
       out = canDrive(this.roadman, tile, d),
-      into = canDrive(this.roadman, tile + d[2], [-d[0], -d[1], -d[2]]);
+      into = canDrive(this.roadman, RoadRules.nextTo(this.roadman, tile, d), [
+        -d[0],
+        -d[1],
+        -d[2],
+      ]);
 
     if (out || into) {
       n++;
@@ -3103,7 +3124,7 @@ Traffic.prototype.laneClear = function (x, y, hx, hy, from, to, self, also) {
   seen.clear();
 
   for (a = from - 0.5; a <= to + 0.5; a += 0.5) {
-    var here = this.index.get(tileAt(x + hx * a, y + hy * a));
+    var here = this.index.get(self.cellAt(x + hx * a, y + hy * a));
 
     if (here === undefined) continue;
 
@@ -3144,7 +3165,7 @@ Traffic.prototype.mergeBlocker = function (self, m) {
   seen.clear();
 
   for (a = -2.5; a <= 1.5; a += 0.5) {
-    var here = this.index.get(tileAt(m.x + m.hx * a, m.y + m.hy * a));
+    var here = this.index.get(self.cellAt(m.x + m.hx * a, m.y + m.hy * a));
 
     if (here === undefined) continue;
 
@@ -3184,17 +3205,17 @@ Traffic.prototype.mergeBlocker = function (self, m) {
 
 /**
  * Whether there is room for something length long at (x, y): nothing else
- * that close to it.
+ * that close to it. tile: the road tile it is on.
  */
-Traffic.prototype.roomAt = function (x, y, length) {
-  var t = tileAt(x, y),
+Traffic.prototype.roomAt = function (tile, x, y, length) {
+  var t = RoadRules.cellAt(this.roadman, tile, x, y),
     dx,
     dy,
     j;
 
   for (dx = -1; dx <= 1; dx++)
     for (dy = -1; dy <= 1; dy++) {
-      var here = this.index.get(t + dx + dy * Terrain.dy);
+      var here = this.index.get(Terrain.off(t, dx, dy));
 
       if (here === undefined) continue;
 

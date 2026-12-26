@@ -28,14 +28,7 @@ import * as RoadRules from "../core/roadrules";
 import { standing, kindOf, pieceAt, surfaceOf } from "./buildings";
 import { road, profile } from "./roads";
 
-// the tiles at a tile's sides, -x, -y, +x, +y (core/roadrules)
-var SIDES = [
-    [-1, 0],
-    [0, -1],
-    [1, 0],
-    [0, 1],
-  ],
-  CORNERS = [0, 0, 0, 0],
+var CORNERS = [0, 0, 0, 0],
   ORDER = 30;
 
 /**
@@ -96,12 +89,12 @@ function kindFor(material) {
 
 // what is at side of tile: a planned road, else the road there
 function aroundOf(core, planned, tile) {
-  var x = Terrain.extractX(tile),
-    y = Terrain.extractY(tile);
-
   return function (side) {
-    var t = Terrain.convertToIndex(x + SIDES[side][0], y + SIDES[side][1]),
-      p = planned.get(t);
+    var t = core.terrain.beside(tile, side);
+
+    if (t === -1) return null;
+
+    var p = planned.get(t);
 
     if (p !== undefined && p.joins !== false)
       return { surface: p.surface, kind: kindFor(p.material) };
@@ -152,8 +145,8 @@ Ghosts.prototype.set = function (key, items) {
   planned.forEach(function (p, tile) {
     if (p.joins === false) return;
     for (var s = 0; s < 4; s++) {
-      var t = tile + SIDES[s][0] * Terrain.dx + SIDES[s][1] * Terrain.dy,
-        b = planned.has(t) ? null : roadAt(core, t);
+      var t = terrain.beside(tile, s),
+        b = t === -1 || planned.has(t) ? null : roadAt(core, t);
 
       if (b === null || beside.indexOf(b) >= 0) continue;
       beside.push(b);

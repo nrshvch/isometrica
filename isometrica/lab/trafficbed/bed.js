@@ -374,7 +374,7 @@ Bed.prototype.add = function (spec) {
     car.lanes,
   );
 
-  if (!traffic.roomAt(wps[0].x, wps[0].y, car.driver.length)) {
+  if (!traffic.roomAt(wps[0].tile, wps[0].x, wps[0].y, car.driver.length)) {
     this.counts.unplaced++;
     return null;
   }

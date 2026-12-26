@@ -7,10 +7,9 @@
  * See the buildings skill (going-up.md, Surfaces).
  */
 import Surface from "../core/surface";
-import Terrain from "../core/terrain";
 
-//from a tile to the next one at each side, -x, -y, +x, +y
-var STEP = [-1, -Terrain.dy, 1, Terrain.dy];
+//the sides, -x, -y, +x, +y
+var SIDES = [0, 1, 2, 3];
 
 var RAMP_TOPS = Surface.RAMP_TOPS;
 
@@ -126,7 +125,7 @@ export function plan(terrain, before, tiles, run) {
       score = -costs[tile][i];
 
     for (var side = 0; side < 4; side++) {
-      var next = tile + STEP[side],
+      var next = terrain.beside(tile, side),
         theirs =
           labels[next] !== undefined
             ? labels[next][assigned[next]]
@@ -161,8 +160,8 @@ export function plan(terrain, before, tiles, run) {
     some.forEach(function (tile) {
       [tile]
         .concat(
-          STEP.map(function (step) {
-            return tile + step;
+          SIDES.map(function (side) {
+            return terrain.beside(tile, side);
           }),
         )
         .forEach(function (t) {
@@ -205,7 +204,7 @@ export function plan(terrain, before, tiles, run) {
 
       going.forEach(function (tile) {
         [2, 3].forEach(function (side) {
-          var next = tile + STEP[side];
+          var next = terrain.beside(tile, side);
 
           if (labels[next] === undefined) return;
 
@@ -261,7 +260,7 @@ export function plan(terrain, before, tiles, run) {
         var score = -costs[tile][i];
 
         for (var side = 0; side < 4; side++) {
-          var next = tile + STEP[side];
+          var next = terrain.beside(tile, side);
 
           if (labels[next] !== undefined) {
             if (

@@ -7,6 +7,7 @@
  * put away while the overlays are hidden (view/hidden). Through a view's
  * label. See isometrica/docs/view.md (Words).
  */
+import { isCutAway } from "./pick";
 import Events from "events";
 import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
@@ -19,7 +20,8 @@ export var WARNING = "rgb(255,64,64)",
   PROGRESS = "white",
   // how high over the ground, tiles: over a roof, and by a site's pit
   HEIGHT = 1,
-  PIT_HEIGHT = 0.25;
+  PIT_HEIGHT = 0.25,
+  C = [0, 0, 0, 0];
 
 var BOX = new Float64Array(4);
 
@@ -101,6 +103,17 @@ Labels.prototype.refresh = function () {
       )
         continue;
 
+      // over one in a cave while one is in there, over none cut away with
+      // its hill
+      var under = Terrain.isUnder(b.tile),
+        open = view.cutAt ? view.cutAt() : null,
+        corners = self.world.core.terrain.tileCorners(b.tile, C);
+
+      if (
+        under ? open === null : open !== null && isCutAway(open, x, y, corners)
+      )
+        continue;
+
       var words = wordsOver(city, b);
 
       if (words === null) continue;
@@ -125,6 +138,7 @@ Labels.prototype.refresh = function () {
           words.text,
           {
             colour: words.colour,
+            h: under ? Math.max.apply(null, corners) : undefined,
             opacity: o,
             lift: site ? PIT_HEIGHT : HEIGHT,
           },

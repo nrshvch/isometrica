@@ -35,6 +35,11 @@ export function cornersOf(terrain, tile, underwater, out, lots) {
     out[0] = out[1] = out[2] = out[3] = lot;
     return out;
   }
+  // rock yet to be dug: where its floor would be (view/level)
+  if (Terrain.isUnder(tile) && !terrain.hasCell(tile)) {
+    out[0] = out[1] = out[2] = out[3] = Terrain.floorOf(tile) - 16;
+    return out;
+  }
   terrain.tileCorners(tile, out);
   if (!underwater) for (var i = 0; i < 4; i++) if (out[i] < SEA) out[i] = SEA;
 
@@ -60,9 +65,13 @@ export function rings(terrain, tiles, inset, underwater, lots) {
     xs = new Int32Array(n),
     ys = new Int32Array(n),
     out = [],
-    S = [0, 0];
+    S = [0, 0],
+    // the cells among them, by their tiles
+    under = new Map();
 
   for (var i = 0; i < n; i++) {
+    if (Terrain.isUnder(tiles[i]))
+      under.set(Terrain.tileOf(tiles[i]), tiles[i]);
     xs[i] = Terrain.extractX(tiles[i]);
     ys[i] = Terrain.extractY(tiles[i]);
   }
@@ -83,7 +92,10 @@ export function rings(terrain, tiles, inset, underwater, lots) {
         tx = o.tx[k],
         ty = o.ty[k];
 
-      cornersOf(terrain, Terrain.convertToIndex(tx, ty), underwater, C, lots);
+      var tile = Terrain.convertToIndex(tx, ty);
+
+      if (under.size > 0 && under.has(tile)) tile = under.get(tile);
+      cornersOf(terrain, tile, underwater, C, lots);
       slopeOf(C, S);
       // the edge's two ends, each pulled in between its edges
       for (var e = 0; e < 2; e++) {

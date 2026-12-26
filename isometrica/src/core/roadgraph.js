@@ -97,6 +97,11 @@ RoadGraph.prototype.beside = function (tile, side) {
   return this.core.terrain.beside(tile, side);
 };
 
+/** Whether there is a floor under the ground anywhere. */
+RoadGraph.prototype.floors = function () {
+  return this.core.terrain.hollows.size() > 0;
+};
+
 RoadGraph.GraphRoad = GraphRoad;
 
 export default RoadGraph;

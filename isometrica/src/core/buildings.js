@@ -87,7 +87,8 @@ function buildTest(self, code, tile, rotation) {
 
     terrain = self.world.terrain;
     if (high > 0) {
-      if (!terrain.hasCell(tile)) return ErrorCode.LAND_NOT_SUITABLE;
+      //in the rock beside a hollow
+      if (!terrain.hasCell(tile)) return ErrorCode.CANT_BUILD_HERE;
       if (ground.max + high > Math.min.apply(null, terrain.ceilingOf(tile)))
         return ErrorCode.NO_HEADROOM;
     }

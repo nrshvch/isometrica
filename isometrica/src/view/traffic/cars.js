@@ -388,7 +388,11 @@ function straightTile(roadman, tile) {
   var ways = DIRECTIONS.filter(function (d) {
     return (
       Traffic.canDrive(roadman, tile, d) ||
-      Traffic.canDrive(roadman, tile + d[2], [-d[0], -d[1], -d[2]])
+      Traffic.canDrive(roadman, RoadRules.nextTo(roadman, tile, d), [
+        -d[0],
+        -d[1],
+        -d[2],
+      ])
     );
   });
 
@@ -540,9 +544,9 @@ function findRoute(man, start, kind, from, avoid) {
 /**
  * The height of the ground at a point, in tiles, the way the terrain is drawn:
  * straight between the heights of the tile's corners - or of a road's own
- * surface there (client/road).
+ * surface there (client/road). from: the road tile it is near, for its floor.
  */
-function groundHeight(root, x, y) {
+function groundHeight(root, x, y, from) {
   var terrain = root.core.terrain,
     //the corners of tile (x, y) are half a tile off its middle
     gx = x + 0.5,
@@ -551,7 +555,7 @@ function groundHeight(root, x, y) {
     y0 = Math.floor(gy),
     fx = gx - x0,
     fy = gy - y0,
-    tile = Terrain.convertToIndex(x0, y0),
+    tile = RoadRules.cellAt(root.roadman, from === undefined ? -1 : from, x, y),
     //on a road, its own surface - on its concrete, if it is on any; and only
     //off one, which a car hardly ever is, the ground's: every corner of it
     //worked out afresh, from the noise the land is made of
@@ -564,6 +568,12 @@ function groundHeight(root, x, y) {
 
   if (road !== null) {
     surface = road.surface();
+    a = surface[0];
+    b = surface[1];
+    c = surface[2];
+    d = surface[3];
+  } else if (Terrain.isUnder(tile) && terrain.hasCell(tile)) {
+    surface = terrain.tileCorners(tile);
     a = surface[0];
     b = surface[1];
     c = surface[2];
@@ -769,7 +779,8 @@ CarAgent.prototype.spawn = function (traffic) {
 
     wps = Traffic.routeWaypoints(route, null);
 
-    if (!man.traffic.roomAt(wps[0].x, wps[0].y, driver.length)) continue;
+    if (!man.traffic.roomAt(wps[0].tile, wps[0].x, wps[0].y, driver.length))
+      continue;
 
     driver.setPath(wps);
     driver.v = driver.v0 * 0.5;
@@ -807,6 +818,7 @@ CarAgent.prototype.startRound = function () {
 
   if (
     !man.traffic.roomAt(
+      first,
       Terrain.extractX(first) + r[0] * Traffic.LANE,
       Terrain.extractY(first) + r[1] * Traffic.LANE,
       driver.length,
@@ -1290,7 +1302,7 @@ function wayOpen(self) {
     if (roadman.getRoad(t) === null) return false;
 
     var dir = Traffic.DIRECTIONS.find(function (d) {
-      return d[2] === t - last;
+      return RoadRules.nextTo(roadman, last, d) === t;
     });
 
     if (dir && !Traffic.canDrive(roadman, last, dir)) return false;
@@ -1435,6 +1447,7 @@ CarAgent.prototype.toRoad = function () {
     roadman = this.man.roads,
     x = driver.x,
     y = driver.y,
+    here = driver.here(),
     best = -1,
     far = Infinity;
 
@@ -1443,7 +1456,7 @@ CarAgent.prototype.toRoad = function () {
       for (var dy = -r; dy <= r; dy++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
 
-        var t = Terrain.convertToIndex(Math.round(x) + dx, Math.round(y) + dy),
+        var t = Terrain.off(here, dx, dy),
           d = dx * dx + dy * dy;
 
         if (roadman.getRoad(t) !== null && d < far) {
@@ -1642,10 +1655,15 @@ CarAgent.prototype.detour = function () {
     lane = (p && p.li) || 1,
     din = jam.din,
     road = this.man.roads.getRoad(
-      jam.tile -
-        Traffic.DIRECTIONS.find(function (e) {
-          return e[0] === din[0] && e[1] === din[1];
-        })[2],
+      RoadRules.nextTo(
+        this.man.roads,
+        jam.tile,
+        RoadRules.back(
+          Traffic.DIRECTIONS.find(function (e) {
+            return e[0] === din[0] && e[1] === din[1];
+          }),
+        ),
+      ),
     ),
     oneWay = road !== null && RoadRules.wayOf(road.data) >= 0;
 
@@ -1656,12 +1674,16 @@ CarAgent.prototype.detour = function () {
 
     if ((lane < 0 && right) || (oneWay && lane > 0 && left)) continue;
 
-    var step = Traffic.DIRECTIONS.find(function (e) {
-        return e[0] === d[0] && e[1] === d[1];
-      })[2],
-      route = this.nextRoute(jam.tile + step, d);
+    var on = RoadRules.nextTo(
+        this.man.roads,
+        jam.tile,
+        Traffic.DIRECTIONS.find(function (e) {
+          return e[0] === d[0] && e[1] === d[1];
+        }),
+      ),
+      route = this.nextRoute(on, d);
 
-    if (route.length < 2 || route[0] !== jam.tile + step) continue;
+    if (route.length < 2 || route[0] !== on) continue;
 
     driver.divert(
       jam.at,
@@ -2783,10 +2805,14 @@ function ensureStops(root) {
       built.add(b.tile);
   }
 
+  function beside(tile, side) {
+    return root.core.terrain.beside(tile, side);
+  }
+
   function near(tile) {
     for (var dx = -2; dx <= 2; dx++)
       for (var dy = -2; dy <= 2; dy++)
-        if (built.has(tile + dx + dy * Terrain.dy)) return true;
+        if (built.has(Terrain.off(tile, dx, dy))) return true;
 
     return false;
   }
@@ -2804,10 +2830,10 @@ function ensureStops(root) {
     candidates = [];
 
   roads.forEach(function (b, tile) {
-    var l = roads.has(tile - 1),
-      r = roads.has(tile + 1),
-      u = roads.has(tile - Terrain.dy),
-      d = roads.has(tile + Terrain.dy);
+    var l = roads.has(beside(tile, 0)),
+      r = roads.has(beside(tile, 2)),
+      u = roads.has(beside(tile, 1)),
+      d = roads.has(beside(tile, 3));
 
     if (((l && r && !u && !d) || (u && d && !l && !r)) && flat(b) && near(tile))
       if (city.roads.inNetwork(tile)) candidates.push(tile);
@@ -3015,7 +3041,10 @@ Cars.prototype.responder = function (name, way, din, force) {
   } else {
     var wps = car.waypoints(way, din, 1);
 
-    if (!force && !this.traffic.roomAt(wps[0].x, wps[0].y, driver.length)) {
+    if (
+      !force &&
+      !this.traffic.roomAt(wps[0].tile, wps[0].x, wps[0].y, driver.length)
+    ) {
       this.traffic.remove(driver);
       return null;
     }
@@ -3083,7 +3112,9 @@ Cars.prototype.getDestinations = function (kind) {
     tile = roads[i];
 
     for (j = 0; j < DIRECTIONS.length; j++) {
-      building = buildings.get(tile + DIRECTIONS[j][2]);
+      building = buildings.get(
+        RoadRules.nextTo(this.roads, tile, DIRECTIONS[j]),
+      );
 
       if (building !== null && wanted(kind, building.data)) {
         tiles.push(tile);

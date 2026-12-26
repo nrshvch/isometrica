@@ -165,6 +165,37 @@ export function nextTo(roadman, from, dir) {
     : roadman.beside(from, SIDE_OF[dir[0] + "," + dir[1]]);
 }
 
+/**
+ * The road tile at x, y (whole at a tile's middle) for something near it on
+ * `from`: the floor that is gone over to there (nextTo), a tile or a few off.
+ */
+export function cellAt(roadman, from, x, y) {
+  var ground = Terrain.convertToIndex(Math.round(x), Math.round(y));
+
+  if (!roadman.floors || !roadman.floors() || from === -1) return ground;
+  if (Terrain.tileOf(from) === ground) return from;
+
+  var dx = Terrain.extractX(ground) - Terrain.extractX(from),
+    dy = Terrain.extractY(ground) - Terrain.extractY(from);
+
+  if (Math.abs(dx) + Math.abs(dy) > 8) return ground;
+
+  var to = over(roadman, over(roadman, from, dx, 0), 0, dy);
+
+  if (to === -1) to = over(roadman, over(roadman, from, 0, dy), dx, 0);
+
+  return to === -1 ? Terrain.off(from, dx, dy) : to;
+}
+
+function over(roadman, tile, dx, dy) {
+  var side = dx < 0 ? 0 : dy < 0 ? 1 : dx > 0 ? 2 : 3;
+
+  for (var n = Math.abs(dx + dy); n > 0 && tile !== -1; n--)
+    tile = roadman.beside(tile, side);
+
+  return tile;
+}
+
 //going the other way along each
 export function back(dir) {
   return [-dir[0], -dir[1], -dir[2]];

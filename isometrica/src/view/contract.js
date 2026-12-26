@@ -45,6 +45,8 @@
  * @property {string} [fill]
  * @property {string} [border]
  * @property {number} [width] the line's (1 a tile's, 2 an outline's)
+ * @property {number} [box] each tile a block so many steps high, its sides
+ *   lined and tinted: rock to be dug (view/level)
  * @property {number[]} [dash] on, off along the line ([4]: 4 on, 4 off)
  * @property {boolean} [outline]
  * @property {number} [inset] an outline's line this far inside its edge

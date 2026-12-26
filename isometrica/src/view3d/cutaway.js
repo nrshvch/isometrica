@@ -45,7 +45,8 @@ export var SKIN = "skin",
 
 export default function Cutaway(terrain) {
   this.terrain = terrain;
-  // where it is open: x, y, r tiles, h steps (view/pick castRay) - or null
+  // where it is open: x, y, r tiles, h steps (view/pick castRay), floor the
+  // steps of who is in there (view/level) - or null
   this.open = null;
   this.materials = [];
   // the tile each texel is of, and its lowest corner, tiles
@@ -118,7 +119,13 @@ Cutaway.prototype.set = function (x, y, floor, ceiling) {
 
   if (x === null) this.open = null;
   else {
-    this.open = { x: x, y: y, r: REACH, h: (floor + OVER) / STEP };
+    this.open = {
+      x: x,
+      y: y,
+      r: REACH,
+      h: (floor + OVER) / STEP,
+      floor: Math.round(floor / STEP),
+    };
     this.uniforms.cutAt.value.set(x, y, floor + OVER, REACH);
     this.uniforms.cutOver.value = ceiling;
     gather(this, Math.floor(x), Math.floor(y));

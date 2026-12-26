@@ -19,12 +19,9 @@ export function ringsAround(tiles) {
   var rings = new Map();
 
   for (var i = 0; i < tiles.length; i++) {
-    var x = Terrain.extractX(tiles[i]),
-      y = Terrain.extractY(tiles[i]);
-
     for (var dy = -RADIUS; dy <= RADIUS; dy++)
       for (var dx = -RADIUS; dx <= RADIUS; dx++) {
-        var near = Terrain.convertToIndex(x + dx, y + dy),
+        var near = Terrain.off(tiles[i], dx, dy),
           r = Math.max(Math.abs(dx), Math.abs(dy)),
           was = rings.get(near);
 

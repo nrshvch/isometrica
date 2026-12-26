@@ -26,6 +26,7 @@ function land(h) {
     getTerrainType: function () {
       return TerrainType.grass;
     },
+    beside: Terrain.step,
   };
 }
 

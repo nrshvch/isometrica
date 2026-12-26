@@ -368,17 +368,17 @@ function fell(w, b, tile, cx, cy, base) {
 var SPAN = [0, 0];
 
 function span(terrain, tile, sx, sy, out) {
-  var tx = Terrain.extractX(tile),
-    ty = Terrain.extractY(tile),
-    low = Infinity,
+  var low = Infinity,
     high = -Infinity;
 
   for (var j = 0; j < sy; j++)
     for (var i = 0; i < sx; i++) {
-      var c = terrain.tileCorners(
-        Terrain.convertToIndex(tx + i, ty + j),
-        CORNERS,
-      );
+      var cell = Terrain.off(tile, i, j);
+
+      // (a part of what is being placed that is in the rock)
+      if (Terrain.isUnder(cell) && !terrain.hasCell(cell)) continue;
+
+      var c = terrain.tileCorners(cell, CORNERS);
 
       low = Math.min(low, c[0], c[1], c[2], c[3]);
       high = Math.max(high, c[0], c[1], c[2], c[3]);
@@ -432,8 +432,6 @@ function roadAt(core, tile) {
  */
 export function paved(core, tile) {
   var cities = core.cities.getCities(),
-    tx = Terrain.extractX(tile),
-    ty = Terrain.extractY(tile),
     i;
 
   for (i = 0; i < cities.length; i++)
@@ -442,9 +440,7 @@ export function paved(core, tile) {
 
   for (var dy = -1; dy <= 1; dy++)
     for (var dx = -1; dx <= 1; dx++) {
-      var o = core.buildingService.get(
-        Terrain.convertToIndex(tx + dx, ty + dy),
-      );
+      var o = core.buildingService.get(Terrain.off(tile, dx, dy));
 
       if (
         o !== null &&
@@ -469,26 +465,13 @@ export function kindOf(core, b) {
   return paved(core, b.tile) ? "paved" : "plain";
 }
 
-// the tiles at a tile's sides, -x, -y, +x, +y (core/roadrules)
-var SIDES = [
-  [-1, 0],
-  [0, -1],
-  [1, 0],
-  [0, 1],
-];
-
 /** The piece road b is drawn as (roads.js profile), by the roads round it. */
 export function pieceAt(core, b) {
-  var tx = Terrain.extractX(b.tile),
-    ty = Terrain.extractY(b.tile);
-
   return profile(
     surfaceOf(core.terrain, b),
     function (side) {
-      var o = roadAt(
-        core,
-        Terrain.convertToIndex(tx + SIDES[side][0], ty + SIDES[side][1]),
-      );
+      var next = core.terrain.beside(b.tile, side),
+        o = next === -1 ? null : roadAt(core, next);
 
       return o === null
         ? null
