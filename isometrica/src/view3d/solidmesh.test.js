@@ -440,6 +440,55 @@ describe("solidOf", function () {
     expect([...dug].sort()).toEqual([...plain].sort());
   });
 
+  it("carved walls do not go through each other, however thin the rock", function () {
+    var t = real(
+        (x, y) => 60 + ((((x >> 2) * 7 + (y >> 2) * 13) * 37) % 24),
+        () => false,
+      ),
+      g = solidOf(t, X, Y, 48, 48, colours),
+      at = (v) => Array.from(g.positions.slice(v * 3, v * 3 + 3)),
+      sub = (a, b) => a.map((n, i) => n - b[i]),
+      cross = (a, b) =>
+        [0, 1, 2].map(
+          (i) =>
+            a[(i + 1) % 3] * b[(i + 2) % 3] - a[(i + 2) % 3] * b[(i + 1) % 3],
+        ),
+      dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+      tris = [],
+      through = 0;
+
+    for (var n = 0; n < g.cast; n += 3)
+      tris.push([0, 1, 2].map((k) => at(g.indices[n + k])));
+    tris = tris.filter((q) => q.every((p) => p[0] < 24 && p[2] < 24));
+
+    for (var q of tris)
+      for (var o of tris) {
+        if (Math.abs(o[0][0] - q[0][0]) > 2 || Math.abs(o[0][2] - q[0][2]) > 2)
+          continue;
+
+        var e1 = sub(q[1], q[0]),
+          e2 = sub(q[2], q[0]);
+
+        for (var k = 0; k < 3; k++) {
+          var d = sub(o[(k + 1) % 3], o[k]),
+            h = cross(d, e2),
+            det = dot(e1, h);
+
+          if (Math.abs(det) < 1e-7) continue;
+
+          var s = sub(o[k], q[0]),
+            u = dot(s, h) / det,
+            r = cross(s, e1),
+            w = dot(d, r) / det,
+            l = dot(e2, r) / det;
+
+          if (Math.min(u, w, 1 - u - w, l, 1 - l) > 1e-3) through++;
+        }
+      }
+    expect(tris.length).toBeGreaterThan(1000);
+    expect(through).toBe(0);
+  });
+
   it("a ditch bent across the tiles is open to the day, and bare", function () {
     var t = world(() => 60),
       way = [

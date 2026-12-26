@@ -117,6 +117,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   // the vertices where the ground breaks, and each one's cell (place)
   var breaks = [],
     cells = [],
+    // how far each wall's vertex went, by its corner and height (into)
+    moved = new Map(),
     g = surface(f, nx, ny, nz, box, place),
     v0 = out.v;
 
@@ -197,6 +199,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       lo = -Infinity,
       hi = Infinity,
       mid = false,
+      // the cells of the two, and of the vertex
+      loJ = j,
+      hiJ = j,
+      cell = j,
       seen = [];
 
     for (var q = 0; q < 4; q++) {
@@ -213,9 +219,13 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         var at = list[e],
           h = at.own === null ? at.z : at.own[3 - q];
 
-        if (at.j < j) lo = Math.max(lo, h);
-        else if (at.j > j) hi = Math.min(hi, h);
-        else if (at.own !== null) {
+        if (at.j < j) {
+          if (h > lo) loJ = at.j;
+          lo = Math.max(lo, h);
+        } else if (at.j > j) {
+          if (h < hi) hiJ = at.j;
+          hi = Math.min(hi, h);
+        } else if (at.own !== null) {
           // one vertex for them all: two heights so near are not both had.
           // What is built on goes first, a flat tile next, then the most
           var own = at.own,
@@ -242,6 +252,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     if (best === 0 && !loose) {
       y = lo < hi ? nearest(y, lo, hi) : lo;
       mid = y > lo && y < hi;
+      if (!mid) cell = y === hi ? hiJ : loJ;
     }
     P[1] = (y - s.z0) * LAYERS;
     if (loose && !beside && !bed) {
@@ -250,8 +261,19 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
     P[0] = i + 0.5;
     P[2] = k + 0.5;
-    if (!loose && !beside && !bed)
-      into(i, j, k, y, mid ? Math.min(y - lo, hi - y) : 0, seen, P);
+    if (!loose && !beside && !bed) {
+      // (two of a corner's at one height are one point: they go together)
+      var key = (k * nx + i) * 4096 + Math.round((y - s.z0) * LAYERS),
+        same = moved.get(key);
+
+      if (same === undefined) {
+        into(i, cell, k, y, mid ? Math.min(y - lo, hi - y) : 0, seen, P);
+        moved.set(key, [P[0], P[2]]);
+      } else {
+        P[0] = same[0];
+        P[2] = same[1];
+      }
+    }
     for (q = 0; q < 4; q++)
       flat =
         flat &&
@@ -292,27 +314,37 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     // (rock at two corners across from each other: as it is)
     if (n === 0 || n === 4 || (n === 2 && sx === 0 && sz === 0)) return;
     if (brow < 0 && roofed && strokes.length > 0) {
-      ball(x, y, z, P);
+      ball(x, y, z, seen, P);
       return;
     }
     if (!cliffs.carved || (strokes.length > 0 && dugBy(x, z))) return;
+    // (whole under what stands on it)
+    for (q = 0; q < 4; q++) if (rock[q] && seen[q].some((at) => at.bed)) return;
 
-    var by = brow < 0 ? carvedAt(seed, x, z, y) : 0;
+    var by = brow < 0 ? carvedAt(seed, x, z, y) : 0,
+      // where to look how thick it is: under the brow
+      at = brow < 0 ? j : j - 1;
 
-    // a corner of the cliff: cut the same from foot to brow, but whole
-    // under what stands on it
-    if (n === 1 && !seen[rock.indexOf(true)].some((at) => at.bed))
-      by = Math.max(by, cornerAt(seed, x, z));
+    // a corner of the cliff: cut the same from foot to brow
+    if (n === 1) by = Math.max(by, cornerAt(seed, x, z));
     if (brow < 0)
       by = Math.min(
         by,
         clear > 0 ? Math.floor(clear / STEP + 1e-6) : undercut(rock),
       );
     if (by === 0) return;
-    P[0] +=
-      Math.sign(sx) * Math.min(by, thick(i, j, k, Math.sign(sx), 0)) * STEP;
-    P[2] +=
-      Math.sign(sz) * Math.min(by, thick(i, j, k, 0, Math.sign(sz))) * STEP;
+    sx = Math.sign(sx);
+    sz = Math.sign(sz);
+    // (both ways, and a wall across the tile it goes into as well: the two
+    // meet in its middle)
+    if (
+      sx !== 0 &&
+      sz !== 0 &&
+      !stone((k + (sz > 0 ? 2 : -1)) * nx + i + (sx > 0 ? 2 : -1), at)
+    )
+      by = 1;
+    P[0] += sx * Math.min(by, thick(i, at, k, sx, 0, n === 1 ? sz : 0)) * STEP;
+    P[2] += sz * Math.min(by, thick(i, at, k, 0, sz, n === 1 ? sx : 0)) * STEP;
 
     // a cliff's foot goes in where the ground under it is level: it goes on
     // in under the rock, its tiles whole
@@ -361,21 +393,28 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     return one;
   }
 
-  // how far a wall may go in along sx, sz, steps: a quarter of a tile at the
-  // least is left of a ridge a tile wide
-  function thick(i, j, k, sx, sz) {
+  // how far a wall may go in along sx, sz, steps, 3 at most: one where the
+  // rock before it, or a tile to a side of that, is a tile wide - from both
+  // sides so, a half of it is left; on that side alone the corner goes to
+  // (one: 1 or -1 along the wall, 0: a wall both ways)
+  function thick(i, j, k, sx, sz, one) {
     if (sx + sz === 0) return 0;
 
     var a = sx + sz > 0 ? 1 : 0;
 
-    for (var q = 0; q < 2; q++) {
+    for (var q = one > 0 ? 1 : -1; q <= (one < 0 ? 0 : 2); q++) {
       var c = sx !== 0 ? (k + q) * nx + i + a : (k + a) * nx + i + q,
         behind = c + (sx !== 0 ? sx : sz * nx);
 
-      if (f[c * ny + j] > 0 && !(f[behind * ny + j] > 0)) return 1;
+      if (stone(c, j) && !stone(behind, j)) return 1;
     }
 
     return 3;
+  }
+
+  // whether column c is rock at a vertex's cell j, all of it
+  function stone(c, j) {
+    return f[c * ny + j] > 0 && f[c * ny + j + 1] > 0;
   }
 
   // whether a hollow comes near x, z
@@ -386,7 +425,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   }
 
   // a hollow's wall out or in to the ball that dug it, the widest there
-  function ball(x, y, z, P) {
+  function ball(x, y, z, seen, P) {
     var most = -Infinity,
       at = null;
 
@@ -408,6 +447,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         at = a;
       }
     }
+    // (by what is built its floor and walls lie as that does)
+    if (seen.some((list) => list.some((o) => o.bed))) return;
     if (at === null || at.d < 0.1 || Math.abs(most) > 0.9) return;
     most = Math.max(-0.5, Math.min(0.5, most)) / at.d / STEP;
     P[0] += Math.round((x - at.x) * most) * STEP;

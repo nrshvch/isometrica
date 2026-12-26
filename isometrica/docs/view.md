@@ -318,6 +318,7 @@ height over a place.
   `place`): the map's, a hollow's, a bed's, and what is built on, whatever is
   beside it. The heights the ground tool shows (`view/shaping.js` `heights`)
   are the same ones, both sides of a break; tenths only at a free stroke.
+  Only a cliff's cut corner goes in from them (Carved, below).
 - One rule for ground, wall and ceiling: two points of a surface side by side
   are four steps apart at most, a step a quarter of a tile. The ground's go
   up and down (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is
@@ -328,7 +329,7 @@ height over a place.
   the page's and its worker's, not saved):
   - "Carved": a wall's points a storey apart go into the rock, to three
     steps; its foot where the ground there is level; and a cliff's corner is
-    cut from foot to brow, two steps at most, but not under what is built. A
+    cut from foot to brow, two steps at most; none of it under what is built. A
     quarter of a tile is left of a ridge at the least. A drawing alone: the
     core's corners stay.
   - "Lean", 0 to 72 degrees (12 steps), 27 as it starts: the ground so many
