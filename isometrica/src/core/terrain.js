@@ -408,6 +408,26 @@ Terrain.extractY = function (index) {
   return index >>> 16;
 };
 
+/**
+ * A cell is a floor over a tile: the tile and the floor's name, 0 the ground
+ * on top - so a tile is a cell as it is - over 0 a hollow's (core/hollows).
+ */
+var FLOORS = 4294967296;
+
+Terrain.cellOf = function (tile, floor) {
+  return (tile | 0) + floor * FLOORS;
+};
+
+/** The tile a cell is over, the ground on top of it. */
+Terrain.tileOf = function (cell) {
+  return cell | 0;
+};
+
+/** The name of a cell's floor. */
+Terrain.floorOf = function (cell) {
+  return Math.round((cell - (cell | 0)) / FLOORS);
+};
+
 Terrain.dx = Terrain.convertToIndex(1, 0);
 var dy = (Terrain.dy = Terrain.convertToIndex(0, 1));
 
