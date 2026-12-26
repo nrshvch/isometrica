@@ -129,7 +129,9 @@ saves. How it works now: `docs/view.md`, "The ground in three axes". The trial
 of digging, its light in caves and running water is in git at `395897c`
 (`Terrain#dig`, `view/level.js`, `view/water.js`, `shared/flow`): wide pits
 came out with ledges, steep tunnels with steps, and one building a tile.
-Known: a sunlit cliff has about 5 % false shade (`test:play3d`'s bound is 3 %).
+Red in `test:play3d` since the cliffs are the rock's skin (`d7026f8`), bounds
+left as they were: a sunlit cliff has about 5 % false shade (3 % allowed), and
+seed 1's town near takes 48 draw calls (46; 41 before).
 
 Then, in order; each reads 2D's code first and updates its LEDGER rows.
 
