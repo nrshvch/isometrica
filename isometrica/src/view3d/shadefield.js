@@ -33,7 +33,7 @@ export var SIZE = 1024,
   // steps; and ROOM more) is a cliff's top over it: its texel says how
   // the plateau is shaded, not the air the place is in, and is left out
   // of what the place reads - softly, over SOFT tiles more
-  SLOPE = 0.75,
+  SLOPE = 1,
   ROOM = 0.35,
   SOFT = 0.5,
   // beside a cliff the field is too coarse (a tile's one ray, from its

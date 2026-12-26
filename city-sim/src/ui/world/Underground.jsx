@@ -1,10 +1,12 @@
 /**
  * The trial of digging: its tools (ui/dig.js), how wide they dig, and the
  * world cut open at a height to look inside (isometrica view3d setCut); and
- * of how steep the ground may be before it breaks into a cliff (setSlope).
+ * of how steep the ground may be before it breaks into a cliff (setSlope),
+ * and of the map's low cliffs smoothed into slopes (setSmooth).
  */
 import { useState } from "react";
 import Terrain from "isometrica/core/terrain";
+import { smoothing } from "isometrica/terragen/ground";
 import { getView } from "../session";
 import { digging } from "../dig";
 import { cx } from "../kit";
@@ -25,7 +27,8 @@ export default function Underground() {
     [top, setTop] = useState(0),
     [tool, setTool] = useState(digging.tool),
     [r, setR] = useState(digging.r),
-    [slope, setSlope] = useState(Terrain.MAX_SLOPE);
+    [slope, setSlope] = useState(Terrain.MAX_SLOPE),
+    [smooth, setSmooth] = useState(smoothing.on);
 
   // down from the ground looked at when it was first cut
   function open(down) {
@@ -83,7 +86,7 @@ export default function Underground() {
         title="How many steps a tile may rise before it is a cliff"
         className="w-full py-1.5"
         onClick={function () {
-          var steps = slope === 1 ? 3 : slope - 1,
+          var steps = slope === 1 ? 4 : slope - 1,
             view = getView();
 
           if (!view) return;
@@ -92,6 +95,21 @@ export default function Underground() {
         }}
       >
         {"Slope " + slope}
+      </button>
+      <button
+        type="button"
+        title="Low cliffs of the map smoothed into slopes"
+        aria-pressed={smooth}
+        className={cx("w-full rounded py-1.5", smooth && "bg-gold font-bold")}
+        onClick={function () {
+          var view = getView();
+
+          if (!view) return;
+          view.setSmooth(!smooth);
+          setSmooth(!smooth);
+        }}
+      >
+        Smooth
       </button>
       <input
         type="range"

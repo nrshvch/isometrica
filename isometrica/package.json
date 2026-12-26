@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite lab",
     "build:lab": "vite build lab",
-    "test": "vitest run src/view src/worldmap",
+    "test": "vitest run src/view src/worldmap src/terragen",
     "test:traffic": "node tools/traffictest.mjs",
     "map:world": "node tools/worldmap.mjs",
     "map:climate": "node tools/climatemap.mjs",

@@ -5,10 +5,8 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
-import { noise3 } from "shared/voxel";
 import { shapeTile } from "../terragen/shape.js";
 import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
-import { MAX as TERRAGEN_MAX } from "../terragen/ground.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
 
@@ -323,28 +321,13 @@ Terrain.prototype.rock = function () {
 };
 
 //how many steps a tile's edge may rise before the ground breaks into a
-//wall (terragen/shape): the noise's ground never rises more than one
-Terrain.MAX_SLOPE = TERRAGEN_MAX;
-
-//how far tile x, y at a break stretches toward its other side, its corners
-//from `low` up, steps: as far as a slope may - but with the slope held under
-//the world's own (view3d setSlope) a step, as scree lies against a cliff's
-//foot, and only in places, never by the sea: elsewhere all of it is wall
-Terrain.reach = function (x, y, low) {
-  if (Terrain.MAX_SLOPE >= TERRAGEN_MAX) return Terrain.MAX_SLOPE;
-  if (low <= 0) return 0;
-
-  return noise3(907, x / 4.3, 0.5, y / 4.3) > SCREE ? 1 : 0;
-};
-
-//the less, the more of the walls have it: about two in three
-var SCREE = -0.12;
+//wall (terragen/shape). A step of the map is a quarter of a tile: four are 45
+//degrees, more is a cliff - the tiles over and under it as they are, all of
+//the break a wall
+Terrain.MAX_SLOPE = 4;
 
 rule.slope = function () {
   return Terrain.MAX_SLOPE;
-};
-rule.reach = function (x, y, low) {
-  return Terrain.reach(x, y, low);
 };
 
 /**
@@ -445,15 +428,7 @@ Terrain.prototype.mapCorners = function (tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeTile(
-      [a, b, c, d],
-      m,
-      Terrain.reach(
-        tile & 0xffff,
-        (tile >>> 16) & 0xffff,
-        Math.min(a, b, c, d),
-      ),
-    );
+    var t = shapeTile([a, b, c, d], m, 0);
 
     a = t[0];
     b = t[1];

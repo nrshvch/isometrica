@@ -14,7 +14,7 @@ import Jobs from "shared/jobs";
 import Lru from "shared/lru";
 import { bytesOf } from "shared/mesh";
 import Terrain from "../core/terrain";
-import { BLOCK } from "../terragen/ground.js";
+import { BLOCK, smoothing } from "../terragen/ground.js";
 import { ACROSS, CHUNK, GROUND, BLOCKS } from "./chunkmesh";
 
 // bytes kept of what came, the grounds' and the trees' apart (a view's
@@ -61,6 +61,7 @@ function Remote() {
         key: key,
         need: need(key).slice(),
         slope: Terrain.MAX_SLOPE,
+        smooth: smoothing.on,
       });
     },
     { flight: FLIGHT },
@@ -71,6 +72,8 @@ function Remote() {
   this.answers = 0;
   // blocks of ground that came: the worker worked them out (shade.js)
   this.blocksIn = 0;
+  // which ground it is: another each time all of it changed (sloped)
+  this.grounds = 0;
   this.hits = 0;
   this.worker.onmessage = function (e) {
     var m = e.data,
@@ -85,12 +88,14 @@ function Remote() {
       if (self.onShade !== null) self.onShade(m);
       return;
     }
+    var same = m.smooth === smoothing.on;
+
     self.blocksIn += m.blocks.length;
-    if (ground !== null)
+    if (ground !== null && same)
       for (var i = 0; i < m.blocks.length; i++)
         ground.put(m.blocks[i].bx, m.blocks[i].by, m.blocks[i].b);
-    // (made for another slope: not kept, asked for again)
-    if (m.data !== null && m.slope === Terrain.MAX_SLOPE) {
+    // (made for another slope or ground: not kept, asked for again)
+    if (m.data !== null && same && m.slope === Terrain.MAX_SLOPE) {
       if (m.kind !== GROUND)
         m.data.bytes = m.data.trees === null ? 64 : bytesOf(m.data.trees);
       (m.kind === GROUND ? self.kept : self.keptTrees).set(
@@ -188,15 +193,17 @@ Remote.prototype.pump = function () {
 /** A field of the relief's shadow asked for (shade.js): m, its bytes moved. */
 Remote.prototype.shade = function (m, moved) {
   m.slope = Terrain.MAX_SLOPE;
+  m.smooth = smoothing.on;
+  m.ground = this.grounds;
   this.worker.postMessage(m, moved);
 };
 
-/** Terrain.MAX_SLOPE changed: nothing kept is so any more. */
+/** Terrain.MAX_SLOPE or the ground changed: nothing kept is so any more. */
 Remote.prototype.sloped = function () {
   this.kept.clear();
   this.keptTrees.clear();
-  // the relief's shadow too, as if new ground had come (shade.js)
-  this.blocksIn++;
+  // the relief's shadow too (shade.js)
+  this.grounds++;
 };
 
 /** Bytes kept. */

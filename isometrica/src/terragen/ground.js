@@ -1,21 +1,25 @@
 /**
- * Terragen's ground for the game: the Earth's heights at the grid points,
- * shaped by the height model's rules (shape.js) - walls under MINWALL
- * steps relaxed into slopes, no needle or pit deeper than 3 - worked out a
- * BLOCK of tiles at a time with a MARGIN round it, so every block is the
- * same whoever asks first, and kept (the most recent KEEP blocks).
+ * Terragen's ground for the game: the Earth's heights at the grid points as
+ * they are, to the step, worked out a BLOCK of tiles at a time and kept (the
+ * most recent KEEP blocks).
+ *
+ * `smoothing` on is a trial (view3d setSmooth): walls under MINWALL steps
+ * and the steepest slopes relaxed into gentler ones, no needle or pit deeper than 3 (shape.js). That needs a
+ * MARGIN round a block, so that it is the same whoever asks first: over twice
+ * the heights, which are what a block costs.
  *
  * A block costs tens of ms: the 3D view's worker works them out
  * (view3d/world.worker.js, remote.js) and hands them in (put); one asked
  * for before it came is worked out here (counts tells which). A tile's own
- * corners (the slopes up to MAX steps an edge, a wall where two tiles
+ * corners (the slopes core/terrain MAX_SLOPE allows, a wall where two tiles
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
  */
 import { relaxSmall, clampNeedles } from "./shape.js";
 
-export var MAX = 3;
 export var BLOCK = 64;
+export var smoothing = { on: false };
+var MAX = 3;
 var MINWALL = 5,
   MARGIN = 16,
   KEEP = 1024,
@@ -31,6 +35,22 @@ var MINWALL = 5,
  * @returns {Int16Array}
  */
 export function workBlock(earth, bx, by) {
+  if (smoothing.on) return smoothBlock(earth, bx, by);
+
+  var out = new Int16Array(BLOCK * BLOCK);
+
+  for (var j = 0; j < BLOCK; j++)
+    for (var i = 0; i < BLOCK; i++) {
+      var h = earth.height(bx * BLOCK + i, by * BLOCK + j);
+
+      //land stands a step over the sea at least
+      out[j * BLOCK + i] = Math.round(h > 0 ? Math.max(1, h) : h);
+    }
+
+  return out;
+}
+
+function smoothBlock(earth, bx, by) {
   var x0 = bx * BLOCK - MARGIN,
     y0 = by * BLOCK - MARGIN,
     out = new Int16Array(BLOCK * BLOCK),
@@ -127,6 +147,11 @@ export function makeGround(earth) {
         keep(key, b);
         counts.put++;
       }
+    },
+    //all of it to be worked out again: `smoothing` changed
+    renew: function () {
+      blocks.clear();
+      lastKey = -1;
     },
     counts: counts,
     blocks: blocks,

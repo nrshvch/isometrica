@@ -8,8 +8,8 @@
  *   stretched up to MAX steps a tile.
  * - Steeper, the ground breaks. The tile keeps to one side of the break -
  *   the side most of its corners are on, the lower on a tie - and stretches
- *   up to MAX toward the other: the transitional slope at a cliff's foot
- *   (or its brow). What is left over is wall.
+ *   up to `reach` toward the other: the transitional slope at a cliff's foot
+ *   (or its brow; the game's has none, reach 0). What is left over is wall.
  *
  * corners: a, b, c, d = (i, j), (i+1, j), (i, j+1), (i+1, j+1).
  */
@@ -24,13 +24,7 @@ export function shapeTile(h, max = MAX, reach = max) {
     c = h[2],
     d = h[3];
 
-  if (
-    Math.abs(a - b) <= max &&
-    Math.abs(a - c) <= max &&
-    Math.abs(b - d) <= max &&
-    Math.abs(c - d) <= max
-  )
-    return [a, b, c, d];
+  if (!broken([a, b, c, d], max)) return [a, b, c, d];
 
   //the corners in groups split where they are more than max apart
   var s = [a, b, c, d].sort((p, q) => p - q),
@@ -56,7 +50,36 @@ export function shapeTile(h, max = MAX, reach = max) {
     hi = Math.max(groups[g][groups[g].length - 1], lo + reach);
   }
 
-  return [a, b, c, d].map((v) => Math.min(hi, Math.max(lo, v)));
+  var own = [a, b, c, d].map((v) => Math.min(hi, Math.max(lo, v)));
+
+  if (!broken(own, max)) return own;
+
+  //a corner to a corner no more than max apart, and still an edge is: the
+  //tile keeps to the most of them within max, the lowest on a tie
+  s = own.slice().sort((p, q) => p - q);
+
+  var most = 0;
+
+  for (i = 0; i < 4; i++) {
+    var n = s.filter((v) => v >= s[i] && v <= s[i] + max).length;
+
+    if (n > most) {
+      most = n;
+      lo = s[i];
+      hi = s[i + n - 1];
+    }
+  }
+
+  return own.map((v) => Math.min(hi, Math.max(lo, v)));
+}
+
+function broken(h, max) {
+  return (
+    Math.abs(h[0] - h[1]) > max ||
+    Math.abs(h[0] - h[2]) > max ||
+    Math.abs(h[1] - h[3]) > max ||
+    Math.abs(h[2] - h[3]) > max
+  );
 }
 
 //a whole grid: (n+1)^2 raw heights -> n*n*4 corners (Int16Array)

@@ -11,7 +11,7 @@
  */
 import { writer } from "shared/mesh";
 import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeGround, smoothing } from "../terragen/ground.js";
 import Terrain from "../core/terrain";
 import Ambient from "../core/ambient";
 import { chunkOf, buffersOf, GROUND, TREES, BLOCKS, STEP } from "./chunkmesh";
@@ -147,6 +147,10 @@ self.onmessage = function (e) {
   var m = e.data;
 
   Terrain.MAX_SLOPE = m.slope;
+  if (m.smooth !== smoothing.on) {
+    smoothing.on = m.smooth;
+    ground.renew();
+  }
   if (m.shade) {
     var box = m.box;
 
@@ -170,6 +174,7 @@ self.onmessage = function (e) {
       kind: m.kind,
       key: m.key,
       slope: m.slope,
+      smooth: m.smooth,
       blocks: [],
       data: null,
     },

@@ -95,7 +95,7 @@ describe("solid", function () {
       };
 
     expect(row(3)).toEqual([15, 15.75, 15, 15.75]);
-    expect(row(2)).toEqual([15, 15.5, 15, 15.5]);
+    expect(row(2)).toEqual([15, 15, 15, 15]);
   });
 
   // at a tile's middle

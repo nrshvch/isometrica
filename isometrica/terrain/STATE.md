@@ -11,7 +11,9 @@ account to its folder (round 04's: rounds/03-massifs/ACCOUNT.md).
   review; the owner approves (visually too). A general solution: generic
   libraries, isometrica the first application.
 - Height model: slopes stretch to 3 steps a tile (V4), then break into a
-  wall; flexible underneath, rules on top. Heights unlocked, no cap. Each
+  wall - on the voxel ground (2026-12-26, `docs/view.md`) to 4, a step a
+  quarter of a cube tile, the map unsmoothed and no transitional tile yet;
+  flexible underneath, rules on top. Heights unlocked, no cap. Each
   tile owns its four corners; one transitional tile beside a cliff;
   vehicles on 0-1 step slopes. 3D ground parked.
 - Land ~30% of the disc, a few continents, much water; land anywhere (the

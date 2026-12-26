@@ -85,7 +85,7 @@ ground meshes made fast and cached, trees. So P2 grows `08-world` and what
 its numbers call for, and P6's trees come forward into it; P3's further
 rounds and P4's families wait.
 
-- Terragen's ground (each tile its four corners, slopes to 3 steps, walls
+- Terragen's ground (each tile its four corners, slopes to 3 steps - 4 since the voxel ground - walls
   where neighbours break, heights uncapped, climate by height) to chunk
   meshes in typed arrays - `shared/mesh`; rivers and the sea; streaming by
   the rings `tilesman` keeps, ground ahead of the camera from Terragen's

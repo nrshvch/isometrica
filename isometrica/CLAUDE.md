@@ -170,7 +170,8 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run test` - `src/view`'s and `src/worldmap`'s unit tests (Vitest).
+- `npm run test` - `src/view`'s, `src/worldmap`'s and `src/terragen`'s unit tests
+  (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator
   changed (`tools/worldmap.mjs`; `-- --check` whether it is due).
 - `npm run generate:sounds`, `generate:music` - every sound and piece out

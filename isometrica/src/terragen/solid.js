@@ -2,9 +2,8 @@
  * The world's rock in three axes: how solid a place x, y (tiles), z (tiles
  * up from the sea) is - over 0 rock, under 0 air, about how many tiles from
  * the skin between. The map is Terragen's own, never changed here: the
- * ground stands where its heights put it - but on its walls, where a cliff
- * was a wall between two tiles: a rock face with ledges and overhangs, off
- * its line by a tile or so (fill). And what was dug out of it or heaped up
+ * ground stands where its heights put it, a cliff a wall between two tiles
+ * (fill). And what was dug out of it or heaped up
  * (Dug): pits, ditches, tunnels, at any height, off the tiles.
  * See isometrica/docs/view.md (The ground in three axes).
  */
@@ -13,14 +12,10 @@ import { shapeTile } from "./shape.js";
 //a step of the map's heights in tiles
 export var STEP = 0.25;
 
-/**
- * A voxel is a tile across, sampled at the tiles' middles; how many there
- * are to a tile up: enough for a layer to come between the tops either side
- * of the lowest wall there may be, with an edge's slope held to `slope`.
- */
-export function layersOf(slope) {
-  return slope < 3 ? 4 : 2;
-}
+// a voxel is a tile across, sampled at the tiles' middles; so many there are
+// to a tile up, one a step: a layer comes between the tops either side of the
+// lowest wall there may be
+var LAYERS = 4;
 
 //a bed's air over it, its rock under it, tiles
 var HEAD = 1.5,
@@ -34,10 +29,7 @@ var ROOM = 6;
 /** How steep the ground may be, steps a tile: core/terrain MAX_SLOPE. */
 export var rule = {
   slope: function () {
-    return 3;
-  },
-  reach: function () {
-    return 3;
+    return 4;
   },
 };
 
@@ -238,19 +230,15 @@ export function bandAt(s, x, y) {
       lo.push(Math.round((a.lo - s.r) / STEP) + up);
       hi.push(Math.max(lo[q] + ROOM, Math.round((a.hi + s.r) / STEP) - up));
     }
-    b = { lo: own(lo, slope, x, y), hi: own(hi, slope, x, y) };
+    b = { lo: own(lo, slope), hi: own(hi, slope) };
   }
   s.band.set(key, b);
 
   return b;
 }
 
-function own(steps, slope, x, y) {
-  var c = shapeTile(
-    steps,
-    slope,
-    rule.reach(x, y, Math.min.apply(null, steps)),
-  ).map(function (v) {
+function own(steps, slope) {
+  var c = shapeTile(steps, slope, 0).map(function (v) {
     return v * STEP;
   });
 
@@ -424,8 +412,6 @@ export function broken(dug, x, y, top) {
  * @param {Object[]} strokes what was dug near it (Dug near)
  * @param {number} slope how many steps an edge may rise before the ground
  *        breaks there (Terrain.MAX_SLOPE)
- * @param {function(number, number, number): number} [reach] how far a tile
- *        at a break stretches (Terrain.reach); as far as a slope
  * @param {function(number, number): boolean} [held] whether something stands
  *        on tile x, y: the ground there is the tile's own, whatever is by it
  * @returns {{f: Float32Array, nx, ny, nz, z0, layers: number,
@@ -439,13 +425,12 @@ export function broken(dug, x, y, top) {
  *        high in its middle, and the corners it has there (none: a free
  *        stroke's), all tiles
  */
-export function fill(heightAt, box, strokes, slope, reach, held) {
+export function fill(heightAt, box, strokes, slope, held) {
   // the map's grid points, PAD round the box: a tile more
   var PAD = 1,
     gw = box.w + 1 + 2 * PAD,
     gh = box.h + 1 + 2 * PAD,
     G = new Float32Array(gw * gh),
-    LAYERS = layersOf(slope),
     // each tile's own corners
     S = new Float32Array(gw * gh * 4),
     lo = Infinity,
@@ -470,19 +455,7 @@ export function fill(heightAt, box, strokes, slope, reach, held) {
 
       // (four steps a tile: exact)
       S.set(
-        steep(own, slope * STEP)
-          ? shapeTile(
-              own,
-              slope * STEP,
-              (reach === undefined
-                ? slope
-                : reach(
-                    box.x + i - PAD,
-                    box.y + k - PAD,
-                    Math.min.apply(null, own) / STEP,
-                  )) * STEP,
-            )
-          : own,
+        steep(own, slope * STEP) ? shapeTile(own, slope * STEP, 0) : own,
         q * 4,
       );
     }

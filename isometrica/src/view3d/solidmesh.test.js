@@ -112,18 +112,11 @@ describe("solidOf", function () {
     var g = solidOf(t, X, Y, 48, 48, colours);
 
     Terrain.MAX_SLOPE = was;
-    // each tile at its lower side: level, or scree a step up to the next
-    var scree = 0;
-
+    // each tile level at its lower side, all the rest a wall
     for (var y = 1; y < 47; y += 5)
       for (var x = 1; x < 47; x++) {
-        var up = down(g, x + 0.4, y + 0.3)[0][0] - 15 - x / 2;
-
-        expect(Math.min(Math.abs(up), Math.abs(up - 0.1))).toBeLessThan(1e-3);
-        if (up > 0.05) scree++;
+        expect(down(g, x + 0.4, y + 0.3)[0][0]).toBeCloseTo(15 + x / 2, 3);
       }
-    expect(scree / 460).toBeGreaterThan(0.3);
-    expect(scree / 460).toBeLessThan(0.9);
   });
 
   it("a road's bed in a tunnel is level with the road", function () {
@@ -248,7 +241,7 @@ describe("solidOf", function () {
     Terrain.MAX_SLOPE = was;
   });
 
-  it("by a high cliff every tile is its own to its lines, the wall's corners in their place or whole steps out or in", function () {
+  it("by a high cliff every tile is its own to its lines, the wall flat on them", function () {
     var high = (x, y) =>
         60 +
         Math.round(2 * Math.sin((x - X) / 5)) +
@@ -256,12 +249,11 @@ describe("solidOf", function () {
       t = real(high, () => false),
       was = Terrain.MAX_SLOPE;
 
-    for (var slope of [1, 2, 3]) {
+    for (var slope of [1, 2, 3, 4]) {
       Terrain.MAX_SLOPE = slope;
 
       var g = solidOf(t, X, Y, 48, 48, colours),
-        flat = 0,
-        places = new Set();
+        flat = 0;
 
       for (var y = 1; y < 47; y += 9)
         for (var x = 1; x < 47; x++) {
@@ -271,19 +263,14 @@ describe("solidOf", function () {
           expect(off(g, t, x, y)).toBeLessThan(1e-3);
         }
       for (var v of new Set(g.indices.slice(0, g.cast))) {
-        var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3),
-          // steps sideways from the tiles' line
-          sx = Math.abs(vx - Math.round(vx)) * 4,
-          sy = Math.abs(vy - Math.round(vy)) * 4;
+        var [vx, vh, vy] = g.positions.slice(v * 3, v * 3 + 3);
 
-        expect(sx).toBeCloseTo(Math.round(sx), 3);
-        expect(sy).toBeCloseTo(Math.round(sy), 3);
-        // as the ground, whole steps up and down too
+        expect(vx).toBeCloseTo(Math.round(vx), 3);
+        expect(vy).toBeCloseTo(Math.round(vy), 3);
+        // whole steps up and down
         expect(vh * 4).toBeCloseTo(Math.round(vh * 4), 3);
-        places.add(Math.round(Math.max(sx, sy)));
       }
       expect(flat).toBeGreaterThan(50);
-      expect([...places].sort()).toEqual(slope === 1 ? [0, 1] : [0, 1, 2]);
     }
     Terrain.MAX_SLOPE = was;
   });

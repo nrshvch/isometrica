@@ -66,7 +66,8 @@ export default function Shade(sky, remote) {
   // which of the two is the field the light is going to
   this.to = 0;
   // the fields: the one gone from, the one gone to, the one that came and
-  // waits its turn - { box, dir, at (the game's ms it is of, or null) }
+  // waits its turn - { box, dir, at (the game's ms it is of, or null),
+  // ground (remote.js grounds: which it is of) }
   this.a = null;
   this.b = null;
   this.next = null;
@@ -191,6 +192,7 @@ Shade.prototype.update = function (cx, cz, reach, dir, day, dirAt, wall, lit) {
 
   var moved =
     b === null ||
+    b.ground !== this.remote.grounds ||
     differs(b.dir, want) ||
     box[0] < b.box[0] ||
     box[1] < b.box[1] ||
@@ -238,6 +240,7 @@ Shade.prototype.idle = function () {
       !this.asked &&
       this.next === null &&
       this.mix >= 1 &&
+      this.b.ground === this.remote.grounds &&
       !(this.stale && this.b.rough > 0))
   );
 };

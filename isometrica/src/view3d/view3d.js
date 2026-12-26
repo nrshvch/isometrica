@@ -24,6 +24,7 @@ import {
 } from "three";
 import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
+import { smoothing } from "../terragen/ground.js";
 import Water from "../view/water";
 import FlowMesh from "./flow";
 import Feed from "../view/feed";
@@ -967,12 +968,29 @@ View3D.prototype.setCut = function (h) {
 
 /**
  * How many steps an edge of a tile may rise before the ground breaks into a
- * wall there (core/terrain MAX_SLOPE): a trial of 1 and 2 against 3, for all of
+ * wall there (core/terrain MAX_SLOPE): a trial of 1 to 3 against 4, for all of
  * the page and not kept - the core's rules for what stands on a slope go by
  * it too. The world drawn anew.
  */
 View3D.prototype.setSlope = function (steps) {
   Terrain.MAX_SLOPE = steps;
+  this.remade();
+};
+
+/**
+ * Whether the map's low cliffs are smoothed into slopes (terragen/ground
+ * smoothing): a trial as setSlope is. What was built stays as high as it was.
+ */
+View3D.prototype.setSmooth = function (on) {
+  var ground = Terrain.ground();
+
+  smoothing.on = on;
+  if (ground !== null) ground.renew();
+  this.remade();
+};
+
+/** The ground, and what stands on it, drawn anew. */
+View3D.prototype.remade = function () {
   if (!this.stage) return;
 
   var buildings = this.buildings,

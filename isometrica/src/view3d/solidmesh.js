@@ -13,18 +13,13 @@
  * the dark, how much a glowing mushroom lights it.
  * See isometrica/docs/view.md (The ground in three axes).
  */
-import { flood, noise3, surface } from "shared/voxel";
+import { flood, surface } from "shared/voxel";
 import Terrain from "../core/terrain";
-import { fill, off, STEP } from "../terragen/solid";
+import { fill, off } from "../terragen/solid";
 import { hash } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
 var NEAR = 0.8;
-
-// how much of a wall stands out of its plane or into the rock
-var ROUGH = 1.7;
-// and how far at most, steps: half a tile, or two walls would meet
-var FAR = 2;
 
 // a byte: what a wood's floor takes of it, and from where the ground is bare
 export var WOOD = 115,
@@ -77,7 +72,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       { x: x0 - pad, y: y0 - pad, w: w + 2 * pad, h: h + 2 * pad },
       strokes,
       Terrain.MAX_SLOPE,
-      Terrain.reach,
       function (x, y) {
         return built !== undefined && built.get((y << 16) ^ x) !== null;
       },
@@ -118,10 +112,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   if (deep) mushrooms(out, s, day, glow, x0, y0, w, h, pad);
   if (deep) flood(glow, air, nx, ny, nz, FAINTER);
-
-  // how far a wall's corners stand out, steps (moved); a slope's rise
-  var nodes = new Map(),
-    rise = Terrain.MAX_SLOPE;
 
   // the vertices where the ground breaks (place)
   var breaks = [],
@@ -185,9 +175,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   // a vertex where tiles meet stands on their corner, at the height they
   // have there (solid.js skin): the map's ground, a bed, a hollow's floor
-  // and ceiling, under what is built. A wall between two has its brow and
-  // foot on their line and between them a corner a storey (moved). Only what
-  // a free stroke dug, in saves from before, lies as the net has it
+  // and ceiling, under what is built. A wall between two is flat, on their
+  // line from brow to foot, a corner a storey (a tile's height) between. Only
+  // what a free stroke dug, in saves from before, lies as the net has it
   function place(i, j, k, P) {
     var y = s.z0 + P[1] / LAYERS,
       loose = false,
@@ -198,10 +188,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       tally = new Map(),
       lo = -Infinity,
       hi = Infinity,
-      built = false,
-      roof = false,
-      inX = 0,
-      inZ = 0,
       seen = [];
 
     for (var q = 0; q < 4; q++) {
@@ -214,19 +200,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       if (laid !== undefined && z > laid[4] - 1 && z < laid[4] + 1.5)
         beside = true;
       if (s.free !== null && (s.free[o] || s.free[o + 1])) loose = true;
-      for (var d = 0; d < 2; d++) {
-        var way = f[o + d] > 0 ? 1 : -1;
-
-        inX += q & 1 ? way : -way;
-        inZ += q >> 1 ? way : -way;
-      }
       for (var e = 0; e < list.length; e++) {
         var at = list[e],
           h = at.own === null ? at.z : at.own[3 - q];
 
-        if (at.bed) built = true;
-        // a hollow's wall is straight: its section has eight sides
-        if (at.j > j && f[o] <= 0 && f[o + 1] <= 0) roof = true;
         if (at.j < j) lo = Math.max(lo, h);
         else if (at.j > j) hi = Math.min(hi, h);
         else if (at.own !== null) {
@@ -253,12 +230,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       }
     });
 
-    var on = null;
-
-    if (best === 0 && !loose) {
-      on = lo < hi ? nearest(y, lo, hi) : null;
-      y = on !== null ? on : lo < hi ? (y - lo < hi - y ? lo : hi) : lo;
-    }
+    if (best === 0 && !loose) y = lo < hi ? nearest(y, lo, hi) : lo;
     P[1] = (y - s.z0) * LAYERS;
     if (loose && !beside && !bed) {
       breaks.push(false);
@@ -266,17 +238,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
     P[0] = i + 0.5;
     P[2] = k + 0.5;
-    if (on !== null && !beside && !built && !roof) {
-      // out of the rock, at a corner of the wall both ways
-      var sx = Math.sign(inX),
-        sz = Math.sign(inZ),
-        out = moved(x0 - pad + i, on, y0 - pad + k);
-
-      if (room(i, j, k, sx, 0, out) && room(i, j, k, 0, sz, out)) {
-        P[0] -= sx * out * STEP;
-        P[2] -= sz * out * STEP;
-      }
-    }
     for (q = 0; q < 4; q++)
       flat =
         flat &&
@@ -286,70 +247,15 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     breaks.push(!bed && !flat);
   }
 
-  // A wall is the tiles' ground set on its side, by the same rule and in the
-  // same steps: it has a corner a storey (a tile's height), on the wall's
-  // plane or whole steps out of it or into the rock, and two side by side are
-  // as many apart as a slope may rise, no more. At slope 1 a face is flat, or
-  // has an edge or a corner a step off, or two across from each other one out
-  // and one in
-  function moved(x, m, z) {
-    var key = x + "," + m + "," + z,
-      out = nodes.get(key);
-
-    if (out === undefined) {
-      out = Math.max(
-        raw(x, m, z),
-        raw(x - 1, m, z) - rise,
-        raw(x + 1, m, z) - rise,
-        raw(x, m - 1, z) - rise,
-        raw(x, m + 1, z) - rise,
-        raw(x, m, z - 1) - rise,
-        raw(x, m, z + 1) - rise,
-      );
-      nodes.set(key, out);
-    }
-
-    return out;
-  }
-
-  function raw(x, m, z) {
-    var v = noise3(seed + 521, x / 2.7, m / 1.9, z / 2.7) * ROUGH,
-      far = Math.min(rise, FAR);
-
-    return Math.round(Math.min(1, Math.max(-1, v)) * far);
-  }
-
-  // whether a wall may move out (or in) along sx, sz, to the rock: a cleft
-  // or a ridge a tile wide would close at two steps
-  function room(i, j, k, sx, sz, out) {
-    if (sx + sz === 0 || Math.abs(out) < 2) return true;
-
-    var into = out < 0 ? sx + sz : -sx - sz,
-      a = into > 0 ? 1 : 0;
-
-    for (var q = 0; q < 2; q++) {
-      var c = sx !== 0 ? (k + q) * nx + i + a : (k + a) * nx + i + q,
-        rock = f[c * ny + j] > 0;
-
-      if (
-        rock === out < 0 &&
-        f[(c + (sx !== 0 ? into : into * nx)) * ny + j] > 0 !== rock
-      )
-        return false;
-    }
-
-    return true;
-  }
-
-  // the storey nearest to y in a wall from lo to hi, null: its brow or foot.
-  // Half a storey clear of both, or of a tile sloped as steep as may be
+  // the storey nearest to y in a wall from lo to hi, or its brow or foot:
+  // half a storey clear of both
   function nearest(y, lo, hi) {
-    var clear = Math.max(2, rise) * STEP - 1e-6,
+    var clear = 0.5 - 1e-6,
       m = Math.max(Math.ceil(lo + clear - 1e-6), Math.round(y));
 
     m = Math.min(Math.floor(hi - clear + 1e-6), m);
     if (m < lo + clear || Math.abs(m - y) > Math.min(y - lo, hi - y))
-      return null;
+      return y - lo < hi - y ? lo : hi;
 
     return m;
   }
