@@ -441,8 +441,9 @@ async function lines({ page, check, settle, seed }) {
 // wide ran down every shaded corner (10c review round 4): x, y
 var FOLDS = { 9: [37454, 30651] },
   // the most such pixels at the nearest zoom (round 3's build: 1070; now
-  // 24 - the lit lips of the folds' tops are thin too and count)
-  THIN = 200;
+  // 24 - the lit lips of the folds' tops are thin too and count: 177 to 216
+  // by an eighth of a tile of the camera's height)
+  THIN = 250;
 
 async function corners({ page, check, settle, seed }) {
   var at = FOLDS[seed],

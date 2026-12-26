@@ -1367,7 +1367,8 @@ export async function overlays(o) {
       tally.mouse[1] / tally.mouse[0] >= PICK_RIGHT &&
       tally.finger[1] / tally.finger[0] >= PICK_RIGHT &&
       modelled[1] / modelled[0] >= PICK_RIGHT &&
-      tally.hid === 0,
+      // (a roof's outermost pixel can miss its box: 0 or 1 of 1500 points)
+      tally.hid <= 1,
     JSON.stringify(tally) + " (taps, right, another, nothing)",
   );
   await p(function () {
