@@ -16,8 +16,6 @@ import {
   AmbientLight,
   MeshLambertMaterial,
   PerspectiveCamera,
-  Plane,
-  SRGBColorSpace,
   Vector3,
 } from "three";
 import { Stage, Orbit } from "engine-three";
@@ -29,9 +27,10 @@ import BuildingClassCode from "../data/classcode";
 import Climate from "../core/climate";
 import Config from "../core/config";
 import VTime from "../core/vtime";
-import Ground, { STEP, CHUNK, GRID_OVER, snowed, CUT_ROCK } from "./ground";
+import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
+import Cutaway, { HOLLOW, SKIN } from "./cutaway";
 import CastMap, { CAST_LAYER } from "./castmap";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
@@ -42,6 +41,8 @@ import Words from "./words";
 import { render } from "./thumbnail";
 import { withDetail } from "./detail";
 import Marks, { GROUND_ORDER } from "./marks";
+import Walker from "../view/walker";
+import { heightAt } from "../view/relief";
 import { FRAME_TILE } from "../view/frame";
 import { lotHeight } from "../view/solids";
 import Ghosts from "./ghost";
@@ -58,6 +59,14 @@ var RAD = Math.PI / 180,
   // how near and far the eye stands from the point looked at, tiles
   NEAREST = 10,
   FURTHEST = 120,
+  // how high a step one takes in walking, steps: more is a wall, gone up
+  // only where there is no way through it (view/walker); from how near a
+  // cave is gone into; a jump in height is caught up with from this far
+  // off, tiles, in about this long, ms (look)
+  WALKS_UP = 4,
+  CAVES = 60,
+  CATCH = 12,
+  CATCH_MS = 110,
   // the fog, radial from the eye, in orbit distances: clear to FOG_NEAR
   // (all of the screen from above, the point looked at from any tilt),
   // fully closed at FOG_FAR - where the ground stops being streamed, so
@@ -106,13 +115,6 @@ var DAY_MS = 86400000,
   TINT = [1, 1, 1];
 
 var SKY_COLOUR = new Color(SKY),
-  // rock cut through (setCut)
-  CUT = new Color().setRGB(
-    CUT_ROCK[0] / 255,
-    CUT_ROCK[1] / 255,
-    CUT_ROCK[2] / 255,
-    SRGBColorSpace,
-  ),
   V = new Vector3(),
   SUN = new Vector3(0, 1, 0),
   ACROSS = new Vector3(),
@@ -140,10 +142,19 @@ export default function View3D(core) {
   // the grid over the ground, shown when asked for (setGrid)
   this.grid = this.ground.grid;
   // the light by the hour and how far north, the clouds (sky.js)
-  this.sky = new Sky();
+  // the world cut open while one looks at a cave from inside (cutaway.js)
+  this.cutaway = new Cutaway(core.terrain);
+  this.sky = new Sky(this.cutaway);
   // the eye's height over flat ground at the lowest tilt (sky.js lit)
   this.fogFloor = { value: 0 };
-  lit(this.ground.material, this.sky, this.fogFloor, GRID_OVER.ground, true);
+  lit(
+    this.ground.material,
+    this.sky,
+    this.fogFloor,
+    GRID_OVER.ground,
+    true,
+    SKIN,
+  );
   lit(
     this.ground.waterMaterial,
     this.sky,
@@ -157,6 +168,11 @@ export default function View3D(core) {
     this.fogFloor,
     GRID_OVER.hollow,
     true,
+    HOLLOW,
+  );
+  this.bottom = this.cutaway.under(
+    this.ground.hollowMaterial,
+    GROUND_ORDER - 2,
   );
   // the water's clock: as the world's goes on
   this.waterAt = 0;
@@ -188,6 +204,15 @@ export default function View3D(core) {
     minDistance: NEAREST,
     maxDistance: FURTHEST,
   });
+  // who the camera looks at, walking there (view/walker): a pan is their
+  // walk; and how far off the height they are at it still is, tiles (look)
+  this.walker = new Walker(function (cell, side) {
+    return core.terrain.beside(cell, side, WALKS_UP);
+  });
+  this.cutReady = false;
+  this.lift = 0;
+  this.lookedAt = 0;
+  this.liftAt = 0;
   this.width = W0;
   this.height = H0;
   this.opened = false;
@@ -261,28 +286,106 @@ export default function View3D(core) {
 function groundAt(self, x, y) {
   if (x < 0 || y < 0 || x >= 65536 || y >= 65536) return 0;
 
-  var made = Terrain.ground();
+  var i = Math.floor(x),
+    j = Math.floor(y);
 
-  if (
-    self.ground.remote !== null &&
-    made !== null &&
-    !(
-      made.has(Math.floor(x) >> 6, Math.floor(y) >> 6) &&
-      made.has((Math.floor(x) + 1) >> 6, (Math.floor(y) + 1) >> 6)
-    )
-  ) {
-    self.rough = true;
+  if (!known(self, i, j)) return self.core.terrain.getRoughHeight(i, j);
 
-    return self.core.terrain.getRoughHeight(Math.floor(x), Math.floor(y));
-  }
-  self.rough = false;
-
-  var c = self.core.terrain.tileCorners(
-    Terrain.convertToIndex(Math.floor(x), Math.floor(y)),
-    CORNERS,
-  );
+  var c = self.core.terrain.tileCorners(Terrain.convertToIndex(i, j), CORNERS);
 
   return (c[0] + c[1] + c[2] + c[3]) / 4;
+}
+
+// whether tile i, j's ground is worked out
+function known(self, i, j) {
+  var made = Terrain.ground();
+
+  return (
+    self.ground.remote === null ||
+    made === null ||
+    (made.has(i >> 6, j >> 6) && made.has((i + 1) >> 6, (j + 1) >> 6))
+  );
+}
+
+// the height at u, v on the tile x, y is on, tiles
+function topAt(self, x, y) {
+  var i = Math.floor(x),
+    j = Math.floor(y);
+
+  if (i < 0 || j < 0 || i > 0xffff || j > 0xffff) return 0;
+  if (!known(self, i, j)) return self.core.terrain.getRoughHeight(i, j) * STEP;
+  self.core.terrain.tileCorners(Terrain.convertToIndex(i, j), CORNERS);
+
+  return heightAt(CORNERS, x - i, y - j) * STEP;
+}
+
+// how high the look at the ground at x, y goes over it, tiles: its own
+// height, or what stands between it and the eye there - a brow just walked
+// over - so what is looked at is what is seen, and off a cliff one comes
+// down as the ground at its foot comes in sight
+function seenAt(self, x, y) {
+  var o = self.orbit,
+    top = topAt(self, x, y),
+    flat = Math.cos(o.tilt * RAD) * o.distance,
+    down = Math.tan(o.tilt * RAD),
+    wx = Math.sin(o.yaw * RAD),
+    wy = Math.cos(o.yaw * RAD),
+    s = 0;
+
+  if (o.tilt > 89) return top;
+  // tile by tile towards the eye: where it comes into one, and out of it
+  while (s < flat) {
+    var px = x + wx * (s + 1e-4),
+      py = y + wy * (s + 1e-4),
+      tx = wx === 0 ? Infinity : (Math.floor(px) + (wx > 0 ? 1 : 0) - x) / wx,
+      ty = wy === 0 ? Infinity : (Math.floor(py) + (wy > 0 ? 1 : 0) - y) / wy,
+      next = Math.max(s + 1e-3, Math.min(tx, ty, flat));
+
+    top = Math.max(
+      top,
+      topAt(self, px, py) - s * down,
+      topAt(self, x + wx * (next - 1e-4), y + wy * (next - 1e-4)) - next * down,
+    );
+    s = next;
+  }
+
+  return top;
+}
+
+// the orbit's point where the walker is, `went` tiles on from where it was:
+// a height that jumps - a wall gone up, a hole come out of - is caught up
+// with over a moment (frame), Infinity: at once
+function look(self, went) {
+  var o = self.orbit,
+    w = self.walker,
+    was = o.y,
+    terrain = self.core.terrain,
+    to;
+
+  o.x = w.x;
+  o.z = w.y;
+  if (w.isUnder()) {
+    terrain.tileCorners(w.cell, CORNERS);
+    self.rough = false;
+    to = heightAt(CORNERS, w.x - Math.floor(w.x), w.y - Math.floor(w.y)) * STEP;
+    self.cutaway.set(
+      w.x,
+      w.y,
+      to,
+      Math.max.apply(null, terrain.ceilingOf(w.cell)) * STEP,
+    );
+  } else {
+    self.rough = !known(self, Math.floor(w.x), Math.floor(w.y));
+    to = seenAt(self, w.x, w.y);
+    self.cutaway.set(null);
+  }
+
+  var gap = was - to,
+    may = went * (Math.tan(Math.min(o.tilt, 80) * RAD) + 0.5) + 0.02;
+
+  self.lift = Math.abs(gap) <= may ? 0 : Math.max(-CATCH, Math.min(CATCH, gap));
+  self.lookedAt = to;
+  o.y = to + self.lift;
 }
 
 // the camera, the fog and the far plane put where the orbit says, now
@@ -366,8 +469,6 @@ function shine(self, o, r) {
     self.fog.color.r *= TINT[0];
     self.fog.color.g *= TINT[1];
     self.fog.color.b *= TINT[2];
-    // the world cut open (setCut): it goes on as rock cut through
-    if (self.ground.cut !== null) self.fog.color.copy(CUT);
     if (self.stage !== null) self.stage.scene.background.copy(self.fog.color);
     // the grid pale where the ground is dark (view/grid.js)
     gridInk(sky.dark, TINT);
@@ -546,6 +647,7 @@ View3D.prototype.attach = function (el) {
     this.felling.group,
     this.vehicles.group,
     this.animals.group,
+    this.bottom,
     this.markGroup,
     this.ghosts.group,
   );
@@ -588,6 +690,7 @@ View3D.prototype.detach = function () {
   this.fader.dispose();
   this.ground.dispose();
   this.shade.dispose();
+  this.cutaway.dispose();
   if (this.cast !== null) this.cast.dispose();
   this.cast = null;
   if (this.buildings !== null) this.buildings.dispose();
@@ -617,6 +720,7 @@ View3D.prototype.frame = function () {
 
   if (this.rough && arrived) this.setCamera({});
   if (far !== null) far.arrived = false;
+  caughtUp(this, performance.now());
 
   // the day going by: the light as the clock has it now, every frame
   if (this.cycle && this.sun !== null)
@@ -644,6 +748,14 @@ View3D.prototype.frame = function () {
 
   if (feed.count > 0) {
     if (this.ground.read(feed)) this.dirty = true;
+    for (var n = 0; n < feed.count; n++)
+      for (var q = 0; q < 9; q++)
+        this.cutaway.stale(
+          Terrain.extractX(feed.tiles[n]) + (q % 3) - 1,
+          Terrain.extractY(feed.tiles[n]) + ((q / 3) | 0) - 1,
+        );
+    grounded(this);
+    moved = this.moved;
     this.buildings.read(feed, this.ground);
     this.trees.read(feed);
     this.felling.read(feed);
@@ -699,9 +811,41 @@ View3D.prototype.frame = function () {
     this.words.draw(this, this.getCamera(CAM).scale, performance.now());
   this.dirty = false;
   this.moved = false;
+  // the shaders for a look into the ground made ready ahead of it
+  if (this.ground.hollows.meshes.size > 0) ready(this);
   if (moved && this.input !== null && typeof this.input.camera === "function")
     this.input.camera();
 };
+
+// every material's program with the cut in it, once, while there is time
+function ready(self) {
+  if (self.cutReady || self.cutaway.open !== null) return;
+  self.cutReady = true;
+  self.cutaway.shaders(true);
+  self.stage.renderer.compile(self.stage.scene, self.camera);
+  self.cutaway.shaders(false);
+}
+
+// the height looked at nearer to the one it is to be at (look)
+function caughtUp(self, now) {
+  var dt = Math.min(100, now - self.liftAt);
+
+  self.liftAt = now;
+  if (self.lift === 0) return;
+  self.lift *= Math.exp(-dt / CATCH_MS);
+  if (Math.abs(self.lift) < 0.01) self.lift = 0;
+  self.orbit.y = self.lookedAt + self.lift;
+  sync(self);
+}
+
+// the ground changed under who is looked at: their floor may be gone
+function grounded(self) {
+  var w = self.walker;
+
+  if (w.isUnder() && !self.core.terrain.hasCell(w.cell)) w.put(w.x, w.y);
+  look(self, 0);
+  sync(self);
+}
 
 // the sea's ripples on by a frame while the world's clock goes: whether it is seen
 function waves(self, now) {
@@ -794,6 +938,8 @@ View3D.prototype.fade = function (map) {
 View3D.prototype.progress = function () {
   if (this.stage === null) return 0;
 
+  if (this.lift !== 0) return 0.99;
+
   var p = this.ground.progress();
 
   if (
@@ -838,30 +984,49 @@ View3D.prototype.caps = function () {
 View3D.prototype.setCamera = function (c) {
   var o = this.orbit;
 
-  if (c.x !== undefined) o.x = c.x;
-  if (c.y !== undefined) o.z = c.y;
+  var w = this.walker,
+    x = c.x === undefined ? w.x : c.x,
+    y = c.y === undefined ? w.y : c.y,
+    // (told of the place it is at already it stays on its floor)
+    there =
+      c.cell === undefined &&
+      Math.abs(x - w.x) < 1e-6 &&
+      Math.abs(y - w.y) < 1e-6;
+
+  if (!there) w.put(x, y, c.cell);
   if (c.yaw !== undefined) o.yaw = ((c.yaw % 360) + 360) % 360;
   if (c.tilt !== undefined) o.turn(0, c.tilt - o.tilt);
   if (c.scale !== undefined && c.scale > 0)
     o.zoom(this.height / (2 * Math.tan((FOV / 2) * RAD) * c.scale));
-  o.y = groundAt(this, o.x, o.z) * STEP;
-  // the world cut open under there: what is looked at is where it is cut
-  if (this.ground.cut !== null) o.y = Math.min(o.y, this.ground.cut);
+  look(this, Infinity);
   sync(this);
 };
+
+// the camera turned or zoomed round who it looks at
+function turned(self) {
+  look(self, 0);
+  sync(self);
+}
 
 // the camera moved by a gesture (input.js), CSS px and degrees
 View3D.prototype.pan = function (dx, dy) {
   var o = this.orbit,
     k = 1 / this.getCamera(CAM).scale;
 
+  var w = this.walker,
+    x = w.x,
+    y = w.y;
+
   o.pan(-dx * k, (dy * k) / Math.max(0.5, Math.sin(o.tilt * RAD)));
-  this.setCamera({});
+  // (from far off nobody goes into a hole they did not see)
+  w.walk(o.x - x, o.z - y, o.distance <= CAVES);
+  look(this, Math.hypot(w.x - x, w.y - y));
+  sync(this);
 };
 
 View3D.prototype.turn = function (dx, dy) {
   this.orbit.swing(-dx * 0.3, dy * 0.2);
-  this.setCamera({});
+  turned(this);
 };
 
 // two fingers came down: the tilt they find, for theirs to be taken from
@@ -880,12 +1045,12 @@ View3D.prototype.pinch = function (scale, dyaw, tilt) {
       this.orbit.tilt,
   );
   this.orbit.zoom(this.orbit.distance / scale);
-  this.setCamera({});
+  turned(this);
 };
 
 View3D.prototype.zoom = function (factor) {
   this.orbit.zoom(this.orbit.distance * factor);
-  this.setCamera({});
+  turned(this);
 };
 
 var CAM = { x: 0, y: 0, h: 0, yaw: 0, tilt: 0, scale: 0 };
@@ -938,29 +1103,12 @@ View3D.prototype.unhighlight = function (token) {
   this.marks.remove(token);
 };
 
-/** The height the world is cut open at, tiles, or null (setCut). */
-View3D.prototype.cutAt = function () {
-  return this.ground === null || this.ground === undefined
-    ? null
-    : this.ground.cut;
-};
-
 /**
- * Cuts the world open at a height over the sea, tiles - all above it gone
- * from the picture - or makes it whole (null).
+ * Where the world is cut open to look at what is under the ground, or null:
+ * {x, y, r (tiles), h (steps)} (view/pick, cutaway.js).
  */
-View3D.prototype.setCut = function (h) {
-  var stage = this.stage;
-
-  if (!stage) return;
-  this.ground.setCut(h);
-  this.fog.color.copy(h === null ? SKY_COLOUR : CUT);
-  stage.scene.background.copy(this.fog.color);
-  stage.renderer.clippingPlanes =
-    // (a hair over: ground level with the cut is whole)
-    h === null ? [] : [new Plane(new Vector3(0, -1, 0), h + 0.01)];
-  this.setCamera({});
-  this.dirty = true;
+View3D.prototype.cutAt = function () {
+  return this.cutaway.open;
 };
 
 /** The grid over the ground shown or not (the game's toggle). */

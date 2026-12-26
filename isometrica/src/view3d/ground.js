@@ -15,8 +15,6 @@ import {
   Box3,
   DataArrayTexture,
   DataTexture,
-  DoubleSide,
-  FrontSide,
   LinearMipmapLinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
@@ -303,13 +301,19 @@ function grid(at) {
   );
 }
 
+// the grid lies on rock cut through too: that is where one digs on
+var GRID_CUT =
+  "\tvec2 gridAt = vTile;\n#ifdef VIEW_CUT\n" +
+  "\tif (cutRock) {\n\t\tgridAt = cutHere + cutAt.xy;\n\t\tgridShown = 1.0;\n\t}\n#endif\n";
+
 // a hollow's trodden floor: its rock, lighter
 var HOLLOW_FLOOR = "1.25";
 
 /** GLSL for sky.js lit's `over`: the grid on the ground, and on the water. */
 export var GRID_OVER = {
-  ground: "\tfloat gridShown = 1.0 - gRock;\n" + grid("vTile"),
-  hollow: "\tfloat gridShown = step(0.5, vGround.y);\n" + grid("vTile"),
+  ground: "\tfloat gridShown = 1.0 - gRock;\n" + GRID_CUT + grid("gridAt"),
+  hollow:
+    "\tfloat gridShown = step(0.5, vGround.y);\n" + GRID_CUT + grid("gridAt"),
   water: "\tfloat gridShown = 1.0;\n" + grid("vTile"),
 };
 
@@ -369,13 +373,19 @@ var SKIN_PARS = [
   "",
 ].join("\n");
 
-// rock cut through (setCut)
-export var CUT_ROCK = [44, 38, 36];
+// rock cut through (cutaway.js): of its colour
+var CUT_ROCK = 0.62;
 
 // GLSL: bare rock on a face looking any way, its painted surface laid from
 // the three sides and mixed by which it looks to; courses along a wall
 var ROCK_PARS =
   "varying vec3 vOut;\n" +
+  "vec3 rockFlat(vec2 p, int v) {\n" +
+  "\treturn skinOf(" +
+  ROCK +
+  " * " +
+  VARIANTS +
+  " + v, p, dFdx(p), dFdy(p));\n}\n" +
   "vec3 rockFace(vec3 p, vec2 w, int v, bool dry) {\n" +
   "\tvec3 k = pow(abs(normalize(vOut)), vec3(4.0));\n" +
   "\tk /= k.x + k.y + k.z;\n" +
@@ -617,10 +627,16 @@ function grounded(material, self, hollow) {
           "\t\t}\n" +
           "\t}\n" +
           (hollow
-            ? "\tgCol *= vGround.x * (vGround.y > 0.5 ? " +
+            ? // (open, it is lit from over it)
+              "\tfloat gDay = vGround.x;\n#ifdef VIEW_CUT\n\tgDay = max(gDay, 0.85);\n#endif\n" +
+              "\tgCol *= gDay * (vGround.y > 0.5 ? " +
               HOLLOW_FLOOR +
               " : 1.0);\n"
             : "") +
+          "#ifdef VIEW_CUT\n\tif (cutRock) {\n" +
+          "\t\tgCol = " +
+          CUT_ROCK +
+          " * rockFlat(cutHere + cutAt.xy, gVar);\n\t\tgWet = 0.0;\n\t}\n#endif\n" +
           "\tdiffuseColor.rgb = gCol;",
       )
       .replace(
@@ -628,13 +644,6 @@ function grounded(material, self, hollow) {
         "#include <normal_fragment_maps>\n" +
           // the water it draws lies level
           "\tnormal = normalize(mix(normal, (viewMatrix * vec4(gTilt.x, 1.0, gTilt.y, 0.0)).xyz, gWet));",
-      )
-      .replace(
-        "#include <opaque_fragment>",
-        // rock cut through, seen from inside
-        "#ifdef DOUBLE_SIDED\n\tif (!gl_FrontFacing) outgoingLight = " +
-          glsl(CUT_ROCK) +
-          ";\n#endif\n#include <opaque_fragment>",
       );
   };
   material.customProgramCacheKey = function () {
@@ -811,8 +820,6 @@ export default function Ground(core) {
   this.gridWide = { value: 0.05 };
   // its colour: blackish by day, pale by night (view/grid.js ink)
   this.gridInk = { value: new Vector3(0.05, 0.06, 0.07) };
-  // the height the ground is cut open at, or null (setCut)
-  this.cut = null;
   this.material = new MeshLambertMaterial();
   grounded(this.material, this);
   this.batch = new ChunkBatch(this.material, { receiveShadow: true });
@@ -925,20 +932,6 @@ function unskirted(renderer, scene, camera, geometry) {
   if (camera.isOrthographicCamera)
     geometry.setDrawRange(0, this.userData.drawn);
 }
-
-/**
- * The ground cut open at a height, tiles: the rock cut through dark (its
- * faces seen from inside); null: whole again. What cuts everything there is
- * the view's (view3d setCut).
- */
-Ground.prototype.setCut = function (h) {
-  var was = this.cut;
-
-  this.cut = h;
-  if ((was === null) === (h === null)) return;
-  this.material.side = h === null ? FrontSide : DoubleSide;
-  this.material.needsUpdate = true;
-};
 
 function whole(renderer, scene, camera, geometry) {
   if (camera.isOrthographicCamera) geometry.setDrawRange(0, Infinity);

@@ -6,6 +6,7 @@
  * painted colour, the fog and the clouds' shadows in its shader.
  * go3d/knowledge/threejs.md (The ground and the light).
  */
+import { CUT_VERTEX, cutFragment, THING } from "./cutaway";
 import Weather from "../view/weather";
 import Wind from "../view/wind";
 import { ORIGIN_GLSL } from "./space";
@@ -342,11 +343,15 @@ export function shadowLeft(e) {
 var BLOWN = [0, 0];
 
 /**
+ * @param cutaway {Object} view3d/cutaway, that every material lit is told of
+ *
  * The sky over a view: its light now (`light`: lights(), `dir`), and the
  * uniforms the materials' shaders read (lit). set(north) where the view
  * looks; step(now, wall) moves the clouds on.
  */
-export default function Sky() {
+export default function Sky(cutaway) {
+  // what is cut away of the world, for every shader (cutaway.js)
+  this.cutaway = cutaway;
   this.north = -1;
   // the hour the light is of (null: 2D's still light, ten in the morning)
   this.hour = null;
@@ -753,6 +758,7 @@ var PARS =
 var FOG_FRAGMENT =
   "#ifdef USE_FOG\n" +
   "\tfloat fogLen = length( vFogRay );\n" +
+  cutFragment(THING).fog +
   "\tfloat fogDepth = max( fogLen, fogFloor * fogLen / max( - vFogRay.y, 1e-4 * fogLen ) );\n" +
   "\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, smoothstep( fogNear, fogFar, fogDepth ) );\n" +
   "#endif";
@@ -765,15 +771,20 @@ var FOG_FRAGMENT =
  * the sun's cast shadow fading out towards its box's edge (skyFade), the
  * relief's shadow (skyRelieved; ground: the material is the ground's or
  * the water's own). Whatever onBeforeCompile the material had runs first;
- * over: GLSL put before the fog (the ground's grid).
+ * over: GLSL put before the fog (the ground's grid); kind: what the
+ * material is of (cutaway.js), a THING without.
  */
-export function lit(material, sky, floor, over, ground) {
+export function lit(material, sky, floor, over, ground, kind) {
+  var cut = cutFragment(kind || THING);
+
+  sky.cutaway.teach(material, kind || THING);
   var before = material.onBeforeCompile,
     key = material.customProgramCacheKey;
 
   material.onBeforeCompile = function (shader, renderer) {
     if (before) before.call(this, shader, renderer);
     shader.uniforms.fogFloor = floor;
+    Object.assign(shader.uniforms, sky.cutaway.uniforms);
     shader.uniforms.skyClouds = sky.uniforms.skyClouds;
     shader.uniforms.skyCloud = sky.uniforms.skyCloud;
     shader.uniforms.skyNoiseMap = noise();
@@ -790,7 +801,8 @@ export function lit(material, sky, floor, over, ground) {
       .replace(
         "#include <common>",
         "#include <common>\nvarying vec3 vFogRay;\nvarying vec3 vSkyAt;\n" +
-          "uniform mat4 skyGroundMatrix;\nuniform vec3 skyGroundAt;\ncentroid varying vec3 vSkyCast;",
+          "uniform mat4 skyGroundMatrix;\nuniform vec3 skyGroundAt;\ncentroid varying vec3 vSkyCast;\n" +
+          CUT_VERTEX.pars,
       )
       .replace(
         "#include <fog_vertex>",
@@ -809,15 +821,18 @@ export function lit(material, sky, floor, over, ground) {
           f(WRAP) +
           " ) );\n" +
           // and in the ground's own shadow map (castmap.js)
-          "\tvSkyCast = ( skyGroundMatrix * vec4( ( modelMatrix[ 3 ].xyz - skyGroundAt ) + mat3( modelMatrix ) * skyP.xyz, 1.0 ) ).xyz;",
+          "\tvSkyCast = ( skyGroundMatrix * vec4( ( modelMatrix[ 3 ].xyz - skyGroundAt ) + mat3( modelMatrix ) * skyP.xyz, 1.0 ) ).xyz;" +
+          CUT_VERTEX.at,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         "#include <common>\nuniform float fogFloor;\nvarying vec3 vFogRay;\n" +
           (ground ? "#define SKY_GROUND\n" : "") +
-          PARS,
+          PARS +
+          cut.pars,
       )
+      .replace("void main() {", "void main() {" + cut.main)
       // 2D lit a painted colour by multiplying it as painted (sRGB), not
       // in linear light: the lights here sum to that multiplier (on a
       // white surface), and the colour takes it as 2D's did, through
@@ -832,6 +847,7 @@ export function lit(material, sky, floor, over, ground) {
       .replace(
         "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;",
         "vec3 skyLit = min( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3( 1.0 ) );\n" +
+          cut.light +
           "\tvec3 outgoingLight = sRGBTransferEOTF( vec4( sRGBTransferOETF( vec4( skyAlbedo, 1.0 ) ).rgb * skyLit, 1.0 ) ).rgb + totalEmissiveRadiance;",
       )
       .replace("#include <lights_fragment_begin>", LIGHTS_FADED)
@@ -854,6 +870,7 @@ export function lit(material, sky, floor, over, ground) {
     return (
       (key ? key.call(this) : "") +
       "view3d-lit" +
+      (kind ? "-" + kind : "") +
       (over ? "-over" : "") +
       (ground ? "-ground" : "")
     );

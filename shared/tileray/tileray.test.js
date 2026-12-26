@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { cast, X, Y, T, FACE, TOP, WALL } from "./index.js";
+import {
+  cast,
+  castFloors,
+  X,
+  Y,
+  T,
+  FACE,
+  TOP,
+  WALL,
+  CEILING,
+  HEIGHT,
+  AIR,
+} from "./index.js";
 
 // a grid of tiles from a function of grid points, every tile its own four
 // corners (a wall wherever tiles are given their own heights)
@@ -181,5 +193,78 @@ describe("cast", function () {
     // every ray the same tile, but for where the march straddles an edge
     expect(same + near).toBe(300);
     expect(same).toBeGreaterThan(290);
+  });
+});
+
+describe("castFloors", () => {
+  // ground 10 high from x 3 to 7, 0 elsewhere, a tunnel 0..4 through it
+  // along y 2
+  function columns(x, y, out) {
+    var hill = x >= 3 && x <= 7,
+      flat = (h) => [h, h, h, h];
+
+    out.add("ground", flat(hill ? 10 : 0), null);
+    if (hill && y === 2) out.add("tunnel", flat(0), flat(4));
+  }
+
+  function hit(ray) {
+    var out = [];
+
+    return castFloors(Float64Array.from(ray), columns, 100, out) ? out : null;
+  }
+
+  it("goes in by the way in and lands on the floor inside", () => {
+    var h = hit([0.5, 2.5, 4, 1, 0, -0.8]);
+
+    // (4 down at .8 a tile: 5 on)
+    expect(h.slice(0, 4)).toEqual([5, 2, 5, TOP]);
+    expect(h[AIR]).toBe("tunnel");
+    expect(h[HEIGHT]).toBeCloseTo(0);
+  });
+
+  it("meets the ceiling from under it, and the wall at a tunnel's side", () => {
+    var up = hit([0.5, 2.5, 1, 1, 0, 0.5]),
+      side = hit([0.5, 1.5, 2, 1, 0.25, 0]),
+      along = hit([4.5, 2.5, 20, 0, 0, -1]);
+
+    expect(up.slice(0, 4)).toEqual([6, 2, 6, CEILING]);
+    // (at y 2.125 where the hill begins: in by the way in, at its side out)
+    expect(side.slice(0, 5)).toEqual([6, 3, 6, WALL, 1]);
+    // from over the hill it is the hill's top that is met
+    expect(along.slice(0, 4)).toEqual([4, 2, 10, TOP]);
+    expect(along[AIR]).toBe("ground");
+  });
+
+  it("says which wall it met, how high, and from what air", () => {
+    var cliff = hit([0.5, 0.5, 5, 1, 0, 0]),
+      inside = hit([0.5, 2.5, 2, 1, 0.1, 0]);
+
+    expect(cliff.slice(0, 6)).toEqual([3, 0, 2.5, WALL, 0, 5]);
+    expect(cliff[AIR]).toBe("ground");
+    expect(inside.slice(0, 5)).toEqual([5, 3, expect.closeTo(5), WALL, 1]);
+    expect(inside[AIR]).toBe("tunnel");
+  });
+
+  it("is cast()'s where there is one floor alone", () => {
+    var one = function (x, y, out) {
+        corners(x, y, C);
+        out.add(0, C, null);
+      },
+      corners = (x, y, out) => {
+        for (var k = 0; k < 4; k++)
+          out[k] =
+            Math.floor(3 * Math.sin((x + (k & 1)) * 0.7 + (y + (k >> 1)))) +
+            ((x * 7 + y * 3) % 11 === 0 ? 5 : 0);
+      },
+      C = [0, 0, 0, 0],
+      a = [],
+      b = [];
+
+    for (var i = 0; i < 200; i++) {
+      var ray = [i * 0.37, 3.3, 20, Math.cos(i), Math.sin(i), -0.9];
+
+      expect(castFloors(ray, one, 200, b)).toBe(cast(ray, corners, 200, a));
+      expect(b.slice(0, 4)).toEqual(a);
+    }
   });
 });

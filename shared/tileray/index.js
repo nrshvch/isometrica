@@ -16,7 +16,16 @@ export var X = 0,
 
 // what was hit: the tile's top, or a wall of it
 export var TOP = 0,
-  WALL = 1;
+  WALL = 1,
+  // castFloors' alone: a ceiling, seen from under it
+  CEILING = 2;
+
+// and what castFloors() leaves after those: the side of the tile a wall was
+// met over (0 -x, 1 -y, 2 +x, 3 +y; -1 none), the height there, and which
+// air the ray was in (Columns id)
+export var SIDE = 4,
+  HEIGHT = 5,
+  AIR = 6;
 
 var P = new Float64Array(4),
   Q = new Float64Array(4);
@@ -173,4 +182,141 @@ function plane(ray, x, y, p, pu, pv, u1, v1, t0, t1, out) {
   out[T] = k === 0 ? t0 : -f0 / k;
   out[FACE] = TOP;
   return true;
+}
+
+/**
+ * What castFloors asks of a tile: the air over it, one stretch or more, each
+ * between a floor and a ceiling (Infinity: the sky) of four corners - filled
+ * by the caller's function through clear() and add().
+ */
+export function Columns() {
+  this.n = 0;
+  this.floors = [];
+  this.ceilings = [];
+  this.ids = [];
+}
+
+Columns.prototype.clear = function () {
+  this.n = 0;
+};
+
+/** A stretch of air: its floor's and ceiling's corners (null: the sky). */
+Columns.prototype.add = function (id, floor, ceiling) {
+  var i = this.n++;
+
+  if (this.floors.length <= i) {
+    this.floors.push(new Float64Array(4));
+    this.ceilings.push(new Float64Array(4));
+  }
+  this.ids[i] = id;
+  for (var k = 0; k < 4; k++) {
+    this.floors[i][k] = floor[k];
+    this.ceilings[i][k] = ceiling === null ? Infinity : ceiling[k];
+  }
+};
+
+var A = new Columns(),
+  B = new Columns(),
+  UPSIDE = new Float64Array(6),
+  OVER = new Float64Array(4);
+
+/**
+ * cast() over tiles with more floors than one: caves, tunnels, bridges. The
+ * ray goes from air to air over the tiles' edges and stops at the first
+ * floor, wall or ceiling. It starts in the highest air there is.
+ *
+ * @param {function(number, number, Columns): void} columns the air over a tile
+ * @param {Float64Array|number[]} out as cast's, and SIDE, HEIGHT, AIR: of a
+ *   wall, X and Y are the tile it stands on, AIR what is before it
+ */
+export function castFloors(ray, columns, maxCells, out) {
+  var ox = ray[0],
+    oy = ray[1],
+    oh = ray[2],
+    dx = ray[3],
+    dy = ray[4],
+    dh = ray[5],
+    x = Math.floor(ox),
+    y = Math.floor(oy),
+    sx = dx > 0 ? 1 : -1,
+    sy = dy > 0 ? 1 : -1,
+    nextX = dx === 0 ? Infinity : (x + (dx > 0 ? 1 : 0) - ox) / dx,
+    nextY = dy === 0 ? Infinity : (y + (dy > 0 ? 1 : 0) - oy) / dy,
+    stepX = dx === 0 ? Infinity : Math.abs(1 / dx),
+    stepY = dy === 0 ? Infinity : Math.abs(1 / dy),
+    t0 = 0,
+    cur = A,
+    next = B,
+    at = 0,
+    i,
+    k;
+
+  // the same ray upside down: a ceiling is a floor to it
+  for (k = 0; k < 6; k++) UPSIDE[k] = k % 3 === 2 ? -ray[k] : ray[k];
+
+  cur.clear();
+  columns(x, y, cur);
+  if (cur.n === 0) return false;
+  for (i = 1; i < cur.n; i++) if (cur.floors[i][0] > cur.floors[at][0]) at = i;
+
+  for (var n = 0; n < maxCells; n++) {
+    var t1 = Math.min(nextX, nextY),
+      low = cur.floors[at],
+      high = cur.ceilings[at];
+
+    out[SIDE] = -1;
+    out[AIR] = cur.ids[at];
+    if (top(ray, x, y, low, t0, t1, out)) {
+      out[HEIGHT] = oh + dh * out[T];
+      return true;
+    }
+    if (high[0] !== Infinity) {
+      for (k = 0; k < 4; k++) OVER[k] = -high[k];
+      if (top(UPSIDE, x, y, OVER, t0, t1, out)) {
+        out[FACE] = CEILING;
+        out[HEIGHT] = oh + dh * out[T];
+        return true;
+      }
+    }
+    if (t1 === Infinity) return false;
+
+    var alongX = nextX <= nextY,
+      far = alongX ? sx > 0 : sy > 0,
+      h = oh + dh * t1,
+      s = alongX ? oy + dy * t1 - y : ox + dx * t1 - x,
+      to = -1;
+
+    x += alongX ? sx : 0;
+    y += alongX ? 0 : sy;
+    next.clear();
+    columns(x, y, next);
+    for (i = 0; i < next.n; i++)
+      if (
+        h >= edge(next.floors[i], alongX, !far, s) - 1e-9 &&
+        (next.ceilings[i][0] === Infinity ||
+          h <= edge(next.ceilings[i], alongX, !far, s) + 1e-9)
+      )
+        to = i;
+
+    if (to === -1) {
+      out[X] = x;
+      out[Y] = y;
+      out[T] = t1;
+      out[FACE] = WALL;
+      out[SIDE] = alongX ? (far ? 0 : 2) : far ? 1 : 3;
+      out[HEIGHT] = h;
+      return true;
+    }
+    if (alongX) nextX += stepX;
+    else nextY += stepY;
+    t0 = t1;
+    at = to;
+
+    var swap = cur;
+
+    cur = next;
+    next = swap;
+  }
+
+  return false;
 }
