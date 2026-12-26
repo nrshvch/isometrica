@@ -131,7 +131,9 @@ of digging, its light in caves and running water is in git at `395897c`
 came out with ledges, steep tunnels with steps, and one building a tile.
 Red in `test:play3d` since the cliffs are the rock's skin (`d7026f8`), bounds
 left as they were: a sunlit cliff has about 5 % false shade (3 % allowed), and
-seed 1's town near takes 48 draw calls (46; 41 before).
+seed 1's town near takes 48 draw calls (46; 41 before). In
+`test:pan3d`, zooming out and in, the ground's part of a frame is 18.4-18.7 ms
+at p99 (18; 17.7 before).
 
 Then, in order; each reads 2D's code first and updates its LEDGER rows.
 
