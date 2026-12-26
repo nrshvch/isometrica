@@ -6,7 +6,7 @@ import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeTile } from "../terragen/shape.js";
-import { footOf } from "../terragen/cliffs.js";
+import { cliffs, footOf } from "../terragen/cliffs.js";
 import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
@@ -327,13 +327,19 @@ Terrain.prototype.rock = function () {
 //to it (terragen/cliffs)
 Terrain.MAX_SLOPE = 4;
 
+/** The same as drawn, and as a tile's corners go: more where the ground leans
+ * to its cliffs steeper than that (terragen/cliffs). */
+Terrain.steepest = function () {
+  return cliffs.lean > 4 ? cliffs.lean : Terrain.MAX_SLOPE;
+};
+
 rule.slope = function () {
   return Terrain.MAX_SLOPE;
 };
 
 /**
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
- * into out: its grid points, unless an edge rises more than MAX_SLOPE,
+ * into out: its grid points, unless an edge rises more than `steepest`,
  * where the tile keeps to one side of the break and the rest is a wall
  * between it and its neighbour (terragen/shape shapeTile).
  *
@@ -419,7 +425,7 @@ Terrain.prototype.mapCorners = function (tile, out) {
     b = this.getGridPointHeight(tile + 1),
     c = this.getGridPointHeight(tile + dy),
     d = this.getGridPointHeight(tile + dy + 1),
-    m = Terrain.MAX_SLOPE;
+    m = Terrain.steepest();
 
   out = out || [0, 0, 0, 0];
 

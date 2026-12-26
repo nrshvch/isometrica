@@ -95,11 +95,11 @@ describe("solid", function () {
         return s.skin(c)[0].own.slice(0, 4);
       };
 
-    cliffs.lean = false;
+    cliffs.lean = 0;
     expect(row(3)).toEqual([15, 15.75, 15, 15.75]);
     expect(row(2)).toEqual([15, 15, 15, 15]);
     // its foot goes up to it, two steps at most
-    cliffs.lean = true;
+    cliffs.lean = 2;
     row(2).forEach((h, i) => {
       expect(h).toBeGreaterThanOrEqual(15);
       expect(h).toBeLessThanOrEqual(i & 1 ? 15.5 : 15);

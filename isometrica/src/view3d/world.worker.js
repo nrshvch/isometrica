@@ -110,7 +110,7 @@ function topsOf(x0, z0, x1, z1) {
   var w = x1 - x0 + 1,
     tw = w - 1,
     th = z1 - z0,
-    most = Terrain.MAX_SLOPE * STEP + 1e-6,
+    most = Terrain.steepest() * STEP + 1e-6,
     blocks = ground.blocks;
 
   if (tops.length < tw * th) tops = new Float32Array(tw * th);

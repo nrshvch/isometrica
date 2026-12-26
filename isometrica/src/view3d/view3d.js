@@ -967,7 +967,8 @@ View3D.prototype.setCut = function (h) {
 };
 
 /**
- * Whether the ground leans to its cliffs and their walls are carved
+ * How far the ground leans to its cliffs, steps, and whether their walls are
+ * carved
  * (terragen/cliffs), for all of the page and not kept: a trial, to compare.
  * What was built stays as high as it was.
  */

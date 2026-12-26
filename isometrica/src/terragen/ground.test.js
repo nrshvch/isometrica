@@ -12,11 +12,11 @@ function height(x, y) {
 
 describe("the ground's blocks", function () {
   afterEach(function () {
-    cliffs.lean = true;
+    cliffs.lean = 2;
   });
 
   it("has the heights as they are, land a step over the sea", function () {
-    cliffs.lean = false;
+    cliffs.lean = 0;
 
     var g = makeGround({ seed: 1, height });
 
@@ -48,8 +48,25 @@ describe("the ground's blocks", function () {
       ]);
     }
     expect([...drops].sort()).toEqual([0, 1, 2]);
-    cliffs.lean = false;
+    cliffs.lean = 0;
     g.renew();
     expect(g.pointHeight(40, 30)).toBe(29);
+  });
+
+  it("leaning steeper, a cliff low enough is two tiles' even slope", function () {
+    // six steps, and twenty
+    var g = makeGround({ seed: 1, height }),
+      of = (lean) => {
+        cliffs.lean = lean;
+        g.renew();
+
+        return [20, 40].map((x) => g.pointHeight(x, 30));
+      };
+
+    expect(of(4)[0]).toBe(6);
+    expect(of(8)[0]).toBe(6);
+    expect(of(12)).toEqual([6, 19]);
+    // too high for eight and eight: a wall is left
+    expect(of(8)[1]).toBeGreaterThanOrEqual(21);
   });
 });

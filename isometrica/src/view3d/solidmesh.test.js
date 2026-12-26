@@ -50,7 +50,7 @@ function down(g, x, z) {
 
 describe("solidOf", function () {
   afterEach(function () {
-    Object.assign(cliffs, { lean: true, carved: true });
+    Object.assign(cliffs, { lean: 2, carved: true });
   });
 
   it("leaves whole gentle ground to the tiles' mesh", function () {
@@ -109,7 +109,7 @@ describe("solidOf", function () {
   });
 
   it("walls of two steps stand on a slope of them, held to one step", function () {
-    Object.assign(cliffs, { lean: false, carved: false });
+    Object.assign(cliffs, { lean: 0, carved: false });
 
     var t = world((x) => 60 + (x - X) * 2),
       was = Terrain.MAX_SLOPE;
@@ -284,6 +284,23 @@ describe("solidOf", function () {
     Terrain.MAX_SLOPE = was;
   });
 
+  it("a slope over 45 degrees by a wall is the tiles' own to their corners", function () {
+    // twelve steps in a tile, and at y 30 on a wall of forty
+    var t = real(
+      (x, y) => 60 + (x - X > 20 ? 12 : 0) + (y - Y > 30 ? 40 : 0),
+      () => false,
+    );
+
+    cliffs.lean = 12;
+
+    var g = solidOf(t, X, Y, 48, 48, colours);
+
+    for (var y of [5, 12, 40]) {
+      for (var x = 1; x < 47; x++) expect(off(g, t, x, y)).toBeLessThan(1e-3);
+      expect(down(g, 20.5, y + 0.3)[0][0]).toBeCloseTo(y > 30 ? 26.5 : 16.5, 1);
+    }
+  });
+
   it("a tunnel under a hill: the hill's top, a ceiling and a floor", function () {
     var t = world(() => 60);
 
@@ -382,7 +399,7 @@ describe("solidOf", function () {
       deep = 0,
       corners = 0;
 
-    Object.assign(cliffs, { lean: false, carved: false });
+    Object.assign(cliffs, { lean: 0, carved: false });
 
     var flat = solidOf(t, X, Y, 48, 48, colours);
 

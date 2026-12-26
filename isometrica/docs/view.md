@@ -331,10 +331,13 @@ height over a place.
     cut from foot to brow, two steps at most, but not under what is built. A
     quarter of a tile is left of a ridge at the least. A drawing alone: the
     core's corners stay.
-  - "Lean": the ground two steps at most up to a cliff's foot (`footOf`, in
+  - "Lean", 0 to 72 degrees (12 steps), 27 as it starts: the ground so many
+    steps at most up to a cliff's foot (`footOf`, in
     a tile's own corners) and down from its brow (`browDrop`, in the map's
     points as `terragen/ground.js` works them out), none by the sea. The
-    core's too. A cliff stays one.
+    core's too. Over 27 a cliff low enough for both together is two tiles'
+    even slope, not a wall; over 45 `Terrain.steepest` lets the ground be as
+    steep.
 - A hollow's floor rises and its ceiling falls from the middle as a ball does,
   no steeper than a slope (`bandAt`), and its walls stand out to the ball
   (`solidmesh.js` `ball`): a tunnel's section is round. Side by side they

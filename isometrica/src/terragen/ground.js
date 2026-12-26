@@ -3,7 +3,7 @@
  * they are, to the step, worked out a BLOCK of tiles at a time and kept (the
  * most recent KEEP blocks).
  *
- * Over a cliff the ground comes down a step or two in places (cliffs.js
+ * Over a cliff the ground comes down in places (cliffs.js
  * browDrop), by the points beside it: a point more round a block.
  *
  * A block costs tens of ms: the 3D view's worker works them out
@@ -30,7 +30,7 @@ var STEEP = 4,
  */
 export function workBlock(earth, bx, by) {
   var out = new Int16Array(BLOCK * BLOCK),
-    round = cliffs.lean ? 1 : 0,
+    round = cliffs.lean > 0 ? 1 : 0,
     x0 = bx * BLOCK - 1,
     y0 = by * BLOCK - 1,
     i,

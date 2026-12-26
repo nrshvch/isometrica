@@ -72,7 +72,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       },
       { x: x0 - pad, y: y0 - pad, w: w + 2 * pad, h: h + 2 * pad },
       strokes,
-      Terrain.MAX_SLOPE,
+      Terrain.steepest(),
       function (x, y) {
         return built !== undefined && built.get((y << 16) ^ x) !== null;
       },
@@ -320,7 +320,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       for (q = 0; q < 4; q++)
         if (
           rock[q]
-            ? !seen[q].some((at) => at.j > j && at.z > y + 1)
+            ? !seen[q].some(
+                (at) =>
+                  at.j > j && (at.own === null ? at.z : at.own[3 - q]) > y + 1,
+              )
             : !seen[q].some(
                 (at) =>
                   at.j === j &&
@@ -598,7 +601,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
 // whether an edge of a tile in the chunk or beside it is a cliff's
 function walled(terrain, x0, y0, w, h) {
-  var most = Terrain.MAX_SLOPE;
+  var most = Terrain.steepest();
 
   for (var y = y0 - 2; y <= y0 + h + 2; y++)
     for (var x = x0 - 2; x <= x0 + w + 2; x++) {

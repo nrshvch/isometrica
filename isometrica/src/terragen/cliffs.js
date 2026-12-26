@@ -3,34 +3,40 @@
  * quarters (docs/view.md): two points of a surface side by side are four
  * steps apart at most, whichever way it faces.
  *
- * - lean: the ground goes up to a cliff at its foot and down from its brow, a
- *   step or two (14, 26.6 degrees), in places. A point asks its four
- *   neighbours, no more.
+ * - lean: the ground goes up to a cliff at its foot and down from its brow,
+ *   so many steps at most, in places (2: 26.6 degrees). A point asks its four
+ *   neighbours, no more. From 3 a cliff low enough is gone, the way down it
+ *   two tiles' even slope; over 4 the ground may be steeper than 45 degrees
+ *   without breaking (core/terrain steepest).
  * - carved: a wall's points go into the rock, in places, and a cliff's
  *   corners are cut from foot to brow (view3d/solidmesh): out of noise, none
  *   of it in the map's heights.
  *
- * Both can be put off, to compare (view3d setCliffs).
+ * Both can be changed, to compare (view3d setCliffs).
  */
 import { noise3 } from "shared/voxel";
 
-export var cliffs = { lean: true, carved: true };
+export var cliffs = { lean: 2, carved: true };
 
 //as one number, for the view's worker
 export function cliffsCode() {
-  return (cliffs.lean ? 1 : 0) + (cliffs.carved ? 2 : 0);
+  return cliffs.lean * 2 + (cliffs.carved ? 1 : 0);
 }
 
 export function setCliffs(code) {
-  cliffs.lean = (code & 1) > 0;
-  cliffs.carved = (code & 2) > 0;
+  cliffs.lean = code >> 1;
+  cliffs.carved = (code & 1) > 0;
 }
 
-//in patches: nothing in a third of them, one step, two
+//in patches: nothing in a third of them, one step, two; leaning more, the
+//most of it in most
 function patch(seed, x, y) {
-  var v = noise3(seed, x / 4.3, 0.5, y / 4.3);
+  var v = noise3(seed, x / 4.3, 0.5, y / 4.3),
+    n = cliffs.lean;
 
-  return v < -0.12 ? 0 : v < 0.14 ? 1 : 2;
+  if (n > 2) return Math.round(n * Math.min(1, Math.max(0, (v + 0.3) / 0.45)));
+
+  return Math.min(n, v < -0.12 ? 0 : v < 0.14 ? 1 : 2);
 }
 
 var FOOT = 907,
@@ -42,7 +48,7 @@ var FOOT = 907,
  * (shape.js shapeTile); low its lowest: none by the sea.
  */
 export function footOf(x, y, low) {
-  if (!cliffs.lean || low <= 0) return NONE;
+  if (cliffs.lean === 0 || low <= 0) return NONE;
 
   return [
     patch(FOOT, x, y),
@@ -54,8 +60,9 @@ export function footOf(x, y, low) {
 
 /**
  * How far down the brow comes at grid point k of g (w a row), x, y in the
- * world: the ground beside it no steeper for it than two steps, and the
- * cliff, an edge of over `max` steps, still one.
+ * world: the ground beside it no steeper for it than it leans, and the
+ * cliff, an edge of over `max` steps, still one - or, leaning over two, none
+ * where that is enough: half of it, the tile under it the other half.
  */
 export function browDrop(g, w, k, x, y, max) {
   var h = g[k],
@@ -72,7 +79,13 @@ export function browDrop(g, w, k, x, y, max) {
   }
   if (gap === Infinity) return 0;
 
-  return Math.max(0, Math.min(2 - up, gap - max - 1, patch(BROW, x, y)));
+  var lean = cliffs.lean,
+    most = Math.max(max, lean);
+
+  if (lean > 2 && gap <= most + lean)
+    return Math.max(0, Math.min(lean - up, Math.max(gap >> 1, gap - most)));
+
+  return Math.max(0, Math.min(lean - up, gap - most - 1, patch(BROW, x, y)));
 }
 
 /**

@@ -19,11 +19,10 @@ var DEEP = 24,
     ["river", "River"],
   ],
   WIDE = [1, 1.5, 2.5, 4],
-  // the cliffs' looks (view3d setCliffs)
-  CLIFFS = [
-    ["carved", "Carved", "The cliffs' walls cut into the rock"],
-    ["lean", "Lean", "The ground up to a cliff's foot and down from its brow"],
-  ];
+  // how far the ground leans to a cliff, steps (view3d setCliffs), each as
+  // the angle it makes
+  LEANS = [0, 1, 2, 3, 4, 6, 8, 12],
+  angle = (steps) => Math.round((Math.atan(steps / 4) * 180) / Math.PI);
 
 export default function Underground() {
   var [cut, setCut] = useState(0),
@@ -31,6 +30,15 @@ export default function Underground() {
     [tool, setTool] = useState(digging.tool),
     [r, setR] = useState(digging.r),
     [how, setHow] = useState(Object.assign({}, cliffs));
+
+  // the cliffs' looks
+  function look(next) {
+    var view = getView();
+
+    if (!view) return;
+    view.setCliffs(next);
+    setHow(Object.assign({}, cliffs));
+  }
 
   // down from the ground looked at when it was first cut
   function open(down) {
@@ -83,29 +91,31 @@ export default function Underground() {
       >
         {"⌀ " + r * 2}
       </button>
-      {CLIFFS.map(function (c) {
-        return (
-          <button
-            key={c[0]}
-            type="button"
-            title={c[2]}
-            aria-pressed={how[c[0]]}
-            className={cx(
-              "w-full rounded py-1.5",
-              how[c[0]] && "bg-gold font-bold",
-            )}
-            onClick={function () {
-              var view = getView();
-
-              if (!view) return;
-              view.setCliffs({ [c[0]]: !how[c[0]] });
-              setHow(Object.assign({}, cliffs));
-            }}
-          >
-            {c[1]}
-          </button>
-        );
-      })}
+      <button
+        type="button"
+        title="The cliffs' walls cut into the rock"
+        aria-pressed={how.carved}
+        className={cx(
+          "w-full rounded py-1.5",
+          how.carved && "bg-gold font-bold",
+        )}
+        onClick={() => look({ carved: !how.carved })}
+      >
+        Carved
+      </button>
+      <button
+        type="button"
+        title="How steep the ground goes up to a cliff's foot and down from its brow"
+        className={cx(
+          "w-full rounded py-1.5",
+          how.lean > 0 && "bg-gold font-bold",
+        )}
+        onClick={() =>
+          look({ lean: LEANS[(LEANS.indexOf(how.lean) + 1) % LEANS.length] })
+        }
+      >
+        Lean {angle(how.lean)}°
+      </button>
       <input
         type="range"
         aria-label="Cut the ground open"
