@@ -5,7 +5,6 @@
  * tiles that show the ground's shape under water. view/tools draws them
  * through the contract. Skill buildings (core.md, commands).
  */
-import { topOf } from "../terragen/solid.js";
 import Terrain from "../core/terrain";
 import ErrorCode from "../core/errorcode";
 
@@ -105,9 +104,8 @@ var MOST = 900;
  * The corners of the picked tiles and of the rings round them, with how
  * high the ground is there, as it is drawn: [{x, y, h (steps from the sea),
  * over}], over against the height most of the picked ground's corners have.
- * Where the ground breaks a corner has the heights of both its sides, where
- * it was dug it may be between two steps. Too much ground: the picked
- * tiles' alone, or none.
+ * Where the ground breaks a corner has the heights of both its sides. Too
+ * much ground: the picked tiles' alone, or none.
  */
 export function heights(terrain, tiles, ring) {
   var picked = cornersOf(tiles),
@@ -141,48 +139,25 @@ export function heights(terrain, tiles, ring) {
 }
 
 // the heights grid point x, y has, lowest first: the corners there of the
-// tiles left as they were - or where all four were dug, the mean of their
-// middles, to a tenth (view3d/solidmesh place)
+// four tiles (view3d/solidmesh place)
 function groundsAt(terrain, x, y, known) {
-  var own = [],
-    sum = 0;
+  var own = [];
 
   for (var k = 0; k < 4; k++) {
     var tile = Terrain.convertToIndex(
         Math.max(0, Math.min(0xffff, x - (k & 1))),
         Math.max(0, Math.min(0xffff, y - (k >> 1))),
       ),
-      g = known.get(tile);
+      c = known.get(tile);
 
-    if (g === undefined) known.set(tile, (g = groundOf(terrain, tile)));
-    sum += g.top;
-    if (g.corners !== null && own.indexOf(g.corners[k]) === -1)
-      own.push(g.corners[k]);
+    if (c === undefined)
+      known.set(tile, (c = terrain.tileCorners(tile, [0, 0, 0, 0])));
+    if (own.indexOf(c[k]) === -1) own.push(c[k]);
   }
-  if (own.length === 0) return [Math.round(sum * 2.5) / 10];
 
   return own.sort(function (a, b) {
     return a - b;
   });
-}
-
-// a tile's ground, the highest there: its middle, steps; its corners, or
-// null where a free stroke went over it
-function groundOf(terrain, tile) {
-  var x = Terrain.extractX(tile),
-    y = Terrain.extractY(tile),
-    c = topOf(terrain.dug, x, y, terrain.tileCorners(tile, [0, 0, 0, 0])),
-    floors;
-
-  if (c !== null) return { top: 0, corners: c };
-  c = terrain.mapCorners(tile);
-  floors = terrain.dug.floors(
-    x + 0.5,
-    y + 0.5,
-    (c[0] + c[1] + c[2] + c[3]) / 16,
-  );
-
-  return { top: floors[floors.length - 1], corners: null };
 }
 
 function cornersOf(tiles) {

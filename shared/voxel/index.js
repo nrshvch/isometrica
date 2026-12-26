@@ -3,8 +3,7 @@
  * air - so there may be a cave under a hill, an arch, a shaft: nothing of it
  * is a height over a place. noise3 - noise to make a field of; surface - the
  * field's skin as triangles (naive surface nets: a vertex a cell the skin
- * goes through, a quad an edge it crosses); flood - how far into the air's
- * hollows something reaches from where it starts (daylight, a glow).
+ * goes through, a quad an edge it crosses).
  *
  * A field is a Float32Array of nx * ny * nz samples, y up, a column at a
  * time: sample i, j, k is at (k * nx + i) * ny + j.
@@ -212,69 +211,4 @@ export function surface(f, nx, ny, nz, box, place) {
     indices: Uint32Array.from(indices),
     vertices: count,
   };
-}
-
-/**
- * How far into the air's hollows something reaches: from every cell of
- * `level` that starts over 0, out through the open cells beside it, `fall`
- * less a cell (a cell keeps the most that comes to it). In place.
- *
- * @param {Uint8Array} level a cell's, laid out as a field is
- * @param {Uint8Array} open 1 where it goes through
- */
-export function flood(level, open, nx, ny, nz, fall) {
-  var ring = [],
-    sx = ny,
-    sz = nx * ny,
-    o;
-
-  // by level, the highest first: each cell is come to once at its most
-  for (o = 0; o < 256; o++) ring.push([]);
-  for (o = 0; o < level.length; o++)
-    if (level[o] > fall && edge(o)) ring[level[o]].push(o);
-  for (var l = 255; l > fall; l--) {
-    var now = ring[l],
-      next = l - fall;
-
-    for (var q = 0; q < now.length; q++) {
-      o = now[q];
-      if (level[o] !== l) continue;
-
-      var j = o % ny,
-        r = (o - j) / ny,
-        i = r % nx,
-        k = (r - i) / nx;
-
-      if (j > 0) step(o - 1);
-      if (j < ny - 1) step(o + 1);
-      if (i > 0) step(o - sx);
-      if (i < nx - 1) step(o + sx);
-      if (k > 0) step(o - sz);
-      if (k < nz - 1) step(o + sz);
-    }
-  }
-
-  // whether o starts with less beside it, to go on into (a sky's worth of
-  // cells all alike does not)
-  function edge(o) {
-    var least = level[o] - fall,
-      j = o % ny;
-
-    return (
-      (j > 0 && open[o - 1] === 1 && level[o - 1] < least) ||
-      (j < ny - 1 && open[o + 1] === 1 && level[o + 1] < least) ||
-      (o >= sx && open[o - sx] === 1 && level[o - sx] < least) ||
-      (o + sx < open.length && open[o + sx] === 1 && level[o + sx] < least) ||
-      (o >= sz && open[o - sz] === 1 && level[o - sz] < least) ||
-      (o + sz < open.length && open[o + sz] === 1 && level[o + sz] < least)
-    );
-  }
-
-  function step(p) {
-    if (open[p] === 0 || level[p] >= next) return;
-    level[p] = next;
-    if (next > fall) ring[next].push(p);
-  }
-
-  return level;
 }

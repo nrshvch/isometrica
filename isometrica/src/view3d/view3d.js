@@ -17,16 +17,11 @@ import {
   MeshLambertMaterial,
   PerspectiveCamera,
   Plane,
-  Raycaster,
   SRGBColorSpace,
-  Vector2,
   Vector3,
 } from "three";
 import { Stage, Orbit } from "engine-three";
 import Terrain from "../core/terrain";
-import { cliffs } from "../terragen/cliffs.js";
-import Water from "../view/water";
-import FlowMesh from "./flow";
 import Feed from "../view/feed";
 import { wide as gridWide, ink as gridInk } from "../view/grid";
 import { SHOWS } from "../view/contract";
@@ -156,10 +151,7 @@ export default function View3D(core) {
     GRID_OVER.water,
     true,
   );
-  lit(this.ground.flowMaterial, this.sky, this.fogFloor, null, true);
-  // the water that runs (view/water.js), and the water's clock: as the
-  // world's goes on
-  this.water = new FlowMesh(new Water(core.terrain), this.ground.flowMaterial);
+  // the water's clock: as the world's goes on
   this.waterAt = 0;
   this.waterClock = -1;
   // the relief's shadow, from the world's worker (shade.js)
@@ -220,8 +212,6 @@ export default function View3D(core) {
   // it - which so covers them (marks.js, engine-three Lines `ground`)
   this.ground.group.renderOrder = GROUND_ORDER - 1;
   this.ground.water.group.renderOrder = GROUND_ORDER - 1;
-  this.water.mesh.renderOrder = GROUND_ORDER - 1;
-  this.ground.group.add(this.water.mesh);
   this.ghosts = null;
   this.fader = new Fade();
   this.token = 0;
@@ -587,7 +577,6 @@ View3D.prototype.detach = function () {
   if (this.ghosts !== null) this.ghosts.dispose();
   this.ghosts = null;
   this.fader.dispose();
-  this.water.dispose();
   this.ground.dispose();
   this.shade.dispose();
   if (this.cast !== null) this.cast.dispose();
@@ -705,7 +694,7 @@ View3D.prototype.frame = function () {
     this.input.camera();
 };
 
-// the water on by a frame while the world's clock goes: whether it is seen
+// the sea's ripples on by a frame while the world's clock goes: whether it is seen
 function waves(self, now) {
   var clock = self.core.clock || 0,
     dt = Math.min(0.1, (now - self.waterAt) / 1000),
@@ -714,12 +703,10 @@ function waves(self, now) {
   self.waterAt = now;
   self.waterClock = clock;
 
-  var ran = self.water.update(now);
-
-  if (!goes) return ran;
+  if (!goes) return false;
   self.ground.time.value = (self.ground.time.value + dt) % 3600;
 
-  return self.water.mesh.visible || self.ground.water.meshes.size > 0;
+  return self.ground.water.meshes.size > 0;
 }
 
 // moved since the chunks were last asked for: not all there yet; and
@@ -951,7 +938,7 @@ View3D.prototype.cutAt = function () {
 
 /**
  * Cuts the world open at a height over the sea, tiles - all above it gone
- * from the picture, the caves under it seen - or makes it whole (null).
+ * from the picture - or makes it whole (null).
  */
 View3D.prototype.setCut = function (h) {
   var stage = this.stage;
@@ -964,62 +951,6 @@ View3D.prototype.setCut = function (h) {
     h === null ? [] : [new Plane(new Vector3(0, -1, 0), h)];
   this.setCamera({});
   this.dirty = true;
-};
-
-/**
- * Whether the ground leans to its cliffs and their walls are carved
- * (terragen/cliffs), for all of the page and not kept: a trial, to compare.
- * What was built stays as high as it was.
- */
-View3D.prototype.setCliffs = function (how) {
-  var ground = Terrain.ground();
-
-  Object.assign(cliffs, how);
-  if (ground !== null) ground.renew();
-  this.remade();
-};
-
-/** The ground, and what stands on it, drawn anew. */
-View3D.prototype.remade = function () {
-  if (!this.stage) return;
-
-  var buildings = this.buildings,
-    trees = this.trees;
-
-  this.ground.renew();
-  buildings.slots.forEach(function (i) {
-    buildings.stale.add(i);
-  });
-  trees.slots.forEach(function (i) {
-    trees.stale.add(i);
-  });
-  this.marks.stale();
-  this.dirty = true;
-};
-
-/**
- * Where the ground is under a canvas pixel, as it is drawn - dug out, a
- * cave's wall, a cliff's - into out: x, y, z tiles, and the way its face
- * looks; null where there is none.
- */
-View3D.prototype.hit = function (sx, sy) {
-  var ray = new Raycaster(),
-    cut = this.ground.cut,
-    hits;
-
-  ray.setFromCamera(
-    new Vector2((sx / this.width) * 2 - 1, 1 - (sy / this.height) * 2),
-    this.camera,
-  );
-  hits = ray.intersectObject(this.ground.batch.group, true);
-  for (var i = 0; i < hits.length; i++) {
-    var p = tiles(hits[i].point, [], 0);
-
-    p[2] *= STEP;
-    if (cut === null || p[2] < cut) return p;
-  }
-
-  return null;
 };
 
 /** The grid over the ground shown or not (the game's toggle). */

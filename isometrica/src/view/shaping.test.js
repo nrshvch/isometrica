@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import Terrain from "../core/terrain";
 import { heights, rings } from "./shaping";
-import { cliffs } from "../terragen/cliffs";
 
 // a step at x 12, the sea's bed under x 5
 function world() {
@@ -50,7 +49,7 @@ describe("the heights shown while the ground is shaped", () => {
     expect(heights(terrain, tiles, rings(tiles))).toEqual([]);
   });
 
-  it("has the ground as it is where it was dug, and both sides of a break", () => {
+  it("has both sides of a break", () => {
     var terrain = world(),
       was = Terrain.MAX_SLOPE,
       at = (x, y) =>
@@ -58,16 +57,10 @@ describe("the heights shown while the ground is shaped", () => {
           .filter((c) => c.x === x && c.y === y)
           .map((c) => c.h);
 
-    terrain.dug.add([23.5, 30.5, 1], [26.5, 30.5, 1], 2);
-    // four dug tiles about it; the first tile left as it was
-    expect(at(25, 31)[0]).toBeLessThan(-3);
     expect(at(20, 31)).toEqual([4]);
-    expect(at(25, 34)).toEqual([4]);
     expect(at(40, 60)).toEqual([7]);
     Terrain.MAX_SLOPE = 2;
-    cliffs.lean = false;
     expect([at(40, 60)[0], at(40, 60).pop()]).toEqual([4, 7]);
-    cliffs.lean = true;
     Terrain.MAX_SLOPE = was;
   });
 });

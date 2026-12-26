@@ -12,7 +12,6 @@
  * See city-sim/.claude/skills/ui/SKILL.md (The view).
  */
 import Host from "isometrica/view/host";
-import { draw, drawStart, tap } from "./dig";
 import View3D from "isometrica/view3d/view3d";
 import Events from "events";
 import Core from "isometrica/core/main";
@@ -231,15 +230,14 @@ export function input(client) {
 
   return {
     click: function (sx, sy) {
-      if (tap(client, sx, sy)) return;
       client.picked = pick(client.view, client.core.terrain, sx, sy);
       tools.click(sx, sy);
     },
     dragStart: function (sx, sy) {
-      return drawStart(client, sx, sy) || tools.dragStart(sx, sy);
+      return tools.dragStart(sx, sy);
     },
     drag: function (sx, sy) {
-      if (!draw(client, sx, sy)) tools.drag(sx, sy);
+      tools.drag(sx, sy);
     },
     dragEnd: function () {
       tools.dragEnd();

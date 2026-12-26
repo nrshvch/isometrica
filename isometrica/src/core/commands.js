@@ -1,10 +1,4 @@
 import Config from "./config";
-import BuildingData from "../data/buildings";
-import ErrorCode from "./errorcode";
-import Rotation from "./rotation";
-
-//core/msgsrv MessageType.tileError
-var TILE_ERROR = 5;
 
 /**
  * What the player does to the world, as plain objects - {type, ...} - and
@@ -23,44 +17,16 @@ function cityOf(world, command) {
 var run = {
   /**
    * {type: "build", code, tile, rotation, look, surface} - something put up
-   * (core/city/citybuildings buildBuilding): a building, a road. level: in
-   * what was dug, how many steps up its ground is (Terrain#raise).
+   * (core/city/citybuildings buildBuilding): a building, a road.
    */
   build: function (world, c) {
-    function put() {
-      var was = world.buildings.get(c.tile);
-
-      cityOf(world, c).buildingService.buildBuilding(
-        c.code,
-        c.tile,
-        c.rotation,
-        c.look,
-        c.surface,
-      );
-
-      var b = world.buildings.get(c.tile);
-
-      return b !== null && b !== was ? b.surface : null;
-    }
-
-    if (c.level === undefined || c.level === null) return put();
-
-    var data = BuildingData[c.code];
-
-    if (
-      !world.terrain.raise(
-        c.tile,
-        Rotation.sizeX(data, c.rotation),
-        Rotation.sizeY(data, c.rotation),
-        c.level,
-        put,
-      )
-    )
-      world.messagingService.sendTileMessage(
-        c.tile,
-        TILE_ERROR,
-        ErrorCode.LAND_NOT_SUITABLE,
-      );
+    return cityOf(world, c).buildingService.buildBuilding(
+      c.code,
+      c.tile,
+      c.rotation,
+      c.look,
+      c.surface,
+    );
   },
 
   /**

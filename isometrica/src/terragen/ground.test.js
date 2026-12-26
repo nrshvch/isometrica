@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { makeGround } from "./ground.js";
-import { cliffs } from "./cliffs.js";
 
 // a cliff of 6 steps, one of 20, a needle, and the sea
 function height(x, y) {
@@ -11,16 +10,11 @@ function height(x, y) {
 }
 
 describe("the ground's blocks", function () {
-  afterEach(function () {
-    cliffs.lean = true;
-  });
-
   it("has the heights as they are, land a step over the sea", function () {
-    cliffs.lean = false;
-
     var g = makeGround({ seed: 1, height });
 
-    expect([3, 4, 5, 19, 20, 39, 40].map((x) => g.pointHeight(x, 30))).toEqual([
+    // (clear of the cliffs, which lean)
+    expect([3, 4, 5, 15, 25, 35, 45].map((x) => g.pointHeight(x, 30))).toEqual([
       -2, 1, 3, 3, 9, 9, 29,
     ]);
     expect(g.pointHeight(10, 10)).toBe(40);

@@ -9,7 +9,6 @@
  */
 import { Quadtree } from "shared/spatial";
 import { Reader, Writer } from "shared/replica";
-import { tileOf } from "../terrain";
 import { Records, fromText, toText } from "shared/records";
 
 //a region is a quadtree's leaf 24 tiles across - the chunks the ground is
@@ -75,8 +74,8 @@ var POINT_TILES = 1,
   RESIDENT_TILES = 8,
   RESIDENT_COUNTS = 9,
   DOZER = 10,
-  WAITING = 11,
-  DUG = 12;
+  //(12 is taken: what a trial of digging left in some saves, passed over)
+  WAITING = 11;
 
 var INT = 0,
   FLOAT = 1;
@@ -125,8 +124,7 @@ export function encode(p) {
       p.buildings.length +
       p.residents.length +
       p.dozers.length +
-      p.waiting.length +
-      p.dug.length ===
+      p.waiting.length ===
     0
   )
     return null;
@@ -195,9 +193,6 @@ export function encode(p) {
     column(WAITING, w);
   }
 
-  //what was dug (terragen/solid rows), ten numbers a stroke
-  if (p.dug.length > 0) column(DUG, [].concat.apply([], p.dug));
-
   return writer.end(0);
 }
 
@@ -245,7 +240,6 @@ export function empty() {
     residents: [],
     dozers: [],
     waiting: [],
-    dug: [],
   };
 }
 
@@ -301,10 +295,6 @@ export function decode(bytes, p) {
         break;
       case BUILDING_JSON:
         p.buildings.push(JSON.parse(r.text()));
-        break;
-      case DUG:
-        list = readColumn(r);
-        for (i = 0; i < list.length; i += 10) p.dug.push(list.slice(i, i + 10));
         break;
       case RESIDENT_TILES:
         rt = readColumn(r);
@@ -425,8 +415,6 @@ export function split(data) {
   for (i = 0; i < t.cleared.length; i++)
     at(t.cleared[i]).cleared.push(t.cleared[i]);
   for (i = 0; i < t.bare.length; i++) at(t.bare[i][0]).bare.push(t.bare[i]);
-  for (i = 0; t.dug && i < t.dug.length; i++)
-    at(tileOf(t.dug[i])).dug.push(t.dug[i]);
   for (i = 0; i < c.buildings.length; i++)
     at(c.buildings[i].tile).buildings.push(c.buildings[i]);
   for (var tile in c.population.residents)
@@ -469,7 +457,6 @@ export function assemble(header, parts) {
   var points = [],
     cleared = [],
     bare = [],
-    dug = [],
     buildings = [],
     residents = [],
     dozerRows = [],
@@ -482,7 +469,6 @@ export function assemble(header, parts) {
     points.push.apply(points, p.points);
     cleared.push.apply(cleared, p.cleared);
     bare.push.apply(bare, p.bare);
-    dug.push.apply(dug, p.dug);
     buildings.push.apply(buildings, p.buildings);
     residents.push.apply(residents, p.residents);
     dozerRows.push.apply(dozerRows, p.dozers);
@@ -496,7 +482,6 @@ export function assemble(header, parts) {
   points.sort(first);
   cleared.sort(byTile);
   bare.sort(first);
-  dug.sort(first);
   residents.sort(first);
   //the city's buildings in the order they were put up: by name
   buildings.sort(function (a, b) {
@@ -519,12 +504,7 @@ export function assemble(header, parts) {
     time: header.time,
     seed: header.seed,
     named: header.named,
-    terrain: {
-      points: points,
-      cleared: cleared,
-      bare: bare,
-      dug: dug.length > 0 ? dug : undefined,
-    },
+    terrain: { points: points, cleared: cleared, bare: bare },
     city: {
       id: c.id,
       name: c.name,
@@ -701,12 +681,6 @@ function gather(world, city, key, works) {
       }
     }
 
-  p.dug =
-    terrain.dug.strokes.length === 0
-      ? []
-      : terrain.dug.rows().filter(function (r) {
-          return regionOfTile(tileOf(r)) === key;
-        });
   p.points.sort(firstByTile);
   p.cleared.sort(byTile);
   p.bare.sort(firstByTile);

@@ -12,7 +12,6 @@
 import { writer } from "shared/mesh";
 import { makeEarth } from "../terragen/earth.js";
 import { makeGround } from "../terragen/ground.js";
-import { cliffsCode, setCliffs } from "../terragen/cliffs.js";
 import Terrain from "../core/terrain";
 import Ambient from "../core/ambient";
 import { chunkOf, buffersOf, GROUND, TREES, BLOCKS, STEP } from "./chunkmesh";
@@ -147,10 +146,6 @@ function topsOf(x0, z0, x1, z1) {
 self.onmessage = function (e) {
   var m = e.data;
 
-  if (m.cliffs !== cliffsCode()) {
-    setCliffs(m.cliffs);
-    ground.renew();
-  }
   if (m.shade) {
     var box = m.box;
 
@@ -169,14 +164,7 @@ self.onmessage = function (e) {
     return;
   }
 
-  var out = {
-      id: m.id,
-      kind: m.kind,
-      key: m.key,
-      cliffs: m.cliffs,
-      blocks: [],
-      data: null,
-    },
+  var out = { id: m.id, kind: m.kind, key: m.key, blocks: [], data: null },
     list = [];
 
   if (m.kind === GROUND) {

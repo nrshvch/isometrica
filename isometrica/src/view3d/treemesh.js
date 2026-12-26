@@ -8,7 +8,6 @@
  */
 import { reset, finish, writer, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
-import { broken } from "../terragen/solid";
 import Climate from "../core/climate";
 import Rotation from "../core/rotation";
 import BuildingClassCode from "../data/classcode";
@@ -76,7 +75,7 @@ export function groundAt(terrain, x, y) {
     iy = Math.floor(y + 0.5),
     fx = x + 0.5 - ix,
     fy = y + 0.5 - iy,
-    c = terrain.mapCorners(Terrain.convertToIndex(ix, iy), CORNERS);
+    c = terrain.tileCorners(Terrain.convertToIndex(ix, iy), CORNERS);
 
   return (
     ((c[0] * (1 - fx) + c[1] * fx) * (1 - fy) +
@@ -87,7 +86,7 @@ export function groundAt(terrain, x, y) {
 
 /** How a tile's ground lies, into out: its middle's height, its slope (tiles). */
 export function lie(terrain, tile, out) {
-  var c = terrain.mapCorners(tile, CORNERS);
+  var c = terrain.tileCorners(tile, CORNERS);
 
   out[0] = ((c[0] + c[1] + c[2] + c[3]) / 4) * STEP;
   out[1] = ((c[1] + c[3] - c[0] - c[2]) / 2) * STEP;
@@ -300,9 +299,7 @@ var MOST = CHUNK * CHUNK,
   ON = { name: "", turns: 0, way: null };
 
 function find(core, cx, cy, i0, j0, size, except) {
-  var F = found,
-    dug = core.terrain.dug,
-    any = dug !== undefined && dug.strokes.length > 0;
+  var F = found;
 
   F.n = 0;
   for (var j = j0; j < j0 + size; j++)
@@ -314,12 +311,8 @@ function find(core, cx, cy, i0, j0, size, except) {
       if (except && except.has(tile)) continue;
       if (!plantOn(core, tile, ON)) continue;
 
-      var at = lie(core.terrain, tile, LAID);
-
-      // the ground it stood on dug away, or heaped over it
-      if (any && broken(dug, tx, ty, at[0])) continue;
-
-      var n = F.n++;
+      var at = lie(core.terrain, tile, LAID),
+        n = F.n++;
 
       F.name[n] = ON.name;
       F.way[n] = ON.way;

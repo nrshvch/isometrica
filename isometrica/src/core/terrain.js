@@ -6,8 +6,7 @@ import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeLevel } from "../terragen/shape.js";
-import { cliffs, cornerAt } from "../terragen/cliffs.js";
-import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
+import { cornerAt } from "../terragen/cliffs.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
 
@@ -18,8 +17,6 @@ var events = {
   gridUpdate: 1,
   //what was on a tile being cleared is gone (endClearing): the tile
   clearingEnded: 2,
-  //the rock was dug or heaped up along a stroke (dig): {stroke, tiles}
-  dug: 3,
 };
 
 //how long, of the game's time, the earth a tile was cleared down to lies
@@ -273,11 +270,6 @@ function Terrain(world) {
   //only the grid points that were edited - everything else is worked
   //out from the noise every time it is asked for
   this.gridPoints = Object.create(null);
-  //what was dug out of the rock and heaped up on it, past what a height
-  //over a place can say (terragen/solid)
-  this.dug = new Dug();
-  //the tiles a tool is at in there (aim)
-  this.aims = null;
   //the tiles shaping the ground left empty
   this.clearedTiles = Object.create(null);
   //and when, of the game's time, the ground of each was last cleared or
@@ -289,12 +281,6 @@ function Terrain(world) {
 }
 
 Terrain.REGROWS = REGROWS;
-
-//how far off the ground dug there something may be put up, steps: the bed
-//made for it digs or heaps the rest
-var BED_REACH = 6;
-
-Terrain.BED_REACH = BED_REACH;
 
 Terrain.SlopeType = SlopeType;
 
@@ -314,8 +300,8 @@ Terrain.ground = function () {
 };
 
 /**
- * The seed of the rock under the ground, its caves (terragen/solid) - null
- * on the noise's ground, which is a height over a place and no more.
+ * The seed of the rock the cliffs are cut out of (terragen/cliffs) - null on
+ * the noise's ground, which has none.
  */
 Terrain.prototype.rock = function () {
   return ground === null || ground.seed === undefined ? null : ground.seed;
@@ -325,10 +311,6 @@ Terrain.prototype.rock = function () {
 //wall (terragen/shape). A step of the map is a quarter of a tile: four are 45
 //degrees, more is a cliff, all of the break a wall
 Terrain.MAX_SLOPE = 4;
-
-rule.slope = function () {
-  return Terrain.MAX_SLOPE;
-};
 
 /**
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
@@ -341,79 +323,6 @@ rule.slope = function () {
  * @returns {number[]}
  */
 Terrain.prototype.tileCorners = function (tile, out) {
-  var own = this.standing(tile);
-
-  if (own === null) return this.mapCorners(tile, out);
-  out = out || [0, 0, 0, 0];
-  out[0] = own[0];
-  out[1] = own[1];
-  out[2] = own[2];
-  out[3] = own[3];
-
-  return out;
-};
-
-/**
- * The ground a tile has in what was dug, not on the map: the one a tool is
- * at (aim), or the bed what stands there was put up on - its corners, or
- * null.
- */
-Terrain.prototype.standing = function (tile) {
-  if (this.aims !== null) {
-    var aimed = this.aims.get(tile);
-
-    if (aimed !== undefined) return aimed;
-  }
-  if (this.dug.beds.size === 0) return null;
-
-  var bed = this.dug.bedAt(tile & 0xffff, (tile >>> 16) & 0xffff),
-    b = bed === undefined ? null : this.world.buildingService.get(tile);
-
-  return b !== null &&
-    Array.isArray(b.surface) &&
-    Math.max.apply(null, b.surface) === Math.max.apply(null, bed)
-    ? bed
-    : null;
-};
-
-/**
- * Tiles taken for the time being to be where a tool points in what was dug
- * (view/level) - or where a command puts something up (raise): a Map of
- * tile to corners; null: none.
- */
-Terrain.prototype.aim = function (aims) {
-  this.aims = aims !== null && aims.size > 0 ? aims : null;
-};
-
-/**
- * The ground of tile nearest to `near` steps up, as what was dug left it:
- * whole steps - or null where the map's own ground is the nearest, NaN
- * where there is only rock within `reach` steps.
- */
-Terrain.prototype.levelAt = function (tile, near, reach) {
-  var x = tile & 0xffff,
-    y = (tile >>> 16) & 0xffff,
-    c = this.mapCorners(tile),
-    top = (c[0] + c[1] + c[2] + c[3]) / 4,
-    list =
-      this.rock() === null
-        ? null
-        : this.dug.floors(x + 0.5, y + 0.5, top * 0.25),
-    best = NaN;
-
-  if (list === null) list = [top];
-  for (var i = 0; i < list.length; i++)
-    if (
-      Math.abs(list[i] - near) <= reach &&
-      !(Math.abs(list[i] - near) >= Math.abs(best - near))
-    )
-      best = list[i];
-
-  return Math.abs(best - top) < 0.5 ? null : Math.round(best);
-};
-
-/** The map's own corners of tile, whatever was dug there (tileCorners). */
-Terrain.prototype.mapCorners = function (tile, out) {
   var a = this.getGridPointHeight(tile),
     b = this.getGridPointHeight(tile + 1),
     c = this.getGridPointHeight(tile + dy),
@@ -450,10 +359,9 @@ Terrain.prototype.mapCorners = function (tile, out) {
 Terrain.prototype.isCut = function (tile) {
   var seed = this.rock();
 
-  if (seed === null || !cliffs.carved || this.standing(tile) !== null)
-    return false;
+  if (seed === null) return false;
 
-  var own = this.mapCorners(tile, []),
+  var own = this.tileCorners(tile, []),
     x = Terrain.extractX(tile),
     y = Terrain.extractY(tile),
     c = [0, 0, 0, 0];
@@ -467,7 +375,7 @@ Terrain.prototype.isCut = function (tile) {
     for (var q = 0; alone && q < 4; q++)
       if (q !== 3 - k)
         alone =
-          this.mapCorners(
+          this.tileCorners(
             Terrain.convertToIndex(px - 1 + (q & 1), py - 1 + (q >> 1)),
             c,
           )[3 - q] <=
@@ -832,14 +740,7 @@ Terrain.prototype.save = function () {
   });
   bare.sort(firstByTile);
 
-  return {
-    points: points,
-    cleared: cleared,
-    bare: bare,
-    //what was dug, in its order (terragen/solid rows) - none, nothing: a
-    //save from before it was kept reads the same
-    dug: this.dug.strokes.length > 0 ? this.dug.rows() : undefined,
-  };
+  return { points: points, cleared: cleared, bare: bare };
 };
 
 function firstByTile(a, b) {
@@ -877,230 +778,11 @@ Terrain.prototype.load = function (data) {
     touch(this, bare[i][0]);
   }
 
-  for (i = 0; data.dug && i < data.dug.length; i++) {
-    this.dug.put(data.dug[i]);
-    touch(this, tileOf(data.dug[i]));
-  }
-
   for (i = 0; i < cleared.length; i++) {
     this.clearedTiles[cleared[i]] = true;
     this.clearTile(cleared[i]);
     touch(this, cleared[i]);
   }
-};
-
-/**
- * Digs along a stroke - a ball of radius r, from one place (x, y, z; tiles)
- * to another - or, heap true, heaps earth up, by the ground's own rules
- * (docs/view.md): on the open ground the map's grid points go down or up,
- * whole steps, as shaped (modify); under it a hollow (Dug hollow). Where a
- * free stroke of an older save is, one more of those. False, and nothing
- * done, where something built is in the way or there is nothing to move.
- */
-Terrain.prototype.dig = function (from, to, r, heap) {
-  var x0 = Math.floor(Math.min(from[0], to[0]) - r) - 1,
-    x1 = Math.ceil(Math.max(from[0], to[0]) + r) + 1,
-    y0 = Math.floor(Math.min(from[1], to[1]) - r) - 1,
-    y1 = Math.ceil(Math.max(from[1], to[1]) + r) + 1,
-    buildings = this.world && this.world.buildingService,
-    stroke = new Dug().add(from, to, r, heap),
-    free = this.dug.freeAt(from) || this.dug.freeAt(to),
-    tiles = [],
-    c = [0, 0, 0, 0],
-    x,
-    y,
-    i;
-
-  if (this.rock() === null || x0 < 0 || y0 < 0 || x1 > 0xffff || y1 > 0xffff)
-    return false;
-
-  if (!free && !this.under(stroke)) {
-    var plan = this.planDig(stroke, x0, y0, x1, y1);
-
-    if (plan === null) return false;
-    for (i = 0; buildings && i < plan.tiles.length; i++)
-      if (buildings.get(plan.tiles[i]) !== null) return false;
-    this.modify(plan);
-    // (not kept: the map has it; whoever follows the water is told)
-    Events.fire(this, events.dug, { stroke: stroke, tiles: plan.tiles });
-
-    return true;
-  }
-
-  for (y = y0; y <= y1; y++)
-    for (x = x0; x <= x1; x++) {
-      i = Terrain.convertToIndex(x, y);
-      this.tileCorners(i, c);
-
-      var top = ((c[0] + c[1] + c[2] + c[3]) / 4) * 0.25;
-
-      if (
-        buildings &&
-        buildings.get(i) !== null &&
-        off(stroke, x + 0.5, y + 0.5, top) < 1.2
-      )
-        return false;
-      if (off(stroke, x + 0.5, y + 0.5, top) < 1.5) tiles.push(i);
-    }
-
-  if (free) this.dug.add(from, to, r, heap);
-  else stroke = this.dug.hollow(from, to, r, heap);
-  //deep under it nothing of the ground's changed, but its chunk is drawn
-  if (tiles.length === 0)
-    tiles.push(
-      Terrain.convertToIndex(Math.floor(from[0]), Math.floor(from[1])),
-      Terrain.convertToIndex(Math.floor(to[0]), Math.floor(to[1])),
-    );
-  touch(this, Terrain.convertToIndex(Math.floor(from[0]), Math.floor(from[1])));
-  Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
-
-  return true;
-};
-
-/**
- * Whether rock is left over a stroke on any tile it digs (heaping, on those
- * it goes over): a cliff dug into from its foot is hollowed out, not taken
- * down. A slope beside it is none, the steepest there is (45 degrees both
- * ways) rises OVER more than the ball does a tile.
- */
-Terrain.prototype.under = function (s) {
-  var wide = s.heap ? 0.75 : Math.max(s.r, 0.75),
-    c = [0, 0, 0, 0],
-    x0 = Math.floor(Math.min(s.ax, s.bx) - wide),
-    x1 = Math.floor(Math.max(s.ax, s.bx) + wide),
-    y1 = Math.floor(Math.max(s.ay, s.by) + wide);
-
-  for (var y = Math.floor(Math.min(s.ay, s.by) - wide); y <= y1; y++)
-    for (var x = x0; x <= x1; x++) {
-      var a = along(s, x + 0.5, y + 0.5);
-
-      if (a.d >= wide) continue;
-      this.mapCorners(Terrain.convertToIndex(x, y), c);
-      if (
-        (c[0] + c[1] + c[2] + c[3]) / 16 - (a.hi + s.r) >=
-        CRUST + OVER * Math.max(0, a.d - 0.71)
-      )
-        return true;
-    }
-
-  return false;
-};
-
-var OVER = 0.42;
-
-/**
- * The grid points a stroke on the open ground moves, as #modify takes them,
- * or null: each to the ball's underside (heaping, its top) over it, but none
- * left more than a slope past all four beside it (terragen/shape
- * clampNeedles).
- */
-Terrain.prototype.planDig = function (s, x0, y0, x1, y1) {
-  var self = this,
-    way = s.heap ? 1 : -1,
-    points = Object.create(null),
-    seen = Object.create(null),
-    tiles = [],
-    p,
-    q;
-
-  function high(p) {
-    return points[p] !== undefined ? points[p] : self.getGridPointHeight(p);
-  }
-
-  for (var y = y0; y <= y1; y++)
-    for (var x = x0; x <= x1; x++) {
-      var a = along(s, x, y);
-
-      if (a.d >= Math.max(s.r, 0.75)) continue;
-
-      // a little of it goes at its rim too
-      var z =
-          (way > 0 ? a.hi : a.lo) +
-          way * Math.sqrt(Math.max(0.0625, s.r * s.r - a.d * a.d)),
-        h = Math.round(z * 4);
-
-      p = Terrain.convertToIndex(x, y);
-      if ((h - this.getGridPointHeight(p)) * way > 0) points[p] = h;
-    }
-
-  for (p in points) {
-    var near = neighbourPoints(+p).map(high),
-      most = Terrain.MAX_SLOPE;
-
-    points[p] =
-      way > 0
-        ? Math.min(points[p], Math.max.apply(null, near) + most)
-        : Math.max(points[p], Math.min.apply(null, near) - most);
-    if (points[p] === this.getGridPointHeight(+p)) delete points[p];
-  }
-  for (p in points)
-    for (q = 0; q < 4; q++) {
-      var tile = gridpointTile(+p, q);
-
-      if (seen[tile] === true) continue;
-      seen[tile] = true;
-      tiles.push(tile);
-    }
-
-  return tiles.length > 0 ? { points: points, tiles: tiles } : null;
-};
-
-/** A spring at x, y, z (tiles): water comes up there (view/water.js). */
-Terrain.prototype.spring = function (at, rate) {
-  var stroke = this.dug.spring(at, rate),
-    tile = Terrain.convertToIndex(Math.floor(at[0]), Math.floor(at[1]));
-
-  touch(this, tile);
-  Events.fire(this, events.dug, { stroke: stroke, tiles: [tile] });
-};
-
-/**
- * What a saved row of what was dug (terragen/solid rows) is kept with: the
- * tile it starts on.
- */
-export function tileOf(row) {
-  return Terrain.convertToIndex(Math.floor(row[2]), Math.floor(row[3]));
-}
-
-/**
- * Something put up on sx by sy tiles of what was dug, `level` steps up: do
- * puts it there on level ground, and has its bed made under it once it
- * stands (its surface's shape). False, and nothing done, where there is no
- * such ground.
- *
- * @param put {function()} Whether it stands: its surface, or null
- */
-Terrain.prototype.raise = function (tile, sx, sy, level, put) {
-  var x = Terrain.extractX(tile),
-    y = Terrain.extractY(tile),
-    was = this.aims,
-    aims = new Map(),
-    tiles = [],
-    surface = null;
-
-  for (var j = 0; j < sy; j++)
-    for (var i = 0; i < sx; i++) {
-      var t = Terrain.convertToIndex(x + i, y + j),
-        there = this.levelAt(t, level, BED_REACH);
-
-      if (there === null || isNaN(there)) return false;
-      aims.set(t, [level, level, level, level]);
-      tiles.push(t);
-    }
-  this.aims = aims;
-  try {
-    surface = put();
-  } finally {
-    this.aims = was;
-  }
-  if (!Array.isArray(surface)) return true;
-
-  var stroke = this.dug.bed(x, y, sx, sy, surface);
-
-  touch(this, tile);
-  Events.fire(this, events.dug, { stroke: stroke, tiles: tiles });
-
-  return true;
 };
 
 Terrain.prototype.getAreaGrid = function (x0, y0, w, l) {

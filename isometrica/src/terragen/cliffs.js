@@ -9,22 +9,8 @@
  * - carved: a wall's points go into the rock, in places, and a cliff's
  *   corners are cut from foot to brow (view3d/solidmesh): out of noise, none
  *   of it in the map's heights.
- *
- * Both can be changed, to compare (view3d setCliffs).
  */
 import { noise3 } from "shared/voxel";
-
-export var cliffs = { lean: true, carved: true };
-
-//as one number, for the view's worker
-export function cliffsCode() {
-  return (cliffs.lean ? 2 : 0) + (cliffs.carved ? 1 : 0);
-}
-
-export function setCliffs(code) {
-  cliffs.lean = (code & 2) > 0;
-  cliffs.carved = (code & 1) > 0;
-}
 
 //in patches: nothing in a third of them, one step, two
 function patch(seed, x, y) {

@@ -78,6 +78,12 @@ pruned). The plan is ROADMAP.md; the tests, VERIFY.md.
   drag from the screen's edge is wanted back (it takes back 2026-12-22's
   "ok" without it): the game should be playable with one hand.
 
+- 2026-12-26, the ground in three axes: cliffs out of the rock's skin, Surface
+  Nets kept (smooth, carved, leaning 27 degrees, no going back on the look);
+  city rules stay the grid's. Digging, heaping, tunnels and rivers, tried in
+  a debug menu, "does not work well enough": taken out whole, the slider that
+  cuts the ground open stays.
+
 ## Where it stands
 
 3D is the only view on this branch (step 08): city-sim's plain address
@@ -115,7 +121,17 @@ the second 2048 shadow map.
 
 ## Next step
 
-In order; each reads 2D's code first and updates its LEDGER rows.
+The ground, each a session of its own (the owner, 2026-12-26): an editor of
+the terrain in the game; the camera (`TODO.md`); something at several heights
+over a tile - a road in a tunnel and another over it, storeys - which first
+needs addresses with a floor (cell and storey) for houses, roads, cars and
+saves. How it works now: `docs/view.md`, "The ground in three axes". The trial
+of digging, its light in caves and running water is in git at `395897c`
+(`Terrain#dig`, `view/level.js`, `view/water.js`, `shared/flow`): wide pits
+came out with ledges, steep tunnels with steps, and one building a tile.
+Known: a sunlit cliff has about 4 % false shade (`test:play3d`'s bound is 3 %).
+
+Then, in order; each reads 2D's code first and updates its LEDGER rows.
 
 1. `TODO.md`: what the owner asked for on their look of 2026-12-25 - the
    grid only round what is edited, no plate under farms, the bear and the

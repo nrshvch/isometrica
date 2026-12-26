@@ -82,8 +82,6 @@ export function quoteOf(core, code, tiles, rotation, looks) {
  * @param [surfaces] {Array<number[]>} a road's planned surface (Road.plan)
  * @param say {function(number, string)} a reason said over a tile
  * @param [relaid] {function(Object)} a road there laid again in more
- * @param [levels] {Array<number|undefined>} the ground each is on in what
- *        was dug, steps (core/commands build)
  */
 export function build(
   core,
@@ -96,7 +94,6 @@ export function build(
   surfaces,
   say,
   relaid,
-  levels,
 ) {
   var messaging = core.messagingService,
     errors = [],
@@ -159,7 +156,6 @@ export function build(
           rotation: rotation,
           look: looks[i],
           surface: surfaces ? surfaces[i] : undefined,
-          level: levels ? levels[i] : undefined,
         },
         built.bind(null, there, was),
       );

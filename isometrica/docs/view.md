@@ -293,95 +293,51 @@ run to flat ground from the lowest tilt, where that is further than it is
 
 ## The ground in three axes
 
-A trial (2026-12-25): the ground is rock that can be dug anywhere, not a
-height over a place.
+The ground is the skin of the rock, not a height over a place: a cliff is a
+wall of its own. Nothing is dug or changed in three axes yet; it is shaped by
+its grid points alone (what was tried: `go3d/STATE.md`).
 
 - The map is Terragen's own: `terragen/solid.js` `fill` says how solid each
   place x, y, z is - rock up to the map's height. A voxel is a tile across,
   sampled at the tiles' middles, and a quarter of a tile high: a step of the
   map (`LAYERS`).
-- Digging goes by the ground's own rules: whole steps at the tiles' corners,
-  a slope's rise at most, else a wall. `Terrain#dig` on the open ground moves
-  the map's grid points (`planDig`), as shaping does; with two steps of rock or more over
-  any tile the stroke takes (`under`: a cliff dug from its foot too), it
-  leaves a hollow (`Dug#hollow`, `bandAt`): a floor and a ceiling. Refused
-  where something built is in the way. `dug` tells of both; the Feed turns it
-  into changed chunks.
-- Older saves have free strokes (`Dug#add`), a ball gone from one place to
-  another, no corner of theirs on a step: kept as they were, and digging by
-  one adds another.
-- `view3d/solidmesh.js` meshes a chunk with a cliff or a stroke in it out of
-  that (`shared/voxel` surface); any other keeps the tiles' mesh, the same
-  ground at a quarter of the triangles. Two such chunks meet exactly; beside
-  a tiles' one they overlap by a quarter tile, a skirt under each edge.
+- `view3d/solidmesh.js` meshes a chunk with a cliff in it out of that
+  (`shared/voxel` surface, Surface Nets); any other keeps the tiles' mesh, the
+  same ground at a quarter of the triangles. Two such chunks meet exactly;
+  beside a tiles' one a skirt hangs under each edge.
 - Every tile is drawn to its lines at its own corners (`solidmesh.js`
-  `place`): the map's, a hollow's, a bed's, and what is built on, whatever is
-  beside it. The heights the ground tool shows (`view/shaping.js` `heights`)
-  are the same ones, both sides of a break; tenths only at a free stroke.
-  Only a cliff's cut corner goes in from them (Carved, below).
-- One rule for ground, wall and ceiling: two points of a surface side by side
-  are four steps apart at most, a step a quarter of a tile. The ground's go
-  up and down (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is
-  a wall), a wall's sideways (`solidmesh.js` `into`), a ceiling's as the
-  ground's. A broken tile lies as the side it keeps to, the rest a wall.
-- A cliff's looks are `terragen/cliffs.js`, noise by the place and nothing
-  kept, each put off, to compare, by `View3D#setCliffs` (city-sim's buttons;
-  the page's and its worker's, not saved):
-  - "Carved": a wall's points a storey apart go into the rock, to three
-    steps; its foot where the ground there is level; and a cliff's corner is
-    cut from foot to brow, two steps at most; none of it under what is built. A
-    quarter of a tile is left of a ridge at the least. A drawing alone: the
-    core's corners stay.
-  - "Lean": the ground goes up to a steep step's foot and down from its top,
-    a step or two each (27 degrees), in places (`leanAt`, in the map's points
-    as `terragen/ground.js` works them out): a step of 4 can be an even slope
-    two tiles long, one of 6 three. Only with level ground straight behind: a
-    tile tilts by its edge, none sinks whole. The top goes down over the sea
-    too, nothing goes up out of it. The core's too.
+  `place`): the map's, and under what is built on it, whatever is beside it.
+  The heights the ground tool shows (`view/shaping.js` `heights`) are the same
+  ones, both sides of a break. Only a cliff's cut corner goes in from them.
+- One rule for ground and wall: two points of a surface side by side are four
+  steps apart at most, a step a quarter of a tile. The ground's go up and down
+  (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is a wall), a
+  wall's sideways (`solidmesh.js` `into`). A broken tile lies as the side it
+  keeps to, the rest a wall.
+- A cliff's looks are `terragen/cliffs.js`, noise by the place, nothing kept:
+  - `carvedAt`, `cornerAt`: a wall's points a storey apart go into the rock,
+    to three steps; its foot where the ground there is level; and a cliff's
+    corner is cut from foot to brow, two steps at most; none of it under what
+    is built. A quarter of a tile is left of a ridge at the least. A drawing
+    alone: the core's corners stay.
+  - `leanAt`: the ground goes up to a steep step's foot and down from its top,
+    a step or two each (27 degrees), in places - in the map's points, as
+    `terragen/ground.js` works them out, so the core's too: a step of 4 can be
+    an even slope two tiles long, one of 6 three. Only with level ground
+    straight behind: a tile tilts by its edge, none sinks whole. The top goes
+    down over the sea too, nothing goes up out of it.
 - A tile with its corner cut (`Terrain#isCut`) is not whole: nothing is built
   on it. No building puts ground under itself: flat ground or a ramp, a step
   under it at a corner at most (`Surface.fits`).
 - By the sea (`ground.js` `shoreHigh`): the beach is of the ground near the
   water's level, never of a cliff's top, and a cliff's wall is not carved
-  below the water's line, so the water reaches it.
-- A hollow's floor rises and its ceiling falls from the middle as a ball does,
-  no steeper than a slope (`bandAt`), and its walls stand out to the ball
-  (`solidmesh.js` `ball`): a tunnel's section is round. Side by side they
-  make a hall with a flat roof, and rock heaped at one hangs from it.
-- Light: daylight goes 9 tiles into a hollow, less each step; mushrooms grow
-  where little comes and glow. What no day reaches is drawn only when the
-  world is cut open (`View3D#setCut`). `View3D#hit`: the drawn ground under
-  a pixel, a tunnel's wall too.
-- Picking (`view/pick.js`) follows the ray through the strokes too, from the
-  cut when the world is cut open, and keeps how high it met the ground. From
-  there `view/level.js` follows the dug ground tile by tile, and
-  `Terrain#aim` lends it to the tools: marks, ghosts, quotes and road runs
-  find it as those tiles' own corners (`tileCorners`; `mapCorners` is always
-  the map's).
-- Something put up there carries its `level` (core/commands `build`):
-  `Terrain#raise` puts it up and makes its bed - a stroke of its own, level
-  or a ramp, that digs and heaps what is needed. A tile holds one building,
-  in the tunnel or on the hill over it.
-- Saved with the ground, in order (`Dug` rows; a region's `DUG` record).
-- Not yet: digging is not sent to a mirror or a share.
-
-## Water
-
-A trial (2026-12-25).
-
-- The sea is the map's, a sheet at its level (`ground.js` `watered`): the bed
-  is drawn under it, and the water hides it by how far the look goes through
-  (`waterOver`): a shoal shows its bed, the deep closes as a fog. Its line is
-  a B-spline of the grid points' heights (`shoreHigh`), no tile's corner in it.
-- What runs is `view/water.js` over `shared/flow`: columns a tile wide, only
-  the wet ones there. The sea comes into what is dug beside it lower than it;
-  a spring (`Terrain#spring`, a row of what is dug) runs down to it, filling
-  what holds it. `river` finds the way down, digs the bed and puts the spring.
-  Drawn by `view3d/flow.js`, depth and run a vertex's.
-- Kept are the bed and the spring: a world opened starts with its rivers'
-  beds wet and finds the rest again.
-- Not yet: rivers and lakes of the map's own; the core does not know of
-  running water (houses, roads, trees stand in it); one level a tile.
+  below the water's line, so the water reaches it. The sea is a sheet at its
+  level (`watered`), the bed drawn under it: the water hides it by how far the
+  look goes through (`waterOver`). Its line is a B-spline of the grid points'
+  heights, no tile's corner in it.
+- The world is cut open at a height by `View3D#setCut` (city-sim's slider,
+  `Underground.jsx`): all above it gone, the rock cut through dark; a pick
+  goes on from the cut (`cutAt`, `view/pick.js`).
 
 ## Deliberately not in the contract
 

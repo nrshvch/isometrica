@@ -13,7 +13,7 @@
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
  */
-import { cliffs, leanAt } from "./cliffs.js";
+import { leanAt } from "./cliffs.js";
 
 export var BLOCK = 64;
 var KEEP = 1024,
@@ -30,15 +30,14 @@ var KEEP = 1024,
  */
 export function workBlock(earth, bx, by) {
   var out = new Int16Array(BLOCK * BLOCK),
-    round = cliffs.lean ? PAD : 0,
     x0 = bx * BLOCK - PAD,
     y0 = by * BLOCK - PAD,
     i,
     j,
     k;
 
-  for (j = PAD - round; j < BLOCK + PAD + round; j++)
-    for (i = PAD - round; i < BLOCK + PAD + round; i++) {
+  for (j = 0; j < W; j++)
+    for (i = 0; i < W; i++) {
       var h = earth.height(x0 + i, y0 + j);
 
       //land stands a step over the sea at least
@@ -48,8 +47,7 @@ export function workBlock(earth, bx, by) {
   for (j = 0; j < BLOCK; j++)
     for (i = 0; i < BLOCK; i++) {
       k = (j + PAD) * W + i + PAD;
-      out[j * BLOCK + i] =
-        round === 0 ? g[k] : g[k] + leanAt(g, W, k, x0 + i + PAD, y0 + j + PAD);
+      out[j * BLOCK + i] = g[k] + leanAt(g, W, k, x0 + i + PAD, y0 + j + PAD);
     }
 
   return out;
@@ -124,11 +122,6 @@ export function makeGround(earth) {
         keep(key, b);
         counts.put++;
       }
-    },
-    //all of it to be worked out again: `cliffs` changed
-    renew: function () {
-      blocks.clear();
-      lastKey = -1;
     },
     counts: counts,
     blocks: blocks,

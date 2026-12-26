@@ -121,10 +121,7 @@ shared/<lib>/
   (rects; `ring`: edges split by their own cells alone) and the walls
   between cells of different heights (walls).
 - `voxel` - solid ground as a field in three axes: noise3; surface (naive
-  surface nets: the skin between rock and air, caves and arches too); flood
-  (how far daylight or a glow gets into the hollows).
-- `flow` - water that runs: columns on a ground (virtual pipes), springs, a
-  sea that gives and takes; only the wet columns are there.
+  surface nets: the skin between rock and air, caves and arches too).
 - `texel` - pixel textures at one texel density, painted by code: a small
   palette (some colours glow), tiles painted by fill, rect, speckle and
   courses (bricks, boards, shingles), one atlas whose alpha is the glow,

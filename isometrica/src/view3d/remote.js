@@ -15,7 +15,6 @@ import Lru from "shared/lru";
 import { bytesOf } from "shared/mesh";
 import Terrain from "../core/terrain";
 import { BLOCK } from "../terragen/ground.js";
-import { cliffsCode } from "../terragen/cliffs.js";
 import { ACROSS, CHUNK, GROUND, BLOCKS } from "./chunkmesh";
 
 // bytes kept of what came, the grounds' and the trees' apart (a view's
@@ -61,7 +60,6 @@ function Remote() {
         kind: id % 8,
         key: key,
         need: need(key).slice(),
-        cliffs: cliffsCode(),
       });
     },
     { flight: FLIGHT },
@@ -72,8 +70,6 @@ function Remote() {
   this.answers = 0;
   // blocks of ground that came: the worker worked them out (shade.js)
   this.blocksIn = 0;
-  // which ground it is: another each time all of it changed (sloped)
-  this.grounds = 0;
   this.hits = 0;
   this.worker.onmessage = function (e) {
     var m = e.data,
@@ -88,14 +84,11 @@ function Remote() {
       if (self.onShade !== null) self.onShade(m);
       return;
     }
-    var same = m.cliffs === cliffsCode();
-
     self.blocksIn += m.blocks.length;
-    if (ground !== null && same)
+    if (ground !== null)
       for (var i = 0; i < m.blocks.length; i++)
         ground.put(m.blocks[i].bx, m.blocks[i].by, m.blocks[i].b);
-    // (made for other cliffs: not kept, asked for again)
-    if (m.data !== null && same) {
+    if (m.data !== null) {
       if (m.kind !== GROUND)
         m.data.bytes = m.data.trees === null ? 64 : bytesOf(m.data.trees);
       (m.kind === GROUND ? self.kept : self.keptTrees).set(
@@ -192,17 +185,7 @@ Remote.prototype.pump = function () {
 
 /** A field of the relief's shadow asked for (shade.js): m, its bytes moved. */
 Remote.prototype.shade = function (m, moved) {
-  m.cliffs = cliffsCode();
-  m.ground = this.grounds;
   this.worker.postMessage(m, moved);
-};
-
-/** The ground changed (view3d setCliffs): nothing kept is so any more. */
-Remote.prototype.sloped = function () {
-  this.kept.clear();
-  this.keptTrees.clear();
-  // the relief's shadow too (shade.js)
-  this.grounds++;
 };
 
 /** Bytes kept. */

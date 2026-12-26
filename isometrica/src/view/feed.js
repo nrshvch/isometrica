@@ -40,25 +40,6 @@ export default function Feed(core) {
     for (var i = 0; i < plan.tiles.length; i++)
       self.add(plan.tiles[i], CHANGE.GROUND);
   });
-  // a chunk is meshed from what is dug as far off as light goes in
-  // (view3d/solidmesh): the stroke's box, that much wider, by its corners
-  // and every chunk's width between them
-  listen(this, core.terrain, T.dug, function (sender, d) {
-    var s = d.stroke,
-      far = s.r + 9,
-      x0 = Math.max(0, Math.floor(Math.min(s.ax, s.bx) - far)),
-      x1 = Math.min(0xffff, Math.ceil(Math.max(s.ax, s.bx) + far)),
-      y0 = Math.max(0, Math.floor(Math.min(s.ay, s.by) - far)),
-      y1 = Math.min(0xffff, Math.ceil(Math.max(s.ay, s.by) + far));
-
-    for (var y = y0; ; y = Math.min(y1, y + 40)) {
-      for (var x = x0; ; x = Math.min(x1, x + 40)) {
-        self.add(Terrain.convertToIndex(x, y), CHANGE.GROUND);
-        if (x === x1) break;
-      }
-      if (y === y1) break;
-    }
-  });
   listen(this, core.terrain, T.tileCleared, function (sender, tile) {
     self.add(tile, CHANGE.GROUND);
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flood, noise3, surface } from "./index.js";
+import { noise3, surface } from "./index.js";
 
 // a field n samples a side out of a function of x, y, z
 function field(n, fn) {
@@ -153,19 +153,5 @@ describe("noise3", function () {
     expect(most).toBeGreaterThan(0.6);
     expect(most).toBeLessThan(1.1);
     expect(noise3(8, 0.5, 0.4, 0.3)).not.toBe(noise3(7, 0.5, 0.4, 0.3));
-  });
-});
-
-describe("flood", function () {
-  it("goes round a wall, less a cell", function () {
-    // 5 by 1 by 3: a wall across the middle row but its far end
-    var open = Uint8Array.from([1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1]),
-      level = new Uint8Array(15);
-
-    level[0] = 200;
-    flood(level, open, 5, 1, 3, 10);
-    expect([...level]).toEqual([
-      200, 190, 180, 170, 160, 0, 0, 0, 0, 150, 100, 110, 120, 130, 140,
-    ]);
   });
 });
