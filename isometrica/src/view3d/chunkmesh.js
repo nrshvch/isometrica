@@ -12,6 +12,7 @@ import Climate from "../core/climate";
 import { rockOf } from "../shared/gen/slopes";
 import BuildingClassCode from "../data/classcode";
 import { solidOf } from "./solidmesh";
+import { crownOf, hollowed, hollowsOf } from "./hollowmesh";
 
 // tiles a chunk a side (go3d/knowledge/threejs.md: ground and buildings on
 // one grid); a step of height in tiles (city-data.md, Units)
@@ -269,7 +270,9 @@ export function chunkOf(core, key) {
       scale: STEP,
       smooth: true,
     });
-    g = skirted(g, w, h);
+    g = skirted(g, w, h, function (x, y) {
+      return crownOf(terrain, cx * CHUNK + x, cy * CHUNK + y);
+    });
   }
 
   var water = waterOf(w, h);
@@ -278,6 +281,10 @@ export function chunkOf(core, key) {
     key: key,
     ground: g,
     water: water,
+    // the hollows under it: the page's own chunks alone have any (touched)
+    hollows: hollowsOf(terrain, cx * CHUNK, cy * CHUNK, w, h, function (x, y) {
+      return colours[((y - y0) * SIDE + x - x0) * 3 + 2] > 127;
+    }),
     texels: texels,
     bytes:
       bytesOf(g) + (water === null ? 0 : bytesOf(water)) + texels.byteLength,
@@ -318,7 +325,8 @@ function topAt(k, u, v) {
 // edge - behind a cliff's wall on the edge and under the ground, never in
 // a wall's plane - lit and coloured as the edge's tops. 4 vertices an
 // edge tile, 6 where its top is two planes.
-function skirted(g, w, h) {
+// (crown: how low it may hang at x, y, over a hollow: hollowmesh.js)
+function skirted(g, w, h, crown) {
   var n = 2 * (w + h),
     v = g.vertices,
     t = g.triangles * 3,
@@ -373,7 +381,12 @@ function skirted(g, w, h) {
         p = v * 3;
 
       positions[p] = i + tu;
-      positions[p + 1] = topAt(k, tu, tv) * STEP - (q < count ? 0 : SKIRT);
+      positions[p + 1] = topAt(k, tu, tv) * STEP;
+      if (q >= count)
+        positions[p + 1] = Math.min(
+          positions[p + 1],
+          Math.max(positions[p + 1] - SKIRT, crown(i + tu, j + tv)),
+        );
       positions[p + 2] = j + tv;
       if (from === undefined) normals[p + 1] = 32767;
       else
@@ -798,6 +811,9 @@ export function touched(core, key) {
     y1 = Math.min(0xffff, cy * CHUNK + CHUNK + ROCK_REACH + 1),
     x,
     y;
+
+  // (a mouth is cut out of the cliff's skin, a hollow stops the skirts)
+  if (hollowed(terrain, x0, y0, x1, y1)) return true;
 
   for (y = y0; y <= y1; y++) {
     var row = Terrain.convertToIndex(0, y);

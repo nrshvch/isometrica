@@ -303,9 +303,13 @@ function grid(at) {
   );
 }
 
+// a hollow's trodden floor: its rock, lighter
+var HOLLOW_FLOOR = "1.25";
+
 /** GLSL for sky.js lit's `over`: the grid on the ground, and on the water. */
 export var GRID_OVER = {
   ground: "\tfloat gridShown = 1.0 - gRock;\n" + grid("vTile"),
+  hollow: "\tfloat gridShown = step(0.5, vGround.y);\n" + grid("vTile"),
   water: "\tfloat gridShown = 1.0;\n" + grid("vTile"),
 };
 
@@ -480,7 +484,8 @@ var SEA_COLOUR = [
 // much of a wood's floor and whether the land is dry; a wall is known by
 // its level normal. Under the water's line but over its sheet it draws the
 // water itself, level, so the line is not where the mesh happens to cut it
-function grounded(material, self) {
+// (hollow: a hollow's, rock all of it and darker the further in)
+function grounded(material, self, hollow) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
     shader.uniforms.groundSkin = self.skin;
@@ -516,6 +521,7 @@ function grounded(material, self) {
           "\tvec3 gCol;\n\tfloat gWet = 0.0;\n\tvec2 gTilt = vec2(0.0);\n" +
           // whether it is a rock face: a cliff's wall, whichever way it looks
           "\tfloat gRock = 1.0 - smoothstep(0.5, 0.68, vUp + (gN.x - 0.5) * 0.2 + (gN.z - 0.5) * 0.1);\n" +
+          (hollow ? "\tgRock = 1.0;\n" : "") +
           "\tvec3 gFace = vec3(0.0);\n" +
           "\tif (gRock > 0.0) gFace = rockFace(vec3(gUv.x, vSkyAt.y, gUv.y), gW, gVar, vGround.z > 0.5);\n" +
           "\tif (gRock >= 1.0) gCol = gFace;\n" +
@@ -610,6 +616,11 @@ function grounded(material, self) {
           "\t\t\tgCol = mix(gCol, gSea, gWet);\n" +
           "\t\t}\n" +
           "\t}\n" +
+          (hollow
+            ? "\tgCol *= vGround.x * (vGround.y > 0.5 ? " +
+              HOLLOW_FLOOR +
+              " : 1.0);\n"
+            : "") +
           "\tdiffuseColor.rgb = gCol;",
       )
       .replace(
@@ -627,7 +638,7 @@ function grounded(material, self) {
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-ground";
+    return "view3d-ground" + (hollow ? "-hollow" : "");
   };
 }
 
@@ -814,6 +825,11 @@ export default function Ground(core) {
   watered(this.waterMaterial, this);
   this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: true });
   this.group.add(this.water.group);
+  // the hollows under it, seen from inside (hollowmesh.js)
+  this.hollowMaterial = new MeshLambertMaterial();
+  grounded(this.hollowMaterial, this, true);
+  this.hollows = new ChunkBatch(this.hollowMaterial, { receiveShadow: true });
+  this.group.add(this.hollows.group);
   this.state = new Uint8Array(ACROSS * ACROSS);
   // the chunks wanted now, nearest the point looked at first
   this.wanted = new Int32Array(256);
@@ -987,6 +1003,12 @@ function apply(self, key, data, rough) {
   if (data.water !== null)
     self.water.set(key, data.water, cx * CHUNK, 0, cy * CHUNK);
   else self.water.remove(key);
+  if (data.hollows)
+    // (its ceilings keep the sun off all under them: castmap.js)
+    self.hollows
+      .set(key, data.hollows, cx * CHUNK, 0, cy * CHUNK)
+      .layers.enable(CAST_LAYER);
+  else self.hollows.remove(key);
   if (!rough) self.builds++;
 }
 
@@ -1154,6 +1176,7 @@ Ground.prototype.update = function () {
     else {
       this.batch.remove(m);
       this.water.remove(m);
+      this.hollows.remove(m);
       state[m] = 0;
       changed = true;
     }
@@ -1433,6 +1456,8 @@ Ground.prototype.read = function (feed) {
 Ground.prototype.dispose = function () {
   this.batch.dispose();
   this.water.dispose();
+  this.hollows.dispose();
+  this.hollowMaterial.dispose();
   this.material.dispose();
   this.waterMaterial.dispose();
   this.texture.dispose();

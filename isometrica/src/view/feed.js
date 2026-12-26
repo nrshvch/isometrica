@@ -19,8 +19,8 @@ var B = Buildings.events,
  */
 export default function Feed(core) {
   this.core = core;
-  // rows: tile (core/terrain index) and CHANGE kind; count in use
-  this.tiles = new Int32Array(256);
+  // rows: tile (core/terrain index, or a hollow's cell) and CHANGE kind; count in use
+  this.tiles = new Float64Array(256);
   this.kinds = new Uint8Array(256);
   this.count = 0;
   this._subs = [];
@@ -37,6 +37,10 @@ export default function Feed(core) {
   listen(this, core.buildings, B.buildingCollapsed, building);
   listen(this, core.buildings, B.buildingDemolish, building);
   listen(this, core.terrain, T.gridUpdate, function (sender, plan) {
+    for (var i = 0; i < plan.tiles.length; i++)
+      self.add(plan.tiles[i], CHANGE.GROUND);
+  });
+  listen(this, core.terrain, T.hollowed, function (sender, plan) {
     for (var i = 0; i < plan.tiles.length; i++)
       self.add(plan.tiles[i], CHANGE.GROUND);
   });
@@ -58,7 +62,7 @@ function listen(self, host, id, fn) {
 /** A row: tile changed in kind's way. Grows the arrays when full. */
 Feed.prototype.add = function (tile, kind) {
   if (this.count === this.tiles.length) {
-    var tiles = new Int32Array(this.count * 2),
+    var tiles = new Float64Array(this.count * 2),
       kinds = new Uint8Array(this.count * 2);
 
     tiles.set(this.tiles);

@@ -151,6 +151,13 @@ export default function View3D(core) {
     GRID_OVER.water,
     true,
   );
+  lit(
+    this.ground.hollowMaterial,
+    this.sky,
+    this.fogFloor,
+    GRID_OVER.hollow,
+    true,
+  );
   // the water's clock: as the world's goes on
   this.waterAt = 0;
   this.waterClock = -1;
@@ -513,7 +520,8 @@ View3D.prototype.attach = function (el) {
   this.cast = new CastMap(this.sky, SHADOW_MAP);
 
   var cast = this.cast,
-    chunks = this.ground.batch.meshes;
+    chunks = this.ground.batch.meshes,
+    hollows = this.ground.hollows.meshes;
 
   this.stage.passes.push(function (renderer, scene) {
     var any = false;
@@ -522,6 +530,7 @@ View3D.prototype.attach = function (el) {
     chunks.forEach(function (mesh) {
       if (mesh.layers.isEnabled(CAST_LAYER)) any = true;
     });
+    if (hollows.size > 0) any = true;
     cast.render(renderer, scene, any);
   });
   // the sky's light, the same on every face (2D's ambient)

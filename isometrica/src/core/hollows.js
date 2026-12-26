@@ -365,6 +365,38 @@ Hollows.prototype.beside = function (terrain, cell, next, k, up) {
   return best !== -1 && rise > up ? -1 : best;
 };
 
+/**
+ * What o is open to over its side k: {cell, floor, ceiling} each, the two
+ * heights at either end of that edge (of a side's two corners the lower
+ * index first), the lowest first; the ground's ceiling is Infinity.
+ */
+Hollows.prototype.openings = function (terrain, o, k) {
+  var next = this.Terrain.step(this.Terrain.tileOf(o.cell), k),
+    b = THEIRS[k],
+    out = [];
+
+  function look(cell, f, c) {
+    if (shareOf(o.floor, o.ceiling, f, c, k, 1))
+      out.push({
+        cell: cell,
+        floor: [f[b[0]], f[b[1]]],
+        ceiling: [c[b[0]], c[b[1]]],
+      });
+  }
+
+  this.under(next).forEach(function (n) {
+    look(n.cell, n.floor, n.ceiling);
+  });
+  look(next, terrain.tileCorners(next, [0, 0, 0, 0]), SKY);
+
+  return out.sort(function (p, q) {
+    return p.floor[0] - q.floor[0];
+  });
+};
+
+/** A side's two corners of a tile's four. */
+export var SIDES = OURS;
+
 /** As rows for a save, by tile and from the lowest: [tile, name, floor's
  * four, ceiling's four]. */
 Hollows.prototype.rows = function (tile) {

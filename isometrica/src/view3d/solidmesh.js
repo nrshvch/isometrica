@@ -12,6 +12,7 @@
 import { surface } from "shared/voxel";
 import Terrain from "../core/terrain";
 import { fill, STEP } from "../terragen/solid";
+import { mouthsOf, cutOut, crownOf } from "./hollowmesh";
 import { carvedAt, cornerAt } from "../terragen/cliffs";
 
 // tiles of ground round a chunk; a skirt: how far inside the edge and how
@@ -52,7 +53,17 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     // the chunk's first tile's sample
     m = PAD + 1,
     box = [m, m + w, m, m + h],
-    out = new Writer();
+    out = new Writer(),
+    // the ways into the hollows, on the chunk's edges too, and the grid
+    // points they stand between: the cliff is straight there
+    mouths = mouthsOf(terrain, x0 - 1, y0 - 1, w + 2, h + 2),
+    held = new Set();
+
+  mouths.forEach(function (m) {
+    m.ends.forEach(function (p) {
+      held.add(p[1] * 65537 + p[0]);
+    });
+  });
 
   // the vertices where the ground breaks (place)
   var breaks = [],
@@ -102,6 +113,14 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   for (var t = 0; t < g.indices.length; t += 3)
     if (
+      mouths.length > 0 &&
+      cutOut(out, g.indices[t], g.indices[t + 1], g.indices[t + 2], mouths, [
+        x0,
+        y0,
+      ])
+    )
+      continue;
+    else if (
       breaks[g.indices[t]] ||
       breaks[g.indices[t + 1]] ||
       breaks[g.indices[t + 2]]
@@ -242,6 +261,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         sz += q >> 1 ? 1 : -1;
       }
     }
+    if (held.has(z * 65537 + x)) return;
     // (rock at two corners across from each other: as it is)
     if (n === 0 || n === 4 || (n === 2 && sx === 0 && sz === 0)) return;
     // (the sea comes up to the tiles' line)
@@ -402,7 +422,16 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         for (var d = 0; d < 2; d++) {
           v = out.vertex(
             at[0],
-            top - 0.06 - d * HUNG,
+            // (not down through a hollow's ceiling)
+            d === 0
+              ? top - 0.06
+              : Math.min(
+                  top - 0.06,
+                  Math.max(
+                    top - 0.06 - HUNG,
+                    crownOf(terrain, x0 + at[0], y0 + at[1]),
+                  ),
+                ),
             at[1],
             0,
             32767,
