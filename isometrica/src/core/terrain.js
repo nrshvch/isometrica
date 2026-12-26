@@ -5,8 +5,8 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
-import { shapeTile } from "../terragen/shape.js";
-import { cliffs, footOf } from "../terragen/cliffs.js";
+import { shapeLevel } from "../terragen/shape.js";
+import { cliffs, cornerAt } from "../terragen/cliffs.js";
 import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
@@ -323,15 +323,8 @@ Terrain.prototype.rock = function () {
 
 //how many steps a tile's edge may rise before the ground breaks into a
 //wall (terragen/shape). A step of the map is a quarter of a tile: four are 45
-//degrees, more is a cliff, all of the break a wall but what the ground leans
-//to it (terragen/cliffs)
+//degrees, more is a cliff, all of the break a wall
 Terrain.MAX_SLOPE = 4;
-
-/** The same as drawn, and as a tile's corners go: more where the ground leans
- * to its cliffs steeper than that (terragen/cliffs). */
-Terrain.steepest = function () {
-  return cliffs.lean > 4 ? cliffs.lean : Terrain.MAX_SLOPE;
-};
 
 rule.slope = function () {
   return Terrain.MAX_SLOPE;
@@ -339,9 +332,9 @@ rule.slope = function () {
 
 /**
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
- * into out: its grid points, unless an edge rises more than `steepest`,
+ * into out: its grid points, unless an edge rises more than MAX_SLOPE,
  * where the tile keeps to one side of the break and the rest is a wall
- * between it and its neighbour (terragen/shape shapeTile).
+ * between it and its neighbour (terragen/shape shapeLevel).
  *
  * @param tile {number}
  * @param [out] {number[]}
@@ -425,7 +418,7 @@ Terrain.prototype.mapCorners = function (tile, out) {
     b = this.getGridPointHeight(tile + 1),
     c = this.getGridPointHeight(tile + dy),
     d = this.getGridPointHeight(tile + dy + 1),
-    m = Terrain.steepest();
+    m = Terrain.MAX_SLOPE;
 
   out = out || [0, 0, 0, 0];
 
@@ -435,11 +428,7 @@ Terrain.prototype.mapCorners = function (tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeTile(
-      [a, b, c, d],
-      m,
-      footOf(tile & 0xffff, (tile >>> 16) & 0xffff, Math.min(a, b, c, d)),
-    );
+    var t = shapeLevel([a, b, c, d], m);
 
     a = t[0];
     b = t[1];
@@ -452,6 +441,41 @@ Terrain.prototype.mapCorners = function (tile, out) {
   out[3] = d;
 
   return out;
+};
+
+/**
+ * Whether tile is not whole: a corner of it stands alone over a cliff and is
+ * cut off it (terragen/cliffs cornerAt; view3d/solidmesh draws it so).
+ */
+Terrain.prototype.isCut = function (tile) {
+  var seed = this.rock();
+
+  if (seed === null || !cliffs.carved || this.standing(tile) !== null)
+    return false;
+
+  var own = this.mapCorners(tile, []),
+    x = Terrain.extractX(tile),
+    y = Terrain.extractY(tile),
+    c = [0, 0, 0, 0];
+
+  for (var k = 0; k < 4; k++) {
+    var px = x + (k & 1),
+      py = y + (k >> 1),
+      alone = cornerAt(seed, px, py) > 0;
+
+    // the other three round that point, a storey under it or more
+    for (var q = 0; alone && q < 4; q++)
+      if (q !== 3 - k)
+        alone =
+          this.mapCorners(
+            Terrain.convertToIndex(px - 1 + (q & 1), py - 1 + (q >> 1)),
+            c,
+          )[3 - q] <=
+          own[k] - 4;
+    if (alone) return true;
+  }
+
+  return false;
 };
 
 /**

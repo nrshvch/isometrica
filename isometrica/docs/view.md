@@ -325,20 +325,25 @@ height over a place.
   a wall), a wall's sideways (`solidmesh.js` `into`), a ceiling's as the
   ground's. A broken tile lies as the side it keeps to, the rest a wall.
 - A cliff's looks are `terragen/cliffs.js`, noise by the place and nothing
-  kept, each put off to compare by `View3D#setCliffs` (city-sim's buttons;
+  kept, each put off, to compare, by `View3D#setCliffs` (city-sim's buttons;
   the page's and its worker's, not saved):
   - "Carved": a wall's points a storey apart go into the rock, to three
     steps; its foot where the ground there is level; and a cliff's corner is
     cut from foot to brow, two steps at most; none of it under what is built. A
     quarter of a tile is left of a ridge at the least. A drawing alone: the
     core's corners stay.
-  - "Lean", 0 to 72 degrees (12 steps), 27 as it starts: the ground so many
-    steps at most up to a cliff's foot (`footOf`, in
-    a tile's own corners) and down from its brow (`browDrop`, in the map's
-    points as `terragen/ground.js` works them out), none by the sea. The
-    core's too. Over 27 a cliff low enough for both together is two tiles'
-    even slope, not a wall; over 45 `Terrain.steepest` lets the ground be as
-    steep.
+  - "Lean": the ground goes up to a steep step's foot and down from its top,
+    a step or two each (27 degrees), in places (`leanAt`, in the map's points
+    as `terragen/ground.js` works them out): a step of 4 can be an even slope
+    two tiles long, one of 6 three. Only with level ground straight behind: a
+    tile tilts by its edge, none sinks whole. The top goes down over the sea
+    too, nothing goes up out of it. The core's too.
+- A tile with its corner cut (`Terrain#isCut`) is not whole: nothing is built
+  on it. No building puts ground under itself: flat ground or a ramp, a step
+  under it at a corner at most (`Surface.fits`).
+- By the sea (`ground.js` `shoreHigh`): the beach is of the ground near the
+  water's level, never of a cliff's top, and a cliff's wall is not carved
+  below the water's line, so the water reaches it.
 - A hollow's floor rises and its ceiling falls from the middle as a ball does,
   no steeper than a slope (`bandAt`), and its walls stand out to the ball
   (`solidmesh.js` `ball`): a tunnel's section is round. Side by side they

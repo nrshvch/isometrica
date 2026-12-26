@@ -342,15 +342,26 @@ var SKIN_PARS = [
     HIGH_UNDER.toFixed(1) +
     ", 4.0);",
   "}",
+  // and whether it is a cliff over the water, which is not of the beach
+  "float groundCliff(ivec2 t) {",
+  "\treturn step(groundTile(t).b * " +
+    (255 / HIGH_SCALE).toFixed(4) +
+    " - " +
+    HIGH_UNDER.toFixed(1) +
+    ", 4.5);",
+  "}",
   "float shoreHigh(vec2 at, ivec2 o) {",
   "\tvec2 n = floor(at + 0.5), f = at - n;",
   "\tvec3 x = vec3(0.5 * (0.5 - f.x) * (0.5 - f.x), 0.75 - f.x * f.x, 0.5 * (0.5 + f.x) * (0.5 + f.x)),",
   "\t\ty = vec3(0.5 * (0.5 - f.y) * (0.5 - f.y), 0.75 - f.y * f.y, 0.5 * (0.5 + f.y) * (0.5 + f.y));",
   "\tivec2 t = ivec2(n) + o;",
-  "\tfloat h = 0.0;",
-  "\tfor (int j = 0; j < 3; j++)",
-  "\t\th += y[j] * dot(x, vec3(groundHigh(t + ivec2(-1, j - 1)), groundHigh(t + ivec2(0, j - 1)), groundHigh(t + ivec2(1, j - 1))));",
-  "\treturn h;",
+  "\tfloat h = 0.0, all = 0.0;",
+  "\tfor (int j = 0; j < 3; j++) {",
+  "\t\tvec3 w = y[j] * x * vec3(groundCliff(t + ivec2(-1, j - 1)), groundCliff(t + ivec2(0, j - 1)), groundCliff(t + ivec2(1, j - 1)));",
+  "\t\th += dot(w, vec3(groundHigh(t + ivec2(-1, j - 1)), groundHigh(t + ivec2(0, j - 1)), groundHigh(t + ivec2(1, j - 1))));",
+  "\t\tall += w.x + w.y + w.z;",
+  "\t}",
+  "\treturn all > 0.001 ? h / all : 4.0;",
   "}",
   "",
 ].join("\n");
@@ -533,6 +544,15 @@ function grounded(material, self) {
           "\tif (gRock >= 1.0) gCol = gFace;\n" +
           "\telse {\n" +
           round("vTile") +
+          // the sea's bed is not mixed into the ground on a cliff over it
+          "\t\tif (vSkyAt.y > " +
+          (SHORE_NEAR * STEP).toFixed(2) +
+          ") {\n\t\t\tint own = groundKind(ivec2(floor(vTile)) + ivec2(" +
+          ORIGIN_GLSL +
+          ".xz));\n" +
+          "\t\t\tgK = ivec4(mix(vec4(gK), vec4(own), vec4(equal(gK & 7, ivec4(" +
+          BED +
+          ")))));\n\t\t}\n" +
           "\t\tivec4 gL = (gK & 7) + " +
           (GROWING_AT - EARTH) +
           " * ((gK & " +

@@ -146,6 +146,29 @@ describe("the ground in what was dug", () => {
     }
   });
 
+  it("a tile with its corner cut off over a cliff is not whole", () => {
+    // corners of cliffs all over, some cut and some not
+    Terrain.prototype.getGridPointHeight = function (i, y) {
+      const p = y === undefined ? i : (y << 16) ^ i,
+        in8 = (n) => (n & 7) > 0 && (n & 7) < 5;
+
+      return in8(p & 0xffff) && in8(p >>> 16) ? 30 : 10;
+    };
+
+    let cut = 0;
+
+    for (let y = 80; y < 160; y++)
+      for (let x = 80; x < 160; x++) {
+        const corner = [1, 3].includes(x & 7) && [1, 3].includes(y & 7);
+
+        if (!t.isCut(at(x, y))) continue;
+        expect(corner).toBe(true);
+        cut++;
+      }
+    expect(cut).toBeGreaterThan(100);
+    expect(cut).toBeLessThan(400);
+  });
+
   it("nothing is dug from under what is built", () => {
     t.world.buildingService.get = (i) => (i === at(203, 200) ? {} : null);
     expect(t.dig([200, 200, 5], [206, 200, 5], 1.5)).toBe(false);

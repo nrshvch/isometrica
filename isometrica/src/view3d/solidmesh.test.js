@@ -50,7 +50,7 @@ function down(g, x, z) {
 
 describe("solidOf", function () {
   afterEach(function () {
-    Object.assign(cliffs, { lean: 2, carved: true });
+    Object.assign(cliffs, { lean: true, carved: true });
   });
 
   it("leaves whole gentle ground to the tiles' mesh", function () {
@@ -109,7 +109,7 @@ describe("solidOf", function () {
   });
 
   it("walls of two steps stand on a slope of them, held to one step", function () {
-    Object.assign(cliffs, { lean: 0, carved: false });
+    Object.assign(cliffs, { lean: false, carved: false });
 
     var t = world((x) => 60 + (x - X) * 2),
       was = Terrain.MAX_SLOPE;
@@ -284,21 +284,43 @@ describe("solidOf", function () {
     Terrain.MAX_SLOPE = was;
   });
 
-  it("a slope over 45 degrees by a wall is the tiles' own to their corners", function () {
-    // twelve steps in a tile, and at y 30 on a wall of forty
+  it("level ground by a cliff is lit as level, and no ledge in a wall is grass", function () {
     var t = real(
-      (x, y) => 60 + (x - X > 20 ? 12 : 0) + (y - Y > 30 ? 40 : 0),
-      () => false,
-    );
+        (x) => (x - X > 24 ? 100 : 60),
+        () => false,
+      ),
+      g = solidOf(t, X, Y, 48, 48, colours),
+      n = 0;
 
-    cliffs.lean = 12;
+    for (var v of new Set(g.indices.slice(0, g.cast))) {
+      var h = g.positions[v * 3 + 1],
+        up = g.normals[v * 3 + 1] / 32767;
 
-    var g = solidOf(t, X, Y, 48, 48, colours);
-
-    for (var y of [5, 12, 40]) {
-      for (var x = 1; x < 47; x++) expect(off(g, t, x, y)).toBeLessThan(1e-3);
-      expect(down(g, 20.5, y + 0.3)[0][0]).toBeCloseTo(y > 30 ? 26.5 : 16.5, 1);
+      // (what looks up between the foot and the brow)
+      if (h > 15.01 && h < 24.99) {
+        n++;
+        expect(up).toBeLessThan(0.4);
+      } else if (Math.abs(g.positions[v * 3] - 25) > 0.9)
+        expect(up).toBeCloseTo(1, 3);
     }
+    expect(n).toBeGreaterThan(100);
+  });
+
+  it("the sea comes up to the line of a cliff's tiles", function () {
+    var t = real(
+        (x) => (x - X > 24 ? 20 : -4),
+        () => false,
+      ),
+      g = solidOf(t, X, Y, 48, 48, colours),
+      out = 0;
+
+    for (var v of new Set(g.indices.slice(0, g.cast)))
+      if (Math.abs(g.positions[v * 3] - 25) < 0.9) {
+        if (g.positions[v * 3 + 1] < 0.5)
+          expect(g.positions[v * 3] % 1).toBeCloseTo(0, 4);
+        else if (g.positions[v * 3] % 1) out++;
+      }
+    expect(out).toBeGreaterThan(5);
   });
 
   it("a tunnel under a hill: the hill's top, a ceiling and a floor", function () {
@@ -399,7 +421,7 @@ describe("solidOf", function () {
       deep = 0,
       corners = 0;
 
-    Object.assign(cliffs, { lean: 0, carved: false });
+    Object.assign(cliffs, { lean: false, carved: false });
 
     var flat = solidOf(t, X, Y, 48, 48, colours);
 

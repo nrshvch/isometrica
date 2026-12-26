@@ -3,8 +3,8 @@
  * they are, to the step, worked out a BLOCK of tiles at a time and kept (the
  * most recent KEEP blocks).
  *
- * Over a cliff the ground comes down in places (cliffs.js
- * browDrop), by the points beside it: a point more round a block.
+ * At a steep step's top the ground comes down a little in places, at its
+ * foot up (cliffs.js leanAt), by the points beside it: two more round a block.
  *
  * A block costs tens of ms: the 3D view's worker works them out
  * (view3d/world.worker.js, remote.js) and hands them in (put); one asked
@@ -13,13 +13,13 @@
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
  */
-import { browDrop, cliffs } from "./cliffs.js";
+import { cliffs, leanAt } from "./cliffs.js";
 
 export var BLOCK = 64;
-//the steepest edge that is no cliff (core/terrain MAX_SLOPE)
-var STEEP = 4,
-  KEEP = 1024,
-  W = BLOCK + 2,
+var KEEP = 1024,
+  //points round a block
+  PAD = 2,
+  W = BLOCK + 2 * PAD,
   g = new Float32Array(W * W);
 
 /**
@@ -30,15 +30,15 @@ var STEEP = 4,
  */
 export function workBlock(earth, bx, by) {
   var out = new Int16Array(BLOCK * BLOCK),
-    round = cliffs.lean > 0 ? 1 : 0,
-    x0 = bx * BLOCK - 1,
-    y0 = by * BLOCK - 1,
+    round = cliffs.lean ? PAD : 0,
+    x0 = bx * BLOCK - PAD,
+    y0 = by * BLOCK - PAD,
     i,
     j,
     k;
 
-  for (j = 1 - round; j <= BLOCK + round; j++)
-    for (i = 1 - round; i <= BLOCK + round; i++) {
+  for (j = PAD - round; j < BLOCK + PAD + round; j++)
+    for (i = PAD - round; i < BLOCK + PAD + round; i++) {
       var h = earth.height(x0 + i, y0 + j);
 
       //land stands a step over the sea at least
@@ -47,11 +47,9 @@ export function workBlock(earth, bx, by) {
 
   for (j = 0; j < BLOCK; j++)
     for (i = 0; i < BLOCK; i++) {
-      k = (j + 1) * W + i + 1;
+      k = (j + PAD) * W + i + PAD;
       out[j * BLOCK + i] =
-        round === 0
-          ? g[k]
-          : g[k] - browDrop(g, W, k, x0 + i + 1, y0 + j + 1, STEEP);
+        round === 0 ? g[k] : g[k] + leanAt(g, W, k, x0 + i + PAD, y0 + j + PAD);
     }
 
   return out;

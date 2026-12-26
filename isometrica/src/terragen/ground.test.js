@@ -12,11 +12,11 @@ function height(x, y) {
 
 describe("the ground's blocks", function () {
   afterEach(function () {
-    cliffs.lean = 2;
+    cliffs.lean = true;
   });
 
   it("has the heights as they are, land a step over the sea", function () {
-    cliffs.lean = 0;
+    cliffs.lean = false;
 
     var g = makeGround({ seed: 1, height });
 
@@ -26,47 +26,61 @@ describe("the ground's blocks", function () {
     expect(g.pointHeight(10, 10)).toBe(40);
   });
 
-  it("asks a point's height once, and no other's but one round", function () {
+  it("asks a point's height once, and no other's but two round", function () {
     var asked = 0,
       g = makeGround({ seed: 1, height: () => (asked++, 5) });
 
     g.pointHeight(70, 70);
     g.pointHeight(127, 127);
-    expect(asked).toBe(66 * 66);
+    expect(asked).toBe(68 * 68);
   });
 
-  it("comes down two steps at most over a cliff, which stays one", function () {
-    var g = makeGround({ seed: 1, height }),
-      drops = new Set();
+  // the heights along x, all the ways they go for the places along y
+  function ways(high, xs) {
+    var g = makeGround({ seed: 1, height: high }),
+      out = new Set();
 
-    for (var y = 20; y < 130; y++) {
-      drops.add(9 - g.pointHeight(20, y)).add(29 - g.pointHeight(40, y));
-      // six steps: no more than one of them
-      expect(g.pointHeight(20, y)).toBeGreaterThan(7);
-      expect([5, 19, 21, 39, 41].map((x) => g.pointHeight(x, y))).toEqual([
-        3, 3, 9, 9, 29,
-      ]);
-    }
-    expect([...drops].sort()).toEqual([0, 1, 2]);
-    cliffs.lean = 0;
-    g.renew();
-    expect(g.pointHeight(40, 30)).toBe(29);
+    for (var y = 0; y < 400; y++)
+      out.add(xs.map((x) => g.pointHeight(x, y)).join());
+
+    return [...out].sort();
+  }
+
+  it("goes down two steps at most to a cliff and up two from its foot, in places", function () {
+    // the top, its foot, and what is a tile back from each
+    var all = ways((x) => (x < 20 ? 9 : 29), [18, 19, 20, 21]);
+
+    expect(all.length).toBeGreaterThan(5);
+    all.forEach((row) => expect(row).toMatch(/^9,(9|10|11),(27|28|29),29$/));
   });
 
-  it("leaning steeper, a cliff low enough is two tiles' even slope", function () {
-    // six steps, and twenty
-    var g = makeGround({ seed: 1, height }),
-      of = (lean) => {
-        cliffs.lean = lean;
-        g.renew();
+  it("makes a step of a tile's height a slope two tiles long", function () {
+    expect(ways((x) => (x < 20 ? 9 : 13), [18, 19, 20, 21])).toEqual([
+      "9,9,11,13",
+      "9,9,13,13",
+    ]);
+    // and one of six three tiles
+    expect(ways((x) => (x < 20 ? 9 : 15), [18, 19, 20, 21])).toContain(
+      "9,11,13,15",
+    );
+  });
 
-        return [20, 40].map((x) => g.pointHeight(x, 30));
-      };
+  it("leaves a ledge and a ridge a tile wide as high as they were", function () {
+    expect(ways((x) => (x === 20 || x === 21 ? 29 : 9), [20, 21])).toEqual([
+      "29,29",
+    ]);
+    expect(ways((x) => (x < 20 ? 9 : x < 22 ? 29 : 49), [20, 21])).toEqual([
+      "29,29",
+    ]);
+  });
 
-    expect(of(4)[0]).toBe(6);
-    expect(of(8)[0]).toBe(6);
-    expect(of(12)).toEqual([6, 19]);
-    // too high for eight and eight: a wall is left
-    expect(of(8)[1]).toBeGreaterThanOrEqual(21);
+  it("goes down to the sea over a cliff, not on a beach, and never up from it", function () {
+    var all = ways((x) => (x < 20 ? -4 : 15), [19, 20, 21]);
+
+    expect(all).toEqual(["-4,13,15", "-4,14,15", "-4,15,15"]);
+    expect(ways((x) => Math.min(6, x - 20), [19, 20, 21, 22, 25])).toEqual([
+      "-1,0,1,2,5",
+    ]);
+    expect(ways((x) => (x < 20 ? -4 : 2), [19, 20, 21])).toEqual(["-4,2,2"]);
   });
 });

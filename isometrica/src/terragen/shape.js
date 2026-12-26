@@ -9,8 +9,8 @@
  * - Steeper, the ground breaks. The tile keeps to one side of the break -
  *   the side most of its corners are on, the lower on a tie - and stretches
  *   up to `reach` toward the other: the transitional slope at a cliff's foot
- *   (or its brow); the game's comes level with the side it keeps to and up
- *   from there by cliffs.js footOf. What is left over is wall.
+ *   (or its brow); the game's comes level with the side it keeps to
+ *   (shapeLevel). What is left over is wall.
  *
  * corners: a, b, c, d = (i, j), (i+1, j), (i, j+1), (i+1, j+1).
  */
@@ -18,12 +18,8 @@ import D from "shared/detmath";
 export var MAX = 2;
 
 //four raw corner heights -> the tile's own (a new array); reach: how far a
-//broken tile stretches toward the other side - or, an array, each corner of
-//it: level with the corner beside it, and so far up from there (levelled)
+//broken tile stretches toward the other side (0: not at all, all of it wall)
 export function shapeTile(h, max = MAX, reach = max) {
-  if (typeof reach !== "number")
-    return levelled(h, shapeTile(h, max, 0), max, reach);
-
   var a = h[0],
     b = h[1],
     c = h[2],
@@ -78,9 +74,7 @@ export function shapeTile(h, max = MAX, reach = max) {
   return own.map((v) => Math.min(hi, Math.max(lo, v)));
 }
 
-//the corners across the break, each level with the one beside it on the
-//tile's own side - the tile along the break has the same there, so the two
-//meet - and at a cliff's foot reach steps up from it
+//the corners beside a corner
 var BESIDE = [
   [1, 2],
   [0, 3],
@@ -88,28 +82,27 @@ var BESIDE = [
   [1, 2],
 ];
 
-function levelled(h, own, max, reach) {
-  function out(up) {
-    return own.map(function (v, i) {
+/**
+ * The game's: all of the break a wall, and the corners across it each level
+ * with the one beside it on the tile's own side - the tile along the break
+ * has the same there, so the two meet.
+ */
+export function shapeLevel(h, max) {
+  var own = shapeTile(h, max, 0),
+    out = own.map(function (v, i) {
       if (h[i] === v) return v;
 
       var near = BESIDE[i].filter((n) => h[n] === own[n]).map((n) => own[n]);
 
       if (near.length === 0) return v;
 
-      var lo = Math.min.apply(null, near),
-        hi = Math.max.apply(null, near);
-
-      return Math.min(
-        Math.max(lo, hi - max) + (up && h[i] > v ? reach[i] : 0),
-        lo + max,
+      return Math.max(
+        Math.min.apply(null, near),
+        Math.max.apply(null, near) - max,
       );
     });
-  }
 
-  var c = out(true);
-
-  return broken(c, max) ? out(false) : c;
+  return broken(out, max) ? own : out;
 }
 
 function broken(h, max) {

@@ -3,11 +3,9 @@
  * quarters (docs/view.md): two points of a surface side by side are four
  * steps apart at most, whichever way it faces.
  *
- * - lean: the ground goes up to a cliff at its foot and down from its brow,
- *   so many steps at most, in places (2: 26.6 degrees). A point asks its four
- *   neighbours, no more. From 3 a cliff low enough is gone, the way down it
- *   two tiles' even slope; over 4 the ground may be steeper than 45 degrees
- *   without breaking (core/terrain steepest).
+ * - lean: at the top of a steep step the ground comes down, and at its foot
+ *   up, a step or two (14, 26.6 degrees), in places: a low one is a slope
+ *   then, a high one still a wall. In the map's heights (terragen/ground).
  * - carved: a wall's points go into the rock, in places, and a cliff's
  *   corners are cut from foot to brow (view3d/solidmesh): out of noise, none
  *   of it in the map's heights.
@@ -16,76 +14,96 @@
  */
 import { noise3 } from "shared/voxel";
 
-export var cliffs = { lean: 2, carved: true };
+export var cliffs = { lean: true, carved: true };
 
 //as one number, for the view's worker
 export function cliffsCode() {
-  return cliffs.lean * 2 + (cliffs.carved ? 1 : 0);
+  return (cliffs.lean ? 2 : 0) + (cliffs.carved ? 1 : 0);
 }
 
 export function setCliffs(code) {
-  cliffs.lean = code >> 1;
+  cliffs.lean = (code & 2) > 0;
   cliffs.carved = (code & 1) > 0;
 }
 
-//in patches: nothing in a third of them, one step, two; leaning more, the
-//most of it in most
+//in patches: nothing in a third of them, one step, two
 function patch(seed, x, y) {
-  var v = noise3(seed, x / 4.3, 0.5, y / 4.3),
-    n = cliffs.lean;
+  var v = noise3(seed, x / 4.3, 0.5, y / 4.3);
 
-  if (n > 2) return Math.round(n * Math.min(1, Math.max(0, (v + 0.3) / 0.45)));
-
-  return Math.min(n, v < -0.12 ? 0 : v < 0.14 ? 1 : 2);
+  return v < -0.12 ? 0 : v < 0.14 ? 1 : 2;
 }
 
 var FOOT = 907,
   BROW = 911,
-  NONE = [0, 0, 0, 0];
+  BOTH = 919,
+  //a step no higher is a slope once leaned
+  LOW = 6,
+  //a step of the ground this high has a top and a foot, steps
+  EDGE = 3,
+  //what a point is: of level ground, a step's top, its foot (both: a steep
+  //side's)
+  LEVEL = 0,
+  TOP = 1,
+  UNDER = 2;
 
-/**
- * How far tile x, y's corners would come up a cliff from its foot, steps
- * (shape.js shapeTile); low its lowest: none by the sea.
- */
-export function footOf(x, y, low) {
-  if (cliffs.lean === 0 || low <= 0) return NONE;
+function kindOf(g, w, k) {
+  var kind = LEVEL;
 
-  return [
-    patch(FOOT, x, y),
-    patch(FOOT, x + 1, y),
-    patch(FOOT, x, y + 1),
-    patch(FOOT, x + 1, y + 1),
-  ];
+  for (var q = 0; q < 4; q++) {
+    var d = g[k] - g[k + (q === 0 ? -1 : q === 1 ? 1 : q === 2 ? -w : w)];
+
+    if (d >= EDGE) kind |= TOP;
+    else if (d <= -EDGE) kind |= UNDER;
+  }
+
+  return kind;
 }
 
 /**
- * How far down the brow comes at grid point k of g (w a row), x, y in the
- * world: the ground beside it no steeper for it than it leans, and the
- * cliff, an edge of over `max` steps, still one - or, leaning over two, none
- * where that is enough: half of it, the tile under it the other half.
+ * How far the ground goes up (or, under 0, down) for the step it is the foot
+ * (or the top) of, at grid point k of g (w a row, two more points all round);
+ * x, y in the world. Two steps at most, none beside it steeper for it than
+ * two, and only with level ground straight behind: a ledge or a ridge a tile
+ * wide stays as high as it was.
  */
-export function browDrop(g, w, k, x, y, max) {
-  var h = g[k],
+export function leanAt(g, w, k, x, y) {
+  var kind = kindOf(g, w, k);
+
+  if (kind !== TOP && kind !== UNDER) return 0;
+
+  //the foot seen as a top, upside down
+  var way = kind === TOP ? 1 : -1,
+    //the sea is as high as its level
+    h = kind === TOP ? g[k] : -g[k],
     gap = Infinity,
-    up = 0;
+    up = 0,
+    behind = 0,
+    q;
 
-  for (var q = 0; q < 4; q++) {
-    var n = g[k + (q === 0 ? -1 : q === 1 ? 1 : q === 2 ? -w : w)],
-      d = h - n;
+  if (kind === UNDER && g[k] <= 0) return 0;
+  for (q = 0; q < 4; q++) {
+    var to = q === 0 ? -1 : q === 1 ? 1 : q === 2 ? -w : w,
+      d = h - way * g[k + to];
 
-    if (d < -max || (d > max && n <= 0)) return 0;
-    if (d > max) gap = Math.min(gap, d);
-    else up = Math.max(up, -d);
+    if (d >= EDGE) {
+      gap = Math.min(gap, kind === TOP ? h - Math.max(0, g[k + to]) : d);
+      behind -= to;
+    } else {
+      up = Math.max(up, -d);
+      if (kindOf(g, w, k + to) === (kind === TOP ? UNDER : TOP)) return 0;
+    }
   }
-  if (gap === Infinity) return 0;
+  if (behind === 0 || kindOf(g, w, k + behind) !== LEVEL) return 0;
 
-  var lean = cliffs.lean,
-    most = Math.max(max, lean);
+  //the way down as even as it goes: 3 steps are 2 and 1, 4 are 2 and 2, 5
+  //are 2, 2 and 1, 6 are 2, 2 and 2
+  var most = kind === TOP ? Math.min(2, gap - 2) : Math.min(2, gap - 4),
+    some = patch(gap <= LOW ? BOTH : kind === TOP ? BROW : FOOT, x, y);
 
-  if (lean > 2 && gap <= most + lean)
-    return Math.max(0, Math.min(lean - up, Math.max(gap >> 1, gap - most)));
+  //a low step's both ends together and all the way, or not at all: even
+  if (gap <= LOW && some > 0) some = 2;
 
-  return Math.max(0, Math.min(lean - up, gap - most - 1, patch(BROW, x, y)));
+  return -way * Math.max(0, Math.min(2 - up, most, some));
 }
 
 /**

@@ -65,9 +65,9 @@ describe("the heights shown while the ground is shaped", () => {
     expect(at(25, 34)).toEqual([4]);
     expect(at(40, 60)).toEqual([7]);
     Terrain.MAX_SLOPE = 2;
-    cliffs.lean = 0;
+    cliffs.lean = false;
     expect([at(40, 60)[0], at(40, 60).pop()]).toEqual([4, 7]);
-    cliffs.lean = 2;
+    cliffs.lean = true;
     Terrain.MAX_SLOPE = was;
   });
 });

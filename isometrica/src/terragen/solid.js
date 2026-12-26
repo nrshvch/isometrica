@@ -7,8 +7,7 @@
  * (Dug): pits, ditches, tunnels, at any height, off the tiles.
  * See isometrica/docs/view.md (The ground in three axes).
  */
-import { shapeTile } from "./shape.js";
-import { footOf } from "./cliffs.js";
+import { shapeLevel } from "./shape.js";
 
 //a step of the map's heights in tiles
 export var STEP = 0.25;
@@ -245,10 +244,6 @@ export function bandAt(s, x, y) {
   return b;
 }
 
-function tiles(steps) {
-  return steps * STEP;
-}
-
 //how much higher a hollow's floor is d tiles from its middle, steps: as a
 //ball's of radius r, but no steeper than the slope
 function roundUp(d, r, slope) {
@@ -261,7 +256,7 @@ function roundUp(d, r, slope) {
 }
 
 function own(steps, slope) {
-  var c = shapeTile(steps, slope, 0).map(function (v) {
+  var c = shapeLevel(steps, slope).map(function (v) {
     return v * STEP;
   });
 
@@ -480,17 +475,7 @@ export function fill(heightAt, box, strokes, slope, held) {
 
       // (four steps a tile: exact)
       S.set(
-        steep(own, slope * STEP)
-          ? shapeTile(
-              own,
-              slope * STEP,
-              footOf(
-                box.x + i - PAD,
-                box.y + k - PAD,
-                Math.min.apply(null, own),
-              ).map(tiles),
-            )
-          : own,
+        steep(own, slope * STEP) ? shapeLevel(own, slope * STEP) : own,
         q * 4,
       );
     }

@@ -18,11 +18,7 @@ var DEEP = 24,
     ["tunnel", "Tunnel"],
     ["river", "River"],
   ],
-  WIDE = [1, 1.5, 2.5, 4],
-  // how far the ground leans to a cliff, steps (view3d setCliffs), each as
-  // the angle it makes
-  LEANS = [0, 1, 2, 3, 4, 6, 8, 12],
-  angle = (steps) => Math.round((Math.atan(steps / 4) * 180) / Math.PI);
+  WIDE = [1, 1.5, 2.5, 4];
 
 export default function Underground() {
   var [cut, setCut] = useState(0),
@@ -105,16 +101,12 @@ export default function Underground() {
       </button>
       <button
         type="button"
-        title="How steep the ground goes up to a cliff's foot and down from its brow"
-        className={cx(
-          "w-full rounded py-1.5",
-          how.lean > 0 && "bg-gold font-bold",
-        )}
-        onClick={() =>
-          look({ lean: LEANS[(LEANS.indexOf(how.lean) + 1) % LEANS.length] })
-        }
+        title="The ground up to a cliff's foot and down from its brow, in places"
+        aria-pressed={how.lean}
+        className={cx("w-full rounded py-1.5", how.lean && "bg-gold font-bold")}
+        onClick={() => look({ lean: !how.lean })}
       >
-        Lean {angle(how.lean)}°
+        Lean
       </button>
       <input
         type="range"

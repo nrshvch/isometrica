@@ -112,6 +112,9 @@ function buildTest(self, code, tile, rotation) {
       !Surface.fits(terrain, tile, Surface.natural(terrain, tile))
     )
       return ErrorCode.LAND_NOT_SUITABLE;
+    //a tile with a corner gone (a cliff's) is not whole: nothing stands on it
+    else if (data.classCode !== BuildingClassCode.tree && terrain.isCut(tile))
+      return ErrorCode.LAND_NOT_SUITABLE;
     //what was cleared off it is not all gone yet - or it is, but the rest
     //of what stood there is not, and something is to go up in its place
     //(reserve)

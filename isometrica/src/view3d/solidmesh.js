@@ -72,7 +72,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       },
       { x: x0 - pad, y: y0 - pad, w: w + 2 * pad, h: h + 2 * pad },
       strokes,
-      Terrain.steepest(),
+      Terrain.MAX_SLOPE,
       function (x, y) {
         return built !== undefined && built.get((y << 16) ^ x) !== null;
       },
@@ -119,6 +119,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     cells = [],
     // how far each wall's vertex went, by its corner and height (into)
     moved = new Map(),
+    // the ground's slope at each, along x and along y (none: by the field),
+    // and which are a wall's, between its brow and its foot
+    slopes = [],
+    walls = [],
     g = surface(f, nx, ny, nz, box, place),
     v0 = out.v;
 
@@ -131,7 +135,16 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       gx = at(f, X - 1, Y, Z) - at(f, X + 1, Y, Z),
       gy = at(f, X, Y - LAYERS, Z) - at(f, X, Y + LAYERS, Z),
       gz = at(f, X, Y, Z - 1) - at(f, X, Y, Z + 1),
-      l = 32767 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1),
+      own = slopes[v];
+
+    // (by a cliff the field is the air past it: level ground is level)
+    if (own !== null) {
+      gy = gy < 0 ? -1 : 1;
+      gx = -own[0] * gy;
+      gz = -own[1] * gy;
+    }
+
+    var l = 32767 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1),
       // by its own cell, which has air in it: moved into the rock (into) it
       // would be as dark as that
       dark = deep ? 255 - most(day, v) : 0;
@@ -163,6 +176,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         v0 + g.indices[t],
         v0 + g.indices[t + 1],
         v0 + g.indices[t + 2],
+        walls[g.indices[t]] ||
+          walls[g.indices[t + 1]] ||
+          walls[g.indices[t + 2]],
       );
     else
       out.triangle(
@@ -254,6 +270,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       mid = y > lo && y < hi;
       if (!mid) cell = y === hi ? hiJ : loJ;
     }
+    walls.push(mid);
+    slopes.push(null);
     P[1] = (y - s.z0) * LAYERS;
     if (loose && !beside && !bed) {
       breaks.push(false);
@@ -281,6 +299,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
           return at.own !== null && Math.abs(at.own[3 - q] - y) < 0.01;
         });
     breaks.push(!bed && !flat);
+    if (flat) slopes[slopes.length - 1] = slopeAt(seen, y);
   }
 
   // A wall's vertex at the tiles' corner i, k moved sideways, whole steps:
@@ -318,6 +337,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       return;
     }
     if (!cliffs.carved || (strokes.length > 0 && dugBy(x, z))) return;
+    // (the sea comes up to the tiles' line)
+    if (y < 0.5 && lowest(seen) <= 0) return;
     // (whole under what stands on it)
     for (q = 0; q < 4; q++) if (rock[q] && seen[q].some((at) => at.bed)) return;
 
@@ -369,6 +390,24 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
   }
 
+  // the four tiles' slope where they meet at y, all of them, the mean of it
+  function slopeAt(seen, y) {
+    var sx = 0,
+      sz = 0;
+
+    for (var q = 0; q < 4; q++) {
+      var c = 3 - q,
+        own = seen[q].find(function (at) {
+          return at.own !== null && Math.abs(at.own[c] - y) < 0.01;
+        }).own;
+
+      sx += (own[c | 1] - own[c & 2]) / 4;
+      sz += (own[c | 2] - own[c & 1]) / 4;
+    }
+
+    return [sx, sz];
+  }
+
   // which of the four tiles round i, k is a cliff's corner with its brow
   // here, the other three a storey under it or more; -1: none
   function browOf(i, j, k, y, seen) {
@@ -410,6 +449,14 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
 
     return 3;
+  }
+
+  // how high the lowest of the tiles round a vertex is
+  function lowest(seen) {
+    return Math.min.apply(
+      null,
+      seen.map((list) => list[list.length - 1].z),
+    );
   }
 
   // whether column c is rock at a vertex's cell j, all of it
@@ -642,7 +689,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
 // whether an edge of a tile in the chunk or beside it is a cliff's
 function walled(terrain, x0, y0, w, h) {
-  var most = Terrain.steepest();
+  var most = Terrain.MAX_SLOPE;
 
   for (var y = y0 - 2; y <= y0 + h + 2; y++)
     for (var x = x0 - 2; x <= x0 + w + 2; x++) {
@@ -784,16 +831,20 @@ Writer.prototype.triangle = function (a, b, c) {
   (dark ? this.hidden : this.lit).push(a, b, c);
 };
 
-// one with its own vertices, lit flat: at a break, a crease
-Writer.prototype.facet = function (a, b, c) {
+// one with its own vertices, lit flat: at a break, a crease; a wall's no
+// more level than bare rock is (ground.js: no grass on a ledge in it)
+Writer.prototype.facet = function (a, b, c, wall) {
   var p = this.positions,
     q = this.colors,
     u = [0, 1, 2].map((n) => p[b * 3 + n] - p[a * 3 + n]),
     w = [0, 1, 2].map((n) => p[c * 3 + n] - p[a * 3 + n]),
     x = u[1] * w[2] - u[2] * w[1],
     y = u[2] * w[0] - u[0] * w[2],
-    z = u[0] * w[1] - u[1] * w[0],
-    l = 32767 / (Math.sqrt(x * x + y * y + z * z) || 1),
+    z = u[0] * w[1] - u[1] * w[0];
+
+  if (wall) y = Math.min(y, 0.4 * Math.hypot(x, z));
+
+  var l = 32767 / (Math.sqrt(x * x + y * y + z * z) || 1),
     self = this,
     own = [a, b, c].map(function (v) {
       v *= 3;
