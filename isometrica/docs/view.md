@@ -318,22 +318,27 @@ height over a place.
   `place`): the map's, a hollow's, a bed's, and what is built on, whatever is
   beside it. The heights the ground tool shows (`view/shaping.js` `heights`)
   are the same ones, both sides of a break; tenths only at a free stroke.
-- A wall is flat, on the tiles' line from its brow to its foot; the tiles over
-  and under it are not touched. Walls cut into the rock and ground leaning up
-  to a cliff or down from it are left out for now, each a rule of its own.
-- A hollow's floor rises and its ceiling falls from the middle as a slope lets
-  them (`bandAt`): a round tunnel's section has eight sides. Side by side they
+- One rule for ground, wall and ceiling: two points of a surface side by side
+  are four steps apart at most, a step a quarter of a tile. The ground's go
+  up and down (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is
+  a wall), a wall's sideways (`solidmesh.js` `into`), a ceiling's as the
+  ground's. A broken tile lies as the side it keeps to, the rest a wall.
+- A cliff's looks are `terragen/cliffs.js`, noise by the place and nothing
+  kept, each put off to compare by `View3D#setCliffs` (city-sim's buttons;
+  the page's and its worker's, not saved):
+  - "Carved": a wall's points a storey apart go into the rock, to three
+    steps; its foot where the ground there is level; and a cliff's corner is
+    cut from foot to brow, two steps at most, but not under what is built. A
+    quarter of a tile is left of a ridge at the least. A drawing alone: the
+    core's corners stay.
+  - "Lean": the ground two steps at most up to a cliff's foot (`footOf`, in
+    a tile's own corners) and down from its brow (`browDrop`, in the map's
+    points as `terragen/ground.js` works them out), none by the sea. The
+    core's too. A cliff stays one.
+- A hollow's floor rises and its ceiling falls from the middle as a ball does,
+  no steeper than a slope (`bandAt`), and its walls stand out to the ball
+  (`solidmesh.js` `ball`): a tunnel's section is round. Side by side they
   make a hall with a flat roof, and rock heaped at one hangs from it.
-- An edge breaks where it rises more than `Terrain.MAX_SLOPE` steps: 4,
-  45 degrees (a step is a quarter of a tile);
-  `View3D#setSlope` to 3, 2 or 1 is a trial (city-sim's "Slope" button), the
-  page's and its worker's, not saved. A broken tile lies as the side it keeps
-  to, the rest a wall. The core's rules for building on a
-  slope change with it; Terragen's map does not.
-- The map's heights are drawn as they are. `View3D#setSmooth` (city-sim's
-  "Smooth" button, off) relaxes cliffs under two tiles into slopes, as before
-  2026-12-26: a trial on the page and its worker, not saved
-  (`terragen/ground.js` `smoothing`).
 - Light: daylight goes 9 tiles into a hollow, less each step; mushrooms grow
   where little comes and glow. What no day reaches is drawn only when the
   world is cut open (`View3D#setCut`). `View3D#hit`: the drawn ground under

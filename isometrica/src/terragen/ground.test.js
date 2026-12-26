@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { makeGround, smoothing } from "./ground.js";
+import { makeGround } from "./ground.js";
+import { cliffs } from "./cliffs.js";
 
 // a cliff of 6 steps, one of 20, a needle, and the sea
 function height(x, y) {
@@ -11,10 +12,12 @@ function height(x, y) {
 
 describe("the ground's blocks", function () {
   afterEach(function () {
-    smoothing.on = false;
+    cliffs.lean = true;
   });
 
   it("has the heights as they are, land a step over the sea", function () {
+    cliffs.lean = false;
+
     var g = makeGround({ seed: 1, height });
 
     expect([3, 4, 5, 19, 20, 39, 40].map((x) => g.pointHeight(x, 30))).toEqual([
@@ -23,29 +26,30 @@ describe("the ground's blocks", function () {
     expect(g.pointHeight(10, 10)).toBe(40);
   });
 
-  it("asks a point's height once, and no other's", function () {
+  it("asks a point's height once, and no other's but one round", function () {
     var asked = 0,
       g = makeGround({ seed: 1, height: () => (asked++, 5) });
 
     g.pointHeight(70, 70);
     g.pointHeight(127, 127);
-    expect(asked).toBe(64 * 64);
+    expect(asked).toBe(66 * 66);
   });
 
-  it("smoothing on: a low cliff a slope, a high one left, no needle", function () {
+  it("comes down two steps at most over a cliff, which stays one", function () {
     var g = makeGround({ seed: 1, height }),
-      row = () =>
-        Array.from({ length: 64 }, (_, x) => g.pointHeight(x, 30)).map(
-          (h, x, r) => (x ? h - r[x - 1] : 0),
-        );
+      drops = new Set();
 
-    expect(Math.max(...row().slice(12, 30))).toBe(6);
-    smoothing.on = true;
-    // kept till it is told
-    expect(Math.max(...row().slice(12, 30))).toBe(6);
+    for (var y = 20; y < 130; y++) {
+      drops.add(9 - g.pointHeight(20, y)).add(29 - g.pointHeight(40, y));
+      // six steps: no more than one of them
+      expect(g.pointHeight(20, y)).toBeGreaterThan(7);
+      expect([5, 19, 21, 39, 41].map((x) => g.pointHeight(x, y))).toEqual([
+        3, 3, 9, 9, 29,
+      ]);
+    }
+    expect([...drops].sort()).toEqual([0, 1, 2]);
+    cliffs.lean = false;
     g.renew();
-    expect(Math.max(...row().slice(12, 30))).toBeLessThan(4);
-    expect(row()[40]).toBeGreaterThan(15);
-    expect(g.pointHeight(10, 10)).toBeLessThan(10);
+    expect(g.pointHeight(40, 30)).toBe(29);
   });
 });

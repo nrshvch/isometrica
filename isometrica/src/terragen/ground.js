@@ -3,10 +3,8 @@
  * they are, to the step, worked out a BLOCK of tiles at a time and kept (the
  * most recent KEEP blocks).
  *
- * `smoothing` on is a trial (view3d setSmooth): walls under MINWALL steps
- * and the steepest slopes relaxed into gentler ones, no needle or pit deeper than 3 (shape.js). That needs a
- * MARGIN round a block, so that it is the same whoever asks first: over twice
- * the heights, which are what a block costs.
+ * Over a cliff the ground comes down a step or two in places (cliffs.js
+ * browDrop), by the points beside it: a point more round a block.
  *
  * A block costs tens of ms: the 3D view's worker works them out
  * (view3d/world.worker.js, remote.js) and hands them in (put); one asked
@@ -15,18 +13,14 @@
  * disagree) are shapeTile of its grid points: core/terrain's tileCorners.
  * See the root skill `terrain` and isometrica/terrain/ (round 06).
  */
-import { relaxSmall, clampNeedles } from "./shape.js";
+import { browDrop, cliffs } from "./cliffs.js";
 
 export var BLOCK = 64;
-export var smoothing = { on: false };
-var MAX = 3;
-var MINWALL = 5,
-  MARGIN = 16,
+//the steepest edge that is no cliff (core/terrain MAX_SLOPE)
+var STEEP = 4,
   KEEP = 1024,
-  N = BLOCK + 2 * MARGIN,
-  W = N + 1,
-  g = new Float32Array(W * W),
-  land = new Uint8Array(W * W);
+  W = BLOCK + 2,
+  g = new Float32Array(W * W);
 
 /**
  * Block bx, by of the ground (its BLOCK x BLOCK grid points, row by row),
@@ -35,45 +29,30 @@ var MINWALL = 5,
  * @returns {Int16Array}
  */
 export function workBlock(earth, bx, by) {
-  if (smoothing.on) return smoothBlock(earth, bx, by);
-
-  var out = new Int16Array(BLOCK * BLOCK);
-
-  for (var j = 0; j < BLOCK; j++)
-    for (var i = 0; i < BLOCK; i++) {
-      var h = earth.height(bx * BLOCK + i, by * BLOCK + j);
-
-      //land stands a step over the sea at least
-      out[j * BLOCK + i] = Math.round(h > 0 ? Math.max(1, h) : h);
-    }
-
-  return out;
-}
-
-function smoothBlock(earth, bx, by) {
-  var x0 = bx * BLOCK - MARGIN,
-    y0 = by * BLOCK - MARGIN,
-    out = new Int16Array(BLOCK * BLOCK),
+  var out = new Int16Array(BLOCK * BLOCK),
+    round = cliffs.lean ? 1 : 0,
+    x0 = bx * BLOCK - 1,
+    y0 = by * BLOCK - 1,
     i,
     j,
-    q;
+    k;
 
-  for (j = 0; j <= N; j++)
-    for (i = 0; i <= N; i++) {
-      q = j * W + i;
-      g[q] = earth.height(x0 + i, y0 + j);
-      land[q] = g[q] > 0 ? 1 : 0;
+  for (j = 1 - round; j <= BLOCK + round; j++)
+    for (i = 1 - round; i <= BLOCK + round; i++) {
+      var h = earth.height(x0 + i, y0 + j);
+
+      //land stands a step over the sea at least
+      g[j * W + i] = Math.round(h > 0 ? Math.max(1, h) : h);
     }
 
-  relaxSmall(g, N, MAX - 0.8, MINWALL, 24);
-  //the sea's edge stays where it was
-  for (q = 0; q < g.length; q++)
-    g[q] = Math.round(land[q] ? Math.max(1, g[q]) : Math.min(0, g[q]));
-  clampNeedles(g, N, 3);
-
   for (j = 0; j < BLOCK; j++)
-    for (i = 0; i < BLOCK; i++)
-      out[j * BLOCK + i] = g[(j + MARGIN) * W + i + MARGIN];
+    for (i = 0; i < BLOCK; i++) {
+      k = (j + 1) * W + i + 1;
+      out[j * BLOCK + i] =
+        round === 0
+          ? g[k]
+          : g[k] - browDrop(g, W, k, x0 + i + 1, y0 + j + 1, STEEP);
+    }
 
   return out;
 }
@@ -148,7 +127,7 @@ export function makeGround(earth) {
         counts.put++;
       }
     },
-    //all of it to be worked out again: `smoothing` changed
+    //all of it to be worked out again: `cliffs` changed
     renew: function () {
       blocks.clear();
       lastKey = -1;

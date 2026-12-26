@@ -6,6 +6,7 @@ import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeTile } from "../terragen/shape.js";
+import { footOf } from "../terragen/cliffs.js";
 import { along, CRUST, Dug, off, rule } from "../terragen/solid.js";
 import Climate from "./climate";
 //var TileIterator = require("./tileiterator");
@@ -322,8 +323,8 @@ Terrain.prototype.rock = function () {
 
 //how many steps a tile's edge may rise before the ground breaks into a
 //wall (terragen/shape). A step of the map is a quarter of a tile: four are 45
-//degrees, more is a cliff - the tiles over and under it as they are, all of
-//the break a wall
+//degrees, more is a cliff, all of the break a wall but what the ground leans
+//to it (terragen/cliffs)
 Terrain.MAX_SLOPE = 4;
 
 rule.slope = function () {
@@ -428,7 +429,11 @@ Terrain.prototype.mapCorners = function (tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeTile([a, b, c, d], m, 0);
+    var t = shapeTile(
+      [a, b, c, d],
+      m,
+      footOf(tile & 0xffff, (tile >>> 16) & 0xffff, Math.min(a, b, c, d)),
+    );
 
     a = t[0];
     b = t[1];

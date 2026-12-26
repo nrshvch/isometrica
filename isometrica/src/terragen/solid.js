@@ -8,6 +8,7 @@
  * See isometrica/docs/view.md (The ground in three axes).
  */
 import { shapeTile } from "./shape.js";
+import { footOf } from "./cliffs.js";
 
 //a step of the map's heights in tiles
 export var STEP = 0.25;
@@ -212,7 +213,7 @@ export function solidAt(strokes, top, x, y, z) {
  */
 export function bandAt(s, x, y) {
   var slope = rule.slope(),
-    key = (y * 65536 + x) * 4 + slope,
+    key = (y * 65536 + x) * 8 + slope,
     b = s.band.get(key);
 
   if (b !== undefined) return b;
@@ -224,17 +225,39 @@ export function bandAt(s, x, y) {
     for (var q = 0; q < 4; q++) {
       var a = along(s, x + (q & 1), y + (q >> 1));
 
-      // round, as a slope lets it be: up from the middle, its ceiling down
-      var up = Math.round(Math.max(0, a.d - 0.5) * slope);
+      // up from the middle, its ceiling as much down
+      var low = Math.round((a.lo - s.r) / STEP),
+        high = Math.round((a.hi + s.r) / STEP),
+        up = Math.round(
+          Math.min(
+            roundUp(a.d, s.r, slope),
+            Math.max(0, Math.floor((high - low - ROOM) / 2)),
+          ),
+        );
 
-      lo.push(Math.round((a.lo - s.r) / STEP) + up);
-      hi.push(Math.max(lo[q] + ROOM, Math.round((a.hi + s.r) / STEP) - up));
+      lo.push(low + up);
+      hi.push(Math.max(low + up + ROOM, high - up));
     }
     b = { lo: own(lo, slope), hi: own(hi, slope) };
   }
   s.band.set(key, b);
 
   return b;
+}
+
+function tiles(steps) {
+  return steps * STEP;
+}
+
+//how much higher a hollow's floor is d tiles from its middle, steps: as a
+//ball's of radius r, but no steeper than the slope
+function roundUp(d, r, slope) {
+  if (d <= 0.5) return 0;
+
+  return Math.min(
+    (r - Math.sqrt(Math.max(0, r * r - d * d))) / STEP,
+    roundUp(d - 1, r, slope) + slope,
+  );
 }
 
 function own(steps, slope) {
@@ -245,8 +268,8 @@ function own(steps, slope) {
   return c.concat(between(c[0], c[1], c[2], c[3], 0.5, 0.5));
 }
 
-/** How far x, y is from a stroke's line over the map, and that line's lowest
- * and highest there, tiles. */
+/** How far x, y is from a stroke's line over the map, where on it it is
+ * nearest, and that line's lowest and highest there, tiles. */
 export function along(s, x, y) {
   var dx = s.bx - s.ax,
     dy = s.by - s.ay,
@@ -258,6 +281,8 @@ export function along(s, x, y) {
     z = s.az + (s.bz - s.az) * t;
 
   return {
+    x: s.ax + t * dx,
+    y: s.ay + t * dy,
     d: Math.hypot(x - s.ax - t * dx, y - s.ay - t * dy),
     lo: l === 0 ? Math.min(s.az, s.bz) : z,
     hi: l === 0 ? Math.max(s.az, s.bz) : z,
@@ -455,7 +480,17 @@ export function fill(heightAt, box, strokes, slope, held) {
 
       // (four steps a tile: exact)
       S.set(
-        steep(own, slope * STEP) ? shapeTile(own, slope * STEP, 0) : own,
+        steep(own, slope * STEP)
+          ? shapeTile(
+              own,
+              slope * STEP,
+              footOf(
+                box.x + i - PAD,
+                box.y + k - PAD,
+                Math.min.apply(null, own),
+              ).map(tiles),
+            )
+          : own,
         q * 4,
       );
     }

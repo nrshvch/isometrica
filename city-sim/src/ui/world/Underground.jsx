@@ -1,12 +1,10 @@
 /**
  * The trial of digging: its tools (ui/dig.js), how wide they dig, and the
  * world cut open at a height to look inside (isometrica view3d setCut); and
- * of how steep the ground may be before it breaks into a cliff (setSlope),
- * and of the map's low cliffs smoothed into slopes (setSmooth).
+ * of how the cliffs look (setCliffs).
  */
 import { useState } from "react";
-import Terrain from "isometrica/core/terrain";
-import { smoothing } from "isometrica/terragen/ground";
+import { cliffs } from "isometrica/terragen/cliffs";
 import { getView } from "../session";
 import { digging } from "../dig";
 import { cx } from "../kit";
@@ -20,15 +18,19 @@ var DEEP = 24,
     ["tunnel", "Tunnel"],
     ["river", "River"],
   ],
-  WIDE = [1, 1.5, 2.5, 4];
+  WIDE = [1, 1.5, 2.5, 4],
+  // the cliffs' looks (view3d setCliffs)
+  CLIFFS = [
+    ["carved", "Carved", "The cliffs' walls cut into the rock"],
+    ["lean", "Lean", "The ground up to a cliff's foot and down from its brow"],
+  ];
 
 export default function Underground() {
   var [cut, setCut] = useState(0),
     [top, setTop] = useState(0),
     [tool, setTool] = useState(digging.tool),
     [r, setR] = useState(digging.r),
-    [slope, setSlope] = useState(Terrain.MAX_SLOPE),
-    [smooth, setSmooth] = useState(smoothing.on);
+    [how, setHow] = useState(Object.assign({}, cliffs));
 
   // down from the ground looked at when it was first cut
   function open(down) {
@@ -81,36 +83,29 @@ export default function Underground() {
       >
         {"⌀ " + r * 2}
       </button>
-      <button
-        type="button"
-        title="How many steps a tile may rise before it is a cliff"
-        className="w-full py-1.5"
-        onClick={function () {
-          var steps = slope === 1 ? 4 : slope - 1,
-            view = getView();
+      {CLIFFS.map(function (c) {
+        return (
+          <button
+            key={c[0]}
+            type="button"
+            title={c[2]}
+            aria-pressed={how[c[0]]}
+            className={cx(
+              "w-full rounded py-1.5",
+              how[c[0]] && "bg-gold font-bold",
+            )}
+            onClick={function () {
+              var view = getView();
 
-          if (!view) return;
-          view.setSlope(steps);
-          setSlope(steps);
-        }}
-      >
-        {"Slope " + slope}
-      </button>
-      <button
-        type="button"
-        title="Low cliffs of the map smoothed into slopes"
-        aria-pressed={smooth}
-        className={cx("w-full rounded py-1.5", smooth && "bg-gold font-bold")}
-        onClick={function () {
-          var view = getView();
-
-          if (!view) return;
-          view.setSmooth(!smooth);
-          setSmooth(!smooth);
-        }}
-      >
-        Smooth
-      </button>
+              if (!view) return;
+              view.setCliffs({ [c[0]]: !how[c[0]] });
+              setHow(Object.assign({}, cliffs));
+            }}
+          >
+            {c[1]}
+          </button>
+        );
+      })}
       <input
         type="range"
         aria-label="Cut the ground open"

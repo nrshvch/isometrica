@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Dug, fill, STEP } from "./solid.js";
+import { cliffs } from "./cliffs.js";
 
 var BOX = { x: 30000, y: 36000, w: 48, h: 48 };
 
@@ -94,8 +95,15 @@ describe("solid", function () {
         return s.skin(c)[0].own.slice(0, 4);
       };
 
+    cliffs.lean = false;
     expect(row(3)).toEqual([15, 15.75, 15, 15.75]);
     expect(row(2)).toEqual([15, 15, 15, 15]);
+    // its foot goes up to it, two steps at most
+    cliffs.lean = true;
+    row(2).forEach((h, i) => {
+      expect(h).toBeGreaterThanOrEqual(15);
+      expect(h).toBeLessThanOrEqual(i & 1 ? 15.5 : 15);
+    });
   });
 
   // at a tile's middle

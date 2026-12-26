@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import Terrain from "../core/terrain";
 import { Dug } from "../terragen/solid";
+import { cliffs } from "../terragen/cliffs";
 import { solidOf, BARE } from "./solidmesh";
 
 var X = 48 * 600,
@@ -48,6 +49,10 @@ function down(g, x, z) {
 }
 
 describe("solidOf", function () {
+  afterEach(function () {
+    Object.assign(cliffs, { lean: true, carved: true });
+  });
+
   it("leaves whole gentle ground to the tiles' mesh", function () {
     var t = world((x) => 40 + (x % 3));
 
@@ -104,6 +109,8 @@ describe("solidOf", function () {
   });
 
   it("walls of two steps stand on a slope of them, held to one step", function () {
+    Object.assign(cliffs, { lean: false, carved: false });
+
     var t = world((x) => 60 + (x - X) * 2),
       was = Terrain.MAX_SLOPE;
 
@@ -242,6 +249,8 @@ describe("solidOf", function () {
   });
 
   it("by a high cliff every tile is its own to its lines, the wall flat on them", function () {
+    cliffs.carved = false;
+
     var high = (x, y) =>
         60 +
         Math.round(2 * Math.sin((x - X) / 5)) +
@@ -296,54 +305,122 @@ describe("solidOf", function () {
     expect(Math.max(...g.colors)).toBe(255);
   });
 
-  it("a round tunnel's section has eight sides, a hall's roof is flat, and a block hangs from it", function () {
-    var was = Terrain.MAX_SLOPE,
-      // its floor and ceiling across it, steps
-      section = (t) => {
+  it("a round tunnel's section is round, a hall's roof is flat, and a block hangs from it", function () {
+    var t = real(
+        () => 80,
+        () => false,
+      ),
+      // its floor and ceiling at z across it, steps, the dark of it too
+      section = (z) => {
         var g = solidOf(t, X, Y, 48, 48, colours),
-          // the dark of it too, kept apart (seen)
           all = Object.assign({}, g, { cast: g.indices.length }),
-          at = [19.1, 19.9, 20.1, 20.9, 21.1, 21.9];
+          hits = down(all, 30.2, z).map((h) => h[0] * 4);
 
-        return at.map((z) => {
-          var hits = down(all, 30.2, z).map((h) => h[0] * 4);
+        return [hits[2], hits[1]];
+      },
+      r = 2.5,
+      ring = new Set();
 
-          return [hits[2], hits[1]];
-        });
-      };
+    t.dug.hollow([X + 5.5, Y + 20.5, 10], [X + 40.5, Y + 20.5, 10], r);
 
-    for (var slope of [1, 2, 3]) {
-      Terrain.MAX_SLOPE = slope;
+    var g = solidOf(t, X, Y, 48, 48, colours);
 
-      var t = real(
-          () => 80,
-          () => false,
-        ),
-        side = 0.9 * slope,
-        near = 0.1 * slope;
+    for (var v of new Set(g.indices)) {
+      var [x, y, z] = g.positions.slice(v * 3, v * 3 + 3);
 
-      t.dug.hollow([X + 5.5, Y + 20.5, 10], [X + 40.5, Y + 20.5, 10], 1.5);
+      if (Math.abs(x - 30) > 0.1 || y > 15 || y < 5) continue;
+      // none further off the circle than half a step and a step's rounding
+      expect(Math.abs(Math.hypot(y - 10, z - 20.5) - r)).toBeLessThan(0.27);
+      ring.add([y, z].map((n) => n.toFixed(2)).join());
+      expect((z * 4) % 1).toBeCloseTo(0, 3);
+    }
+    expect(ring.size).toBeGreaterThan(11);
+    // the same all four ways
+    for (var at of ring) {
+      var [up, side] = at.split(",").map(Number);
 
-      var want = [side, near, 0, 0, near, side].map((up) => [34 + up, 46 - up]);
-
-      section(t).forEach((got, i) => {
-        expect(got[0]).toBeCloseTo(want[i][0], 2);
-        expect(got[1]).toBeCloseTo(want[i][1], 2);
-      });
-
-      for (var y of [18.5, 19.5, 21.5, 22.5])
-        t.dug.hollow([X + 5.5, Y + y, 10], [X + 40.5, Y + y, 10], 1.5);
-      section(t).forEach((got) => expect(got[1]).toBeCloseTo(46, 2));
-
-      t.dug.hollow(
-        [X + 28.5, Y + 20.5, 12],
-        [X + 32.5, Y + 20.5, 12],
-        1.5,
+      expect(ring.has([20 - up, side].map((n) => n.toFixed(2)).join())).toBe(
         true,
       );
-      expect(section(t)[2][1]).toBeCloseTo(42, 2);
+      expect(ring.has([up, 41 - side].map((n) => n.toFixed(2)).join())).toBe(
+        true,
+      );
     }
-    Terrain.MAX_SLOPE = was;
+
+    for (var beside of [17.5, 18.5, 19.5, 21.5, 22.5, 23.5])
+      t.dug.hollow([X + 5.5, Y + beside, 10], [X + 40.5, Y + beside, 10], r);
+    for (var across of [19.1, 20.5, 21.9])
+      expect(section(across)[1]).toBeCloseTo(50, 2);
+
+    t.dug.hollow([X + 28.5, Y + 20.5, 13], [X + 32.5, Y + 20.5, 13], r, true);
+    expect(section(20.5)[1]).toBeCloseTo(42, 2);
+  });
+
+  it("a carved cliff: whole steps into the rock, its corners cut to the brow, and none of it lost by a tunnel", function () {
+    var high = (x, y) => (x - X + ((y - Y) >> 3) > 26 ? 100 : 60),
+      wall = (t) => {
+        var g = solidOf(t, X, Y, 48, 48, colours),
+          p = g.positions,
+          out = new Set(),
+          area = 0;
+
+        for (var n = 0; n < g.cast; n += 3) {
+          var q = [0, 1, 2].map((k) => g.indices[n + k] * 3);
+
+          // clear of the tunnel
+          if (q.some((k) => p[k + 2] > 24)) continue;
+          area += Math.abs(
+            (p[q[1] + 2] - p[q[0] + 2]) * (p[q[2] + 1] - p[q[0] + 1]) -
+              (p[q[2] + 2] - p[q[0] + 2]) * (p[q[1] + 1] - p[q[0] + 1]),
+          );
+          q.forEach((k) => out.add([p[k], p[k + 1], p[k + 2]].join()));
+        }
+
+        return [out, area];
+      },
+      t = real(high, () => false),
+      deep = 0,
+      corners = 0;
+
+    Object.assign(cliffs, { lean: false, carved: false });
+
+    var flat = solidOf(t, X, Y, 48, 48, colours);
+
+    cliffs.carved = true;
+
+    var [plain, area] = wall(t);
+
+    plain.forEach((at) => {
+      var [x, h, y] = at.split(",").map(Number);
+
+      [x, h, y].forEach((n) =>
+        expect(Math.abs((n * 4) % 1)).toBeLessThan(1e-3),
+      );
+      if (x < 1 || y < 1 || x > 46 || y > 46) return;
+      // the brow is whole but for the corners: both ways the same
+      if (h === 25) expect(Math.min(x % 1, 1 - (x % 1)) % 1).toBe(y % 1);
+      if (h === 25 && x % 1) corners++;
+      if (h > 15 && h < 25) {
+        deep = Math.max(deep, x % 1, y % 1);
+        // into the rock, never out
+        if (x % 1 || y % 1)
+          expect(
+            Math.max(
+              down(flat, x - 0.01, y - 0.01)[0][0],
+              down(flat, x + 0.01, y + 0.01)[0][0],
+            ),
+          ).toBeCloseTo(25, 3);
+      }
+    });
+    expect(deep).toBeGreaterThan(0.4);
+    expect(corners).toBeGreaterThan(0);
+
+    t.dug.hollow([X + 5, Y + 40.5, 17], [X + 45, Y + 40.5, 17], 1.5);
+
+    var [dug, still] = wall(t);
+
+    expect(still).toBeCloseTo(area, 3);
+    expect([...dug].sort()).toEqual([...plain].sort());
   });
 
   it("a ditch bent across the tiles is open to the day, and bare", function () {

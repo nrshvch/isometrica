@@ -15,7 +15,8 @@
  */
 import { flood, surface } from "shared/voxel";
 import Terrain from "../core/terrain";
-import { fill, off } from "../terragen/solid";
+import { along, fill, off, STEP } from "../terragen/solid";
+import { carvedAt, cliffs, cornerAt } from "../terragen/cliffs";
 import { hash } from "../terragen/lib";
 
 // how far round a stroke the ground goes over from bare rock, tiles
@@ -113,8 +114,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
   if (deep) mushrooms(out, s, day, glow, x0, y0, w, h, pad);
   if (deep) flood(glow, air, nx, ny, nz, FAINTER);
 
-  // the vertices where the ground breaks (place)
+  // the vertices where the ground breaks, and each one's cell (place)
   var breaks = [],
+    cells = [],
     g = surface(f, nx, ny, nz, box, place),
     v0 = out.v;
 
@@ -128,7 +130,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       gy = at(f, X, Y - LAYERS, Z) - at(f, X, Y + LAYERS, Z),
       gz = at(f, X, Y, Z - 1) - at(f, X, Y, Z + 1),
       l = 32767 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1),
-      dark = deep ? 255 - most(day, X, Y, Z) : 0;
+      // by its own cell, which has air in it: moved into the rock (into) it
+      // would be as dark as that
+      dark = deep ? 255 - most(day, v) : 0;
 
     // what the tiles share out, between their middles
     var tx = Math.min(w + 0.99, Math.max(0, X - m + 1)),
@@ -143,7 +147,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       gz * l,
       share(tx, ty, 0),
       ground(share(tx, ty, 1), bare(X, Y, Z), dark),
-      dark > 100 ? most(glow, X, Y, Z) : share(tx, ty, 2),
+      dark > 100 ? most(glow, v) : share(tx, ty, 2),
     );
   }
 
@@ -175,10 +179,14 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   // a vertex where tiles meet stands on their corner, at the height they
   // have there (solid.js skin): the map's ground, a bed, a hollow's floor
-  // and ceiling, under what is built. A wall between two is flat, on their
-  // line from brow to foot, a corner a storey (a tile's height) between. Only
-  // what a free stroke dug, in saves from before, lies as the net has it
+  // and ceiling, under what is built. A wall between two has its brow and
+  // foot on their line and a corner a storey (a tile's height) between, which
+  // goes sideways only (into): a cliff's into the rock, a hollow's to the
+  // ball's round. Only what a free stroke dug, in saves from before, lies as
+  // the net has it
   function place(i, j, k, P) {
+    cells.push((k * nx + i) * ny + j);
+
     var y = s.z0 + P[1] / LAYERS,
       loose = false,
       beside = false,
@@ -188,6 +196,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       tally = new Map(),
       lo = -Infinity,
       hi = Infinity,
+      mid = false,
       seen = [];
 
     for (var q = 0; q < 4; q++) {
@@ -230,7 +239,10 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       }
     });
 
-    if (best === 0 && !loose) y = lo < hi ? nearest(y, lo, hi) : lo;
+    if (best === 0 && !loose) {
+      y = lo < hi ? nearest(y, lo, hi) : lo;
+      mid = y > lo && y < hi;
+    }
     P[1] = (y - s.z0) * LAYERS;
     if (loose && !beside && !bed) {
       breaks.push(false);
@@ -238,6 +250,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
     P[0] = i + 0.5;
     P[2] = k + 0.5;
+    if (!loose && !beside && !bed)
+      into(i, j, k, y, mid ? Math.min(y - lo, hi - y) : 0, seen, P);
     for (q = 0; q < 4; q++)
       flat =
         flat &&
@@ -245,6 +259,156 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
           return at.own !== null && Math.abs(at.own[3 - q] - y) < 0.01;
         });
     breaks.push(!bed && !flat);
+  }
+
+  // A wall's vertex at the tiles' corner i, k moved sideways, whole steps:
+  // clear is how far it is from the wall's brow and foot (0: it is one).
+  function into(i, j, k, y, clear, seen, P) {
+    var rock = [],
+      roofed = true,
+      x = x0 - pad + i,
+      z = y0 - pad + k,
+      n = 0,
+      sx = 0,
+      sz = 0,
+      brow = browOf(i, j, k, y, seen),
+      q;
+
+    for (q = 0; q < 4; q++) {
+      var o = ((k + (q >> 1)) * nx + i + (q & 1)) * ny + j;
+
+      rock[q] = q === brow || (f[o] > 0 && f[o + 1] > 0);
+      if (rock[q]) {
+        n++;
+        sx += q & 1 ? 1 : -1;
+        sz += q >> 1 ? 1 : -1;
+      } else if (f[o + 1] <= 0)
+        roofed =
+          roofed &&
+          seen[q].some(function (at) {
+            return at.j > j;
+          });
+    }
+    // (rock at two corners across from each other: as it is)
+    if (n === 0 || n === 4 || (n === 2 && sx === 0 && sz === 0)) return;
+    if (brow < 0 && roofed && strokes.length > 0) {
+      ball(x, y, z, P);
+      return;
+    }
+    if (!cliffs.carved || (strokes.length > 0 && dugBy(x, z))) return;
+
+    var by = brow < 0 ? carvedAt(seed, x, z, y) : 0;
+
+    // a corner of the cliff: cut the same from foot to brow, but whole
+    // under what stands on it
+    if (n === 1 && !seen[rock.indexOf(true)].some((at) => at.bed))
+      by = Math.max(by, cornerAt(seed, x, z));
+    if (brow < 0)
+      by = Math.min(
+        by,
+        clear > 0 ? Math.floor(clear / STEP + 1e-6) : undercut(rock),
+      );
+    if (by === 0) return;
+    P[0] +=
+      Math.sign(sx) * Math.min(by, thick(i, j, k, Math.sign(sx), 0)) * STEP;
+    P[2] +=
+      Math.sign(sz) * Math.min(by, thick(i, j, k, 0, Math.sign(sz))) * STEP;
+
+    // a cliff's foot goes in where the ground under it is level: it goes on
+    // in under the rock, its tiles whole
+    function undercut(rock) {
+      for (q = 0; q < 4; q++)
+        if (
+          rock[q]
+            ? !seen[q].some((at) => at.j > j && at.z > y + 1)
+            : !seen[q].some(
+                (at) =>
+                  at.j === j &&
+                  at.own !== null &&
+                  at.own.every((h) => Math.abs(h - y) < 1e-3),
+              )
+        )
+          return 0;
+
+      return 2;
+    }
+  }
+
+  // which of the four tiles round i, k is a cliff's corner with its brow
+  // here, the other three a storey under it or more; -1: none
+  function browOf(i, j, k, y, seen) {
+    var one = -1;
+
+    for (var q = 0; q < 4; q++)
+      if (f[((k + (q >> 1)) * nx + i + (q & 1)) * ny + j] > 0) {
+        if (one >= 0) return -1;
+        one = q;
+      }
+    if (one < 0) return -1;
+    for (q = 0; q < 4; q++) {
+      var top = seen[q][seen[q].length - 1];
+
+      if (!top || top.own === null) return -1;
+      if (
+        q === one ? Math.abs(top.own[3 - q] - y) > 0.01 : top.own[3 - q] > y - 1
+      )
+        return -1;
+    }
+
+    return one;
+  }
+
+  // how far a wall may go in along sx, sz, steps: a quarter of a tile at the
+  // least is left of a ridge a tile wide
+  function thick(i, j, k, sx, sz) {
+    if (sx + sz === 0) return 0;
+
+    var a = sx + sz > 0 ? 1 : 0;
+
+    for (var q = 0; q < 2; q++) {
+      var c = sx !== 0 ? (k + q) * nx + i + a : (k + a) * nx + i + q,
+        behind = c + (sx !== 0 ? sx : sz * nx);
+
+      if (f[c * ny + j] > 0 && !(f[behind * ny + j] > 0)) return 1;
+    }
+
+    return 3;
+  }
+
+  // whether a hollow comes near x, z
+  function dugBy(x, z) {
+    return strokes.some(function (t) {
+      return t.band && along(t, x, z).d < t.r + 1;
+    });
+  }
+
+  // a hollow's wall out or in to the ball that dug it, the widest there
+  function ball(x, y, z, P) {
+    var most = -Infinity,
+      at = null;
+
+    for (var n = 0; n < strokes.length; n++) {
+      var t = strokes[n];
+
+      if (!t.band) continue;
+
+      var a = along(t, x, z),
+        up = y > a.hi ? y - a.hi : y < a.lo ? y - a.lo : 0;
+
+      if (a.d > t.r + 1 || Math.abs(up) >= t.r) continue;
+      if (t.heap) return;
+
+      var far = Math.sqrt(t.r * t.r - up * up) - a.d;
+
+      if (far > most) {
+        most = far;
+        at = a;
+      }
+    }
+    if (at === null || at.d < 0.1 || Math.abs(most) > 0.9) return;
+    most = Math.max(-0.5, Math.min(0.5, most)) / at.d / STEP;
+    P[0] += Math.round((x - at.x) * most) * STEP;
+    P[2] += Math.round((z - at.y) * most) * STEP;
   }
 
   // the storey nearest to y in a wall from lo to hi, or its brow or foot:
@@ -399,9 +563,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     );
   }
 
-  // the most of a level in the open cells round a vertex
-  function most(level, x, y, z) {
-    var p = ((z | 0) * nx + (x | 0)) * ny + (y | 0),
+  // the most of a level in the open cells round vertex v
+  function most(level, v) {
+    var p = cells[v],
       q = p + nx * ny;
 
     return Math.max(
