@@ -302,7 +302,8 @@ height over a place.
   map (`LAYERS`).
 - Digging goes by the ground's own rules: whole steps at the tiles' corners,
   a slope's rise at most, else a wall. `Terrain#dig` on the open ground moves
-  the map's grid points (`planDig`), as shaping does; with rock over it, it
+  the map's grid points (`planDig`), as shaping does; with two steps of rock or more over
+  any tile the stroke takes (`under`: a cliff dug from its foot too), it
   leaves a hollow (`Dug#hollow`, `bandAt`): a floor and a ceiling. Refused
   where something built is in the way. `dug` tells of both; the Feed turns it
   into changed chunks.

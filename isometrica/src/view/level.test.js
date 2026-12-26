@@ -107,6 +107,45 @@ describe("the ground in what was dug", () => {
     expect(t.dug.strokes[t.dug.strokes.length - 1].band).toBeUndefined();
   });
 
+  it("a cliff is hollowed out from its wall or its foot, its top left", () => {
+    // twenty steps, then forty: the wall on the line x = 300
+    Terrain.prototype.getGridPointHeight = function (i, y) {
+      const p = y === undefined ? i : (y << 16) ^ i;
+
+      return this.gridPoints[p] ?? ((p & 0xffff) < 300 ? 20 : 40);
+    };
+    for (const x of [299.1, 299.5, 300, 300.4]) {
+      const n = t.dug.strokes.length,
+        y = 300.5 + (x - 298) * 20;
+
+      expect(t.dig([x, y, 6], [x, y, 6], 1.5)).toBe(true);
+      expect(t.dug.strokes.length).toBe(n + 1);
+      expect(Object.keys(t.gridPoints).length).toBe(0);
+      expect(t.mapCorners(at(300, Math.floor(y)))).toEqual([40, 40, 40, 40]);
+    }
+    // two steps of rock over it are a roof, less is not
+    expect(t.dig([310, 200.5, 8], [320, 200.5, 8], 1.5)).toBe(true);
+    expect(Object.keys(t.gridPoints).length).toBe(0);
+    expect(t.dug.floors(315.5, 200.5, 10).length).toBe(2);
+    expect(t.dig([310, 220.5, 8.25], [320, 220.5, 8.25], 1.5)).toBe(true);
+    expect(Object.keys(t.gridPoints).length).toBeGreaterThan(0);
+  });
+
+  it("a slope is no roof, the steepest there is", () => {
+    Terrain.prototype.getGridPointHeight = function (i, y) {
+      const p = y === undefined ? i : (y << 16) ^ i;
+
+      return this.gridPoints[p] ?? 4 * ((p & 0xffff) - 200 + (p >>> 16) - 200);
+    };
+    for (const r of [0.75, 1.5, 2.5, 4]) {
+      const n = t.dug.strokes.length;
+
+      expect(t.dig([250.3, 250.6, 100.9], [250.3, 250.6, 100.9], r)).toBe(true);
+      expect(t.dug.strokes.length).toBe(n);
+      t.gridPoints = Object.create(null);
+    }
+  });
+
   it("nothing is dug from under what is built", () => {
     t.world.buildingService.get = (i) => (i === at(203, 200) ? {} : null);
     expect(t.dig([200, 200, 5], [206, 200, 5], 1.5)).toBe(false);

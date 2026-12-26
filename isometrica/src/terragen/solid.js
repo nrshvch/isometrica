@@ -23,7 +23,7 @@ var HEAD = 1.5,
 
 //the least of rock over a hollow, tiles; less is open to the sky; and the
 //least a hollow is high, steps
-export var CRUST = 1;
+export var CRUST = 0.5;
 var ROOM = 6;
 
 /** How steep the ground may be, steps a tile: core/terrain MAX_SLOPE. */

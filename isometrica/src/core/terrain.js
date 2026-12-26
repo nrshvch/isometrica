@@ -922,30 +922,36 @@ Terrain.prototype.dig = function (from, to, r, heap) {
   return true;
 };
 
-/** Whether a stroke has rock over it somewhere on its way. */
+/**
+ * Whether rock is left over a stroke on any tile it digs (heaping, on those
+ * it goes over): a cliff dug into from its foot is hollowed out, not taken
+ * down. A slope beside it is none, the steepest there is (45 degrees both
+ * ways) rises OVER more than the ball does a tile.
+ */
 Terrain.prototype.under = function (s) {
-  var n = Math.ceil(Math.hypot(s.bx - s.ax, s.by - s.ay)) + 1,
-    c = [0, 0, 0, 0];
+  var wide = s.heap ? 0.75 : Math.max(s.r, 0.75),
+    c = [0, 0, 0, 0],
+    x0 = Math.floor(Math.min(s.ax, s.bx) - wide),
+    x1 = Math.floor(Math.max(s.ax, s.bx) + wide),
+    y1 = Math.floor(Math.max(s.ay, s.by) + wide);
 
-  for (var i = 0; i <= n; i++) {
-    var u = i / n;
+  for (var y = Math.floor(Math.min(s.ay, s.by) - wide); y <= y1; y++)
+    for (var x = x0; x <= x1; x++) {
+      var a = along(s, x + 0.5, y + 0.5);
 
-    this.mapCorners(
-      Terrain.convertToIndex(
-        Math.floor(s.ax + (s.bx - s.ax) * u),
-        Math.floor(s.ay + (s.by - s.ay) * u),
-      ),
-      c,
-    );
-    if (
-      (c[0] + c[1] + c[2] + c[3]) / 16 - (s.az + (s.bz - s.az) * u + s.r) >=
-      CRUST
-    )
-      return true;
-  }
+      if (a.d >= wide) continue;
+      this.mapCorners(Terrain.convertToIndex(x, y), c);
+      if (
+        (c[0] + c[1] + c[2] + c[3]) / 16 - (a.hi + s.r) >=
+        CRUST + OVER * Math.max(0, a.d - 0.71)
+      )
+        return true;
+    }
 
   return false;
 };
+
+var OVER = 0.42;
 
 /**
  * The grid points a stroke on the open ground moves, as #modify takes them,
