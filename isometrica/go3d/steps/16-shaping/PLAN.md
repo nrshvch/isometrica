@@ -29,6 +29,14 @@ wall.
 - A corner alone past 4 would vanish (the generator snaps the cell flat), so a
   corner is always on the rope, the switch or not.
 
+## Known, for the owner
+
+- A tap on another cell, or moving the selection, drops what was pulled.
+- A cell raised to within a slope of a cliff's top beside it ends as a ramp up
+  to it: the points are shared, the wall is gone.
+- Ground pulled over the edge of two shares (the world on servers, not
+  deployed) is levelled by each share by itself.
+
 Turned down: corners of a tile's own, apart from the grid points.
 
 ## Steps
@@ -37,7 +45,9 @@ Turned down: corners of a tile's own, apart from the grid points.
        corner}; several pulls as one plan, `planMoves`.
 2. [x] The tool: drag, preview, dots, the switch, the tick and the cross.
 3. [x] The cut off (`view3d.js` `CAVES` 0); digging out of the tools.
-4. [ ] Reviewed by another model; the owner plays it.
+4. [x] Reviewed by another model, twice (the plan, then the code): a pick
+       across a cliff, the seam at row 32768, a late answer, moves checked.
+5. [ ] The owner plays it.
 
 Later, each with the owner: the same handles on a wall (a tunnel, out as well
 as in); a hole through the top, and closing one; how a cave is looked into.

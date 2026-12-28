@@ -402,25 +402,24 @@ function inPage(at) {
       for (i = 1; i <= 7; i++) inside.push(under(i, 0).cell);
       for (var j = -3; j <= 0; j++) over.push(tile(5, j));
 
-      // the trees gone first, then the ground before the mouth raised to the
+      // the trees gone first, then the ground before the mouth levelled at the
       // tunnel's floor, and flat for the house over the cave
       f.pass();
-      for (var q of [
-        [0, 0],
-        [-1, 0],
-        [-2, 0],
-        [-3, 0],
-        [-4, 0],
-        [3, 1],
+      for (var [ground, floor] of [
+        [inside.slice(0, 5), f.floor],
+        [[tile(3, 1)], null],
       ])
-        for (var n = 0; n < 4; n++) {
-          var c = terrain.tileCorners(tile(q[0], q[1]), [0, 0, 0, 0]);
+        for (var n = 0; n < 30; n++) {
+          var c = ground.flatMap((t) =>
+              Array.from(terrain.tileCorners(t, [0, 0, 0, 0])),
+            ),
+            hi = Math.max(...c);
 
-          if (Math.min(...c) === Math.max(...c, q[1] ? 0 : f.floor)) break;
+          if (Math.min(...c) === hi && (floor === null || hi === floor)) break;
           await command({
             type: "terraform",
-            tiles: [tile(q[0], q[1])],
-            direction: 1,
+            tiles: ground,
+            direction: floor !== null && hi > floor ? -1 : 1,
           });
         }
       f.pass();

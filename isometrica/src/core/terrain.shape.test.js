@@ -123,6 +123,45 @@ describe("the ground shaped by hand", () => {
     expect(t.getGridPointHeight(X + 2, Y)).toBe(42);
   });
 
+  it("tiles on both sides of a cliff come to one level, up and down", () => {
+    var t = land((x) => (x > X + 1 ? 40 : 20)),
+      tiles = [0, 1, 2].map((i) => at(X + i, Y));
+
+    [
+      [1, 40],
+      [-1, 20],
+    ].forEach(([way, h]) => {
+      var after = t.after(t.planLevel(tiles, way));
+
+      tiles.forEach((tile) =>
+        expect(after.tileCorners(tile)).toEqual([h, h, h, h]),
+      );
+    });
+  });
+
+  it("the rope goes on over the row the indexes turn negative at", () => {
+    var t = land(),
+      after = t.after(t.planLevel([at(X, 32767)], 1, { steps: 6 }));
+
+    expect(after.getGridPointHeight(X, 32766)).toBe(22);
+    expect(after.getGridPointHeight(X, 32769)).toBe(22);
+    expect(
+      t.planLevel([at(X, 32767)], 1).tiles.every((tile) => tile === (tile | 0)),
+    ).toBe(true);
+  });
+
+  it("moves that are none are turned down", () => {
+    [
+      null,
+      [null],
+      [{ by: 1.5 }],
+      [{ by: 1e9 }],
+      Array(65).fill({ by: 1 }),
+    ].forEach((moves) =>
+      expect(land().planMoves([at(X, Y)], moves)).toBe(null),
+    );
+  });
+
   it("moves one after another come to one plan, and back to none", () => {
     var t = land(),
       tile = at(X, Y),

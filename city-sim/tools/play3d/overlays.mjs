@@ -498,7 +498,9 @@ export async function overlays(o) {
             pair = window.__o.both(v.marks.group),
             styles = [];
 
-          v.marks.tokens.forEach((m) => styles.push(m.style));
+          v.marks.tokens.forEach((m) =>
+            styles.push({ ...m.style, ground: undefined }),
+          );
 
           return {
             line: window.__o.measure(pair, q[0], q[1], q[2], 8),
@@ -572,7 +574,9 @@ export async function overlays(o) {
         in0 = window.__p.screen(lx + 0.3, ly + 0.3, s[2]);
 
       v.marks.update();
-      v.marks.tokens.forEach((m) => styles.push(m.style));
+      v.marks.tokens.forEach((m) =>
+        styles.push({ ...m.style, ground: undefined }),
+      );
       v.ghosts.group.visible = false;
 
       var marks = window.__o.both(v.marks.group);
@@ -1020,7 +1024,7 @@ export async function overlays(o) {
       v.marks.update();
       v.marks.tokens.forEach(function (m) {
         if (m.style.dash && m.style.dash[0] === 6) {
-          styles.push(m.style);
+          styles.push({ ...m.style, ground: undefined });
           tiles = Array.from(m.tiles).length;
         }
       });

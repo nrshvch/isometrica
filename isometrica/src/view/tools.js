@@ -126,6 +126,8 @@ export default function Tools(world) {
       core.buildingService.get(self.looked.tile) !== self.looked
     )
       self.inspect(null);
+    // money came, or somebody else changed the ground, under a pull
+    if (self.active !== null && self.active.shaping) self.active.requote();
   };
   Events.on(core, core.events.tick, this._tick);
   // what went up floats what it cost over its middle; a site from a tile
@@ -1245,6 +1247,8 @@ Tools.prototype.shape = function (mode) {
     pointer = handling(sel, picked),
     // the pull going on: {corner, y, step, by, sure}, or null
     hold = null,
+    // a command is out, not answered yet: nothing is pulled meanwhile
+    sent = false,
     controls,
     active;
 
@@ -1365,7 +1369,7 @@ Tools.prototype.shape = function (mode) {
   }
 
   function pull(corner, by) {
-    if (by === 0) return;
+    if (by === 0 || sent) return;
     pulled = Shaping.pull(pulled, corner, by);
     update();
   }
@@ -1401,17 +1405,19 @@ Tools.prototype.shape = function (mode) {
     mark(plan.tiles, MOVED);
     // a cliff's walls, from the ground there was to the one there will be
     if (pending === "cliff" && plan.tiles.length > 0) {
-      var was = highest(core.terrain, tiles[0]),
-        will = highest(plan.ground, tiles[0]);
+      tiles.forEach(function (tile) {
+        var was = highest(core.terrain, tile),
+          will = highest(plan.ground, tile);
 
-      if (Math.abs(will - was) > Terrain.MAX_SLOPE)
-        mark(
-          tiles,
-          Object.assign(
-            { box: Math.abs(will - was), base: Math.min(was, will) },
-            WALLED,
-          ),
-        );
+        if (Math.abs(will - was) > Terrain.MAX_SLOPE)
+          mark(
+            [tile],
+            Object.assign(
+              { box: Math.abs(will - was), base: Math.min(was, will) },
+              WALLED,
+            ),
+          );
+      });
     }
     mark(tiles, PICKED);
 
@@ -1481,7 +1487,7 @@ Tools.prototype.shape = function (mode) {
           : "You cannot " + question.toLowerCase() + " - " + reason + "!",
     );
     self.quote = q;
-    controls.canSubmit(q.error === ErrorCode.NONE);
+    controls.canSubmit(q.error === ErrorCode.NONE && !sent);
   }
 
   function showTools() {
@@ -1519,13 +1525,17 @@ Tools.prototype.shape = function (mode) {
   controls.onSubmit = function () {
     var c = city(),
       place = Shaping.areaOf(sel.bounds()).tile,
-      sent = pulled;
+      moves = pulled;
 
-    if (!c || (pending !== "clear" && sent.length === 0)) return;
+    if (!c || sent || (pending !== "clear" && moves.length === 0)) return;
+    sent = true;
+    controls.canSubmit(false);
     w.host.command(
-      Shaping.command(c, pending, sel.tiles(), sent),
+      Shaping.command(c, pending, sel.tiles(), moves),
       function (result) {
         var failed = result && result.error ? result.error : ErrorCode.NONE;
+
+        sent = false;
 
         if (failed !== ErrorCode.NONE)
           say(
@@ -1536,7 +1546,7 @@ Tools.prototype.shape = function (mode) {
         else {
           if (result && result.cost > 0)
             say(self, place, "-$" + money(result.cost));
-          if (pulled === sent) pulled = [];
+          if (pulled === moves) pulled = [];
         }
         if (self.active === active) update();
       },
@@ -1558,6 +1568,14 @@ Tools.prototype.shape = function (mode) {
     selection: sel,
     leave: leave,
     update: update,
+    requote: function () {
+      if (pulled.length === 0 || hold !== null || sent || self.quote === null)
+        return;
+
+      var q = Shaping.quote(city(), pending, sel.tiles(), pulled);
+
+      if (q.error !== self.quote.error || q.cost !== self.quote.cost) update();
+    },
     // as it is shown: what a tap lands on (tileAt)
     ground: core.terrain,
     // (what was pulled, and to pull without a pointer: for tests)

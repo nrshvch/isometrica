@@ -2214,7 +2214,8 @@ export async function tools(o) {
         t0.handles === 8 &&
         t0.marked === 8 &&
         t0.arrows > 0 &&
-        t0.noted !== null,
+        // (no price till it is pulled)
+        t0.noted === null,
       JSON.stringify({
         spot9: spot9,
         bounds: t0.bounds,

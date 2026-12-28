@@ -166,7 +166,10 @@ function noiseHeight(index) {
 
 //levelling one tile can pull a whole hillside along with it, and past this
 //many grid points it is not a tile being levelled any more
-var MAX_LEVEL_POINTS = 4096;
+var MAX_LEVEL_POINTS = 4096,
+  //how many moves are one plan, and how many steps one of them goes
+  MAX_MOVES = 64,
+  MAX_STEPS = 256;
 
 /**
  * The four grid points around p that the heights are kept in step with -
@@ -174,7 +177,8 @@ var MAX_LEVEL_POINTS = 4096;
  * (planLevel).
  */
 function neighbourPoints(p) {
-  return [p + 1, p - 1, p + dy, p - dy];
+  //(| 0: the row at 32768 has negative indexes, as convertToIndex)
+  return [p + 1, p - 1, (p + dy) | 0, (p - dy) | 0];
 }
 
 //A = x,y, B = x+1,y, C = x,y+1, D = x+1,y+1
@@ -228,7 +232,7 @@ function isSlopeSmooth(slope) {
  * @returns {number}
  */
 function gridpointTile(idx, n) {
-  return idx - (n & 1) - ((n >> 1) & 1) * dy;
+  return (idx - (n & 1) - ((n >> 1) & 1) * dy) | 0;
 }
 
 function max(tile0, tile1) {
@@ -507,8 +511,10 @@ Terrain.prototype.planLevel = function (tiles, direction, how) {
     own = [0, 0, 0, 0],
     corners = [],
     seenCorner = Object.create(null),
-    //how high the ground is drawn at each corner
+    //how high the ground is drawn at each corner, and whether any of the
+    //tiles is drawn at its point
     stood = Object.create(null),
+    on = Object.create(null),
     points = Object.create(null),
     queue = [],
     count = 0,
@@ -540,6 +546,7 @@ Terrain.prototype.planLevel = function (tiles, direction, how) {
       if (single === -1) {
         //the furthest from its point it is drawn at
         if (stood[p] === undefined || own[j] !== z) stood[p] = own[j];
+        if (own[j] === z) on[p] = true;
         z = own[j];
       }
       lo = Math.min(lo, z);
@@ -554,8 +561,8 @@ Terrain.prototype.planLevel = function (tiles, direction, how) {
     p = corners[i];
     z = this.getGridPointHeight(p);
 
-    //past a break: the cliff's other side
-    if (stood[p] !== undefined && stood[p] !== z)
+    //past a break: the cliff's other side, none of the tiles on it
+    if (on[p] !== true && stood[p] !== undefined && stood[p] !== z)
       if (z > stood[p] ? z >= target : z <= target) continue;
 
     if (z !== target) {
@@ -621,8 +628,10 @@ function tilesRound(points) {
  * what a player pulled before saying it is so.
  *
  * @param tiles {number[]}
- * @param moves {{by: number, corner: number, cliff: boolean}[]} by: steps,
- *        up or down; the rest as #planLevel's how
+ * @param moves {{by: number, corner: number, cliff: boolean}[]} by: whole
+ *        steps, up or down; the rest as #planLevel's how
+ * @returns {?Object} null: too much ground, or no such moves (they come from
+ *        a player's page)
  */
 Terrain.prototype.planMoves = function (tiles, moves) {
   var ground = this,
@@ -630,7 +639,16 @@ Terrain.prototype.planMoves = function (tiles, moves) {
     count = 0,
     p;
 
+  if (!Array.isArray(moves) || moves.length > MAX_MOVES) return null;
+
   for (var i = 0; i < moves.length; i++) {
+    if (
+      !moves[i] ||
+      !Number.isInteger(moves[i].by) ||
+      Math.abs(moves[i].by) > MAX_STEPS
+    )
+      return null;
+
     var plan = ground.planLevel(tiles, moves[i].by < 0 ? -1 : 1, {
       steps: Math.abs(moves[i].by),
       corner: moves[i].corner,
