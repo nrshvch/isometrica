@@ -166,20 +166,10 @@ function noiseHeight(index) {
 
 //levelling one tile can pull a whole hillside along with it, and past this
 //many grid points it is not a tile being levelled any more
-var MAX_LEVEL_POINTS = 4096,
+var MAX_LEVEL_TILES = 4096,
   //how many moves are one plan, and how many steps one of them goes
   MAX_MOVES = 64,
   MAX_STEPS = 256;
-
-/**
- * The four grid points around p that the heights are kept in step with -
- * two of them next to each other differ by MAX_SLOPE at most, but over a wall
- * (planLevel).
- */
-function neighbourPoints(p) {
-  //(| 0: the row at 32768 has negative indexes, as convertToIndex)
-  return [p + 1, p - 1, (p + dy) | 0, (p - dy) | 0];
-}
 
 //A = x,y, B = x+1,y, C = x,y+1, D = x+1,y+1
 var A = 0x1,
@@ -277,6 +267,11 @@ function Terrain(world) {
   //only the grid points that were edited - everything else is worked
   //out from the noise every time it is asked for
   this.gridPoints = Object.create(null);
+  //the tiles with corners of their own, whatever the grid points are - what
+  //a player shaped without its neighbours, or by a cliff: tile -> four
+  //heights (null for none, in #after's); and whether to look at all: how many
+  this.own = Object.create(null);
+  this.owned = 0;
   //the tiles shaping the ground left empty
   this.clearedTiles = Object.create(null);
   //and when, of the game's time, the ground of each was last cleared or
@@ -323,8 +318,8 @@ Terrain.MAX_SLOPE = 4;
 
 /**
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
- * into out: its grid points, unless an edge rises more than MAX_SLOPE,
- * where the tile keeps to one side of the break and the rest is a wall
+ * into out: those it has for its own (own), else its grid points, unless an
+ * edge rises more than MAX_SLOPE, where the tile keeps to one side of the break and the rest is a wall
  * between it and its neighbour (terragen/shape shapeLevel).
  *
  * @param tile {number}
@@ -335,13 +330,31 @@ Terrain.prototype.tileCorners = function (tile, out) {
   if (tile !== (tile | 0) && Terrain.floorOf(tile) !== 0)
     return hollowCorners(this, tile, out);
 
-  var a = this.getGridPointHeight(tile),
-    b = this.getGridPointHeight(tile + 1),
-    c = this.getGridPointHeight(tile + dy),
-    d = this.getGridPointHeight(tile + dy + 1),
-    m = Terrain.MAX_SLOPE;
-
   out = out || [0, 0, 0, 0];
+
+  var own = this.ownCorners(tile);
+
+  if (own !== null) {
+    for (var k = 0; k < 4; k++) out[k] = own[k];
+
+    return out;
+  }
+
+  return gridCorners(this, tile, out);
+};
+
+/** The corners a tile has for its own, or null: the grid points'. */
+Terrain.prototype.ownCorners = function (tile) {
+  return this.owned === 0 ? null : this.own[tile | 0] || null;
+};
+
+//a tile's corners by the grid points
+function gridCorners(self, tile, out) {
+  var a = self.getGridPointHeight(tile),
+    b = self.getGridPointHeight(tile + 1),
+    c = self.getGridPointHeight(tile + dy),
+    d = self.getGridPointHeight(tile + dy + 1),
+    m = Terrain.MAX_SLOPE;
 
   if (
     Math.abs(a - b) > m ||
@@ -362,7 +375,7 @@ Terrain.prototype.tileCorners = function (tile, out) {
   out[3] = d;
 
   return out;
-};
+}
 
 /**
  * Whether tile is not whole: a corner of it stands alone over a cliff and is
@@ -373,7 +386,8 @@ Terrain.prototype.isCut = function (tile) {
 
   var seed = this.rock();
 
-  if (seed === null) return false;
+  //(one with corners of its own is drawn whole)
+  if (seed === null || this.ownCorners(tile) !== null) return false;
 
   var own = this.tileCorners(tile, []),
     x = Terrain.extractX(tile),
@@ -383,7 +397,7 @@ Terrain.prototype.isCut = function (tile) {
   for (var k = 0; k < 4; k++) {
     var px = x + (k & 1),
       py = y + (k >> 1),
-      alone = cornerAt(seed, px, py) > 0;
+      alone = cornerAt(seed, px, py) > 0 && !ownsRound(this, px, py);
 
     // the other three round that point, a storey under it or more
     for (var q = 0; alone && q < 4; q++)
@@ -399,6 +413,21 @@ Terrain.prototype.isCut = function (tile) {
 
   return false;
 };
+
+//whether a tile round grid point x, y has corners of its own: the cliffs
+//stand straight there (view3d/solidmesh)
+function ownsRound(self, x, y) {
+  if (self.owned === 0) return false;
+  for (var q = 0; q < 4; q++)
+    if (
+      self.ownCorners(
+        Terrain.convertToIndex(x - 1 + (q & 1), y - 1 + (q >> 1)),
+      ) !== null
+    )
+      return true;
+
+  return false;
+}
 
 /**
  * How high corner k (0 x, y; 1 x + 1, y; 2 x, y + 1; 3 x + 1, y + 1) of tile
@@ -486,141 +515,209 @@ Terrain.events = events;
  * The tiles are levelled as one, whatever shape they make: ground that is
  * not flat is brought to its highest corner going up and to its lowest
  * going down, and ground that is flat already goes a whole step up or
- * down. The grid points round it stay where they are until one is further
- * from its neighbour than MAX_SLOPE: then it comes after it, as on a rope -
- * the generator's own rule, so what is made here is what it could have made.
+ * down. The ground round it stays where it is until a tile's edge would
+ * rise more than MAX_SLOPE: then it comes after it, as on a rope - from tile
+ * to tile where they are drawn joined, over a wall only once it is past the
+ * other side. sharp: nothing
+ * comes after the tiles.
  *
- * A corner drawn off its grid point - the ground breaks there, the point is
- * the cliff's other side's - leaves the point alone till it gets to it.
+ * All of it goes by the corners the tiles are drawn at (tileCorners); what
+ * the grid points cannot say a tile gets for its own (settle).
  *
  * @param tiles {number[]}
  * @param direction {number} 1 to raise, -1 to lower
- * @param [how] {{steps: number, corner: number, cliff: boolean}} so many
+ * @param [how] {{steps: number, corner: number, sharp: boolean}} so many
  *        steps at once (1), levelling the first of them; corner (0..3): only
- *        that grid point of the one tile; cliff: nothing comes after the
- *        tiles - past MAX_SLOPE the ground breaks into a wall
- * @returns {{points: Object, tiles: number[]}|null}
+ *        that one of the first tile; sharp: the tiles alone
+ * @returns {{points: Object, own: Object, tiles: number[]}|null}
  *          points: grid point -> its new height, for every point that moves
- *          tiles: every tile with a corner that moves
+ *          own: tile -> the corners it has for its own from then on, or null
+ *          for one that gives them up
+ *          tiles: every tile that moves
  *          or null when it would drag more of the land along than it may
  */
 Terrain.prototype.planLevel = function (tiles, direction, how) {
-  var by = direction * Math.max(1, (how && how.steps) || 1),
-    single = how && how.corner >= 0 ? how.corner : -1,
-    cliff = !!how && how.cliff === true && single === -1,
-    own = [0, 0, 0, 0],
-    corners = [],
-    seenCorner = Object.create(null),
-    //how high the ground is drawn at each corner, and whether any of the
-    //tiles is drawn at its point
-    stood = Object.create(null),
-    on = Object.create(null),
-    points = Object.create(null),
+  var self = this,
+    by = direction * Math.max(1, (how && how.steps) || 1),
+    corner = how && how.corner >= 0 ? how.corner : -1,
+    sharp = !!how && how.sharp === true,
+    m = Terrain.MAX_SLOPE,
+    //tile -> its corners as they are, and as they will be
+    was = new Map(),
+    will = new Map(),
+    //the corners that moved, each with what is joined to it still to follow:
+    //tile, corner
     queue = [],
-    count = 0,
-    lo = Infinity,
-    hi = -Infinity,
-    target,
-    x,
-    y,
-    p,
-    z,
-    h,
-    hn,
-    nbs,
-    i,
-    j;
+    target = 0;
 
-  //the corners of tile x, y are the grid points x, y to x + 1, y + 1
-  for (i = 0; i < tiles.length; i++) {
-    this.tileCorners(tiles[i], own);
-    for (j = 0; j < 4; j++) {
-      if (single !== -1 && j !== single) continue;
-      x = Terrain.extractX(tiles[i]) + (j & 1);
-      y = Terrain.extractY(tiles[i]) + (j >> 1);
-      p = Terrain.convertToIndex(x, y);
+  function before(tile) {
+    var c = was.get(tile);
 
-      z = this.getGridPointHeight(p);
-      if (seenCorner[p] !== true) corners.push(p);
-      seenCorner[p] = true;
-      if (single === -1) {
-        //the furthest from its point it is drawn at
-        if (stood[p] === undefined || own[j] !== z) stood[p] = own[j];
-        if (own[j] === z) on[p] = true;
-        z = own[j];
-      }
-      lo = Math.min(lo, z);
-      hi = Math.max(hi, z);
+    if (c === undefined)
+      was.set(tile, (c = self.tileCorners(tile, [0, 0, 0, 0])));
+
+    return c;
+  }
+
+  function put(tile, k, h) {
+    var c = will.get(tile);
+
+    if (c === undefined) will.set(tile, (c = before(tile).slice()));
+    if (c[k] === h) return;
+    c[k] = h;
+    if (!sharp) queue.push(tile, k);
+  }
+
+  // only ever further the way it goes: two joined corners pulled by
+  // different ways settle at the further
+  function pulled(tile, k, h) {
+    var c = will.get(tile) || before(tile);
+
+    if (by > 0 ? h > c[k] : h < c[k]) put(tile, k, h);
+  }
+
+  if (corner !== -1 && sharp)
+    cornerMoved(before(tiles[0] | 0), corner, by).forEach(function (h, k) {
+      put(tiles[0] | 0, k, h);
+    });
+  else if (corner !== -1)
+    put(tiles[0] | 0, corner, before(tiles[0] | 0)[corner] + by);
+  else {
+    target = levelOf(tiles, before, by);
+    for (var i = 0; i < tiles.length; i++)
+      for (var j = 0; j < 4; j++) put(tiles[i] | 0, j, target);
+  }
+
+  for (var q = 0; q < queue.length; q += 2) {
+    var tile = queue[q],
+      k = queue[q + 1],
+      own = will.get(tile),
+      h = own[k],
+      at = before(tile)[k],
+      x = Terrain.extractX(tile) + (k & 1),
+      y = Terrain.extractY(tile) + (k >> 1),
+      n;
+
+    if (will.size > MAX_LEVEL_TILES) return null;
+    //the tiles joined to it there, and those over a wall it has got past
+    for (n = 0; n < 4; n++) {
+      var tx = x - (n & 1),
+        ty = y - (n >> 1);
+
+      if (tx < 0 || ty < 0 || tx > 0xffff || ty > 0xffff) continue;
+
+      var next = Terrain.convertToIndex(tx, ty);
+
+      if (next !== tile && (before(next)[n] - at) * by >= 0) pulled(next, n, h);
+    }
+    //and the corners either side of it
+    for (n = 1; n < 3; n++) {
+      var hn = own[k ^ n];
+
+      if (by > 0) pulled(tile, k ^ n, Math.max(hn, h - m));
+      else pulled(tile, k ^ n, Math.min(hn, h + m));
     }
   }
 
-  if (lo === hi) target = hi + by;
-  else target = direction > 0 ? hi + by - 1 : lo + by + 1;
+  if (will.size > MAX_LEVEL_TILES) return null;
 
-  for (i = 0; i < corners.length; i++) {
-    p = corners[i];
-    z = this.getGridPointHeight(p);
-
-    //past a break: the cliff's other side, none of the tiles on it
-    if (on[p] !== true && stood[p] !== undefined && stood[p] !== z)
-      if (z > stood[p] ? z >= target : z <= target) continue;
-
-    if (z !== target) {
-      points[p] = target;
-      if (!cliff) queue.push(p);
-      count++;
-    }
-  }
-
-  //every point that moved can leave a neighbour too far behind, which
-  //then moves as little as it has to and passes it on
-  for (var q = 0; q < queue.length; q++) {
-    p = queue[q];
-    h = points[p];
-    nbs = neighbourPoints(p);
-
-    for (i = 0; i < nbs.length; i++) {
-      hn = points[nbs[i]];
-
-      if (hn === undefined) hn = this.getGridPointHeight(nbs[i]);
-
-      //a wall between them already is no rope: the side of it that was
-      //over the other may be so by any height
-      var m = Terrain.MAX_SLOPE,
-        rose = this.getGridPointHeight(nbs[i]) - this.getGridPointHeight(p);
-
-      if (direction > 0 && hn < h - m && rose >= -m) points[nbs[i]] = h - m;
-      else if (direction < 0 && hn > h + m && rose <= m) points[nbs[i]] = h + m;
-      else continue;
-
-      if (++count > MAX_LEVEL_POINTS) return null;
-
-      queue.push(nbs[i]);
-    }
-  }
-
-  return {
-    points: points,
-    tiles: tilesRound(points),
-  };
+  return settle(this, was, will);
 };
 
-//every tile with one of points for a corner
-function tilesRound(points) {
-  var seen = Object.create(null),
-    tiles = [];
+//where tiles come to, levelled as one and moved `by` steps, the levelling
+//the first of them: up from their highest corner, down from their lowest
+function levelOf(tiles, cornersOf, by) {
+  var lo = Infinity,
+    hi = -Infinity;
 
-  for (var p in points)
-    for (var n = 0; n < 4; n++) {
-      var tile = gridpointTile(+p, n);
+  for (var i = 0; i < tiles.length; i++) {
+    var c = cornersOf(tiles[i] | 0);
 
-      if (seen[tile] === true) continue;
+    lo = Math.min(lo, c[0], c[1], c[2], c[3]);
+    hi = Math.max(hi, c[0], c[1], c[2], c[3]);
+  }
+  if (lo === hi) return hi + by;
 
-      seen[tile] = true;
-      tiles.push(tile);
+  return by > 0 ? hi + by - 1 : lo + by + 1;
+}
+
+//a tile's corners with corner k moved `by` steps, the others after it as far
+//as MAX_SLOPE has them
+function cornerMoved(corners, k, by) {
+  var c = corners.slice(),
+    m = Terrain.MAX_SLOPE,
+    to = (c[k] += by);
+
+  function pull(q, h) {
+    c[q] = Math.max(h - m, Math.min(h + m, c[q]));
+  }
+
+  pull(k ^ 1, to);
+  pull(k ^ 2, to);
+  pull(3 - k, c[k ^ 1]);
+  pull(3 - k, c[k ^ 2]);
+
+  return c;
+}
+
+//A plan of tiles' corners as they were and will be: a grid point all the
+//tiles round it come to be at goes there; a tile the grid points then have
+//otherwise than it will be - or than it was, untouched - has its corners for
+//its own, and one they have right none.
+function settle(self, was, will) {
+  var points = Object.create(null),
+    own = Object.create(null),
+    tiles = [],
+    seen = new Set(),
+    look = new Set(),
+    grid = [0, 0, 0, 0],
+    n;
+
+  function drawn(tile) {
+    var c = will.get(tile) || was.get(tile);
+
+    if (c === undefined)
+      was.set(tile, (c = self.tileCorners(tile, [0, 0, 0, 0])));
+
+    return c;
+  }
+
+  will.forEach(function (c, tile) {
+    if (same(c, was.get(tile))) return;
+    tiles.push(tile);
+    look.add(tile);
+    for (var k = 0; k < 4; k++) {
+      var x = Terrain.extractX(tile) + (k & 1),
+        y = Terrain.extractY(tile) + (k >> 1),
+        p = Terrain.convertToIndex(x, y),
+        all = x > 0 && y > 0 && x <= 0xffff && y <= 0xffff;
+
+      if (seen.has(p)) continue;
+      seen.add(p);
+      for (n = 0; all && n < 4; n++)
+        all = drawn(gridpointTile(p, n))[n] === c[k];
+      if (!all || self.getGridPointHeight(p) === c[k]) continue;
+      points[p] = c[k];
+      for (n = 0; n < 4; n++) look.add(gridpointTile(p, n));
     }
+  });
 
-  return tiles;
+  var ground = self.after({ points: points });
+
+  look.forEach(function (tile) {
+    var c = drawn(tile),
+      had = self.ownCorners(tile);
+
+    if (same(c, gridCorners(ground, tile, grid))) {
+      if (had !== null) own[tile] = null;
+    } else if (had === null || !same(c, had)) own[tile] = c.slice();
+  });
+
+  return { points: points, own: own, tiles: tiles };
+}
+
+function same(a, b) {
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 
 /**
@@ -628,15 +725,17 @@ function tilesRound(points) {
  * what a player pulled before saying it is so.
  *
  * @param tiles {number[]}
- * @param moves {{by: number, corner: number, cliff: boolean}[]} by: whole
+ * @param moves {{by: number, corner: number, sharp: boolean}[]} by: whole
  *        steps, up or down; the rest as #planLevel's how
  * @returns {?Object} null: too much ground, or no such moves (they come from
  *        a player's page)
  */
 Terrain.prototype.planMoves = function (tiles, moves) {
-  var ground = this,
+  var self = this,
+    ground = this,
     points = Object.create(null),
-    count = 0,
+    own = Object.create(null),
+    moved = new Set(),
     p;
 
   if (!Array.isArray(moves) || moves.length > MAX_MOVES) return null;
@@ -651,19 +750,33 @@ Terrain.prototype.planMoves = function (tiles, moves) {
 
     var plan = ground.planLevel(tiles, moves[i].by < 0 ? -1 : 1, {
       steps: Math.abs(moves[i].by),
-      corner: moves[i].corner,
-      cliff: moves[i].cliff,
+      corner: [0, 1, 2, 3].indexOf(moves[i].corner),
+      sharp: moves[i].sharp,
     });
 
     if (plan === null) return null;
     ground = ground.after(plan);
     for (p in plan.points) points[p] = plan.points[p];
+    for (p in plan.own) own[p] = plan.own[p];
+    plan.tiles.forEach(moved.add, moved);
   }
+  //back as it was: nothing
   for (p in points)
     if (points[p] === this.getGridPointHeight(+p)) delete points[p];
-    else if (++count > MAX_LEVEL_POINTS) return null;
+  for (p in own) {
+    var had = this.ownCorners(+p);
 
-  return { points: points, tiles: tilesRound(points) };
+    if (own[p] === null ? had === null : had !== null && same(own[p], had))
+      delete own[p];
+  }
+
+  return {
+    points: points,
+    own: own,
+    tiles: Array.from(moved).filter(function (tile) {
+      return !same(self.tileCorners(tile, []), ground.tileCorners(tile, []));
+    }),
+  };
 };
 
 /**
@@ -697,12 +810,45 @@ Terrain.prototype.modify = function (plan, keep) {
     this.gridPoints[p] = plan.points[p];
     touch(this, +p);
   }
+  for (var t in plan.own) give(this, +t, plan.own[t]);
 
+  //(those that stay as they are but by corners of their own, too: what is
+  //drawn of them may be of another make)
   Events.fire(this, events.gridUpdate, {
     points: plan.points,
-    tiles: tiles,
+    tiles: Array.from(
+      new Set(
+        tiles.concat(
+          tilesRound(plan.points),
+          Object.keys(plan.own || {}).map(Number),
+        ),
+      ),
+    ),
   });
 };
+
+//a tile's corners its own, or none of its own (null)
+function give(self, tile, corners) {
+  if (corners === null) {
+    if (!self.own[tile]) return;
+    delete self.own[tile];
+    self.owned--;
+  } else {
+    if (!self.own[tile]) self.owned++;
+    self.own[tile] = corners.slice();
+  }
+  touch(self, tile);
+}
+
+//every tile with one of points for a corner
+function tilesRound(points) {
+  var seen = new Set();
+
+  for (var p in points)
+    for (var n = 0; n < 4; n++) seen.add(gridpointTile(+p, n));
+
+  return Array.from(seen);
+}
 
 /**
  * The ground as plan would leave it, to look at without moving it: the
@@ -717,6 +863,14 @@ Terrain.prototype.after = function (plan) {
   ground.gridPoints = Object.create(this.gridPoints);
 
   for (var p in plan.points) ground.gridPoints[p] = plan.points[p];
+
+  if (plan.own) {
+    ground.own = Object.create(this.own);
+    for (var t in plan.own) {
+      ground.own[t] = plan.own[t];
+      ground.owned = this.owned + 1;
+    }
+  }
 
   return ground;
 };
@@ -849,13 +1003,17 @@ Terrain.prototype.bareFor = function (tile) {
  * moved, the tiles that were cleared, and when the ground of those still
  * bare was - the rest are grown over, and forgotten.
  *
- * @returns {{points: Array[], cleared: number[], bare: Array[]}}
+ * @returns {{points: Array[], cleared: number[], bare: Array[],
+ *          own: Array[]}} own: [tile, its four corners], or undefined
  */
 Terrain.prototype.save = function () {
   var points = [],
     cleared = [],
     bare = [],
+    own = [],
     k;
+
+  for (k in this.own) own.push([+k].concat(this.own[k]));
 
   for (k in this.gridPoints) points.push([+k, this.gridPoints[k]]);
 
@@ -873,12 +1031,14 @@ Terrain.prototype.save = function () {
     return (a >>> 0) - (b >>> 0);
   });
   bare.sort(firstByTile);
+  own.sort(firstByTile);
 
   return {
     points: points,
     cleared: cleared,
     bare: bare,
     //none, nothing: as a save from before there were any
+    own: own.length > 0 ? own : undefined,
     hollows: this.hollows.size() > 0 ? this.hollows.rows() : undefined,
   };
 };
@@ -912,6 +1072,9 @@ Terrain.prototype.load = function (data) {
     this.gridPoints[points[i][0]] = points[i][1];
     touch(this, points[i][0]);
   }
+
+  for (i = 0; data.own && i < data.own.length; i++)
+    give(this, data.own[i][0], data.own[i].slice(1, 5));
 
   for (i = 0; i < bare.length; i++) {
     this.bareSince[bare[i][0]] = bare[i][1];

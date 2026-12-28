@@ -264,20 +264,33 @@ Done has ordered something the build tool's selection is out of sight
 until it is touched again (quoted over what it has just put there it
 stood red, as if the order had failed).
 
-The ground's tool (go3d step 16) has no buttons for up and down: the picked
-cell is pulled - a drag that sets out up or down the screen raises or lowers
-it, a step for as many pixels as a step is high there (10 at the least, for a
-view from above); one that sets out sideways moves the selection. A cell alone
-has a dot on each corner (`Style.dots`), its grid point's, pulled by
-itself. What was pulled is a list of moves (`Shaping.pull`), shown as the
-ground would be (`Style.ground`: `Terrain#after`; a tap lands on that ground
-too), quoted, sent whole with the tick (`terraform`'s `moves`) and dropped
-with the cross, which leaves when nothing is pulled. The heights in numbers
-are for debugging: `setNumbers`, off (city-sim's menu, Ground heights). Slopes: a point comes
-after its neighbour once it is over `MAX_SLOPE` from it; Cliff: the points
-round are left where they are, and past `MAX_SLOPE` the ground breaks as the
-generator's does. `Input.drag` answering false keeps the canvas's edge from
-moving the camera under a pull.
+A selection's handles (`view/handles.js`, every tool's) each lie on the
+plane of the picked tile they are beside - its height and tilt gone on, a
+planned road's its surface - whatever ground is there: at a cliff's foot not
+up on it, on its edge not down below, along a stepped one step by step
+(`Style.tops`: per tile the corners it lies at). They are taken hold of where
+they are drawn.
+
+The ground's tool (go3d step 16) has no buttons for up and down: a ball
+(`Style.ball`, a flat white disc from every side) stands over the middle of
+the selection's box and all of it is pulled up or down by it, a step for as
+many pixels as a step is high there (10 at the least, for a view from above);
+dragged by its body the selection only moves. A cell alone has a dot on each
+corner (`Style.dots`), pulled by itself. What was pulled is a list of moves
+(`Shaping.pull`), shown as the ground would be (`Style.ground`:
+`Terrain#after`; a tap lands on that ground too), quoted, sent whole with the
+tick (`terraform`'s `moves`) and dropped with the cross, which leaves when
+nothing is pulled. One switch, smoothing: on, the ground round comes along
+once an edge is over `MAX_SLOPE`; off (`sharp`), the picked tiles alone move,
+whatever is beside them (core: Terrain `own`). The heights in numbers are for
+debugging: `setNumbers`, off (city-sim's menu, Ground heights).
+
+It works on a **plane** (`view/plane.js`): the ground one gets to from the
+tile tapped with no wall to climb. Dragged at a cliff the selection goes on
+into it at the foot's level, never up on top (down a drop it goes); tiles over
+a wall from the rest are red, lie level with them and are left out of what is
+sent. `Input.drag` answering false keeps the canvas's edge from moving the
+camera under a pull.
 
 A selection of what is built lies at a **level** (`view/level.js`): the
 ground, or a height under it. What is tapped says which: the ground's top, or a

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Terrain from "../core/terrain";
+import { heightAt } from "../view/relief";
 import { solidOf } from "./solidmesh";
 
 // the cliffs' carving, or flat walls to measure by
@@ -175,6 +176,104 @@ describe("solidOf", function () {
 
     return t;
   }
+
+  // the highest of the ground over x, y
+  function top(g, x, y) {
+    return down(g, x, y)[0][0];
+  }
+
+  it("a tile with corners of its own is drawn by them, the ones round it as they were", function () {
+    // a cliff at x 30, a slope before x 12
+    var high = (x) =>
+        (x > X + 30 ? 100 : 60) + Math.max(0, Math.min(8, X + 12 - x)),
+      flat = (h) => [h, h, h, h],
+      spots = [0.15, 0.5, 0.85];
+
+    [
+      [[20, 20, flat(61)]],
+      [[20, 20, flat(59)]],
+      [[20, 20, flat(69)]],
+      [[20, 20, flat(51)]],
+      [[20, 20, [63, 60, 60, 60]]],
+      [[20, 20, [60, 60, 60, 57]]],
+      [
+        [20, 20, flat(62)],
+        [21, 20, flat(65)],
+      ],
+      [
+        [20, 20, flat(63)],
+        [21, 21, flat(54)],
+      ],
+      [[6, 20, flat(68)]],
+      [[30, 20, flat(62)]],
+      [[30, 20, [60, 63, 60, 63]]],
+      [[30, 20, flat(104)]],
+      [[31, 20, flat(94)]],
+      [[47, 20, flat(66)]],
+    ].forEach((owns) => {
+      var plain = real(high, () => false),
+        t = real(high, () => false),
+        was = solidOf(plain, X, Y, 48, 48, colours),
+        g;
+
+      owns.forEach(([x, y, c]) => {
+        t.own[Terrain.convertToIndex(X + x, Y + y)] = c;
+        t.owned++;
+      });
+      g = solidOf(t, X, Y, 48, 48, colours);
+      owns.forEach(([x, y, c]) => {
+        for (var j = -1; j < 2; j++)
+          for (var i = -1; i < 2; i++) {
+            if (x + i > 47) continue;
+
+            var mine = owns.some((o) => o[0] === x + i && o[1] === y + j);
+
+            for (var u of spots)
+              for (var v of spots) {
+                var h = top(g, x + i + u, y + j + v);
+
+                if (!mine)
+                  expect(h).toBeCloseTo(top(was, x + i + u, y + j + v), 2);
+                else if (i === 0 && j === 0)
+                  expect(h).toBeCloseTo(heightAt(c, u, v) / 4, 2);
+              }
+          }
+      });
+    });
+  });
+
+  it("a wall of such a tile at a chunk's edge is drawn, by one chunk or the other", function () {
+    [47, 48].forEach((x) => {
+      var t = real(
+          () => 60,
+          () => false,
+        ),
+        area = 0;
+
+      t.own[Terrain.convertToIndex(X + x, Y + 20)] = [66, 66, 66, 66];
+      t.owned = 1;
+      [0, 48].forEach((dx) => {
+        var g = solidOf(t, X + dx, Y, 48, 48, colours);
+
+        for (var n = 0; g !== null && n < g.cast; n += 3) {
+          var v = [0, 1, 2].map((k) =>
+            Array.from(
+              g.positions.slice(g.indices[n + k] * 3, g.indices[n + k] * 3 + 3),
+            ),
+          );
+
+          if (v.some((p) => Math.abs(p[0] + dx - 48) > 1e-3)) continue;
+          area +=
+            Math.abs(
+              (v[1][1] - v[0][1]) * (v[2][2] - v[0][2]) -
+                (v[1][2] - v[0][2]) * (v[2][1] - v[0][1]),
+            ) / 2;
+        }
+      });
+      // a tile wide, six steps high
+      expect(area).toBeCloseTo(1.5, 2);
+    });
+  });
 
   it("at every slope a flat tile by the walls is flat to its lines, built on or not", function () {
     var high = (x, y) =>

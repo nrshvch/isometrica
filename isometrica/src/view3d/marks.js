@@ -21,7 +21,7 @@ import {
 import { Lines } from "engine-three";
 import { strokes, stroke, reset, STYLE } from "shared/strokes";
 import Terrain from "../core/terrain";
-import { TILE, arrow, dot, drape, square } from "../view/relief";
+import { TILE, arrow, ball, dot, drape, square } from "../view/relief";
 import { cornersOf, rings, slopeOf } from "../view/outline";
 import { wide, along } from "../view/frame";
 import { STEP } from "./ground";
@@ -300,6 +300,13 @@ function one(self, m) {
     from = tints.positions.length,
     i;
 
+  // where the i-th tile lies
+  function lies(i) {
+    return style.tops
+      ? style.tops[i]
+      : cornersOf(terrain, list[i], under, CORNERS, lots);
+  }
+
   if (style.box) {
     LINE.width = wide(style.width || TILE_WIDTH);
     dressed(border, style.dash);
@@ -321,7 +328,7 @@ function one(self, m) {
   if (fill[3] > 0 && (!style.outline || style.fill)) {
     for (i = 0; i < list.length; i++)
       drape(
-        cornersOf(terrain, list[i], under, CORNERS, lots),
+        lies(i),
         TILE,
         Terrain.extractX(list[i]),
         Terrain.extractY(list[i]),
@@ -338,7 +345,7 @@ function one(self, m) {
 
       if (mk === null || mk === undefined) continue;
       drape(
-        cornersOf(terrain, list[i], under, CORNERS, lots),
+        lies(i),
         mk === 0 ? square() : arrow(mk[0], mk[1]),
         Terrain.extractX(list[i]),
         Terrain.extractY(list[i]),
@@ -354,6 +361,18 @@ function one(self, m) {
     style.dots.forEach(function (d) {
       dot(d.x, d.y, d.h + lift, self.markers.positions);
     });
+    tinted(self.markers, from, marker);
+  }
+
+  if (style.ball) {
+    from = self.markers.positions.length;
+    ball(
+      style.ball.x,
+      style.ball.y,
+      style.ball.h,
+      STEP,
+      self.markers.positions,
+    );
     tinted(self.markers, from, marker);
   }
 
@@ -374,7 +393,7 @@ function one(self, m) {
   // a line round each tile, on its own corners (2D's tilehiliterenderer:
   // two tiles side by side both draw the edge between them)
   for (i = 0; i < list.length; i++) {
-    var c = cornersOf(terrain, list[i], under, CORNERS, lots),
+    var c = lies(i),
       x = Terrain.extractX(list[i]),
       y = Terrain.extractY(list[i]);
 

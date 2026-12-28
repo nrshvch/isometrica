@@ -214,8 +214,8 @@ for (seed of seeds) {
       continue;
     }
     // the ground tool (step 16): the golden seed's; --shaping alone
-    if (part === "shaping") {
-      await shaping({ page, check, out: OUT });
+    if (part === "shaping" || part === "foot") {
+      await shaping({ page, check, out: OUT, foot: part === "foot" });
       await context.close();
       continue;
     }
@@ -270,12 +270,12 @@ async function players() {
       parts = process.argv.includes("--floors")
         ? ["floors"]
         : process.argv.includes("--shaping")
-          ? ["shaping"]
+          ? ["shaping", "foot"]
           : part !== "both"
             ? [part]
             : whole && !alone
               ? ["play", "tools"].concat(
-                  s === GOLDEN_SEED ? ["floors", "shaping"] : [],
+                  s === GOLDEN_SEED ? ["floors", "shaping", "foot"] : [],
                 )
               : ["both"];
 

@@ -77,7 +77,10 @@ var ROCKS = {
 
 //the height of the lowest corner of the tile
 function lowest(self, tile) {
-  var terrain = self.root.terrain;
+  var terrain = self.root.terrain,
+    own = terrain.ownCorners(tile);
+
+  if (own !== null) return Math.min(own[0], own[1], own[2], own[3]);
 
   return Math.min(
     terrain.getGridPointHeight(tile),
@@ -186,6 +189,8 @@ function rockAt(self, tile, ever) {
   b = terrain.getGridPointHeight(tile + Terrain.dx);
   c = terrain.getGridPointHeight(tile + Terrain.dy);
   d = terrain.getGridPointHeight(tile + Terrain.dx + Terrain.dy);
+  if (terrain.ownCorners(tile) !== null)
+    [a, b, c, d] = terrain.ownCorners(tile);
   low = Math.min(a, b, c, d);
 
   //on the shore they would lie half in the water

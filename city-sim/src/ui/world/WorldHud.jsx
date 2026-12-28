@@ -31,8 +31,7 @@ var LABELS = {
   gravel: "Gravel",
   cobble: "Cobbles",
   clear: "Clear",
-  slope: "Slopes",
-  cliff: "Cliff",
+  slope: "Smoothing",
 };
 
 function labelOf(b) {

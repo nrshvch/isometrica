@@ -155,16 +155,13 @@ function groundRange(terrain, tile, sizeX, sizeY) {
     h;
 
   //a hollow's floor, tile by tile
-  if (Terrain.isUnder(tile)) {
-    for (x = 0; x < sizeX; x++)
-      for (y = 0; y < sizeY; y++)
-        terrain.tileCorners(Terrain.off(tile, x, y)).forEach(function (h) {
-          min = Math.min(min, h);
-          max = Math.max(max, h);
-        });
+  if (Terrain.isUnder(tile)) return cornersRange(terrain, tile, sizeX, sizeY);
 
-    return { min: min, max: max };
-  }
+  //corners of their own, tile by tile
+  for (x = 0; terrain.owned > 0 && x < sizeX; x++)
+    for (y = 0; y < sizeY; y++)
+      if (terrain.ownCorners(Terrain.off(tile, x, y)) !== null)
+        return cornersRange(terrain, tile, sizeX, sizeY);
 
   for (x = x0; x <= x0 + sizeX; x++)
     for (y = y0; y <= y0 + sizeY; y++) {
@@ -172,6 +169,20 @@ function groundRange(terrain, tile, sizeX, sizeY) {
       if (h < min) min = h;
       if (h > max) max = h;
     }
+
+  return { min: min, max: max };
+}
+
+function cornersRange(terrain, tile, sizeX, sizeY) {
+  var min = Infinity,
+    max = -Infinity;
+
+  for (var x = 0; x < sizeX; x++)
+    for (var y = 0; y < sizeY; y++)
+      terrain.tileCorners(Terrain.off(tile, x, y)).forEach(function (h) {
+        min = Math.min(min, h);
+        max = Math.max(max, h);
+      });
 
   return { min: min, max: max };
 }

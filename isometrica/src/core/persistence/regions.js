@@ -77,7 +77,8 @@ var POINT_TILES = 1,
   DOZER = 10,
   //(12 is taken: what a trial of digging left in some saves, passed over)
   WAITING = 11,
-  HOLLOWS = 13;
+  HOLLOWS = 13,
+  OWN = 14;
 
 var INT = 0,
   FLOAT = 1;
@@ -127,7 +128,8 @@ export function encode(p) {
       p.residents.length +
       p.dozers.length +
       p.waiting.length +
-      p.hollows.length ===
+      p.hollows.length +
+      p.own.length ===
     0
   )
     return null;
@@ -199,6 +201,9 @@ export function encode(p) {
   //the hollows (core/hollows rows), ROW numbers each
   if (p.hollows.length > 0) column(HOLLOWS, [].concat.apply([], p.hollows));
 
+  //the tiles on corners of their own: each, and its four
+  if (p.own.length > 0) column(OWN, [].concat.apply([], p.own));
+
   return writer.end(0);
 }
 
@@ -247,6 +252,7 @@ export function empty() {
     dozers: [],
     waiting: [],
     hollows: [],
+    own: [],
   };
 }
 
@@ -307,6 +313,10 @@ export function decode(bytes, p) {
         list = readColumn(r);
         for (i = 0; i < list.length; i += ROW)
           p.hollows.push(list.slice(i, i + ROW));
+        break;
+      case OWN:
+        list = readColumn(r);
+        for (i = 0; i < list.length; i += 5) p.own.push(list.slice(i, i + 5));
         break;
       case RESIDENT_TILES:
         rt = readColumn(r);
@@ -429,6 +439,8 @@ export function split(data) {
   for (i = 0; i < t.bare.length; i++) at(t.bare[i][0]).bare.push(t.bare[i]);
   for (i = 0; t.hollows && i < t.hollows.length; i++)
     at(t.hollows[i][0]).hollows.push(t.hollows[i]);
+  for (i = 0; t.own && i < t.own.length; i++)
+    at(t.own[i][0]).own.push(t.own[i]);
   for (i = 0; i < c.buildings.length; i++)
     at(c.buildings[i].tile).buildings.push(c.buildings[i]);
   for (var tile in c.population.residents)
@@ -472,6 +484,7 @@ export function assemble(header, parts) {
     cleared = [],
     bare = [],
     hollows = [],
+    own = [],
     buildings = [],
     residents = [],
     dozerRows = [],
@@ -485,6 +498,7 @@ export function assemble(header, parts) {
     cleared.push.apply(cleared, p.cleared);
     bare.push.apply(bare, p.bare);
     hollows.push.apply(hollows, p.hollows);
+    own.push.apply(own, p.own);
     buildings.push.apply(buildings, p.buildings);
     residents.push.apply(residents, p.residents);
     dozerRows.push.apply(dozerRows, p.dozers);
@@ -499,6 +513,7 @@ export function assemble(header, parts) {
   cleared.sort(byTile);
   bare.sort(first);
   hollows.sort(byTileAndName);
+  own.sort(first);
   residents.sort(first);
   //the city's buildings in the order they were put up: by name
   buildings.sort(function (a, b) {
@@ -525,6 +540,7 @@ export function assemble(header, parts) {
       points: points,
       cleared: cleared,
       bare: bare,
+      own: own.length > 0 ? own : undefined,
       hollows: hollows.length > 0 ? hollows : undefined,
     },
     city: {
@@ -703,11 +719,14 @@ function gather(world, city, key, works) {
       }
       if (terrain.hollows.under(t).length > 0)
         p.hollows.push.apply(p.hollows, terrain.hollows.rows(t));
+      if (terrain.ownCorners(t) !== null)
+        p.own.push([t].concat(terrain.ownCorners(t)));
     }
 
   p.points.sort(firstByTile);
   p.cleared.sort(byTile);
   p.bare.sort(firstByTile);
+  p.own.sort(firstByTile);
   p.hollows.sort(byTileAndName);
 
   var list = world.buildingService.inRegion(key),

@@ -22,18 +22,6 @@ errorText[ErrorCode.NO_HEADROOM] = "ceiling too low";
 export var HALO_RADIUS = 3;
 
 /**
- * The toggles, one to each thing done to the ground (city-sim's icons, by
- * name), in the order they stand between cancel and the tick: cleared; or
- * pulled up and down, the ground round it coming along as steep as a slope
- * may be, or left where it is, a cliff between.
- */
-export var TOOLS = [
-  { mode: "clear", icon: "clear" },
-  { mode: "slope", icon: "slope" },
-  { mode: "cliff", icon: "cliff" },
-];
-
-/**
  * The ring each tile round the picked ones is in (1..HALO_RADIUS, the
  * nearest picked tile's distance), by tile: {tile: ring}, not the picked.
  */
@@ -69,10 +57,11 @@ export function question(mode) {
   return mode === "clear" ? "Clear these tiles" : "Shape this land";
 }
 
-// the core's moves (Terrain#planMoves) of what was pulled: {by, corner}
-function movesOf(mode, pulled) {
+// the core's moves (Terrain#planMoves) of what was pulled ({by, corner}):
+// smooth, the ground round comes along; else the picked tiles alone
+function movesOf(smooth, pulled) {
   return pulled.map(function (m) {
-    return { by: m.by, corner: m.corner, cliff: mode === "cliff" };
+    return { by: m.by, corner: m.corner, sharp: !smooth };
   });
 }
 
@@ -92,11 +81,11 @@ export function pull(pulled, corner, by) {
 }
 
 /** The ground as it would be, tiles pulled so; as it is, if it cannot be. */
-export function planned(terrain, mode, tiles, pulled) {
+export function planned(terrain, tiles, pulled, smooth) {
   var plan =
-    mode === "clear" || pulled.length === 0
+    tiles.length === 0 || pulled.length === 0
       ? null
-      : terrain.planMoves(tiles, movesOf(mode, pulled));
+      : terrain.planMoves(tiles, movesOf(smooth, pulled));
 
   return {
     ground: plan === null ? terrain : terrain.after(plan),
@@ -105,21 +94,21 @@ export function planned(terrain, mode, tiles, pulled) {
 }
 
 /** What mode would come to on tiles in city: {cost, error, blocked?}. */
-export function quote(city, mode, tiles, pulled) {
+export function quote(city, mode, tiles, pulled, smooth) {
   return mode === "clear"
     ? city.quoteClear(tiles)
-    : city.quoteTerraform(tiles, 1, movesOf(mode, pulled));
+    : city.quoteTerraform(tiles, 1, movesOf(smooth, pulled));
 }
 
 /** The command that does mode to tiles in city (core/commands). */
-export function command(city, mode, tiles, pulled) {
+export function command(city, mode, tiles, pulled, smooth) {
   return mode === "clear"
     ? { type: "clear", city: city.id(), tiles: tiles }
     : {
         type: "terraform",
         city: city.id(),
         tiles: tiles,
-        moves: movesOf(mode, pulled),
+        moves: movesOf(smooth, pulled),
       };
 }
 

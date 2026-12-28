@@ -400,12 +400,6 @@ var WORLD = {
     line([9, 6], [12, 3], [15, 6]),
   ],
 
-  cliff: [
-    line([2, 20], [8, 20], [8, 12], [16, 12], [16, 20], [22, 20]),
-    line([12, 9], [12, 3]),
-    line([9, 6], [12, 3], [15, 6]),
-  ],
-
   //the grid over the ground: a stretch of it, its tiles marked out
   grid: (function () {
     var at = tile(12, 12, 21),

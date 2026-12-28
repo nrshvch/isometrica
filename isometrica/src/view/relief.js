@@ -20,7 +20,11 @@ var ARROW_TIP = 0.11,
   SQUARE_HALF = 0.11,
   // a corner's dot: its radius, and into how many sides it is cut
   DOT = 0.13,
+  BALL_RINGS = 10,
   DOT_SIDES = 20;
+
+/** The radius of the ball a selection is pulled by, tiles. */
+export var BALL = 0.2;
 
 // whether corners (a, b, c, d: x, y; x+1, y; x, y+1; x+1, y+1) split on
 // the diagonal b-c (shared/mesh shares): one plane, or a and d further apart
@@ -130,6 +134,33 @@ export function dot(x, y, h, out) {
     out.push(x + Math.cos(b) * DOT, h, y + Math.sin(b) * DOT);
     out.push(x + Math.cos(a) * DOT, h, y + Math.sin(a) * DOT);
   }
+}
+
+/**
+ * A ball at x, y, h (h in steps, `step` tiles each), BALL wide: triangles
+ * (x, h, y) onto out.
+ */
+export function ball(x, y, h, step, out) {
+  function at(i, j) {
+    var a = (i / DOT_SIDES) * Math.PI * 2,
+      b = (j / BALL_RINGS) * Math.PI;
+
+    out.push(
+      x + Math.cos(a) * Math.sin(b) * BALL,
+      h + (Math.cos(b) * BALL) / step,
+      y + Math.sin(a) * Math.sin(b) * BALL,
+    );
+  }
+
+  for (var j = 0; j < BALL_RINGS; j++)
+    for (var i = 0; i < DOT_SIDES; i++) {
+      at(i, j);
+      at(i + 1, j);
+      at(i + 1, j + 1);
+      at(i, j);
+      at(i + 1, j + 1);
+      at(i, j + 1);
+    }
 }
 
 /** A handle's arrow in the tile's middle pointing dx, dy, as a shape. */

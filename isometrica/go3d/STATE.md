@@ -105,7 +105,8 @@ grid switch, hours, night by a moon).
 ## In flight
 
 16-shaping (the owner's order of 2026-12-28): the ground pulled up and down
-by hand by the generator's own rule; digging and the cut off. On branch
+by hand, with the ground round coming along or the picked tiles alone (round
+two, after the owner played the first); digging and the cut off. On branch
 `claude/terrain-shaping`, off 15's; `steps/16-shaping/PLAN.md`; for the owner
 to play.
 

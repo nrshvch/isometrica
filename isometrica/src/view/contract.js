@@ -63,6 +63,11 @@
  * @property {Array} [markers] per tile [dx, dy] an arrow, 0 a square, null
  * @property {{x: number, y: number, h: number}[]} [dots] flat dots at grid
  *   points: a corner's handle
+ * @property {{x: number, y: number, h: number}} [ball] a ball there, white
+ *   from every side: what the selection's height is pulled by
+ * @property {number[][]} [tops] per tile its corners (x, y; x + 1, y; x,
+ *   y + 1; x + 1, y + 1), steps: where it lies, whatever ground is there - a
+ *   selection's handles, one gone on into the rock
  * @property {string} [marker] their colour
  */
 

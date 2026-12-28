@@ -484,7 +484,7 @@ export async function overlays(o) {
 
   if (spot === null) check("10d. a tool's marks", false, "no open ground");
   else {
-    await p("window.world3d.buildman.shape('slope')");
+    await p("window.world3d.buildman.shape('shape')");
     await p(function (s) {
       window.world3d.buildman.active.click((s[1] << 16) ^ s[0]);
     }, spot);
@@ -784,7 +784,7 @@ export async function overlays(o) {
       s7 = await tap(open[0] + 0.5, open[1] + 0.5, open[2]);
 
     // a tool starting
-    await p("window.world3d.buildman.shape('slope')");
+    await p("window.world3d.buildman.shape('shape')");
     await p("window.__p.frames(2)");
 
     var s8 = await p("window.__o.state()");
@@ -911,7 +911,7 @@ export async function overlays(o) {
     await p(function (b) {
       var w = window.world3d;
 
-      w.buildman.shape("slope");
+      w.buildman.shape("shape");
       w.buildman.active.click(b[2]);
     }, beside);
     await p("window.__p.frames(3)");

@@ -823,6 +823,7 @@ export function touched(core, key) {
 
       if (
         points[t] !== undefined ||
+        (terrain.owned > 0 && terrain.ownCorners(t) !== null) ||
         bareSince[t] !== undefined ||
         buildings.get(t) !== null ||
         ambient.used(t)

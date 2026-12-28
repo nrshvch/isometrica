@@ -4,40 +4,45 @@ The owner, 2026-12-28, after playing 15-floors: digging by blocks and the cut
 are not it. The ground's tool first; a tunnel later is the same tool on a
 wall.
 
-- No Raise and Lower buttons: a picked cell is dragged up and down on the
-  screen, sideways it moves; shown as it would be, done with the tick.
+- No Raise and Lower buttons: a white ball over the selection is pulled up and
+  down, the picked cells with it, one or many; shown as it would be, done with
+  the tick. The body only moves the selection (round two: one element did two
+  things).
 - One cell picked has a dot on each corner, flat and white as the other
-  handles (the owner: no balls, no numbers on them): pulled, that point goes.
+  handles, no numbers on them: pulled, that corner goes.
 - The heights in numbers off, a switch in the game's menu: for debugging.
-- **Nothing new in the ground**: the generator's own grid points and its own
-  rule, `Terrain.MAX_SLOPE` (4 steps between two points side by side). A point
-  goes alone until an edge is as steep as that; then the ground comes after
-  it, as on a rope. "Exactly the same result" as the generator's, by hand.
-- A switch, for whole cells: slopes (the rope), or a cliff: the points round
-  are left where they are, and past 4 steps the edge is a wall, as the
-  generator's are.
+- **One switch, smoothing.** On: the generator's own rule,
+  `Terrain.MAX_SLOPE` (4 steps between two points side by side): the ground
+  comes after what is pulled, as on a rope. Off: the picked cells alone, by a
+  step as by nine; the slope before a cliff is the generator's rule, not the
+  player's (round two).
+- **A handle lies on the plane of the cell it is beside**, in every tool - the
+  ground's, a road's, a building's - and cells gone into a cliff are red on the
+  plane they came by, never up on its top; what is done at a foot does nothing
+  on top.
 - The world is not cut open, and nothing is dug by a tool. The core's `dig` and
   `fill`, `Level`'s walls and the cutaway stay, unused, for the walls' tool.
 
-## What follows from the rule (independent review, another model)
+## How (planned and reviewed by another model)
 
-- A wall is no rope: only an edge that was a slope pulls. The foot of a cliff
-  sinks and rises, its top stays, until the foot is over it.
-- One cell sunk past 4 as a cliff takes the four beside it down, a plus of
-  five: the generator has a broken cell keep to its lower side. A pit one
-  cell wide it cannot make. To be told to the owner.
-- A corner alone past 4 would vanish (the generator snaps the cell flat), so a
-  corner is always on the rope, the switch or not.
+- Grid points are shared by four tiles, so a cell alone up by one cannot be
+  said in them: such a tile has corners of its own (`Terrain#own`, saved by
+  region). `planLevel` goes by the corners tiles are drawn at; `settle` puts
+  into the points what they can say and the rest into `own`, none left once
+  the ground is back.
+- Drawn by `solidmesh.js` `ledge`: exact tops, straight walls of rock. A cliff
+  beside such a tile stands straight along it, its carving held: wall and cell
+  are one rise. (The cliffs' own mesher, given such corners, loses a single
+  corner and drags the neighbours: 38 scenes probed.)
+- A wall is no rope: at a cliff's foot its top stays, until the foot is pulled
+  past it; then it comes along.
 
 ## Known, for the owner
 
 - A tap on another cell, or moving the selection, drops what was pulled.
-- A cell raised to within a slope of a cliff's top beside it ends as a ramp up
-  to it: the points are shared, the wall is gone.
+- The map of the world and the far shade do not show corners of a tile's own.
 - Ground pulled over the edge of two shares (the world on servers, not
   deployed) is levelled by each share by itself.
-
-Turned down: corners of a tile's own, apart from the grid points.
 
 ## Steps
 
@@ -47,7 +52,9 @@ Turned down: corners of a tile's own, apart from the grid points.
 3. [x] The cut off (`view3d.js` `CAVES` 0); digging out of the tools.
 4. [x] Reviewed by another model, twice (the plan, then the code): a pick
        across a cliff, the seam at row 32768, a late answer, moves checked.
-5. [ ] The owner plays it.
+5. [x] The owner played it; round two: one switch, the ball, cells alone,
+       everything on the cell's plane (above).
+6. [ ] The owner plays round two.
 
 Later, each with the owner: the same handles on a wall (a tunnel, out as well
 as in); a hole through the top, and closing one; how a cave is looked into.

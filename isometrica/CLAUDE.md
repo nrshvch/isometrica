@@ -71,7 +71,8 @@ road's surfaces: level across a slope, ramped up one - 2D's Road.plan), `herds.j
 farms' cows and sheep and the wild bears as records: pens, ranges, grazing,
 walking - 2D's client/herds), `fells.js` (what stands till a bulldozer comes,
 trees going over), `puffs.js` (dust, 2D's client/smoke), `shaping.js` (clearing the
-ground, pulling it up and down), `tools.js` (the player's tools over the contract),
+ground, pulling it up and down), `plane.js` (the plane that is done on, cliffs' rock left out),
+`handles.js` (a selection's handles, each on its tile's plane), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
 clock: skill `rendering`), `traffic/` (`traffic.js` driving, 91 KB;

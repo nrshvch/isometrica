@@ -13,7 +13,6 @@ export default {
   "chevron-right": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M9 5L16 12L9 19\"/>" },
   "city": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M3 9L12 4L21 9Z\"/><path d=\"M6 12L6 17\"/><path d=\"M10 12L10 17\"/><path d=\"M14 12L14 17\"/><path d=\"M18 12L18 17\"/><path d=\"M3 20L21 20\"/>" },
   "clear": { w: 24, h: 24, stroke: 1.5, body: "<circle cx=\"4.5\" cy=\"18\" r=\"1.75\"/><circle cx=\"13.5\" cy=\"18\" r=\"1.75\"/><path d=\"M4.5 16.25L13.5 16.25\"/><path d=\"M4.5 19.75L13.5 19.75\"/><path d=\"M5 16.25L5 12L15 12L15 16.25\"/><path d=\"M7 12L7 5L11.5 5L13.5 12\"/><path d=\"M15.25 18L19 18\"/><path d=\"M19 11v6a3 3 0 0 0 3 3\"/>" },
-  "cliff": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M2 20L8 20L8 12L16 12L16 20L22 20\"/><path d=\"M12 9L12 3\"/><path d=\"M9 6L12 3L15 6\"/>" },
   "clock": { w: 24, h: 24, stroke: 1.5, body: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7L12 12L15.5 14\"/>" },
   "close": { w: 24, h: 24, stroke: 1.5, body: "<path d=\"M6 6L18 18\"/><path d=\"M18 6L6 18\"/>" },
   "cobble": { w: 24, h: 18, stroke: 0.938, body: "<path d=\"M1 9L12 3.5L23 9L12 14.5Z\"/><path d=\"M3.2 10.1L14.2 4.6\"/><path d=\"M9.8 13.4L20.8 7.9\"/><path d=\"M6.5 11.75L17.5 6.25\"/><path d=\"M5.95 8.73L9.25 10.38\"/><path d=\"M9.58 6.91L12.88 8.56\"/><path d=\"M11.12 9.44L14.42 11.09\"/><path d=\"M14.75 7.63L18.05 9.28\"/>" },
