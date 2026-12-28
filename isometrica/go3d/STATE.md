@@ -104,6 +104,11 @@ grid switch, hours, night by a moon).
 
 ## In flight
 
+16-shaping (the owner's order of 2026-12-28): the ground pulled up and down
+by hand by the generator's own rule; digging and the cut off. On branch
+`claude/terrain-shaping`, off 15's; `steps/16-shaping/PLAN.md`; for the owner
+to play.
+
 15-floors (the owner's order of 2026-12-26: floors, a tunnel like the metro's,
 cells picked on walls, a camera on foot, the world cut open): built, on branch
 `claude/dazzling-dijkstra-bfw8uq`; for the owner to look at. How it works:

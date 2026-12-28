@@ -26,7 +26,9 @@ function debugWanted() {
 //kept on or off in the browser - 2D's own keys (isometrica client/terrain,
 //client/lighting), so a player's choice carries over
 var GRID_STORE = "isometrica.grid",
-  DAY_NIGHT_STORE = "isometrica.daynight";
+  DAY_NIGHT_STORE = "isometrica.daynight",
+  //the ground's heights in numbers, for debugging
+  HEIGHTS_STORE = "city-sim.heights";
 
 //what is kept under key, or null
 function kept(key) {
@@ -98,6 +100,8 @@ export var store = createStore(function () {
     night: false,
     //the grid over the ground: as kept, or on (2D's)
     grid: kept(GRID_STORE) !== "off",
+    //the ground's heights in numbers while it is shaped: as kept, or off
+    heights: kept(HEIGHTS_STORE) === "on",
     //whether the day and the night go by with the clock: as kept, or the
     //world lit at ten in the morning all the while (2D's)
     dayNight: kept(DAY_NIGHT_STORE) === "on",
@@ -148,6 +152,14 @@ export function setGrid(on) {
 
   keep(GRID_STORE, grid);
   store.setState({ grid: grid });
+}
+
+/** The ground's heights in numbers while it is shaped, or not. */
+export function setHeights(on) {
+  var heights = on === undefined ? !store.getState().heights : on === true;
+
+  keep(HEIGHTS_STORE, heights);
+  store.setState({ heights: heights });
 }
 
 /**

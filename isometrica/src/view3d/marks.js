@@ -21,7 +21,7 @@ import {
 import { Lines } from "engine-three";
 import { strokes, stroke, reset, STYLE } from "shared/strokes";
 import Terrain from "../core/terrain";
-import { TILE, arrow, drape, square } from "../view/relief";
+import { TILE, arrow, dot, drape, square } from "../view/relief";
 import { cornersOf, rings, slopeOf } from "../view/outline";
 import { wide, along } from "../view/frame";
 import { STEP } from "./ground";
@@ -284,7 +284,7 @@ function block(layer, tile, h, tall) {
 function one(self, m) {
   var style = m.style,
     list = m.list,
-    terrain = self.terrain,
+    terrain = style.ground || self.terrain,
     layer = style.layer === "ground" ? self.under : self.over,
     // a tile's own mark, or a line round a building's lot (style.lot),
     // lies on the lot's top where a building stands levelled up; a line
@@ -307,7 +307,9 @@ function one(self, m) {
       block(
         layer,
         list[i],
-        cornersOf(terrain, list[i], true, CORNERS)[0],
+        style.base === undefined
+          ? cornersOf(terrain, list[i], true, CORNERS)[0]
+          : style.base,
         style.box,
       );
     if (fill[3] > 0) tinted(tints, from, fill);
@@ -344,6 +346,14 @@ function one(self, m) {
         self.markers.positions,
       );
     }
+    tinted(self.markers, from, marker);
+  }
+
+  if (style.dots) {
+    from = self.markers.positions.length;
+    style.dots.forEach(function (d) {
+      dot(d.x, d.y, d.h + lift, self.markers.positions);
+    });
     tinted(self.markers, from, marker);
   }
 

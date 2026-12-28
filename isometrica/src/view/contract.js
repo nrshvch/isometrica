@@ -46,7 +46,8 @@
  * @property {string} [border]
  * @property {number} [width] the line's (1 a tile's, 2 an outline's)
  * @property {number} [box] each tile a block so many steps high, its sides
- *   lined and tinted: rock to be dug (view/level)
+ *   lined and tinted: rock to be dug (view/level), or pulled up as a cliff
+ * @property {number} [base] the height it stands from, if not its tile's
  * @property {number[]} [dash] on, off along the line ([4]: 4 on, 4 off)
  * @property {boolean} [outline]
  * @property {number} [inset] an outline's line this far inside its edge
@@ -57,7 +58,11 @@
  * @property {boolean} [lot] an outline round a building's lot: on the
  *   lot's top where it is levelled up, as a tile's own mark is
  * @property {boolean} [underwater] on the ground under the water
+ * @property {Object} [ground] on this ground (core/terrain after) rather
+ *   than the world's: how it would be
  * @property {Array} [markers] per tile [dx, dy] an arrow, 0 a square, null
+ * @property {{x: number, y: number, h: number}[]} [dots] flat dots at grid
+ *   points: a corner's handle
  * @property {string} [marker] their colour
  */
 
@@ -70,8 +75,9 @@
  * @property {function(number, number): void} [doubleTap]
  * @property {function(number, number): ?boolean} [dragStart] true: the
  *   drag is the Input's (a selection held), the camera does not pan
- * @property {function(number, number, number, number): void} [drag] x, y,
- *   and the move since the last, dx, dy
+ * @property {function(number, number, number, number): ?boolean} [drag] x,
+ *   y, and the move since the last, dx, dy; false: the camera is not to go
+ *   on under it at the canvas's edge
  * @property {function(number, number): void} [dragEnd]
  * @property {function(number, number): void} [move]
  * @property {function(): void} [camera] the camera moved (a frame at most):

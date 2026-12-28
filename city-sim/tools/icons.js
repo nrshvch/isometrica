@@ -84,17 +84,6 @@ function plot(gap) {
   return [line(PLOT(1 - g, 0), PLOT(0, 0), PLOT(0, 1), PLOT(1, 1), PLOT(1, g))];
 }
 
-//an arrow straight up or down, from tail to tip: its head 4 back from its
-//tip and 4 out either side, its shaft ending inside it
-function vertical(tail, tip) {
-  var dir = tip > tail ? 1 : -1;
-
-  return [
-    line([12, tail], [12, tip - dir]),
-    line([8, tip - 4 * dir], [12, tip], [16, tip - 4 * dir]),
-  ];
-}
-
 /* --- signs -------------------------------------------------------------- */
 
 //a satellite: its body, a long solar panel either side of it on a strut,
@@ -404,28 +393,17 @@ var WORLD = {
     ]),
   ]),
 
-  //the ground of a plot raised, or lowered
-  raise: plot().concat(vertical(17, 3)),
-
-  //its head pressed into the plot, over more of its back
-  lower: plot(0.6).concat(vertical(3, 17)),
-
-  //a hill with a tunnel's mouth in it, an arrow going in - rock dug out
-  dig: [
-    line([2, 20], [7, 5], [17, 5], [22, 20], [2, 20]),
-    line([8, 20], [8, 11], [16, 11], [16, 20]),
-    line([12, 20], [12, 15]),
-    line([10, 16.5], [12, 14.5], [14, 16.5]),
+  //the ground pulled up: with what is round it, or by itself
+  slope: [
+    line([2, 20], [6, 20], [10, 12], [14, 12], [18, 20], [22, 20]),
+    line([12, 9], [12, 3]),
+    line([9, 6], [12, 3], [15, 6]),
   ],
 
-  //the same hill, its mouth full of rock again
-  fill: [
-    line([2, 20], [7, 5], [17, 5], [22, 20], [2, 20]),
-    line([8, 20], [8, 11], [16, 11], [16, 20]),
-    line([8, 15.5], [16, 15.5]),
-    line([12, 11], [12, 15.5]),
-    line([10, 15.5], [10, 20]),
-    line([14, 15.5], [14, 20]),
+  cliff: [
+    line([2, 20], [8, 20], [8, 12], [16, 12], [16, 20], [22, 20]),
+    line([12, 9], [12, 3]),
+    line([9, 6], [12, 3], [15, 6]),
   ],
 
   //the grid over the ground: a stretch of it, its tiles marked out

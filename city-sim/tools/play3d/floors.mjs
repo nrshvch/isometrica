@@ -1,7 +1,7 @@
 /**
  * test:play3d's floors under the ground (go3d step 15; --floors alone, seed
- * 9), at a cliff of that world: a wall tapped is the rock behind it, dug by
- * the bar's buttons; the camera walked in by drags, stopped by the end wall,
+ * 9), at a cliff of that world: a tunnel dug by commands (no tool
+ * digs, and nobody goes in, since step 16: view.caves is set here); the camera walked in by drags, stopped by the end wall,
  * up on top when it goes on; the world cut open while it is in there; a road
  * and a house in the tunnel and over it on the same tiles; a car through
  * past one on the road overhead; saved and reloaded. Pictures of it into
@@ -17,14 +17,6 @@ var X = 37416,
 
 export async function floors({ page, check, out, opens, helpers }) {
   var p = (f, a) => page.evaluate(f, a);
-
-  async function button(label) {
-    await page
-      .locator('button[aria-label="' + label + '"]')
-      .first()
-      .click();
-    await p("window.__p.frames(3)");
-  }
 
   async function set(c) {
     await p((a) => window.__p.set(a), c);
@@ -67,35 +59,46 @@ export async function floors({ page, check, out, opens, helpers }) {
 
   var foot = await p("window.__f.low(0, 0)");
 
-  // 1. a wall tapped, and dug
+  // 1. a wall tapped: the ground's tool digs nothing (step 16)
   await p("window.world3d.buildman.shape()");
   await tap(X + 1, Y + 0.5, foot + 3);
 
   var picked = await p("window.__f.picked()");
 
   check(
-    "15. a wall tapped with the ground's tool: the block of rock behind it, to be dug",
-    picked.cells.length === 1 &&
-      picked.x === X + 1 &&
-      picked.y === Y &&
-      picked.error === 0 &&
-      !picked.dug,
+    "15. a wall tapped with the ground's tool: ground picked, nothing to dig",
+    picked.cells.length === 1 && !picked.under && !picked.dug,
     JSON.stringify(picked),
   );
   await shot("wall");
-  for (var i = 0; i < DEEP; i++) await button("Done");
+  await p("window.world3d.buildman.leave()");
+
+  // nobody goes into a cave as the game is now: here they do
+  await p("window.world3d.view.caves = 60");
+  await p(
+    (a) =>
+      window.__f.command({
+        type: "dig",
+        blocks: Array.from({ length: a[0] }, (_, i) => [
+          window.__f.tile(i + 1, 0),
+          a[1],
+        ]),
+      }),
+    [DEEP, foot],
+  );
+  await p("window.__p.settle()");
 
   var dug = await p((n) => window.__f.dug(n), DEEP);
 
   check(
-    "15. Done a block at a time goes on into the hill: a tunnel " +
+    "15. a tunnel dug into the hill: " +
       DEEP +
       " tiles deep, flat, 6 steps high",
     dug.length === DEEP &&
       dug.every((d) => d[0] === dug[0][0] && d[1] === d[0] + 6),
     JSON.stringify(dug),
   );
-  await button("Cancel");
+  await p((h) => (window.__f.floor = h), dug[0][0]);
 
   // a cave off it: 2 by 2, its floor the tunnel's
   await p(async function () {
@@ -316,16 +319,13 @@ function inPage(at) {
     },
     picked: function () {
       var a = w.buildman.active,
-        q = w.buildman.quote,
         b = a.selection.bounds();
-
-      f.floor = q.plan ? q.plan.put[0].floor[0] : 0;
 
       return {
         x: b.x0,
         y: b.y0,
         cells: a.selection.tiles(),
-        error: q.error,
+        under: w.core.terrain.constructor.isUnder(a.selection.tiles()[0]),
         dug: terrain.hollows.size() > 0,
       };
     },

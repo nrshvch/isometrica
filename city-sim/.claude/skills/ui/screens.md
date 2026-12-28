@@ -52,8 +52,9 @@ it away.
   over a lesser road it upgrades it, over one of the same or more it is
   turned down.
 - Ground (isometrica `view/tools` shape, over `view/shaping`): tiles
-  picked, cleared, raised or lowered as toggled, priced over them as
-  picked, done with the tick.
+  picked and pulled up or down by a drag, a tile alone by a corner's dot
+  too, with slopes or as a cliff as toggled; or cleared; priced over them,
+  done with the tick, what was pulled dropped with the cross.
 - Placing a building: the dice next to turning it picks another of the same
   kind for every footprint of the selection.
 - Founding: with no city yet the bar's button opens the catalogue on

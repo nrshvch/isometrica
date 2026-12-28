@@ -30,7 +30,6 @@ import Level from "./level";
 import * as Orders from "./orders";
 import * as Shaping from "./shaping";
 import * as RoadPlan from "./roadplan";
-import { ROOM } from "../core/hollows";
 import CityWater from "../core/city/citywater";
 import Surface from "../core/surface";
 import Hidden from "./hidden";
@@ -44,6 +43,7 @@ var Terrain = Core.Terrain,
 var RAY = new Float64Array(6),
   // (7 long: the side of a wall met, and what it is seen from)
   HIT = new Float64Array(7),
+  SCREEN = new Float64Array(3),
   // 2D's marks, in its frame's pixels (view/frame.js). A selection's
   // tiles: a line 2 wide round each (client/buildman updateHilite)
   WIDTH = 2,
@@ -89,7 +89,7 @@ export default function Tools(world) {
   this.active = null;
   this.lastRoad = { material: "gravel", way: "two" };
   // what the ground was last shaped with (shape)
-  this.lastShape = "clear";
+  this.lastShape = "slope";
   // what was said over the world last (floated by the view), for tests
   this.words = [];
   // a road's run as it would be laid ({tiles, surfaces}), for tests
@@ -98,8 +98,10 @@ export default function Tools(world) {
   this.lookedTokens = [];
   // the price tags up over a tool's selection: [{tile, text, grey}]
   this.tags = [];
-  // how many corners' heights are up (measure)
+  // how many corners' heights are up (measure); whether they are to be
+  // (setNumbers: for debugging, off)
   this.heights = 0;
+  this.numbers = false;
   // the tiles whose buildings are drawn see-through, and how (view/fade)
   this.faded = new Map();
   // the overlays put away by a tap on nothing (view/hidden), and the
@@ -171,6 +173,11 @@ function heightAt(terrain, cell) {
     : undefined;
 }
 
+// the height of a tile's highest corner, on this ground
+function highest(terrain, tile) {
+  return Math.max.apply(null, cornersOf(terrain, tile, false, [0, 0, 0, 0]));
+}
+
 // price tags over footprints, by a view that can (View3D label): list
 // [{tile, sizeX, sizeY, text, grey}], in the place of those up; kept for
 // tests (tags). 2D's buildman createTag: a tile over the ground
@@ -194,7 +201,8 @@ function tag(self, list) {
         t.text,
         {
           colour: t.grey ? GREY : COST,
-          h: heightAt(self.world.core.terrain, t.tile),
+          h:
+            t.h === undefined ? heightAt(self.world.core.terrain, t.tile) : t.h,
         },
       );
   }
@@ -202,7 +210,7 @@ function tag(self, list) {
 
 // how high each corner is while the ground is shaped (Shaping.heights): white
 // as the picked ground, HIGHER and LOWER than it; in the place of those up
-function measure(self, list) {
+function measure(self, list, ground) {
   var view = self.world.view,
     was = self.heights;
 
@@ -217,6 +225,8 @@ function measure(self, list) {
         colour: c.over > 0 ? HIGHER : c.over < 0 ? LOWER : "white",
         size: 0.75,
         lift: 0.1,
+        // (on ground that is not there yet)
+        h: ground && ground !== self.world.core.terrain ? c.h : undefined,
       });
   }
 }
@@ -244,11 +254,13 @@ function busy(self) {
   self.hidden.busy(true);
 }
 
-// the tile under screen point sx, sy and where on it (HIT x, y), or -1
+// the tile under screen point sx, sy and where on it (HIT x, y), or -1; on
+// the ground as a tool shows it would be, while it does
 function tileAt(self, sx, sy) {
-  var w = self.world;
+  var w = self.world,
+    shown = (self.active !== null && self.active.ground) || w.core.terrain;
 
-  return castRay(w.view.ray(sx, sy, RAY), w.core.terrain, HIT, cutOf(w));
+  return castRay(w.view.ray(sx, sy, RAY), shown, HIT, cutOf(w));
 }
 
 function cutOf(w) {
@@ -355,11 +367,14 @@ Tools.prototype.click = function (sx, sy) {
 };
 
 Tools.prototype.dragStart = function (sx, sy) {
-  return this.active !== null && this.active.dragStart(tileAt(this, sx, sy));
+  return (
+    this.active !== null && this.active.dragStart(tileAt(this, sx, sy), sx, sy)
+  );
 };
 
 Tools.prototype.drag = function (sx, sy) {
-  if (this.active !== null) this.active.drag(tileAt(this, sx, sy));
+  if (this.active !== null)
+    return this.active.drag(tileAt(this, sx, sy), sx, sy);
 };
 
 Tools.prototype.dragEnd = function () {
@@ -1179,21 +1194,38 @@ var RINGS = [0.45, 0.25, 0.1].map(function (alpha) {
     width: WIDTH,
     underwater: true,
   },
-  // rock picked to be dug: the block of it, seen through the rock before it
-  BLOCK = {
-    fill: "rgba(255,255,255,0.14)",
-    border: "rgba(255,255,255,1)",
-    width: WIDTH,
-    box: ROOM,
-  };
+  // ground that would come along: as it would lie
+  MOVED = {
+    fill: "rgba(255,215,94,0.3)",
+    border: "rgba(255,215,94,0.9)",
+    width: 1,
+    underwater: true,
+  },
+  WALLED = {
+    fill: "rgba(255,215,94,0.14)",
+    border: "rgba(255,215,94,0.9)",
+    width: 1,
+  },
+  // how near a small tile's middle still is on it, px; how far from a
+  // corner's dot it is still taken hold of,
+  // and that as a share of the way to the cell's middle, for a small cell
+  NEAR_MIDDLE = 11,
+  GRIP = 26,
+  GRIP_SHARE = 0.6,
+  // the least the finger goes for a step, px: from above a step has no
+  // height on the screen
+  LEAST_PULL = 10;
 
 /**
- * Puts the player to shaping the ground (view/shaping): tiles picked in
- * the middle of the screen - or under the building looked at - dragged and
- * pulled by their handles, ringed round; cleared, raised or lowered as
- * toggled, quoted all the while, done with the tick as often as liked,
- * until they leave. The ground and what stands on it are drawn again from
- * the Feed.
+ * Puts the player to shaping the ground (view/shaping): tiles picked in the
+ * middle of the screen - or under the building looked at. The pointer takes
+ * them sideways over the ground and, going up or down the screen, pulls them
+ * up or down; one tile alone has a dot on each corner, pulled by itself.
+ * What was pulled is shown as it would be and quoted all the while, done
+ * with the tick, dropped with the cross - which leaves when there is
+ * nothing to drop. The ground is drawn again from the Feed.
+ *
+ * @param [mode] {string} Shaping.TOOLS'
  */
 Tools.prototype.shape = function (mode) {
   if (this.active !== null) this.active.leave();
@@ -1206,20 +1238,15 @@ Tools.prototype.shape = function (mode) {
     gameScreen = w.ui.gameScreen(),
     worldScreen = gameScreen.worldScreen(),
     sel = new Selection(),
-    // the ground, or the floor of a tunnel, or that of a wall tapped with
-    // the rock behind it (view/level)
-    level = new Level(
-      core.terrain,
-      function () {
-        return cutOf(w);
-      },
-      true,
-    ),
-    // which toggles are up: those for under the ground, or not
-    toggles = null,
     tokens = [],
     pending = mode || this.lastShape,
-    controls;
+    // what was pulled and is not done yet (Shaping.pull)
+    pulled = [],
+    pointer = handling(sel, picked),
+    // the pull going on: {corner, y, step, by, sure}, or null
+    hold = null,
+    controls,
+    active;
 
   busy(this);
 
@@ -1227,69 +1254,201 @@ Tools.prototype.shape = function (mode) {
     return core.cities.getCity(0);
   }
 
-  function mark(tiles, style) {
-    if (tiles.length > 0) tokens.push(view.highlight(tiles, style));
+  // other tiles are picked: what was pulled of the last is let go
+  function picked() {
+    pulled = [];
+    update();
   }
 
-  function update() {
-    var under = level.h !== null;
+  // the grid points at the picked tile's corners, if it is one alone
+  function points() {
+    var b = sel.bounds();
 
-    if (toggles !== under) {
-      toggles = under;
-      // rock is to be dug first of all, and the ground is not
-      if (under && !core.terrain.hasCell(level.cells(sel.tiles())[0]))
-        pending = "dig";
-      if (!under && (pending === "dig" || pending === "fill"))
-        pending = self.lastShape;
-      showTools();
+    if (pending === "clear" || b.x0 !== b.x1 || b.y0 !== b.y1) return [];
+
+    return [0, 1, 2, 3].map(function (k) {
+      var x = b.x0 + (k & 1),
+        y = b.y0 + (k >> 1);
+
+      return { x: x, y: y, h: active.ground.getGridPointHeight(x, y) };
+    });
+  }
+
+  // the dot at screen point sx, sy: its corner, or -1. However the cell
+  // lies on the screen its middle is left to pull all of it by
+  function dotAt(sx, sy) {
+    var at = points(),
+      best = -1,
+      near = GRIP,
+      m;
+
+    if (at.length === 0) return -1;
+
+    function off(x, y, h, to) {
+      var s = view.toScreen(x, y, h, SCREEN);
+
+      return Math.hypot(s[0] - to[0], s[1] - to[1]);
     }
 
-    var tiles = level.cells(sel.tiles()),
-      ring = under ? {} : Shaping.rings(tiles),
-      byRing = [[], [], []],
-      c = city();
+    m = Array.from(
+      view.toScreen(
+        at[0].x + 0.5,
+        at[0].y + 0.5,
+        (at[0].h + at[1].h + at[2].h + at[3].h) / 4,
+        SCREEN,
+      ),
+    );
+    at.forEach(function (p, k) {
+      var d = off(p.x, p.y, p.h, [sx, sy]);
 
+      if (d < near && d < off(p.x, p.y, p.h, m) * GRIP_SHARE) {
+        near = d;
+        best = k;
+      }
+    });
+
+    return best;
+  }
+
+  // the picked tile whose outline, drawn over everything, screen point sx, sy
+  // is in - the hill before it may hide the tile - or a small one's middle
+  // is by; or -1
+  function outlined(sx, sy) {
+    var found = -1,
+      near = NEAR_MIDDLE;
+
+    sel.tiles().forEach(function (tile) {
+      var c = cornersOf(active.ground, tile, true, [0, 0, 0, 0]),
+        s = [0, 1, 3, 2].map(function (k) {
+          return Array.from(
+            view.toScreen(
+              Terrain.extractX(tile) + (k & 1),
+              Terrain.extractY(tile) + (k >> 1),
+              c[k],
+              SCREEN,
+            ),
+          );
+        }),
+        mx = (s[0][0] + s[1][0] + s[2][0] + s[3][0]) / 4,
+        my = (s[0][1] + s[1][1] + s[2][1] + s[3][1]) / 4,
+        inside = false;
+
+      for (var i = 0, j = 3; i < 4; j = i++)
+        if (
+          s[i][1] > sy !== s[j][1] > sy &&
+          sx <
+            ((s[j][0] - s[i][0]) * (sy - s[i][1])) / (s[j][1] - s[i][1]) +
+              s[i][0]
+        )
+          inside = !inside;
+
+      var d = inside ? 0 : Math.hypot(mx - sx, my - sy);
+
+      if (d < near) {
+        near = d;
+        found = tile;
+      }
+    });
+
+    return found;
+  }
+
+  // how far up the screen a step is at the picked ground, px
+  function stepPx() {
+    var b = sel.bounds(),
+      x = (b.x0 + b.x1 + 1) / 2,
+      y = (b.y0 + b.y1 + 1) / 2,
+      h = highest(active.ground, sel.tiles()[0]),
+      low = view.toScreen(x, y, h, SCREEN)[1];
+
+    return Math.max(LEAST_PULL, low - view.toScreen(x, y, h + 1, SCREEN)[1]);
+  }
+
+  function pull(corner, by) {
+    if (by === 0) return;
+    pulled = Shaping.pull(pulled, corner, by);
+    update();
+  }
+
+  function mark(tiles, style) {
+    if (tiles.length > 0)
+      tokens.push(
+        view.highlight(tiles, Object.assign({ ground: active.ground }, style)),
+      );
+  }
+
+  function unmark() {
     tokens.forEach(function (t) {
       view.unhighlight(t);
     });
     tokens = [];
+  }
+
+  function update() {
+    var tiles = sel.tiles(),
+      plan = Shaping.planned(core.terrain, pending, tiles, pulled),
+      ring = Shaping.rings(tiles),
+      byRing = [[], [], []],
+      idle = pending !== "clear" && pulled.length === 0,
+      c = city();
+
+    active.ground = plan.ground;
+    unmark();
     for (var t in ring) byRing[ring[t] - 1].push(+t);
     byRing.forEach(function (list, i) {
       mark(list, RINGS[i]);
     });
-    mark(
-      tiles.filter(function (t) {
-        return core.terrain.hasCell(t);
-      }),
-      PICKED,
-    );
-    mark(
-      tiles.filter(function (t) {
-        return !core.terrain.hasCell(t);
-      }),
-      BLOCK,
-    );
-    measure(self, under ? [] : Shaping.heights(core.terrain, tiles, ring));
+    mark(plan.tiles, MOVED);
+    // a cliff's walls, from the ground there was to the one there will be
+    if (pending === "cliff" && plan.tiles.length > 0) {
+      var was = highest(core.terrain, tiles[0]),
+        will = highest(plan.ground, tiles[0]);
 
-    var handles = handleMarks(sel);
+      if (Math.abs(will - was) > Terrain.MAX_SLOPE)
+        mark(
+          tiles,
+          Object.assign(
+            { box: Math.abs(will - was), base: Math.min(was, will) },
+            WALLED,
+          ),
+        );
+    }
+    mark(tiles, PICKED);
 
-    mark(level.cells(handles.tiles), handleStyle(handles.markers, true));
+    measure(
+      self,
+      self.numbers ? Shaping.heights(plan.ground, tiles, ring) : [],
+      plan.ground,
+    );
+
+    var handles = handleMarks(sel),
+      dots = points();
+
+    mark(handles.tiles, handleStyle(handles.markers, true));
+    if (dots.length > 0) mark(tiles, Object.assign({ dots: dots }, HANDLE));
     // so that a tower in front of the picked ground does not hide it
     fade(self, tiles);
+    self.quote = null;
     if (!c) {
       worldScreen.showHint("Found a city first!");
       controls.canSubmit(false);
       return;
     }
+    if (idle) {
+      tag(self, []);
+      worldScreen.showHint(
+        dots.length > 0
+          ? "Drag it up or down, or a corner by its dot"
+          : "Drag it up or down",
+      );
+      controls.canSubmit(false);
+      return;
+    }
 
-    var q = Shaping.quote(
-        c,
-        pending,
-        Shaping.meant(core.terrain, pending, tiles, under),
-      ),
+    var q = Shaping.quote(c, pending, tiles, pulled),
       price = "$" + money(q.cost || 0),
       reason = Shaping.errorText[q.error] || "can't do that",
-      question = Shaping.QUESTIONS[pending];
+      question = Shaping.question(pending);
 
     if (q.blocked !== undefined)
       mark(q.blocked, {
@@ -1306,11 +1465,12 @@ Tools.prototype.shape = function (mode) {
 
     tag(self, [
       {
-        tile: level.cell(where.tile),
+        tile: where.tile,
         sizeX: where.sizeX,
         sizeY: where.sizeY,
         text: priced ? "-$" + money(q.cost || 0) : reason,
         grey: q.error !== ErrorCode.NONE,
+        h: highest(plan.ground, where.tile),
       },
     ]);
     worldScreen.showHint(
@@ -1324,22 +1484,18 @@ Tools.prototype.shape = function (mode) {
     controls.canSubmit(q.error === ErrorCode.NONE);
   }
 
-  function toggle(m) {
-    pending = m;
-    if (m !== "dig" && m !== "fill") self.lastShape = m;
-    showTools();
-    update();
-  }
-
   function showTools() {
     if (controls.tools)
       controls.tools(
-        (toggles ? Shaping.UNDER_TOOLS : Shaping.TOOLS).map(function (tool) {
+        Shaping.TOOLS.map(function (tool) {
           return {
             icon: tool.icon,
             on: tool.mode === pending,
             action: function () {
-              toggle(tool.mode);
+              pending = self.lastShape = tool.mode;
+              if (pending === "clear") pulled = [];
+              showTools();
+              update();
             },
           };
         }),
@@ -1347,10 +1503,7 @@ Tools.prototype.shape = function (mode) {
   }
 
   function leave() {
-    tokens.forEach(function (t) {
-      view.unhighlight(t);
-    });
-    tokens = [];
+    unmark();
     tag(self, []);
     measure(self, []);
     fade(self, null);
@@ -1362,67 +1515,123 @@ Tools.prototype.shape = function (mode) {
   controls = gameScreen.showActionControls();
   controls.canRotate(false);
   if (controls.canShuffle) controls.canShuffle(false);
-  // done, what is picked stays picked, quoted afresh: one more step is one
-  // more tap away
+  // done, what is picked stays picked, to be pulled on
   controls.onSubmit = function () {
     var c = city(),
-      done = pending,
-      tiles = Shaping.meant(
-        core.terrain,
-        pending,
-        level.cells(sel.tiles()),
-        level.h !== null,
-      ),
-      place = level.cell(Shaping.areaOf(sel.bounds()).tile),
-      was = sel.sig,
-      h = level.h;
+      place = Shaping.areaOf(sel.bounds()).tile,
+      sent = pulled;
 
-    if (!c || tiles.length === 0) return;
-    w.host.command(Shaping.command(c, pending, tiles), function (result) {
-      if (
-        result &&
-        result.error !== undefined &&
-        result.error !== ErrorCode.NONE
-      )
-        say(
-          self,
-          result.tile === undefined ? place : result.tile,
-          Shaping.errorText[result.error] || "can't do that",
-        );
-      else if (result && result.cost > 0) {
-        say(self, place, "-$" + money(result.cost));
-        // on into the rock behind what was dug: a tunnel is a tap a block
-        if (done === "dig" && sel.sig === was && level.h === h) onward();
-      }
-      update();
-    });
-  };
-  controls.onDiscard = leave;
+    if (!c || (pending !== "clear" && sent.length === 0)) return;
+    w.host.command(
+      Shaping.command(c, pending, sel.tiles(), sent),
+      function (result) {
+        var failed = result && result.error ? result.error : ErrorCode.NONE;
 
-  function onward() {
-    var b = sel.bounds(),
-      by = level.into;
-
-    if (by === -1) return;
-    sel.select(
-      sel.ox + (by === 0 ? -1 : by === 2 ? 1 : 0) * (b.x1 - b.x0 + 1),
-      sel.oy + (by === 1 ? -1 : by === 3 ? 1 : 0) * (b.y1 - b.y0 + 1),
-      sel.cells,
-      true,
+        if (failed !== ErrorCode.NONE)
+          say(
+            self,
+            result.tile === undefined ? place : result.tile,
+            Shaping.errorText[failed] || "can't do that",
+          );
+        else {
+          if (result && result.cost > 0)
+            say(self, place, "-$" + money(result.cost));
+          if (pulled === sent) pulled = [];
+        }
+        if (self.active === active) update();
+      },
     );
+  };
+  controls.onDiscard = function () {
+    if (pulled.length > 0) picked();
+    else leave();
+  };
+
+  // the ground's top alone: a floor under it, seen through a mouth, is not
+  // the tool's
+  function top(cell) {
+    return cell === -1 || Terrain.isUnder(cell) ? -1 : cell;
   }
 
-  this.active = Object.assign(handling(sel, update, null, level), {
+  this.active = active = {
     shaping: true,
     selection: sel,
     leave: leave,
-  });
-  if (focused !== null) {
-    if (Terrain.isUnder(focused.tile))
-      level.h = Math.round(heightAt(core.terrain, focused.tile));
+    update: update,
+    // as it is shown: what a tap lands on (tileAt)
+    ground: core.terrain,
+    // (what was pulled, and to pull without a pointer: for tests)
+    pulled: function () {
+      return pulled;
+    },
+    pull: pull,
+    click: function (cell) {
+      pointer.click(top(cell));
+    },
+    dragStart: function (cell, sx, sy) {
+      var corner = dotAt(sx, sy),
+        body = false;
+
+      hold = null;
+      if (corner === -1) {
+        var tile = outlined(sx, sy);
+
+        cell = tile !== -1 ? tile : top(cell);
+        body =
+          pending !== "clear" &&
+          cell !== -1 &&
+          sel.contains(Terrain.extractX(cell), Terrain.extractY(cell));
+        if (!pointer.dragStart(cell)) return false;
+        if (!body) return true;
+      }
+      hold = {
+        corner: corner,
+        x: sx,
+        y: sy,
+        step: stepPx(),
+        by: 0,
+        sure: corner !== -1,
+      };
+
+      return true;
+    },
+    drag: function (cell, sx, sy) {
+      // the way it set out: up or down the screen pulls, sideways moves
+      if (hold !== null && !hold.sure) {
+        if (Math.abs(sy - hold.y) > Math.abs(sx - hold.x)) {
+          hold.sure = true;
+          pointer.dragEnd();
+        } else hold = null;
+      }
+      if (hold === null) {
+        pointer.drag(top(cell));
+        return;
+      }
+
+      var by = Math.round((hold.y - sy) / hold.step) || 0;
+
+      pull(hold.corner, by - hold.by);
+      hold.by = by;
+
+      return false;
+    },
+    dragEnd: function () {
+      hold = null;
+      pointer.dragEnd();
+    },
+  };
+  showTools();
+  if (focused !== null && !Terrain.isUnder(focused.tile))
     sel.selectTiles(tilesOf(focused));
-  } else sel.placeAt(middle(w, level), true);
+  else sel.placeAt(middle(w, new Level(core.terrain, () => cutOf(w))), true);
   update();
+};
+
+/** The ground's heights in numbers while it is shaped, or not. */
+Tools.prototype.setNumbers = function (on) {
+  if (this.numbers === on) return;
+  this.numbers = on;
+  if (this.active !== null && this.active.shaping) this.active.update();
 };
 
 /** Whatever tool is going on, left. */

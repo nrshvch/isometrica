@@ -17,7 +17,10 @@ export var TILE = [0, 0, 1, 0, 1, 1, 0, 1];
 var ARROW_TIP = 0.11,
   ARROW_BASE = 0.11,
   ARROW_HALF = 0.22,
-  SQUARE_HALF = 0.11;
+  SQUARE_HALF = 0.11,
+  // a corner's dot: its radius, and into how many sides it is cut
+  DOT = 0.13,
+  DOT_SIDES = 20;
 
 // whether corners (a, b, c, d: x, y; x+1, y; x, y+1; x+1, y+1) split on
 // the diagonal b-c (shared/mesh shares): one plane, or a and d further apart
@@ -115,6 +118,18 @@ export function band(side, width) {
       : side === 2
         ? [0, 1 - w, 1, 1 - w, 1, 1, 0, 1]
         : [0, 0, w, 0, w, 1, 0, 1];
+}
+
+/** A corner's handle at x, y, h: a flat dot, triangles (x, h, y) onto out. */
+export function dot(x, y, h, out) {
+  for (var k = 0; k < DOT_SIDES; k++) {
+    var a = (k / DOT_SIDES) * Math.PI * 2,
+      b = ((k + 1) / DOT_SIDES) * Math.PI * 2;
+
+    out.push(x, h, y);
+    out.push(x + Math.cos(b) * DOT, h, y + Math.sin(b) * DOT);
+    out.push(x + Math.cos(a) * DOT, h, y + Math.sin(a) * DOT);
+  }
 }
 
 /** A handle's arrow in the tile's middle pointing dx, dy, as a shape. */

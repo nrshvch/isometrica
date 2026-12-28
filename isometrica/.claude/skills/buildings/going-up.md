@@ -189,7 +189,10 @@ reload it goes on from as far along as it was.
 - Roads join, and cars cross, only where they meet level all along the edge.
   A road up on concrete is drawn among the buildings, not under them
   (`roadview.js` SINK).
-- Raising and lowering land (`core/city.js` terraform), OpenTTD-style:
+- Raising and lowering land (`core/city.js` terraform; `Terrain#planLevel`,
+  `#planMoves`): the grid points moved, those round them only once they are
+  over `MAX_SLOPE` away - the generator's own rule - and a wall is no rope;
+  a tile is paid for by the steps its furthest corner goes. OpenTTD-style:
   whatever stands stays where its surface still fits the new ground, the
   concrete taking up the difference; anything that would not fit (under the
   ground, over a step above it, in the water, a ramp on the shore) is in the

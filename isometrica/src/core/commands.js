@@ -119,9 +119,12 @@ var run = {
     return cityOf(world, c).upgrade(c.tile);
   },
 
-  /** {type: "terraform", tiles, direction} - the ground raised or lowered. */
+  /**
+   * {type: "terraform", tiles, direction} - the ground raised or lowered a
+   * step; or, with moves, as it was pulled (Terrain#planMoves).
+   */
   terraform: function (world, c) {
-    return cityOf(world, c).terraform(c.tiles, c.direction);
+    return cityOf(world, c).terraform(c.tiles, c.direction, c.moves);
   },
 
   /**

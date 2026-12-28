@@ -170,8 +170,8 @@ var MAX_LEVEL_POINTS = 4096;
 
 /**
  * The four grid points around p that the heights are kept in step with -
- * any two of them next to each other differ by one step at most, which is
- * all the tile sprites can show.
+ * two of them next to each other differ by MAX_SLOPE at most, but over a wall
+ * (planLevel).
  */
 function neighbourPoints(p) {
   return [p + 1, p - 1, p + dy, p - dy];
@@ -482,20 +482,33 @@ Terrain.events = events;
  * The tiles are levelled as one, whatever shape they make: ground that is
  * not flat is brought to its highest corner going up and to its lowest
  * going down, and ground that is flat already goes a whole step up or
- * down. Every grid point around it that ends up more than a step from its
- * neighbour is dragged along, so the slopes around the levelled ground
- * stay ones the tiles can draw.
+ * down. The grid points round it stay where they are until one is further
+ * from its neighbour than MAX_SLOPE: then it comes after it, as on a rope -
+ * the generator's own rule, so what is made here is what it could have made.
+ *
+ * A corner drawn off its grid point - the ground breaks there, the point is
+ * the cliff's other side's - leaves the point alone till it gets to it.
  *
  * @param tiles {number[]}
  * @param direction {number} 1 to raise, -1 to lower
+ * @param [how] {{steps: number, corner: number, cliff: boolean}} so many
+ *        steps at once (1), levelling the first of them; corner (0..3): only
+ *        that grid point of the one tile; cliff: nothing comes after the
+ *        tiles - past MAX_SLOPE the ground breaks into a wall
  * @returns {{points: Object, tiles: number[]}|null}
  *          points: grid point -> its new height, for every point that moves
  *          tiles: every tile with a corner that moves
  *          or null when it would drag more of the land along than it may
  */
-Terrain.prototype.planLevel = function (tiles, direction) {
-  var corners = [],
+Terrain.prototype.planLevel = function (tiles, direction, how) {
+  var by = direction * Math.max(1, (how && how.steps) || 1),
+    single = how && how.corner >= 0 ? how.corner : -1,
+    cliff = !!how && how.cliff === true && single === -1,
+    own = [0, 0, 0, 0],
+    corners = [],
     seenCorner = Object.create(null),
+    //how high the ground is drawn at each corner
+    stood = Object.create(null),
     points = Object.create(null),
     queue = [],
     count = 0,
@@ -514,39 +527,48 @@ Terrain.prototype.planLevel = function (tiles, direction) {
 
   //the corners of tile x, y are the grid points x, y to x + 1, y + 1
   for (i = 0; i < tiles.length; i++) {
+    this.tileCorners(tiles[i], own);
     for (j = 0; j < 4; j++) {
+      if (single !== -1 && j !== single) continue;
       x = Terrain.extractX(tiles[i]) + (j & 1);
       y = Terrain.extractY(tiles[i]) + (j >> 1);
       p = Terrain.convertToIndex(x, y);
 
-      if (seenCorner[p] === true) continue;
-
-      seenCorner[p] = true;
-      corners.push(p);
-
       z = this.getGridPointHeight(p);
+      if (seenCorner[p] !== true) corners.push(p);
+      seenCorner[p] = true;
+      if (single === -1) {
+        //the furthest from its point it is drawn at
+        if (stood[p] === undefined || own[j] !== z) stood[p] = own[j];
+        z = own[j];
+      }
       lo = Math.min(lo, z);
       hi = Math.max(hi, z);
     }
   }
 
-  if (lo === hi) target = hi + direction;
-  else target = direction > 0 ? hi : lo;
+  if (lo === hi) target = hi + by;
+  else target = direction > 0 ? hi + by - 1 : lo + by + 1;
 
   for (i = 0; i < corners.length; i++) {
     p = corners[i];
+    z = this.getGridPointHeight(p);
 
-    if (this.getGridPointHeight(p) !== target) {
+    //past a break: the cliff's other side
+    if (stood[p] !== undefined && stood[p] !== z)
+      if (z > stood[p] ? z >= target : z <= target) continue;
+
+    if (z !== target) {
       points[p] = target;
-      queue.push(p);
+      if (!cliff) queue.push(p);
       count++;
     }
   }
 
   //every point that moved can leave a neighbour too far behind, which
   //then moves as little as it has to and passes it on
-  while (queue.length > 0) {
-    p = queue.pop();
+  for (var q = 0; q < queue.length; q++) {
+    p = queue[q];
     h = points[p];
     nbs = neighbourPoints(p);
 
@@ -555,15 +577,13 @@ Terrain.prototype.planLevel = function (tiles, direction) {
 
       if (hn === undefined) hn = this.getGridPointHeight(nbs[i]);
 
-      //a step, or as steep as the ground was there: a slope or a wall
-      //of Terragen's stays one
-      var lim = Math.max(
-        1,
-        Math.abs(this.getGridPointHeight(p) - this.getGridPointHeight(nbs[i])),
-      );
+      //a wall between them already is no rope: the side of it that was
+      //over the other may be so by any height
+      var m = Terrain.MAX_SLOPE,
+        rose = this.getGridPointHeight(nbs[i]) - this.getGridPointHeight(p);
 
-      if (hn < h - lim) points[nbs[i]] = h - lim;
-      else if (hn > h + lim) points[nbs[i]] = h + lim;
+      if (direction > 0 && hn < h - m && rose >= -m) points[nbs[i]] = h - m;
+      else if (direction < 0 && hn > h + m && rose <= m) points[nbs[i]] = h + m;
       else continue;
 
       if (++count > MAX_LEVEL_POINTS) return null;
@@ -572,29 +592,60 @@ Terrain.prototype.planLevel = function (tiles, direction) {
     }
   }
 
-  tiles = [];
+  return {
+    points: points,
+    tiles: tilesRound(points),
+  };
+};
 
+//every tile with one of points for a corner
+function tilesRound(points) {
   var seen = Object.create(null),
-    tile,
-    n;
+    tiles = [];
 
-  for (p in points) {
-    p = +p;
-
-    for (n = 0; n < 4; n++) {
-      tile = gridpointTile(p, n);
+  for (var p in points)
+    for (var n = 0; n < 4; n++) {
+      var tile = gridpointTile(+p, n);
 
       if (seen[tile] === true) continue;
 
       seen[tile] = true;
       tiles.push(tile);
     }
-  }
 
-  return {
-    points: points,
-    tiles: tiles,
-  };
+  return tiles;
+}
+
+/**
+ * Several moves of tiles one after another as one plan (as #planLevel's):
+ * what a player pulled before saying it is so.
+ *
+ * @param tiles {number[]}
+ * @param moves {{by: number, corner: number, cliff: boolean}[]} by: steps,
+ *        up or down; the rest as #planLevel's how
+ */
+Terrain.prototype.planMoves = function (tiles, moves) {
+  var ground = this,
+    points = Object.create(null),
+    count = 0,
+    p;
+
+  for (var i = 0; i < moves.length; i++) {
+    var plan = ground.planLevel(tiles, moves[i].by < 0 ? -1 : 1, {
+      steps: Math.abs(moves[i].by),
+      corner: moves[i].corner,
+      cliff: moves[i].cliff,
+    });
+
+    if (plan === null) return null;
+    ground = ground.after(plan);
+    for (p in plan.points) points[p] = plan.points[p];
+  }
+  for (p in points)
+    if (points[p] === this.getGridPointHeight(+p)) delete points[p];
+    else if (++count > MAX_LEVEL_POINTS) return null;
+
+  return { points: points, tiles: tilesRound(points) };
 };
 
 /**

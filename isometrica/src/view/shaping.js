@@ -1,6 +1,6 @@
 /**
  * Shaping the ground, the same for every view: what is done to the picked
- * tiles (cleared, raised, lowered), what it is quoted at and the command
+ * tiles (cleared, pulled up or down), what it is quoted at and the command
  * that does it, why it is turned down, and the rings round the picked
  * tiles that show the ground's shape under water. view/tools draws them
  * through the contract. Skill buildings (core.md, commands).
@@ -17,37 +17,21 @@ errorText[ErrorCode.NOTHING_TO_CLEAR] = "nothing to clear";
 errorText[ErrorCode.BEING_CLEARED] = "being cleared";
 errorText[ErrorCode.TOO_THIN] = "too little rock left";
 errorText[ErrorCode.NO_HEADROOM] = "ceiling too low";
-errorText[ErrorCode.NOTHING_TO_DIG] = "nothing there";
 
 /** How far round the picked tiles the ground is ringed, tiles. */
 export var HALO_RADIUS = 3;
 
 /**
  * The toggles, one to each thing done to the ground (city-sim's icons, by
- * name), in the order they stand between cancel and the tick.
+ * name), in the order they stand between cancel and the tick: cleared; or
+ * pulled up and down, the ground round it coming along as steep as a slope
+ * may be, or left where it is, a cliff between.
  */
 export var TOOLS = [
   { mode: "clear", icon: "clear" },
-  { mode: "raise", icon: "raise" },
-  { mode: "lower", icon: "lower" },
+  { mode: "slope", icon: "slope" },
+  { mode: "cliff", icon: "cliff" },
 ];
-
-/** And at a level under the ground (view/level): blocks dug and filled. */
-export var UNDER_TOOLS = [
-  { mode: "dig", icon: "dig" },
-  { mode: "fill", icon: "fill" },
-].concat(TOOLS);
-
-/** The question each asks, by mode; and the way the ground goes. */
-export var QUESTIONS = {
-  clear: "Clear these tiles",
-  raise: "Raise this land",
-  lower: "Lower this land",
-  dig: "Dig this rock out",
-  fill: "Fill this with rock",
-};
-
-var DIRECTION = { raise: 1, lower: -1 };
 
 /**
  * The ring each tile round the picked ones is in (1..HALO_RADIUS, the
@@ -80,51 +64,62 @@ export function rings(tiles) {
   return ring;
 }
 
-/**
- * Which of cells mode is done to: under the ground, dig is of rock alone, the
- * rest of what is dug (level: whether they lie at one, view/level).
- */
-export function meant(terrain, mode, cells, level) {
-  if (!level) return cells;
+/** The question of what mode does. */
+export function question(mode) {
+  return mode === "clear" ? "Clear these tiles" : "Shape this land";
+}
 
-  return cells.filter(function (c) {
-    return mode === "dig"
-      ? !terrain.hasCell(c)
-      : terrain.hasCell(c) && (mode === "clear" || Terrain.isUnder(c));
+// the core's moves (Terrain#planMoves) of what was pulled: {by, corner}
+function movesOf(mode, pulled) {
+  return pulled.map(function (m) {
+    return { by: m.by, corner: m.corner, cliff: mode === "cliff" };
   });
 }
 
-function blocksOf(cells) {
-  return cells.map(function (c) {
-    return [Terrain.tileOf(c), Terrain.floorOf(c) - 16];
-  });
+/**
+ * What was pulled with one more pull: of the same - the cell (corner -1) or
+ * one corner - as the last, that one gone on with; back where it was, none.
+ */
+export function pull(pulled, corner, by) {
+  var last = pulled[pulled.length - 1],
+    same = last !== undefined && last.corner === corner,
+    list = same ? pulled.slice(0, -1) : pulled.slice(),
+    all = (same ? last.by : 0) + by;
+
+  if (all !== 0) list.push({ by: all, corner: corner });
+
+  return list;
+}
+
+/** The ground as it would be, tiles pulled so; as it is, if it cannot be. */
+export function planned(terrain, mode, tiles, pulled) {
+  var plan =
+    mode === "clear" || pulled.length === 0
+      ? null
+      : terrain.planMoves(tiles, movesOf(mode, pulled));
+
+  return {
+    ground: plan === null ? terrain : terrain.after(plan),
+    tiles: plan === null ? [] : plan.tiles,
+  };
 }
 
 /** What mode would come to on tiles in city: {cost, error, blocked?}. */
-export function quote(city, mode, tiles) {
-  if (tiles.length === 0)
-    return { error: ErrorCode.NOTHING_TO_DIG, tile: -1, cost: 0 };
-  if (mode === "dig") return city.quoteDig(blocksOf(tiles));
-  if (mode === "fill") return city.quoteFill(tiles);
-
+export function quote(city, mode, tiles, pulled) {
   return mode === "clear"
     ? city.quoteClear(tiles)
-    : city.quoteTerraform(tiles, DIRECTION[mode]);
+    : city.quoteTerraform(tiles, 1, movesOf(mode, pulled));
 }
 
 /** The command that does mode to tiles in city (core/commands). */
-export function command(city, mode, tiles) {
-  if (mode === "dig")
-    return { type: "dig", city: city.id(), blocks: blocksOf(tiles) };
-  if (mode === "fill") return { type: "fill", city: city.id(), cells: tiles };
-
+export function command(city, mode, tiles, pulled) {
   return mode === "clear"
     ? { type: "clear", city: city.id(), tiles: tiles }
     : {
         type: "terraform",
         city: city.id(),
         tiles: tiles,
-        direction: DIRECTION[mode],
+        moves: movesOf(mode, pulled),
       };
 }
 

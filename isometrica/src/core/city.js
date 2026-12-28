@@ -1253,16 +1253,18 @@ City.prototype.upgrade = function (tile) {
  *
  * @param tiles {number[]}
  * @param direction {number} 1 to raise, -1 to lower
+ * @param [moves] {Object[]} instead of a step that way, what was pulled
+ *        (Terrain#planMoves)
  * @returns {{error: number, tile: number, cost: number, tiles: number[],
  *          kept: Building[]}} error is an ErrorCode, and tile the tile it is
  *          about; cost is what was paid; tiles every tile the ground moved
  *          under, and kept what stood on them and stays
  */
-City.prototype.terraform = function (tiles, direction) {
+City.prototype.terraform = function (tiles, direction, moves) {
   if (Terrain.isUnder(tiles[0]))
     return reshape(this, this.quoteTerraform(tiles, direction));
 
-  var quote = this.quoteTerraform(tiles, direction),
+  var quote = this.quoteTerraform(tiles, direction, moves),
     terrain = this.world.terrain,
     keep = Object.create(null),
     i;
@@ -1404,6 +1406,29 @@ City.prototype.fill = function (cells) {
   return reshape(this, this.quoteFill(cells));
 };
 
+//how far the corner of tile that goes furthest does, steps: what it is
+//charged for, where more than one is asked for at once
+function stepsOf(before, after, tile) {
+  var a = before.tileCorners(tile, [0, 0, 0, 0]),
+    b = after.tileCorners(tile, [0, 0, 0, 0]);
+
+  return a.reduce(function (most, h, k) {
+    return Math.max(most, Math.abs(b[k] - h));
+  }, 1);
+}
+
+//whether tile ends up higher
+function rises(before, after, tile) {
+  function sum(c) {
+    return c[0] + c[1] + c[2] + c[3];
+  }
+
+  return (
+    sum(after.tileCorners(tile, [0, 0, 0, 0])) >
+    sum(before.tileCorners(tile, [0, 0, 0, 0]))
+  );
+}
+
 /**
  * What #terraform would do and charge, without doing it: cost is the price
  * even when the city cannot afford it (NOT_ENOUGH_RES), and 0 when it cannot
@@ -1411,6 +1436,8 @@ City.prototype.fill = function (cells) {
  *
  * @param tiles {number[]}
  * @param direction {number} 1 to raise, -1 to lower
+ * @param [moves] {Object[]} instead of a step that way, what was pulled
+ *        (Terrain#planMoves)
  * @returns {{error: number, tile: number, cost: number, plan: Object,
  *          planted: number[], kept: Building[], blocked: number[]}} plan,
  *          planted and kept - what stays standing - are for
@@ -1418,7 +1445,7 @@ City.prototype.fill = function (cells) {
  *          in its way. blocked is, with TILE_TAKEN, every tile the buildings
  *          in the way stand on - the whole of each of them
  */
-City.prototype.quoteTerraform = function (tiles, direction) {
+City.prototype.quoteTerraform = function (tiles, direction, moves) {
   if (Terrain.isUnder(tiles[0]))
     return quoteReshape(
       this,
@@ -1429,7 +1456,9 @@ City.prototype.quoteTerraform = function (tiles, direction) {
 
   var world = this.world,
     terrain = world.terrain,
-    plan = terrain.planLevel(tiles, direction),
+    plan = moves
+      ? terrain.planMoves(tiles, moves)
+      : terrain.planLevel(tiles, direction),
     tile0 = tiles[0],
     cost = 0,
     planted = [],
@@ -1500,9 +1529,11 @@ City.prototype.quoteTerraform = function (tiles, direction) {
     //ground moves
     cost +=
       Config.terraformTileCost *
-      (direction > 0 && terrain.getTerrainType(tile) === TerrainType.water
+      ((moves ? rises(terrain, after, tile) : direction > 0) &&
+      terrain.getTerrainType(tile) === TerrainType.water
         ? Config.terraformWaterFactor
-        : 1);
+        : 1) *
+      (moves ? stepsOf(terrain, after, tile) : 1);
 
     if (world.envService.hasScenery(tile)) cost += Config.clearTileCost;
   }

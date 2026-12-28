@@ -61,10 +61,11 @@ var RAD = Math.PI / 180,
   FURTHEST = 120,
   // how high a step one takes in walking, steps: more is a wall, gone up
   // only where there is no way through it (view/walker); from how near a
-  // cave is gone into; a jump in height is caught up with from this far
+  // cave is gone into (0: none is, and the world is never cut open: go3d
+  // step 16); a jump in height is caught up with from this far
   // off, tiles, in about this long, ms (look)
   WALKS_UP = 4,
-  CAVES = 60,
+  CAVES = 0,
   CATCH = 12,
   CATCH_MS = 110,
   // the fog, radial from the eye, in orbit distances: clear to FOG_NEAR
@@ -142,6 +143,7 @@ export default function View3D(core) {
   // the grid over the ground, shown when asked for (setGrid)
   this.grid = this.ground.grid;
   // the light by the hour and how far north, the clouds (sky.js)
+  this.caves = CAVES;
   // the world cut open while one looks at a cave from inside (cutaway.js)
   this.cutaway = new Cutaway(core.terrain);
   this.sky = new Sky(this.cutaway);
@@ -1058,7 +1060,7 @@ View3D.prototype.pan = function (dx, dy) {
       Math.min(Math.abs(o.y - this.lookedAt), aside * steep);
   }
   // (from far off nobody goes into a hole they did not see)
-  w.walk(o.x - x, o.z - y, o.distance <= CAVES);
+  w.walk(o.x - x, o.z - y, o.distance <= this.caves);
   look(this, Math.hypot(w.x - x, w.y - y), near);
   sync(this);
 };

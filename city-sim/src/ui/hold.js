@@ -208,6 +208,7 @@ function light(client) {
     // the grid goes with the tap that puts the overlays away
     view.setGrid(s.grid && !client.buildman.hidden.hidden);
     view.setHours(s.dayNight, s.hour);
+    client.buildman.setNumbers(s.heights);
     night();
   }
 
@@ -215,6 +216,7 @@ function light(client) {
   store.subscribe(function (s, was) {
     if (
       s.grid !== was.grid ||
+      s.heights !== was.heights ||
       s.dayNight !== was.dayNight ||
       s.hour !== was.hour
     )
@@ -237,7 +239,7 @@ export function input(client) {
       return tools.dragStart(sx, sy);
     },
     drag: function (sx, sy) {
-      tools.drag(sx, sy);
+      return tools.drag(sx, sy);
     },
     dragEnd: function () {
       tools.dragEnd();

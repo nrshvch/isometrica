@@ -484,7 +484,7 @@ export async function overlays(o) {
 
   if (spot === null) check("10d. a tool's marks", false, "no open ground");
   else {
-    await p("window.world3d.buildman.shape('raise')");
+    await p("window.world3d.buildman.shape('slope')");
     await p(function (s) {
       window.world3d.buildman.active.click((s[1] << 16) ^ s[0]);
     }, spot);
@@ -504,13 +504,23 @@ export async function overlays(o) {
             line: window.__o.measure(pair, q[0], q[1], q[2], 8),
             styles: styles,
             state: window.__o.state(),
-            tags: window.world3d.buildman.tags,
-            drawn: v.words.drawn.filter((d) => /^tag/.test(d.key)),
           };
         },
         [Math.min(c0[0], c1[0]) + 4, Math.max(c0[0], c1[0]) - 4, c0[1]],
       );
 
+    // (a price once it is pulled: step 16)
+    await p("window.world3d.buildman.active.pull(-1, 1)");
+    await p("window.__p.frames(2)");
+    Object.assign(
+      picked,
+      await p(() => ({
+        tags: window.world3d.buildman.tags,
+        drawn: window.world3d.view.words.drawn.filter((d) =>
+          /^tag/.test(d.key),
+        ),
+      })),
+    );
     check(
       "10d. the ground tool's tiles: a white line 2 of 2D's px wide on their edge, handles, its price over it in red",
       near(picked.line.width, (2 * near64) / FRAME_TILE, 0.4) &&
@@ -770,7 +780,7 @@ export async function overlays(o) {
       s7 = await tap(open[0] + 0.5, open[1] + 0.5, open[2]);
 
     // a tool starting
-    await p("window.world3d.buildman.shape('raise')");
+    await p("window.world3d.buildman.shape('slope')");
     await p("window.__p.frames(2)");
 
     var s8 = await p("window.__o.state()");
@@ -897,7 +907,7 @@ export async function overlays(o) {
     await p(function (b) {
       var w = window.world3d;
 
-      w.buildman.shape("raise");
+      w.buildman.shape("slope");
       w.buildman.active.click(b[2]);
     }, beside);
     await p("window.__p.frames(3)");

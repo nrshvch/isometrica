@@ -1887,7 +1887,8 @@ export async function tools(o) {
 
   if (o.full) {
     // 7. the ground shaped: the bar's Terrain over a free tile in the middle
-    // of the screen, Raise, Done - the ground there a step higher and drawn
+    // of the screen, pulled up a step (by the pointer: shaping.mjs), Done -
+    // the ground there a step higher and drawn
     // so - then a corner shop built on it
     var shaped = null,
       avoid = built.slice();
@@ -1916,7 +1917,8 @@ export async function tools(o) {
       );
       await o.settle();
       await button("Terrain");
-      await button("Raise");
+      await p("window.world3d.buildman.active.pull(-1, 1)");
+      await p("window.__p.frames(2)");
 
       var sq = await p(function () {
         var t = window.world3d.buildman;
@@ -1929,7 +1931,7 @@ export async function tools(o) {
 
       if (sq.error === 0 && sq.tiles.length === 1 && sq.tiles[0] === free[0])
         shaped = free;
-      else await button("Cancel");
+      else await p("window.world3d.buildman.leave()");
     }
 
     if (shaped === null)
@@ -2253,7 +2255,8 @@ export async function tools(o) {
       [t0.camera.x, t0.camera.y, t4.camera.x, t4.camera.y].join(" "),
     );
 
-    await button("Raise");
+    await p("window.world3d.buildman.active.pull(-1, 1)");
+    await p("window.__p.frames(2)");
 
     var q9 = await p("window.__t.tool()"),
       was9 = await p(
@@ -2278,17 +2281,14 @@ export async function tools(o) {
     );
 
     await button("Cancel");
-    // raised as 2D raised it: the picked ground's low corners a step up
-    // to its high ones, none more than a step, none down
-    var low9 = Math.min(...was9.flat());
+    // level first: all of it at its highest corner, or a step over it if
+    // it was level
+    var high9 = Math.max(...was9.flat()),
+      flat9 = Math.min(...was9.flat()) === high9;
 
     check(
-      "9. the ground under it raised: its low corners a step up",
-      q9.quote === 0 &&
-        Math.min(...now9.flat()) === low9 + 1 &&
-        now9.every((c, i) =>
-          c.every((h, k) => h >= was9[i][k] && h <= was9[i][k] + 1),
-        ),
+      "9. the ground under it pulled up: level at its highest corner",
+      q9.quote === 0 && now9.flat().every((h) => h === high9 + (flat9 ? 1 : 0)),
       "quote " +
         q9.quote +
         ", " +

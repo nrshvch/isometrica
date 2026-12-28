@@ -16,6 +16,7 @@ import {
   setDayNight,
   setDebug,
   setGrid,
+  setHeights,
   setHour,
   setWorldMap,
   useGame,
@@ -379,6 +380,9 @@ function Menu({ client, world, cityId, address, busy }) {
     grid = useGame(function (s) {
       return s.grid;
     }),
+    heights = useGame(function (s) {
+      return s.heights;
+    }),
     dayNight = useGame(function (s) {
       return s.dayNight;
     }),
@@ -528,6 +532,15 @@ function Menu({ client, world, cityId, address, busy }) {
             on={grid}
             onClick={function () {
               setGrid();
+            }}
+          />
+          <Row
+            icon="slope"
+            label="Ground heights"
+            sub="Numbers, while shaping the ground"
+            on={heights}
+            onClick={function () {
+              setHeights();
             }}
           />
           <Row

@@ -185,8 +185,8 @@ export default function gestures(element, camera, input) {
     if (turning) camera.turn(dx, dy);
     else {
       if (!held) camera.pan(dx, dy);
-      call("drag", e.offsetX, e.offsetY, dx, dy);
-      if (held) edgeStart();
+      if (call("drag", e.offsetX, e.offsetY, dx, dy) !== false && held)
+        edgeStart();
     }
   }
 

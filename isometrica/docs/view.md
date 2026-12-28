@@ -92,8 +92,10 @@ with a way in - a tunnel's mouth, `Terrain#beside` - they go in; at one
 without, up on top. In a tunnel a wall stops them: they slide along it, and
 only leaning on it for `PUSH` tiles comes up on top. `setCamera` with another
 x, y puts them on top of the ground there (`cell`: on that floor); turning,
-tilting and zooming leave them where they are. From further than `CAVES`
-tiles off no cave is gone into.
+tilting and zooming leave them where they are. From further than `caves`
+tiles off no cave is gone into - and that is 0 since step 16 (`CAVES`): the
+walker stays on top and the world is never cut open, until the owner has it
+otherwise (`view.caves` for the tests).
 
 - Under the ground `h` is the floor's. On top it is the ground's or, if
   higher, what stands between it and the eye there (`view3d.js` `seenAt`):
@@ -233,7 +235,7 @@ way along the tiles, `dragTo`), `view/orders.js` (quotes, the `build`,
 `clear`, `found` commands, error words, a one-way road's flow, the road
 toggles and the green and red), `view/tools.js` (the placing flow, roads,
 founding, inspecting, demolish, blow up, fire, upgrade, replace, shaping
-the ground), `view/shaping.js` (clear, raise, lower: quotes, commands,
+the ground), `view/shaping.js` (clear, pull: quotes, commands,
 refusals, the rings round the picked ground), `view/host.js` (where the
 world runs: in the page, on a worker, a share on a server).
 Through the contract only, plus what a view may offer: `Input.dragStart`
@@ -262,14 +264,27 @@ Done has ordered something the build tool's selection is out of sight
 until it is touched again (quoted over what it has just put there it
 stood red, as if the order had failed).
 
-A selection lies at a **level** (`view/level.js`): the ground, or a height
-under it. What is tapped says which: the ground's top; a tunnel's floor; for
-the ground's tool also a wall - the block of rock behind it, its floor at the
-wall's foot or a storey (8 steps) or more up - and rock cut through, at the
-walker's floor. At a level the pointer drags over that height, rock or not,
-and each tile is the cell there: a floor, or a block to be dug, drawn as a box
-through the rock. The ground's tool has Dig and Fill there besides Clear,
-Raise and Lower; Done digs and goes on by one into the rock.
+The ground's tool (go3d step 16) has no buttons for up and down: the picked
+cell is pulled - a drag that sets out up or down the screen raises or lowers
+it, a step for as many pixels as a step is high there (10 at the least, for a
+view from above); one that sets out sideways moves the selection. A cell alone
+has a dot on each corner (`Style.dots`), its grid point's, pulled by
+itself. What was pulled is a list of moves (`Shaping.pull`), shown as the
+ground would be (`Style.ground`: `Terrain#after`; a tap lands on that ground
+too), quoted, sent whole with the tick (`terraform`'s `moves`) and dropped
+with the cross, which leaves when nothing is pulled. The heights in numbers
+are for debugging: `setNumbers`, off (city-sim's menu, Ground heights). Slopes: a point comes
+after its neighbour once it is over `MAX_SLOPE` from it; Cliff: the points
+round are left where they are, and past `MAX_SLOPE` the ground breaks as the
+generator's does. `Input.drag` answering false keeps the canvas's edge from
+moving the camera under a pull.
+
+A selection of what is built lies at a **level** (`view/level.js`): the
+ground, or a height under it. What is tapped says which: the ground's top, or a
+tunnel's floor. At a level the pointer drags over that height, rock or not, and
+each tile is the cell there. (A wall tapped for the rock behind it, `walls`,
+is for digging: no tool uses it since step 16, as nothing
+digs but the commands `dig` and `fill`; to be the ground's tool on a wall.)
 
 The grid is the game's switch, not a tool's (as 2D's): `setGrid(on)`,
 off until asked for. Its numbers are `src/view/grid.js`: a line as wide
