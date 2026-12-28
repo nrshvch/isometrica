@@ -572,7 +572,10 @@ function groundHeight(root, x, y, from) {
     b = surface[1];
     c = surface[2];
     d = surface[3];
-  } else if (Terrain.isUnder(tile) && terrain.hasCell(tile)) {
+  } else if (
+    (Terrain.isUnder(tile) && terrain.hasCell(tile)) ||
+    terrain.ownCorners(tile) !== null
+  ) {
     surface = terrain.tileCorners(tile);
     a = surface[0];
     b = surface[1];
