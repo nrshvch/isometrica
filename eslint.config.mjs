@@ -7,7 +7,9 @@
 //   city-sim    <- isometrica, engine, shared
 //
 // and inside isometrica, the view contract (isometrica/docs/view.md):
-// src/view imports no view (view3d, three) and of the engine only events.
+// src/view imports no view (view3d, three) and of the engine only events; and
+// src/ground (the ground in three axes) is a library: of isometrica's only
+// terragen's cliffs and shape.
 
 import js from "@eslint/js";
 import globals from "globals";
@@ -123,6 +125,7 @@ export default [
       "engine/perf/**/*.mjs",
       "isometrica/sound-design/rounds/**/*.mjs",
       "engine/**/*.test.js",
+      "isometrica/src/ground/fixtures/*",
     ],
     languageOptions: { globals: { ...globals.node } },
   },
@@ -150,4 +153,24 @@ export default [
     [ENGINE_NOT_EVENTS, THREE, VIEW3D, CITY_SIM],
     "isometrica/src/view",
   ),
+  // the ground's store and mesh: a package to be - its tests look at what the
+  // core and the view make of the same ground
+  {
+    ...boundary(
+      ["isometrica/src/ground/**"],
+      [
+        ENGINE,
+        THREE,
+        CITY_SIM,
+        "^(?!\\.\\.?/|shared/)",
+        "^\\.\\./(?!terragen/(cliffs|shape)\\.js$|\\.\\./)",
+        "^\\.\\./\\.\\./",
+      ],
+      "isometrica/src/ground",
+    ),
+    ignores: [
+      "isometrica/src/ground/**/*.{test,bench}.js",
+      "isometrica/src/ground/fixtures/**",
+    ],
+  },
 ];

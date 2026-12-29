@@ -83,13 +83,20 @@ var slots = new Int32Array(0),
  *        vertex of the cell from sample i, j, k: called with them and where
  *        it is (x, y, z in samples), to change in place. Vertices put in
  *        one place leave no triangle between them
- * @returns {{at: Float32Array, indices: Uint32Array, vertices: number}}
+ * @param {function(number, number): number} [pick] what the quad round an
+ *        edge is, by its first sample's place in f and the way it goes on (0
+ *        up, 1 along x, 2 along z): a number its triangles are given in tags,
+ *        or one under 0 to leave it out
+ * @returns {{at: Float32Array, indices: Uint32Array, vertices: number,
+ *          tags: ?Uint8Array}}
  *          at: x, y, z a vertex in samples; three indices a triangle,
- *          anticlockwise seen from the air
+ *          anticlockwise seen from the air; tags: one a triangle, with a pick
  */
-export function surface(f, nx, ny, nz, box, place) {
+export function surface(f, nx, ny, nz, box, place, pick) {
   var at = [],
     indices = [],
+    tags = [],
+    tag = 0,
     count = 0,
     cells = nx * ny * nz,
     sx = ny,
@@ -169,6 +176,7 @@ export function surface(f, nx, ny, nz, box, place) {
       return;
     if (turn) indices.push(a, c, b);
     else indices.push(a, b, c);
+    if (pick) tags.push(tag);
   }
 
   function far(a, b) {
@@ -185,7 +193,7 @@ export function surface(f, nx, ny, nz, box, place) {
       for (j = 1; j < ny - 1; j++, o++) {
         var solid = f[o] > 0;
 
-        if (solid !== f[o + 1] > 0)
+        if (solid !== f[o + 1] > 0 && (!pick || (tag = pick(o, 0)) >= 0))
           quad(
             slots[o - sx - sz],
             slots[o - sz],
@@ -193,7 +201,7 @@ export function surface(f, nx, ny, nz, box, place) {
             slots[o - sx],
             solid,
           );
-        if (solid !== f[o + sx] > 0)
+        if (solid !== f[o + sx] > 0 && (!pick || (tag = pick(o, 1)) >= 0))
           quad(
             slots[o - 1 - sz],
             slots[o - sz],
@@ -201,7 +209,7 @@ export function surface(f, nx, ny, nz, box, place) {
             slots[o - 1],
             !solid,
           );
-        if (solid !== f[o + sz] > 0)
+        if (solid !== f[o + sz] > 0 && (!pick || (tag = pick(o, 2)) >= 0))
           quad(slots[o - 1 - sx], slots[o - sx], slots[o], slots[o - 1], solid);
       }
     }
@@ -210,5 +218,6 @@ export function surface(f, nx, ny, nz, box, place) {
     at: Float32Array.from(at),
     indices: Uint32Array.from(indices),
     vertices: count,
+    tags: pick ? Uint8Array.from(tags) : null,
   };
 }

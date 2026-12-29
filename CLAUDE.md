@@ -15,6 +15,8 @@ Who may import whom (`npm run lint` fails otherwise):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
   three) and of the engine only `events`.
+- And `isometrica/src/ground/`, a library to be a package: from `shared` and
+  `src/terragen`'s `cliffs` and `shape` alone.
 
 The packages:
 

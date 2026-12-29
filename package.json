@@ -19,7 +19,7 @@
     "build:lab": "npm run build:lab -w isometrica",
     "test:traffic": "npm run test:traffic -w isometrica",
     "test": "npm test -w shared && npm test -w engine-packages && npm test -w isometrica",
-    "bench": "npm run bench -w shared",
+    "bench": "npm run bench -w shared && npm run bench -w isometrica",
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",
     "test:shares": "npm run test:shares -w isometrica",

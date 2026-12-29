@@ -49,6 +49,9 @@ shared/<lib>/
   tell a removed record from its slot's next one), List, Heap, BitSet,
   NumMap (numbers to numbers, no objects), RadixSort, Ring (two threads),
   grow.
+- `rows` - Rows: a few rows of whole numbers by key, sparse, in one typed
+  array; laid over another without a copy (a plan before it is done), and a
+  digest kept as it changes, the same in any order.
 - `spatial` - space cut up: Grid and Quadtree (implicit, Morton keys that
   never change: keyOf, bounds, within, neighbours, parent, children), and
   indexes: GridIndex (a hashed grid of points that move), PackedTree (a

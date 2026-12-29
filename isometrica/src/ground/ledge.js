@@ -1,0 +1,639 @@
+/**
+ * The ground's top round tiles on corners of their own (Ground#ownAt: pulled
+ * by hand, a step's difference or a wall between any two), where the skin has
+ * one vertex for heights that differ: their tops exact, their walls carved as
+ * the skin's (carve.js).
+ *
+ * It takes a surface at a time: the tops and the walls that end on one, from
+ * the open air. A floor, a ceiling and a wall under the ground stay the
+ * skin's, and a way in stays open in a wall here.
+ *
+ * All walls that end on the line over a grid point take their vertices from
+ * the one list of that line, so they meet with no gap. Theirs are the lines
+ * at the corners of such tiles: a top with a corner on one, a wall with an end
+ * on one, is drawn here and left out of the skin; at its other lines, and
+ * where a tunnel comes to one of its own, it takes the skin's own vertices. A
+ * wall is drawn by the chunk of the first of its two tiles.
+ * See isometrica/docs/view.md (The ground in three axes).
+ */
+import { STEP, splitBC } from "./spans.js";
+import { carve } from "./carve.js";
+
+// steps in a storey, a tile's height; a wall's vertices are a storey apart
+var STOREY = 4,
+  WIDE = 65537,
+  NEAR = 1e-4,
+  LAST = 0xffff;
+
+/**
+ * @param {Object} o
+ *   ground (store.js), seed (its rock's), x0, y0, w, h: the chunk;
+ *   built(x, y): whether something stands on a tile's top
+ */
+export function Ledges(o) {
+  this.o = o;
+  // the grid points at the corners of tiles on corners of their own, in the
+  // chunk and on its edges, by z * WIDE + x
+  this.points = new Set();
+  // and those a tile off them at the most: what is drawn here ends on them
+  this.ends = new Set();
+  this.tiles = new Map();
+  this.lines = new Map();
+  // the skin's vertices on the lines round them: [height, x, z, the line's
+  // number], as all here are
+  this.met = new Map();
+  // and how high it has a surface there, where there are more than the tops
+  this.notes = new Map();
+  if (o.ground.own.keys === 0 && o.ground.lean.keys === 0) return;
+  for (var j = -1; j <= o.h; j++)
+    for (var i = -1; i <= o.w; i++)
+      if (this.own(i, j))
+        for (var n = 0; n < 16; n++) {
+          var key = (j - 1 + (n >> 2)) * WIDE + i - 1 + (n & 3);
+
+          this.ends.add(key);
+          if (n === 5 || n === 6 || n === 9 || n === 10) this.points.add(key);
+        }
+}
+
+var four = [0, 0, 0, 0];
+
+// whether the chunk's tile i, j is on corners of its own, up to its top
+Ledges.prototype.own = function (i, j) {
+  if (!this.o.ground.ownAt(this.o.x0 + i, this.o.y0 + j, four)) return false;
+
+  var c = this.column(i, j);
+
+  return !c.dug[c.dug.length - 1];
+};
+
+/** Whether a top or a wall over i0..i1, k0..k1 of its lines is not the skin's. */
+Ledges.prototype.has = function (i0, i1, k0, k1) {
+  var p = this.points;
+
+  return (
+    p.has(k0 * WIDE + i0) ||
+    p.has(k0 * WIDE + i1) ||
+    p.has(k1 * WIDE + i0) ||
+    p.has(k1 * WIDE + i1)
+  );
+};
+
+/** A vertex of the skin on a line (k * WIDE + i), at height y, stood at x, z. */
+Ledges.prototype.meet = function (line, y, x, z) {
+  put(this.met, line, [y, x, z, line]);
+};
+
+/** Surface e of the tile q round a line is at height y in the skin. */
+Ledges.prototype.note = function (line, q, e, y) {
+  put(this.notes, line, [q, e, y]);
+};
+
+function put(map, key, what) {
+  var list = map.get(key);
+
+  if (list === undefined) map.set(key, [what]);
+  else list.push(what);
+}
+
+/** Tile i, j's surfaces from below (Ground#columnAt), kept. */
+Ledges.prototype.column = function (i, j) {
+  var key = j * WIDE + i,
+    c = this.tiles.get(key);
+
+  if (c === undefined) {
+    c = this.o.ground.columnAt(
+      Math.max(0, Math.min(LAST, this.o.x0 + i)),
+      Math.max(0, Math.min(LAST, this.o.y0 + j)),
+    );
+    this.tiles.set(key, c);
+  }
+
+  return c;
+};
+
+/** The corners, and the middle, of its top, steps. */
+Ledges.prototype.corners = function (i, j) {
+  var at = this.column(i, j).at;
+
+  return at[at.length - 1];
+};
+
+// the four tiles round line i, k: -x -z, +x -z, -x +z, +x +z
+Ledges.prototype.round = function (i, k, q) {
+  return this.column(i - 1 + (q & 1), k - 1 + (q >> 1));
+};
+
+/** Whether a line that is drawn to here has more than the tops by it. */
+Ledges.prototype.deep = function (i, k) {
+  if (!this.ends.has(k * WIDE + i)) return false;
+  for (var q = 0; q < 4; q++)
+    if (this.round(i, k, q).dug.length > 1 || this.round(i, k, q).dug[0])
+      return true;
+
+  return false;
+};
+
+// how high surface e of tile q round line i, k is there, tiles: as the skin
+// has it - of two so near that one vertex is both, that one's - but for a top
+// at a line of ours
+Ledges.prototype.height = function (i, k, q, e) {
+  var at = this.round(i, k, q).at,
+    said = this.notes.get(k * WIDE + i);
+
+  if (said && (e < at.length - 1 || !this.points.has(k * WIDE + i)))
+    for (var n = 0; n < said.length; n++)
+      if (said[n][0] === q && said[n][1] === e) return said[n][2];
+
+  return at[e][3 - q] * STEP;
+};
+
+// the vertices on line i, k, from below: [height, x, z], tiles
+Ledges.prototype.line = function (i, k) {
+  var key = k * WIDE + i,
+    out = this.lines.get(key);
+
+  if (out !== undefined) return out;
+  if (!this.points.has(key))
+    out = (this.met.get(key) || []).sort((a, b) => a[0] - b[0]);
+  else if (this.deep(i, k)) out = this.shared(i, k);
+  else out = this.alone(i, k);
+  this.lines.set(key, out);
+
+  return out;
+};
+
+Ledges.prototype.alone = function (i, k) {
+  var self = this,
+    out = [],
+    hs = [0, 1, 2, 3]
+      .map((q) => self.corners(i - 1 + (q & 1), k - 1 + (q >> 1))[3 - q])
+      .sort((a, b) => a - b),
+    straight = this.stands(i, k);
+
+  hs.forEach(function (h, n) {
+    if (n > 0 && h === hs[n - 1]) return;
+    if (n > 0)
+      storeys(hs[n - 1], h, function (m) {
+        out.push(self.point(i, k, m, Math.min(m - hs[n - 1], h - m), straight));
+      });
+    out.push(self.point(i, k, h, 0, straight));
+  });
+
+  return out;
+};
+
+// the storeys between two heights, half of one clear of both ends, steps
+function storeys(from, to, each) {
+  for (
+    var m = Math.ceil((from + STOREY / 2) / STOREY) * STOREY;
+    m <= to - STOREY / 2;
+    m += STOREY
+  )
+    each(m);
+}
+
+Ledges.prototype.point = function (i, k, h, clear, straight) {
+  var by = straight ? null : this.carved(i, k, h, clear);
+
+  return [h * STEP, i + (by ? by[0] : 0), k + (by ? by[1] : 0), k * WIDE + i];
+};
+
+// a line a tunnel comes to: beside its air the skin's vertices, for its floor,
+// its ceiling and its walls end on them
+Ledges.prototype.shared = function (i, k) {
+  var self = this,
+    straight = this.stands(i, k),
+    out = [],
+    hs = [],
+    airs = [],
+    chain = (this.met.get(k * WIDE + i) || [])
+      .sort((a, b) => a[0] - b[0])
+      .filter((v, n, all) => n === 0 || v[0] - all[n - 1][0] > NEAR);
+
+  for (var q = 0; q < 4; q++)
+    for (var e = 0, at = this.round(i, k, q).at; e < at.length; e++) {
+      hs.push(this.height(i, k, q, e));
+      if (e % 2 === 0 && e < at.length - 1)
+        airs.push([hs[hs.length - 1], this.height(i, k, q, e + 1)]);
+    }
+  hs = hs
+    .sort((a, b) => a - b)
+    .filter((h, n) => n === 0 || h - hs[n - 1] > NEAR);
+  hs.forEach(function (h, n) {
+    var from = hs[n - 1];
+
+    if (n > 0 && inAir((from + h) / 2))
+      chain.forEach(function (v) {
+        if (v[0] > from + NEAR && v[0] < h - NEAR) out.push(v);
+      });
+    else if (n > 0)
+      storeys(from / STEP, h / STEP, function (m) {
+        out.push(
+          self.point(
+            i,
+            k,
+            m,
+            Math.min(m - from / STEP, h / STEP - m),
+            straight,
+          ),
+        );
+      });
+    out.push(
+      (inAir(h) && onChain(h)) || self.point(i, k, h / STEP, 0, straight),
+    );
+  });
+
+  return out;
+
+  function inAir(h) {
+    return airs.some((a) => h >= a[0] - NEAR && h <= a[1] + NEAR);
+  }
+
+  // where the skin's own line is at height h
+  function onChain(h) {
+    for (var n = 0; n < chain.length; n++) {
+      var b = chain[n];
+
+      if (Math.abs(b[0] - h) <= NEAR) return b;
+      if (b[0] < h) continue;
+      if (n === 0) return null;
+
+      var a = chain[n - 1],
+        t = (h - a[0]) / (b[0] - a[0]);
+
+      return [h, a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]), b[3]];
+    }
+
+    return null;
+  }
+};
+
+/**
+ * Whether line i, k is as it is, all the way up: two tiles' edges cross on a
+ * side from it.
+ */
+Ledges.prototype.stands = function (i, k) {
+  for (var s = 0; s < 4; s++) {
+    // from the line along -x, -z, +x, +z: the side of the tile before it
+    var along = s % 2 === 0,
+      x = i - (s === 0 ? 1 : 0),
+      z = k - (s === 1 ? 1 : 0),
+      a = this.column(along ? x : i - 1, along ? k - 1 : z).at,
+      b = this.column(x, z).at;
+
+    for (var n = 0; n < a.length; n++)
+      for (var m = 0; m < b.length; m++) {
+        var d = along ? a[n][2] - b[m][0] : a[n][1] - b[m][0],
+          e = along ? a[n][3] - b[m][1] : a[n][3] - b[m][2];
+
+        if (d * e < 0) return true;
+      }
+  }
+
+  return false;
+};
+
+// the layer of a column's rock round height h at corner k (4: the middle):
+// its surface over it, -1 none. all: at its very ends too
+function layerAt(at, k, h, all) {
+  for (var e = 0; e < at.length; e += 2)
+    if (
+      all
+        ? h <= at[e][k] && (e === 0 || h >= at[e - 1][k])
+        : h < at[e][k] && (e === 0 || h > at[e - 1][k])
+    )
+      return e;
+
+  return -1;
+}
+
+// how far in line i, k goes at h steps, clear of its wall's ends by so many
+Ledges.prototype.carved = function (i, k, h, clear) {
+  var self = this,
+    o = this.o,
+    rock = [],
+    tops = [],
+    cols = [],
+    layers = [],
+    brow = -1,
+    q;
+
+  for (q = 0; q < 4; q++) {
+    cols[q] = this.round(i, k, q).at;
+    tops[q] = cols[q][cols[q].length - 1][3 - q];
+    layers[q] = layerAt(cols[q], 3 - q, h);
+    rock[q] = layers[q] >= 0;
+  }
+  for (q = 0; q < 4; q++)
+    if (tops[q] === h && tops.every((t, n) => n === q || t <= h - STOREY))
+      brow = q;
+  if (brow >= 0) rock[brow] = true;
+  // (the sea comes up to the tiles' line; whole under and by what is built)
+  if (h < 2 && Math.min.apply(null, tops) <= 0) return null;
+  for (q = 0; q < 4; q++)
+    if (o.built(o.x0 + i - 1 + (q & 1), o.y0 + k - 1 + (q >> 1))) {
+      var top = cols[q].length - 1,
+        m = cols[q][top][4];
+
+      if (
+        (rock[q] && (q === brow || layers[q] === top)) ||
+        (h > m - STOREY &&
+          h < m + 1.5 * STOREY &&
+          (top === 0 || h > cols[q][top - 1][4]))
+      )
+        return null;
+    }
+
+  // where to look how thick it is: under the brow
+  var at = brow < 0 ? h + 1 : h;
+
+  return carve(
+    o.seed,
+    o.x0 + i,
+    o.y0 + k,
+    h * STEP,
+    rock,
+    brow,
+    clear * STEP,
+    function (a, b) {
+      return layerAt(self.column(i - 1 + a, k - 1 + b).at, 4, at, true) >= 0;
+    },
+    function () {
+      return rock.every(function (is, q) {
+        return is
+          ? cols[q][layers[q]][3 - q] > h + STOREY
+          : cols[q].some(
+              (c, e) =>
+                e % 2 === 0 && c.slice(0, 4).every((corner) => corner === h),
+            );
+      });
+    },
+  );
+};
+
+// where on line i, k the ground at height y is, by its place in it
+Ledges.prototype.nearest = function (i, k, y) {
+  var list = this.line(i, k),
+    best = 0;
+
+  for (var n = 1; n < list.length; n++)
+    if (Math.abs(list[n][0] - y) < Math.abs(list[best][0] - y)) best = n;
+
+  return best;
+};
+
+/**
+ * All of it that is this chunk's, a triangle at a time:
+ *
+ * @param {function(number[][], ?number[], boolean)} top a tile's: three
+ *        vertices [height, x, z], anticlockwise from above; the ground's slope
+ *        at each, along x and z by turns, or null: it breaks there; whether it
+ *        is dug or heaped
+ * @param {function(number[][], ?number[])} wall a wall's, anticlockwise from
+ *        the air; where there is more than two tops to it, the tile whose rock
+ *        it is and the one whose air
+ */
+Ledges.prototype.draw = function (top, wall) {
+  if (this.points.size === 0) return;
+  for (var j = 0; j < this.o.h; j++)
+    for (var i = 0; i < this.o.w; i++) {
+      if (this.has(i, i + 1, j, j + 1)) this.top(i, j, top);
+      if (this.has(i + 1, i + 1, j, j + 1))
+        this.wall([i + 1, j + 1], [i + 1, j], i, j, i + 1, j, wall);
+      if (this.has(i, i + 1, j + 1, j + 1))
+        this.wall([i, j + 1], [i + 1, j + 1], i, j, i, j + 1, wall);
+    }
+};
+
+Ledges.prototype.top = function (i, j, put) {
+  var self = this,
+    column = this.column(i, j),
+    c = this.corners(i, j),
+    at = [0, 1, 2, 3].map(function (q) {
+      var x = i + (q & 1),
+        z = j + (q >> 1);
+
+      return self.line(x, z)[
+        self.nearest(x, z, self.height(x, z, 3 - q, column.at.length - 1))
+      ];
+    }),
+    slopes = [0, 1, 2, 3].map(function (q) {
+      return self.slopeAt(i + (q & 1), j + (q >> 1), c[q]);
+    });
+
+  (splitBC(c)
+    ? [
+        [0, 2, 1],
+        [3, 1, 2],
+      ]
+    : [
+        [0, 2, 3],
+        [0, 3, 1],
+      ]
+  ).forEach(function (t) {
+    if (!t.every((q) => at[q])) return;
+    put(
+      t.map((q) => at[q]),
+      t.every((q) => slopes[q] !== null) ? t.flatMap((q) => slopes[q]) : null,
+      column.dug[column.dug.length - 1],
+    );
+  });
+};
+
+// the slope of the four tiles where they meet at h, the mean of it, steps a
+// tile; null: they do not
+Ledges.prototype.slopeAt = function (i, k, h) {
+  var sx = 0,
+    sz = 0;
+
+  for (var q = 0; q < 4; q++) {
+    var c = this.corners(i - 1 + (q & 1), k - 1 + (q >> 1)),
+      o = 3 - q;
+
+    if (c[o] !== h) return null;
+    sx += (c[o | 1] - c[o & 2]) / 4;
+    sz += (c[o | 2] - c[o & 1]) / 4;
+  }
+
+  return [sx, sz];
+};
+
+// the wall between tile i, j and the one over a side of it, ni, nj, the
+// side's ends from the left as seen from over it
+Ledges.prototype.wall = function (from, to, i, j, ni, nj, put) {
+  if (this.column(i, j).at.length + this.column(ni, nj).at.length > 2)
+    return this.pieces(from, to, [i, j], [ni, nj], put);
+
+  // how high each is at the ends, and by how much the first is the higher
+  var a = this.atEnds(from, to, i, j, 0),
+    b = this.atEnds(from, to, ni, nj, 0),
+    da = a[0] - b[0],
+    db = a[1] - b[1];
+
+  if (da === 0 && db === 0) return;
+
+  var left = this.part(from, b[0], a[0]),
+    right = this.part(to, b[1], a[1]);
+
+  if (left.length === 0 || right.length === 0) return;
+  if (da * db >= 0) return strip(left, right, da + db > 0, put, null);
+
+  // the edges cross: a wall this way and one that way
+  var t = da / (da - db),
+    m = [
+      [
+        a[0] + (a[1] - a[0]) * t,
+        from[0] + (to[0] - from[0]) * t,
+        from[1] + (to[1] - from[1]) * t,
+        from[1] * WIDE + from[0],
+      ],
+    ];
+
+  strip(left, m, da > 0, put, null);
+  strip(m, right, db > 0, put, null);
+};
+
+// how high surface e of tile i, j is at a side's two ends, tiles
+Ledges.prototype.atEnds = function (from, to, i, j, e) {
+  return [
+    this.height(from[0], from[1], i - from[0] + 1 + 2 * (j - from[1] + 1), e),
+    this.height(to[0], to[1], i - to[0] + 1 + 2 * (j - to[1] + 1), e),
+  ];
+};
+
+/**
+ * Whether the wall where tile a's rock under its surface e meets tile b's air
+ * over its surface f ends on a top - the open air's do, and one on whose edge a
+ * way in ends - and so is this's: the skin's it is under the ground.
+ * from, to: the side's ends, grid points of the chunk.
+ */
+Ledges.prototype.takes = function (a, e, b, f, from, to) {
+  var rock = this.column(a[0], a[1]).at,
+    air = this.column(b[0], b[1]).at;
+
+  if (f === air.length - 1) return true;
+  if (e < rock.length - 1) return false;
+  // (in its middle, or at an end: it may slant past the ceiling)
+  if (rock[e][4] < air[f + 1][4]) return true;
+
+  return [from, to].some(function (p) {
+    return (
+      rock[e][p[0] - a[0] + 2 * (p[1] - a[1])] <
+      air[f + 1][p[0] - b[0] + 2 * (p[1] - b[1])]
+    );
+  });
+};
+
+// the walls between two tiles of which one has more than a top: each layer of
+// rock of one by each stretch of air of the other
+Ledges.prototype.pieces = function (from, to, a, b, put) {
+  var self = this;
+
+  [
+    [a, b, true],
+    [b, a, false],
+  ].forEach(function (s) {
+    var rock = self.column(s[0][0], s[0][1]).at,
+      air = self.column(s[1][0], s[1][1]).at;
+
+    for (var e = 0; e < rock.length; e += 2)
+      for (var f = 0; f < air.length; f += 2)
+        if (self.takes(s[0], e, s[1], f, from, to)) piece(s, e, f, rock, air);
+  });
+
+  function ends(t, e) {
+    return self.atEnds(from, to, t[0], t[1], e);
+  }
+
+  function piece(s, e, f, rock, air) {
+    var lows = [ends(s[1], f)],
+      highs = [ends(s[0], e)],
+      at = [0, 1];
+
+    if (e > 0) lows.push(ends(s[0], e - 1));
+    if (f < air.length - 1) highs.push(ends(s[1], f + 1));
+    // cut where any two of its bounds cross
+    lows.concat(highs).forEach(function (p, n, all) {
+      for (var o = 0; o < n; o++) {
+        var d = p[0] - all[o][0],
+          g = p[1] - all[o][1];
+
+        if (d * g < 0) at.push(d / (d - g));
+      }
+    });
+    at = at
+      .sort((p, q) => p - q)
+      .filter((t, n) => n === 0 || t - at[n - 1] > 1e-6);
+    for (var n = 1; n < at.length; n++) {
+      if (span((at[n - 1] + at[n]) / 2) === null) continue;
+      strip(side(at[n - 1]), side(at[n]), s[2], put, [s[0], s[1]]);
+    }
+
+    function span(t) {
+      var lo = Math.max.apply(
+          null,
+          lows.map((p) => p[0] + (p[1] - p[0]) * t),
+        ),
+        hi = Math.min.apply(
+          null,
+          highs.map((p) => p[0] + (p[1] - p[0]) * t),
+        );
+
+      return hi - lo > NEAR ? [lo, hi] : null;
+    }
+
+    function side(t) {
+      var lo = Math.max.apply(
+          null,
+          lows.map((p) => p[0] + (p[1] - p[0]) * t),
+        ),
+        hi = Math.max(
+          lo,
+          Math.min.apply(
+            null,
+            highs.map((p) => p[0] + (p[1] - p[0]) * t),
+          ),
+        );
+
+      if (t === 0) return self.part(from, lo, hi);
+      if (t === 1) return self.part(to, lo, hi);
+
+      return [lo, hi].map((y) => [
+        y,
+        from[0] + (to[0] - from[0]) * t,
+        from[1] + (to[1] - from[1]) * t,
+        from[1] * WIDE + from[0],
+      ]);
+    }
+  }
+};
+
+// the vertices of a line between two heights
+Ledges.prototype.part = function (at, y0, y1) {
+  var a = this.nearest(at[0], at[1], y0),
+    b = this.nearest(at[0], at[1], y1);
+
+  return this.line(at[0], at[1]).slice(Math.min(a, b), Math.max(a, b) + 1);
+};
+
+// a wall between two lines' vertices, each from below: the lower of the two
+// next goes on. out: it looks out of its tile, over the side
+function strip(left, right, out, put, tiles) {
+  if (left.length === 0 || right.length === 0) return;
+  for (var i = 0, j = 0; i < left.length - 1 || j < right.length - 1;) {
+    var up =
+        j === right.length - 1 ||
+        (i < left.length - 1 && left[i + 1][0] <= right[j + 1][0]),
+      t = [left[i], right[j], up ? left[++i] : right[++j]];
+
+    if (far(t[0], t[1]) && far(t[1], t[2]) && far(t[2], t[0]))
+      put(out ? t : [t[0], t[2], t[1]], tiles);
+  }
+}
+
+function far(a, b) {
+  return (
+    Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > NEAR
+  );
+}

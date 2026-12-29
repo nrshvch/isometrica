@@ -84,6 +84,13 @@ page, on a worker - city-sim's `?worker=on` - or a share on a server,
 `?server=on`). No view in it: imports neither `view3d/`, three nor the
 engine (but `events`).
 
+`ground/` - the ground in three axes as a library (go3d step 17,
+`go3d/steps/17-ground/LIBRARY.md`; the game is not on it yet): `store.js`
+(every edit over the generator's heights, sparse; plan, after, apply, saves, a
+digest), `spans.js` (a tile's column as sums on heights), `shapes.js` (box,
+ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`. Imports only
+`shared` and terragen's cliffs and shape (lint).
+
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
@@ -180,7 +187,8 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run test` - `src/view`'s, `src/worldmap`'s and `src/terragen`'s unit tests
+- `npm run bench` - the ground library's benchmark beside today's mesh.
+- `npm run test` - `src/view`'s, `src/worldmap`'s, `src/terragen`'s and `src/ground`'s unit tests
   (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator
   changed (`tools/worldmap.mjs`; `-- --check` whether it is due).

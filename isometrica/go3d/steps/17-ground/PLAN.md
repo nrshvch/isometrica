@@ -72,7 +72,7 @@ A library of isometrica's, no view and no core in it, to be a package later.
 ## Parts, in order; each committed and pushed by itself
 
 1. [x] The audit, this plan, the decisions written down.
-2. [ ] The library: store, field, skin, ball; fixtures, tests, a bench. The game
+2. [x] The library: store, field, skin, ball; fixtures, tests, a bench. The game
        does not use it yet.
 3. [ ] Checked by the prototype's own session against its scenes.
 4. [x] Goldens and counts of today's cliffs, shaped and dug ground in `test:3d`,

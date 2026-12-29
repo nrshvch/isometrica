@@ -123,6 +123,24 @@ describe("surface", function () {
     expect(area).toBeCloseTo(64 + 24, 4);
   });
 
+  it("leaves out the quads it is told to and says what the others are", function () {
+    var f = field(21, ball(6)),
+      whole = surface(f, 21, 21, 21, [0, 21, 0, 21]),
+      sides = surface(f, 21, 21, 21, [0, 21, 0, 21], null, (o, way) => way),
+      top = surface(f, 21, 21, 21, [0, 21, 0, 21], null, (o, way) =>
+        // (up from rock to air)
+        way === 0 && f[o] > 0 ? 7 : -1,
+      );
+
+    expect(whole.tags).toBe(null);
+    expect(sides.indices).toEqual(whole.indices);
+    expect(sides.tags.length).toBe(whole.indices.length / 3);
+    expect([...new Set(sides.tags)].sort()).toEqual([0, 1, 2]);
+    expect(top.tags.every((t) => t === 7)).toBe(true);
+    expect(top.indices.length).toBeGreaterThan(100);
+    expect(top.indices.length).toBeLessThan(whole.indices.length / 4);
+  });
+
   it("two pieces make the whole", function () {
     var f = field(21, ball(6)),
       a = surface(f, 21, 21, 21, [0, 10, 0, 21]),
