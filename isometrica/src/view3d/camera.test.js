@@ -73,4 +73,23 @@ describe("the camera walks", function () {
     v.turn(300, 0);
     expect(v.onWall).toBe(false);
   });
+
+  it("come up out of the ground, is no wall's face while it rises", function () {
+    var v = view();
+
+    // on the hill's top, the camera still at the floor of the tunnel under it
+    v.setCamera({ x: 105, y: 200.5, yaw: 270, tilt: 30 });
+
+    var top = v.orbit.y;
+
+    v.orbit.y = 2;
+    v.wasUnder = true;
+    // a drag's events, with no frame between them
+    for (var i = 0; i < 5; i++) v.pan(0, 5);
+    expect(v.onWall).toBe(false);
+    expect(v.lookedAt).toBeCloseTo(top, 3);
+    // the edge of the hill after it: its face, still risen to or not
+    for (i = 0; i < 60 && !v.onWall; i++) v.pan(0, 20);
+    expect(v.walker.x).toBeGreaterThan(109);
+  });
 });

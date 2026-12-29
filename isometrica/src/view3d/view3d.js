@@ -390,7 +390,10 @@ function look(self, went, near) {
   }
 
   var gap = was - to,
-    may = went * (Math.tan(Math.min(o.tilt, 80) * RAD) + 0.5) + 0.02;
+    may = went * (Math.tan(Math.min(o.tilt, 80) * RAD) + 0.5) + 0.02,
+    // the wall come over in this step: a height still being caught up with is
+    // no wall's face
+    wall = self.lookedAt - to;
 
   if (Math.abs(gap) <= may) gap = 0;
   // still on it when only looked at again: a zoom, the ground touched
@@ -398,7 +401,7 @@ function look(self, went, near) {
   if (gap === 0 || below) self.onWall = false;
   else if (self.onWall)
     self.onWall = Math.cos((o.yaw - self.wallYaw) * RAD) > 0.7;
-  else if (near !== undefined && gap * near > 0) {
+  else if (gap * near > 0 && wall * near > 0 && Math.abs(wall) > may) {
     self.onWall = true;
     self.wallYaw = o.yaw;
   }

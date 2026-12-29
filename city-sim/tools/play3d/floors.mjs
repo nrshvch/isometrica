@@ -165,7 +165,7 @@ export async function floors({ page, check, out, opens, helpers }) {
   await shot("top");
   check(
     "15. on against the wall it climbs up on top of the hill",
-    !top.under && !top.open && top.h > dug[0][0] + 8,
+    !top.under && !top.open && !top.wall && top.h > dug[0][0] + 8,
     JSON.stringify(top),
   );
 
@@ -321,6 +321,7 @@ function inPage(at) {
         h: +c.h.toFixed(2),
         under: v.walker.isUnder(),
         open: v.cutAt() !== null,
+        wall: v.onWall,
       };
     },
     picked: function () {
