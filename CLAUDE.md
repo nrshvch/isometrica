@@ -122,7 +122,9 @@ Many files are 20-120 KB, a third of it comments.
   GL) at 640x400 and compared to `isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
   `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
-  `isometrica/go3d/out/`); and a firm's emblem read forwards on both
+  `isometrica/go3d/out/`); the real ground's (`lab/ground`: a cliff, by a low
+  sun too, ground shaped by hand, a cliff by the sea, a tunnel) with their
+  ground's triangles counted and hashed in `goldens/ground.json`; and a firm's emblem read forwards on both
   sides of its truck (`emblem.mjs`, `-- --scene=emblem`).
 - `npm run test:contract` - the view contract's tests (go3d L3): the 3D
   view driven through it on the contract page's world, in headless

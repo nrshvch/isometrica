@@ -75,7 +75,7 @@ A library of isometrica's, no view and no core in it, to be a package later.
 2. [ ] The library: store, field, skin, ball; fixtures, tests, a bench. The game
        does not use it yet.
 3. [ ] Checked by the prototype's own session against its scenes.
-4. [ ] Goldens and counts of today's cliffs, shaped and dug ground in `test:3d`,
+4. [x] Goldens and counts of today's cliffs, shaped and dug ground in `test:3d`,
        taken before the move.
 5. [ ] The core on it: Terrain, Hollows as names, saves, the digest, `CRUST` out.
 6. [ ] The view on it: chunks, skirts, colours, picking, castmap, the cutaway;

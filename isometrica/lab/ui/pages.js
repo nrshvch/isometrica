@@ -65,4 +65,12 @@ export var PAGES = [
       "a cliff, the 3D view behind the contract, driven by " +
       "npm run test:contract through window.__c.",
   },
+  {
+    id: "ground",
+    name: "Ground",
+    about:
+      "Places on the world's real ground - a cliff, ground shaped by hand, a " +
+      "cliff by the sea, a tunnel (?scene=) - with nothing growing on it, as " +
+      "npm run test:3d keeps them in pictures and counts.",
+  },
 ];

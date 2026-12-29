@@ -56,6 +56,13 @@ them all from `/`:
   host, out at sea, a city of nobody at ten in the morning) on a patch of
   flat ground, a slope and a cliff, the 3D view over it, and `window.__c`
   for `npm run test:contract` (`tools/go3d/contract.mjs`).
+- `/ground.html` - places on Terragen's real ground, plain JS
+  (`lab/ground/`): `?scene=` cliff, shaped, sea, tunnel (`scenes.js`: where,
+  what is done there by the player's commands - `world.js` - and the
+  pictures of it, `?shot=`), drawn by the 3D view, trees and animals left out.
+  `window.__shoot(name)` settles one still, `__numbers()` the ground's
+  triangles near the place and a hash of the cast ones (`numbers.js`), for
+  `npm run test:3d` (`GROUNDS` in `tools/go3d/scenes.mjs`).
 - `cities/check.js` is no page: `test:cities`'s check of a generated city.
 
 ## Building a page

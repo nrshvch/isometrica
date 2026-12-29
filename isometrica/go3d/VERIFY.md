@@ -45,6 +45,11 @@ P0), beside the existing `npm test`, `test:core`, `test:cities`,
 - Few and small (dozens, not hundreds): the files live in git.
 - They catch regressions. They are not evidence of quality or speed, and a
   real GPU will not match them pixel for pixel.
+- The real ground's scenes (step 17: `lab/ground`, `GROUNDS` in
+  `tools/go3d/scenes.mjs`) keep numbers beside the pictures, in
+  `goldens/ground.json`: by chunk near the place its vertices, triangles,
+  cast triangles and a hash of those, so one triangle moved fails the run.
+  Which: `out/<scene>.triangles.txt` of a run before and after, compared.
 - A golden is updated only by a step whose brief says the look changes, and
   the old and new pictures go in its report.
 

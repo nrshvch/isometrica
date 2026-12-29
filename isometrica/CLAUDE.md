@@ -166,7 +166,8 @@ its own: tiles of numbers, some made ahead for a seed's world
 React + Tailwind pages, one bench each: sounds, music, doppler, woods,
 traffic, 3d, models (every 3D model on a turntable, by level, with
 counts; `tools/go3d/turntable.mjs` its sheets), contract (the view
-contract's test page, its world `contract/world.js`). `cities/check.js` is `test:cities`'s check. Shared:
+contract's test page, its world `contract/world.js`), ground (places on the
+real ground, for `test:3d`). `cities/check.js` is `test:cities`'s check. Shared:
 `lab/ui` (`lab.css`, `kit.jsx`, `pages.js` lists the pages). A new page is
 an HTML file, its folder, and an entry in `lab/ui/pages.js`.
 

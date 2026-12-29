@@ -1,0 +1,80 @@
+{
+  "cliff": {
+    "779,637": {
+      "ground": {
+        "vertices": 8788,
+        "triangles": 5633,
+        "cast": 5249,
+        "hash": "b24d65e9a2eb098c"
+      }
+    },
+    "779,638": {
+      "ground": {
+        "vertices": 6614,
+        "triangles": 5286,
+        "cast": 4902,
+        "hash": "8a309434930f764d"
+      }
+    }
+  },
+  "shaped": {
+    "779,637": {
+      "ground": {
+        "vertices": 10231,
+        "triangles": 5735,
+        "cast": 5351,
+        "hash": "724010d647400b2c"
+      }
+    },
+    "779,638": {
+      "ground": {
+        "vertices": 6876,
+        "triangles": 5290,
+        "cast": 4906,
+        "hash": "bfc61e2c60645083"
+      }
+    }
+  },
+  "sea": {
+    "670,467": {
+      "ground": {
+        "vertices": 12704,
+        "triangles": 6161,
+        "cast": 5777,
+        "hash": "34de6fa0073da7db"
+      }
+    },
+    "670,468": {
+      "ground": {
+        "vertices": 10727,
+        "triangles": 5695,
+        "cast": 5311,
+        "hash": "70aaa6600b490b97"
+      }
+    }
+  },
+  "tunnel": {
+    "779,637": {
+      "ground": {
+        "vertices": 8802,
+        "triangles": 5632,
+        "cast": 5248,
+        "hash": "439a20f9779bf981"
+      },
+      "hollows": {
+        "vertices": 246,
+        "triangles": 82,
+        "cast": 82,
+        "hash": "3dc2df5ebe7e644e"
+      }
+    },
+    "779,638": {
+      "ground": {
+        "vertices": 6614,
+        "triangles": 5286,
+        "cast": 4902,
+        "hash": "8a309434930f764d"
+      }
+    }
+  }
+}
