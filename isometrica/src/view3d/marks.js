@@ -250,35 +250,37 @@ function dressed(border, dash) {
       : 0;
 }
 
-// a box's sides and top, its corners along x, up and along y, and the way
-// each looks
-var FACES = [
-  [0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, -1, 0, 0],
-  [1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0],
-  [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, -1],
-  [0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 0, 1],
-  [0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0],
-];
+// a wall [x, h, y a corner, going round it] (h in steps): a line round it and
+// the tint on it
+function side(layer, wall) {
+  var p = layer.tints.positions,
+    n = 0,
+    // the way it looks: across its foot
+    dx = wall[5] - wall[2],
+    dy = wall[0] - wall[3],
+    l = Math.hypot(dx, dy) || 1;
 
-// a block over tile from height h, `tall` steps: a line round each side of
-// it and the tint on it (x, h in steps, y: tinted)
-function block(layer, tile, h, tall) {
-  var x = Terrain.extractX(tile),
-    y = Terrain.extractY(tile),
-    p = layer.tints.positions;
+  for (var k = 0; k < 4; k++) {
+    var q = (((k + 3) & 3) * 3) | 0,
+      o = k * 3;
 
-  FACES.forEach(function (f) {
-    for (var k = 0; k < 4; k++) {
-      RING[k * 3] = x + f[k * 3];
-      RING[k * 3 + 1] = (h + f[k * 3 + 1] * tall) * STEP;
-      RING[k * 3 + 2] = y + f[k * 3 + 2];
-      for (var a = 0; a < 3; a++) NORMALS[k * 3 + a] = f[12 + a];
-    }
-    stroke(layer.batch, RING, 4, true, NORMALS, LINE);
-    [0, 1, 2, 0, 2, 3].forEach(function (k) {
-      p.push(RING[k * 3], RING[k * 3 + 1] / STEP, RING[k * 3 + 2]);
+    // (where a corner did not move two of its points are one)
+    if (wall[o] === wall[q] && wall[o + 1] === wall[q + 1])
+      if (wall[o + 2] === wall[q + 2]) continue;
+    RING[n * 3] = wall[o];
+    RING[n * 3 + 1] = wall[o + 1] * STEP;
+    RING[n * 3 + 2] = wall[o + 2];
+    NORMALS[n * 3] = dx / l;
+    NORMALS[n * 3 + 1] = 0;
+    NORMALS[n * 3 + 2] = dy / l;
+    n++;
+  }
+  if (n < 3) return;
+  stroke(layer.batch, RING, n, true, NORMALS, LINE);
+  for (k = 1; k < n - 1; k++)
+    [0, k, k + 1].forEach(function (v) {
+      p.push(RING[v * 3], RING[v * 3 + 1] / STEP, RING[v * 3 + 2]);
     });
-  });
 }
 
 function one(self, m) {
@@ -307,18 +309,12 @@ function one(self, m) {
       : cornersOf(terrain, list[i], under, CORNERS, lots);
   }
 
-  if (style.box) {
+  if (style.sides) {
     LINE.width = wide(style.width || TILE_WIDTH);
     dressed(border, style.dash);
-    for (i = 0; i < list.length; i++)
-      block(
-        layer,
-        list[i],
-        style.base === undefined
-          ? cornersOf(terrain, list[i], true, CORNERS)[0]
-          : style.base,
-        style.box,
-      );
+    style.sides.forEach(function (wall) {
+      side(layer, wall);
+    });
     if (fill[3] > 0) tinted(tints, from, fill);
     else tints.positions.length = from;
     return;

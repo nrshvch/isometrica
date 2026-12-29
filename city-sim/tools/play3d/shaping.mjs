@@ -412,6 +412,24 @@ export async function shaping({ page, check, out, foot }) {
     await shot("alone" + by);
   }
 
+  // one corner a step: how it was is seen under it, on the ground there
+  await drag(await p("window.__s.ball()"), 0, 1);
+
+  var tip = await drag(await p("window.__s.dot(3)"), 0, 1),
+    sides = await p("window.__s.sides()");
+
+  await shot("alone-corner");
+  check(
+    "16. a corner up a step without smoothing: a wall on both sides of it, from the ground as it was",
+    tip.pulled.length === 1 &&
+      sides.length === 2 &&
+      sides.every((w) => {
+        return w[1] === tip.is[w[6]] && w[4] === tip.is[w[7]];
+      }),
+    JSON.stringify([tip.is, tip.would, tip.pulled, sides]),
+  );
+  await button("Cancel");
+
   // (one that was not level is made so by the first step)
   var lvl = Math.max(...moved.is) - (new Set(moved.is).size > 1 ? 1 : 0);
 
@@ -431,10 +449,12 @@ export async function shaping({ page, check, out, foot }) {
 
   await shot("alone-done");
   check(
-    "16. and done so: the cells round it as they were",
-    stood.is.every((v) => v === lvl + 6) &&
-      (await p("window.__s.round()")).join() === before.join(),
-    JSON.stringify([stood.is, await p("window.__s.round()"), before]),
+    "16. and done so, the cells round it as they were - but for scree, and the brow come down, two steps at most",
+    stood.plain.every((v) => v === lvl + 7) &&
+      Math.max(...stood.is) === lvl + 7 &&
+      Math.min(...stood.is) >= lvl + 5 &&
+      (await p("window.__s.round(true)")).join() === before.join(),
+    JSON.stringify([stood, await p("window.__s.round(true)"), before]),
   );
 
   // off it, down on the ground beside, and two cells by a handle
@@ -462,6 +482,48 @@ export async function shaping({ page, check, out, foot }) {
   await button("Cancel");
 
   await button("Terrain");
+
+  // a house in a hill's way: the ground is torn off it and goes on past it
+  var lot = await p((a) => window.__s.house(a), at);
+
+  await p(
+    (a) =>
+      window.__p.set({
+        x: a[0] - 0.5,
+        y: a[1] + 0.5,
+        yaw: 30,
+        tilt: 45,
+        scale: 30,
+      }),
+    lot,
+  );
+  await p("window.__p.settle()");
+  await button("Smoothing");
+  await p((a) => window.__s.put([[a[0] - 2, a[1]]]), lot);
+
+  var torn = await drag(await p("window.__s.ball()"), 0, 17),
+    past = await p((a) => window.__s.would([a[0] + 1, a[1]]), lot),
+    under = await p((a) => window.__s.would(a), lot);
+
+  await shot("torn");
+  check(
+    "16. a house in the hill's way stays where it is, red, the hill torn off it, and it can be done",
+    torn.can &&
+      torn.smooth &&
+      under.every((v) => v === h) &&
+      Math.max(...past) > h &&
+      torn.redMarked > 0,
+    JSON.stringify([torn, past, under]),
+  );
+  await button("Done");
+  await p("window.__p.settle()");
+  await shot("torn-done");
+  check(
+    "16. and done, the house stands",
+    (await p((a) => window.__s.stands(a), lot)) &&
+      (await p((a) => window.__s.is(a), lot)).every((v) => v === h),
+  );
+  await button("Smoothing");
 
   // the menu's switch: the heights in numbers, off unless asked for
   await button("Menu");
@@ -548,6 +610,10 @@ function inPage() {
         y: y,
         tiles: t,
         is: is,
+        plain: terrain.plainCorners(t[0], [0, 0, 0, 0]),
+        redMarked: styles
+          .filter((m) => /^rgba\(2\d\d,\s*[0-9]{1,2},/.test(m.style.fill))
+          .reduce((n, m) => n + m.list.length, 0),
         would: a.ground.tileCorners(t[0], [0, 0, 0, 0]),
         pulled: a.pulled(),
         // the point beside it, as it would be
@@ -623,7 +689,7 @@ function inPage() {
       return screen((t & 0xffff) + dx + 0.5, (t >>> 16) + dy + 0.5, h);
     },
     // the corners of the eight round the picked cell as they would be
-    round: function () {
+    round: function (plain) {
       var t = tool().selection.tiles()[0],
         out = [];
 
@@ -632,7 +698,7 @@ function inPage() {
           if (i !== 0 || j !== 0)
             out.push(
               tool()
-                .ground.tileCorners(
+                .ground[plain ? "plainCorners" : "tileCorners"](
                   tile((t & 0xffff) + i, (t >>> 16) + j),
                   [0, 0, 0, 0],
                 )
@@ -640,6 +706,51 @@ function inPage() {
             );
 
       return out;
+    },
+    // the walls shown between the ground that was and the one that will be:
+    // [x, h, y, x, h, y] of their feet, and which corners of the cell these are
+    sides: function () {
+      var t = tool().selection.tiles()[0];
+
+      return Array.from(v.marks.tokens.values())
+        .flatMap((m) => m.style.sides || [])
+        .map((w) =>
+          w
+            .slice(0, 6)
+            .concat([
+              w[0] - (t & 0xffff) + 2 * (w[2] - (t >>> 16)),
+              w[3] - (t & 0xffff) + 2 * (w[5] - (t >>> 16)),
+            ]),
+        );
+    },
+    // a house put up on level ground nobody touched near a: its tile, or null
+    house: function (a) {
+      for (var r = 0; r < 81; r++) {
+        var x = a[0] + (r % 9) - 4,
+          y = a[1] + ((r / 9) | 0) - 4,
+          level = true;
+
+        for (var n = 0; n < 9; n++)
+          level =
+            level &&
+            terrain
+              .tileCorners(
+                tile(x + (n % 3) - 1, y + ((n / 3) | 0) - 1),
+                [0, 0, 0, 0],
+              )
+              .every((h) => h === a[2]);
+        if (!level) continue;
+        w.core.cities
+          .getCity(0)
+          .buildingService.buildBuilding(4012, tile(x, y), 0);
+
+        return [x, y];
+      }
+
+      return null;
+    },
+    stands: function (a) {
+      return w.core.buildingService.get(tile(a[0], a[1])) !== null;
     },
     is: function (a) {
       return terrain.tileCorners(tile(a[0], a[1]), [0, 0, 0, 0]);

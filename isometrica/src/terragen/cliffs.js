@@ -19,6 +19,17 @@ function patch(seed, x, y) {
   return v < -0.12 ? 0 : v < 0.14 ? 1 : 2;
 }
 
+/**
+ * The patch at a grid point where a high wall has its brow, or its foot: how
+ * much the ground comes down or up there, steps - for a wall made by hand
+ * (core/scree). raw: the noise it is of, to tell two alike apart.
+ */
+export function patchAt(brow, x, y, raw) {
+  var seed = brow ? BROW : FOOT;
+
+  return raw ? noise3(seed, x / 4.3, 0.5, y / 4.3) : patch(seed, x, y);
+}
+
 var FOOT = 907,
   BROW = 911,
   BOTH = 919,

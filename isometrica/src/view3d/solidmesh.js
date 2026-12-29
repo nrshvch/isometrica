@@ -11,26 +11,16 @@
  */
 import { surface } from "shared/voxel";
 import Terrain from "../core/terrain";
-import { SIDES } from "../core/hollows";
 import { fill, STEP } from "../terragen/solid";
 import { mouthsOf, cutOut, crownOf } from "./hollowmesh";
-import { carvedAt, cornerAt } from "../terragen/cliffs";
+import { carve } from "./carve";
+import { Ledges } from "./ledge";
 
 // tiles of ground round a chunk; a skirt: how far inside the edge and how
 // long, tiles
 var PAD = 3,
   BACK = 0.25,
-  HUNG = 4,
-  NEAR = 1e-4;
-
-// the way out over a tile's sides (core/hollows SIDES), and up
-var OUT = [
-    [-1, 0, 0],
-    [0, 0, -1],
-    [1, 0, 0],
-    [0, 0, 1],
-  ],
-  UP = [0, 1, 0];
+  HUNG = 4;
 
 /**
  * @param {Object} terrain the world's (core/terrain), with its rock
@@ -52,9 +42,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       },
       { x: x0 - PAD, y: y0 - PAD, w: w + 2 * PAD, h: h + 2 * PAD },
       Terrain.MAX_SLOPE,
-      function (x, y) {
-        return built !== undefined && built.get((y << 16) ^ x) !== null;
-      },
+      stands,
     ),
     LAYERS = s.layers,
     f = s.f,
@@ -68,21 +56,27 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     // the ways into the hollows, on the chunk's edges too, and the grid
     // points they stand between: the cliff is straight there
     mouths = mouthsOf(terrain, x0 - 1, y0 - 1, w + 2, h + 2),
-    held = new Set(),
-    // the tiles on corners of their own, those round the chunk too, by their
-    // place in it: left out of the skin, which goes on as if they were not
-    // there, and drawn by themselves (ledge)
-    ledges = ledgesOf(terrain, x0, y0, w, h);
-
-  ledges.forEach(function (o) {
-    for (var q = 0; q < 4; q++)
-      held.add((o.y + (q >> 1)) * 65537 + o.x + (q & 1));
-  });
+    held = new Set();
 
   mouths.forEach(function (m) {
     m.ends.forEach(function (p) {
       held.add(p[1] * 65537 + p[0]);
     });
+  });
+
+  // the ground round the tiles on corners of their own: not the skin's, which
+  // is as if they were not there
+  var ledges = new Ledges({
+    terrain: terrain,
+    seed: seed,
+    x0: x0,
+    y0: y0,
+    w: w,
+    h: h,
+    straight: function (x, z) {
+      return held.has((y0 + z) * 65537 + x0 + x);
+    },
+    built: stands,
   });
 
   // the vertices where the ground breaks (place)
@@ -93,6 +87,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     // and which are a wall's, between its brow and its foot
     slopes = [],
     walls = [],
+    // the line over a grid point each stands on, before it is carved
+    lines = [],
     g = surface(f, nx, ny, nz, box, place);
 
   for (var v = 0; v < g.vertices; v++) {
@@ -133,7 +129,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   for (var t = 0; t < g.indices.length; t += 3)
     if (
-      ledges.size > 0 &&
+      ledges.points.size > 0 &&
       onLedge(g.indices[t], g.indices[t + 1], g.indices[t + 2])
     )
       continue;
@@ -160,7 +156,31 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       );
     else out.triangle(g.indices[t], g.indices[t + 1], g.indices[t + 2]);
 
-  ledges.forEach(ledge);
+  ledges.draw(
+    function (at, slopes) {
+      var ids = at.map(function (p, n) {
+        var sx = slopes === null ? 0 : slopes[n * 2],
+          sz = slopes === null ? 0 : slopes[n * 2 + 1],
+          l =
+            32767 /
+            Math.sqrt(sx * sx * STEP * STEP + 1 + sz * sz * STEP * STEP);
+
+        return laid(p, -sx * STEP * l, l, -sz * STEP * l);
+      });
+
+      if (slopes === null) out.facet(ids[0], ids[1], ids[2], false);
+      else out.triangle(ids[0], ids[1], ids[2]);
+    },
+    function (at) {
+      var ids = at.map((p) => laid(p, 0, 32767, 0));
+
+      if (
+        mouths.length === 0 ||
+        !cutOut(out, ids[0], ids[1], ids[2], mouths, [x0, y0])
+      )
+        out.facet(ids[0], ids[1], ids[2], true);
+    },
+  );
 
   var hem = out.v;
 
@@ -170,125 +190,37 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
   return g;
 
-  // whether a triangle of the skin is a ledge's top, or a wall at its edge
-  function onLedge(a, b, c) {
-    var p = out.positions,
-      x = [p[a * 3], p[b * 3], p[c * 3]],
-      z = [p[a * 3 + 2], p[b * 3 + 2], p[c * 3 + 2]],
-      lx = Math.min.apply(null, x),
-      hx = Math.max.apply(null, x),
-      lz = Math.min.apply(null, z),
-      hz = Math.max.apply(null, z);
-
-    // (a wall on the line between two tiles is of both)
-    for (var i = Math.ceil(hx - 1 - NEAR); i <= lx + NEAR; i++)
-      for (var j = Math.ceil(hz - 1 - NEAR); j <= lz + NEAR; j++)
-        if (ledges.has(j * 65537 + i)) return true;
-
-    return false;
+  // whether something stands on tile x, y of the world
+  function stands(x, y) {
+    return built !== undefined && built.get((y << 16) ^ x) !== null;
   }
 
-  // a tile on corners of its own: its top, and a wall over each side down, or
-  // up, to the tile there - one of two such side by side has the wall between
-  function ledge(o) {
-    var x = o.x - x0,
-      y = o.y - y0,
-      c = o.corners,
-      n = [0, 0, 0, 0];
-
-    if (x < 0 || y < 0 || x >= w || y >= h) return;
-
-    var at = [0, 1, 2, 3].map(function (k) {
-      return [x + (k & 1), c[k] * STEP, y + (k >> 1)];
-    });
-
-    if (
-      c[0] + c[3] === c[1] + c[2] ||
-      Math.abs(c[0] - c[3]) > Math.abs(c[1] - c[2])
-    ) {
-      face(at[0], at[1], at[2], UP);
-      face(at[3], at[1], at[2], UP);
-    } else {
-      face(at[0], at[2], at[3], UP);
-      face(at[0], at[1], at[3], UP);
-    }
-
-    for (var k = 0; k < 4; k++) {
-      var nx = o.x + OUT[k][0],
-        ny = o.y + OUT[k][2];
-
-      if (nx < 0 || ny < 0 || nx > 0xffff || ny > 0xffff) continue;
-
-      var next = Terrain.convertToIndex(nx, ny);
-
-      if (k < 2 && terrain.ownCorners(next) !== null) continue;
-      terrain.tileCorners(next, n);
-
-      var a = at[SIDES[k][0]],
-        b = at[SIDES[k][1]],
-        d = [a[0], n[SIDES[(k + 2) & 3][0]] * STEP, a[2]],
-        e = [b[0], n[SIDES[(k + 2) & 3][1]] * STEP, b[2]],
-        da = a[1] - d[1],
-        db = b[1] - e[1];
-
-      // the edges cross: a wall this way and one that way, a corner each
-      if (da * db < 0) {
-        var t = da / (da - db),
-          m = [0, 1, 2].map((v) => a[v] + (b[v] - a[v]) * t);
-
-        wall(a, d, m, da, k);
-        wall(b, e, m, db, k);
-      } else {
-        if (da !== 0) wall(a, d, b, da, k);
-        if (db !== 0) wall(d, e, b, db, k);
-      }
-    }
-  }
-
-  // a wall's triangle, over side k, looking out of the tile where it stands
-  // over the one there, into it where it lies under
-  function wall(a, b, c, over, k) {
-    face(
-      a,
-      b,
-      c,
-      over > 0
-        ? OUT[k]
-        : OUT[k].map(function (v) {
-            return -v;
-          }),
+  // a vertex of the ledges' [height, x, z], tiles
+  function laid(p, nx, ny, nz) {
+    return out.vertex(
+      p[1],
+      p[0],
+      p[2],
+      nx,
+      ny,
+      nz,
+      share(p[1] + 0.5, p[2] + 0.5, 0),
+      share(p[1] + 0.5, p[2] + 0.5, 1),
+      share(p[1] + 0.5, p[2] + 0.5, 2),
     );
   }
 
-  // a triangle lit flat, seen from the side it looks to
-  function face(a, b, c, to) {
-    var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-      v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
-      turned =
-        (u[1] * v[2] - u[2] * v[1]) * to[0] +
-          (u[2] * v[0] - u[0] * v[2]) * to[1] +
-          (u[0] * v[1] - u[1] * v[0]) * to[2] <
-        0,
-      ids = [a, turned ? c : b, turned ? b : c].map(function (p) {
-        return out.vertex(
-          p[0],
-          p[1],
-          p[2],
-          0,
-          32767,
-          0,
-          share(p[0] + 0.5, p[2] + 0.5, 0),
-          share(p[0] + 0.5, p[2] + 0.5, 1),
-          share(p[0] + 0.5, p[2] + 0.5, 2),
-        );
-      });
+  // whether a triangle of the skin is the ledges' to draw
+  function onLedge(a, b, c) {
+    var i = [lines[a * 2], lines[b * 2], lines[c * 2]],
+      k = [lines[a * 2 + 1], lines[b * 2 + 1], lines[c * 2 + 1]];
 
-    if (
-      to === UP ||
-      mouths.length === 0 ||
-      !cutOut(out, ids[0], ids[1], ids[2], mouths, [x0, y0])
-    )
-      out.facet(ids[0], ids[1], ids[2], to !== UP);
+    return ledges.has(
+      Math.min.apply(null, i),
+      Math.max.apply(null, i),
+      Math.min.apply(null, k),
+      Math.max.apply(null, k),
+    );
   }
 
   // a vertex where tiles meet stands on their corner, at the height they
@@ -377,6 +309,8 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
         P[2] = same[1];
       }
     }
+    lines.push(i - PAD, k - PAD);
+    ledges.meet(i - PAD, k - PAD, y, P[0] - m + 0.5, P[2] - m + 0.5);
     for (q = 0; q < 4; q++)
       flat =
         flat &&
@@ -393,9 +327,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     var rock = [],
       x = x0 - PAD + i,
       z = y0 - PAD + k,
-      n = 0,
-      sx = 0,
-      sz = 0,
       brow = browOf(i, j, k, y, seen),
       q;
 
@@ -403,48 +334,35 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       var o = ((k + (q >> 1)) * nx + i + (q & 1)) * ny + j;
 
       rock[q] = q === brow || (f[o] > 0 && f[o + 1] > 0);
-      if (rock[q]) {
-        n++;
-        sx += q & 1 ? 1 : -1;
-        sz += q >> 1 ? 1 : -1;
-      }
     }
     if (held.has(z * 65537 + x)) return;
-    // (rock at two corners across from each other: as it is)
-    if (n === 0 || n === 4 || (n === 2 && sx === 0 && sz === 0)) return;
     // (the sea comes up to the tiles' line)
     if (y < 0.5 && lowest(seen) <= 0) return;
     // (whole under what stands on it)
     for (q = 0; q < 4; q++) if (rock[q] && seen[q].some((at) => at.bed)) return;
 
-    var by = brow < 0 ? carvedAt(seed, x, z, y) : 0,
-      // where to look how thick it is: under the brow
-      at = brow < 0 ? j : j - 1;
-
-    // a corner of the cliff: cut the same from foot to brow
-    if (n === 1) by = Math.max(by, cornerAt(seed, x, z));
-    if (brow < 0)
-      by = Math.min(
-        by,
-        clear > 0 ? Math.floor(clear / STEP + 1e-6) : undercut(rock),
+    // where to look how thick it is: under the brow
+    var at = brow < 0 ? j : j - 1,
+      by = carve(
+        seed,
+        x,
+        z,
+        y,
+        rock,
+        brow,
+        clear,
+        function (dx, dz) {
+          return stone((k + dz) * nx + i + dx, at);
+        },
+        undercut,
       );
-    if (by === 0) return;
-    sx = Math.sign(sx);
-    sz = Math.sign(sz);
-    // (both ways, and a wall across the tile it goes into as well: the two
-    // meet in its middle)
-    if (
-      sx !== 0 &&
-      sz !== 0 &&
-      !stone((k + (sz > 0 ? 2 : -1)) * nx + i + (sx > 0 ? 2 : -1), at)
-    )
-      by = 1;
-    P[0] += sx * Math.min(by, thick(i, at, k, sx, 0, n === 1 ? sz : 0)) * STEP;
-    P[2] += sz * Math.min(by, thick(i, at, k, 0, sz, n === 1 ? sx : 0)) * STEP;
+
+    P[0] += by[0];
+    P[2] += by[1];
 
     // a cliff's foot goes in where the ground under it is level: it goes on
     // in under the rock, its tiles whole
-    function undercut(rock) {
+    function undercut() {
       for (q = 0; q < 4; q++)
         if (
           rock[q]
@@ -454,9 +372,9 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
                   at.j === j && at.own.every((h) => Math.abs(h - y) < 1e-3),
               )
         )
-          return 0;
+          return false;
 
-      return 2;
+      return true;
     }
   }
 
@@ -500,25 +418,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
     }
 
     return one;
-  }
-
-  // how far a wall may go in along sx, sz, steps, 3 at most: one where the
-  // rock before it, or a tile to a side of that, is a tile wide - from both
-  // sides so, a half of it is left; on that side alone the corner goes to
-  // (one: 1 or -1 along the wall, 0: a wall both ways)
-  function thick(i, j, k, sx, sz, one) {
-    if (sx + sz === 0) return 0;
-
-    var a = sx + sz > 0 ? 1 : 0;
-
-    for (var q = one > 0 ? 1 : -1; q <= (one < 0 ? 0 : 2); q++) {
-      var c = sx !== 0 ? (k + q) * nx + i + a : (k + a) * nx + i + q,
-        behind = c + (sx !== 0 ? sx : sz * nx);
-
-      if (stone(c, j) && !stone(behind, j)) return 1;
-    }
-
-    return 3;
   }
 
   // how high the lowest of the tiles round a vertex is
@@ -612,9 +511,11 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
 
       top = Math.min(top, list[list.length - 1].own[3 - q]);
 
-      var o = ledges.get((y - 1 + (q >> 1)) * 65537 + x - 1 + (q & 1));
+      var o = ledges.own(x - 1 + (q & 1), y - 1 + (q >> 1))
+        ? ledges.corners(x - 1 + (q & 1), y - 1 + (q >> 1))
+        : undefined;
 
-      if (o !== undefined) top = Math.min(top, o.corners[3 - q] * STEP);
+      if (o !== undefined) top = Math.min(top, o[3 - q] * STEP);
     }
 
     return top;
@@ -661,27 +562,6 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
       (colours[r] * (1 - u) + colours[r + 3] * u) * v
     );
   }
-}
-
-// the tiles on corners of their own in w by h of them from x0, y0 and one
-// round: {x, y, corners}, by j * 65537 + i in there
-function ledgesOf(terrain, x0, y0, w, h) {
-  var out = new Map();
-
-  if (!(terrain.owned > 0)) return out;
-  for (var j = -1; j <= h; j++)
-    for (var i = -1; i <= w; i++) {
-      var x = x0 + i,
-        y = y0 + j;
-
-      if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) continue;
-
-      var c = terrain.ownCorners(Terrain.convertToIndex(x, y));
-
-      if (c !== null) out.set(j * 65537 + i, { x: x, y: y, corners: c });
-    }
-
-  return out;
 }
 
 // whether an edge of a tile in the chunk or beside it is a cliff's, or a

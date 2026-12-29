@@ -45,9 +45,9 @@
  * @property {string} [fill]
  * @property {string} [border]
  * @property {number} [width] the line's (1 a tile's, 2 an outline's)
- * @property {number} [box] each tile a block so many steps high, its sides
- *   lined and tinted: rock to be dug (view/level), or pulled up as a cliff
- * @property {number} [base] the height it stands from, if not its tile's
+ * @property {number[][]} [sides] walls lined and tinted instead of the tiles,
+ *   each its four corners, x, h, y (tiles, steps, tiles): the ground pulled up
+ *   or down, from how it was to how it would be
  * @property {number[]} [dash] on, off along the line ([4]: 4 on, 4 off)
  * @property {boolean} [outline]
  * @property {number} [inset] an outline's line this far inside its edge

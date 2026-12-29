@@ -264,20 +264,17 @@ describe("the ground shaped by hand", () => {
     );
   });
 
-  it("moves one after another come to one plan, and back to none", () => {
+  it("a hill is torn round what stays, and goes on past it", () => {
     var t = land(),
-      tile = at(X, Y),
-      plan = t.planMoves([tile], [{ by: 3 }, { by: 2, corner: 0 }]);
+      house = at(X + 1, Y),
+      plan = t.planMoves([at(X, Y)], [{ by: 12 }], new Set([house])),
+      after = t.after(plan);
 
-    expect(t.after(plan).tileCorners(tile)).toEqual([25, 23, 23, 23]);
-    plan = t.planMoves(
-      [tile],
-      [
-        { by: 3, corner: 1 },
-        { by: -3, corner: 1 },
-      ],
-    );
-    expect(plan.tiles).toEqual([]);
+    expect(after.tileCorners(house)).toEqual(t.tileCorners(house));
+    expect(after.tileCorners(at(X, Y))).toEqual([32, 32, 32, 32]);
+    // behind it the hill is as it would be, round it
+    expect(Math.max(...after.tileCorners(at(X + 2, Y)))).toBeGreaterThan(20);
+    others(t, after, plan.tiles);
   });
 
   it("at a cliff's foot the cell goes, the cliff stays", () => {

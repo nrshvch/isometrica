@@ -18,6 +18,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor),
+  `scree.js` (what a wall made by hand gets once done),
   `hollows.js` (tunnels and caves: floors under the ground), `surface.js`, `climate.js`,
   `woods.js`, `ambient.js`. Also `rotation.js`, `roadrules.js`.
 - `works.js` - the bulldozers as records: clearing, sweeping, demolishing a
@@ -87,7 +88,8 @@ engine (but `events`).
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
 `hollowmesh.js` (tunnels' floors, walls, ceilings),
-`solidmesh.js` (a chunk with cliffs, out of `terragen/solid.js` and
+`ledge.js` (tiles on corners of their own), `solidmesh.js` (a chunk with
+cliffs, out of `terragen/solid.js` and
 `terragen/cliffs.js`),
 `space.js` (the one mapping from the world's x, y, h to three's space:
 the world's axes are left-handed, 2D's, and hang under one mirror at the

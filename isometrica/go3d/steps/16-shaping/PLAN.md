@@ -30,10 +30,13 @@ wall.
   region). `planLevel` goes by the corners tiles are drawn at; `settle` puts
   into the points what they can say and the rest into `own`, none left once
   the ground is back.
-- Drawn by `solidmesh.js` `ledge`: exact tops, straight walls of rock. A cliff
-  beside such a tile stands straight along it, its carving held: wall and cell
-  are one rise. (The cliffs' own mesher, given such corners, loses a single
+- Drawn by `view3d/ledge.js`: exact tops, walls carved as the cliffs' own and
+  one with them. (The cliffs' own mesher, given such corners, loses a single
   corner and drags the neighbours: 38 scenes probed.)
+- Scree and brow are an overlay (`Terrain#lean`), not the ground: levelled from
+  leaned corners a pull came out a step or two off, and they added up.
+- Torn by one plan with what is in the way put back after: held from the
+  start, a street stopped the hill for good.
 - A wall is no rope: at a cliff's foot its top stays, until the foot is pulled
   past it; then it comes along.
 
@@ -54,7 +57,11 @@ wall.
        across a cliff, the seam at row 32768, a late answer, moves checked.
 5. [x] The owner played it; round two: one switch, the ball, cells alone,
        everything on the cell's plane (above).
-6. [ ] The owner plays round two.
+6. [x] The owner played it; round three: walls made by hand look as the
+       generator's once done - scree, the brow down, carved - and are shown
+       plain before; a house in a hill's way tears it there, not refuses it;
+       the lower edge seen for one corner too.
+7. [ ] The owner plays round three.
 
 Later, each with the owner: the same handles on a wall (a tunnel, out as well
 as in); a hole through the top, and closing one; how a cave is looked into.

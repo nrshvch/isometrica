@@ -179,7 +179,7 @@ function cornersRange(terrain, tile, sizeX, sizeY) {
 
   for (var x = 0; x < sizeX; x++)
     for (var y = 0; y < sizeY; y++)
-      terrain.tileCorners(Terrain.off(tile, x, y)).forEach(function (h) {
+      Surface.ground(terrain, Terrain.off(tile, x, y)).forEach(function (h) {
         min = Math.min(min, h);
         max = Math.max(max, h);
       });
@@ -327,6 +327,8 @@ Buildings.prototype.build = function (building) {
     removeTree(this, tile);
     this.byTile[tile] = building;
   }
+  if (building.surface)
+    this.world.terrain.straighten(Surface.footprint(building));
 
   var sub1 = Events.on(
     building,

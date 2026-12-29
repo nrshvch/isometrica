@@ -98,7 +98,8 @@ Level.prototype.tap = function (cell, hit) {
     else if (hit[AIR] !== -1) {
       // from the floor before it up, a storey at a time
       var over = (hit[SIDE] + 2) & 3,
-        c = terrain.tileCorners(hit[AIR], C),
+        // (without its scree: what is built before it takes that away)
+        c = terrain.plainCorners(hit[AIR], C),
         foot = Math.max(c[OVER[over][0]], c[OVER[over][1]]);
 
       into = over;

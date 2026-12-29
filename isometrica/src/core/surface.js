@@ -25,13 +25,14 @@ var RAMP_TOPS = {
 Surface.RAMP_TOPS = RAMP_TOPS;
 
 /**
- * The heights of the ground at the corners of tile, A, B, C and D.
+ * The heights of the ground at the corners of tile, A, B, C and D - with no
+ * lean by a wall: that goes when something is built (Terrain#straighten).
  *
  * @param terrain {Terrain} the terrain - or the ground as a plan would leave
  *        it (Terrain#after)
  */
 Surface.ground = function (terrain, tile) {
-  return terrain.tileCorners(tile);
+  return terrain.plainCorners(tile);
 };
 
 /**

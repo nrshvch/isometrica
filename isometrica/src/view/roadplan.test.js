@@ -12,6 +12,9 @@ var T = Terrain.convertToIndex;
 // ground by a height at each grid point: h(x, y)
 function land(h) {
   return {
+    plainCorners: function (tile) {
+      return this.tileCorners(tile);
+    },
     tileCorners: function (tile, out) {
       var x = Terrain.extractX(tile),
         y = Terrain.extractY(tile);

@@ -12,6 +12,9 @@ function at(x, y) {
 function world() {
   var t = {
     hollows: new Hollows(Terrain),
+    plainCorners: function (cell, out) {
+      return this.tileCorners(cell, out);
+    },
     tileCorners: function (cell, out) {
       out = out || [];
       var o = Terrain.isUnder(cell) ? this.hollows.get(cell) : undefined,

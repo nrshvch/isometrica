@@ -1440,6 +1440,14 @@ Ground.prototype.read = function (feed) {
       stale(this, x, y + 2);
       stale(this, x + 2, y + 2);
     }
+    // a wall is carved by what is two tiles off (view3d/carve)
+    if (kind === CHANGE.GROUND)
+      for (var d = -2; d <= 2; d += 4) {
+        stale(this, x + d, y - 2);
+        stale(this, x + d, y);
+        stale(this, x + d, y + 2);
+        stale(this, x, y + d);
+      }
     any = true;
   }
 

@@ -31,6 +31,20 @@ import { road, profile } from "./roads";
 var CORNERS = [0, 0, 0, 0],
   ORDER = 30;
 
+// a planned road's surface clear of the scree there is, which goes when it is
+// built (core/terrain straighten)
+function over(terrain, tile, surface) {
+  if (!terrain.lean || !terrain.lean[tile]) return surface;
+
+  var by = terrain.tileCorners(tile, CORNERS).reduce(function (most, h, k) {
+    return Math.max(most, h - surface[k]);
+  }, 0);
+
+  return surface.map(function (h) {
+    return h + by;
+  });
+}
+
 /**
  * @param core the world
  * @param material {function(number): Material} a material of the
@@ -201,7 +215,7 @@ Ghosts.prototype.set = function (key, items) {
           w,
           0,
           terrain.tileCorners(it.tile, CORNERS),
-          it.road.surface,
+          over(terrain, it.tile, it.road.surface),
           x,
           y,
           profile(

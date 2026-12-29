@@ -19,6 +19,7 @@ import Terrain from "./terrain";
 import ErrorCode from "./errorcode";
 import TerrainType from "./terraintype";
 import Surface from "./surface";
+import { weather } from "./scree";
 import Rotation from "./rotation";
 import BuildingState from "./buildingstate";
 import Levels from "./levels";
@@ -1285,7 +1286,7 @@ City.prototype.terraform = function (tiles, direction, moves) {
     while (!iter.done) keep[iter.next()] = true;
   });
 
-  terrain.modify(quote.plan, keep);
+  terrain.modify(screed(this.world, quote.plan, moves), keep);
   this.resourcesModule.subResource(Resource.money, quote.cost);
 
   return {
@@ -1296,6 +1297,25 @@ City.prototype.terraform = function (tiles, direction, moves) {
     kept: quote.kept,
   };
 };
+
+//a plan of moves with what its walls get once made (core/scree) - which moves
+//the ground under more tiles, those with nothing on them: cleared as well
+function screed(world, plan, moves) {
+  if (!moves) return plan;
+
+  var made = weather(world.terrain, plan, function (tile) {
+    return (
+      world.buildingService.get(tile) !== null ||
+      world.terrain.beingCleared(tile) ||
+      world.buildingService.reserved(tile)
+    );
+  });
+
+  if (made.leaned)
+    made.tiles = Array.from(new Set(plan.tiles.concat(made.leaned)));
+
+  return made;
+}
 
 //what a plan of the hollows (core/hollows) comes to, cost each of them, and
 //what is in its way: {error, tile, cost, plan, blocked}, as #quoteTerraform
@@ -1342,6 +1362,9 @@ function quoteReshape(self, plan, cost, tile0) {
       return { error: ErrorCode.BEING_CLEARED, tile: cells[i], cost: 0 };
 
   check = after.hollows.check(after, after.hollows.tilesOf(plan));
+  //without the scree on the ground as well, which goes when it is built on
+  if (check.error === ErrorCode.NONE)
+    check = after.hollows.check(after.plain(), after.hollows.tilesOf(plan));
   if (check.error !== ErrorCode.NONE)
     return { error: check.error, tile: check.tile, cost: 0 };
 
@@ -1429,6 +1452,44 @@ function rises(before, after, tile) {
   );
 }
 
+// What was pulled as a plan (Terrain#planMoves) torn off what is in its way:
+// the tiles of a building that would not stand on the ground as it would be,
+// those being cleared or kept for one, stay as they are and the rest goes on
+// past them. {plan, held: Set of them, blocked: the buildings' among them}
+function planRound(world, tiles, moves) {
+  var terrain = world.terrain,
+    plan = terrain.planMoves(tiles, moves),
+    held = new Set(),
+    blocked = [];
+
+  if (plan !== null) {
+    var after = terrain.after(plan);
+
+    plan.tiles.forEach(function (tile) {
+      if (held.has(tile)) return;
+
+      var b = world.buildingService.get(tile);
+
+      if (terrain.beingCleared(tile) || world.buildingService.reserved(tile))
+        held.add(tile);
+      else if (
+        b !== null &&
+        BuildingData[b.buildingCode].classCode !== BuildingClassCode.tree &&
+        !Surface.standsOn(after, b)
+      )
+        for (var iter = b.occupiedTiles(); !iter.done;) {
+          var t = iter.next();
+
+          held.add(t);
+          blocked.push(t);
+        }
+    });
+    if (held.size > 0) plan = terrain.planMoves(tiles, moves, held);
+  }
+
+  return { plan: plan, held: held, blocked: blocked };
+}
+
 /**
  * What #terraform would do and charge, without doing it: cost is the price
  * even when the city cannot afford it (NOT_ENOUGH_RES), and 0 when it cannot
@@ -1439,11 +1500,13 @@ function rises(before, after, tile) {
  * @param [moves] {Object[]} instead of a step that way, what was pulled
  *        (Terrain#planMoves)
  * @returns {{error: number, tile: number, cost: number, plan: Object,
- *          planted: number[], kept: Building[], blocked: number[]}} plan,
+ *          planted: number[], kept: Building[], blocked: number[],
+ *          held: Set}} plan,
  *          planted and kept - what stays standing - are for
  *          #terraform to carry out: the ground to move and the trees put down
  *          in its way. blocked is, with TILE_TAKEN, every tile the buildings
- *          in the way stand on - the whole of each of them
+ *          in the way stand on - the whole of each of them; held, with moves,
+ *          the tiles the ground is torn round instead (planRound)
  */
 City.prototype.quoteTerraform = function (tiles, direction, moves) {
   if (Terrain.isUnder(tiles[0]))
@@ -1456,9 +1519,8 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
 
   var world = this.world,
     terrain = world.terrain,
-    plan = moves
-      ? terrain.planMoves(tiles, moves)
-      : terrain.planLevel(tiles, direction),
+    round = moves ? planRound(world, tiles, moves) : null,
+    plan = round !== null ? round.plan : terrain.planLevel(tiles, direction),
     tile0 = tiles[0],
     cost = 0,
     planted = [],
@@ -1466,6 +1528,8 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
     blockers = Object.create(null),
     kept = [],
     keeps = Object.create(null),
+    //(the scree of a wall is not paid for)
+    before = terrain.plain(),
     after,
     tile,
     building,
@@ -1475,13 +1539,40 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
   if (plan === null)
     return { error: ErrorCode.TERRAFORM_TOO_LARGE, tile: tile0, cost: 0 };
 
+  //nothing picked but what is in the way
+  if (
+    round !== null &&
+    round.held.size > 0 &&
+    tiles.every(function (tile) {
+      return round.held.has(tile | 0);
+    })
+  )
+    return round.blocked.length > 0
+      ? {
+          error: ErrorCode.TILE_TAKEN,
+          tile: round.blocked[0],
+          cost: 0,
+          blocked: round.blocked,
+        }
+      : {
+          error: ErrorCode.BEING_CLEARED,
+          tile: tile0,
+          cost: 0,
+        };
+
   after = terrain.after(plan);
 
   //rock enough left over the caves under it, none of them broken into
   var rock = terrain.hollows.check(after, plan.tiles);
 
   if (rock.error !== ErrorCode.NONE)
-    return { error: rock.error, tile: rock.tile, cost: 0 };
+    return {
+      error: rock.error,
+      tile: rock.tile,
+      cost: 0,
+      held: round === null ? undefined : round.held,
+      plan: plan,
+    };
 
   for (i = 0; i < plan.tiles.length; i++) {
     tile = plan.tiles[i];
@@ -1529,11 +1620,11 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
     //ground moves
     cost +=
       Config.terraformTileCost *
-      ((moves ? rises(terrain, after, tile) : direction > 0) &&
+      ((moves ? rises(before, after, tile) : direction > 0) &&
       terrain.getTerrainType(tile) === TerrainType.water
         ? Config.terraformWaterFactor
         : 1) *
-      (moves ? stepsOf(terrain, after, tile) : 1);
+      (moves ? stepsOf(before, after, tile) : 1);
 
     if (world.envService.hasScenery(tile)) cost += Config.clearTileCost;
   }
@@ -1555,6 +1646,7 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
     plan: plan,
     planted: planted,
     kept: kept,
+    held: round === null ? undefined : round.held,
   };
 };
 

@@ -282,7 +282,11 @@ corner (`Style.dots`), pulled by itself. What was pulled is a list of moves
 tick (`terraform`'s `moves`) and dropped with the cross, which leaves when
 nothing is pulled. One switch, smoothing: on, the ground round comes along
 once an edge is over `MAX_SLOPE`; off (`sharp`), the picked tiles alone move,
-whatever is beside them (core: Terrain `own`). The heights in numbers are for
+whatever is beside them (core: Terrain `own`). What is in the way - a building
+that would not stand there after, a tile being cleared - stays, red, and the
+ground is torn off it and goes on past it (`quoteTerraform`'s `held`; the
+preview is the quote's own plan). Off, or at such a tear, walls are shown from
+the ground as it was to the one there will be (`Style.sides`). The heights in numbers are for
 debugging: `setNumbers`, off (city-sim's menu, Ground heights).
 
 It works on a **plane** (`view/plane.js`): the ground one gets to from the
@@ -394,7 +398,7 @@ dug by blocks (Floors).
 - One rule for ground and wall: two points of a surface side by side are four
   steps apart at most, a step a quarter of a tile. The ground's go up and down
   (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is a wall), a
-  wall's sideways (`solidmesh.js` `into`). A broken tile lies as the side it
+  wall's sideways (`view3d/carve.js`). A broken tile lies as the side it
   keeps to, the rest a wall.
 - A cliff's looks are `terragen/cliffs.js`, noise by the place, nothing kept:
   - `carvedAt`, `cornerAt`: a wall's points a storey apart go into the rock,
@@ -408,6 +412,16 @@ dug by blocks (Floors).
     an even slope two tiles long, one of 6 three. Only with level ground
     straight behind: a tile tilts by its edge, none sinks whole. The top goes
     down over the sea too, nothing goes up out of it.
+- Walls made by hand look so too. A tile on corners of its own (`own`) is
+  not in the field: `view3d/ledge.js` draws every top and wall that has one of
+  its corners, carved by the same rule (`view3d/carve.js`), and takes the
+  skin's own vertices where the two meet. Scree and a brow come down
+  (`core/scree.js`, the generator's patches, two steps at most, walls of 5
+  steps and more) are laid on when a plan is done, not shown before: a tile's
+  `lean`, over its corners and saved beside them. Every plan is made without
+  it (`Terrain#plain`), so a wall let down leaves the ground as it was;
+  none by the world's own cliffs, on what is built or into a cave's ceiling;
+  what is built takes it away (`straighten`, `Surface.ground`).
 - A tile with its corner cut (`Terrain#isCut`) is not whole: nothing is built
   on it. No building puts ground under itself: flat ground or a ramp, a step
   under it at a corner at most (`Surface.fits`).

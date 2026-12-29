@@ -80,12 +80,17 @@ export function pull(pulled, corner, by) {
   return list;
 }
 
-/** The ground as it would be, tiles pulled so; as it is, if it cannot be. */
-export function planned(terrain, tiles, pulled, smooth) {
+/**
+ * The ground as it would be, tiles pulled so; as it is, if it cannot be. By
+ * the city's own quote of it, if there is one: torn round what is in the way.
+ */
+export function planned(terrain, tiles, pulled, smooth, quote) {
   var plan =
     tiles.length === 0 || pulled.length === 0
       ? null
-      : terrain.planMoves(tiles, movesOf(smooth, pulled));
+      : quote
+        ? quote.plan || null
+        : terrain.planMoves(tiles, movesOf(smooth, pulled));
 
   return {
     ground: plan === null ? terrain : terrain.after(plan),
@@ -98,6 +103,88 @@ export function quote(city, mode, tiles, pulled, smooth) {
   return mode === "clear"
     ? city.quoteClear(tiles)
     : city.quoteTerraform(tiles, 1, movesOf(smooth, pulled));
+}
+
+// a tile's sides, -x, -y, +x, +y: the way over each, and its two corners
+var OVER = [
+  [-1, 0, 0, 2],
+  [0, -1, 0, 1],
+  [1, 0, 1, 3],
+  [0, 1, 2, 3],
+];
+
+/**
+ * The walls between the ground that was and the one there will be over the
+ * sides of tiles, each [x, h, y] of four corners, its foot first; none
+ * between two that go alike. to: over the sides to these tiles alone (a Set).
+ */
+export function sides(before, after, tiles, to) {
+  var moved = new Set(tiles),
+    out = [];
+
+  function corners(terrain, tile) {
+    return terrain.tileCorners(tile, [0, 0, 0, 0]);
+  }
+
+  tiles.forEach(function (tile) {
+    var x = Terrain.extractX(tile),
+      y = Terrain.extractY(tile),
+      was = corners(before, tile),
+      will = corners(after, tile);
+
+    OVER.forEach(function (o, s) {
+      var a = o[2],
+        b = o[3],
+        next = Terrain.step(tile, s),
+        rim = OVER[(s + 2) & 3];
+
+      if (was[a] === will[a] && was[b] === will[b]) return;
+      if (to && !to.has(next)) return;
+      if (moved.has(next)) {
+        var w = corners(before, next),
+          l = corners(after, next);
+
+        if (
+          w[rim[2]] === was[a] &&
+          w[rim[3]] === was[b] &&
+          l[rim[2]] === will[a] &&
+          l[rim[3]] === will[b]
+        )
+          return;
+      }
+
+      var ax = x + (a & 1),
+        ay = y + (a >> 1),
+        bx = x + (b & 1),
+        by = y + (b >> 1);
+
+      out.push(
+        [ax, was[a], ay, bx, was[b], by].concat([
+          bx,
+          will[b],
+          by,
+          ax,
+          will[a],
+          ay,
+        ]),
+      );
+    });
+  });
+
+  return out;
+}
+
+/** Those of held (a Set) that are picked, or beside what moves. */
+export function torn(moved, picked, held) {
+  var near = new Set(picked);
+
+  moved.forEach(function (tile) {
+    for (var s = 0; s < 4; s++) near.add(Terrain.step(tile, s));
+  });
+
+  return Array.from(held).filter(function (tile) {
+    return near.has(tile);
+  });
 }
 
 /** The command that does mode to tiles in city (core/commands). */

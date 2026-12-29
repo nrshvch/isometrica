@@ -1467,10 +1467,16 @@ Tools.prototype.shape = function (mode) {
     // would be
     on = plane.split(core.terrain, sel.tiles()).on;
 
-    var plan = Shaping.planned(core.terrain, on, pulled, self.smooth),
+    var c = city(),
+      q =
+        !c || on.length === 0 || (pending !== "clear" && pulled.length === 0)
+          ? null
+          : Shaping.quote(c, pending, on, pulled, self.smooth),
+      plan = Shaping.planned(core.terrain, on, pulled, self.smooth, q),
+      // what is in the way: the ground is torn there
+      held = (q && q.held) || new Set(),
       ring = Shaping.rings(sel.tiles()),
       byRing = [[], [], []],
-      c = city(),
       marks,
       tops,
       grounded;
@@ -1504,27 +1510,16 @@ Tools.prototype.shape = function (mode) {
       mark(list, RINGS[i]);
     });
     mark(plan.tiles, MOVED);
-    // walls round what goes alone, from the ground there was to the one
-    // there will be
-    if (!self.smooth)
-      plan.tiles.forEach(function (tile) {
-        var was = highest(core.terrain, tile),
-          will = highest(plan.ground, tile);
+    // from the ground there was to the one there will be: round all that goes
+    // alone, or where it is torn off what is in the way
+    var walls = Shaping.sides(
+      core.terrain,
+      plan.ground,
+      plan.tiles,
+      self.smooth ? held : null,
+    );
 
-        if (
-          was !== will &&
-          pulled.every(function (m) {
-            return m.corner === -1;
-          })
-        )
-          mark(
-            [tile],
-            Object.assign(
-              { box: Math.abs(will - was), base: Math.min(was, will) },
-              WALLED,
-            ),
-          );
-      });
+    if (walls.length > 0) mark(on, Object.assign({ sides: walls }, WALLED));
     mark(on, PICKED);
     mark(
       off,
@@ -1566,7 +1561,7 @@ Tools.prototype.shape = function (mode) {
       controls.canSubmit(false);
       return;
     }
-    if (on.length === 0 || (pending !== "clear" && pulled.length === 0)) {
+    if (q === null) {
       tag(self, []);
       worldScreen.showHint(
         on.length === 0
@@ -1579,12 +1574,11 @@ Tools.prototype.shape = function (mode) {
       return;
     }
 
-    var q = Shaping.quote(c, pending, on, pulled, self.smooth),
-      price = "$" + money(q.cost || 0),
+    var price = "$" + money(q.cost || 0),
       reason = Shaping.errorText[q.error] || "can't do that",
       question = Shaping.question(pending);
 
-    if (q.blocked !== undefined) mark(q.blocked, ROCK);
+    mark(q.blocked || Shaping.torn(plan.tiles, on, held), ROCK);
 
     // over the picked ground's box: what it comes to (grey when it cannot
     // be paid), or why not (2D terrainman updateQuote)

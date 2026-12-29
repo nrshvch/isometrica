@@ -194,11 +194,13 @@ reload it goes on from as far along as it was.
   `MAX_SLOPE` - the generator's own rule - and a wall is no rope; `sharp`,
   the tiles alone, whatever the grid points shared with others say: such a
   tile keeps corners of its own (`own`, `ownCorners`; read heights by
-  `tileCorners`, not the grid points). A tile is paid for by the steps its furthest corner goes. OpenTTD-style:
+  `tileCorners`, not the grid points). A wall of it gets scree and its brow
+  comes down (`core/scree.js`: `lean`, docs/view.md), gone where something is
+  built. A tile is paid for by the steps its furthest corner goes. OpenTTD-style:
   whatever stands stays where its surface still fits the new ground, the
   concrete taking up the difference; anything that would not fit (under the
   ground, over a step above it, in the water, a ramp on the shore) is in the
-  way.
+  way: what was pulled (`moves`) is torn off it, a step's `direction` refused.
 
 ## Work lights
 

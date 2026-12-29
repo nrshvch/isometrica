@@ -183,6 +183,8 @@ describe("solidOf", function () {
   }
 
   it("a tile with corners of its own is drawn by them, the ones round it as they were", function () {
+    carved = false;
+
     // a cliff at x 30, a slope before x 12
     var high = (x) =>
         (x > X + 30 ? 100 : 60) + Math.max(0, Math.min(8, X + 12 - x)),
@@ -242,7 +244,100 @@ describe("solidOf", function () {
     });
   });
 
+  // the sides of a mesh's triangles that no other triangle shares, by their
+  // ends in the world, but for those in the chunk's own edges
+  function open(g, dx, dy, into) {
+    var at = (v) =>
+      [0, 1, 2]
+        .map((n) =>
+          Math.round((g.positions[v * 3 + n] + [dx, 0, dy][n]) * 1000),
+        )
+        .join();
+
+    for (var n = 0; n < g.cast; n += 3) {
+      var v = [0, 1, 2].map((k) => at(g.indices[n + k]));
+
+      for (var k = 0; k < 3; k++) {
+        var a = v[k],
+          b = v[(k + 1) % 3];
+
+        // (one way round and the other: closed)
+        if (into.get(b + ";" + a) > 0)
+          into.set(b + ";" + a, into.get(b + ";" + a) - 1);
+        else into.set(a + ";" + b, (into.get(a + ";" + b) || 0) + 1);
+      }
+    }
+  }
+
+  // whether two tiles' edges cross on the side segment p is on: they meet in a
+  // point of neither's (closed to the eye, not by their vertices)
+  function crossing(t, p) {
+    var along = p[0][2] === p[1][2] ? 0 : 2,
+      line = p[0][2 - along],
+      i = Math.floor(Math.min(p[0][along], p[1][along])),
+      c = (x, y) =>
+        t.tileCorners(Terrain.convertToIndex(X + x, Y + y), [0, 0, 0, 0]),
+      a = along ? c(line - 1, i) : c(i, line - 1),
+      b = along ? c(line, i) : c(i, line);
+
+    return along
+      ? (a[1] - b[0]) * (a[3] - b[2]) < 0
+      : (a[2] - b[0]) * (a[3] - b[1]) < 0;
+  }
+
+  it("carved, such tiles close with the cliffs round them, over a chunk's edge too", function () {
+    var seed = 5,
+      rnd = (n) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n,
+      inWall = 0;
+
+    for (var round = 0; round < 40; round++) {
+      var t = real(
+          round & 1
+            ? () => 60
+            : (x, y) => (x - X + ((y - Y) >> 2) > 48 ? 90 : 60),
+          () => false,
+        ),
+        sides = new Map();
+
+      for (var n = 0; n < 12; n++) {
+        var h = 40 + rnd(60),
+          c = rnd(3)
+            ? [h, h, h, h]
+            : [h, h + rnd(5), h + rnd(5), h + 2 + rnd(3)],
+          tile = Terrain.convertToIndex(X + 42 + rnd(10), Y + 18 + rnd(10));
+
+        if (!t.own[tile]) t.owned++;
+        t.own[tile] = c;
+      }
+      [0, 48].forEach((dx) => {
+        var g = solidOf(t, X + dx, Y, 48, 48, colours);
+
+        open(g, dx, 0, sides);
+        for (var v of new Set(g.indices.slice(0, g.cast)))
+          if (g.positions[v * 3] % 1 || g.positions[v * 3 + 2] % 1) inWall++;
+      });
+
+      var left = [];
+
+      sides.forEach((many, key) => {
+        if (many === 0) return;
+
+        var p = key.split(";").map((q) => q.split(",").map((s) => s / 1000));
+
+        // (the two chunks' outer edges)
+        if ([0, 96].some((e) => p[0][0] === e && p[1][0] === e)) return;
+        if ([0, 48].some((e) => p[0][2] === e && p[1][2] === e)) return;
+        if (crossing(t, p)) return;
+        left.push(p);
+      });
+      expect(left, "round " + round).toEqual([]);
+    }
+    expect(inWall).toBeGreaterThan(1000);
+  });
+
   it("a wall of such a tile at a chunk's edge is drawn, by one chunk or the other", function () {
+    carved = false;
+
     [47, 48].forEach((x) => {
       var t = real(
           () => 60,
