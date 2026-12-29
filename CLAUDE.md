@@ -170,6 +170,6 @@ Many files are 20-120 KB, a third of it comments.
 
 ## A real GPU
 
-From a cloud session, pictures and frame times on the owner's X230: the root
-skill `gpu-test` (`/gpu-test`). Check there whatever changes how the world
-is drawn; the goal there is a steady 20 fps.
+From a cloud session, pictures (faster than software GL here) and frame times
+on the owner's GPU runner: the root skill `gpu-test` (`/gpu-test`). Optional
+for new work; for optimizing, the goal there is a steady 20 fps.
