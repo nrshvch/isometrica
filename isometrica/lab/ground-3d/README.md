@@ -24,6 +24,15 @@ Pictures go to `out/` (git-ignored).
 - `check.mjs` - open edges, triangles piercing one another, two meshes compared.
 - `run.mjs` - the game served with it, headless.
 
+`reference/<scene>.json` is what a mesh of the scene is to be; a run is held
+against it (`--write` writes it anew). In it, over the 3 x 3 chunks round the
+place, skirts left out: `triangles`, `openEdges`, `piercings`; `chunks`, each
+with its corner, its triangles and their `hash` (`check.mjs` `hashOf`: in any
+order, to a thousandth of a tile, so another mesher's can be the same); `balls`,
+each dug ball's facets and their angles, and those of its cut by the wall
+x = its middle (`ballOf`). Where a hash differs, `--mesh=<file>` writes the
+mesh and `missing` counts the triangles two of them do not share.
+
 ## The rules, as they are in the code
 
 1. **The field** is today's: a column a tile, sampled at the tile's middle, a
@@ -77,9 +86,9 @@ stood round its middle.
 - `untouched`: 47,999 triangles over the 3 x 3 chunks round the place, not one
   different from today's.
 - No open edges and no triangles piercing one another in any scene.
-- Triangles of half a ball in a wall: radius 8 680, 5 272, 3 88. Vertices lie
+- Triangles of half a ball in a wall: radius 8 696, 5 276, 3 92. Vertices lie
   0.04-0.06 of a tile off the sphere on average, half a tile at most
-  (`off-grid`: 0.6, and one facet of 683 at radius 8 turned the wrong way).
+  (`off-grid`: 0.6, and one facet at radius 8 turned the wrong way).
 
 ## Loose ends
 

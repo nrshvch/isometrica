@@ -1,0 +1,17 @@
+{
+  "triangles": 47999,
+  "openEdges": 0,
+  "piercings": 0,
+  "chunks": [
+    { "x": 35088, "y": 32832, "triangles": 4934, "hash": "a343f37a8fcc2480" },
+    { "x": 35136, "y": 32832, "triangles": 4677, "hash": "a110c67056bb9b48" },
+    { "x": 35184, "y": 32832, "triangles": 4633, "hash": "bcbdbbe5c85f4134" },
+    { "x": 35088, "y": 32880, "triangles": 4897, "hash": "ff1e165515678a99" },
+    { "x": 35136, "y": 32880, "triangles": 5960, "hash": "133efdd5d3907d96" },
+    { "x": 35184, "y": 32880, "triangles": 5427, "hash": "602a82d8b0afa2a0" },
+    { "x": 35088, "y": 32928, "triangles": 5099, "hash": "bae2b9a6d5970bda" },
+    { "x": 35136, "y": 32928, "triangles": 7610, "hash": "4f8e8287881a365b" },
+    { "x": 35184, "y": 32928, "triangles": 4762, "hash": "391aa62fa5845e2a" }
+  ],
+  "balls": []
+}

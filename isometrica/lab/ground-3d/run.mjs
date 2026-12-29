@@ -1,10 +1,12 @@
 /**
  * node isometrica/lab/ground-3d/run.mjs <scene> [--pictures] [--scale=2]
+ *   [--mesh=<file>] [--write]
  *
  * The game served with the prototype in it (hooks.mjs), a scene of
  * scenes.json dug, its mesh checked (check.mjs), and with --pictures its
  * views drawn to out/ here (software GL). `untouched` is also compared with
- * today's mesh, triangle for triangle.
+ * today's mesh, triangle for triangle. The result is held against reference/
+ * (--write writes it); --mesh writes the mesh itself, for `missing` (check.mjs).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +14,7 @@ import process from "node:process";
 import { createServer } from "vite";
 import { flag, launch, seeded } from "../../tools/world/page.mjs";
 import { solidOf, meshOf, groundOf } from "./hooks.mjs";
-import { missing, openEdges, piercings } from "./check.mjs";
+import { ballOf, hashOf, missing, openEdges, piercings } from "./check.mjs";
 
 const here = import.meta.dirname,
   root = path.join(here, "../../.."),
@@ -201,12 +203,34 @@ const mesh = await play(true, async (page) => {
   return m;
 });
 
+const box =
+    name === "place"
+      ? [35130, 35160, 32880, 32908]
+      : [35169, 35203, 32908, 32960],
+  // what a mesh of this scene is to be, whoever made it
+  result = {
+    triangles: mesh.reduce((n, m) => n + m.i.length / 3, 0),
+    openEdges: openEdges(mesh),
+    piercings: name === "untouched" ? 0 : piercings(mesh, box).length,
+    chunks: mesh.map((m) => ({
+      x: m.x,
+      y: m.z,
+      triangles: m.i.length / 3,
+      hash: hashOf(m),
+    })),
+    balls: scene.edits
+      .filter((e) => e[1] === "ball")
+      .map((e) => ballOf(mesh, e[2])),
+  };
+
 console.log(
   name + ":",
-  mesh.reduce((n, m) => n + m.i.length / 3, 0),
+  result.triangles,
   "triangles,",
-  openEdges(mesh),
-  "open edges",
+  result.openEdges,
+  "open edges,",
+  result.piercings,
+  "piercings",
 );
 
 if (name === "untouched") {
@@ -219,12 +243,20 @@ if (name === "untouched") {
     missing(mesh, today),
     "new",
   );
-} else {
-  const box =
-    name === "place"
-      ? [35130, 35160, 32880, 32908]
-      : [35169, 35203, 32908, 32960];
-
-  console.log("piercings:", piercings(mesh, box).length);
 }
-process.exit(0);
+
+const reference = path.join(here, "reference", name + ".json"),
+  text = JSON.stringify(result);
+
+if (flag("mesh", "")) fs.writeFileSync(flag("mesh", ""), JSON.stringify(mesh));
+if (process.argv.includes("--write")) {
+  fs.mkdirSync(path.dirname(reference), { recursive: true });
+  fs.writeFileSync(reference, text);
+  console.log("reference written");
+} else {
+  const same = JSON.stringify(JSON.parse(fs.readFileSync(reference))) === text;
+
+  console.log(same ? "as the reference" : "NOT as the reference");
+  if (!same) process.exitCode = 1;
+}
+process.exit();

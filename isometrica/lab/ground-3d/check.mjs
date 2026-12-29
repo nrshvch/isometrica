@@ -4,6 +4,8 @@
  * chunks round the place, [{p: positions, i: indices, x, z: its corner}].
  */
 
+import { createHash } from "node:crypto";
+
 function* triangles(mesh) {
   for (const m of mesh)
     for (let q = 0; q < m.i.length; q += 3)
@@ -133,4 +135,83 @@ export function missing(a, b) {
   }
 
   return n;
+}
+
+/** A chunk's triangles by name, in any order and turn: to a thousandth of a tile. */
+export function hashOf(chunk) {
+  const names = [];
+
+  for (const t of triangles([chunk]))
+    names.push(
+      t
+        .map((p) => p.map((v) => Math.round(v * 1000)).join())
+        .sort()
+        .join("|"),
+    );
+
+  return createHash("sha256")
+    .update(names.sort().join("\n"))
+    .digest("hex")
+    .slice(0, 16);
+}
+
+const degrees = (v) => ((v * 180) / Math.PI).toFixed(2);
+
+function tally(list) {
+  const n = {};
+
+  list.sort((a, b) => a - b).forEach((v) => (n[v] = (n[v] || 0) + 1));
+
+  // (as a list: an object's whole numbers go first, whatever their order)
+  return Object.entries(n).sort((a, b) => a[0] - b[0]);
+}
+
+/**
+ * A dug ball [x, y, z, r]: its facets (all of a facet within 0.6 of a tile of
+ * the sphere, looking in), how far their corners lie off it, and the angles,
+ * [degrees, how many]: `facets` between a facet and level ground, 180 a level
+ * ceiling; `section` of the edges in the wall x = its middle, where it is cut.
+ */
+export function ballOf(mesh, ball) {
+  const middle = [ball[0], ball[2], ball[1]],
+    facets = [],
+    section = new Map();
+  let off = 0;
+
+  for (const t of triangles(mesh)) {
+    const far = t.map((p) => Math.hypot(...sub(p, middle)) - ball[3]);
+
+    if (far.some((v) => Math.abs(v) >= 0.6)) continue;
+
+    let n = cross(sub(t[1], t[0]), sub(t[2], t[0]));
+    const l = Math.hypot(...n);
+
+    if (l < 1e-9) continue;
+    n = n.map((v) => v / l);
+
+    const at = [0, 1, 2].map((i) => (t[0][i] + t[1][i] + t[2][i]) / 3),
+      to = sub(middle, at);
+
+    if (dot(n, to) / Math.hypot(...to) < 0.3) continue;
+    facets.push(degrees(Math.acos(Math.max(-1, Math.min(1, n[1])))));
+    off = Math.max(off, ...far.map(Math.abs));
+    for (let e = 0; e < 3; e++) {
+      const a = t[e],
+        b = t[(e + 1) % 3];
+
+      if (Math.abs(a[0] - ball[0]) < 1e-3 && Math.abs(b[0] - ball[0]) < 1e-3)
+        section.set(
+          [key(a), key(b)].sort().join("|"),
+          degrees(Math.atan2(Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))),
+        );
+    }
+  }
+
+  return {
+    ball,
+    triangles: facets.length,
+    off: Number(off.toFixed(3)),
+    facets: tally(facets),
+    section: tally([...section.values()]),
+  };
 }
