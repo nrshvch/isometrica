@@ -50,6 +50,8 @@ export async function floors({ page, check, out, opens, helpers }) {
     await page.mouse.move(x, y + by, { steps: steps || 8 });
     await page.mouse.up();
     await p("window.__p.frames(40)");
+    // a height that jumped is caught up with over a moment (view3d look)
+    await p("window.__f.risen()");
 
     return p("window.__f.who()");
   }
@@ -305,6 +307,10 @@ function inPage(at) {
         a = Math.max(0.5, Math.sin((c.tilt * Math.PI) / 180));
 
       return tiles * c.scale * a;
+    },
+    risen: async function () {
+      for (var i = 0; i < 300 && !v.onWall && v.lift !== 0; i++)
+        await window.__p.frames(1);
     },
     who: function () {
       var c = v.getCamera({});
