@@ -1,6 +1,6 @@
 ---
 name: gpu-test
-description: Runs a build of a game on a real GPU (the owner's runner, a ThinkPad E590 with a Radeon RX 550X) from a cloud session - screenshots, frame times, camera pans and turns, what each part of a frame costs. Use on /gpu-test; whenever a change to how the world is drawn needs many pictures or its speed checked and the container has only software GL (optional for new work); when asked to test on the GPU or on the runner; and before and after any rendering optimization.
+description: Runs a build of a game on a real GPU (the owner's runner, a ThinkPad E590: Intel UHD 620, a Radeon RX 550X when asked for) from a cloud session - screenshots, frame times, camera pans and turns, what each part of a frame costs. Use on /gpu-test; whenever a change to how the world is drawn needs many pictures or its speed checked and the container has only software GL (optional for new work); when asked to test on the GPU or on the runner; and before and after any rendering optimization.
 ---
 
 # Testing on a real GPU
@@ -8,8 +8,13 @@ description: Runs a build of a game on a real GPU (the owner's runner, a ThinkPa
 A cloud session has no GPU: software GL draws 1-3 frames a second and ranks
 variants backwards. The owner's machine takes jobs as a GitHub runner of the
 private repository `nrshvch/isometrica-gpu-tests`: since 2026-12-29 a ThinkPad
-E590 (Radeon RX 550X, reached through Windows, D3D12), before that a ThinkPad
-X230 (Intel HD 4000), the NAS.
+E590, before that a ThinkPad X230 (Intel HD 4000), the NAS.
+
+**Which GPU**: the Intel UHD 620, the runner's default and ours; the Radeon RX
+550X with `--gpu=Radeon`, only when its power is needed (the owner's other
+projects use it). Both through Windows (D3D12). Headless Chromium takes a GPU
+only by its flags: `shoot.mjs` has them, and a run prints the renderer and the
+flags the browser really got; software, or another GPU than asked for, fails.
 
 **What it is for (the owner's, 2026-12-29): pictures sooner than software GL
 draws them here.** Optional: new work need not go there. Mouse scenarios
@@ -39,6 +44,7 @@ Shots (`shots/<name>.json`; add a scene there, or a file for a task):
 - `3d` - a town, a wood near and furthest, Peepsopolis; pans and turns.
 - `3d-parts` - the same frame with trees, ground, buildings, shadows... off
   one at a time: what each costs. The first thing to run on a slow scene.
+- `walls` - ground pulled by hand; `quick` - one scene, to try the runner.
 - `2d` - the 2D game's first screen, a picture and its frame time.
 
 ## Reading it
@@ -51,6 +57,8 @@ Shots (`shots/<name>.json`; add a scene there, or a file for a task):
 - Compare a machine with itself, the same shots, before and after. Not
   with another machine, and not as what players get; `npm run perf:gpu`
   is the owner's own computer.
+- On the E590 the Intel and the Radeon drew one scene in 163 and 142 ms
+  (2026-12-29, both `DISTURBED`): hardly the GPU's own time.
 - Between runs `draw` came out within 1-2% on the X230 (2026-12-25); on the
   E590 one scene read 63 and 174 ms, both runs `DISTURBED` (2026-12-29). The worst frames
   vary more: run twice before saying one is gone.
