@@ -79,3 +79,27 @@ own words are in `multiplayer/INTENT.md` (Decisions).
 - The police car stands across the road with its siren on, and the road
   is shut to the traffic both ways; the fire engine has the police car's
   siren.
+
+## The ground (2026-12-29)
+
+How it works is in `docs/view.md` (The ground in three axes).
+
+- One store in three axes for rock and air, floors and everything; every edit
+  lives in it. The limits there were came from keeping heights only.
+- The generator's height map stays the base and nothing is kept for untouched
+  ground: the world is far too big to store.
+- The mesher and its coarse, even, faceted triangles stay, and untouched ground
+  comes out triangle for triangle: the owner likes how it looks.
+- Every vertex is snapped to the grid, on walls, floors and ceilings too: tile
+  corners across, whole steps up. No smoothing, no simplifying.
+- A layer of rock has its lower bound in it and not its upper one, and edits
+  are whole steps: so a roof one step thick holds.
+- Round shapes have the ground's own angles: 1-4 steps a tile, steeper by
+  quarters of a tile sideways, the same mirrored overhead. Brushes have a
+  whole radius and their middle on a tile's corner: off it they come out uneven.
+- Digging never raises a corner.
+- The cliffs' carving is on every wall, dug ones too: one rock, one look.
+- Cells to build on are a layer over the ground, not how it is stored.
+- Nothing narrower than a tile or thinner than a step: accepted.
+- A tunnel is part of the ground, with no mesh of its own and no rule of how
+  much rock must be left over it but that there is some.
