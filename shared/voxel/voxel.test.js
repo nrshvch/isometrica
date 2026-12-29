@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noise3, surface } from "./index.js";
+import { ACROSS, ALONG, noise3, surface } from "./index.js";
 
 // a field n samples a side out of a function of x, y, z
 function field(n, fn) {
@@ -139,6 +139,27 @@ describe("surface", function () {
     expect(top.tags.every((t) => t === 7)).toBe(true);
     expect(top.indices.length).toBeGreaterThan(100);
     expect(top.indices.length).toBeLessThan(whole.indices.length / 4);
+  });
+
+  it("cuts a quad the way it is told to", function () {
+    var f = field(8, (x, y) => 3.25 - y),
+      cut = (way) => surface(f, 8, 8, 8, [3, 4, 3, 4], null, () => 5 + way);
+
+    [
+      [ALONG, [2.5, 2.5, 3.5, 3.5]],
+      [ACROSS, [2.5, 3.5, 3.5, 2.5]],
+    ].forEach(function ([way, ends]) {
+      var g = cut(way),
+        two = [...new Set(g.indices)].filter(
+          (v) => g.indices.filter((i) => i === v).length === 2,
+        ),
+        at = two
+          .map((v) => [g.at[v * 3], g.at[v * 3 + 2]])
+          .sort((a, b) => a[0] - b[0]);
+
+      expect(g.tags).toEqual(new Uint8Array([5, 5]));
+      expect(at.flat()).toEqual(ends);
+    });
   });
 
   it("two pieces make the whole", function () {

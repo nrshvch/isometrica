@@ -138,7 +138,11 @@ describe("the ground as the core shapes it", function () {
         );
       }
       deep += o.ground.own.list().filter((t) => o.ground.spans.count(t)).length;
-      closed(o.ground);
+
+      var m = closed(o.ground);
+
+      if (n < 20)
+        expect(piercings(m, [X + 34, X + 60, Y + 8, Y + 40])).toEqual([]);
     }
     expect(deep).toBeGreaterThan(200);
   });
@@ -320,6 +324,29 @@ describe("what is dug", function () {
     }
     expect(floors).toBe(2 * 2 * 26);
     expect(rest).toBeGreaterThan(200);
+  });
+
+  it("a cliff under a slab is the cliff it was: a brow is of the ground under the air there", function () {
+    // a cliff with corners in it, and rock heaped over it with a storey between
+    var high = (x, y) => (x - X + (((y - Y) >> 2) % 3) * 2 > 24 ? 100 : 60),
+      g = new Ground(high),
+      low = (m) =>
+        names(m).filter((n) =>
+          n.split("|").every((p) => +p.split(",")[1] <= 25000),
+        ),
+      before = low(pieceOf(g, X, Y, 48, 48));
+
+    g.apply(g.plan([[HEAP, box(X + 12, X + 36, Y + 8, Y + 40, 106, 112)]]));
+
+    var m = pieceOf(g, X, Y, 48, 48);
+
+    expect(low(m)).toEqual(before);
+    // cut corners, or it would show nothing
+    expect(
+      triangles([m])
+        .flat()
+        .filter((p) => p[1] === 25 && p[0] % 1 && p[2] % 1).length,
+    ).toBeGreaterThan(5);
   });
 
   it("no skirt hangs into it", function () {

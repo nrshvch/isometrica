@@ -21,9 +21,9 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 | chunk, 48 x 48              | today | library |     | store                             | ms      |
 | --------------------------- | ----- | ------- | --- | --------------------------------- | ------- |
 | untouched, a cliff          | 16.3  | 11.4    |     | a tile planned among 300 dug      | 0.03    |
-| a tunnel of 40 tiles        | -     | 12.4    |     | after a plan, a tile asked        | 0.02    |
+| a tunnel of 40 tiles        | -     | 14.8    |     | after a plan, a tile asked        | 0.02    |
 | 300 tiles dug               | -     | 16.1    |     | a chunk's 2304 tiles asked, 0/300 | 0.8/1.3 |
-| 500 tiles on corners of own | 47    | 31      |     | a ball planned, radius 3 / 8      | 1.6/20  |
+| 500 tiles on corners of own | 50    | 37      |     | a ball planned, radius 3 / 8      | 1.6/20  |
 
 ## Not as today
 
@@ -38,6 +38,7 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 - where balls overlap a corner is the further of the two (its: the first written), or a dig would depend on order and raise a corner;
 - a wall's foot goes in under rock only where that rock itself is a storey high (its: anything over it);
 - one rectangle is cut along the other diagonal, the same surface.
+- A brow is of the ground under the air there, not of the column's top (`browOf`): a cliff under a slab stays as it was untouched.
 - Not in any scene of its: heaping lowers no corner; a ceiling's middle is rounded down (B2); sideways points are whole steps kept, not worked out;
   balls off the grid are refused.
 
@@ -47,11 +48,21 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
   dug open moves the ground that was there, not the floor one sees: the core has to say which is meant (the game digs none open today).
 - `apply` checks nothing: sea level, overlaps, `ROOM`, what stands there are the core's. A top lowered into a hollow opens it.
 - After an edit chunks within 2 tiles are stale, by daylight 6. `ledge` is drawn where the top is `own`; tiles next to spans have it in the field too.
-- `marks` needs an attribute in `chunkbatch.js` `geometryOf`; a chunk without them reads 0, 0, 0, 1 there. A mark is on the facet, not the tile.
-- Loose ends: a tile on corners of its own whose edge crosses a tunnel's leaves a slit (1 of 1,600 random scenes of boxes and pulls, 4 of 1,600 with balls;
-  17 and 10 more have edges met by a point between, no gap).
-- Triangles go through each other (over 0.01 tile; how far not measured) where balls meet uneven ground - one dug in a steady slope 13 of 40 random
-  ones, heaped on rolling ground 12 of 25 - or another ball (4 of 25), and where a roof tapers to nothing on uneven ground (2 of 40 boxes). A ball or boxes alone: none on
-  level ground or by a cliff; none in the prototype's scenes, nor open edges in 60 worlds of tunnels under shaped tiles. The prototype's rules, untried there.
+- `marks` are an attribute (`chunkbatch.js` `geometryOf`); a chunk without them reads 0, 0, 0, 1 there. A mark is on the facet, not the tile.
+- A ball by a tile on corners of its own: its walls stand straight on the lines the ledges draw to, and go 3/4 of a tile at most one line past them.
+  Such a tile is read three tiles off then, else two.
+
+## Closed, and what goes through what
+
+- **No hole** in 16,000 random scenes (pulls, boxes, balls, `fixtures/random.js`) and 11,000 more of another make, nor in 4,000 of tunnels; 100 and 60 of them,
+  and each kind found open once, are tests. How: where two surfaces cross on a side by a tunnel its ends stand straight and all triangles along it are
+  cut there; whoever goes up a line goes by all its points; a wall whose bounds are the other way round at the corners than in the middles goes to one pass.
+- Left: 17 of those 16,000 have a point in the middle of an edge, no gap: the tops of two pulled tiles crossing, nothing dug - today's own triangles
+  (17 of 17 the same without the digging). Closing it would change shaped ground.
+- **Tunnels go through nothing**: 0 of 4,000 of the game's (flat, 6 or 14 high, crossing, a step of rock over the middle), 0 of 750 boxes on rolling ground.
+  A thin roof did (up to 0.08 tile): its ceiling is now cut the way the ground over it is where the other would come through, and is no lower than ground beside it.
+- Balls do, by the prototype's rules; how far the nearer end sticks out, tiles, median / most: dug in a slope 0.12 / 0.34 (1 of 3 scenes), heaped on rolling
+  ground 0.09 / 0.57 (2 of 5), two into one another 0.07 / 0.24 (1 of 9). The prototype's own scenes, by its session: 0.06-0.09 / 0.20. Not touched.
+- Costs: some 2 ms a chunk with anything dug; an untouched one nothing measurable. (The table's last run was beside other work.)
 - A ball of 8 keeps 3,008 side rows: pack them before a brush is offered.
 - Dead once it is in: `view3d/{solidmesh,ledge,carve,hollowmesh}.js`, `terragen/solid.js`; `Terrain`'s `own`, `lean`, `after`, `plain`, `gridCorners` can go by it.

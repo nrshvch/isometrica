@@ -32,7 +32,9 @@ Writer.prototype.vertex = function (x, y, z, nx, ny, nz, r, g, b) {
     this.positions = grow(this.positions, o + 4096);
     this.normals = grow(this.normals, o + 4096);
     this.colors = grow(this.colors, o + 4096);
-    this.marks = grow(this.marks, (o / 3 + 2048) * MARKS);
+    // (as many vertices as the others, which grow by doubling: what is written
+    // past an array's end is lost without a word)
+    this.marks = grow(this.marks, Math.ceil(this.positions.length / 3) * MARKS);
   }
 
   var p = this.positions,

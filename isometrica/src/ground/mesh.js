@@ -9,11 +9,12 @@
  * dry land.
  * See isometrica/docs/view.md (The ground in three axes).
  */
-import { surface } from "shared/voxel";
+import { grow } from "shared/typed";
+import { ACROSS, ALONG, surface } from "shared/voxel";
 import { BED, DUG, LAYERS, UP, broken, fill } from "./field.js";
-import { STEP } from "./spans.js";
+import { STEP, splitBC } from "./spans.js";
 import { carve } from "./carve.js";
-import { Ledges } from "./ledge.js";
+import { Ledges, sideOf } from "./ledge.js";
 import { Writer } from "./writer.js";
 
 // tiles of ground round a chunk; a skirt: how far inside the edge and how
@@ -29,7 +30,11 @@ var PAD = 3,
   // what a quad is (pick): dug or heaped, a floor
   CUT = 1,
   FLOOR = 2,
+  // and a triangle: of ground that goes on over its sides
+  SMOOTH = 4,
   OUT = -1,
+  // a cell's vertex, where anything is dug: read only where it was written
+  VERTEX = new Int32Array(0),
   out = new Writer(),
   aside = [0, 0];
 
@@ -80,7 +85,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
         return by.stands !== undefined && by.stands(x, y, null);
       },
     }),
-    owned = ledges.points.size > 0,
+    owned = ledges.past.size > 0,
     // the vertices where the ground breaks (place), a wall's between its brow
     // and its foot, and the ground's slope at each (none: by the field)
     breaks = [],
@@ -89,6 +94,8 @@ export function meshOf(ground, x0, y0, w, h, by) {
     sz = [],
     // the line over a grid point each is of, before it went off it
     line = [],
+    // where each is, in samples (VERTEX)
+    stood = [],
     // how far each wall's vertex went, by its corner and height (into)
     moved = new Map(),
     // the four columns round a vertex and its two heights to choose of
@@ -100,6 +107,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
     v;
 
   out.reset();
+  if (s.dug) VERTEX = grow(VERTEX, nx * ny * nz);
   g = surface(
     f,
     nx,
@@ -148,21 +156,22 @@ export function meshOf(ground, x0, y0, w, h, by) {
     );
   }
 
+  var crossed = owned && s.dug && ledges.cross();
+
   for (var t = 0; t < g.indices.length; t += 3) {
     var a = g.indices[t],
       b = g.indices[t + 1],
       c = g.indices[t + 2],
       tag = g.tags === null ? 0 : g.tags[t / 3];
 
-    if (tag & CUT)
-      marked(out.facet(a, b, c, false), (tag & FLOOR) !== 0, [
-        line[a],
-        line[b],
-        line[c],
-      ]);
-    else if (breaks[a] || breaks[b] || breaks[c])
-      out.facet(a, b, c, walls[a] || walls[b] || walls[c]);
-    else out.triangle(a, b, c);
+    if (tag & CUT || breaks[a] || breaks[b] || breaks[c])
+      put(
+        [a, b, c],
+        [line[a], line[b], line[c]],
+        !(tag & CUT) && (walls[a] || walls[b] || walls[c]),
+        tag,
+      );
+    else put([a, b, c], [line[a], line[b], line[c]], false, SMOOTH);
   }
 
   ledges.draw(
@@ -177,26 +186,22 @@ export function meshOf(ground, x0, y0, w, h, by) {
         return laid(p, -gx * STEP * l, l, -gz * STEP * l);
       });
 
-      if (dug)
-        marked(
-          out.facet(ids[0], ids[1], ids[2], false),
-          true,
-          at.map((p) => p[3]),
-        );
-      else if (slopes === null) out.facet(ids[0], ids[1], ids[2], false);
-      else out.triangle(ids[0], ids[1], ids[2]);
+      put(
+        ids,
+        at.map(lineOf),
+        false,
+        dug ? CUT | FLOOR : slopes === null ? 0 : SMOOTH,
+      );
     },
     function (at, tiles) {
-      var ids = at.map((p) => laid(p, 0, 32767, 0)),
-        cut = tiles !== null && isCut(at, tiles),
-        one = out.facet(ids[0], ids[1], ids[2], !cut);
+      var cut = tiles !== null && isCut(at, tiles);
 
-      if (cut)
-        marked(
-          one,
-          false,
-          at.map((p) => p[3]),
-        );
+      put(
+        at.map((p) => laid(p, 0, 32767, 0)),
+        at.map(lineOf),
+        !cut,
+        cut ? CUT : 0,
+      );
     },
   );
 
@@ -224,6 +229,133 @@ export function meshOf(ground, x0, y0, w, h, by) {
     );
   }
 
+  // the line a vertex of the ledges' is on; and a half: between it and another
+  function lineOf(p) {
+    return p[4] ? p[3] + 0.5 : p[3];
+  }
+
+  // one triangle, its vertices and the lines they are on - cut where surfaces
+  // cross on a side it goes along, and where a line it goes up has a vertex
+  function put(ids, lines, wall, tag) {
+    var round = crossed ? cutUp(ids, lines) : null;
+
+    if (round === null) return facet(ids, lines, wall, tag);
+
+    // from the corner across from the one side that is cut, or round a point
+    // in the middle where two are
+    var n = round.ids.length,
+      from = round.from;
+
+    if (from < 0) {
+      from = n;
+      round.ids.push(between(ids, [1 / 3, 1 / 3, 1 / 3]));
+      round.lines.push(lines[0]);
+    }
+    for (var i = 0; i < n; i++) {
+      var o = (i + 1) % n;
+
+      if (i !== from && o !== from)
+        facet(
+          [round.ids[from], round.ids[i], round.ids[o]],
+          [round.lines[from], round.lines[i], round.lines[o]],
+          wall,
+          tag,
+        );
+    }
+  }
+
+  function facet(ids, lines, wall, tag) {
+    if (tag & SMOOTH) return out.triangle(ids[0], ids[1], ids[2]);
+
+    var one = out.facet(ids[0], ids[1], ids[2], wall);
+
+    if (tag & CUT) marked(one, (tag & FLOOR) !== 0, lines);
+  }
+
+  // a triangle's round with the points its sides are cut at, and the corner to
+  // go from; null: none is
+  function cutUp(ids, lines) {
+    var all = [],
+      on = [],
+      sides = 0,
+      from = -1;
+
+    for (var n = 0; n < 3; n++) {
+      var o = (n + 1) % 3,
+        ts = ledges.cuts.get(sideOf(lines[n], lines[o]));
+
+      all.push(ids[n]);
+      on.push(lines[n]);
+      if (lines[n] === lines[o] && upright(n, o)) {
+        sides++;
+        from = (n + 2) % 3;
+      }
+      if (ts === undefined) continue;
+      sides++;
+      from = (n + 2) % 3;
+      (lines[n] < lines[o] ? ts : ts.map((t) => 1 - t).reverse()).forEach(
+        function (t) {
+          var by = [0, 0, 0];
+
+          by[n] = 1 - t;
+          by[o] = t;
+          all.push(between(ids, by));
+          on.push(lines[n]);
+        },
+      );
+    }
+    if (sides === 0) return null;
+
+    return {
+      ids: all,
+      lines: on,
+      from: sides > 1 ? -1 : all.indexOf(ids[from]),
+    };
+
+    // the line's own between two of them, if any
+    function upright(n, o) {
+      var more = ledges.between(
+        lines[n],
+        out.positions[ids[n] * 3 + 1],
+        out.positions[ids[o] * 3 + 1],
+      );
+
+      more.forEach(function (v) {
+        all.push(laid(v, 0, 32767, 0));
+        on.push(lines[n]);
+      });
+
+      return more.length > 0;
+    }
+  }
+
+  // a vertex so much of each of three
+  function between(ids, by) {
+    function mean(a, n) {
+      return (
+        a[ids[0] * 3 + n] * by[0] +
+        a[ids[1] * 3 + n] * by[1] +
+        a[ids[2] * 3 + n] * by[2]
+      );
+    }
+
+    var p = out.positions,
+      u = out.normals,
+      c = out.colors;
+
+    return out.vertex(
+      mean(p, 0),
+      mean(p, 1),
+      mean(p, 2),
+      mean(u, 0),
+      mean(u, 1),
+      mean(u, 2),
+      mean(c, 0),
+      mean(c, 1),
+      mean(c, 2),
+    );
+  }
+
   // a facet of dug rock, its first vertex v, the lines its three are of: what
   // the shader is to know of it
   function marked(v, floor, lines) {
@@ -233,7 +365,12 @@ export function meshOf(ground, x0, y0, w, h, by) {
       dry = share(Math.floor(x) + 1, Math.floor(z) + 1, 2) > 127;
 
     for (var n = 0; n < 3; n++)
-      out.mark(v + n, dayAt(lines[n], p[(v + n) * 3 + 1]), floor, dry);
+      out.mark(
+        v + n,
+        dayAt(Math.floor(lines[n]), p[(v + n) * 3 + 1]),
+        floor,
+        dry,
+      );
   }
 
   // the daylight on a line (z * WIDE + x) at height y: the mean of the air's
@@ -293,7 +430,9 @@ export function meshOf(ground, x0, y0, w, h, by) {
       while (J[e] < j) e++;
       if (owned && e === last && ledges.has(i, i + 1, k, k + 1)) return OUT;
 
-      return (KIND[e] & DUG ? CUT : 0) | (KIND[e] & UP ? FLOOR : 0);
+      if (!(KIND[e] & UP)) return (KIND[e] & DUG ? CUT : 0) | wayUnder(a, e, o);
+
+      return (KIND[e] & DUG ? CUT : 0) | FLOOR;
     }
 
     var ni = way === 1 ? i + 1 : i,
@@ -326,6 +465,49 @@ export function meshOf(ground, x0, y0, w, h, by) {
     return z < s.natural[s0] || z >= s.natural[r] ? CUT : 0;
   }
 
+  // how ceiling e of column a, round the edge at o, is to be cut: the way what
+  // is over it is, where cut the other it would come through it
+  function wayUnder(a, e, o) {
+    var i = (a % nx) - m,
+      k = ((a / nx) | 0) - m,
+      low = cornersOf(o),
+      top = cornersOf(a * ny + J[e + 1]),
+      lowWay = shorter(low),
+      topWay =
+        owned && e + 2 === first[a + 1] && ledges.has(i, i + 1, k, k + 1)
+          ? splitBC(OWN.slice(e * 4 + 4, e * 4 + 8))
+            ? ACROSS
+            : ALONG
+          : shorter(top);
+
+    return lowWay !== topWay && middle(low, lowWay) > middle(top, topWay) + 1e-6
+      ? topWay
+      : 0;
+  }
+
+  // the vertices round a column's edge at o, as shared/voxel goes round it
+  function cornersOf(o) {
+    return [o - ny - nx * ny, o - nx * ny, o, o - ny].map(function (cell) {
+      return stood[VERTEX[cell]];
+    });
+  }
+
+  function shorter(q) {
+    return far(q[1], q[3]) < far(q[0], q[2]) - 1e-6 ? ACROSS : ALONG;
+  }
+
+  function far(a, b) {
+    return (
+      (a[0] - b[0]) * (a[0] - b[0]) +
+      (a[1] - b[1]) * (a[1] - b[1]) +
+      (a[2] - b[2]) * (a[2] - b[2])
+    );
+  }
+
+  function middle(q, way) {
+    return way === ACROSS ? (q[1][1] + q[3][1]) / 2 : (q[0][1] + q[2][1]) / 2;
+  }
+
   // a vertex where tiles meet stands on their corner, at the height they
   // have there: the surface's, under what is built too. A wall between two
   // has its brow and foot on their line and a corner a storey (a tile's
@@ -348,6 +530,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
       // a line the ledges draw to that a tunnel comes to; one of theirs: what
       // is under the ground has it, the tops are drawn by themselves
       noted = owned && ledges.deep(li, lk),
+      ours = noted && ledges.points.has(lk * WIDE + li),
       deep = false,
       q,
       e,
@@ -356,7 +539,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
     hs.length = worth.length = 0;
     for (q = 0; q < 4; q++) col[q] = (k + (q >> 1)) * nx + i + (q & 1);
-    if (noted && ledges.points.has(lk * WIDE + li))
+    if (ours)
       for (q = 0; q < 4; q++)
         for (e = first[col[q]]; e < first[col[q] + 1] - 1; e++)
           if (J[e] === j) deep = true;
@@ -419,6 +602,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
         y = hs[n];
       }
 
+    if (best > 0 && s.dug) y = kept(y, j, lo, hi, deep, ours);
     if (best === 0) {
       y = lo < hi ? nearest(y, lo, hi) : lo;
       mid = y > lo && y < hi;
@@ -450,6 +634,11 @@ export function meshOf(ground, x0, y0, w, h, by) {
           for (e = first[col[q]]; e < first[col[q] + 1]; e++)
             if (J[e] === j)
               ledges.note(lk * WIDE + li, q, e - first[col[q]], y);
+    }
+
+    if (s.dug) {
+      VERTEX[(k * nx + i) * ny + j] = stood.length;
+      stood.push([P[0], P[1], P[2]]);
     }
 
     // where all four have a surface there the ground goes on over it, as
@@ -493,23 +682,21 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
       rock[q] = q === brow || (f[o] > 0 && f[o + 1] > 0);
     }
-    // as a ball left it, by what is dug there
+    // (two surfaces cross on a side from it, by a tile on corners of its own)
+    if (s.dug && owned && ledges.straight(i - PAD, k - PAD)) return;
+    // as a ball left it, by what is dug there; by a tile on corners of its own
+    // straight, and past that by less than a tile: no two lines the ledges draw
+    // to come to one place
     if (s.dug && ground.sideAt(x, z, Math.round(y / STEP), aside) && near(y)) {
-      P[0] += aside[0] * STEP;
-      P[2] += aside[1] * STEP;
+      var most = owned ? ledges.room(i - PAD, k - PAD) : 4;
+
+      P[0] += Math.max(-most, Math.min(most, aside[0])) * STEP;
+      P[2] += Math.max(-most, Math.min(most, aside[1])) * STEP;
 
       return;
     }
     // (rock or air all round: no wall)
     if (rock[0] === rock[1] && rock[1] === rock[2] && rock[2] === rock[3])
-      return;
-    // (two tiles' edges cross on a side: ledge.js)
-    if (
-      owned &&
-      ledges.points.has((k - PAD) * WIDE + i - PAD) &&
-      ledges.deep(i - PAD, k - PAD) &&
-      ledges.stands(i - PAD, k - PAD)
-    )
       return;
     // (the sea comes up to the tiles' line)
     if (y < 0.5)
@@ -543,6 +730,53 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
     P[0] += to[0];
     P[2] += to[1];
+  }
+
+  // the height y a vertex in cell j took of a surface there, where another by it
+  // would have the wall between fold back on itself: lo and hi are the furthest
+  // under the cell and over it. ours: its line is the ledges'; deep: and has
+  // more than a top in the cell
+  function kept(y, j, lo, hi, deep, ours) {
+    if (!ours) {
+      var over = roof(j);
+
+      // (a ceiling no higher than what is over it, too)
+      return y > over && allCeilings(j)
+        ? over
+        : y < lo
+          ? Math.max(y, Math.min(lo, over))
+          : y;
+    }
+    // a top alone, drawn by the ledges: no further than what is over it
+    if (!deep) return Math.min(hi, Math.max(lo, y));
+    // and what is under the ground no higher than the top over it
+    for (var q = 0; q < 4; q++)
+      for (var e = first[col[q]]; e < first[col[q] + 1] - 1; e++)
+        if (J[e] === j) y = Math.min(y, OWN[first[col[q] + 1] * 4 - 1 - q]);
+
+    return y;
+  }
+
+  function allCeilings(j) {
+    return col.every(function (c) {
+      for (var e = first[c]; e < first[c + 1]; e++)
+        if (J[e] === j && KIND[e] & UP) return false;
+
+      return true;
+    });
+  }
+
+  // how high what cell j has round the vertex may be put: a ceiling up to what
+  // is over it, a top where it is
+  function roof(j) {
+    var top = Infinity;
+
+    for (var q = 0; q < 4; q++)
+      for (var e = first[col[q]]; e < first[col[q] + 1]; e++)
+        if (J[e] === j)
+          top = Math.min(top, OWN[e * 4 + (KIND[e] & UP ? 3 : 7) - q]);
+
+    return top;
   }
 
   // whether anything dug or heaped is by height y on a tile round the vertex

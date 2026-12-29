@@ -70,6 +70,12 @@ export function noise3(seed, x, y, z) {
 var slots = new Int32Array(0),
   P = [0, 0, 0];
 
+// which way a quad is cut (pick): from the first of the four cells round its
+// edge, lowest along both the other axes, to the last, or between the two
+// others
+export var ALONG = 16,
+  ACROSS = 32;
+
 /**
  * The skin between a field's rock and its air:
  *
@@ -85,8 +91,9 @@ var slots = new Int32Array(0),
  *        one place leave no triangle between them
  * @param {function(number, number): number} [pick] what the quad round an
  *        edge is, by its first sample's place in f and the way it goes on (0
- *        up, 1 along x, 2 along z): a number its triangles are given in tags,
- *        or one under 0 to leave it out
+ *        up, 1 along x, 2 along z): a number under 16 its triangles are given
+ *        in tags - with ALONG or ACROSS added, cut that way and not along the
+ *        shorter - or one under 0 to leave it out
  * @returns {{at: Float32Array, indices: Uint32Array, vertices: number,
  *          tags: ?Uint8Array}}
  *          at: x, y, z a vertex in samples; three indices a triangle,
@@ -162,7 +169,7 @@ export function surface(f, nx, ny, nz, box, place, pick) {
   // go round it, the other way where the rock is on the other side; split
   // along the shorter way across, a to c where neither is
   function quad(a, b, c, d, turn) {
-    if (far(b, d) < far(a, c) - 1e-6) {
+    if (tag & ACROSS || (!(tag & ALONG) && far(b, d) < far(a, c) - 1e-6)) {
       triangle(a, b, d, turn);
       triangle(b, c, d, turn);
     } else {
@@ -176,7 +183,7 @@ export function surface(f, nx, ny, nz, box, place, pick) {
       return;
     if (turn) indices.push(a, c, b);
     else indices.push(a, b, c);
-    if (pick) tags.push(tag);
+    if (pick) tags.push(tag & 15);
   }
 
   function far(a, b) {
