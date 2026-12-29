@@ -6,6 +6,7 @@
 import Events from "events";
 import CityStore from "./citystore";
 import { CityRegions } from "./regions";
+import { VERSION, refusal } from "./refusal";
 import CityService from "../citysrv";
 import Config from "../config";
 import InitialCity from "../../data/initialcity";
@@ -13,8 +14,6 @@ import namespace from "namespace";
 
 var Core = namespace("Isometrica.Core");
 Core.CityPersistence = CityPersistence;
-
-var VERSION = 1;
 
 //a tick is a second of game time, and a save is a few hundred bytes
 var SAVE_EVERY_TICKS = 5;
@@ -66,6 +65,9 @@ function CityPersistence(world, store, sync, initial) {
   this.caughtUp = null;
   //what the city was opened from (#open, #put), or null
   this.opened = null;
+  //why the player's save was not opened, in words - another city is, under
+  //another id, the save left as it is (#pick) - or null
+  this.refused = null;
   //where saves go in place of the store, or null: a world on a worker
   //hands them to the page (core/serve)
   this.saver = null;
@@ -169,40 +171,46 @@ CityPersistence.prototype.open = function (requestedId, fromInitial) {
 CityPersistence.prototype.pick = function (requestedId, fromInitial) {
   var store = this._store,
     id = CityStore.isValidId(requestedId) ? requestedId : null,
+    active = id === null && !fromInitial ? store.activeCityId() : null,
+    //the player's own save there is to open: the one they followed a link to,
+    //or the one played last
+    kept = id !== null ? id : active,
     data = null,
     //a save of the player's, rather than the city everybody starts on
-    saved = false;
+    saved = kept !== null && store.has(kept);
 
-  if (id !== null && store.has(id)) {
-    //the player followed a link to a city of theirs, so that is the one
-    //they are playing from now on
-    data = store.read(id);
-    saved = true;
+  this.refused = null;
+
+  if (saved) {
+    data = store.read(kept);
+    this.refused = refusal(data);
+    saved = this.refused === null;
+  }
+
+  if (this.refused !== null) {
+    //an empty land in its place, under an id of its own: the save stays
+    data = null;
+    id = store.newId();
+  } else if (saved) {
+    //what they are playing from now on
+    id = kept;
     store.setActiveCityId(id);
   } else if (id === null || fromInitial) {
-    var activeId = store.activeCityId();
+    //nothing of the player's own to come back to - or the initial city
+    //asked for, or another in its place
+    var initial =
+      fromInitial && typeof fromInitial === "object"
+        ? fromInitial
+        : this._initial;
 
-    if (!fromInitial && activeId !== null && store.has(activeId)) {
-      id = activeId;
-      data = store.read(activeId);
-      saved = true;
-    } else {
-      //nothing of the player's own to come back to - or the initial city
-      //asked for, or another in its place
-      var initial =
-        fromInitial && typeof fromInitial === "object"
-          ? fromInitial
-          : this._initial;
-
-      if (id === null) id = store.newId();
-      //the template may be a whole save row or just the city in it
-      data =
-        initial === null
-          ? null
-          : initial.city === undefined
-            ? { city: initial }
-            : initial;
-    }
+    if (id === null) id = store.newId();
+    //the template may be a whole save row or just the city in it
+    data =
+      initial === null
+        ? null
+        : initial.city === undefined
+          ? { city: initial }
+          : initial;
   }
 
   //what it was opened from and when, real time: what a copy of the world
@@ -229,7 +237,11 @@ CityPersistence.prototype.pick = function (requestedId, fromInitial) {
 CityPersistence.prototype.put = function (opened) {
   var id = opened.id,
     data = opened.data === null ? null : structuredClone(opened.data),
-    saved = opened.saved;
+    saved = opened.saved,
+    refused = refusal(data);
+
+  //(#pick lets none by; one a server was handed)
+  if (refused !== null) throw new Error(refused);
 
   this._id = id;
 

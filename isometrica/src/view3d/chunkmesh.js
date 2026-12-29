@@ -520,7 +520,7 @@ var roughs = new Map(),
 
 function roughAt(terrain, x, y) {
   var p = (y << 16) ^ x,
-    h = terrain.gridPoints[p];
+    h = terrain.shapedHeight(p);
 
   // shaped by the player: the world's own
   if (h !== undefined) return h;
@@ -799,7 +799,7 @@ export function roughOf(core, key) {
  */
 export function touched(core, key) {
   var terrain = core.terrain,
-    points = terrain.gridPoints,
+    shaped = terrain.isShaped(),
     bareSince = terrain.bareSince,
     ambient = core.envService,
     buildings = core.buildingService,
@@ -822,8 +822,9 @@ export function touched(core, key) {
       var t = row ^ x;
 
       if (
-        points[t] !== undefined ||
-        (terrain.owned > 0 && terrain.ownCorners(t) !== null) ||
+        (shaped &&
+          (terrain.shapedHeight(t) !== undefined ||
+            terrain.ownCorners(t) !== null)) ||
         bareSince[t] !== undefined ||
         buildings.get(t) !== null ||
         ambient.used(t)

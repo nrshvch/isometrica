@@ -8,18 +8,9 @@ var at = Terrain.convertToIndex,
 
 // ground at 20, a cliff of the world's own at x 5000: 30 steps up
 function land() {
-  var t = new Terrain({});
+  var t = new Terrain({}, (x) => (x >= 5000 ? 50 : 20));
 
   t.rock = () => 1;
-  t.getGridPointHeight = function (i, y) {
-    var p = y === undefined ? i : at(i, y);
-
-    return this.gridPoints[p | 0] !== undefined
-      ? this.gridPoints[p | 0]
-      : (p & 0xffff) >= 5000
-        ? 50
-        : 20;
-  };
 
   return t;
 }
@@ -129,9 +120,7 @@ describe("a wall made by hand, weathered", () => {
       // more of it at once or by parts
       same(pull(up, tiles, move(by)), pull(t, tiles, move(2 * by)), x, w);
       // no word of it is left
-      expect(Object.values(pull(up, tiles, move(-by)).lean).some(Boolean)).toBe(
-        false,
-      );
+      expect(pull(up, tiles, move(-by)).save().lean).toBe(undefined);
     }
   });
 
@@ -234,14 +223,13 @@ describe("a wall made by hand, weathered", () => {
         ),
       );
     }
-    var leaning = Object.keys(t.lean).map(Number);
+    var leaning = [...new Set(t.save().lean.map((row) => row[0]))];
 
     expect(leaning.length).toBeGreaterThan(50);
     leaning.forEach((l) => {
       t.straighten([l]);
       expect(t.tileCorners(l)).toEqual(t.plainCorners(l));
     });
-    expect(t.lean).toEqual({});
-    expect(t.owned).toBe(Object.keys(t.own).length);
+    expect(t.save().lean).toBe(undefined);
   });
 });

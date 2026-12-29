@@ -8,17 +8,9 @@ var at = Terrain.convertToIndex,
 // level at 10 to x 20, a cliff's top at 30 from there; a slope up along +y
 // from Y + 10 on
 function land() {
-  var t = new Terrain({});
-
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? Terrain.extractX(i) : i;
-
-    y = y === undefined ? Terrain.extractY(i) : y;
-
-    return x > 20 ? 30 : 10 + 3 * Math.max(0, y - Y - 10);
-  };
-
-  return t;
+  return new Terrain({}, (x, y) =>
+    x > 20 ? 30 : 10 + 3 * Math.max(0, y - Y - 10),
+  );
 }
 
 function plane(tile) {

@@ -43,8 +43,7 @@ for (var i = 0; i < 500; i++) {
 
   own[tile] = today.tileCorners(tile, []).map((h) => h + 2);
 }
-owned.own = own;
-owned.owned = 500;
+owned.store.apply({ own: own });
 
 var shaped = new Ground(base.pointHeight);
 

@@ -9,20 +9,7 @@ var at = Terrain.convertToIndex,
 
 // level ground at 20, but where high says
 function land(high) {
-  var t = new Terrain({}),
-    shaped = Terrain.prototype.getGridPointHeight;
-
-  t.getGridPointHeight = function (i, y) {
-    var p = y === undefined ? i : at(i, y);
-
-    return this.gridPoints[p] !== undefined
-      ? shaped.call(this, p)
-      : high
-        ? high(Terrain.extractX(p), Terrain.extractY(p))
-        : 20;
-  };
-
-  return t;
+  return new Terrain({}, high || (() => 20));
 }
 
 function shaped(t, direction, how, tile) {
@@ -146,7 +133,7 @@ describe("the ground shaped by hand", () => {
 
     t.world = null;
     t.modify(up);
-    expect(t.owned).toBe(1);
+    expect(t.hasOwn()).toBe(true);
     expect(t.save().own).toEqual([[tile, 23, 23, 23, 23]]);
 
     var copy = land();
@@ -154,7 +141,7 @@ describe("the ground shaped by hand", () => {
     copy.load(JSON.parse(JSON.stringify(t.save())));
     expect(copy.tileCorners(tile)).toEqual([23, 23, 23, 23]);
     t.modify(t.planLevel([tile], -1, { steps: 3, sharp: true }));
-    expect(t.owned).toBe(0);
+    expect(t.hasOwn()).toBe(false);
     expect(t.save().own).toBe(undefined);
   });
 

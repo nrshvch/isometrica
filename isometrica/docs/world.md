@@ -110,7 +110,7 @@ less often by keeping their own count of the time.
 
 - The ground and the trees are a function of the noise (`core/terrain.js`
   `calcZ`, `core/ambient.js`), with only what was changed kept on top
-  (`gridPoints`, `clearedTiles`, the trees taken away).
+  (`Terrain#store`, `clearedTiles`, the trees taken away).
 - Much is worked out from a time rather than ticked: a building going up
   (`core/construction.js` start, getProgress, on the world's clock), the grass growing back (`bareSince`,
   `bareFor`), ground being cleared, whether a chimney's fire is lit (a toss of
@@ -142,7 +142,7 @@ the regions and their tiers.
 
 The engine's three kinds, in isometrica:
 
-- **State**: the ground and what was done to it (`gridPoints`,
+- **State**: the ground and what was done to it (`Terrain#store`,
   `clearedTiles`, `bareSince`), roads and buildings, what is going up and
   coming down. What is procedural - the heights from the noise, the trees and
   stones - is not kept at all but worked out for a region when it is wanted;

@@ -17,7 +17,8 @@ import { NumMap, grow } from "../typed/index.js";
 
 // a key's block: where it starts, in rows, and how many rows it has, as one
 // number
-var MOST = 4096;
+var BITS = 12,
+  MOST = 1 << BITS;
 
 /**
  * @param Type the typed array the numbers are kept in
@@ -30,8 +31,6 @@ export function Rows(Type, width, under) {
     used = 0,
     // the blocks let go, by how many rows they have
     free = [],
-    size = under ? under.size : 0,
-    keys = under ? under.keys : 0,
     lanes = under ? under.lanes() : [0, 0],
     one = [];
 
@@ -51,24 +50,24 @@ export function Rows(Type, width, under) {
   var rows = {
     width: width,
 
-    /** How many rows there are, and how many keys have any. */
-    get size() {
-      return size;
-    },
-    get keys() {
-      return keys;
-    },
+    /** How many rows there are, and how many keys have any: to read alone.
+     * (Numbers, not getters, which are each object's own: asked before every
+     * read, they were most of what one took.) */
+    size: under ? under.size : 0,
+    keys: under ? under.keys : 0,
 
     /** Key's rows into out, all their numbers one after another: how many. */
     read: function (key, out) {
-      if (keys === 0) return 0;
+      if (rows.keys === 0) return 0;
 
       var b = blocks.get(key, -1);
 
       if (b < 0) return under ? under.read(key, out) : 0;
 
-      var n = b % MOST,
-        at = ((b - n) / MOST) * width;
+      // (a remainder of a number past 32 bits is dear)
+      var small = b < 0x80000000,
+        n = small ? b & (MOST - 1) : b % MOST,
+        at = (small ? b >> BITS : (b - n) / MOST) * width;
 
       for (var i = 0; i < n * width; i++) out[i] = data[at + i];
 
@@ -77,7 +76,7 @@ export function Rows(Type, width, under) {
 
     /** How many rows key has. */
     count: function (key) {
-      if (keys === 0) return 0;
+      if (rows.keys === 0) return 0;
 
       var b = blocks.get(key, -1);
 
@@ -96,8 +95,8 @@ export function Rows(Type, width, under) {
 
       if (had > 0) {
         weigh(key, one, 0, had, -1);
-        size -= had;
-        keys--;
+        rows.size -= had;
+        rows.keys--;
       }
       if (b >= 0) {
         blocks.delete(key);
@@ -121,8 +120,8 @@ export function Rows(Type, width, under) {
       blocks.set(key, at * MOST + n);
       // (as they are kept: what does not fit the type is not what was given)
       weigh(key, data, at * width, n, 1);
-      size += n;
-      keys++;
+      rows.size += n;
+      rows.keys++;
     },
 
     /** The keys that have rows, the lowest first: a new array. */

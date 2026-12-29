@@ -19,7 +19,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor),
   `scree.js` (what a wall made by hand gets once done),
-  `hollows.js` (tunnels and caves: floors under the ground), `surface.js`, `climate.js`,
+  `hollows.js` (tunnels and caves: the names of the floors dug, their rules),
+  `surface.js`, `climate.js`,
   `woods.js`, `ambient.js`. Also `rotation.js`, `roadrules.js`.
 - `works.js` - the bulldozers as records: clearing, sweeping, demolishing a
   tile at a time; stepped by any stretch at once, saved with the city.
@@ -85,7 +86,8 @@ page, on a worker - city-sim's `?worker=on` - or a share on a server,
 engine (but `events`).
 
 `ground/` - the ground in three axes as a library (go3d step 17,
-`go3d/steps/17-ground/LIBRARY.md`; the game is not on it yet): `store.js`
+`go3d/steps/17-ground/LIBRARY.md`; the core keeps its ground in the store,
+`Terrain#store`; the view is not on its mesh yet): `store.js`
 (every edit over the generator's heights, sparse; plan, after, apply, saves, a
 digest), `spans.js` (a tile's column as sums on heights), `shapes.js` (box,
 ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`. Imports only

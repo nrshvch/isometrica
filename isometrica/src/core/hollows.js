@@ -1,17 +1,25 @@
 /**
- * The hollows under the ground - caves and tunnels: air over a tile between
- * a floor and a ceiling of its own, with rock over it. Few and sparse: the
- * ground stays a height over a place (core/terrain), these are more floors
- * under it, each a cell (Terrain.cellOf) of its tile. A change is planned,
- * looked over as a whole (check) and only then done.
+ * The hollows under the ground - caves and tunnels - as cells: names for the
+ * air dug under a tile, and the rules of it. The air is the ground's
+ * (src/ground store, its spans); kept here are the names alone, a tile's in
+ * the order of its air from below, each a cell (Terrain.cellOf) with a floor
+ * and a ceiling to read. A change is planned, looked over as a whole (check)
+ * and only then done.
  * See isometrica/docs/view.md (Floors).
  */
+import { Rows } from "shared/rows";
+import { slab } from "../ground/shapes.js";
+import { middleOf } from "../ground/spans.js";
+import { DIG, FILL } from "../ground/store.js";
 import ErrorCode from "./errorcode";
 
-/** Air in a block that is dug, steps; the least of rock over it; a storey. */
+/** Air in a block that is dug, steps; from a floor to the one a storey up. */
 export var ROOM = 6,
-  CRUST = 2,
-  STOREY = ROOM + CRUST;
+  STOREY = 8;
+
+// rock left over a hollow in its tile's middle, steps; under ground that leans
+// (core/scree) at every corner, for what is built takes that away one by one
+var ROOF = 1;
 
 /** The least air two cells side by side share for one to be walked into. */
 export var HEAD = 4;
@@ -36,72 +44,148 @@ var OURS = [
 
 /**
  * @param Terrain the class (core/terrain), for its cells
+ * @param {Ground} store the ground these are in (src/ground)
  */
-export default function Hollows(Terrain) {
+export default function Hollows(Terrain, store) {
   this.Terrain = Terrain;
-  // {cell, floor, ceiling: four corners each, steps} by cell, and by tile
-  // the lowest first
-  this.byCell = new Map();
-  this.byTile = new Map();
+  this.store = store;
+  this.names = Rows(Int32Array, 1);
+  // a tile's as they were last read, till it changes
+  this.lists = new Map();
 }
 
-Hollows.prototype.get = function (cell) {
-  return this.byCell.get(cell);
-};
+var NONE = [],
+  names = [];
 
-var NONE = [];
+/** A cell's {cell, floor, ceiling: four corners each, steps}, or undefined. */
+Hollows.prototype.get = function (cell) {
+  return this.under(this.Terrain.tileOf(cell)).find(function (o) {
+    return o.cell === cell;
+  });
+};
 
 /** The hollows under tile, the lowest first. */
 Hollows.prototype.under = function (tile) {
-  return this.byCell.size === 0 ? NONE : this.byTile.get(tile | 0) || NONE;
+  if (this.names.keys === 0 || this.names.count(tile >>> 0) === 0) return NONE;
+
+  var list = this.lists.get(tile | 0);
+
+  if (list === undefined) this.lists.set(tile | 0, (list = read(this, tile)));
+
+  return list;
 };
+
+function read(self, tile) {
+  var air = self.store.airOf(tile),
+    n = self.names.read(tile >>> 0, names),
+    list = [];
+
+  // (as many: what is dug is named as it is, a save looked over - refusal)
+  for (var i = 0; i < n && i < air.length; i++)
+    list.push({
+      cell: self.Terrain.cellOf(tile, names[i]),
+      floor: air[i].floor,
+      ceiling: air[i].ceiling,
+    });
+
+  return list;
+}
 
 Hollows.prototype.size = function () {
-  return this.byCell.size;
+  return this.names.size;
 };
 
-function put(self, h) {
-  var tile = self.Terrain.tileOf(h.cell),
-    list = (self.byTile.get(tile) || NONE).filter(function (o) {
-      return o.cell !== h.cell;
-    });
+/** Every one there is, by tile and from the lowest. */
+Hollows.prototype.all = function () {
+  return [].concat.apply([], this.names.list().map(this.under, this));
+};
 
-  list.push(h);
-  list.sort(function (a, b) {
-    return a.floor[0] - b.floor[0];
+// a plan: what is there from then on (put), what is not (gone), and by that
+// the ground's own plan, each tile's names, and its list as it is asked for -
+// which check goes by: overlapping, the ground would have two for one
+function planOf(self, put, gone) {
+  var T = self.Terrain,
+    lists = new Map(),
+    fills = [],
+    digs = [];
+
+  function without(cell) {
+    var tile = T.tileOf(cell),
+      had = lists.get(tile) || self.under(tile),
+      list = had.filter(function (o) {
+        return o.cell !== cell;
+      });
+
+    lists.set(tile, list);
+
+    return list;
+  }
+
+  function edit(op, o) {
+    var tile = T.tileOf(o.cell);
+
+    return [op, slab(tile & 0xffff, tile >>> 16, o.floor, o.ceiling)];
+  }
+
+  gone.forEach(function (cell) {
+    without(cell);
+    fills.push(edit(FILL, self.get(cell)));
   });
-  self.byTile.set(tile, list);
-  self.byCell.set(h.cell, h);
-}
+  put.forEach(function (o) {
+    var list = without(o.cell),
+      had = self.get(o.cell);
 
-function take(self, cell) {
-  var tile = self.Terrain.tileOf(cell),
-    list = (self.byTile.get(tile) || NONE).filter(function (o) {
-      return o.cell !== cell;
+    list.push(o);
+    list.sort(function (a, b) {
+      return a.floor[0] - b.floor[0];
     });
+    if (had !== undefined) fills.push(edit(FILL, had));
+    digs.push(edit(DIG, o));
+  });
 
-  if (list.length === 0) self.byTile.delete(tile);
-  else self.byTile.set(tile, list);
-  self.byCell.delete(cell);
+  return {
+    put: put,
+    gone: gone,
+    lists: lists,
+    ground: self.store.plan(fills.concat(digs)),
+  };
 }
 
-/** Does a plan (dig, fill, shift): {put: rows, gone: cells}. */
+/** Does a plan (dig, fill, shift), looked over. */
 Hollows.prototype.apply = function (plan) {
-  var i;
-
-  for (i = 0; i < plan.gone.length; i++) take(this, plan.gone[i]);
-  for (i = 0; i < plan.put.length; i++) put(this, plan.put[i]);
+  this.store.apply(plan.ground);
+  name(this, plan);
 };
+
+function name(self, plan) {
+  plan.lists.forEach(function (list, tile) {
+    self.names.set(
+      tile >>> 0,
+      list.map(function (o) {
+        return self.Terrain.floorOf(o.cell);
+      }),
+    );
+    self.lists.delete(tile);
+  });
+}
 
 /** These as a plan would leave them, themselves untouched. */
 Hollows.prototype.after = function (plan) {
-  var out = new Hollows(this.Terrain);
+  var out = new Hollows(this.Terrain, this.store.after(plan.ground));
 
-  out.byCell = new Map(this.byCell);
-  out.byTile = new Map(this.byTile);
-  out.apply(plan);
+  out.names = Rows(Int32Array, 1, this.names);
+  name(out, plan);
+  // (as asked for, whatever the ground makes of it)
+  plan.lists.forEach(function (list, tile) {
+    out.lists.set(tile, list);
+  });
 
   return out;
+};
+
+/** The ground moved over them: read anew. */
+Hollows.prototype.reread = function () {
+  if (this.lists.size > 0) this.lists.clear();
 };
 
 /**
@@ -110,34 +194,39 @@ Hollows.prototype.after = function (plan) {
  */
 Hollows.prototype.dig = function (blocks, taller) {
   var self = this,
-    plan = { put: [], gone: [] },
-    names = new Set();
+    put = [],
+    seen = new Set();
 
   blocks.forEach(function (b) {
-    var h = b[1],
-      name = nameBeside(self, plan, b[0], h),
+    var h = b[1];
+
+    // (they may come from a player's page)
+    if (!Number.isInteger(h) || Math.abs(h) > self.store.most) return;
+
+    var name = nameBeside(self, put, b[0], h),
       there = self.under(b[0]).some(function (o) {
         return o.floor[0] === h;
       });
 
     // (one dug at that height once and moved since keeps the name)
-    while (self.byCell.has(self.Terrain.cellOf(b[0], name))) name += 4096;
+    while (self.get(self.Terrain.cellOf(b[0], name)) !== undefined)
+      name += 4096;
 
     var cell = self.Terrain.cellOf(b[0], name);
 
-    if (there || names.has(cell)) return;
-    names.add(cell);
-    plan.put.push({
+    if (there || seen.has(cell)) return;
+    seen.add(cell);
+    put.push({
       cell: cell,
       floor: [h, h, h, h],
       ceiling: [h + ROOM, h + ROOM, h + ROOM, h + ROOM],
     });
   });
   (taller || NONE).forEach(function (cell) {
-    var o = self.byCell.get(cell);
+    var o = self.get(cell);
 
     if (o !== undefined)
-      plan.put.push({
+      put.push({
         cell: cell,
         floor: o.floor,
         ceiling: o.ceiling.map(function (c) {
@@ -146,17 +235,17 @@ Hollows.prototype.dig = function (blocks, taller) {
       });
   });
 
-  return plan;
+  return planOf(self, put, []);
 };
 
 // the name a block dug at height h goes by: that of the floor beside it at
 // that height, however it was named - what stands on both is one's of a name
 // (Terrain.off) - else the height's own
-function nameBeside(self, plan, tile, h) {
+function nameBeside(self, put, tile, h) {
   for (var side = 0; side < 4; side++) {
     var next = self.Terrain.step(tile, side),
       there = self.under(next).concat(
-        plan.put.filter(function (o) {
+        put.filter(function (o) {
           return self.Terrain.tileOf(o.cell) === next;
         }),
       );
@@ -169,7 +258,7 @@ function nameBeside(self, plan, tile, h) {
         o.floor.every(function (f) {
           return f === h;
         }) &&
-        !self.byCell.has(self.Terrain.cellOf(tile, name))
+        self.get(self.Terrain.cellOf(tile, name)) === undefined
       )
         return name;
     }
@@ -182,12 +271,13 @@ function nameBeside(self, plan, tile, h) {
 Hollows.prototype.fill = function (cells) {
   var self = this;
 
-  return {
-    put: [],
-    gone: cells.filter(function (c) {
-      return self.byCell.has(c);
+  return planOf(
+    self,
+    [],
+    cells.filter(function (c) {
+      return self.get(c) !== undefined;
     }),
-  };
+  );
 };
 
 /**
@@ -205,7 +295,7 @@ Hollows.prototype.shift = function (cells, direction) {
     made = new Map();
 
   cells.forEach(function (cell) {
-    var o = self.byCell.get(cell);
+    var o = self.get(cell);
 
     if (o === undefined) return;
     lo = Math.min(lo, o.floor[0], o.floor[1], o.floor[2], o.floor[3]);
@@ -237,7 +327,7 @@ Hollows.prototype.shift = function (cells, direction) {
   }
 
   cells.forEach(function (cell) {
-    var o = self.byCell.get(cell);
+    var o = self.get(cell);
 
     if (o === undefined) return;
     for (var k = 0; k < 4; k++) {
@@ -263,28 +353,23 @@ Hollows.prototype.shift = function (cells, direction) {
       }
   });
 
-  return { put: Array.from(made.values()), gone: [] };
+  return planOf(self, Array.from(made.values()), []);
 };
 
 /** The tiles a plan has something changed under. */
 Hollows.prototype.tilesOf = function (plan) {
-  var seen = new Set(),
-    T = this.Terrain;
-
-  plan.put.forEach(function (o) {
-    seen.add(T.tileOf(o.cell));
-  });
-  plan.gone.forEach(function (c) {
-    seen.add(T.tileOf(c));
+  var tiles = plan.put.map(function (o) {
+    return o.cell;
   });
 
-  return Array.from(seen);
+  return Array.from(new Set(tiles.concat(plan.gone).map(this.Terrain.tileOf)));
 };
 
 /**
  * What is wrong with the hollows under tiles and beside them in terrain (as
- * a plan would leave it): {error, tile}. Every one has its CRUST of rock
- * over it, stands over the sea, slopes no more than the ground may, and is
+ * a plan would leave it): {error, tile}. Every one has rock over it - a step
+ * at the least in the tile's middle, and may come to none at its edge -, is no
+ * other's as well, stands over the sea, slopes no more than the ground may, and is
  * open or shut to whatever is beside it along the whole of an edge.
  */
 Hollows.prototype.check = function (terrain, tiles) {
@@ -294,7 +379,7 @@ Hollows.prototype.check = function (terrain, tiles) {
     i,
     k;
 
-  if (this.byCell.size === 0) return { error: ErrorCode.NONE, tile: -1 };
+  if (this.names.keys === 0) return { error: ErrorCode.NONE, tile: -1 };
 
   for (i = 0; i < tiles.length; i++) {
     seen.add(tiles[i] | 0);
@@ -305,7 +390,11 @@ Hollows.prototype.check = function (terrain, tiles) {
     var list = this.under(tile);
 
     if (list.length === 0) continue;
-    terrain.tileCorners(tile, top);
+    // what a wall leans over it may go any time (Terrain#straighten)
+    var plain = terrain.plainCorners(tile, [0, 0, 0, 0]),
+      least = terrain.tileCorners(tile, top).some(leans) ? ROOF : 0;
+
+    top.forEach(lower);
     for (i = 0; i < list.length; i++) {
       var o = list[i],
         over = i + 1 < list.length ? list[i + 1].floor : top,
@@ -314,8 +403,10 @@ Hollows.prototype.check = function (terrain, tiles) {
       if (Math.min.apply(null, f) < 1)
         return { error: ErrorCode.CANT_BUILD_ON_WATER, tile: tile };
       for (k = 0; k < 4; k++)
-        if (over[k] < o.ceiling[k] + CRUST)
+        if (over[k] < o.ceiling[k] + (over === top ? least : 0))
           return { error: ErrorCode.TOO_THIN, tile: tile };
+      if (middleOf(over) - middleOf(o.ceiling) < ROOF)
+        return { error: ErrorCode.TOO_THIN, tile: tile };
       if (
         Math.max(
           Math.abs(f[0] - f[1]),
@@ -332,6 +423,14 @@ Hollows.prototype.check = function (terrain, tiles) {
   }
 
   return { error: ErrorCode.NONE, tile: -1 };
+
+  function leans(h, q) {
+    return h !== plain[q];
+  }
+
+  function lower(h, q) {
+    top[q] = Math.min(h, plain[q]);
+  }
 };
 
 var GROUND = [0, 0, 0, 0];
@@ -367,7 +466,7 @@ function shareOf(fa, ca, fb, cb, k, what) {
  */
 Hollows.prototype.beside = function (terrain, cell, next, k, up) {
   var floor = terrain.tileCorners(cell, [0, 0, 0, 0]),
-    here = this.byCell.get(cell),
+    here = this.get(cell),
     ceiling = here === undefined ? SKY : here.ceiling,
     a = OURS[k],
     b = THEIRS[k],
@@ -426,35 +525,33 @@ Hollows.prototype.openings = function (terrain, o, k) {
 /** A side's two corners of a tile's four. */
 export var SIDES = OURS;
 
-/** As rows for a save, by tile and from the lowest: [tile, name, floor's
- * four, ceiling's four]. */
-Hollows.prototype.rows = function (tile) {
-  var T = this.Terrain,
-    list =
-      tile === undefined ? Array.from(this.byCell.values()) : this.under(tile);
+/** The names as rows for a save, by tile and from the lowest: [tile, name];
+ * undefined for none. */
+Hollows.prototype.save = function (tile) {
+  var self = this,
+    out = [];
 
-  return list
-    .map(function (o) {
-      return [T.tileOf(o.cell), T.floorOf(o.cell)].concat(o.floor, o.ceiling);
-    })
-    .sort(byTileAndName);
+  (tile === undefined ? this.names.list() : [tile >>> 0]).forEach(
+    function (key) {
+      var n = self.names.read(key, names);
+
+      for (var i = 0; i < n; i++) out.push([key | 0, names[i]]);
+    },
+  );
+
+  return out.length > 0 ? out : undefined;
 };
 
-export function byTileAndName(a, b) {
-  return (a[0] >>> 0) - (b[0] >>> 0) || a[1] - b[1];
-}
-
+/** Puts saved names back, the ground's air there already. */
 Hollows.prototype.load = function (rows) {
-  for (var i = 0; i < rows.length; i++) {
-    var r = rows[i];
+  var by = new Map();
 
-    put(this, {
-      cell: this.Terrain.cellOf(r[0], r[1]),
-      floor: r.slice(2, 6),
-      ceiling: r.slice(6, 10),
-    });
-  }
+  rows.forEach(function (r) {
+    if (!by.has(r[0] >>> 0)) by.set(r[0] >>> 0, []);
+    by.get(r[0] >>> 0).push(r[1]);
+  });
+  by.forEach(function (list, key) {
+    this.names.set(key, list);
+  }, this);
+  this.reread();
 };
-
-/** How many numbers a row of a save has. */
-export var ROW = 10;

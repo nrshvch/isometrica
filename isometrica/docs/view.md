@@ -383,6 +383,13 @@ The ground is the skin of the rock, not a height over a place: a cliff is a
 wall of its own. Its top is shaped by its grid points; under it are hollows,
 dug by blocks (Floors).
 
+- Every edit of it is in one store, `src/ground/store.js` (`Terrain#store`):
+  grid points moved, corners of a tile's own, its lean, the air dug. Nothing is
+  kept for ground nobody touched, nor for ground put back as it was, so the
+  same ground is the same save and the same digest whatever came first. Its
+  rows are read by `Terrain`'s methods alone (`tileCorners`, `ownCorners`,
+  `plainCorners`, `leanOf`, `shapedHeight`, `isShaped`), never by hand.
+
 - The map is Terragen's own: `terragen/solid.js` `fill` says how solid each
   place x, y, z is - rock up to the map's height. A voxel is a tile across,
   sampled at the tiles' middles, and a quarter of a tile high: a step of the
@@ -436,7 +443,8 @@ dug by blocks (Floors).
 
 A place has more than one floor: the ground, and hollows under it - tunnels
 and caves (`core/hollows.js`), each with a floor and a ceiling of its own, four
-corners each, steps. Sparse: a world without any pays nothing.
+corners each, steps. Sparse: a world without any pays nothing. The air is the
+ground's (the store's spans); `Hollows` keeps the names of it and the rules.
 
 - **A cell is a number**: the tile, and over 2^32 the floor's name (0: the
   ground, so a tile is a cell as it is). Everything that was kept by tile is
@@ -445,8 +453,11 @@ corners each, steps. Sparse: a world without any pays nothing.
 side)` (where one gets to over that side, the nearest in height, -1 for
   rock), never by adding to a tile. `Terrain.tileOf`, `isUnder`, `hasCell`,
   `tileCorners(cell)`, `ceilingOf`.
-- Dug by blocks: a tile across, `ROOM` (6) steps of air, flat, with `CRUST` (2)
-  of rock left over and between; floors a `STOREY` (8) apart. Commands `dig`
+- Dug by blocks: a tile across, `ROOM` (6) steps of air, flat; floors a
+  `STOREY` (8) apart. Rock is left over and between them, a step at the least
+  in the tile's middle: a roof may come to nothing at a mouth. No two are one
+  another's. Under ground that leans a step at every corner, for what is built
+  takes the lean away. Commands `dig`
   {blocks: [tile, height], taller: cells}, `fill` {cells}; `terraform` of cells
   moves floors, and what joined them slopes. Every plan is looked over as a
   whole before it is done (`Hollows#check`): the ground's too, so no ground is

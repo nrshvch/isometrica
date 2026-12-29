@@ -4,14 +4,11 @@ import { heights, rings } from "./shaping";
 
 // a step at x 12, the sea's bed under x 5
 function world() {
-  var t = new Terrain({ buildingService: { get: () => null } });
+  var t = new Terrain({ buildingService: { get: () => null } }, (x) =>
+    x < 5 ? -2 : x < 12 ? 3 : x < 40 ? 4 : 7,
+  );
 
   t.rock = () => 1;
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? i & 0xffff : i;
-
-    return x < 5 ? -2 : x < 12 ? 3 : x < 40 ? 4 : 7;
-  };
 
   return t;
 }

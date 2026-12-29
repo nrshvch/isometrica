@@ -8,8 +8,8 @@
   `tile + Terrain.dy` sums still do not wrap, so keys can miss across the
   row. `site.js clearOfSeam` keeps the whole window plus margin on one side.
 - Terrain heights are deterministic noise (`core/terrain calcZ`), integers;
-  `<= 0` corners = water. Overrides go in `gridPoints`, saved as
-  `terrain.points`. `Ground.level` mirrors `planLevel`: neighbours within one
+  `<= 0` corners = water. Overrides go in the ground's store (`Terrain#store`),
+  saved as `terrain.points`. `Ground.level` mirrors `planLevel`: neighbours within one
   step, refuses to flip land/water, caps drag at 400 points.
 
 ## Buildings

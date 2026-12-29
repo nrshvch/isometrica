@@ -34,7 +34,7 @@ var CORNERS = [0, 0, 0, 0],
 // a planned road's surface clear of the scree there is, which goes when it is
 // built (core/terrain straighten)
 function over(terrain, tile, surface) {
-  if (!terrain.lean || !terrain.lean[tile]) return surface;
+  if (terrain.leanOf(tile) === null) return surface;
 
   var by = terrain.tileCorners(tile, CORNERS).reduce(function (most, h, k) {
     return Math.max(most, h - surface[k]);

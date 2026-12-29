@@ -158,7 +158,7 @@ function groundRange(terrain, tile, sizeX, sizeY) {
   if (Terrain.isUnder(tile)) return cornersRange(terrain, tile, sizeX, sizeY);
 
   //corners of their own, tile by tile
-  for (x = 0; terrain.owned > 0 && x < sizeX; x++)
+  for (x = 0; terrain.hasOwn() && x < sizeX; x++)
     for (y = 0; y < sizeY; y++)
       if (terrain.ownCorners(Terrain.off(tile, x, y)) !== null)
         return cornersRange(terrain, tile, sizeX, sizeY);

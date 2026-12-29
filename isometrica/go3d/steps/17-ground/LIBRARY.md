@@ -1,6 +1,6 @@
 # 17-ground, part 2 - the library, `isometrica/src/ground/`
 
-The game does not use it yet. Imports `shared` and terragen's `cliffs`, `shape` only (lint); no core, view or three.
+The core keeps its ground in the store (part 5: `Terrain#store`); the view does not use the mesh yet. Imports `shared` and terragen's `cliffs`, `shape` only (lint); no core, view or three.
 New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxel` `surface` takes a `pick` (leave a quad out, tag it).
 
 ## API (`index.js`)

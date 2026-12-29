@@ -5,13 +5,7 @@ import View3D from "./view3d";
 // the camera's walk (docs/view.md, The walker): a hill 19 tiles high from x
 // 100 to 110 over a plain at 4 steps
 function view() {
-  var t = new Terrain({});
-
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? i & 0xffff : i;
-
-    return x >= 100 && x <= 110 ? 80 : 4;
-  };
+  var t = new Terrain({}, (x) => (x >= 100 && x <= 110 ? 80 : 4));
 
   var none = function () {
       return [];

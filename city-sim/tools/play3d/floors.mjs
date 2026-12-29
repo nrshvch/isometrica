@@ -498,10 +498,13 @@ function inPage(at) {
     },
     state: function () {
       return {
-        hollows: Array.from(terrain.hollows.byCell.values())
+        hollows: terrain.hollows
+          .all()
           .map((o) => [o.cell, o.floor.join(), o.ceiling.join()])
           .sort((a, b) => a[0] - b[0]),
-        in: Array.from(terrain.hollows.byCell.keys())
+        in: terrain.hollows
+          .all()
+          .map((o) => o.cell)
           .sort((a, b) => a - b)
           .map((c) => {
             var b = core.buildingService.get(c);

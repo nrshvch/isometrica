@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import Terrain from "../core/terrain";
 import Hollows from "../core/hollows";
+import { Ground } from "../ground/store";
 import Level from "./level";
 import { castRay } from "./pick";
 
@@ -11,7 +12,7 @@ function at(x, y) {
 // a hill 24 steps over a plain at 4 from x 10 on, a tunnel into it on row 5
 function world() {
   var t = {
-    hollows: new Hollows(Terrain),
+    hollows: new Hollows(Terrain, new Ground((x) => (x >= 10 ? 24 : 4))),
     plainCorners: function (cell, out) {
       return this.tileCorners(cell, out);
     },

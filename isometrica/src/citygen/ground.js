@@ -10,20 +10,16 @@ import Surface from "../core/surface";
 var MAX_DRAG = 400;
 
 export default function Ground(flat) {
-  this.terrain = new Terrain(null);
+  this.terrain = new Terrain(
+    null,
+    flat === undefined
+      ? undefined
+      : function () {
+          return flat;
+        },
+  );
   this.moved = Object.create(null);
   this.flat = flat;
-
-  if (flat !== undefined) {
-    var points = this.terrain.gridPoints;
-
-    this.terrain.getGridPointHeight = function (indexOrX, y) {
-      var index = arguments.length === 2 ? (y << 16) ^ indexOrX : indexOrX,
-        moved = points[index];
-
-      return moved !== undefined ? moved : flat;
-    };
-  }
 }
 
 Ground.index = Terrain.convertToIndex;
@@ -216,10 +212,11 @@ Ground.prototype.level = function (tiles, h) {
     if (was > 0 !== plan[k].h > 0) return false;
   }
 
-  for (k in plan) {
-    this.terrain.gridPoints[k] = plan[k].h;
-    this.moved[k] = plan[k].h;
-  }
+  var points = Object.create(null);
+
+  for (k in plan) this.moved[k] = points[k] = plan[k].h;
+  //(nobody is told: it is no world yet)
+  this.terrain.store.apply({ points: points });
 
   return true;
 };

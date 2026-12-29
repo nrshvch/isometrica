@@ -11,15 +11,10 @@ var at = Terrain.convertToIndex,
 // a hill 24 steps high from tile X + 10 to X + 29, the plain at 4, and a
 // tunnel through it along y + 20
 function world() {
-  var t = new Terrain({}),
+  var t = new Terrain({}, (x) => (x >= X + 10 && x <= X + 30 ? 24 : 4)),
     blocks = [];
 
   t.rock = () => 1;
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? i & 0xffff : i;
-
-    return x >= X + 10 && x <= X + 30 ? 24 : 4;
-  };
   for (var x = 10; x < 30; x++) blocks.push([at(X + x, Y + 20), 4]);
   t.reshape(t.hollows.dig(blocks));
 

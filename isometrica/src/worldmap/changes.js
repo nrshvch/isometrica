@@ -49,8 +49,8 @@ Changes.prototype.ground = function () {
       x = Terrain.extractX(tile),
       y = Terrain.extractY(tile),
       h = terrain.getRoughHeight(x, y),
-      gx = terrain.gridPoints[Terrain.convertToIndex(x + 1, y)],
-      gy = terrain.gridPoints[Terrain.convertToIndex(x, y + 1)],
+      gx = terrain.shapedHeight(Terrain.convertToIndex(x + 1, y)),
+      gy = terrain.shapedHeight(Terrain.convertToIndex(x, y + 1)),
       bare = terrain.bareFor(tile);
 
     texel(
@@ -71,9 +71,9 @@ Changes.prototype.ground = function () {
     out.push(x, y, t[0], t[1], t[2]);
   }
 
-  for (var p in terrain.gridPoints) look(+p);
+  terrain.shapedPoints().forEach(look);
   for (var c in terrain.clearedTiles)
-    if (terrain.gridPoints[c] === undefined) look(+c);
+    if (terrain.shapedHeight(+c) === undefined) look(+c);
 
   return out;
 };

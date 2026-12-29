@@ -36,6 +36,11 @@ var LAST = 0xffff,
   NEAR = 4,
   KINDS = ["points", "own", "lean", "spans", "sides"],
   WIDTHS = [1, 4, 4, WIDE, 4],
+  // how high and deep anything of it may be: twice that, a middle in half
+  // steps, is still a number of 16 bits
+  MOST = 16000,
+  // no lean anywhere: under what is made of `plain`, never written
+  NONE = Rows(Int16Array, 4),
   one = [0],
   four = [0, 0, 0, 0],
   grid = [0, 0, 0, 0];
@@ -56,6 +61,8 @@ export function Ground(base, options) {
   // out what moved it is, 1/16 of a tile], by step
   this.sides = Rows(Int16Array, 4);
 }
+
+Ground.prototype.most = MOST;
 
 function keyOf(x, y) {
   return y * 65536 + x;
@@ -157,6 +164,18 @@ Ground.prototype.surfacesOf = function (tile) {
   });
 };
 
+/** The air dug under tile, shut in by rock over it, from below: {floor,
+ * ceiling: four corners each}. */
+Ground.prototype.airOf = function (tile) {
+  return spansOf(rows, this.spans.read(tile >>> 0, rows))
+    .dug.filter(function (o) {
+      return o.hi !== null;
+    })
+    .map(function (o) {
+      return { floor: o.lo.slice(0, 4), ceiling: o.hi.slice(0, 4) };
+    });
+};
+
 /** Whether anything is dug or heaped on tiles x0..x1, y0..y1. */
 Ground.prototype.isDug = function (x0, y0, x1, y1) {
   if (this.spans.keys === 0) return false;
@@ -209,7 +228,7 @@ Ground.prototype.plain = function () {
 
   var plain = Object.create(this);
 
-  plain.lean = Rows(Int16Array, 4);
+  plain.lean = NONE;
 
   return plain;
 };
@@ -478,14 +497,10 @@ Ground.prototype.save = function () {
     out = {};
 
   KINDS.forEach(function (k) {
-    var r = self[k],
-      list = [];
+    var list = [];
 
-    r.list().forEach(function (key) {
-      var n = r.read(key, rows);
-
-      for (var i = 0; i < n; i++)
-        list.push([key | 0].concat(rows.slice(i * r.width, (i + 1) * r.width)));
+    self[k].list().forEach(function (key) {
+      put(self[k], key, list);
     });
     out[k] = list.length > 0 ? list : undefined;
   });
@@ -493,7 +508,26 @@ Ground.prototype.save = function () {
   return out;
 };
 
-/** Puts saved edits back; the tiles and points that have any. */
+/** What `save` has of one tile or point, added to out's lists of it. */
+Ground.prototype.saveAt = function (tile, out) {
+  var self = this;
+
+  KINDS.forEach(function (k) {
+    if (self[k].keys > 0) put(self[k], tile >>> 0, out[k]);
+  });
+};
+
+// key's rows as they are saved
+function put(from, key, list) {
+  var n = from.read(key, rows),
+    w = from.width;
+
+  for (var i = 0; i < n; i++)
+    list.push([key | 0].concat(rows.slice(i * w, (i + 1) * w)));
+}
+
+/** Puts saved edits back - a point as the generator has it is none; the tiles
+ * and points that have any. */
 Ground.prototype.load = function (data) {
   var self = this,
     seen = new Set();
@@ -509,7 +543,8 @@ Ground.prototype.load = function (data) {
       seen.add(row[0] | 0);
     });
     by.forEach(function (values, key) {
-      self[k].set(key, values);
+      if (k !== "points" || values[0] !== self.base(key & LAST, key >>> 16))
+        self[k].set(key, values);
     });
   });
 

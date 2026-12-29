@@ -576,7 +576,7 @@ function walled(terrain, x0, y0, w, h) {
       var a = terrain.getGridPointHeight(x, y);
 
       if (
-        (terrain.owned > 0 &&
+        (terrain.hasOwn() &&
           terrain.ownCorners(Terrain.convertToIndex(x, y)) !== null) ||
         Math.abs(a - terrain.getGridPointHeight(x + 1, y)) > most ||
         Math.abs(a - terrain.getGridPointHeight(x, y + 1)) > most

@@ -23,7 +23,9 @@ to the byte.
 
 ## A region
 
-Its terrain edits (grid points moved, tiles cleared, bare ground still
+Its terrain edits (the ground store's rows, `Terrain#saveAt`: grid points
+moved, `own`, `lean`, `spans` dug, `sides`; the `names` of what is dug, a
+tile's in the order of its spans; tiles cleared, bare ground still
 growing over), the buildings standing on it (by the tile they were put down
 on; `CityBuildings#row`, as the whole save has them), who lives in each
 house, and the bulldozers in it and the tiles waiting for them - each with
@@ -31,6 +33,9 @@ its place in the works' own order, so put together they are stepped in the
 order they were. A frame of `shared/replica`: numbers as Int32 or Float64
 columns, a building's name, code, tile and turns as numbers and the rest of
 its row as JSON. Nothing at all: no record.
+
+The kinds of record are numbers in `regions.js`; one given up (13, the hollows
+with their floors and ceilings) is never used again.
 
 The header: the save's version, id, `savedAt`, the game's time, `seed`,
 `named`, the city's own (name, tile, money, research, who is on the way in,
@@ -52,6 +57,19 @@ the server, one handed in - or, for one of an older shape (no names on its
 buildings, a head count for its people), keeps it as one row; `#regions`
 says what is written already; `#writeRegions` writes a save by region:
 regions, the list, then the header, which makes it the city's.
+
+## What is not opened
+
+`persistence/refusal.js` `refusal(data)`: why a save cannot be opened, in words,
+or null. One with tunnels as they were kept before version 2, a kind of record
+nobody here knows, a version newer than `VERSION`, or that is not whole (a
+name with no air, air with no name, a building on a floor there is none of).
+A save of version 1 with nothing dug opens: the rest of the ground is kept as
+it was then - and so do generated cities and `data/initialcity`.
+`CityPersistence#pick` leaves such a save as it is and opens empty land under a
+new id, the words in `persistence.refused` for the game to show (city-sim:
+the world screen's hint). `CityStore#write` keeps one the server had as it
+came, not taken apart; `#put` throws, for a share or a worker.
 
 ## What is marked
 

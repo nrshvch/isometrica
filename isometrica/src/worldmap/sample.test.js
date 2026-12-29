@@ -99,11 +99,13 @@ describe("worldmap", () => {
 
   it("reads what players changed, and each change once", () => {
     var at = (50000 << 16) ^ 37000,
+      shaped = { [at]: 7 },
       terrain = {
-        gridPoints: { [at]: 7 },
+        shapedHeight: (p) => shaped[p],
+        shapedPoints: () => Object.keys(shaped).map(Number),
         clearedTiles: { [at + 1]: true },
         getRoughHeight: function (x, y) {
-          var p = this.gridPoints[(y << 16) ^ x];
+          var p = shaped[(y << 16) ^ x];
 
           return p === undefined ? 3 : p;
         },
@@ -121,7 +123,7 @@ describe("worldmap", () => {
     expect(list.length).toBe(10);
     expect(list.slice(0, 3)).toEqual([37000, 50000, highOf(7)]);
     expect(changes.ground()).toEqual([]);
-    terrain.gridPoints[at] = 0;
+    shaped[at] = 0;
     expect(changes.ground().slice(0, 3)).toEqual([37000, 50000, SEA]);
   });
 });

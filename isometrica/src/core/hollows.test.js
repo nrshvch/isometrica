@@ -10,15 +10,7 @@ var at = Terrain.convertToIndex,
 
 // a hill of 20 steps from x 100 to 109, walls either side, the plain at 4
 function land() {
-  var t = new Terrain({});
-
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? i & 0xffff : i;
-
-    return x >= 100 && x <= 110 ? 20 : 4;
-  };
-
-  return t;
+  return new Terrain({}, (x) => (x >= 100 && x <= 110 ? 20 : 4));
 }
 
 // a tunnel at the plain's height through all of the hill, along y = Y
@@ -102,11 +94,12 @@ describe("hollows", () => {
     expect(t.beside(at(100, Y), 0, 2)).toBe(at(99, Y));
   });
 
-  it("are not dug with too little rock over them, or into the sea", () => {
+  it("are not dug with no rock over them, or into the sea", () => {
     var t = land();
 
-    expect(why(t, t.hollows.dig([[at(104, Y), 13]]))).toBe(ErrorCode.TOO_THIN);
-    expect(why(t, t.hollows.dig([[at(104, Y), 12]]))).toBe(ErrorCode.NONE);
+    expect(why(t, t.hollows.dig([[at(104, Y), 14]]))).toBe(ErrorCode.TOO_THIN);
+    // a step of it holds
+    expect(why(t, t.hollows.dig([[at(104, Y), 13]]))).toBe(ErrorCode.NONE);
     expect(why(t, t.hollows.dig([[at(104, Y), 0]]))).toBe(
       ErrorCode.CANT_BUILD_ON_WATER,
     );
@@ -120,11 +113,77 @@ describe("hollows", () => {
     expect(why(t, t.hollows.dig([[at(100, Y), 8]]))).toBe(ErrorCode.NONE);
   });
 
+  it("have a roof that comes to nothing at an edge, not in the tile's middle", () => {
+    // 11 of rock over the floor on one side, 6 on the other: ROOM high
+    var slope = (low) => new Terrain({}, (x) => (x <= 104 ? 20 : low)),
+      dig = (t) => why(t, t.hollows.dig([[at(104, Y), 10]]));
+
+    expect(dig(slope(16))).toBe(ErrorCode.NONE);
+    // (19 and 16 in the middle, the low side under the ceiling)
+    expect(dig(slope(15))).toBe(ErrorCode.TOO_THIN);
+  });
+
+  it("are never one another's, nor is the ground lowered into one", () => {
+    var t = dug(100, 109),
+      lower = (by) =>
+        t.after(
+          t.planMoves([at(104, Y)], [{ by: by, corner: -1, sharp: true }]),
+        ),
+      check = (after) => t.hollows.check(after, [at(104, Y)]).error;
+
+    // the room is 4 to 10
+    [5, 9, 10].forEach((h) =>
+      expect(why(t, t.hollows.dig([[at(104, Y), h]]))).toBe(ErrorCode.TOO_THIN),
+    );
+    expect(why(t, t.hollows.dig([[at(104, Y), 11]]))).toBe(ErrorCode.NONE);
+    expect(check(lower(-9))).toBe(ErrorCode.NONE);
+    [-10, -12, -16].forEach((by) =>
+      expect(check(lower(by))).toBe(ErrorCode.TOO_THIN),
+    );
+  });
+
+  it("keep their air in the ground and their names alone beside it", () => {
+    var t = dug(100, 109),
+      bare = t.digest();
+
+    expect(t.store.spans.keys).toBe(10);
+    expect(t.hollows.names.keys).toBe(10);
+    t.reshape(t.hollows.dig([[at(104, Y), 12]]));
+    t.reshape(t.hollows.fill([t.hollows.under(at(104, Y))[1].cell]));
+    // put back, there is no word of it
+    expect(t.digest()).toEqual(bare);
+    t.reshape(t.hollows.fill(t.hollows.all().map((o) => o.cell)));
+    expect(t.store.isBare()).toBe(true);
+    expect(t.save()).toEqual(land().save());
+    expect(t.digest()).toEqual(land().digest());
+  });
+
+  it("dug in any order are one ground, one save", () => {
+    var one = land(),
+      other = land(),
+      runs = [100, 103, 106].map((x) => [x, x + 2]);
+
+    runs.forEach(([from, to]) => one.reshape(tunnel(one, from, to)));
+    runs
+      .reverse()
+      .forEach(([from, to]) => other.reshape(tunnel(other, from, to)));
+    expect(other.save()).toEqual(one.save());
+    expect(other.digest()).toEqual(one.digest());
+  });
+
+  it("are asked for in whole steps, no further than there is", () => {
+    var t = land();
+
+    [1.5, NaN, Infinity, 1e9, "4"].forEach((h) =>
+      expect(t.hollows.dig([[at(104, Y), h]]).put).toEqual([]),
+    );
+  });
+
   it("stand a storey over one another", () => {
     var t = dug(100, 109),
       over = t.hollows.dig([[at(104, Y), 4 + STOREY]]);
 
-    // (20 over it: 12 + ROOM + its crust)
+    // (20 over it: 12 + ROOM + 2)
     expect(why(t, over)).toBe(ErrorCode.NONE);
     t.reshape(over);
     expect(t.hollows.under(at(104, Y)).length).toBe(2);
@@ -159,7 +218,7 @@ describe("hollows", () => {
 
     other.load(JSON.parse(JSON.stringify(t.save())));
     expect(other.save()).toEqual(t.save());
-    expect(land().save().hollows).toBe(undefined);
+    expect(land().save().names).toBe(undefined);
   });
 
   it("near each other are on a level", () => {

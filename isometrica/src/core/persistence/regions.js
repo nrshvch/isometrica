@@ -9,8 +9,8 @@
  */
 import { Quadtree } from "shared/spatial";
 import { Reader, Writer } from "shared/replica";
-import { ROW, byTileAndName } from "../hollows";
 import { Records, fromText, toText } from "shared/records";
+import { refusal } from "./refusal";
 
 //a region is a quadtree's leaf 24 tiles across - the chunks the ground is
 //drawn in on a big screen - whatever the screen; the root covers every
@@ -75,11 +75,22 @@ var POINT_TILES = 1,
   RESIDENT_TILES = 8,
   RESIDENT_COUNTS = 9,
   DOZER = 10,
-  //(12 is taken: what a trial of digging left in some saves, passed over)
   WAITING = 11,
-  HOLLOWS = 13,
-  OWN = 14,
-  LEAN = 15;
+  //what a trial of digging left in some saves, passed over
+  TRIAL = 12;
+
+//(13 is taken as well: the hollows with their floors and ceilings, before the
+//ground kept those)
+
+//the ground's rows (Terrain#save): by what they are, their kind and how many
+//numbers one has
+var GROUND = [
+  ["own", 14, 5],
+  ["lean", 15, 5],
+  ["spans", 16, 12],
+  ["sides", 17, 5],
+  ["names", 18, 2],
+];
 
 var INT = 0,
   FLOAT = 1;
@@ -116,8 +127,7 @@ function readColumn(r) {
 /**
  * A region's parts in a frame - or null for a region with nothing in it.
  *
- * @param p {{points, cleared, bare, buildings, residents, dozers,
- *        waiting}} as #empty, each as the whole save has them
+ * @param p {Object} as #empty, each as the whole save has them
  * @returns {Uint8Array|null} a view of the writer's buffer, till the next
  */
 export function encode(p) {
@@ -128,11 +138,11 @@ export function encode(p) {
       p.buildings.length +
       p.residents.length +
       p.dozers.length +
-      p.waiting.length +
-      p.hollows.length +
-      p.own.length +
-      p.lean.length ===
-    0
+      p.waiting.length ===
+      0 &&
+    GROUND.every(function (g) {
+      return p[g[0]].length === 0;
+    })
   )
     return null;
 
@@ -200,13 +210,9 @@ export function encode(p) {
     column(WAITING, w);
   }
 
-  //the hollows (core/hollows rows), ROW numbers each
-  if (p.hollows.length > 0) column(HOLLOWS, [].concat.apply([], p.hollows));
-
-  //the tiles on corners of their own: each, and its four
-  if (p.own.length > 0) column(OWN, [].concat.apply([], p.own));
-  //and those that lean by a wall made by hand
-  if (p.lean.length > 0) column(LEAN, [].concat.apply([], p.lean));
+  GROUND.forEach(function (g) {
+    if (p[g[0]].length > 0) column(g[1], [].concat.apply([], p[g[0]]));
+  });
 
   return writer.end(0);
 }
@@ -255,9 +261,13 @@ export function empty() {
     residents: [],
     dozers: [],
     waiting: [],
-    hollows: [],
     own: [],
     lean: [],
+    spans: [],
+    sides: [],
+    names: [],
+    //the kinds of record in it that nobody here knows (#refusal)
+    strange: [],
   };
 }
 
@@ -314,19 +324,6 @@ export function decode(bytes, p) {
       case BUILDING_JSON:
         p.buildings.push(JSON.parse(r.text()));
         break;
-      case HOLLOWS:
-        list = readColumn(r);
-        for (i = 0; i < list.length; i += ROW)
-          p.hollows.push(list.slice(i, i + ROW));
-        break;
-      case OWN:
-        list = readColumn(r);
-        for (i = 0; i < list.length; i += 5) p.own.push(list.slice(i, i + 5));
-        break;
-      case LEAN:
-        list = readColumn(r);
-        for (i = 0; i < list.length; i += 5) p.lean.push(list.slice(i, i + 5));
-        break;
       case RESIDENT_TILES:
         rt = readColumn(r);
         break;
@@ -342,10 +339,32 @@ export function decode(bytes, p) {
         for (i = 0; i + 2 < list.length; i += 3)
           p.waiting.push([list[i], list[i + 1], list[i + 2]]);
         break;
+      case TRIAL:
+        break;
+      default:
+        ground(r, p);
     }
   }
 
   return p;
+}
+
+//a record of the ground's rows
+function ground(r, p) {
+  var kind = r.kind,
+    g = GROUND.find(function (g) {
+      return g[1] === kind;
+    });
+
+  if (g === undefined) {
+    p.strange.push(kind);
+    return;
+  }
+
+  var list = readColumn(r);
+
+  for (var i = 0; i < list.length; i += g[2])
+    p[g[0]].push(list.slice(i, i + g[2]));
 }
 
 /**
@@ -387,7 +406,8 @@ function headerOf(data) {
  * Whether a whole save is of the shape a world saves today - its terrain,
  * its city's buildings each with a name, people by house, the bulldozers -
  * so that it comes apart into regions and back losing nothing. One of an
- * older shape is opened by a world, which saves it by region (#split null).
+ * older shape is opened by a world, which saves it by region (#split null);
+ * nor does one there is no opening (refusal): it is kept as it came.
  */
 export function splittable(data) {
   if (data === null || typeof data !== "object") return false;
@@ -402,6 +422,7 @@ export function splittable(data) {
     Array.isArray(t.points) &&
     Array.isArray(t.cleared) &&
     Array.isArray(t.bare) &&
+    refusal(data) === null &&
     c !== null &&
     typeof c === "object" &&
     Array.isArray(c.buildings) &&
@@ -446,12 +467,11 @@ export function split(data) {
   for (i = 0; i < t.cleared.length; i++)
     at(t.cleared[i]).cleared.push(t.cleared[i]);
   for (i = 0; i < t.bare.length; i++) at(t.bare[i][0]).bare.push(t.bare[i]);
-  for (i = 0; t.hollows && i < t.hollows.length; i++)
-    at(t.hollows[i][0]).hollows.push(t.hollows[i]);
-  for (i = 0; t.own && i < t.own.length; i++)
-    at(t.own[i][0]).own.push(t.own[i]);
-  for (i = 0; t.lean && i < t.lean.length; i++)
-    at(t.lean[i][0]).lean.push(t.lean[i]);
+  GROUND.forEach(function (g) {
+    (t[g[0]] || []).forEach(function (row) {
+      at(row[0])[g[0]].push(row);
+    });
+  });
   for (i = 0; i < c.buildings.length; i++)
     at(c.buildings[i].tile).buildings.push(c.buildings[i]);
   for (var tile in c.population.residents)
@@ -494,9 +514,8 @@ export function assemble(header, parts) {
   var points = [],
     cleared = [],
     bare = [],
-    hollows = [],
-    own = [],
-    lean = [],
+    strange = [],
+    rows = {},
     buildings = [],
     residents = [],
     dozerRows = [],
@@ -509,9 +528,7 @@ export function assemble(header, parts) {
     points.push.apply(points, p.points);
     cleared.push.apply(cleared, p.cleared);
     bare.push.apply(bare, p.bare);
-    hollows.push.apply(hollows, p.hollows);
-    own.push.apply(own, p.own);
-    lean.push.apply(lean, p.lean);
+    strange.push.apply(strange, p.strange);
     buildings.push.apply(buildings, p.buildings);
     residents.push.apply(residents, p.residents);
     dozerRows.push.apply(dozerRows, p.dozers);
@@ -525,9 +542,17 @@ export function assemble(header, parts) {
   points.sort(first);
   cleared.sort(byTile);
   bare.sort(first);
-  hollows.sort(byTileAndName);
-  own.sort(first);
-  lean.sort(first);
+  //(a tile's own rows as they came, from below)
+  GROUND.forEach(function (g) {
+    var list = [].concat.apply(
+      [],
+      parts.map(function (p) {
+        return p[g[0]];
+      }),
+    );
+
+    rows[g[0]] = list.length > 0 ? list.sort(first) : undefined;
+  });
   residents.sort(first);
   //the city's buildings in the order they were put up: by name
   buildings.sort(function (a, b) {
@@ -550,14 +575,11 @@ export function assemble(header, parts) {
     time: header.time,
     seed: header.seed,
     named: header.named,
-    terrain: {
-      points: points,
-      cleared: cleared,
-      bare: bare,
-      own: own.length > 0 ? own : undefined,
-      lean: lean.length > 0 ? lean : undefined,
-      hollows: hollows.length > 0 ? hollows : undefined,
-    },
+    terrain: Object.assign(
+      { points: points, cleared: cleared, bare: bare },
+      rows,
+      strange.length > 0 ? { strange: strange } : null,
+    ),
     city: {
       id: c.id,
       name: c.name,
@@ -708,7 +730,6 @@ CityRegions.prototype.save = function (world, city, data) {
 function gather(world, city, key, works) {
   var p = empty(),
     terrain = world.terrain,
-    points = terrain.gridPoints,
     cleared = terrain.clearedTiles,
     bare = terrain.bareSince,
     x0 = cornerX(key),
@@ -723,8 +744,6 @@ function gather(world, city, key, works) {
   for (y = y0; y < y0 + SIZE; y++)
     for (x = x0; x < x0 + SIZE; x++) {
       t = (y << 16) ^ x;
-      v = points[t];
-      if (v !== undefined) p.points.push([t, v]);
       if (cleared[t] !== undefined) p.cleared.push(t);
       if (bare[t] !== undefined) {
         if (terrain.bareFor(t) >= 0) {
@@ -732,18 +751,15 @@ function gather(world, city, key, works) {
           p.going = true;
         } else delete bare[t];
       }
-      if (terrain.hollows.under(t).length > 0)
-        p.hollows.push.apply(p.hollows, terrain.hollows.rows(t));
-      if (terrain.own[t]) p.own.push([t].concat(terrain.own[t]));
-      if (terrain.lean[t]) p.lean.push([t].concat(terrain.lean[t]));
+      terrain.saveAt(t, p);
     }
 
   p.points.sort(firstByTile);
   p.cleared.sort(byTile);
   p.bare.sort(firstByTile);
-  p.own.sort(firstByTile);
-  p.lean.sort(firstByTile);
-  p.hollows.sort(byTileAndName);
+  GROUND.forEach(function (g) {
+    p[g[0]].sort(firstByTile);
+  });
 
   var list = world.buildingService.inRegion(key),
     population = city.populationService,

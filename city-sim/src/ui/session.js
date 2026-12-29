@@ -554,6 +554,10 @@ export function start(requestedId) {
       return containerReady().then(function (el) {
         attach(el);
         worldScreen().show();
+        //a save there is no opening said so, over empty land (isometrica
+        //core/persistence/refusal)
+        if (core.persistence.refused !== null)
+          worldScreen().showHint(core.persistence.refused);
 
         //the money over the world is the city's: up once there is one - out of a save,
         //or founded

@@ -24,6 +24,7 @@ var X = 48 * 600,
 function world(high) {
   return {
     rock: () => 1,
+    hasOwn: () => false,
     getGridPointHeight: high,
   };
 }
@@ -163,18 +164,24 @@ describe("solidOf", function () {
 
   // a real terrain's rules on that ground, with something on some tiles
   function real(high, built) {
-    var t = new Terrain({
-      buildingService: {
-        get: (i) =>
-          built((i & 0xffff) - X, ((i >>> 16) & 0xffff) - Y) ? {} : null,
+    var t = new Terrain(
+      {
+        buildingService: {
+          get: (i) =>
+            built((i & 0xffff) - X, ((i >>> 16) & 0xffff) - Y) ? {} : null,
+        },
       },
-    });
+      high,
+    );
 
     t.rock = () => 1;
-    t.getGridPointHeight = (i, y) =>
-      y === undefined ? high(i & 0xffff, (i >>> 16) & 0xffff) : high(i, y);
 
     return t;
+  }
+
+  // the tile on corners of its own
+  function own(t, tile, c) {
+    t.store.apply({ own: { [tile]: c } });
   }
 
   // the highest of the ground over x, y
@@ -219,8 +226,7 @@ describe("solidOf", function () {
         g;
 
       owns.forEach(([x, y, c]) => {
-        t.own[Terrain.convertToIndex(X + x, Y + y)] = c;
-        t.owned++;
+        own(t, Terrain.convertToIndex(X + x, Y + y), c);
       });
       g = solidOf(t, X, Y, 48, 48, colours);
       owns.forEach(([x, y, c]) => {
@@ -306,8 +312,7 @@ describe("solidOf", function () {
             : [h, h + rnd(5), h + rnd(5), h + 2 + rnd(3)],
           tile = Terrain.convertToIndex(X + 42 + rnd(10), Y + 18 + rnd(10));
 
-        if (!t.own[tile]) t.owned++;
-        t.own[tile] = c;
+        own(t, tile, c);
       }
       [0, 48].forEach((dx) => {
         var g = solidOf(t, X + dx, Y, 48, 48, colours);
@@ -345,8 +350,7 @@ describe("solidOf", function () {
         ),
         area = 0;
 
-      t.own[Terrain.convertToIndex(X + x, Y + 20)] = [66, 66, 66, 66];
-      t.owned = 1;
+      own(t, Terrain.convertToIndex(X + x, Y + 20), [66, 66, 66, 66]);
       [0, 48].forEach((dx) => {
         var g = solidOf(t, X + dx, Y, 48, 48, colours);
 

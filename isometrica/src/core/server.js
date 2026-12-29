@@ -27,14 +27,14 @@ export var STEP = 50,
   MOST_STEPS = 100;
 
 //a digest's fields, a row for the world and one a city
-export var FIELDS = 7;
+export var FIELDS = 8;
 
 var nums = new Float64Array(2);
 
 /**
  * What a copy is checked against, after every tick: row 0 the world's
  * clock, last name, game time, how many buildings, bulldozers, tiles
- * waiting and hollows; a row a city - its id, money, people, buildings.
+ * waiting, its ground's edits and the names in it; a row a city - its id, money, people, buildings.
  *
  * @param world {Logic}
  * @param table {Table}
@@ -48,7 +48,9 @@ export function digest(world, table) {
   table.set(0, 3, n);
   table.set(0, 4, world.works.count());
   table.set(0, 5, world.works.waitingCount());
-  table.set(0, 6, world.terrain.hollows.size());
+  world.terrain.digest().forEach(function (d, i) {
+    table.set(0, 6 + i, d);
+  });
 
   var cities = world.cities.getCities();
 

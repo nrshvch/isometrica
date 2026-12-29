@@ -2,7 +2,7 @@
  * What the weather does to a wall of the ground made by hand, once it is made:
  * scree at its foot, its brow come down - a step or two in places, by the
  * generator's own patches (terragen/cliffs), for a cliff of ours to look as
- * one of its. A tile's lean, kept beside its corners (Terrain#lean), so it
+ * one of its. A tile's lean, kept beside its corners (Terrain#leanOf), so it
  * goes when the wall does and is made anew when the wall grows.
  * See isometrica/docs/view.md (The ground in three axes).
  */
@@ -37,7 +37,7 @@ var WALL = Terrain.MAX_SLOPE + 1,
  */
 export function weather(terrain, plan, taken) {
   // (as the world made it: which of its cliffs are its own)
-  var before = terrain.after({}),
+  var before = terrain.untouched(),
     after = terrain.after(plan).plain(),
     kept = new Map(),
     // the grid points where the ground is not leaned: through to a cave
@@ -45,8 +45,6 @@ export function weather(terrain, plan, taken) {
     points = new Map();
 
   if (terrain.rock() === null) return plan;
-  before.gridPoints = {};
-  before.owned = 0;
   plan.tiles.forEach(function (tile) {
     for (var k = 0; k < 4; k++) {
       var x = Terrain.extractX(tile) + (k & 1),
@@ -90,7 +88,7 @@ export function weather(terrain, plan, taken) {
         if (by === 0) return;
 
         var tile = around(at[0], at[1], q),
-          had = lean[tile] === undefined ? terrain.lean[tile] : lean[tile];
+          had = lean[tile] === undefined ? terrain.leanOf(tile) : lean[tile];
 
         had = had ? had.slice() : [0, 0, 0, 0];
         had[3 - q] = by;

@@ -25,7 +25,7 @@ function world(shaped) {
 
   return {
     terrain: {
-      gridPoints: shaped || {},
+      shapedHeight: (p) => (shaped || {})[p],
       getRoughHeight: function (x, y) {
         asked++;
         return Math.round((x - 20016) / 4 + (y % 3));

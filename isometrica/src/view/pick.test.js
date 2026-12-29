@@ -4,15 +4,9 @@ import { castRay, CUT } from "./pick";
 
 // a hill of 20 steps from x 100 to 120, over flat ground at 4
 function world() {
-  var t = new Terrain({ buildingService: { get: () => null } });
-
-  t.getGridPointHeight = function (i, y) {
-    var x = y === undefined ? i & 0xffff : i;
-
-    return x >= 100 && x < 120 ? 20 : 4;
-  };
-
-  return t;
+  return new Terrain({ buildingService: { get: () => null } }, (x) =>
+    x >= 100 && x < 120 ? 20 : 4,
+  );
 }
 
 describe("the tile under a pixel, the world cut open", () => {

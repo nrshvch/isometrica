@@ -1,6 +1,6 @@
 /**
- * The ground round tiles on corners of their own (Terrain#own: pulled by hand,
- * a step's difference or a wall between any two), in a chunk whose rest is the
+ * The ground round tiles on corners of their own (Terrain#ownCorners: pulled by
+ * hand, a step's difference or a wall between any two), in a chunk whose rest is the
  * cliffs' skin (solidmesh): their tops exact, their walls carved as the
  * cliffs' (carve).
  *
@@ -36,7 +36,7 @@ export function Ledges(o) {
   this.lines = new Map();
   // the skin's vertices on the lines round them: [height, x, z]
   this.met = new Map();
-  if (!(o.terrain.owned > 0)) return;
+  if (!o.terrain.hasOwn()) return;
   for (var j = -1; j <= o.h; j++)
     for (var i = -1; i <= o.w; i++)
       if (this.own(i, j))
@@ -50,7 +50,7 @@ Ledges.prototype.own = function (i, j) {
     y = this.o.y0 + j;
 
   return (
-    this.o.terrain.owned > 0 &&
+    this.o.terrain.hasOwn() &&
     x >= 0 &&
     y >= 0 &&
     x <= 0xffff &&

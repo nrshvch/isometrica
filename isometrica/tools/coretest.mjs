@@ -521,7 +521,9 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
   // saved by region, and opened again the same
   world.persistence.save();
   var data = world.persistence.snapshot(),
-    said = JSON.stringify(data.terrain.hollows);
+    dug = function (data) {
+      return JSON.stringify([data.terrain.spans, data.terrain.names]);
+    };
 
   world.pause();
   world.persistence.halt();
@@ -531,8 +533,9 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
     then = again.persistence.snapshot();
 
   out.saved =
-    data.terrain.hollows.length === 16 &&
-    JSON.stringify(then.terrain.hollows) === said &&
+    data.terrain.names.length === 16 &&
+    data.terrain.spans.length === 16 &&
+    dug(then) === dug(data) &&
     JSON.stringify(then.city.buildings) === JSON.stringify(data.city.buildings);
   out.again = driven(again);
 
