@@ -77,7 +77,7 @@ extend onto existing one-ways.
 ## Tuning / adding a size
 
 - Add to `SIZES`; reuse switches. Check `npm run test:cities --size=<new>`
-  (all must pass) and the bench (`ZOOM` in `lab/cities/scene.js`).
+  (all must pass).
 - Size scales with `rx * ry`; flats-heavy palettes raise people per tile
   (flats ~12/tile, town houses ~4.5, villas ~2.8).
 - Performance budget: generate < ~1 s for the biggest (site survey `STEP`
