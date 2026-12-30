@@ -170,6 +170,29 @@ export function hashOf(names) {
     .slice(0, 16);
 }
 
+/**
+ * A whole mesh's print (index.js meshOf's; null: none), all the GPU is given of
+ * it in its order: how many vertices, of them not the skirt's, indices that
+ * cast, and a hash of its arrays. Places are rounded to 1/1024 of a tile: whole
+ * numbers of those all of them but a skirt's, and those not near a
+ * half. Normals, colours, indices and marks are whole as they are.
+ * fixtures/frozen.json has these prints of the chunks the ground of before go3d
+ * step 17 was compared to, equal to its to the number when they were taken; a
+ * test that fails says what is there now.
+ */
+export function printOf(g) {
+  if (g === null) return null;
+
+  var all = createHash("sha256");
+
+  all.update(Array.from(g.positions, (v) => Math.round(v * 1024)).join());
+  ["normals", "colors", "indices", "marks"].forEach(function (k) {
+    all.update("|" + k + "|" + (g[k] ? g[k].join() : ""));
+  });
+
+  return [g.vertices, g.hem, g.cast, all.digest("hex").slice(0, 16)].join(" ");
+}
+
 function degrees(v) {
   return ((v * 180) / Math.PI).toFixed(2);
 }

@@ -4,8 +4,15 @@ import Terrain from "../core/terrain";
 import { weather } from "../core/scree";
 import { solidOf } from "../view3d/solidmesh";
 import { DIG, Ground, HEAP, box, crownAt, meshOf } from "./index.js";
-import { names, openEdges, piercings, triangles } from "./fixtures/check.js";
+import {
+  names,
+  openEdges,
+  piercings,
+  printOf,
+  triangles,
+} from "./fixtures/check.js";
 import { colours, pieceOf } from "./fixtures/scenes.js";
+import FROZEN from "./fixtures/frozen.json";
 
 // (many worlds a test: longer where all the cores are busy)
 vi.setConfig({ testTimeout: 30000 });
@@ -48,7 +55,7 @@ function block(x, y, w) {
   );
 }
 
-// that a chunk is today's, to the number
+// that a chunk is today's, to the number; its print
 function same(o, dx, dy) {
   var was = solidOf(o.core, X + dx, Y + dy, 48, 48, colours),
     is = meshOf(o.ground, X + dx, Y + dy, 48, 48, {
@@ -56,7 +63,11 @@ function same(o, dx, dy) {
       colours: colours,
     });
 
-  if (was === null) return expect(is).toBe(null);
+  if (was === null) {
+    expect(is).toBe(null);
+
+    return null;
+  }
   ["positions", "normals", "colors", "indices"].forEach((k) => {
     expect(is[k].length).toBe(was[k].length);
     expect(
@@ -70,6 +81,8 @@ function same(o, dx, dy) {
     was.vertices,
   ]);
   expect(is.marks).toBe(undefined);
+
+  return printOf(is);
 }
 
 function closed(ground, more) {
@@ -84,7 +97,8 @@ describe("the ground as the core shapes it", function () {
   it("is today's, triangle for triangle: pulled, leaned, let down, over a chunk's edge", function () {
     var random = Random(7),
       own = 0,
-      lean = 0;
+      lean = 0,
+      prints = [];
 
     for (var n = 0; n < 60; n++) {
       var o = both(LANDS[n % 3]);
@@ -105,9 +119,9 @@ describe("the ground as the core shapes it", function () {
       lean += o.ground.lean.keys;
       expect(o.ground.save().own).toEqual(o.core.save().own);
       expect(o.ground.save().lean).toEqual(o.core.save().lean);
-      same(o, 0, 0);
-      same(o, 48, 0);
+      prints.push([same(o, 0, 0), same(o, 48, 0)]);
     }
+    expect(prints).toEqual(FROZEN.shaped);
     expect(own).toBeGreaterThan(200);
     expect(lean).toBeGreaterThan(100);
   });

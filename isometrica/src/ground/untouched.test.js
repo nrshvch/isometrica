@@ -4,7 +4,9 @@ import { makeEarth } from "../terragen/earth.js";
 import { makeGround } from "../terragen/ground.js";
 import { solidOf } from "../view3d/solidmesh";
 import { Ground, meshOf } from "./index.js";
+import { printOf } from "./fixtures/check.js";
 import { colours } from "./fixtures/scenes.js";
+import FROZEN from "./fixtures/frozen.json";
 
 // chunks with a cliff in them. A game's world is always the Earth of seed 1,
 // whatever its own seed is; the other is for more of a kind
@@ -33,7 +35,8 @@ describe("the ground nobody touched", function () {
       function () {
         var world = makeGround(makeEarth({ seed: seed })),
           g = new Ground(world.pointHeight),
-          t = new Terrain({});
+          t = new Terrain({}),
+          prints = {};
 
         Terrain.useGround(world);
         chunks.forEach(function ([x, y]) {
@@ -48,7 +51,9 @@ describe("the ground nobody touched", function () {
             expect(is[k].findIndex((v, i) => v !== was[k][i])).toBe(-1);
           });
           expect([is.cast, is.hem]).toEqual([was.cast, was.hem]);
+          prints[x + "," + y] = printOf(is);
         });
+        expect(prints).toEqual(FROZEN.untouched[seed || 1]);
       },
       60000,
     );
