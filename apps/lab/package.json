@@ -1,0 +1,26 @@
+{
+  "name": "lab",
+  "description": "Pages to look at the packages and debug them without a game: sounds, music, traffic, the 3D models, the ground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "engine-three": "file:../../packages/engine/three",
+    "isometrica": "file:../../packages/isometrica",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shared": "file:../../packages/shared",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "tailwindcss": "^4.3.3",
+    "vite": "^6.4.3",
+    "wrangler": "^4.151.0"
+  }
+}

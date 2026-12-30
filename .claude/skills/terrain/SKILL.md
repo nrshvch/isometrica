@@ -10,9 +10,9 @@ tiles.** Continents and archipelagos, plains, hills and mountains, cliffs
 where the land breaks, the poles' ice - each part of the world looking
 different, as any part of the real world does.
 
-This skill is the process. A run continues from `isometrica/terrain/STATE.md`,
+This skill is the process. A run continues from `packages/isometrica/terrain/STATE.md`,
 moves one thing one step, and ends by making this skill better (§9). The
-direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
+direction is `packages/isometrica/terrain/CONCEPT.md`; how the ground works today is
 `knowledge/current.md` there and the `generators` skill (ground.md).
 
 ## Invocation
@@ -65,7 +65,7 @@ direction is `isometrica/terrain/CONCEPT.md`; how the ground works today is
   (accepted: generated towns replace them); nothing else may. A finished
   pick passes the root CLAUDE.md's checks (`perf:check` went with the 2D
   view in go3d step 08) and the checks of what it touches.
-- Rounds live in `isometrica/terrain/`; demos go to lab pages.
+- Rounds live in `packages/isometrica/terrain/`; demos go to lab pages.
 
 ## 2. A round
 
@@ -195,7 +195,7 @@ this skill under ~200 lines, STATE.md under 60.
 
 ## 10. Where things are
 
-`isometrica/terrain/`: `STATE.md` (decisions, next step, run log),
+`packages/isometrica/terrain/`: `STATE.md` (decisions, next step, run log),
 `CONCEPT.md` (the direction, tracks, targets, open questions),
 `BACKLOG.md`, `LEDGER.md` (verdicts `V<n>`), `round.md` (formats, the
 review rubric), `findings.md`, `knowledge/`, `rounds/NN-slug/`,

@@ -3,10 +3,10 @@
 The owner's, not the program's. **No run edits this file** - not the retro
 (SKILL §10), not a review, not a step. It changes only when the owner says
 so, in their words, with the date. Decisions the owner takes along the way go
-to `engine/perf/STATE.md`, Decisions, the same way. Don't relitigate either.
+to `packages/engine/perf/STATE.md`, Decisions, the same way. Don't relitigate either.
 
 - Engine work. Measured on the engine's own lightweight benches
-  (`engine/perf/bench`) - never in city-sim or food-rider, not on
+  (`packages/engine/perf/bench`) - never in city-sim or food-rider, not on
   isometrica's benches.
 - Both CPU and GPU measured. GPU effects only on a real GPU, by the owner's
   script. The container's GPU is software: its GPU timings are never used,

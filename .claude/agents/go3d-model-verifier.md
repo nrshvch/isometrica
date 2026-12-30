@@ -14,7 +14,7 @@ would call wrong at that glance may reach them.
 
 Read first: `.claude/skills/go3d/CONSTRAINTS.md` - the 2026-12-23 section
 on models is the standard, in the owner's words, with the last sections -
-then the checklists of `isometrica/.claude/skills/modelling/` (go through
+then the checklists of `packages/isometrica/.claude/skills/modelling/` (go through
 the one for each kind in scope, and name what it lacks) and the step's
 `BRIEF.md` and `REPORT.md`. Judge only the models the brief names.
 
@@ -26,7 +26,7 @@ game's opening zoom and far out, in sun and in shadow, beside a tile's
 grid and beside other models for scale. Read every picture. Compare with
 the thing itself in the real world and with 2D's sprite of it
 (`git show origin/main:<path>`; the generators in
-`isometrica/src/shared/gen/` are the source both come from).
+`packages/isometrica/src/shared/gen/` are the source both come from).
 
 For each model, answer plainly:
 

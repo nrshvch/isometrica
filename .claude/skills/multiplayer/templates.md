@@ -3,7 +3,7 @@
 What a run writes. Short on purpose: a brief is read whole by a fresh agent,
 a report by the next session.
 
-## Step brief - `isometrica/multiplayer/steps/NN-slug/BRIEF.md`
+## Step brief - `packages/isometrica/multiplayer/steps/NN-slug/BRIEF.md`
 
 ```markdown
 # NN - <one line: what this step does>
@@ -31,7 +31,7 @@ Milestone: M<n> - <its outcome> | Questions: <O/R it rests on, answered>
 - What the next step needs from this one; what this locks in.
 ```
 
-## Step report - `isometrica/multiplayer/steps/NN-slug/REPORT.md`
+## Step report - `packages/isometrica/multiplayer/steps/NN-slug/REPORT.md`
 
 ```markdown
 # NN - <title>: <done | partly | stopped (why)>
@@ -55,7 +55,7 @@ Milestone: M<n> - <its outcome> | Questions: <O/R it rests on, answered>
   <what happened>; <commit>, <branch> (<merged | not merged>).
 ```
 
-## Knowledge note - `isometrica/multiplayer/knowledge/<topic>.md`
+## Knowledge note - `packages/isometrica/multiplayer/knowledge/<topic>.md`
 
 The designs carry the same `Read at` / `Watches` lines. The status script
 reads them: a commit and its date (a shallow or squashed history may lack the

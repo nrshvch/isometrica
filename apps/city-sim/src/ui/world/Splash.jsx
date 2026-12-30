@@ -1,0 +1,105 @@
+/**
+ * What the game opens on while it comes up: the maker's name over the
+ * game's, how far along, the release; fades once the screen is painted.
+ * See apps/city-sim/.claude/skills/ui/screens.md (Other screens).
+ */
+import { useEffect, useState } from "react";
+import { cx } from "../kit";
+import { useGame } from "../store";
+import { getClient, getHold } from "../session";
+
+//how much of the bar the game coming up takes - its code, the list of its
+//pictures, the city opened - before the pictures are painted; and how much
+//it shows before that is done
+var LOADED = 0.1,
+  LOADING = 0.04;
+//how long it takes to fade away, ms - as its className has it
+var FADE_MS = 500;
+
+/**
+ * How far the pictures of what is on screen are along, 0 to 1, from when the
+ * world is up - and whether it is drawn as it should be.
+ */
+function usePainting(ready) {
+  var [state, setState] = useState({ share: 0, drawn: false });
+
+  useEffect(
+    function () {
+      if (!ready) return;
+
+      //the view's own way of telling (hold.js painting)
+      var stop = getHold().painting(getClient(), function (share, drawn) {
+        if (drawn) setState({ share: 1, drawn: true });
+        else
+          setState(function (was) {
+            return was.share === share ? was : { share: share, drawn: false };
+          });
+      });
+
+      return stop;
+    },
+    [ready],
+  );
+
+  return state;
+}
+
+/**
+ * @param onGone {function} once it has faded away
+ */
+export default function Splash({ onGone }) {
+  var ready = useGame(function (s) {
+      return s.phase === "ready";
+    }),
+    painting = usePainting(ready),
+    shown = ready ? LOADED + (1 - LOADED) * painting.share : LOADING;
+
+  useEffect(
+    function () {
+      if (!painting.drawn) return;
+
+      var gone = setTimeout(onGone, FADE_MS);
+
+      return function () {
+        clearTimeout(gone);
+      };
+    },
+    [painting.drawn],
+  );
+
+  return (
+    <div
+      className={cx(
+        "fixed inset-0 z-50 flex items-center justify-center bg-[radial-gradient(circle_60svh_at_center,#363b6c_0%,#1b2340_100%)] text-center text-paper transition-opacity duration-500",
+        painting.drawn && "pointer-events-none opacity-0",
+      )}
+    >
+      <div className="flex flex-col items-center">
+        <h1 className="flex flex-col items-center">
+          <span className="text-sm font-bold text-[#a9aed6]">
+            Denis Narushevich&apos;s
+          </span>
+          <span className="mt-1 font-title text-6xl leading-none font-bold tracking-tight sm:text-7xl">
+            Peepsland
+          </span>
+        </h1>
+        <div
+          role="progressbar"
+          aria-label="Painting the city"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(shown * 100)}
+          className="mt-8 h-1.5 w-56 overflow-hidden rounded-[2px] bg-white/12"
+        >
+          <div
+            className="h-full bg-gold transition-[width] duration-200"
+            style={{ width: shown * 100 + "%" }}
+          />
+        </div>
+      </div>
+      <div className="absolute inset-x-0 bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))] text-xs font-bold text-[#a9aed6]">
+        {__VERSION__}
+      </div>
+    </div>
+  );
+}

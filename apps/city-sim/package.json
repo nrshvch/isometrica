@@ -1,0 +1,39 @@
+{
+  "name": "city-sim",
+  "description": "The city builder: found a city, build it, lay its roads and shape the ground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "dev:worker": "npm run build && wrangler dev --env=",
+    "dev:shares": "npm run build && wrangler dev --env shares --local",
+    "test:server": "node tools/servertest.mjs",
+    "test:play3d": "node tools/play3d.mjs",
+    "test:pan3d": "node tools/pan3d.mjs",
+    "generate:logo": "node tools/genlogo.js",
+    "generate:icons": "node tools/genicons.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.0",
+    "@fontsource/chakra-petch": "^5.3.0",
+    "events": "file:../../packages/engine/events",
+    "isometrica": "file:../../packages/isometrica",
+    "numeral": "1.5.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.4",
+    "reactive-property": "file:../../packages/engine/reactive-property",
+    "shared": "file:../../packages/shared",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^5.2.0",
+    "pngjs": "^7.0.0",
+    "tailwindcss": "^4.3.3",
+    "vite": "^6.4.3",
+    "wrangler": "^4.151.0"
+  }
+}

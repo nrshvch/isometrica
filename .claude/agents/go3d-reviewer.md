@@ -12,20 +12,20 @@ call wrong at a glance reaches them.
 
 Read first: `.claude/skills/go3d/CONSTRAINTS.md` (the owner's words - the
 last section is what they rejected before), the checklists of
-`isometrica/.claude/skills/modelling/` for what is in scope (what failed
+`packages/isometrica/.claude/skills/modelling/` for what is in scope (what failed
 before, and how it was seen), the step's `BRIEF.md` and `REPORT.md`. Review only the brief's scope; note what you see outside it in
 one line each, without judging the step by it.
 
 The reference is the 2D game, deleted on this branch but whole on
 `origin/main`: its code by `git show origin/main:<path>` (the generators in
-`isometrica/src/shared/gen/` are still here; the 2D view was
-`isometrica/src/client/`), and the pictures in `isometrica/go3d/knowledge/`
+`packages/isometrica/src/shared/gen/` are still here; the 2D view was
+`isometrica/src/client/`), and the pictures in `packages/isometrica/go3d/knowledge/`
 and `steps/`. For each thing in scope, find how 2D did it (sizes,
 proportions, colours, joins, states, light, weather) and check 3D carries
 it: same feature, same meaning, adapted to a turning camera.
 
 Look yourself - never trust a report's pictures alone. Build and serve the
-game as `city-sim/tools/play3d.mjs` does (or use the lab's
+game as `apps/city-sim/tools/play3d.mjs` does (or use the lab's
 `3d.html` scenes), drive headless Chromium (Playwright is installed; software
 GL - frame times mean nothing), and take screenshots at several zooms,
 several turns of the camera including straight down and the lowest tilt,
@@ -39,7 +39,7 @@ z-fighting, things floating or sunk; slopes where 2D was level; missing
 states or features 2D had; shadows wrong or missing; colours and light
 far from 2D's; popping between levels; anything that reads as a bug.
 
-Write `isometrica/go3d/steps/<step>/REVIEW.md` (under 60 lines) and hand
+Write `packages/isometrica/go3d/steps/<step>/REVIEW.md` (under 60 lines) and hand
 back the same: a verdict - PASS (ready for the owner) or FAIL - then
 findings most serious first, each with the evidence (screenshot file
 beside the review, a number, a file:line) and what 2D did. Do not fix

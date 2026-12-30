@@ -3,7 +3,7 @@
 The detail behind SKILL.md §5. Most of it is the book's measurement
 apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
 `bench/server.js`), carried over to a WebGL2 sprite engine. Digest:
-`engine/perf/knowledge/book.md`.
+`packages/engine/perf/knowledge/book.md`.
 
 ## The axes
 
@@ -28,7 +28,7 @@ apparatus (`nrshvch/3d-with-canvas2d`, §2, §8, `bench/run.js`,
 - Sessions may run on the owner's own machine (Windows 11, Node 26 on
   2026-12-01), not only in a container: it has a real GPU, but G still comes
   only from `npm run perf:gpu`, run by the owner.
-- V's world fingerprint (`isometrica/tools/world/`) needs Playwright and its
+- V's world fingerprint (`packages/isometrica/tools/world/`) needs Playwright and its
   Chromium, global by design (`page.mjs`: `npm i -g playwright`, `npx
 playwright install chromium`). Missing, it is installed - asking the owner
   first (CONSTRAINTS.md) - never skipped.
@@ -138,7 +138,7 @@ and Linux.
 5. Sample process CPU (and power) through each scene; record the machine
    (`env.json`: OS, CPU, GPU and renderer strings, browser versions, refresh
    rate, dpr, power source, thermal state).
-6. Write `engine/perf/runs/<YYYY-MM-DD>-<machine>/`: `env.json`, one
+6. Write `packages/engine/perf/runs/<YYYY-MM-DD>-<machine>/`: `env.json`, one
    `<browser>.json` per browser (raw), `REPORT.md` (below).
 7. `git add` that folder only, commit (`perf: GPU run on <machine>`), push to
    the current branch; `--no-push` stops after the commit. One line printed at
@@ -159,7 +159,7 @@ and Linux.
 
 Generated from the JSON by the script; numbers are copied, never typed.
 
-### As built (steps 03-04, `engine/perf/gpu/`)
+### As built (steps 03-04, `packages/engine/perf/gpu/`)
 
 - The page builds the bench's scenes with the engine and `glsink` on a real
   context (vite-bundled into the temp dir) and drives the frames itself - the
@@ -187,4 +187,4 @@ Generated from the JSON by the script; numbers are copied, never typed.
   (`--use-angle=swiftshader --enable-unsafe-swiftshader` proves the renderer
   check), `--phone` (waits for a phone at the LAN URL).
 - A newly queued GPU question gets its answer in `report.mjs` (ANSWERS);
-  `node engine/perf/gpu/report.mjs <run dir>` rewrites a report.
+  `node packages/engine/perf/gpu/report.mjs <run dir>` rewrites a report.

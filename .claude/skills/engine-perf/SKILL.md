@@ -1,6 +1,6 @@
 ---
 name: engine-perf
-description: The engine performance program - each run is one iteration toward the best frame rate at scale and the longest battery life (least CPU, GPU, wakeups and bytes per frame). Use on /engine-perf, when asked to improve, measure or profile the engine's performance, or when a GPU run's results land in engine/perf/runs. A question about how the program is going is `/engine-perf status` - read-only, never an iteration.
+description: The engine performance program - each run is one iteration toward the best frame rate at scale and the longest battery life (least CPU, GPU, wakeups and bytes per frame). Use on /engine-perf, when asked to improve, measure or profile the engine's performance, or when a GPU run's results land in packages/engine/perf/runs. A question about how the program is going is `/engine-perf status` - read-only, never an iteration.
 ---
 
 # Engine performance program
@@ -8,7 +8,7 @@ description: The engine performance program - each run is one iteration toward t
 **Paused, and why:** the 2D engine it measured (`engine/engine`, the
 deferred renderer) and its bench, GPU script, baseline and runs are deleted
 with the 2D view (go3d step 08, the owner: "drop all the stuff we don't
-need"); `engine/perf/` keeps its history. The 3D view's performance is the
+need"); `packages/engine/perf/` keeps its history. The 3D view's performance is the
 go3d program's for now.
 
 One intent: **absolute performance of the engine** (`engine/`). The best
@@ -18,7 +18,7 @@ aim is a game that scales: very many objects on screen, no lag when zoomed
 out, no battery drained quickly.
 
 This skill is the program. A run is one iteration: it continues from
-`engine/perf/STATE.md`, moves the program one step, and ends by making this
+`packages/engine/perf/STATE.md`, moves the program one step, and ends by making this
 skill better (§10). You orchestrate; subagents do the steps.
 
 **Coming back to a moving codebase.** The program may be run at any time,
@@ -28,7 +28,7 @@ knowledge in mind, but takes nothing in them as current until the code says
 so. Knowledge is a prior, not the truth: each run looks at the code it acts
 on, and updates what it knew where the code moved.
 
-**First, always:** `node engine/perf/status.mjs`. It fetches, finds the
+**First, always:** `node packages/engine/perf/status.mjs`. It fetches, finds the
 newest state (a session may have started from main or an old branch), and
 says whether this checkout is behind it, what is in flight, how far the code
 under each knowledge note has moved since it was written, and what unmerged
@@ -82,7 +82,7 @@ said, in their words, dated.
 
 ## 3. Learning
 
-Before choosing, and again in every `review`. Grep `engine/perf/knowledge/`
+Before choosing, and again in every `review`. Grep `packages/engine/perf/knowledge/`
 first - nothing is researched twice, but nothing is trusted unchecked
 either. Every note starts with `<!-- as-of: <commit> | covers: <paths> -->`
 (or `<date> | external`); `status.mjs` counts the commits since on those
@@ -158,12 +158,12 @@ Rules:
   save; G confirms.
 - Record negative results.
 
-The GPU script (`engine/perf/gpu/`, step 03; improved by later ones): one
+The GPU script (`packages/engine/perf/gpu/`, step 03; improved by later ones): one
 command, no arguments. It builds what it needs, serves the benches, finds the
 installed Chrome, Edge, Firefox and Safari, launches each headed with real-GPU
 settings, runs every scene and every flag config interleaved, records the
 machine, GPU, browsers and power source, writes
-`engine/perf/runs/<date>-<machine>/` (`env.json`, `<browser>.json`,
+`packages/engine/perf/runs/<date>-<machine>/` (`env.json`, `<browser>.json`,
 `REPORT.md` - with the answers to the questions queued in STATE.md), then
 commits and pushes that folder (`--no-push` skips the push).
 
@@ -202,13 +202,13 @@ Before picking anything:
 3. **Floor** - for each term, the least the frame could possibly do.
 4. **Gap** - current minus floor, at the scales the goal names (many objects,
    zoomed out, idle). The biggest gaps are the candidates.
-5. **Candidate** in `engine/perf/BACKLOG.md`: its levers (industry and
+5. **Candidate** in `packages/engine/perf/BACKLOG.md`: its levers (industry and
    agentic), expected gain from the counts model, cost, risk, drawbacks, what
    it forecloses or enables, its axis, the cheapest spike that would test it.
 
 ## 8. Priorities
 
-- **Exactly three** major priorities, in `engine/perf/PRIORITIES.md`, ranked
+- **Exactly three** major priorities, in `packages/engine/perf/PRIORITIES.md`, ranked
   by expected gain toward the goal ÷ cost, adjusted for risk. A cheap,
   low-risk lever of a lower priority may run first.
 - Each: thesis (the cost term it attacks), levers in order, expected gain,
@@ -233,7 +233,7 @@ Before picking anything:
 3. **Claim, then brief** - STATE.md, In flight: `NN-slug - <branch> -
 <date>`, committed and pushed to the program branch before any work. A
    rejected push means someone moved first: fetch, re-read, re-pick. Then
-   `engine/perf/steps/NN-slug/BRIEF.md` from `brief.md`: goal,
+   `packages/engine/perf/steps/NN-slug/BRIEF.md` from `brief.md`: goal,
    scope, constraints, look-ahead note, acceptance numbers, commands, report
    format.
    A move gated on identity asks for no change of calls: a state cache or a
@@ -281,7 +281,7 @@ Every run ends here.
 ## 11. Token discipline
 
 - One script per question, not a chain of tool calls: `npm run perf` prints
-  one C/U table and its diff against `engine/perf/baseline.json`
+  one C/U table and its diff against `packages/engine/perf/baseline.json`
   (`--scene=`, `--flags=`, `--update`); `npm run perf:check` runs lint,
   format, tests, the builds, `test:traffic`, `test:cities`, the bench's
   counts and hashes and the fingerprint compare, and prints one summary.
@@ -292,17 +292,17 @@ Every run ends here.
 ## 12. Where things are
 
 - `CONSTRAINTS.md` (beside this file) - the owner's; not edited by runs.
-- `engine/perf/status.mjs` - read-only: where the program stands.
-- `engine/perf/STATE.md` - decisions, baseline and targets, in flight,
+- `packages/engine/perf/status.mjs` - read-only: where the program stands.
+- `packages/engine/perf/STATE.md` - decisions, baseline and targets, in flight,
   parallel work, the next step, queued GPU questions, the run log.
-- `engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
+- `packages/engine/perf/PRIORITIES.md`, `BACKLOG.md`, `LEDGER.md`, `knowledge/`,
   `steps/`.
-- `engine/perf/bench/` (step 02): `countinggl.js` (the counting WebGL2
+- `packages/engine/perf/bench/` (step 02): `countinggl.js` (the counting WebGL2
   context), `glsink.js` (the bench's `Config.gl`, the renderer's shape;
   not the renderer itself - a change there is checked on a scripted harness),
   `scenes.js`, `harness.mjs` (fake clock, rAF, DOM), `run.mjs`;
-  `engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
-- `engine/perf/gpu/` (step 03): `run.mjs` (`npm run perf:gpu`), `page.js`
+  `packages/engine/perf/baseline.json`. The engine's `counters.js` and `flags.js`.
+- `packages/engine/perf/gpu/` (step 03): `run.mjs` (`npm run perf:gpu`), `page.js`
   (the scenes through `glsink` on real WebGL2), `server.mjs` (lease,
   watchdog, CPU samples), `browsers.mjs`, `machine.mjs`, `report.mjs`.
-- `engine/perf/runs/` - written by the owner's GPU script.
+- `packages/engine/perf/runs/` - written by the owner's GPU script.

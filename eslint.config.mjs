@@ -5,8 +5,9 @@
 //   engine      <- shared
 //   isometrica  <- engine, shared
 //   city-sim    <- isometrica, engine, shared
+//   lab         <- isometrica, engine, shared
 //
-// and inside isometrica, the view contract (isometrica/docs/view.md):
+// and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and of the engine only events; and
 // src/ground (the ground in three axes) is a library: of isometrica's only
 // terragen's cliffs and shape.
@@ -21,7 +22,7 @@ var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)city-sim(/|$)",
-  // the 3D view (isometrica/src/view3d)
+  // the 3D view (packages/isometrica/src/view3d)
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
   // the engine but its events, which the world fires (src/view's feed)
@@ -29,7 +30,7 @@ var ENGINE =
     "^(engine|engine-three|namespace|reactive-property)(/|$)|(^|/)engine(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- engine <- isometrica <- the game (see CLAUDE.md, Code).";
+  "Dependencies go shared <- engine <- isometrica <- the apps (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
@@ -73,9 +74,9 @@ export default [
       "**/.wrangler/**",
       // other checkouts of this repo (git worktrees)
       "**/.claude/worktrees/**",
-      "isometrica/assets/**",
-      // written by city-sim/tools/genicons.js
-      "city-sim/src/ui/icons/**",
+      "packages/isometrica/assets/**",
+      // written by apps/city-sim/tools/genicons.js
+      "apps/city-sim/src/ui/icons/**",
     ],
   },
 
@@ -101,15 +102,15 @@ export default [
 
   // web workers, the Service Worker, the Cloudflare Worker
   {
-    files: ["**/*.worker.js", "isometrica/lab/*/worker.js"],
+    files: ["**/*.worker.js", "apps/lab/*/worker.js"],
     languageOptions: { globals: { ...globals.worker } },
   },
   {
-    files: ["city-sim/public/sw.js"],
+    files: ["apps/city-sim/public/sw.js"],
     languageOptions: { globals: { ...globals.serviceworker } },
   },
   {
-    files: ["city-sim/worker/**/*.js"],
+    files: ["apps/city-sim/worker/**/*.js"],
     languageOptions: {
       globals: { ...globals.serviceworker, WebSocketPair: "readonly" },
     },
@@ -121,35 +122,36 @@ export default [
       "**/tools/**/*.{js,mjs}",
       "**/vite.config.js",
       "eslint.config.mjs",
-      "shared/**/*.{test,bench}.js",
-      "engine/perf/**/*.mjs",
-      "isometrica/sound-design/rounds/**/*.mjs",
-      "engine/**/*.test.js",
-      "isometrica/src/ground/fixtures/*",
+      "packages/shared/**/*.{test,bench}.js",
+      "packages/engine/perf/**/*.mjs",
+      "packages/isometrica/sound-design/rounds/**/*.mjs",
+      "packages/engine/**/*.test.js",
+      "packages/isometrica/src/ground/fixtures/*",
     ],
     languageOptions: { globals: { ...globals.node } },
   },
   // a global the code really has: the engine's namespace() makes
   // window.Isometrica
   {
-    files: ["isometrica/src/**/*.js"],
+    files: ["packages/isometrica/src/**/*.js"],
     languageOptions: {
       globals: { Isometrica: "readonly" },
     },
   },
   {
-    // put in by Vite's define (city-sim/vite.config.js)
-    files: ["city-sim/src/**/*.{js,jsx}"],
+    // put in by Vite's define (apps/city-sim/vite.config.js)
+    files: ["apps/city-sim/src/**/*.{js,jsx}"],
     languageOptions: { globals: { __VERSION__: "readonly" } },
   },
 
-  boundary(["shared/**"], [ENGINE, ISOMETRICA, CITY_SIM], "shared"),
-  boundary(["engine/**"], [ISOMETRICA, CITY_SIM], "engine"),
-  boundary(["isometrica/**"], [CITY_SIM], "isometrica"),
+  boundary(["packages/shared/**"], [ENGINE, ISOMETRICA, CITY_SIM], "shared"),
+  boundary(["packages/engine/**"], [ISOMETRICA, CITY_SIM], "engine"),
+  boundary(["packages/isometrica/**"], [CITY_SIM], "isometrica"),
+  boundary(["apps/lab/**"], [CITY_SIM], "lab"),
   // the view contract and what is not the view's own: no view's code
-  // (isometrica/docs/view.md, Where things live)
+  // (packages/isometrica/docs/view.md, Where things live)
   boundary(
-    ["isometrica/src/view/**"],
+    ["packages/isometrica/src/view/**"],
     [ENGINE_NOT_EVENTS, THREE, VIEW3D, CITY_SIM],
     "isometrica/src/view",
   ),
@@ -157,7 +159,7 @@ export default [
   // core and the view make of the same ground
   {
     ...boundary(
-      ["isometrica/src/ground/**"],
+      ["packages/isometrica/src/ground/**"],
       [
         ENGINE,
         THREE,
@@ -169,8 +171,8 @@ export default [
       "isometrica/src/ground",
     ),
     ignores: [
-      "isometrica/src/ground/**/*.{test,bench}.js",
-      "isometrica/src/ground/fixtures/**",
+      "packages/isometrica/src/ground/**/*.{test,bench}.js",
+      "packages/isometrica/src/ground/fixtures/**",
     ],
   },
 ];

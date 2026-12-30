@@ -2,25 +2,27 @@
 
 ![Isoville](public/miniville.gif)
 
-A game played in one isometric world, in one repository. Each top folder is a
-package of its own, with its own `package.json` and build:
+A game played in one isometric world, in one repository: applications in
+`apps/`, what they are made of in `packages/`, each with its own
+`package.json`.
 
-- [`shared/`](shared) - generic libraries any of the others may use, each
+- [`packages/shared/`](packages/shared) - generic libraries any of the others may use, each
   with its unit tests and benchmarks (`npm test`, `npm run bench`); it
   imports from none of them.
-- [`engine/`](engine) - the three.js layer the world is drawn with, and the
+- [`packages/engine/`](packages/engine) - the three.js layer the world is drawn with, and the
   small packages the world and the game use (`events`, `namespace`,
   `reactive-property`), ES modules imported from source - nothing to build.
-- [`isometrica/`](isometrica) - the world: terrain, buildings, roads,
-  traffic, sound, the generators its things are made of, and its 3D view.
-  No game of its own.
-- [`city-sim/`](city-sim) - the city builder, at https://peeps.land.
+- [`packages/isometrica/`](packages/isometrica) - the world: terrain,
+  buildings, roads, traffic, sound, the generators its things are made of, and
+  its 3D view. No game of its own.
+- [`apps/city-sim/`](apps/city-sim) - the city builder, at https://peeps.land.
+- [`apps/lab/`](apps/lab) - pages to look at the packages without a game.
 
 This branch is 3D only: the 2D game (and the delivery game, food-rider) are
 kept in git history and on other branches.
 
 The game depends on isometrica and the engine by path
-(`"isometrica": "file:../isometrica"`) and owns everything else: its start
+(`"isometrica": "file:../../packages/isometrica"`) and owns everything else: its start
 up, its screens, its saves, its clock, its deploy. The root `package.json`
 only ties them together as npm workspaces, so one `npm install` installs
 them all.
@@ -59,24 +61,24 @@ https://isometrica-lab-dev.isometrica.workers.dev/
 
 > npm run dev:city-sim
 
-- Look at the world without a game - isometrica's lab pages
+- Look at the world without a game - the lab's pages
 
 > npm run dev:isometrica
 
-- Build the lab, to put up somewhere (into `isometrica/lab/dist`)
+- Build the lab, to put up somewhere (into `apps/lab/dist`)
 
 > npm run build:lab
 
-- Build the game, into `city-sim/dist/`
+- Build the game, into `apps/city-sim/dist/`
 
 > npm run build
 
 ### Deploying
 
-The game, and isometrica's lab, deploy on their own to Cloudflare Workers,
+The game and the lab deploy on their own to Cloudflare Workers,
 from their own workflows (`.github/workflows/city-sim.yml`,
-`isometrica.yml`, both through `_deploy.yml`), and only when it, isometrica
-or the engine changes.
+`isometrica.yml`, both through `_deploy.yml`), and only when it, isometrica,
+the engine or the shared libraries change.
 
 main is the only long-lived branch. What runs where:
 

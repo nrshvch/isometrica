@@ -1,0 +1,12 @@
+{
+  "name": "engine-three",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "shared": "file:../../shared"
+  }
+}

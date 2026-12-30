@@ -46,7 +46,7 @@ from the E590 yet.
    push) and clone it where the tool says, `/home/user/isometrica-gpu-tests`.
 2. Build here, never on the runner: `npm run build:city-sim`.
 3. From the clone:
-   `node send.mjs /home/user/isometrica/city-sim/dist <name> --shots=3d`.
+   `node send.mjs /home/user/isometrica/apps/city-sim/dist <name> --shots=3d`.
    It pushes the build, waits its turn, prints a line a scene and leaves the
    pictures and `result.json` in `results/<name>-<4 letters>/`. In the
    background: `3d` takes about 5 minutes, and others may be before it. Cut

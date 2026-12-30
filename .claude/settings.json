@@ -8,9 +8,9 @@
     "deny": [
       "Read(/package-lock.json)",
       "Read(/public/*.gif)",
-      "Read(/isometrica/src/data/initialcity.js)",
-      "Read(/isometrica/assets/**)",
-      "Read(/city-sim/src/ui/icons/**)"
+      "Read(/packages/isometrica/src/data/initialcity.js)",
+      "Read(/packages/isometrica/assets/**)",
+      "Read(/apps/city-sim/src/ui/icons/**)"
     ]
   },
   "hooks": {

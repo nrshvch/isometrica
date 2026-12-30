@@ -1,0 +1,46 @@
+{
+  "name": "isometrica",
+  "description": "The world the game is played in: terrain, what stands where, roads, traffic, sound, and the generators its buildings, roads and vehicles are made of",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.js",
+    "./fixtures/*": "./fixtures/*.js",
+    "./tools/coreloader": "./tools/coreloader.mjs",
+    "./tools/go3d/compare": "./tools/go3d/compare.mjs",
+    "./tools/world/page": "./tools/world/page.mjs"
+  },
+  "scripts": {
+    "test": "vitest run src/core src/view src/worldmap src/terragen src/ground",
+    "bench": "vitest bench --run --reporter=verbose src/ground",
+    "test:traffic": "node tools/traffictest.mjs",
+    "map:world": "node tools/worldmap.mjs",
+    "map:climate": "node tools/climatemap.mjs",
+    "test:core": "node tools/coretest.mjs",
+    "test:shares": "node tools/sharetest.mjs",
+    "test:cities": "node tools/citytest.mjs --seeds=12",
+    "generate:sounds": "node tools/gensounds.js",
+    "generate:music": "node tools/genmusic.js",
+    "terrain:measure": "node terrain/tools/measure.mjs",
+    "sound:audition": "node sound-design/tools/audition.mjs",
+    "sound:measure": "node sound-design/tools/measure.mjs",
+    "sound:live": "node sound-design/tools/live.mjs",
+    "sound:texture": "node sound-design/tools/texture.mjs",
+    "test:3d": "node tools/go3d/run.mjs",
+    "test:contract": "node tools/go3d/contract.mjs"
+  },
+  "dependencies": {
+    "engine-three": "file:../engine/three",
+    "events": "file:../engine/events",
+    "gl-matrix": "2.2.0",
+    "namespace": "file:../engine/namespace",
+    "shared": "file:../shared",
+    "simplex-noise": "2.4.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0",
+    "vite": "^6.4.3",
+    "vitest": "5.1.1"
+  }
+}

@@ -1,5 +1,5 @@
 # Build and deploy city-sim, the city builder, to Cloudflare Workers (static assets), through
-# _deploy.yml. Its Workers are defined in city-sim/wrangler.jsonc.
+# _deploy.yml. Its Workers are defined in apps/city-sim/wrangler.jsonc.
 #
 # - push a tag city-sim/vX.Y.Z → production, Worker "prod" (peeps.land)
 #                                (or Actions → "release" → city-sim, which tags main and runs this)
@@ -17,10 +17,10 @@ on:
     branches: ["**"]
     tags: ["city-sim/v*"]
     paths:
-      - "city-sim/**"
-      - "isometrica/**"
-      - "engine/**"
-      - "shared/**"
+      - "apps/city-sim/**"
+      - "packages/isometrica/**"
+      - "packages/engine/**"
+      - "packages/shared/**"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"
@@ -38,7 +38,7 @@ jobs:
     secrets: inherit
     with:
       app: city-sim
-      directory: city-sim
+      directory: apps/city-sim
       build: npm run build -w city-sim
       target: ${{ startsWith(github.ref, 'refs/tags/city-sim/v') && 'production' || github.ref == 'refs/heads/main' && 'dev' || 'preview' }}
       production-site: https://peeps.land/

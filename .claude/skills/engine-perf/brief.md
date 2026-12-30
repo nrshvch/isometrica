@@ -4,7 +4,7 @@ What the orchestrator writes and what a subagent hands back. Short on
 purpose: a brief is read in full by a fresh agent, a report by the
 orchestrator.
 
-## Step brief - `engine/perf/steps/NN-slug/BRIEF.md`
+## Step brief - `packages/engine/perf/steps/NN-slug/BRIEF.md`
 
 ```markdown
 # NN - <one line: what this step does>
@@ -58,7 +58,7 @@ shell heredoc). Commit on the program branch as
 subject alone on its line; don't push.
 ```
 
-## Step report - `engine/perf/steps/NN-slug/REPORT.md`
+## Step report - `packages/engine/perf/steps/NN-slug/REPORT.md`
 
 ```markdown
 # NN - <title>: <adopt | revert | inconclusive>
@@ -75,7 +75,7 @@ subject alone on its line; don't push.
 - Next: <what this suggests>
 ```
 
-## LEDGER entry - `engine/perf/LEDGER.md`
+## LEDGER entry - `packages/engine/perf/LEDGER.md`
 
 ```markdown
 ### R<n> - <change> - <adopted | rejected> - <date>
@@ -88,7 +88,7 @@ subject alone on its line; don't push.
 - Off switch: <flag, or the commit to revert>
 ```
 
-## BACKLOG candidate - `engine/perf/BACKLOG.md`
+## BACKLOG candidate - `packages/engine/perf/BACKLOG.md`
 
 ```markdown
 ### B<n> - <title>

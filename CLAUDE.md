@@ -1,7 +1,8 @@
 # Isometrica monorepo
 
-One isometric world and the game played in it, as npm workspaces. Node 24,
-plain ES modules (no TypeScript), Prettier (`npm run format:check`).
+One isometric world and the game played in it, as npm workspaces: what is
+opened in a browser in `apps/`, what it is made of in `packages/`, the repo's
+management alone at the root. Node 24, plain ES modules (no TypeScript), Prettier (`npm run format:check`).
 
 ## Packages
 
@@ -10,58 +11,59 @@ Who may import whom (`npm run lint` fails otherwise):
 - `shared` - from none of the others.
 - `engine` - from `shared`.
 - `isometrica` - from `engine` and `shared`.
-- `city-sim` - from `isometrica`, `engine` and `shared`.
-- Inside `isometrica`, the view contract (`isometrica/docs/view.md`):
+- `apps/city-sim`, `apps/lab` - from `isometrica`, `engine` and `shared`.
+- Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
   three) and of the engine only `events`.
-- And `isometrica/src/ground/`, a library to be a package: from `shared` and
+- And `packages/isometrica/src/ground/`, a library to be a package: from `shared` and
   `src/terragen`'s `cliffs` and `shape` alone.
 
 The packages:
 
-- `shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
-  `shared/pixels`). See Code below and `shared/CLAUDE.md`.
-- `engine/` - `three/` (`engine-three`: the generic three.js layer of the
+- `packages/shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
+  `shared/pixels`). See Code below and `packages/shared/CLAUDE.md`.
+- `packages/engine/` - `three/` (`engine-three`: the generic three.js layer of the
   3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`,
   `Lines`) and
   the small packages `events`, `namespace`, `reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
-- `isometrica/` - the world: terrain, buildings, roads, traffic, weather
+- `packages/isometrica/` - the world: terrain, buildings, roads, traffic, weather
   and wind as numbers, sound, the generators (the box models the
   buildings, roads and vehicles are made of), city generation, the 3D view
-  (`src/view3d`), the lab pages. No game and no screens of its own.
-- `city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
+  (`src/view3d`). No game and no screens of its own.
+- `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
+- `apps/lab/` - pages to look at the packages and debug them without a game.
 
 Each package has its own `CLAUDE.md` and `.claude/skills/`. They load only
 once you read or edit a file in that package, so knowledge stays where it
 belongs:
 
-- How the world works → `isometrica/`. Never in the game's files. How it is
-  drawn → the 3D view (`isometrica/src/view3d`, `isometrica/docs/view.md`)
+- How the world works → `packages/isometrica/`. Never in the game's files. How it is
+  drawn → the 3D view (`packages/isometrica/src/view3d`, `packages/isometrica/docs/view.md`)
   and the go3d program below.
 - Engine performance → the root skill `engine-perf`: paused, what it
-  measured (the 2D renderer) deleted; its history is in `engine/perf/`.
+  measured (the 2D renderer) deleted; its history is in `packages/engine/perf/`.
 - Multiplayer (the engine's generic, transport-agnostic part; isometrica's
   shared world on it: players, profiles, cities' owners) → the root skill
   `multiplayer` (`/multiplayer`; `/multiplayer status` to ask where it
-  stands), a program; its state is in `isometrica/multiplayer/`.
+  stands), a program; its state is in `packages/isometrica/multiplayer/`.
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
-  state is in `isometrica/sound-design/`.
+  state is in `packages/isometrica/sound-design/`.
 - The world's terrain (continents, relief, slopes and cliffs, 3D ground)
   → the root skill `terrain` (`/terrain`; `/terrain status`), a program
   run a round at a time (research, options measured and reviewed by its
   agents in `.claude/agents/`, the owner picks); its state is in
-  `isometrica/terrain/`.
+  `packages/isometrica/terrain/`.
 - The move to 3D (the world redrawn as low-poly on three.js with a camera
   that orbits; 3D the only view since step 08) → the root skill `go3d`
   (`/go3d`; `/go3d status`), a program run a step at a time; its state is
-  in `isometrica/go3d/`.
-- The game's screens, saves, rules, deploy → `city-sim/`. Never in
-  `isometrica/` or `engine/`.
+  in `packages/isometrica/go3d/`.
+- The game's screens, saves, rules, deploy → `apps/city-sim/`. Never in
+  `packages/`.
 
 The code is being cut into `apps/` and `packages/`, a branch a phase
 (`claude/packages`, `claude/packages-1` and on): the plan, the audit and the
@@ -74,13 +76,13 @@ first).
   typed arrays (one array per field, indexed by entity), and write the hot
   loops over those arrays. Objects and classes are views of that data - a
   mesh, an instance - not where it lives. The pattern is
-  `isometrica/src/view/traffic/cars.js`: the cars as records by region, and
+  `packages/isometrica/src/view/traffic/cars.js`: the cars as records by region, and
   `src/view3d/cars.js` one instance pool drawing them.
 - **Tools first, then the task.** When a task needs something generic, build
-  that part as a library in `shared/` - small, encapsulated, nothing of any
-  package in it - and do the task as the integration of it. Look in `shared/`
+  that part as a library in `packages/shared/` - small, encapsulated, nothing of any
+  package in it - and do the task as the integration of it. Look in `packages/shared/`
   before writing something generic again.
-- **Every library in `shared/` has unit tests and a benchmark**
+- **Every library in `packages/shared/` has unit tests and a benchmark**
   (`<lib>.test.js`, `<lib>.bench.js`, Vitest): the tests say it works, the
   benchmark keeps how fast it is measured. A change to a library runs both.
 - `npm run lint`, `npm run format:check`, `npm test`, `npm run bench` - CI
@@ -102,7 +104,7 @@ Many files are 20-120 KB, a third of it comments.
 
 - How an area works is written once, in that package's skill
   (`<package>/.claude/skills/<area>/`), not again in comments and READMEs.
-  The model is `isometrica/.claude/skills/citygen`.
+  The model is `packages/isometrica/.claude/skills/citygen`.
 - Code comments: a line or two of what and why, pointing at the skill when
   there is one. Don't restate the code.
 - READMEs are overviews for people: change them when the layout, the
@@ -126,17 +128,17 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run lint`, `npm test` (shared's, the engine packages' and
   isometrica's `src/view` unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
-  GL) at 640x400 and compared to `isometrica/go3d/goldens/` (`-- --update`
+  GL) at 640x400 and compared to `packages/isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
-  `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
-  `isometrica/go3d/out/`); the real ground's (`lab/ground`: a cliff, by a low
+  `packages/isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
+  `packages/isometrica/go3d/out/`); the real ground's (`apps/lab/ground`: a cliff, by a low
   sun too, ground shaped by hand, a cliff by the sea, a tunnel) with their
   ground's triangles counted and hashed in `goldens/ground.json`;
   and a firm's emblem read forwards on both
   sides of its truck (`emblem.mjs`, `-- --scene=emblem`).
 - `npm run test:contract` - the view contract's tests (go3d L3): the 3D
   view driven through it on the contract page's world, in headless
-  Chromium (`isometrica/tools/go3d/contract.mjs`).
+  Chromium (`packages/isometrica/tools/go3d/contract.mjs`).
 - `npm run test:play3d` - city-sim at its plain address played through its canvas
   and screens (go3d L6 scenarios 1-8 but 7's night: the world the way
   round 2D showed it - the opening side, a marked tile's pixels and a tap
@@ -169,12 +171,12 @@ Many files are 20-120 KB, a third of it comments.
   time (`-- --jobs=<n>`), about 1350 s on four cores (two at a time);
   `-- --slow=<n>` the page's processor n times slower, as CI's: a check
   waits for what it asks or moves the page's clock, it never sleeps and looks;
-  `city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
+  `apps/city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - `npm run test:pan3d` - the game panned and zoomed over the big world
   (seed 9): what the view's parts cost the page's thread a frame, chunks
   meshed and kept, counts at the furthest zoom, then drags by the wall
   clock over unseen ground (no frame with a hole), against bounds (go3d
-  step 10; `city-sim/tools/pan3d.mjs`; `-- --prod`, `-- --json=<file>`).
+  step 10; `apps/city-sim/tools/pan3d.mjs`; `-- --prod`, `-- --json=<file>`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).
 

@@ -1,9 +1,0 @@
-{
-  "name": "engine-packages",
-  "description": "The engine and its helpers - every directory here is a package of its own, ES modules consumed from source",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "test": "vitest run"
-  }
-}

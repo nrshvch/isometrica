@@ -1,6 +1,6 @@
 ---
 name: multiplayer
-description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own; the generic, transport-agnostic part owned by the engine, isometrica's world built on it, any game on that. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in isometrica/multiplayer/.
+description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own; the generic, transport-agnostic part owned by the engine, isometrica's world built on it, any game on that. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in packages/isometrica/multiplayer/.
 ---
 
 # The multiplayer program
@@ -10,12 +10,12 @@ a profile behind a private link, owning cities they found and name - built in
 layers: **the engine** owns the generic multiplayer and stays abstract, any
 transport handed to it; **isometrica** builds its huge world on it; city-sim
 and games still to come build on that. The owner's words,
-constraints and decisions: `isometrica/multiplayer/INTENT.md`.
+constraints and decisions: `packages/isometrica/multiplayer/INTENT.md`.
 Read it once a run; never argue it again, never edit it except to add a
 decision the owner has just given.
 
 A run is short: it answers, or moves the program one step, and leaves the
-state for the next fresh session. The files (`isometrica/multiplayer/`):
+state for the next fresh session. The files (`packages/isometrica/multiplayer/`):
 
 - `STATE.md` - who is on it now, where it is, the next step, the run log.
 - `ROADMAP.md` - milestones M0-M11: outcome, "done when", status, evidence.
@@ -23,7 +23,7 @@ state for the next fresh session. The files (`isometrica/multiplayer/`):
 - `knowledge/` - what was found, each note with where it last looked.
 - `steps/NN-slug/` - `BRIEF.md` and `REPORT.md` of a step.
 - The designs, once M0 writes them, a layer each as `docs/world.md` is:
-  `engine/docs/multiplayer.md`, `isometrica/docs/multiplayer.md`.
+  `packages/engine/docs/multiplayer.md`, `packages/isometrica/docs/multiplayer.md`.
 
 ## Coming back to it
 
@@ -124,7 +124,7 @@ claimed, not done.
    (city-sim's `test:server` with `dev:shares`). Through `tail -n 40`.
 8. **Write down.**
    - How it works → the skill of the package it is in (the engine's own,
-     `engine/.claude/skills/multiplayer/`, made once there is engine code;
+     `packages/engine/.claude/skills/multiplayer/`, made once there is engine code;
      isometrica's `buildings` server.md and shares.md, or a skill of its
      own; city-sim's `ui`), and that package's `CLAUDE.md` map. Not into
      this program's files.

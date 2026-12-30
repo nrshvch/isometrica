@@ -19,7 +19,7 @@ The page's thread takes 1-2 ms of a still frame: it is the GPU's time.
 ## 1. Far spruces
 
 The last level's spruce is a pyramid whose tiers the fragment shader cuts
-out (`isometrica/src/view3d/trees.js`, `this.far`, `ALPHA_TO_COVERAGE`).
+out (`packages/isometrica/src/view3d/trees.js`, `this.far`, `ALPHA_TO_COVERAGE`).
 Drawn with the plain material instead, the same triangles (smoothed):
 furthest wood 95 -> 44 ms, evening 172 -> 60 ms. Plain pyramids alone are not
 the answer: the tiers go.
@@ -49,4 +49,4 @@ smoothed), 1.7 of its 1.9 million triangles. Without the shadow pass, 69.
 
 37-45 s on the X230 till the ground is there, against 18-23 s for a
 generated Peepsopolis given its place. Perhaps the search for where to put
-it (`startSpot`, `START_SPREAD` in `city-sim/src/ui/session.js`): not checked.
+it (`startSpot`, `START_SPREAD` in `apps/city-sim/src/ui/session.js`): not checked.

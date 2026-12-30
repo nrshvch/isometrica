@@ -11,9 +11,9 @@ where the camera is: far, quiet and dull from the sky, close and full
 zoomed all the way in.
 
 This skill is the program. A run is one round: it continues from
-`isometrica/sound-design/STATE.md`, moves one thing one step, and ends by
+`packages/isometrica/sound-design/STATE.md`, moves one thing one step, and ends by
 making this skill better (§9). How the sound code works is the `sound`
-skill (`isometrica/.claude/skills/sound/`) - read it before touching code;
+skill (`packages/isometrica/.claude/skills/sound/`) - read it before touching code;
 this one is the process.
 
 ## Invocation
@@ -85,7 +85,7 @@ made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
 ## 3. Learning
 
 Read `findings.md` (this folder) first - what the rounds have taught about
-making sounds, verdict by verdict. Grep `isometrica/sound-design/knowledge/`
+making sounds, verdict by verdict. Grep `packages/isometrica/sound-design/knowledge/`
 next - nothing is researched twice.
 Then, for what is missing:
 
@@ -111,7 +111,7 @@ Only what the owner picked, and as picked:
 
 - The generator into `src/shared/gen/` (its own file, or `sounds.js` for a
   small one), named in the list so `gensounds`, the lab and the game make it.
-- Into the game through `isometrica/src/audio/soundman.js` and the distance model.
+- Into the game through `packages/isometrica/src/audio/soundman.js` and the distance model.
 - The lab's sounds page plays it; a bench plays it in place where there is
   one (fire, explosion...).
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
@@ -127,7 +127,7 @@ Only what the owner picked, and as picked:
 
 ## 5. The distance model
 
-The game's `isometrica/src/audio/distance.js` is the model (V7: round 05's
+The game's `packages/isometrica/src/audio/distance.js` is the model (V7: round 05's
 B): gain and a low-pass, from `d` 0 (closest zoom) to 1 (the sky), no
 reverb (V3). `tools/distance.mjs` renders the same curve offline from it.
 Why each: `knowledge/spatial.md`. A change to the model is a round; once
@@ -174,7 +174,7 @@ Every run ends here.
 
 ## 10. Where things are
 
-`isometrica/sound-design/`:
+`packages/isometrica/sound-design/`:
 
 - `STATE.md` - decisions, the next step, blocked hosts, the run log.
 - `STYLE.md` - the house style and the measured table.

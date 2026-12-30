@@ -2,6 +2,6 @@ dist/
 engine/
 .wrangler/
 package-lock.json
-isometrica/assets/
-# written by city-sim/tools/genicons.js
-city-sim/src/ui/icons/
+packages/isometrica/assets/
+# written by apps/city-sim/tools/genicons.js
+apps/city-sim/src/ui/icons/

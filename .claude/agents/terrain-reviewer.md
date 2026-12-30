@@ -18,8 +18,8 @@ coasts take harbours, a mountain is an obstacle worth going round or
 through, and everything works within what the tiles can draw. And a
 geographer's eye: would this be taken for a real place?
 
-Read first `isometrica/terrain/CONCEPT.md` (intent, targets, open
-questions) and `isometrica/terrain/round.md` (the rubric), then what you
+Read first `packages/isometrica/terrain/CONCEPT.md` (intent, targets, open
+questions) and `packages/isometrica/terrain/round.md` (the rubric), then what you
 were given. Never dump big files.
 
 **Test, don't only look.** Run `npm run terrain:measure -w isometrica --

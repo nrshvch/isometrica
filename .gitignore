@@ -9,16 +9,21 @@ test/temp
 !/.claude/skills/
 !/.claude/agents/
 !/.claude/rules/
-!/*/.claude/skills/
-!/*/.claude/rules/
+!/apps/*/.claude/skills/
+!/apps/*/.claude/rules/
+!/packages/*/.claude/skills/
+!/packages/*/.claude/rules/
 .claudeignore
-isometrica/assets/terrain/terraingen
-isometrica/assets/previews
+packages/isometrica/assets/terrain/terraingen
+packages/isometrica/assets/previews
 .wrangler/
-isometrica/climate.png
+packages/isometrica/climate.png
 
 # sound-design auditions (rendered by tools/audition.mjs)
-isometrica/sound-design/rounds/*/out/
+packages/isometrica/sound-design/rounds/*/out/
 
 # terrain program measures (terrain/tools/measure.mjs)
-isometrica/terrain/out/
+packages/isometrica/terrain/out/
+
+# what play3d draws (apps/city-sim/tools/play3d.mjs)
+apps/city-sim/tools/play3d/out/
