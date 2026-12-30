@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { DIG, Ground, box, daylight } from "./index.js";
+import { DIG, Ground, box, daylight, slab } from "./index.js";
 
 it("daylight fades from a mouth and is never none", function () {
   // a tunnel into a cliff at x 100
@@ -20,4 +20,52 @@ it("daylight fades from a mouth and is never none", function () {
   day = daylight(g);
   expect(day(110, 50, 0)).toBe(1);
   expect(day(112, 50, 0)).toBeCloseTo(0.8);
+});
+
+it("light comes through an opening of four steps at both ends, not less", function () {
+  [
+    [4, 0.8],
+    [3, 0.35],
+  ].forEach(function ([high, light]) {
+    // a hall behind a mouth so high
+    var g = new Ground((x) => (x > 100 ? 80 : 40));
+
+    g.apply(
+      g.plan([
+        [DIG, box(101, 102, 50, 51, 40, 40 + high)],
+        [DIG, box(102, 110, 50, 51, 40, 46)],
+      ]),
+    );
+    expect(daylight(g)(102, 50, 0)).toBeCloseTo(light);
+    // the mouth's own air is as high: nor does that have any
+    expect(daylight(g)(101, 50, 0)).toBe(high === 4 ? 1 : 0.35);
+  });
+
+  // a ceiling that comes down to one end of the way through
+  var g = new Ground((x) => (x > 100 ? 80 : 40));
+
+  g.apply(g.plan([[DIG, slab(101, 50, [40, 40, 40, 40], [46, 46, 43, 46])]]));
+  expect(daylight(g)(101, 50, 0)).toBe(0.35);
+});
+
+it("the open air is looked for six tiles off, the last of them past the least light", function () {
+  var g = new Ground((x) => (x > 100 ? 80 : 40)),
+    asked = [];
+
+  g.apply(g.plan([[DIG, box(101, 140, 50, 51, 40, 46)]]));
+
+  var day = daylight({
+    columnAt: function (x, y) {
+      asked.push(Math.abs(x - 105) + Math.abs(y - 50));
+
+      return g.columnAt(x, y);
+    },
+  });
+
+  expect(day(105, 50, 0)).toBeCloseTo(0.4096);
+  expect(day(106, 50, 0)).toBe(0.35);
+  asked = [];
+  expect(day(120, 50, 0)).toBe(0.35);
+  expect(Math.max(...asked)).toBe(15 + 6);
+  expect(Math.min(...asked)).toBe(15 - 6);
 });
