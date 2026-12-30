@@ -4,6 +4,7 @@ import CityStore from "./citystore";
 import CityPersistence from "./citypersistence";
 import { assemble, decode, empty, encode, rowOf, split } from "./regions";
 import { VERSION, refusal } from "./refusal";
+import { byShare } from "../share";
 
 var ID = "groundsave01",
   DIG = [0, 4, 4, 4, 4, -32768, 10, 10, 10, 10, -32768],
@@ -161,5 +162,21 @@ describe("a save there is no opening", () => {
         storage.rows.set(key, rowOf(1, bytes));
     asks(storage, ID);
     asks(storage, null);
+  });
+
+  it("is not cut into shares without its tunnels, but thrown back", () => {
+    var old = save({ hollows: [HOLLOW] }, { version: 1 });
+
+    expect(() => byShare(old)).toThrow(/older version/);
+    expect(byShare(save({ own: [[T, 30, 30, 31, -4]] })).shares.size).toBe(1);
+  });
+
+  it("a hole open to the sky has no name, and wants none", () => {
+    var open = DIG.slice(0, 6).concat([32767, 32767, 32767, 32767, 32767]);
+
+    expect(refusal(save({ spans: [[T].concat(open)] }))).toBe(null);
+    expect(
+      refusal(save({ spans: [[T].concat(open)], names: [[T, 20]] })),
+    ).toMatch(/damaged/);
   });
 });

@@ -1,5 +1,6 @@
 import Logic from "./logic";
 import Server from "./server";
+import { refusal } from "./persistence/refusal";
 import { Feed, Shares } from "shared/shares";
 import {
   TREE,
@@ -78,12 +79,17 @@ export function worldOptions(key, options) {
 
 /**
  * A whole save (CityPersistence#snapshot) by share: its header, and each
- * share's rows, region key -> [version, bytes].
+ * share's rows, region key -> [version, bytes]. One there is no opening
+ * (refusal) throws: nothing of it is dropped without a word.
  *
  * @param data {Object}
  * @returns {{header: Object, shares: Map<number, Map<number, Array>>}}
  */
 export function byShare(data) {
+  var no = refusal(data);
+
+  if (no !== null) throw new Error(no);
+
   var parts = split(data),
     shares = new Map();
 

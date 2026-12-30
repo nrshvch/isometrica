@@ -13,7 +13,7 @@ What the game's terrain is today, for the program to start from. _sourced_
   noise everywhere - no continent mask, no relief regions. One fixed
   permutation table, no seed. _sourced_
 - Kept in a 512x512 wrap-round window of Int8 (`noiseHeight`); shaped
-  ground (`gridPoints`, saved whole) overrides it. _sourced_
+  ground (`src/ground/store.js`, saved by tile) overrides it. _sourced_
 - Neighbouring grid points differ by at most 1 step (`neighbourPoints`;
   `planLevel` drags the land along, up to 4,096 points). 19 tile shapes
   (`SlopeType`: flat, 4 corners, 4 sides, 2 diagonals, 4 three-corner, 4
@@ -54,6 +54,6 @@ roads (`client/road*`, `core/roadrules`), foundations
 (`shared/gen/foundations.js`), building placement (`client/buildman`,
 `buildingview` by `tileZStep`), `client/areaselector`, citygen
 (`src/citygen`), traffic, the client's ground (`client/terrain.js`,
-`groundchunk.js`), persistence (gridPoints). The hand-made cities
+`groundchunk.js`), persistence (the ground's rows). The hand-made cities
 (`data/initialcity.js`, city-sim `peepstown.js`, food-rider's game) are
 laid on today's heights.

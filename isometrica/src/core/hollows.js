@@ -286,6 +286,9 @@ Hollows.prototype.fill = function (cells) {
  * that met them go with them, and slope.
  */
 Hollows.prototype.shift = function (cells, direction) {
+  // (it may come from a player's page)
+  if (!Number.isInteger(direction)) return planOf(this, [], []);
+
   var self = this,
     T = this.Terrain,
     lo = Infinity,
@@ -405,7 +408,15 @@ Hollows.prototype.check = function (terrain, tiles) {
       for (k = 0; k < 4; k++)
         if (over[k] < o.ceiling[k] + (over === top ? least : 0))
           return { error: ErrorCode.TOO_THIN, tile: tile };
-      if (middleOf(over) - middleOf(o.ceiling) < ROOF)
+      // (its middle whichever way it is split: that goes with the lean, and
+      // the ground has no hollow where no rock is left over its middle)
+      if (
+        (over === top && least > 0
+          ? Math.min(top[0] + top[3], top[1] + top[2]) / 2
+          : middleOf(over)) -
+          middleOf(o.ceiling) <
+        ROOF
+      )
         return { error: ErrorCode.TOO_THIN, tile: tile };
       if (
         Math.max(

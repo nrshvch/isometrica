@@ -17,7 +17,7 @@ export var WIDE = 11,
   HEAPED = 1;
 
 // in a row: a middle the tile's split gives; a bound that is the top
-var SPLIT = -32768,
+export var SPLIT = -32768,
   TOP = 32767;
 
 /** Whether a tile's two triangles meet along b to c (shared/mesh ground). */

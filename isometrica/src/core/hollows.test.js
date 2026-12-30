@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import ErrorCode from "./errorcode";
 import Terrain from "./terrain";
 import { ROOM, STOREY } from "./hollows";
+import { slab } from "../ground/shapes.js";
+import { DIG } from "../ground/store.js";
 
 var at = Terrain.convertToIndex,
   // where a tile's index is under 0
@@ -219,6 +221,44 @@ describe("hollows", () => {
     other.load(JSON.parse(JSON.stringify(t.save())));
     expect(other.save()).toEqual(t.save());
     expect(land().save().names).toBe(undefined);
+  });
+
+  it("keep a step of rock over them where a lean turns the ground's split", () => {
+    // corners 18 20 21 20, leaned to 19 20 21 20: the middle 20.5, then 19.5
+    var H = { "200 0": 18, "201 0": 20, "200 1": 21, "201 1": 20 },
+      t = new Terrain({}, (x, y) => H[x + " " + (y - Y)] || 30),
+      tile = at(200, Y),
+      next = at(199, Y + 1),
+      name = 27;
+
+    t.store.apply({ lean: { [tile]: [1, 0, 0, 0] } });
+    t.store.apply(
+      t.store.plan([
+        [DIG, slab(200, Y, [11, 13, 13, 13], [17, 19, 19, 19])],
+        [DIG, slab(199, Y + 1, [13, 13, 13, 13], [19, 19, 19, 19])],
+      ]),
+    );
+    t.hollows.load([
+      [tile, name],
+      [next, name],
+    ]);
+    expect(t.tileCorners(tile, [])).toEqual([19, 20, 21, 20]);
+    var plan = t.hollows.shift([Terrain.cellOf(next, name)], 1);
+
+    expect(plan.put.map((o) => o.cell)).toContain(Terrain.cellOf(tile, name));
+    expect(why(t, plan)).toBe(ErrorCode.TOO_THIN);
+  });
+
+  it("go up and down by whole steps alone", () => {
+    var t = dug(100, 109),
+      mid = Terrain.cellOf(at(104, Y), 20);
+
+    [0.5, undefined, "1", NaN].forEach((by) => {
+      var plan = t.hollows.shift([mid], by);
+
+      expect(plan.put).toEqual([]);
+      expect(why(t, plan)).toBe(ErrorCode.NONE);
+    });
   });
 
   it("near each other are on a level", () => {

@@ -4,10 +4,13 @@
  * See isometrica/.claude/skills/buildings/saves.md (What is not opened).
  */
 import Terrain from "../terrain";
-import { DUG } from "../../ground/spans.js";
+import { DUG, TOP } from "../../ground/spans.js";
 
 /** What a save says it is; 2: the tunnels are the ground's own (src/ground). */
 export var VERSION = 2;
+
+// where a saved span's upper bound begins: tile, kind, the lower's five
+var UPPER = 7;
 
 /**
  * @param {?Object} data a whole save, as CityPersistence#snapshot, of any
@@ -28,14 +31,15 @@ export function refusal(data) {
   return null;
 }
 
-// whether every name is of some air dug, every air has one, and what stands
-// down there has a floor
+// whether every name is of some air dug with rock over it, every such air has
+// one, and what stands down there has a floor
 function agree(t, city) {
   var many = new Map(),
     cells = new Set();
 
   (t.spans || []).forEach(function (r) {
-    if (r[1] === DUG) many.set(r[0], (many.get(r[0]) || 0) + 1);
+    if (r[1] === DUG && r[UPPER] !== TOP)
+      many.set(r[0], (many.get(r[0]) || 0) + 1);
   });
   (t.names || []).forEach(function (r) {
     many.set(r[0], (many.get(r[0]) || 0) - 1);
