@@ -18,7 +18,6 @@ c server "npm run test:server -w city-sim"
 c worldmap-check "npm run map:world -w isometrica -- --check"
 c multiplayer-status npm run multiplayer:status
 c 3d npm run test:3d
-c 3d-oldground "npm run test:3d -- --ground=old"
 c contract npm run test:contract
 c bench-shared "npm run bench -w shared"
 c bench-isometrica "npm run bench -w isometrica"

@@ -17,7 +17,7 @@ const tracked = execSync("git ls-files", { cwd: repo, maxBuffer: 1e8 })
   .split("\n")
   .filter((f) => fs.existsSync(path.join(repo, f)));
 const DENY =
-  /^(package-lock\.json|isometrica\/src\/data\/initialcity\.js|isometrica\/assets\/|city-sim\/src\/ui\/icons\/)/;
+  /^(package-lock\.json|(packages\/)?isometrica\/src\/data\/initialcity\.js|(packages\/)?isometrica\/assets\/|(apps\/)?city-sim\/src\/ui\/icons\/)/;
 const set = new Set(tracked),
   dirs = new Set();
 tracked.forEach((f) => {
@@ -33,7 +33,7 @@ const code = tracked.filter(
 const isTest = (f) => /\.(test|bench)\.js$|\/fixtures\//.test(f);
 const isTool = (f) =>
   /\/tools\/|vite(st)?\.config|eslint\.config|perf\/|rounds\//.test(f) &&
-  !/^isometrica\/src\//.test(f);
+  !/^(packages\/)?isometrica\/src\//.test(f);
 const PK = JSON.parse(
   fs.readFileSync(repo + "/package.json"),
 ).workspaces.flatMap((w) =>
@@ -45,6 +45,11 @@ const PK = JSON.parse(
       )
     : [w],
 );
+// the workspace a file is in, before the move and after it
+const home = (f) =>
+  PK.filter((d) => f.startsWith(d + "/")).sort(
+    (a, b) => b.length - a.length,
+  )[0] || f.split("/")[0];
 const pkgs = Object.fromEntries(
   PK.map((d) => {
     const j = JSON.parse(fs.readFileSync(path.join(repo, d, "package.json")));
@@ -79,11 +84,18 @@ function resolve(from, spec) {
   if (p) {
     if (!rest)
       return file(p.dir + "/" + (p.j.main || "index.js")) || "MISSING:" + s;
-    const ex = p.j.exports && p.j.exports["./*"];
-    return (
-      file(path.posix.join(p.dir, ex ? ex.replace("*", rest) : rest)) ||
-      "MISSING:" + s
+    // the longest key of its exports that takes it, as node does
+    let to = rest;
+    const keys = Object.keys(p.j.exports || {}).sort(
+      (a, b) => b.length - a.length,
     );
+    for (const k of keys) {
+      const [head, tail] = k.slice(2).split("*");
+      if (tail === undefined ? rest !== head : !rest.startsWith(head)) continue;
+      to = p.j.exports[k].replace("*", rest.slice(head.length));
+      break;
+    }
+    return file(path.posix.join(p.dir, to)) || "MISSING:" + s;
   }
   return "npm:" + name;
 }
@@ -212,7 +224,7 @@ for (const f of code) {
         const a = n.arguments[0];
         if (a.type === "StringLiteral") {
           seen(a);
-          const base = f.split("/")[0];
+          const base = home(f);
           add(
             f,
             a.value,
@@ -320,8 +332,9 @@ for (const f of code) {
           roots = [
             d,
             path.posix.dirname(d),
-            f.split("/")[0],
+            home(f),
             "isometrica/lab",
+            "apps/lab",
             ".",
           ];
         for (const r of roots) {
@@ -340,10 +353,7 @@ for (const f of tracked.filter((f) => /\.html$/.test(f))) {
   const s = fs.readFileSync(path.join(repo, f), "utf8");
   for (const m of s.matchAll(/<(?:script|link)[^>]*(?:src|href)="([^"]+)"/g)) {
     const p = path.posix.normalize(
-      path.posix.join(
-        m[1][0] === "/" ? f.split("/")[0] : path.posix.dirname(f),
-        m[1],
-      ),
+      path.posix.join(m[1][0] === "/" ? home(f) : path.posix.dirname(f), m[1]),
     );
     if (set.has(p))
       add(f, m[1], "html", s.slice(0, m.index).split("\n").length, p);
@@ -372,7 +382,7 @@ for (const f of tracked.filter((f) => /\.css$/.test(f))) {
 export function zone(f) {
   if (/^(npm|node):|^MISSING|^COMPUTED|^GLOB/.test(f))
     return f.split(":")[0] === "npm" ? f : f.split(":")[0];
-  const p = f.split("/");
+  const p = f.replace(/^(packages|apps)\//, "").split("/");
   if (p[0] === "isometrica" && p[1] === "src")
     return p[2] === "shared"
       ? p[3] === "gen"
@@ -382,7 +392,7 @@ export function zone(f) {
   if (p[0] === "isometrica") return "isometrica/" + (p.length > 2 ? p[1] : "");
   if (p[0] === "engine") return "engine/" + (p.length > 2 ? p[1] : "");
   if (p[0] === "city-sim") return "city-sim/" + (p.length > 2 ? p[1] : "");
-  if (p[0] === "shared") return "shared";
+  if (p[0] === "shared" || p[0] === "lab") return p[0];
   return p.length > 1 ? p[0] : "root";
 }
 export function target(f) {

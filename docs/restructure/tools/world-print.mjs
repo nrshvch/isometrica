@@ -1,12 +1,16 @@
 /* What the core makes of the world, through the repo's own loader (Vite): node world-print.mjs <repo>
  * corners: Terrain#tileCorners of 256x256 tiles at two places (Terragen's ground, seed 1; then without useGround: the noise)
- * starts: terragen startSpot for the game's start seeds. Paths are the ones of 7008b60: change P after the move. */
+ * starts: terragen startSpot for the game's start seeds. */
 import path from "node:path";
+import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 const repo = path.resolve(process.argv[2]),
   P = {
-    loader: "isometrica/tools/coreloader.mjs",
+    // the packages were at the top before phase 1
+    loader: ["packages/", ""]
+      .map((d) => d + "isometrica/tools/coreloader.mjs")
+      .find((f) => fs.existsSync(path.join(repo, f))),
     terragen: "/src/terragen/index.js",
     terrain: "/src/core/terrain.js",
     climate: "/src/core/climate.js",

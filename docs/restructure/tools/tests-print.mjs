@@ -6,7 +6,7 @@ for (const f of process.argv.slice(2)) {
     by = {},
     names = [];
   j.testResults.forEach((r) => {
-    const d = r.name.replace(/^.*\/audit\/repo\//, "").replace(/\/[^/]*$/, "");
+    const d = r.name.replace(process.cwd() + "/", "").replace(/\/[^/]*$/, "");
     r.assertionResults.forEach((a) => {
       by[d] = (by[d] || 0) + 1;
       names.push(

@@ -1,6 +1,16 @@
 // node headless.mjs : what each headless entry pulls in (production edges, static+reexport+dynamic+worker), by directory; npm; browser globals ("!" at module top level, "f" in a function, "t" under typeof)
 import fs from "node:fs";
-const { edges, globals } = JSON.parse(fs.readFileSync("graph.json"));
+const graph = JSON.parse(fs.readFileSync("graph.json"));
+// the same names before the move and after it
+const at = (f) => f.replace(/^(packages|apps)\//, "");
+const edges = graph.edges.map((e) => ({
+    ...e,
+    from: at(e.from),
+    to: at(e.to),
+  })),
+  globals = Object.fromEntries(
+    Object.entries(graph.globals).map(([f, g]) => [at(f), g]),
+  );
 const out = {};
 edges.forEach((e) => e.kind !== "pathstr" && (out[e.from] ||= []).push(e));
 const files = Object.keys(out).concat(edges.map((e) => e.to));

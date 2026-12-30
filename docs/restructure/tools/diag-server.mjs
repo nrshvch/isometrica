@@ -4,7 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 const { launch, seeded } = await import(
   pathToFileURL(
-    path.resolve(process.argv[2], "isometrica/tools/world/page.mjs"),
+    path.resolve(process.argv[2], "packages/isometrica/tools/world/page.mjs"),
   ).href
 );
 const b = await launch(),
