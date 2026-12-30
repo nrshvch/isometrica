@@ -2450,20 +2450,23 @@ export async function tools(o) {
       var seen = kept.view(),
         ms = Math.round(performance.now() - at);
 
-      // the first save made from here on
-      var made = await new Promise(function (resolve) {
-        world.tick = function () {
-          ticks++;
-          return Object.getPrototypeOf(world).tick.apply(world, arguments);
-        };
-        kept.save = function () {
-          var r = Object.getPrototypeOf(kept).save.apply(kept, arguments);
+      // the first save made from here on, and the ticks gone by then: a slow
+      // frame owes the world several, and goes on with them after the save
+      var savedAt = null,
+        made = await new Promise(function (resolve) {
+          world.tick = function () {
+            ticks++;
+            return Object.getPrototypeOf(world).tick.apply(world, arguments);
+          };
+          kept.save = function () {
+            var r = Object.getPrototypeOf(kept).save.apply(kept, arguments);
 
-          resolve(true);
-          return r;
-        };
-        setTimeout(() => resolve(false), a.guard);
-      });
+            if (savedAt === null) savedAt = ticks;
+            resolve(true);
+            return r;
+          };
+          setTimeout(() => resolve(false), a.guard);
+        });
 
       delete world.tick;
       delete kept.save;
@@ -2474,7 +2477,7 @@ export async function tools(o) {
         kept: seen,
         ms: ms,
         made: made,
-        ticks: ticks,
+        ticks: savedAt,
         saved: saved ? saved.view : null,
       };
     },
