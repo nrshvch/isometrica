@@ -306,7 +306,7 @@ for (const f of code) {
         if (
           !s ||
           seenStr.has(n.start) ||
-          !/[\/.]/.test(s) ||
+          !/[/.]/.test(s) ||
           /\s/.test(s) ||
           s.length < 3
         )

@@ -1,3 +1,4 @@
+/* global world3d */
 // two worlds of one city: what the page has at the city, by host. node diag-server.mjs <repo> <query> [seed]
 import path from "node:path";
 import { pathToFileURL } from "node:url";
