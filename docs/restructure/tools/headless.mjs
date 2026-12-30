@@ -1,0 +1,89 @@
+// node headless.mjs : what each headless entry pulls in (production edges, static+reexport+dynamic+worker), by directory; npm; browser globals ("!" at module top level, "f" in a function, "t" under typeof)
+import fs from "node:fs";
+const { edges, globals } = JSON.parse(
+  fs.readFileSync(new URL("graph.json", import.meta.url)),
+);
+const out = {};
+edges.forEach((e) => e.kind !== "pathstr" && (out[e.from] ||= []).push(e));
+const files = Object.keys(out).concat(edges.map((e) => e.to));
+const dir = (f) =>
+  f.startsWith("shared/")
+    ? f.split("/").slice(0, 2).join("/")
+    : f.split("/").slice(0, -1).join("/");
+function run(name, starts) {
+  const seen = new Map(starts.map((s) => [s, null])),
+    q = [...starts],
+    ext = {};
+  for (const f of q)
+    for (const e of out[f] || []) {
+      if (/^(npm|node|MISSING|GLOB|COMPUTED)/.test(e.to)) {
+        (ext[e.to] ||= []).push(e.from + ":" + e.line);
+        continue;
+      }
+      if (!seen.has(e.to)) {
+        seen.set(e.to, f);
+        q.push(e.to);
+      }
+    }
+  const by = {};
+  [...seen.keys()].forEach((f) => (by[dir(f)] ||= []).push(f.split("/").pop()));
+  console.log("\n### " + name + " : " + seen.size + " files");
+  Object.keys(by)
+    .sort()
+    .forEach((d) =>
+      console.log(
+        "  " +
+          d +
+          " (" +
+          by[d].length +
+          ")" +
+          (/isometrica\/src\/(core|data)|^shared/.test(d)
+            ? ""
+            : ": " + by[d].join(" ")),
+      ),
+    );
+  console.log("  external: " + JSON.stringify(ext));
+  const g = [...seen.keys()]
+    .filter((f) => globals[f])
+    .map((f) => f + " " + JSON.stringify(globals[f]));
+  console.log("  globals:\n    " + g.join("\n    "));
+  const bad = [...seen.keys()].filter((f) =>
+    /view3d|engine\/three|lab\/|city-sim/.test(f),
+  );
+  if (bad.length)
+    console.log(
+      "  VIEW3D/THREE: " + bad.map((f) => f + " <- " + seen.get(f)).join("; "),
+    );
+}
+const core = [...new Set(files)].filter(
+  (f) => /^isometrica\/src\/core\/.*\.js$/.test(f) && !/\.test\./.test(f),
+);
+run("all of core (" + core.length + ")", core);
+for (const c of [
+  "server",
+  "mirror",
+  "share",
+  "sharehub",
+  "shareclient",
+  "serve",
+])
+  run("core/" + c, [`isometrica/src/core/${c}.js`]);
+run("view/host", ["isometrica/src/view/host.js"]);
+run("view/server.worker", ["isometrica/src/view/server.worker.js"]);
+run(
+  "view all",
+  [...new Set(files)].filter(
+    (f) => /^isometrica\/src\/view\/.*\.js$/.test(f) && !/\.test\./.test(f),
+  ),
+);
+run("citygen", ["isometrica/src/citygen/index.js"]);
+run("terragen/index", ["isometrica/src/terragen/index.js"]);
+run("terragen/earth+ground", [
+  "isometrica/src/terragen/earth.js",
+  "isometrica/src/terragen/ground.js",
+]);
+run("ground/index", ["isometrica/src/ground/index.js"]);
+run("view3d/world.worker", ["isometrica/src/view3d/world.worker.js"]);
+run("worldmap/map.worker", ["isometrica/src/worldmap/map.worker.js"]);
+for (const w of ["index", "world", "shares", "saves"])
+  run("city-sim/worker/" + w, [`city-sim/worker/${w}.js`]);
