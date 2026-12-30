@@ -187,7 +187,7 @@ The pages to look at all this without a game are an app of their own:
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run bench` - the ground library's benchmark.
+- `npm run bench` - the ground library's and terragen's benchmarks.
 - `npm run test` - `src/view`'s, `src/worldmap`'s, `src/terragen`'s and `src/ground`'s unit tests
   (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator

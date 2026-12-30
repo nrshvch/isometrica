@@ -12,7 +12,7 @@
   },
   "scripts": {
     "test": "vitest run src/core src/view src/worldmap src/terragen src/ground",
-    "bench": "vitest bench --run --reporter=verbose src/ground",
+    "bench": "vitest bench --run --reporter=verbose src/ground src/terragen",
     "test:traffic": "node tools/traffictest.mjs",
     "map:world": "node tools/worldmap.mjs",
     "map:climate": "node tools/climatemap.mjs",

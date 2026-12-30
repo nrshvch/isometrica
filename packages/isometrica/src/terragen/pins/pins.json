@@ -1,0 +1,124 @@
+{
+  "leans": "651231c0ab981937",
+  "carving": {
+    "patches": "96dafcb5a54f6e91",
+    "raw": "5e96c26cb46fd0c6",
+    "corners": "8e80abd96c948daf",
+    "carved": "1cca43bcff6cbe4f"
+  },
+  "seeds": {
+    "1": {
+      "coarse": "e1b06c1633b30618",
+      "land": "23.02",
+      "answers": "2fe9d9626654713d",
+      "places": {
+        "sea": [445, 958, "b43b31dbac3d1977"],
+        "rim": [0, 1023, "d9d6430bad6c3cad"],
+        "coast": [106, 410, "34102b47b24c2e35"],
+        "seacliff": [441, 123, "95032f3475e7ee5a"],
+        "fjord": [507, 364, "956751f7cd9be8c8"],
+        "plain": [634, 579, "844b08df161af91e"],
+        "river": [403, 363, "64b5c5e16709528a"],
+        "hills": [460, 274, "5302b0b3d56a1626"],
+        "scarp": [637, 644, "fabd00637b5a6c2a"],
+        "mesa": [585, 478, "c8a156330e0917a1"],
+        "mountain": [431, 304, "6740fa2d61268db5"],
+        "north": [143, 510, "304682e19f604c16"]
+      }
+    },
+    "2": {
+      "coarse": "b42d675dd7703124",
+      "land": "23.03",
+      "answers": "d2f3b38283268359",
+      "places": {
+        "sea": [445, 958, "31da93d1fe1b1884"],
+        "rim": [0, 1023, "a141fbcbecd6cb34"],
+        "coast": [781, 844, "78193be4cb5c97c4"],
+        "seacliff": [241, 582, "901e2045126084bb"],
+        "fjord": [166, 601, "fbfc844d381dc912"],
+        "plain": [622, 604, "ed78d58ddf880b76"],
+        "river": [444, 855, "ea9664ce6c6fb0ec"],
+        "hills": [612, 673, "e9c990610528f304"],
+        "scarp": [336, 642, "0d4ca21f9473ccfd"],
+        "mesa": [540, 436, "14cc625626391ba9"],
+        "mountain": [583, 395, "c99b460a55dd320f"],
+        "north": [855, 390, "3cb1a7900c160aa2"]
+      }
+    },
+    "3": {
+      "coarse": "fe578f5440339130",
+      "land": "23.04",
+      "answers": "e1d4e6c812b164d3",
+      "places": {
+        "sea": [445, 958, "254e63bc3e78dab1"],
+        "rim": [0, 1023, "54c9b304d5bf2d00"],
+        "coast": [352, 116, "36edfe1502ebece7"],
+        "seacliff": [463, 672, "7096c15822350e3a"],
+        "fjord": [647, 466, "d4e4d495199cab69"],
+        "plain": [584, 392, "6a9224b714fc3417"],
+        "river": [697, 704, "2e53ac1736f0c50c"],
+        "hills": [462, 817, "579e829bfc6e4cf6"],
+        "scarp": [300, 637, "1677ca2494001362"],
+        "mesa": [530, 435, "f49a913d49824a58"],
+        "mountain": [529, 511, "934dfad2e84c0051"],
+        "north": [632, 857, "af456d80a7c909ff"]
+      }
+    },
+    "7": {
+      "coarse": "8885081ff9cd3c5b",
+      "land": "23.05",
+      "answers": "c6313d92396174b3",
+      "places": {
+        "sea": [445, 958, "0a8c0116dfa5cc92"],
+        "rim": [0, 1023, "454205025c512608"],
+        "coast": [526, 936, "95ff31b430af8183"],
+        "seacliff": [236, 389, "2bd1b57b6c6bfe5f"],
+        "fjord": [394, 565, "f720b33e11b99aa1"],
+        "plain": [527, 645, "e3d430f096e083ae"],
+        "river": [581, 651, "5cc53ceff2da1d89"],
+        "hills": [265, 549, "422de1a6636f1e0a"],
+        "scarp": [741, 637, "bc940b134e19dff7"],
+        "mesa": [503, 440, "43ad40b01a9b798b"],
+        "mountain": [228, 611, "10e20e967964cdff"],
+        "north": [169, 576, "f34f5966f56240c5"]
+      }
+    },
+    "9": {
+      "coarse": "1cd417fbfbf09492",
+      "land": "23.26",
+      "answers": "497d3736d1be0290",
+      "places": {
+        "sea": [445, 958, "cb537193d0917767"],
+        "rim": [0, 1023, "2c371158e3640d7f"],
+        "coast": [205, 807, "0c2b4c15c3cb6378"],
+        "seacliff": [881, 587, "a7c7086e746b367f"],
+        "fjord": [617, 821, "7da520dd72be28da"],
+        "plain": [627, 583, "3c11a97709806ba3"],
+        "river": [288, 361, "832775d7d189ae5f"],
+        "hills": [344, 697, "3a2bdec9be3d903d"],
+        "scarp": [566, 374, "eaf7b0a73ff95df6"],
+        "mountain": [569, 299, "794f524d9be45a9d"],
+        "north": [806, 305, "0cf8dd2a7e43197e"]
+      }
+    },
+    "14": {
+      "coarse": "847b1fd6037554ee",
+      "land": "23.05",
+      "answers": "1db00f2204d14cdd",
+      "places": {
+        "sea": [445, 958, "7f9ac65b0deaf4fd"],
+        "rim": [0, 1023, "16813110171a45a1"],
+        "coast": [420, 118, "ff2c1de37bf0ac1e"],
+        "seacliff": [677, 770, "dbb7349624ac09ba"],
+        "fjord": [880, 581, "8815e832df2baf20"],
+        "plain": [644, 549, "4962f1315e47aaef"],
+        "river": [353, 735, "e4b7d337133c7998"],
+        "hills": [549, 252, "ba26ea22c4439575"],
+        "scarp": [626, 640, "05b68bcc0776e40e"],
+        "mesa": [555, 452, "f34ed81e910b4860"],
+        "mountain": [854, 544, "1c7d43dc6069986b"],
+        "north": [278, 836, "639af2e86552877b"]
+      }
+    }
+  }
+}
