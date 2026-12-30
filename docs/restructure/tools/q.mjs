@@ -1,8 +1,6 @@
 // node q.mjs <fromRegex> <toRegex> [prod|test|tool|all] : edges listed
 import fs from "node:fs";
-const { edges } = JSON.parse(
-  fs.readFileSync(new URL("graph.json", import.meta.url)),
-);
+const { edges } = JSON.parse(fs.readFileSync("graph.json"));
 const [, , a, b, w = "all"] = process.argv;
 const A = new RegExp(a),
   B = new RegExp(b);

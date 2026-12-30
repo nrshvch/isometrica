@@ -1,7 +1,7 @@
 # Audit of isometrica at 7008b60, before the restructuring
 
 Counts are of import statements (static unless said), production files only unless said; tests, benches and fixtures apart.
-Made by `graph.mjs` (rerun: `node graph.mjs <repo> <outdir>` → `graph.txt` tables, `graph.json` every edge with file:line; `node q.mjs <fromRegex> <toRegex> [prod|test|tool]` lists edges; `node headless.mjs` → `headless.txt` transitive closures).
+Made by `graph.mjs` (rerun: `node graph.mjs <repo> <outdir>` → `graph.txt` tables, `graph.json` every edge with file:line; run the other two in `<outdir>`: `node q.mjs <fromRegex> <toRegex> [prod|test|tool]` lists edges; `node headless.mjs` → `headless.txt` transitive closures).
 After the move, change `zone`/`target` in graph.mjs. Its workspace package names are read from package.json. Not read: package-lock.json, initialcity.js, ui/icons, assets, gifs (so "unread" for their contents).
 
 ## 0. What stands in the way (short)

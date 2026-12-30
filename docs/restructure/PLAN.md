@@ -26,8 +26,8 @@ packages/
   engine/           the 3D engine on three.js; reactive-property
   terragen/         a seed -> the world's height map; knows no world
   ground/           the ground in three axes: its store and its mesh
-  isometrica/       the world, headless (core, citygen, data, traffic), and
-                    its look (view3d, audio, the generators)
+  isometrica/       the world, headless (core, citygen, data, traffic, the
+                    generators), and its look (view3d, view, worldmap, audio)
   city-rules/       the city builder's rules, headless, no screens
 ```
 
@@ -35,7 +35,7 @@ Who may import whom (lint; everything not listed is refused):
 
 | package                   | from                                                 |
 | ------------------------- | ---------------------------------------------------- |
-| shared                    | -                                                    |
+| shared, `events` in it    | -                                                    |
 | sync, terragen, engine    | shared                                               |
 | ground                    | terragen, shared                                     |
 | isometrica, headless part | ground, terragen, sync, shared                       |
@@ -45,7 +45,11 @@ Who may import whom (lint; everything not listed is refused):
 | apps/city-sim             | every package                                        |
 | apps/lab                  | every package but city-rules                         |
 
-No package imports an app, no app another app.
+No package imports an app, no app another app. The generators
+(`shared/gen`) are numbers without three, and the traffic needs the vehicles'
+sizes from them: they are headless. The tools both apps' browser tests use
+(`tools/world/page`, `go3d/compare`, `coreloader`) stay isometrica's, exported
+by name; `play3d`'s golden and output go to `apps/city-sim`.
 
 ## Multiplayer: does the layout fit
 
@@ -64,8 +68,7 @@ send intents; ground and clouds come of seed and clock and are not sent.
   stays in `shared`.
 - three.js is not the lab's alone: the game is drawn by `src/view3d`, on
   `engine-three` and `three`. The headless part is bounded by lint, inside
-  one package: the core is clean of the view already, and the generators and
-  data are used by both sides.
+  one package: the core is clean of the view already.
 
 To reserve now: `packages/sync`, `packages/city-rules`, `apps/server`, the
 linted line between isometrica's headless part and its look, and the traffic
@@ -73,12 +76,12 @@ moved out of `src/view` into the headless part.
 
 Where the server's code goes:
 
-| now                                                          | then                          |
-| ------------------------------------------------------------ | ----------------------------- |
-| `core/{server,mirror,share,sharehub,shareclient,serve}.js`   | isometrica, headless          |
-| `view/host.js`, `view/server.worker.js`                      | isometrica, the client's side |
-| `city-sim/worker/{world,shares}.js`, wrangler's env `shares` | `apps/server`                 |
-| `city-sim/worker/{index,saves}.js`                           | `apps/city-sim`               |
+| now                                                          | then                 |
+| ------------------------------------------------------------ | -------------------- |
+| `core/{server,mirror,share,sharehub,shareclient,serve}.js`   | isometrica, headless |
+| `view/host.js`, `view/server.worker.js`                      | isometrica, the look |
+| `city-sim/worker/{world,shares}.js`, wrangler's env `shares` | `apps/server`        |
+| `city-sim/worker/{index,saves}.js`                           | `apps/city-sim`      |
 
 What counts as the city's rules: the tick's length, whether the city goes on
 while the player is away, the city's area, the choice of a start. Screens:
@@ -96,7 +99,7 @@ Found, for the multiplayer program, not work here:
 - The ground is one for the whole process (`Terrain.useGround`): two worlds
   with different ground cannot live in one server.
 - The traffic is stepped by the page alone, with `Math.random`: two players
-  see different cars. So are the farms' animals and bears.
+  see different cars. The farms' animals and bears are the page's too, seeded.
 - `view/walker.js` has a place, a floor and the pushing against a wall: the
   movement of a player's record, not the record - no id, heading or time.
 - Nobody's rights are checked: whoever has a city's id commands it.
@@ -110,15 +113,24 @@ CI's (`checks.yml`), both builds and the fingerprints.
 
 ### 0. Bearings
 
-- [ ] CI green before any move
+- [x] CI green before any move: run 52719069106 on `c54fd40`, play3d whole
+- [x] Verified by another agent. The red was mostly the check's error (it
+      judged tile edges, not the carved walls); the drawing's fault was small.
 - [x] Audit and baseline
 - [x] The layout for multiplayer
 - [ ] The owner's word on this plan
 
+Left from the CI fix, not seen in the game's views so far: further than the
+cliff shadow map reaches (where the fog begins) a tunnel's mouth is lit about
+two tiles in where it should be dark. No test covers it. `walls.mjs` alone
+does not see the relief's shadow missing (another check of play3d does), and
+counts few of the points it leaves out.
+
 ### 1. The move
 
 1. The old ground's outputs its successor's tests compare to, frozen as
-   hashes; then the old ground removed (AUDIT 4). Verified: the new ground's
+   hashes; then the old ground removed (AUDIT 4), by the owner's decision for this
+   work: it ends his comparison left open in go3d step 17. Verified: the new ground's
    pictures and triangle hashes unchanged, every other test still there.
 2. Folders moved with `git mv`: `apps/{city-sim,lab}`, `packages/{shared,
 engine,isometrica}`; the workspaces, workflows, wrangler files, tools and
@@ -127,7 +139,8 @@ engine,isometrica}`; the workspaces, workflows, wrangler files, tools and
 3. What breaks without a word (AUDIT 0.6), each shown to work by breaking it
    on purpose: lint's boundaries, `.gitignore`'s skills, the denied files,
    `.prettierignore`, the workflows' paths, the test filters.
-4. Dependencies declared where they are used (`three`, `shared`, `vitest`).
+4. Dependencies declared where they are used (`three`, `shared`, `vitest`);
+   `apps/lab` gets its `package.json` here, `build:lab` with it.
 
 Verified: the checks; the lists of tests' names; the builds' files and sizes.
 
@@ -148,15 +161,16 @@ scenes' triangles by hash; its tests run with isometrica absent.
 
 ### 4. The lab
 
-`apps/lab` with its own `package.json`, wrangler file and skill. The runners
-that drive its pages (`test:3d`, `test:contract`) go with it. Verified: every
+`apps/lab` with its own wrangler file and skill. The runners that drive its
+pages (`test:3d`, `test:contract`) go with it; `go3d/handed.mjs`, which drives
+the game, to `apps/city-sim`. Verified: every
 page opens without an error; the pictures; the build.
 
 ### 5. Engine, sync, shared, the rules, the server
 
 1. `packages/engine` one package. `events` to `shared`, _proposed_: the
    headless core needs it, and by its bare name it clashes with node's own.
-   `namespace` stays the core's until the core stops using the global.
+   `namespace` goes into isometrica, whose core and data alone use it.
 2. `packages/sync` from the four libraries, their tests and benches.
 3. Home-made utilities into `shared`, each with tests and a bench (AUDIT 9).
    Hashes are never merged: another hash is another world.
@@ -186,4 +200,5 @@ neither.
 1. This layout, `packages/sync` in it: it changes "shared stays one package"
    and "the engine owns the generic multiplayer" (2026-12-01).
 2. The economy left in isometrica now, a phase of its own after phase 6.
-3. `events` into `shared` rather than the engine.
+3. `events` into `shared` rather than the engine: without it the headless
+   part cannot be kept from the engine.
