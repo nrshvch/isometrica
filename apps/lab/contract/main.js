@@ -1,7 +1,7 @@
 /**
  * The view contract's test page (npm run test:contract): a world (./world.js)
  * on its patch of flat ground, a slope and a cliff, the view (view3d) over
- * it, and window.__c for packages/isometrica/tools/go3d/contract.mjs to drive.
+ * it, and window.__c for apps/lab/tools/contract.mjs to drive.
  * See packages/isometrica/docs/view.md (Tests).
  */
 import { open, kinds, GROUND } from "./world.js";

@@ -8,8 +8,8 @@
  */
 import fs from "node:fs";
 import { PNG } from "pngjs";
-import { panel } from "../../src/shared/gen/brands.js";
-import { TYPES } from "../../src/shared/gen/vehicles.js";
+import { panel } from "isometrica/shared/gen/brands";
+import { TYPES } from "isometrica/shared/gen/vehicles";
 
 // the truck's emblem as its generator lays it (vehicles.js livery call):
 // from l0 along, z0 up, CELLS[0] by CELLS[1] cells of a unit; a tile's units

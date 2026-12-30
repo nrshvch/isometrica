@@ -1,7 +1,7 @@
 /**
  * The ground page's scenes: a place on Terragen's Earth, what a player's
  * tools did there, and how it is looked at. They guard the ground's look
- * and its triangles (packages/isometrica/tools/go3d/run.mjs, packages/isometrica/go3d/goldens/): a change that is
+ * and its triangles (apps/lab/tools/run.mjs, apps/lab/tools/goldens/): a change that is
  * to change neither changes none of these.
  */
 

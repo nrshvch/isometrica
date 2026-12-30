@@ -1,6 +1,6 @@
 /**
  * The ground near a place as numbers, out of the geometry the view draws -
- * whatever made it: a chunk at a time what tools/go3d keeps beside the
+ * whatever made it: a chunk at a time what apps/lab/tools keeps beside the
  * goldens. The cast triangles are the skin alone, no skirt (isometrica/view3d/ground
  * unskirted: `userData.drawn` indices of it).
  */

@@ -1,7 +1,7 @@
 /**
  * The 3D lab's scenes, by name: each fills a Stage's scene and camera (the
  * page's URL parameters handed in) and returns update(seconds) for what moves. The test harness
- * (packages/isometrica/tools/go3d/scenes.mjs) lists them too - a step adds a line to each.
+ * (apps/lab/tools/scenes.mjs) lists them too - a step adds a line to each.
  */
 import {
   BoxGeometry,

@@ -1,5 +1,5 @@
 /**
- * node tools/go3d/turntable.mjs [--model=<id or part of one>] [--out=<dir>]
+ * node tools/turntable.mjs [--model=<id or part of one>] [--out=<dir>]
  * [--cell=320x240] [--colour=<key>] - the lab's models page
  * (apps/lab/models) drawn in headless Chromium (software GL): each model a
  * sheet, <out>/<id>.jpg - eight yaws at two tilts, then its three levels,
@@ -12,13 +12,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { launch, flag } from "../world/page.mjs";
+import { launch, flag } from "isometrica/tools/world/page";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
-  root = path.join(here, "../.."),
-  LAB = path.join(root, "../../apps/lab"),
+  LAB = path.join(here, ".."),
   only = flag("model", ""),
-  out = path.resolve(flag("out", path.join(root, "go3d/out/models"))),
+  out = path.resolve(flag("out", path.join(here, "out/models"))),
   cell = flag("cell", "320x240").split("x").map(Number),
   colour = flag("colour", ""),
   one = flag("one", "");

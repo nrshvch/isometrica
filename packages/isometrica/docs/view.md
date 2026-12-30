@@ -546,7 +546,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
 
 ## Tests
 
-`npm run test:contract` (`tools/go3d/contract.mjs`; the page
+`npm run test:contract` (`apps/lab/tools/contract.mjs`; the page
 `apps/lab/contract.html` on its own world, `apps/lab/contract/world.js`): a patch of
 flat ground, a slope a step a tile and a cliff 8 steps up; the camera set
 and read back at every yaw, the top and the scale caps, the point looked

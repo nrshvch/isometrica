@@ -43,7 +43,8 @@ The packages:
   (`src/view3d`). No game and no screens of its own.
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
-- `apps/lab/` - pages to look at the packages and debug them without a game.
+- `apps/lab/` - pages to look at the packages and debug them without a game,
+  and the tests that draw and drive those pages (`test:3d`, `test:contract`).
 
 Each package has its own `CLAUDE.md` and `.claude/skills/`. They load only
 once you read or edit a file in that package, so knowledge stays where it
@@ -138,17 +139,17 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run lint`, `npm test` (shared's, terragen's, the
   ground's, the engine packages' and isometrica's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
-  GL) at 640x400 and compared to `packages/isometrica/go3d/goldens/` (`-- --update`
+  GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
-  `packages/isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
-  `packages/isometrica/go3d/out/`); the real ground's (`apps/lab/ground`: a cliff, by a low
+  `apps/lab/tools/scenes.mjs`; a failed diff lands in git-ignored
+  `apps/lab/tools/out/`); the real ground's (`apps/lab/ground`: a cliff, by a low
   sun too, ground shaped by hand, a cliff by the sea, a tunnel) with their
   ground's triangles counted and hashed in `goldens/ground.json`;
   and a firm's emblem read forwards on both
   sides of its truck (`emblem.mjs`, `-- --scene=emblem`).
 - `npm run test:contract` - the view contract's tests (go3d L3): the 3D
   view driven through it on the contract page's world, in headless
-  Chromium (`packages/isometrica/tools/go3d/contract.mjs`).
+  Chromium (`apps/lab/tools/contract.mjs`).
 - `npm run test:play3d` - city-sim at its plain address played through its canvas
   and screens (go3d L6 scenarios 1-8 but 7's night: the world the way
   round 2D showed it - the opening side, a marked tile's pixels and a tap

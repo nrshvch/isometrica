@@ -501,7 +501,7 @@ export function city(stage, params, custom) {
 
   update.orbit = orbit;
   update.place = place;
-  // for the measuring tool (packages/isometrica/tools/go3d/measure.mjs)
+  // for the measuring tool (apps/lab/tools/measure.mjs)
   update.facts = {
     size: size,
     x: copies,

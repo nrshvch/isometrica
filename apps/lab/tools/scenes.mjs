@@ -46,7 +46,7 @@ export var SCENES = [
  * The ground page's (apps/lab/ground/scenes.js: what each is), Terragen's real
  * ground: a scene is one page and its pictures (shots), each with a golden;
  * the triangles of its ground near the place are kept beside them, a hash
- * of the cast ones too, in go3d/goldens/ground.json (apps/lab/ground/numbers.js).
+ * of the cast ones too, in goldens/ground.json (apps/lab/ground/numbers.js).
  */
 export var GROUNDS = [
   {

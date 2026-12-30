@@ -1,11 +1,11 @@
 /**
  * npm run test:3d - the lab's 3D pages drawn in the container's Chromium
- * (software GL) at 640x400, dpr 1, and compared to go3d/goldens/<name>.png;
+ * (software GL) at 640x400, dpr 1, and compared to goldens/<name>.png;
  * renderer.info counts and console errors asserted. --update writes the
  * goldens; --scene=<name> runs one (emblem: a firm's emblem read forwards
  * on a truck's sides, emblem.mjs). The ground page's scenes (GROUNDS), side
- * by side, their ground's triangles also against go3d/goldens/ground.json,
- * and written to go3d/out/<scene>.triangles.txt - two builds' to diff.
+ * by side, their ground's triangles also against goldens/ground.json,
+ * and written to out/<scene>.triangles.txt - two builds' to diff.
  * See .claude/skills/go3d/SKILL.md, section 3.
  */
 import fs from "node:fs";
@@ -13,17 +13,16 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { launch, flag, SEED } from "../world/page.mjs";
-import { compare } from "./compare.mjs";
+import { launch, flag, SEED } from "isometrica/tools/world/page";
+import { compare } from "isometrica/tools/go3d/compare";
 import { SCENES, GROUNDS } from "./scenes.mjs";
 import { emblem } from "./emblem.mjs";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
-  root = path.join(here, "../.."),
-  LAB = path.join(root, "../../apps/lab"),
-  GOLDENS = path.join(root, "go3d/goldens"),
-  // git-ignored (go3d/.gitignore)
-  OUT = path.join(root, "go3d/out"),
+  LAB = path.join(here, ".."),
+  GOLDENS = path.join(here, "goldens"),
+  // git-ignored
+  OUT = path.join(here, "out"),
   NUMBERS = path.join(GOLDENS, "ground.json"),
   // pages of the ground at once at most: each makes an Earth, twice (its
   // worker's too)

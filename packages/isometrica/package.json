@@ -24,9 +24,7 @@
     "sound:audition": "node sound-design/tools/audition.mjs",
     "sound:measure": "node sound-design/tools/measure.mjs",
     "sound:live": "node sound-design/tools/live.mjs",
-    "sound:texture": "node sound-design/tools/texture.mjs",
-    "test:3d": "node tools/go3d/run.mjs",
-    "test:contract": "node tools/go3d/contract.mjs"
+    "sound:texture": "node sound-design/tools/texture.mjs"
   },
   "dependencies": {
     "engine-three": "file:../engine/three",

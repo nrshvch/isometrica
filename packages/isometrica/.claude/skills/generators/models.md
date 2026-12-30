@@ -6,8 +6,8 @@ A generator's boxes are the specification (what 2D painted); the 3D view
 makes a model of them, never draws the boxes as they are. Two rules, one
 for what drives and one for what stands. See every model on the lab's
 models page (`apps/lab/models`, a turntable, by level, with counts) and as
-sheets: `node tools/go3d/turntable.mjs [--model=<part of an id>]
-[--out=<dir>] [--cell=300x225]` (from `packages/isometrica/`; one picture:
+sheets: `node tools/turntable.mjs [--model=<part of an id>]
+[--out=<dir>] [--cell=300x225]` (from `apps/lab/`; one picture:
 `--one=<png> --yaw --tilt --d --x --z --level --shade`).
 
 ## Cars (`shared/gen/vehicleshapes.js`, `view3d/carmodels.js`)

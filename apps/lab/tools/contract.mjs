@@ -10,11 +10,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { launch } from "../world/page.mjs";
+import { launch } from "isometrica/tools/world/page";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
-  root = path.join(here, "../.."),
-  LAB = path.join(root, "../../apps/lab"),
+  LAB = path.join(here, ".."),
   W = 1280,
   H = 800,
   failed = 0,

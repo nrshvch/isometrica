@@ -1,6 +1,6 @@
 /**
- * What the browser tools share (tools/go3d, city-sim's play3d and
- * servertest): Playwright, found wherever it is installed, a browser
+ * What the browser tools share (the lab's test:3d and test:contract,
+ * city-sim's play3d and servertest): Playwright, found wherever it is installed, a browser
  * launched, and Math.random seeded so a world comes out the same every run.
  */
 import { createRequire } from "node:module";

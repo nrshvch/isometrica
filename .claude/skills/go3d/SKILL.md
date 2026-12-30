@@ -174,7 +174,9 @@ reports, not code.
   `packages/isometrica/go3d/knowledge/` start with
   `<!-- as-of: <commit> | covers: <paths> -->`; nothing is researched twice.
   Notes and steps from before 2026-12-30 name the packages at the top of the
-  repository (`isometrica/src`, now `packages/isometrica/src`): ask git for both.
+  repository (`isometrica/src`, now `packages/isometrica/src`), and the runners
+  and goldens in isometrica (`tools/go3d`, `go3d/goldens`, now
+  `apps/lab/tools`): ask git for both.
 
 ## 6. Art rounds
 
@@ -206,7 +208,8 @@ import rules in the root CLAUDE.md and `eslint.config.mjs`).
   them). No view in it.
 - `packages/isometrica/src/view3d/` - the world's 3D view behind the view contract;
   never imports `client/` or the 2D engine.
-- `apps/lab/3d/` - the lab pages and benches for it.
+- `apps/lab/3d/` - the lab pages and benches for it; `apps/lab/tools/` -
+  `test:3d` with its goldens, `test:contract`, `turntable.mjs`, `measure.mjs`.
 - `packages/isometrica/go3d/` - this program's state.
 
 - One working tree: while a step's agent runs, the orchestrator commits

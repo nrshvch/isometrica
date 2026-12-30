@@ -1,8 +1,8 @@
-<!-- as-of: 8e99ebd (+ step 02b, uncommitted) | covers: shared/mesh, engine/three, isometrica/lab/3d/city.js, detail.js, standin.js, isometrica/tools/go3d/measure.mjs -->
+<!-- as-of: 8e99ebd (+ step 02b, uncommitted) | covers: shared/mesh, engine/three, isometrica/lab/3d/city.js, detail.js, standin.js, apps/lab/tools/measure.mjs -->
 
 # three.js for the city: what batches, the layout to build to
 
-Measured in step 02 (`node packages/isometrica/tools/go3d/measure.mjs`) on three
+Measured in step 02 (`node apps/lab/tools/measure.mjs`) on three
 0.187.0 in the container's Chromium on SwiftShader: counts and bytes are
 real, frame times are not (software GPU). The owner's GPU numbers come from
 the lab page's readout (below).
@@ -98,7 +98,7 @@ goes through `mirror` / `MIRROR`.
 ## Levels of detail (step 02b, budgets)
 
 Measured with stand-ins of detail (`src/view3d/standin.js` since step 06, then `apps/lab/3d/standin.js`; not art) and 4,920
-trees a Peepsopolis, `node tools/go3d/measure.mjs --detail`; the table in
+trees a Peepsopolis, `node apps/lab/tools/measure.mjs --detail`; the table in
 `steps/02b-detail/REPORT.md`. Counts include the shadow pass.
 
 - **Levels, triangles a building** (least / mean / most over a Peepsopolis):

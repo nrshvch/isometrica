@@ -25,5 +25,8 @@ packages/isometrica/sound-design/rounds/*/out/
 # terrain program measures (terrain/tools/measure.mjs)
 packages/isometrica/terrain/out/
 
+# what the lab's tools draw (apps/lab/tools: test:3d, turntable)
+apps/lab/tools/out/
+
 # what play3d draws (apps/city-sim/tools/play3d.mjs)
 apps/city-sim/tools/play3d/out/

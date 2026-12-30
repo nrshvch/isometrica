@@ -1,7 +1,7 @@
 /**
  * The ground page: a place on Terragen's Earth (?scene=, ./scenes.js), its
  * ground as the 3D view draws it with nothing growing or walking on it; ?shot= which of
- * its pictures. For npm run test:3d (tools/go3d) each is still once
+ * its pictures. For npm run test:3d (apps/lab/tools) each is still once
  * __shoot(name) is through - no cloud, the world's clock stopped - and gives
  * the frame's counts; __numbers() the ground's (./numbers.js).
  * See apps/lab/.claude/skills/lab/SKILL.md.

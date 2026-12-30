@@ -42,14 +42,15 @@ P0), beside the existing `npm test`, `test:core`, `test:cities`,
 - Fixed seed, fixed clock hour, fixed camera, 640×400, animation stopped,
   the container's Chromium with software GL. Compared with a small
   tolerance; a failing diff is written as an image for the report.
-- Few and small (dozens, not hundreds): the files live in git.
+- Few and small (dozens, not hundreds): the files live in git
+  (`apps/lab/tools/goldens/`).
 - They catch regressions. They are not evidence of quality or speed, and a
   real GPU will not match them pixel for pixel.
 - The real ground's scenes (step 17: `apps/lab/ground`, `GROUNDS` in
-  `tools/go3d/scenes.mjs`) keep numbers beside the pictures, in
-  `goldens/ground.json`: by chunk near the place its vertices, triangles,
+  `apps/lab/tools/scenes.mjs`) keep numbers beside the pictures, in
+  `apps/lab/tools/goldens/ground.json`: by chunk near the place its vertices, triangles,
   cast triangles and a hash of those, so one triangle moved fails the run.
-  Which: `out/<scene>.triangles.txt` of a run before and after, compared.
+  Which: `apps/lab/tools/out/<scene>.triangles.txt` of a run before and after, compared.
 - A golden is updated only by a step whose brief says the look changes, and
   the old and new pictures go in its report.
 
@@ -74,7 +75,7 @@ world the way round 2D showed it at the opening view - +x up and right,
 +y up and left, by the contract and by a marked tile's pixels; a tap on
 them picks the tile; cars on the right of their road as seen; a croft's
 house at the end of its lot the core says it faces. `npm run test:3d`
-has the firm's emblem read forwards (`tools/go3d/emblem.mjs`), `npm test`
+has the firm's emblem read forwards (`apps/lab/tools/emblem.mjs`), `npm test`
 the mapping (`src/view3d/space.test.js`, engine-three's `Left`).
 
 Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,

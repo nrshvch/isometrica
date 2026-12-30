@@ -5,7 +5,7 @@
  * (src/view3d); the light is the page's own. ?model=car/sedan&level=0
  * &colour=red&yaw=35&tilt=30&d=2.2, &all=1 the whole set side by side,
  * &shade=1 the sun behind it, &still=1 draws once (&w=&h=) and waits for
- * window.__show({...}) - packages/isometrica/tools/go3d/turntable.mjs. See the lab skill.
+ * window.__show({...}) - apps/lab/tools/turntable.mjs. See the lab skill.
  */
 import {
   BufferAttribute,

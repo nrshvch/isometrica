@@ -4,6 +4,8 @@
  * is on.
  */
 @import "tailwindcss" source("..");
+/* no page's: a word of a test there is not a class */
+@source not "../tools";
 
 @theme {
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

@@ -35,9 +35,9 @@ them all from `/`:
   detail (isometrica `src/view3d/standin.js`, the 3D view's) and trees, levels by
   chunk (`3d/detail.js`: `parts`, `lod` 0-3 or keys 0-3 and `a`, `px`,
   `lodpx`, `trees`, `budget`; the readout shows the levels drawn);
-  `node packages/isometrica/tools/go3d/measure.mjs` prints its table of counts (`--detail`
+  `node apps/lab/tools/measure.mjs` prints its table of counts (`--detail`
   step 02b's). `npm run test:3d` draws each scene in
-  isometrica's `tools/go3d/scenes.mjs` and compares it to its `go3d/goldens/`. The page's
+  `tools/scenes.mjs` and compares it to `tools/goldens/`. The page's
   Stage is `left` (engine-three `left.js`; isometrica `src/view3d/space.js`): a
   scene of the world adds under `stage.world` with an `Orbit` `left`, so
   it is the way round the game is (the box, three's own, and art round
@@ -49,20 +49,20 @@ them all from `/`:
   by level, with triangles, vertices, bytes and draw calls; `?model=`,
   `level`, `colour`, `yaw`, `tilt`, `d`, `all=1` (the set), `shade=1` (sun
   behind), `still=1`; `window.__show({...})` for
-  `node packages/isometrica/tools/go3d/turntable.mjs` (a sheet a model: generators skill,
+  `node apps/lab/tools/turntable.mjs` (a sheet a model: generators skill,
   models.md).
 - `/contract.html` - the view contract's test page (isometrica's `docs/view.md`), plain
   JS: a world of its own (`contract/world.js`: the core and an in-page
   host, out at sea, a city of nobody at ten in the morning) on a patch of
   flat ground, a slope and a cliff, the 3D view over it, and `window.__c`
-  for `npm run test:contract` (isometrica's `tools/go3d/contract.mjs`).
+  for `npm run test:contract` (`tools/contract.mjs`).
 - `/ground.html` - places on Terragen's real ground, plain JS
   (`ground/`): `?scene=` cliff, shaped, sea, tunnel (`scenes.js`: where,
   what is done there by the player's commands - `world.js` - and the
   pictures of it, `?shot=`), drawn by the 3D view, trees and animals left out.
   `window.__shoot(name)` settles one still, `__numbers()` the ground's
   triangles near the place and a hash of the cast ones (`numbers.js`), for
-  `npm run test:3d` (`GROUNDS` in isometrica's `tools/go3d/scenes.mjs`).
+  `npm run test:3d` (`GROUNDS` in `tools/scenes.mjs`).
 
 ## Building a page
 

@@ -3,7 +3,7 @@
  * layout in the container's Chromium, one row each - draw calls, triangles,
  * geometries, buffer bytes, build time, JS ms a frame (CPU side only: the
  * GPU here is software, its frame times are no evidence), and what one
- * building's change costs. node tools/go3d/measure.mjs [--quick]
+ * building's change costs. node tools/measure.mjs [--quick]
  * --detail: step 02b's table instead - the detail scene (stand-in buildings
  * with levels, trees) beside the box city, at 1x, 4x, 16x, near and whole,
  * levels worked out for a 1080-pixel screen; --only=<pairs> keeps the rows
@@ -12,7 +12,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { launch } from "../world/page.mjs";
+import { launch } from "isometrica/tools/world/page";
 import {
   BatchedMesh,
   BoxGeometry,
@@ -22,8 +22,7 @@ import {
 } from "three";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
-  root = path.join(here, "../.."),
-  LAB = path.join(root, "../../apps/lab"),
+  LAB = path.join(here, ".."),
   quick = process.argv.includes("--quick"),
   detailed = process.argv.includes("--detail"),
   only = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7);

@@ -190,8 +190,8 @@ The pages to look at all this without a game are an app of their own:
 - `npm run generate:sounds`, `generate:music` - every sound and piece out
   as WAV files (`tools/gen*.js`); `npm run map:climate`
   (`tools/climatemap.mjs`).
-- `npm run test:3d`, `test:contract` - the 3D view's tests (`tools/go3d`;
-  root CLAUDE.md): they drive the pages of `apps/lab`.
+- The 3D view's tests drive the pages of `apps/lab` and are its own:
+  `npm run test:3d`, `test:contract` at the root (`apps/lab/tools`).
 - `npm run sound:audition -- <round>`, `sound:measure`, `sound:live`
   (Web Audio rendered in a browser), `sound:texture` (likeness to a
   recording): the sound-design program's tools (`sound-design/tools/`;
@@ -256,8 +256,8 @@ first, `CONCEPT.md` the direction).
 ## 3D
 
 The world redrawn in 3D on three.js, the only view since step 08: a program,
-run as the root skill `go3d` (`/go3d`). Its state, roadmap, tests plan and
-goldens are in `go3d/` here (`STATE.md` first); its lab page `apps/lab/3d`, its
-picture tests `tools/go3d` (`npm run test:3d`); the view contract
+run as the root skill `go3d` (`/go3d`). Its state, roadmap and tests plan
+are in `go3d/` here (`STATE.md` first); its lab page `apps/lab/3d`, its
+picture tests and their goldens `apps/lab/tools` (`npm run test:3d`); the view contract
 (`docs/view.md`, `src/view/`) and its tests (`apps/lab/contract`,
 `npm run test:contract`).
