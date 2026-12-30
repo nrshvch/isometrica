@@ -1,25 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { DIG, Ground, HEAP, ball, box, broken, slab } from "./index.js";
 import { fill } from "./field.js";
 import { openEdges, piercings, triangles } from "./fixtures/check.js";
 import { pieceOf } from "./fixtures/scenes.js";
-
-// the carving, or straight walls to measure by
-var carved = true;
-
-vi.mock("terragen/cliffs", async function (load) {
-  var own = await load();
-
-  return {
-    ...own,
-    carvedAt: (...at) => (carved ? own.carvedAt(...at) : 0),
-    cornerAt: (...at) => (carved ? own.cornerAt(...at) : 0),
-  };
-});
-
-afterEach(function () {
-  carved = true;
-});
 
 var X = 30000,
   Y = 40000;
@@ -118,8 +101,6 @@ describe("the field", function () {
   });
 
   it("a roof a step thick holds, and comes to nothing at a mouth", function () {
-    carved = false;
-
     // a slope of two steps a tile up from x + 8, a tunnel into it at 60
     var high = (x) => 60 + 2 * Math.max(0, Math.min(6, x - X - 8)),
       g = dug(high, [DIG, box(X + 8, X + 18, Y + 10, Y + 12, 60, 71)]),
@@ -191,8 +172,6 @@ describe("the field", function () {
   });
 
   it("a slope's ceiling from 6 to 7 under a flat top is rounded down in the middle", function () {
-    carved = false;
-
     // (AUDIT B2: lost as the prototype has it)
     var g = dug(
         () => 47,

@@ -1,5 +1,4 @@
 import { test } from "vitest";
-import Terrain from "../core/terrain";
 import { makeEarth } from "terragen/earth";
 import { makeGround } from "terragen/ground";
 import { DIG, Ground, ball, box, meshOf } from "./index.js";
@@ -11,10 +10,8 @@ var X = 35136,
   base = makeGround(makeEarth()),
   by = { seed: base.seed, colours: colours };
 
-Terrain.useGround(base);
-
 function at(x, y) {
-  return Terrain.convertToIndex(X + x, Y + y);
+  return ((Y + y) << 16) ^ (X + x);
 }
 
 function dug(edits) {
@@ -25,8 +22,7 @@ function dug(edits) {
   return g;
 }
 
-var core = new Terrain({}),
-  plain = new Ground(base.pointHeight),
+var plain = new Ground(base.pointHeight),
   tunnel = dug([[DIG, box(X, X + 20, Y + 8, Y + 10, 33, 39)]]),
   rooms = dug(
     [0, 1, 2, 3, 4, 5].map((n) => [
@@ -37,9 +33,10 @@ var core = new Terrain({}),
   own = {};
 
 for (var i = 0; i < 500; i++) {
-  var tile = at((i % 24) * 2, Math.floor(i / 24) * 2);
+  var x = (i % 24) * 2,
+    y = Math.floor(i / 24) * 2;
 
-  own[tile] = core.tileCorners(tile, []).map((h) => h + 2);
+  own[at(x, y)] = plain.cornersAt(X + x, Y + y, []).map((h) => h + 2);
 }
 
 var shaped = new Ground(base.pointHeight);

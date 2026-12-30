@@ -1,10 +1,15 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
-import Terrain from "../core/terrain";
+import Terrain from "./terrain";
 import { makeEarth } from "terragen/earth";
 import { makeGround } from "terragen/ground";
-import { openEdges, piercings, topsGone, triangles } from "./fixtures/check.js";
+import {
+  openEdges,
+  piercings,
+  topsGone,
+  triangles,
+} from "../ground/fixtures/check.js";
 import { dig, overTunnels } from "./fixtures/dug.js";
-import { pieceOf } from "./fixtures/scenes.js";
+import { pieceOf } from "../ground/fixtures/scenes.js";
 
 vi.setConfig({ testTimeout: 60000 });
 

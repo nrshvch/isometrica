@@ -4,9 +4,7 @@
  * down. Two chunks along x, the edge between them through the middle of it.
  */
 import Random from "shared/random";
-import Terrain from "../../core/terrain";
-import { weather } from "../../core/scree";
-import { DIG, Ground, HEAP, ball, box } from "../index.js";
+import { DIG, Ground, ball, box } from "../index.js";
 import { pieceOf } from "./scenes.js";
 
 export var X = 48 * 600,
@@ -20,45 +18,6 @@ export var LANDS = [
     60 + Math.round(9 * Math.sin((x - X) / 4) + 8 * Math.cos((y - Y) / 3)),
   (x, y) => 60 + Math.floor((x - X) / 3) + ((y - Y) >> 3),
 ];
-
-/** Anything over anything: tiles pulled, boxes and balls dug and heaped. */
-export function anyScene(seed) {
-  var r = Random(seed),
-    ops = [];
-
-  for (var n = r.int(2, 6); n > 0; n--) {
-    var x = r.int(36, 53),
-      y = r.int(14, 29),
-      h = r.int(36, 65);
-
-    if (r.chance(0.5))
-      ops.push([
-        "shape",
-        x,
-        y,
-        r.int(1, 3),
-        {
-          by: (r.chance(0.5) ? 1 : -1) * r.int(1, 20),
-          corner: r.int(-1, 3),
-          sharp: r.chance(0.7),
-        },
-      ]);
-    else if (r.chance(0.3))
-      ops.push([
-        r.chance(0.5) ? DIG : HEAP,
-        "ball",
-        [x, y, h + 10, r.int(1, 6)],
-      ]);
-    else
-      ops.push([
-        r.chance(0.7) ? DIG : HEAP,
-        "box",
-        [x, x + r.int(1, 8), y, y + r.int(1, 8), h, h + r.int(1, 12)],
-      ]);
-  }
-
-  return { land: seed % LANDS.length, ops: ops };
-}
 
 /**
  * Tunnels as the game digs them: runs of blocks a tile across, flat, six steps
@@ -151,43 +110,17 @@ function planOf(g, op) {
   ]);
 }
 
-/** A scene's ground: pulled by the core's own rules, dug by the store's. */
-export function sceneOf(scene) {
-  var high = LANDS[scene.land],
-    g = new Ground(high);
+/**
+ * A scene's two chunks. shape(ground, op): its ground pulled, by the rules of
+ * whoever pulls it; none here.
+ */
+export function meshOf(scene, shape) {
+  var g = new Ground(LANDS[scene.land]);
 
-  Terrain.useGround({ seed: 1, pointHeight: high, roughHeight: high });
   scene.ops.forEach(function (op) {
-    if (op[0] !== "shape") return g.apply(planOf(g, op));
-
-    var core = new Terrain({}),
-      was = g.save(),
-      tiles = Array.from({ length: op[3] * op[3] }, (_, n) =>
-        Terrain.convertToIndex(
-          X + op[1] + (n % op[3]),
-          Y + op[2] + Math.floor(n / op[3]),
-        ),
-      );
-
-    core.load({ points: was.points, own: was.own, lean: was.lean });
-
-    var plan = core.planMoves(tiles, [op[4]]);
-
-    if (plan !== null)
-      g.apply(
-        weather(core, plan, function () {
-          return false;
-        }),
-      );
+    if (op[0] === "shape") shape(g, op);
+    else g.apply(planOf(g, op));
   });
-  Terrain.useGround(null);
-
-  return g;
-}
-
-/** Its two chunks. */
-export function meshOf(scene) {
-  var g = sceneOf(scene);
 
   return [0, 48].map((dx) => pieceOf(g, X + dx, Y, 48, 48));
 }

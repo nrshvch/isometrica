@@ -3,10 +3,10 @@
  * be seen of one from over it.
  */
 import Random from "shared/random";
-import Terrain from "../../core/terrain";
-import { weather } from "../../core/scree";
-import ErrorCode from "../../core/errorcode";
-import { pieceOf } from "./scenes.js";
+import Terrain from "../terrain";
+import { weather } from "../scree";
+import ErrorCode from "../errorcode";
+import { pieceOf } from "../../ground/fixtures/scenes.js";
 
 var X = 48 * 600,
   Y = 48 * 500,
