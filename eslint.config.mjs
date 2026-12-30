@@ -7,7 +7,7 @@
 //   city-sim    <- isometrica, engine, shared
 //   lab         <- isometrica, engine, shared
 //
-// and inside isometrica, the view contract (packages/isometrica/docs/view.md):
+// - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and of the engine only events; and
 // src/ground (the ground in three axes) is a library: of isometrica's only
 // terragen's cliffs and shape.
@@ -21,7 +21,9 @@ import react from "eslint-plugin-react";
 var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   ISOMETRICA = "(^|/)isometrica(/|$)",
-  CITY_SIM = "(^|/)city-sim(/|$)",
+  CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
+  LAB = "(^|/)(apps|lab)(/|$)",
+  APPS = CITY_SIM + "|" + LAB,
   // the 3D view (packages/isometrica/src/view3d)
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
@@ -144,15 +146,16 @@ export default [
     languageOptions: { globals: { __VERSION__: "readonly" } },
   },
 
-  boundary(["packages/shared/**"], [ENGINE, ISOMETRICA, CITY_SIM], "shared"),
-  boundary(["packages/engine/**"], [ISOMETRICA, CITY_SIM], "engine"),
-  boundary(["packages/isometrica/**"], [CITY_SIM], "isometrica"),
+  boundary(["packages/shared/**"], [ENGINE, ISOMETRICA, APPS], "shared"),
+  boundary(["packages/engine/**"], [ISOMETRICA, APPS], "engine"),
+  boundary(["packages/isometrica/**"], [APPS], "isometrica"),
+  boundary(["apps/city-sim/**"], [LAB], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM], "lab"),
   // the view contract and what is not the view's own: no view's code
   // (packages/isometrica/docs/view.md, Where things live)
   boundary(
     ["packages/isometrica/src/view/**"],
-    [ENGINE_NOT_EVENTS, THREE, VIEW3D, CITY_SIM],
+    [ENGINE_NOT_EVENTS, THREE, VIEW3D, APPS],
     "isometrica/src/view",
   ),
   // the ground's store and mesh: a package to be - its tests look at what the
@@ -163,7 +166,7 @@ export default [
       [
         ENGINE,
         THREE,
-        CITY_SIM,
+        APPS,
         "^(?!\\.\\.?/|shared/)",
         "^\\.\\./(?!terragen/(cliffs|shape)\\.js$|\\.\\./)",
         "^\\.\\./\\.\\./",

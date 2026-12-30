@@ -12,6 +12,7 @@ Who may import whom (`npm run lint` fails otherwise):
 - `engine` - from `shared`.
 - `isometrica` - from `engine` and `shared`.
 - `apps/city-sim`, `apps/lab` - from `isometrica`, `engine` and `shared`.
+- No package imports an app, no app another app.
 - Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
