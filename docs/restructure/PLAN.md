@@ -1,15 +1,16 @@
 # The restructuring into packages and applications
 
 The owner's aim: the code cut into visible pieces with tests round each, so
-that work on one part cannot quietly shift another. All of it on the branch
-`claude/packages`, from `claude/ground-3d` (`7008b60`).
+that work on one part cannot quietly shift another. A branch a phase, each from
+the last commit of the one before, to be merged as one chain:
+`claude/packages` (phase 0, from `claude/ground-3d` at `7008b60`),
+`claude/packages-1`, `-2` and on.
 
 - `AUDIT.md` - the import map and what stands in the way, at `7008b60`.
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phase 0; phase 1 waits for the owner's word.** What is marked
-_proposed_ is not decided yet.
+Status: **phase 0 done, phase 1 under way** (the owner's word, 2026-12-30).
 
 ## The target
 
@@ -21,33 +22,36 @@ apps/
   server/           the world's server, on Cloudflare (from city-sim/worker)
 packages/
   shared/           general utilities, many libraries in one package
-  sync/             proposed: replica, shares, interest, schedule; later the
-                    transport's interface and the entity
+  world-sync/       a world kept the same on many machines: replica, shares,
+                    interest, schedule; later the transport's interface and
+                    the entity
   engine/           the 3D engine on three.js; reactive-property
   terragen/         a seed -> the world's height map; knows no world
   ground/           the ground in three axes: its store and its mesh
-  isometrica/       the world, headless (core, citygen, data, traffic, the
-                    generators), and its look (view3d, view, worldmap, audio)
-  city-rules/       the city builder's rules, headless, no screens
+  isometrica/       the world, headless: core, citygen, data, traffic, the
+                    generators. Runs on a server
+  isometrica-view/  the world drawn and heard: view3d, view, worldmap, audio
+  city-sim-rules/   the city builder's rules, headless, no screens: the
+                    game and its server both use it
 ```
 
 Who may import whom (lint; everything not listed is refused):
 
-| package                   | from                                                 |
-| ------------------------- | ---------------------------------------------------- |
-| shared, `events` in it    | -                                                    |
-| sync, terragen, engine    | shared                                               |
-| ground                    | terragen, shared                                     |
-| isometrica, headless part | ground, terragen, sync, shared                       |
-| isometrica, the look      | the headless part and engine too                     |
-| city-rules                | isometrica's headless part, shared                   |
-| apps/server               | city-rules, isometrica's headless part, sync, shared |
-| apps/city-sim             | every package                                        |
-| apps/lab                  | every package but city-rules                         |
+| package                      | from                                           |
+| ---------------------------- | ---------------------------------------------- |
+| shared, `events` in it       | -                                              |
+| world-sync, terragen, engine | shared                                         |
+| ground                       | terragen, shared                               |
+| isometrica                   | ground, terragen, world-sync, shared           |
+| isometrica-view              | isometrica, engine and what isometrica may     |
+| city-sim-rules               | isometrica, shared                             |
+| apps/server                  | city-sim-rules, isometrica, world-sync, shared |
+| apps/city-sim                | every package                                  |
+| apps/lab                     | every package but city-sim-rules               |
 
 No package imports an app, no app another app. The generators
 (`shared/gen`) are numbers without three, and the traffic needs the vehicles'
-sizes from them: they are headless. The tools both apps' browser tests use
+sizes from them: they are the world's, not its view's. The tools both apps' browser tests use
 (`tools/world/page`, `go3d/compare`, `coreloader`) stay isometrica's, exported
 by name; `play3d`'s golden and output go to `apps/city-sim`.
 
@@ -67,28 +71,28 @@ send intents; ground and clouds come of seed and clock and are not sent.
   import only `shared/typed`. `records` is about what to write to storage: it
   stays in `shared`.
 - three.js is not the lab's alone: the game is drawn by `src/view3d`, on
-  `engine-three` and `three`. The headless part is bounded by lint, inside
-  one package: the core is clean of the view already.
+  `engine-three` and `three`. The world and its view are two packages: the
+  core is clean of the view already.
 
-To reserve now: `packages/sync`, `packages/city-rules`, `apps/server`, the
-linted line between isometrica's headless part and its look, and the traffic
-moved out of `src/view` into the headless part.
+To reserve now: `packages/world-sync`, `packages/city-sim-rules`,
+`apps/server`, the world and its view as two packages, and the traffic moved
+out of `src/view` into the world.
 
 Where the server's code goes:
 
-| now                                                          | then                 |
-| ------------------------------------------------------------ | -------------------- |
-| `core/{server,mirror,share,sharehub,shareclient,serve}.js`   | isometrica, headless |
-| `view/host.js`, `view/server.worker.js`                      | isometrica, the look |
-| `city-sim/worker/{world,shares}.js`, wrangler's env `shares` | `apps/server`        |
-| `city-sim/worker/{index,saves}.js`                           | `apps/city-sim`      |
+| now                                                          | then            |
+| ------------------------------------------------------------ | --------------- |
+| `core/{server,mirror,share,sharehub,shareclient,serve}.js`   | isometrica      |
+| `view/host.js`, `view/server.worker.js`                      | isometrica-view |
+| `city-sim/worker/{world,shares}.js`, wrangler's env `shares` | `apps/server`   |
+| `city-sim/worker/{index,saves}.js`                           | `apps/city-sim` |
 
 What counts as the city's rules: the tick's length, whether the city goes on
 while the player is away, the city's area, the choice of a start. Screens:
 `src/ui`, prompts, how money is written. The economy (prices, taxes, people,
 jobs: `core/city*`, `core/config.js`, `data/`) is isometrica's today and tied
 into building and ground: taking it out changes code, a phase of its own
-after phase 6, _proposed_.
+after phase 6, into `city-sim-rules`.
 
 Found, for the multiplayer program, not work here:
 
@@ -118,7 +122,7 @@ CI's (`checks.yml`), both builds and the fingerprints.
       judged tile edges, not the carved walls); the drawing's fault was small.
 - [x] Audit and baseline
 - [x] The layout for multiplayer
-- [ ] The owner's word on this plan
+- [x] The owner's word on this plan
 
 Left from the CI fix, not seen in the game's views so far: further than the
 cliff shadow map reaches (where the fog begins) a tunnel's mouth is lit about
@@ -166,16 +170,17 @@ pages (`test:3d`, `test:contract`) go with it; `go3d/handed.mjs`, which drives
 the game, to `apps/city-sim`. Verified: every
 page opens without an error; the pictures; the build.
 
-### 5. Engine, sync, shared, the rules, the server
+### 5. Engine, world-sync, shared, the view, the rules, the server
 
-1. `packages/engine` one package. `events` to `shared`, _proposed_: the
+1. `packages/engine` one package. `events` to `shared`: the
    headless core needs it, and by its bare name it clashes with node's own.
    `namespace` goes into isometrica, whose core and data alone use it.
-2. `packages/sync` from the four libraries, their tests and benches.
+2. `packages/world-sync` from the four libraries, their tests and benches.
 3. Home-made utilities into `shared`, each with tests and a bench (AUDIT 9).
    Hashes are never merged: another hash is another world.
-4. isometrica's headless part bounded by lint; the traffic moved into it.
-5. `packages/city-rules`, used by the game and the server.
+4. `packages/isometrica-view` cut from isometrica; the traffic stays with the
+   world.
+5. `packages/city-sim-rules`, used by the game and the server.
 6. `apps/server`; the saved city it reads from the game's saves handed to it,
    not imported.
 
@@ -195,10 +200,15 @@ The game and the lab deployed only when they or a package they depend on
 changed. Verified by trial pushes: one that touches each, one that touches
 neither.
 
-## For the owner to decide
+## Decided by the owner (2026-12-30)
 
-1. This layout, `packages/sync` in it: it changes "shared stays one package"
-   and "the engine owns the generic multiplayer" (2026-12-01).
-2. The economy left in isometrica now, a phase of its own after phase 6.
-3. `events` into `shared` rather than the engine: without it the headless
-   part cannot be kept from the engine.
+1. `shared` is one package, for small utilities that do not deserve their
+   own, `events` among them. The generic multiplayer is a package of its own,
+   `world-sync` (on 2026-12-01 it was to be the engine's).
+2. The city builder's rules are `city-sim-rules`, shared by the game and its
+   server; the economy joins them in a phase of its own after 6.
+3. The old ground goes in phase 1.
+4. isometrica as one package or more: left to us. Two, the world and its
+   view, rather than a line inside one. The traffic is no third: it stands on
+   the core's roads, and the server is to run it.
+5. A branch a phase.

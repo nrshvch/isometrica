@@ -63,9 +63,10 @@ belongs:
 - The game's screens, saves, rules, deploy → `city-sim/`. Never in
   `isometrica/` or `engine/`.
 
-The code is being cut into `apps/` and `packages/` on the branch
-`claude/packages`: the plan, the audit and the baseline each phase is checked
-against are in `docs/restructure/` (`PLAN.md` first).
+The code is being cut into `apps/` and `packages/`, a branch a phase
+(`claude/packages`, `claude/packages-1` and on): the plan, the audit and the
+baseline each phase is checked against are in `docs/restructure/` (`PLAN.md`
+first).
 
 ## Code
 
