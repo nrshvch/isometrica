@@ -122,7 +122,8 @@ corners from a texture (`cutTops`).
 - The rock cut through is drawn where the look meets the inside of a skin -
   the back of a cliff or of a tunnel's wall, or a sheet under it all - as the
   cut's surface, the grid on it: one digs there by tapping it.
-- A material (sky.js `lit`) is told what it is of: SKIN, HOLLOW, or a THING.
+- A material (sky.js `lit`) is told what it is of: the GROUND, whose marks say
+  what of it is dug, or a THING.
   The shaders have the cut only while it is open (`VIEW_CUT`), made ready once
   there are hollows. Lamps' light in there, whatever the hour. Shadow maps
   are never cut: the hill still shades.
@@ -390,22 +391,35 @@ dug by blocks (Floors).
   rows are read by `Terrain`'s methods alone (`tileCorners`, `ownCorners`,
   `plainCorners`, `leanOf`, `shapedHeight`, `isShaped`), never by hand.
 
-- The map is Terragen's own: `terragen/solid.js` `fill` says how solid each
-  place x, y, z is - rock up to the map's height. A voxel is a tile across,
+- `src/ground/field.js` `fill` says how solid each place x, y, z is, out of the
+  store: rock up to the ground, air where it is dug. A voxel is a tile across,
   sampled at the tiles' middles, and a quarter of a tile high: a step of the
   map (`LAYERS`).
-- `view3d/solidmesh.js` meshes a chunk with a cliff in it out of that
-  (`shared/voxel` surface, Surface Nets); any other keeps the tiles' mesh, the
-  same ground at a quarter of the triangles. Two such chunks meet exactly;
-  beside a tiles' one a skirt hangs under each edge.
-- Every tile is drawn to its lines at its own corners (`solidmesh.js`
+- `src/ground` `meshOf` makes a chunk out of that (`shared/voxel` surface,
+  Surface Nets) where it has to be: a wall in it, a tile on corners of its
+  own, or anything dug within two tiles. Any other keeps the tiles' mesh, the
+  same ground and quicker on the page's thread. The two meet at the same
+  heights; a skirt hangs under each edge for a stand-in beside it, down to a
+  hollow's ceiling at the most.
+- `view3d/fieldmesh.js` is all it is told of the world: what stands on which
+  floor (its walls are held straight, by floor, not by tile), the rock's seed,
+  the daylight. The page and the worker mesh by the same `chunkOf`
+  (`view3d/chunkmesh.js`).
+- What is dug says so by a mark a vertex beside its colour, an attribute of its
+  own (`mark`: dug, daylight, a floor, dry land; a chunk with nothing dug has
+  none): one material, whose shader makes it rock whichever way it looks, darker
+  further in, its floor lighter and with the grid on it, and lit by lamps in
+  the world cut open.
+- After an edit the chunks within three tiles are meshed again, and by the
+  daylight those within six of something dug (`view3d/ground.js` `read`).
+- Every tile is drawn to its lines at its own corners (`src/ground/mesh.js`
   `place`): the map's, and under what is built on it, whatever is beside it.
   The heights the ground tool shows (`view/shaping.js` `heights`) are the same
   ones, both sides of a break. Only a cliff's cut corner goes in from them.
 - One rule for ground and wall: two points of a surface side by side are four
   steps apart at most, a step a quarter of a tile. The ground's go up and down
   (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is a wall), a
-  wall's sideways (`view3d/carve.js`). A broken tile lies as the side it
+  wall's sideways (`src/ground/carve.js`). A broken tile lies as the side it
   keeps to, the rest a wall.
 - A cliff's looks are `terragen/cliffs.js`, noise by the place, nothing kept:
   - `carvedAt`, `cornerAt`: a wall's points a storey apart go into the rock,
@@ -420,8 +434,8 @@ dug by blocks (Floors).
     straight behind: a tile tilts by its edge, none sinks whole. The top goes
     down over the sea too, nothing goes up out of it.
 - Walls made by hand look so too. A tile on corners of its own (`own`) is
-  not in the field: `view3d/ledge.js` draws every top and wall that has one of
-  its corners, carved by the same rule (`view3d/carve.js`), and takes the
+  not in the field: `src/ground/ledge.js` draws every top and wall that has one of
+  its corners, carved by the same rule (`src/ground/carve.js`), and takes the
   skin's own vertices where the two meet. Scree and a brow come down
   (`core/scree.js`, the generator's patches, two steps at most, walls of 5
   steps and more) are laid on when a plan is done, not shown before: a tile's
@@ -438,6 +452,11 @@ dug by blocks (Floors).
   level (`watered`), the bed drawn under it: the water hides it by how far the
   look goes through (`waterOver`). Its line is a B-spline of the grid points'
   heights, no tile's corner in it.
+
+- Until the owner has compared the two, `?ground=old` (city-sim, the lab's ground
+  page; `new View3D(core, {ground: "old"})`) draws the ground as before go3d step
+  17: `view3d/{solidmesh,ledge,carve}.js` and `terragen/solid.js` for it,
+  `hollowmesh.js` for tunnels, a mesh and a material of their own. They go with it.
 
 ## Floors
 
@@ -465,9 +484,9 @@ side)` (where one gets to over that side, the nearest in height, -1 for
 - What stands in a hollow needs its height (`core/levels.js` `heightOf`:
   NO_HEADROOM). A footprint of several tiles wants floors of one name; a block
   takes the name of the floor it goes on from.
-- Drawn like a tunnel, not a hole: a flat floor, straight walls, a flat ceiling
-  (`view3d/hollowmesh.js`), daylight fading in from the mouths; the cliff's skin
-  held straight round a mouth and cut out (`solidmesh.js`).
+- Drawn like a tunnel, not a hole, and part of the ground's one mesh (The
+  ground in three axes): a flat floor and ceiling, its walls carved as a cliff's
+  but by what stands on that floor, daylight fading in from the mouths.
 - A mouth needs a wall 8 steps high: a cliff's. The ground's own tool makes
   slopes, not walls, so a tunnel is begun at a cliff or from another tunnel.
 - Not yet: a share on a server refuses `dig` and `fill` (`core/share.js`).
@@ -518,7 +537,8 @@ side)` (where one gets to over that side, the nearest in height, -1 for
   (a code's stand-in rendered offscreen, cached), `marks.js` (highlights),
   `ghost.js` (what is being placed, see-through), `fade.js` (buildings
   faded round a selection), `cutaway.js` (the world cut open),
-  `hollowmesh.js` (tunnels), `input.js` (gestures), `cars.js` (the
+  `fieldmesh.js` (a chunk with walls or
+  anything dug), `input.js` (gestures), `cars.js` (the
   traffic's cars), `words.js` (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
   `shared`, `engine-three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).

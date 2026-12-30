@@ -5,7 +5,10 @@
  * goldens; --scene=<name> runs one (emblem: a firm's emblem read forwards
  * on a truck's sides, emblem.mjs). The ground page's scenes (GROUNDS), side
  * by side, their ground's triangles also against go3d/goldens/ground.json,
- * and written to go3d/out/<scene>.triangles.txt - two builds' to diff. See .claude/skills/go3d/SKILL.md, section 3.
+ * and written to go3d/out/<scene>.triangles.txt - two builds' to diff.
+ * --ground=old: those scenes alone, by the ground as it was drawn before go3d
+ * step 17, against its own goldens (goldens/old/, never written) where that
+ * drew otherwise and the same ones where it did not. See .claude/skills/go3d/SKILL.md, section 3.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -27,7 +30,22 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // worker's too)
   PAGES = 4,
   update = process.argv.includes("--update"),
-  only = flag("scene", null);
+  only = flag("scene", null),
+  old = flag("ground", "") === "old",
+  // what the ground of before drew otherwise (?ground=old): its own goldens
+  OLD = path.join(GOLDENS, "old");
+
+if (old && update) {
+  console.error("the old ground's goldens are kept as they are");
+  process.exit(1);
+}
+
+// where golden `name` is kept, of the ground asked for
+function golden(name) {
+  var before = path.join(OLD, name);
+
+  return old && fs.existsSync(before) ? before : path.join(GOLDENS, name);
+}
 
 var server = await createServer({
     root: path.join(root, "lab"),
@@ -67,7 +85,7 @@ async function open(errors) {
 async function look(page, s, info, errors) {
   var png = await page.screenshot(),
     problems = [],
-    file = path.join(GOLDENS, s.name + ".png");
+    file = golden(s.name + ".png");
 
   if (errors.length) problems.push("console errors: " + errors.join(" | "));
   if (info.calls < s.calls[0] || info.calls > s.calls[1])
@@ -75,6 +93,8 @@ async function look(page, s, info, errors) {
   if (info.triangles < s.triangles[0] || info.triangles > s.triangles[1])
     problems.push("triangles " + info.triangles + " outside " + s.triangles);
 
+  // (always: two builds' pictures to diff, as the triangles)
+  fs.writeFileSync(path.join(OUT, s.name + ".actual.png"), png);
   if (update) {
     fs.writeFileSync(file, png);
     console.log("wrote", file);
@@ -84,7 +104,6 @@ async function look(page, s, info, errors) {
     var r = compare(fs.readFileSync(file), png);
 
     if (!r.ok) {
-      fs.writeFileSync(path.join(OUT, s.name + ".actual.png"), png);
       if (r.diff)
         fs.writeFileSync(path.join(OUT, s.name + ".diff.png"), r.diff);
       problems.push(
@@ -114,7 +133,7 @@ function counts(info) {
 }
 
 for (var s of SCENES) {
-  if (only && s.name !== only) continue;
+  if (old || (only && s.name !== only)) continue;
 
   var errors = [],
     page = await open(errors);
@@ -133,6 +152,12 @@ for (var s of SCENES) {
 var kept = fs.existsSync(NUMBERS)
   ? JSON.parse(fs.readFileSync(NUMBERS, "utf8"))
   : {};
+
+if (old)
+  Object.assign(
+    kept,
+    JSON.parse(fs.readFileSync(golden("ground.json"), "utf8")),
+  );
 
 // what of the ground's numbers is not as kept: a line a chunk's mesh
 function drifted(was, is) {
@@ -161,7 +186,12 @@ async function ground(g) {
   try {
     await page.addInitScript(SEED);
     await page.goto(
-      base + "/ground.html?scene=" + g.scene + "&shot=" + shots[0].name,
+      base +
+        "/ground.html?scene=" +
+        g.scene +
+        "&shot=" +
+        shots[0].name +
+        (old ? "&ground=old" : ""),
     );
     // (an error of the page's own: it will never be ready)
     await Promise.race([
@@ -221,7 +251,7 @@ if (update) {
 }
 
 // a firm's emblem reads forwards on both sides of its truck (emblem.mjs)
-if (!only || only === "emblem") {
+if (!old && (!only || only === "emblem")) {
   var e = await emblem(browser, base, flag("emblem-out", ""));
 
   console.log((e.ok ? "ok   " : "FAIL ") + "emblem", e.detail);

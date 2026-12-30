@@ -59,7 +59,8 @@ them all from `/`:
 - `/ground.html` - places on Terragen's real ground, plain JS
   (`lab/ground/`): `?scene=` cliff, shaped, sea, tunnel (`scenes.js`: where,
   what is done there by the player's commands - `world.js` - and the
-  pictures of it, `?shot=`), drawn by the 3D view, trees and animals left out.
+  pictures of it, `?shot=`), drawn by the 3D view, trees and animals left out
+  (`?ground=old`: as before go3d step 17).
   `window.__shoot(name)` settles one still, `__numbers()` the ground's
   triangles near the place and a hash of the cast ones (`numbers.js`), for
   `npm run test:3d` (`GROUNDS` in `tools/go3d/scenes.mjs`).

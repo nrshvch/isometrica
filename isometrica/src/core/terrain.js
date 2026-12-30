@@ -449,7 +449,7 @@ function gridCorners(self, tile, out) {
 
 /**
  * Whether tile is not whole: a corner of it stands alone over a cliff and is
- * cut off it (terragen/cliffs cornerAt; view3d/solidmesh draws it so).
+ * cut off it (terragen/cliffs cornerAt; src/ground/mesh draws it so).
  */
 Terrain.prototype.isCut = function (tile) {
   if (Terrain.isUnder(tile)) return false;
@@ -485,7 +485,7 @@ Terrain.prototype.isCut = function (tile) {
 };
 
 //whether a tile round grid point x, y has corners of its own: the cliffs
-//stand straight there (view3d/solidmesh)
+//stand straight there (src/ground/mesh)
 function ownsRound(self, x, y) {
   if (!self.hasOwn()) return false;
   for (var q = 0; q < 4; q++)

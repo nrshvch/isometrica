@@ -39,6 +39,10 @@ export function geometryOf(g) {
   // a texture's detail a vertex (shared/boxmodel), where there is one
   if (g.details)
     geometry.setAttribute("detail", new BufferAttribute(g.details, 4));
+  // what a vertex has to say beside its colour, where any has: a geometry
+  // without is read as 0, 0, 0, 1 there, GL's own for an attribute not given
+  if (g.marks)
+    geometry.setAttribute("mark", new BufferAttribute(g.marks, 4, true));
   geometry.setIndex(new BufferAttribute(g.indices, 1));
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();

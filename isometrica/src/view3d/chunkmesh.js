@@ -12,7 +12,8 @@ import Climate from "../core/climate";
 import { rockOf } from "../shared/gen/slopes";
 import BuildingClassCode from "../data/classcode";
 import { solidOf } from "./solidmesh";
-import { crownOf, hollowed, hollowsOf } from "./hollowmesh";
+import { fieldOf } from "./fieldmesh";
+import { crownOf, hollowsOf } from "./hollowmesh";
 
 // tiles a chunk a side (go3d/knowledge/threejs.md: ground and buildings on
 // one grid); a step of height in tiles (city-data.md, Units)
@@ -211,8 +212,9 @@ export function earthOf(terrain, tile, x, y, green) {
  * tops, bytes} - the ground's geometry (shared/mesh), the water's or null,
  * its TEXELS x TEXELS texels from tile (cx * CHUNK - 1, cy * CHUNK - 1).
  * Arrays of its own: the caller's to keep or to hand on (buffersOf).
+ * old: the ground as it was drawn before go3d step 17 (?ground=old).
  */
-export function chunkOf(core, key) {
+export function chunkOf(core, key, old) {
   var terrain = core.terrain,
     cx = key % ACROSS,
     cy = (key / ACROSS) | 0,
@@ -250,10 +252,9 @@ export function chunkOf(core, key) {
 
   var w = Math.min(CHUNK, 65536 - cx * CHUNK),
     h = Math.min(CHUNK, 65536 - cy * CHUNK),
-    rock =
-      typeof terrain.rock === "function"
-        ? solidOf(terrain, x0 + 1, y0 + 1, w, h, colours)
-        : null,
+    rock = old
+      ? solidOf(terrain, x0 + 1, y0 + 1, w, h, colours)
+      : fieldOf(core, x0 + 1, y0 + 1, w, h, colours),
     g;
 
   if (rock !== null) g = whole(rock);
@@ -270,8 +271,9 @@ export function chunkOf(core, key) {
       scale: STEP,
       smooth: true,
     });
+    // (beside anything dug a chunk is out of the field)
     g = skirted(g, w, h, function (x, y) {
-      return crownOf(terrain, cx * CHUNK + x, cy * CHUNK + y);
+      return old ? crownOf(terrain, cx * CHUNK + x, cy * CHUNK + y) : -Infinity;
     });
   }
 
@@ -281,10 +283,12 @@ export function chunkOf(core, key) {
     key: key,
     ground: g,
     water: water,
-    // the hollows under it: the page's own chunks alone have any (touched)
-    hollows: hollowsOf(terrain, cx * CHUNK, cy * CHUNK, w, h, function (x, y) {
-      return colours[((y - y0) * SIDE + x - x0) * 3 + 2] > 127;
-    }),
+    // old: the hollows under it, a mesh of their own
+    hollows: old
+      ? hollowsOf(terrain, cx * CHUNK, cy * CHUNK, w, h, function (x, y) {
+          return colours[((y - y0) * SIDE + x - x0) * 3 + 2] > 127;
+        })
+      : null,
     texels: texels,
     bytes:
       bytesOf(g) + (water === null ? 0 : bytesOf(water)) + texels.byteLength,
@@ -325,7 +329,7 @@ function topAt(k, u, v) {
 // edge - behind a cliff's wall on the edge and under the ground, never in
 // a wall's plane - lit and coloured as the edge's tops. 4 vertices an
 // edge tile, 6 where its top is two planes.
-// (crown: how low it may hang at x, y, over a hollow: hollowmesh.js)
+// (crown: how low it may hang at x, y, over a hollow: hollowmesh.js, ?ground=old)
 function skirted(g, w, h, crown) {
   var n = 2 * (w + h),
     v = g.vertices,
@@ -812,8 +816,7 @@ export function touched(core, key) {
     x,
     y;
 
-  // (a mouth is cut out of the cliff's skin, a hollow stops the skirts)
-  if (hollowed(terrain, x0, y0, x1, y1)) return true;
+  if (terrain.store.isDug(x0, y0, x1, y1)) return true;
 
   for (y = y0; y <= y1; y++) {
     var row = Terrain.convertToIndex(0, y);
@@ -848,6 +851,7 @@ export function buffersOf(g, list) {
   list.push(g.positions.buffer, g.normals.buffer, g.colors.buffer);
   list.push(g.indices.buffer);
   if (g.details) list.push(g.details.buffer);
+  if (g.marks) list.push(g.marks.buffer);
   if (g.cells) list.push(g.cells.buffer);
 
   return list;

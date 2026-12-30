@@ -671,7 +671,8 @@ export function bytesOf(g) {
     g.normals.byteLength +
     g.colors.byteLength +
     g.indices.byteLength +
-    (g.details ? g.details.byteLength : 0)
+    (g.details ? g.details.byteLength : 0) +
+    (g.marks ? g.marks.byteLength : 0)
   );
 }
 

@@ -67,8 +67,7 @@ export var GROUNDS = [
     shots: [{ name: "sea", calls: [10, 24], triangles: [50000, 80000] }],
   },
   {
-    // its pictures and numbers are to change when tunnels become part of
-    // the ground (go3d step 17): rewritten then, looked at, not before
+    // (--ground=old has goldens of its own for it: run.mjs)
     scene: "tunnel",
     shots: [
       { name: "tunnel", calls: [8, 20], triangles: [38000, 60000] },

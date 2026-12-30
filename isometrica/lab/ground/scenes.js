@@ -69,9 +69,8 @@ export var SCENES = {
   },
 
   // a tunnel dug at the cliff and a cave off it, a road and a house in them
-  // and over them on the same tiles. Its pictures and numbers are meant to
-  // change: once tunnels are part of the ground (go3d step 17) their walls
-  // and ceilings are the ground's own, no longer hollowmesh.js's boxes
+  // and over them on the same tiles: drawn otherwise by ?ground=old, whose
+  // goldens are apart (go3d/goldens/old)
   tunnel: {
     at: CLIFF,
     make: function (world) {

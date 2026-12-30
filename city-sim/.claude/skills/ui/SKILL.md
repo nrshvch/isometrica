@@ -24,7 +24,8 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
     `startGenerated` for generated cities. `?worker=on` runs the world on a
     worker (isometrica `view/host` OnWorker; its skill `buildings`,
     server.md), `?server=on` on the server, a share of it a Durable Object
-    (OnServer; server.md here), in the page otherwise.
+    (OnServer; server.md here), in the page otherwise. `?ground=old` draws
+    the ground as before go3d step 17 (isometrica `docs/view.md`).
   - `bridge.js` + `store.js` - isometrica's tools tell the screens what to
     show through the `ui` they were handed (`ui.gameScreen().worldScreen()`: a
     hint, the buttons of what it is doing, a word asked for, the world given

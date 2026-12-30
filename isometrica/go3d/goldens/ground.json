@@ -56,16 +56,10 @@
   "tunnel": {
     "779,637": {
       "ground": {
-        "vertices": 8802,
-        "triangles": 5632,
-        "cast": 5248,
-        "hash": "439a20f9779bf981"
-      },
-      "hollows": {
-        "vertices": 246,
-        "triangles": 82,
-        "cast": 82,
-        "hash": "3dc2df5ebe7e644e"
+        "vertices": 9282,
+        "triangles": 5753,
+        "cast": 5369,
+        "hash": "508891306c075ccf"
       }
     },
     "779,638": {

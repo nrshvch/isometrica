@@ -78,8 +78,10 @@ A library of isometrica's, no view and no core in it, to be a package later.
 4. [x] Goldens and counts of today's cliffs, shaped and dug ground in `test:3d`,
        taken before the move.
 5. [x] The core on it: Terrain, Hollows as names, saves, the digest, `CRUST` out.
-6. [ ] The view on it: chunks, skirts, colours, picking, castmap, the cutaway;
-       `?ground=old`.
+6. [x] The view on it: chunks, skirts, colours, picking, castmap, the cutaway;
+       `?ground=old`. Done by `view3d/fieldmesh.js` and one material that reads the
+       marks; the lab's scenes the same but the tunnel, whose goldens of before are
+       in `go3d/goldens/old/` (`test:3d -- --ground=old`).
 7. [ ] All checks, an independent review, the prototype's session again, the
        GPU runner: pictures and frame times, old and new.
 8. [ ] The owner compares. Then `?ground=old` goes, with `hollowmesh.js`.

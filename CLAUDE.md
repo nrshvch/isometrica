@@ -126,7 +126,9 @@ Many files are 20-120 KB, a third of it comments.
   `isometrica/tools/go3d/scenes.mjs`; a failed diff lands in git-ignored
   `isometrica/go3d/out/`); the real ground's (`lab/ground`: a cliff, by a low
   sun too, ground shaped by hand, a cliff by the sea, a tunnel) with their
-  ground's triangles counted and hashed in `goldens/ground.json`; and a firm's emblem read forwards on both
+  ground's triangles counted and hashed in `goldens/ground.json`
+  (`-- --ground=old` those scenes by the ground of before go3d step 17,
+  `goldens/old/`); and a firm's emblem read forwards on both
   sides of its truck (`emblem.mjs`, `-- --scene=emblem`).
 - `npm run test:contract` - the view contract's tests (go3d L3): the 3D
   view driven through it on the contract page's world, in headless

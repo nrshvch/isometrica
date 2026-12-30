@@ -262,6 +262,19 @@ describe("ChunkBatch", function () {
     batch.remove("1,0");
     expect(batch.group.children.length).toBe(1);
   });
+
+  it("gives a chunk's marks to its shader, and no such to one without", function () {
+    var batch = new ChunkBatch(new MeshBasicMaterial()),
+      g = triangle();
+
+    expect(batch.set(1, g, 0, 0, 0).geometry.attributes.mark).toBeUndefined();
+    g.marks = new Uint8Array(12).fill(255);
+
+    var mark = batch.set(1, g, 0, 0, 0).geometry.attributes.mark;
+
+    expect([mark.count, mark.itemSize, mark.normalized]).toEqual([3, 4, true]);
+    batch.dispose();
+  });
 });
 
 // a stub geometry for a chunk's level: bytes known (12 + 3 + 3 + 2 a vertex)

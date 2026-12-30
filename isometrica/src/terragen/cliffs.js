@@ -7,7 +7,7 @@
  *   up, a step or two (14, 26.6 degrees), in places: a low one is a slope
  *   then, a high one still a wall. In the map's heights (terragen/ground).
  * - carved: a wall's points go into the rock, in places, and a cliff's
- *   corners are cut from foot to brow (view3d/solidmesh): out of noise, none
+ *   corners are cut from foot to brow (src/ground/mesh): out of noise, none
  *   of it in the map's heights.
  */
 import { noise3 } from "shared/voxel";

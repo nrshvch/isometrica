@@ -87,7 +87,7 @@ engine (but `events`).
 
 `ground/` - the ground in three axes as a library (go3d step 17,
 `go3d/steps/17-ground/LIBRARY.md`; the core keeps its ground in the store,
-`Terrain#store`; the view is not on its mesh yet): `store.js`
+`Terrain#store`, the view draws by its mesh): `store.js`
 (every edit over the generator's heights, sparse; plan, after, apply, saves, a
 digest), `spans.js` (a tile's column as sums on heights), `shapes.js` (box,
 ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`. Imports only
@@ -96,10 +96,9 @@ ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`. Imports only
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
-`hollowmesh.js` (tunnels' floors, walls, ceilings),
-`ledge.js` (tiles on corners of their own), `solidmesh.js` (a chunk with
-cliffs, out of `terragen/solid.js` and
-`terragen/cliffs.js`),
+`fieldmesh.js` (a chunk with walls, corners of its own or anything dug, out of
+`src/ground`; `?ground=old` draws it by `solidmesh.js`, `ledge.js`, `carve.js`,
+`hollowmesh.js` and `terragen/solid.js`, as before go3d step 17),
 `space.js` (the one mapping from the world's x, y, h to three's space:
 the world's axes are left-handed, 2D's, and hang under one mirror at the
 scene's root - `stage.world`; read it before adding anything to the scene),

@@ -38,8 +38,10 @@ var SIZE = 128,
   OVER = 0.55,
   DEEP = 1;
 
-/** What a material is of: the ground's skin, a hollow's, anything else. */
-export var SKIN = "skin",
+/** What a material is of: the ground, told by its marks what of it is dug; as
+ * it was drawn before (?ground=old) its skin and a hollow's; anything else. */
+export var GROUND = "ground",
+  SKIN = "skin",
   HOLLOW = "hollow",
   THING = "thing";
 
@@ -161,7 +163,7 @@ Cutaway.prototype.shaders = function (on) {
 
 /**
  * What is under all the rock that is open: a sheet seen from inside, as the
- * back of a wall is. material: the hollows'; order: before the ground's.
+ * back of a wall is. material: the ground's; order: before the ground's.
  */
 Cutaway.prototype.under = function (material, order) {
   var g = new BufferGeometry(),
@@ -182,7 +184,11 @@ Cutaway.prototype.under = function (material, order) {
     ),
   );
   g.setAttribute("color", new BufferAttribute(new Uint8Array(12), 3, true));
-  // looking down, as a tunnel's ceiling does (hollowmesh.js)
+  // of dug rock (ground.js), looking down as a tunnel's ceiling does
+  g.setAttribute(
+    "mark",
+    new BufferAttribute(new Uint8Array(16).fill(255), 4, true),
+  );
   g.setIndex([0, 1, 2, 0, 2, 3]);
   this.bottom = new Mesh(g, material);
   // drawn before all else and not into the depth: whatever there is covers
@@ -205,7 +211,7 @@ Cutaway.prototype.under = function (material, order) {
   return first;
 };
 
-/** material's shader (sky.js lit) told of the cut: kind SKIN, HOLLOW, THING. */
+/** material's shader (sky.js lit) told of the cut, by its kind. */
 Cutaway.prototype.teach = function (material, kind) {
   this.materials.push([material, kind]);
 };
@@ -255,7 +261,10 @@ export function cutFragment(kind) {
           "\t\tcutHere = vCutAt.xz - cutPast * vFogRay.xz * vec2( 1.0, -1.0 );\n\t}\n" +
           (kind === HOLLOW
             ? "\tcutIn = true;\n"
-            : // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall
+            : (kind === GROUND
+                ? "\telse if ( vMark.x > 0.5 ) cutIn = true;\n"
+                : "") +
+              // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall
               // faces ground lower than the cut, a tile on at the most
               "\telse if ( cutTop( vCutAt.xz ) > cutAt.z ) {\n" +
               "\t\tvec3 n = cross( dFdx( vCutAt ), dFdy( vCutAt ) );\n" +

@@ -453,6 +453,8 @@ describe("boxes", function () {
     expect(windingsAgree(g)).toBe(true);
     expect(g.colors[BOX_VERTICES * 3]).toBe(40);
     expect(bytesOf(g)).toBe(40 * 12 * 2 + 40 * 3 + 60 * 2);
+    g.marks = new Uint8Array(40 * 4);
+    expect(bytesOf(g)).toBe(40 * 12 * 2 + 40 * 3 + 60 * 2 + 40 * 4);
   });
 
   it("spans each box's bounds exactly", function () {
