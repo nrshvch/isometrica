@@ -36,7 +36,7 @@ export var SIZE = 1024,
   SLOPE = 1,
   ROOM = 0.35,
   SOFT = 0.5,
-  // a cliff's wall is carved into its tile (ground/carve.js), to its middle
+  // a cliff's wall is carved into its tile (packages/ground carve), to its middle
   // and past it: there every top round a place may be a cliff over it. The
   // place is read further on along its own light then, AWAY tiles at a time,
   // OUT times at the most: in shade there, in shade here

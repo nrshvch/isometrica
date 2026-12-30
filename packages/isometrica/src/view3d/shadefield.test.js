@@ -202,7 +202,7 @@ describe("the relief's shadow", function () {
   });
 
   it("takes a wall carved into its tile for the air before it, not the plateau over it", function () {
-    // the carving: 1 to 3 quarters of a tile in (ground/carve.js)
+    // the carving: 1 to 3 quarters of a tile in (packages/ground carve)
     var CARVED = [0.25, 0.5, 0.75],
       // a mountain along x = 60, far before the cliff, 40 high
       behind = tops(function (i, j) {

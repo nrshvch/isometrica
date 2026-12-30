@@ -98,6 +98,22 @@ describe("the field", function () {
     });
     flat.apply({ own: { [(Y << 16) ^ X]: [60, 61, 60, 60] } });
     expect(asks(flat)).toBe(true);
+    // a tile by hand two tiles off, on any side
+    [
+      [-2, 9, true],
+      [-3, 9, false],
+      [26, 9, true],
+      [27, 9, false],
+      [9, -2, true],
+      [9, -3, false],
+      [9, 26, true],
+      [9, 27, false],
+    ].forEach(function ([x, y, is]) {
+      var g = new Ground(() => 60);
+
+      g.apply({ own: { [((Y + y) << 16) ^ (X + x)]: [60, 61, 60, 60] } });
+      expect(asks(g), [x, y].join()).toBe(is);
+    });
   });
 
   it("a roof a step thick holds, and comes to nothing at a mouth", function () {

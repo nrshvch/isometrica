@@ -239,6 +239,73 @@ describe("the store", function () {
     });
   });
 
+  // players' saves are these rows, and copies are told apart by this digest: a
+  // change of either is a new version of the save (core/persistence/refusal.js)
+  it("is saved in these very rows, its digest this very number", function () {
+    var g = new Ground(() => 60);
+
+    g.apply({
+      points: { [at(X + 9, Y)]: 63 },
+      own: { [at(X + 6, Y)]: [60, 62, 60, 60] },
+      lean: { [at(X + 7, Y)]: [0, 0, -1, 2] },
+    });
+    done(
+      g,
+      [DIG, box(X, X + 1, Y, Y + 1, 40, 46)],
+      [DIG, slab(X + 1, Y, [40, 41, 40, 42], [46, 47, 46, 49])],
+      [DIG, box(X + 2, X + 3, Y, Y + 1, 50, 99)],
+      [HEAP, box(X + 3, X + 4, Y, Y + 1, 70, 72)],
+      [DIG, ball(X + 20, Y, 40, 1)],
+    );
+
+    var rows = g.save(),
+      // a middle the tile's split gives, and a bound that is the top
+      S = -32768,
+      T = 32767;
+
+    expect(rows.points).toEqual([[at(X + 9, Y), 63]]);
+    expect(rows.own).toEqual([[at(X + 6, Y), 60, 62, 60, 60]]);
+    expect(rows.lean).toEqual([[at(X + 7, Y), 0, 0, -1, 2]]);
+    expect(rows.spans).toEqual([
+      [at(X + 19, Y - 1), 0, 40, 40, 40, 36, 74, 40, 40, 40, 44, 86],
+      [at(X + 20, Y - 1), 0, 40, 40, 36, 40, 74, 40, 40, 44, 40, 86],
+      [at(X, Y), 0, 40, 40, 40, 40, S, 46, 46, 46, 46, S],
+      [at(X + 1, Y), 0, 40, 41, 40, 42, S, 46, 47, 46, 49, S],
+      [at(X + 2, Y), 0, 50, 50, 50, 50, S, T, T, T, T, T],
+      [at(X + 3, Y), 1, 70, 70, 70, 70, S, 72, 72, 72, 72, S],
+      [at(X + 19, Y), 0, 40, 36, 40, 40, 74, 40, 44, 40, 40, 86],
+      [at(X + 20, Y), 0, 36, 40, 40, 40, 74, 44, 40, 40, 40, 86],
+    ]);
+    // the ball's round: each of eight lines, seven steps of it
+    expect(rows.sides.length).toBe(8 * 7);
+    expect(rows.sides.slice(0, 7)).toEqual(
+      [
+        [37, 2, 2, -12],
+        [38, 2, 2, -9],
+        [39, 1, 1, -7],
+        [40, 1, 1, -7],
+        [41, 1, 1, -7],
+        [42, 2, 2, -9],
+        [43, 2, 2, -12],
+      ].map((row) => [at(X + 19, Y - 1), ...row]),
+    );
+    expect(g.digest()).toBe("9345a04d13b2a8e9");
+
+    var b = new Ground(() => 60);
+
+    b.load(rows);
+    expect(b.digest()).toBe("9345a04d13b2a8e9");
+  });
+
+  it("is not changed by a fill that only touches what is dug", function () {
+    var g = done(new Ground(() => 60), [DIG, box(X, X + 1, Y, Y + 1, 40, 46)]),
+      was = g.save();
+
+    // its floor lies at 46 in the middle, and lower at a corner
+    done(g, [FILL, slab(X, Y, [45, 46, 46, 47], [50, 50, 50, 50])]);
+    expect(g.save()).toEqual(was);
+  });
+
   it("drops a height and corners that are the generator's again", function () {
     var g = new Ground(hills),
       c = g.cornersAt(X, Y, []).slice();

@@ -31,7 +31,7 @@ Its API, rows and numbers: `packages/isometrica/go3d/steps/17-ground/LIBRARY.md`
   far a wall goes into the rock), `light.js`, `writer.js`.
 - `fixtures/`: `check.js` (open edges, piercings, prints), `scenes.js` +
   `prototype.json` (written by `make.mjs`, which needs the prototype's branch),
-  `random.js`, `frozen.json`.
+  `random.js`, `exact.js`, `frozen.json`.
 
 What uses it: isometrica's `core/{terrain,hollows,persistence/refusal}.js` and
 `view3d/fieldmesh.js`.
@@ -39,10 +39,12 @@ What uses it: isometrica's `core/{terrain,hollows,persistence/refusal}.js` and
 ## What it promises
 
 - The same ground is the same rows, save and digest, whatever came first:
-  players' saves are these rows.
+  players' saves are these rows, pinned by value with the digest
+  (`store.test.js`).
 - Ground nobody touched is the generator's, and its triangles those it had
   (`frozen.json`, `prototype.json`). The prints round to 1/1024 of a tile: a
-  shift under half of that passes them.
+  shift under half of that passes them; `exact.test.js` has six small scenes to
+  the byte, normals, marks and all.
 - A mesh is closed, within a chunk and with the one beside it, and no wall goes
   through another.
 

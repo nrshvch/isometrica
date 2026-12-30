@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIG, Ground, box, slab } from "./index.js";
+import { DIG, Ground, ball, box, slab } from "./index.js";
 import { triangles } from "../fixtures/check.js";
 import { pieceOf } from "../fixtures/scenes.js";
 
@@ -98,6 +98,36 @@ function off(points) {
 });
 
 describe("the skin by what is built", function () {
+  it("holds a pit's round wall for a storey under what stands at its rim, no further", function () {
+    var g = new Ground(() => 62);
+
+    g.apply(g.plan([[DIG, ball(X + 24, Y + 24, 60, 6)]]));
+
+    // the pit's points from one height to another: all, and those that stand
+    // off the tiles' lines
+    function round(from, to, stands) {
+      var all = triangles([pieceOf(g, X, Y, 48, 48, { stands: stands })])
+          .flat()
+          .filter((p) => p[1] >= from && p[1] < to),
+        name = (list) => [...new Set(list.map((p) => p.join()))].sort();
+
+      return {
+        all: name(all),
+        off: name(all.filter((p) => p[0] % 1 || p[2] % 1)),
+      };
+    }
+
+    function rim(x, y, floor) {
+      return floor === null;
+    }
+
+    // the ground is at 15.5: the storey at 15 is held, the one at 14 not
+    expect(round(14.5, 15.5).off.length).toBeGreaterThan(9);
+    expect(round(14.5, 15.5, rim).off).toEqual([]);
+    expect(round(0, 14.5).off.length).toBeGreaterThan(9);
+    expect(round(0, 14.5, rim)).toEqual(round(0, 14.5));
+  });
+
   it("has one vertex for a brow built on, the wall's: its top is no facet of its own", function () {
     var g = skin(60, 100);
 

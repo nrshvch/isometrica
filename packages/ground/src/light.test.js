@@ -70,3 +70,34 @@ it("the open air is looked for six tiles off, the last of them past the least li
   expect(Math.max(...asked)).toBe(15 + 6);
   expect(Math.min(...asked)).toBe(15 - 6);
 });
+
+it("light comes in from every side by the edge the two tiles share", function () {
+  [
+    [-1, 0, [0, 2]],
+    [0, -1, [0, 1]],
+    [1, 0, [1, 3]],
+    [0, 1, [2, 3]],
+  ].forEach(function ([dx, dy, near]) {
+    // rock, a low tile beside a way in, both open enough at that edge alone
+    var g = new Ground(() => 80),
+      far = [0, 1, 2, 3].map((k) => !near.includes(k)),
+      low = far.map((is) => (is ? 40 : 44)),
+      out = [((50 + dy) << 16) ^ (100 + dx)];
+
+    g.apply({ own: { [out]: low } });
+    g.apply(
+      g.plan([
+        [
+          DIG,
+          slab(
+            100,
+            50,
+            [40, 40, 40, 40],
+            far.map((is) => (is ? 43 : 48)),
+          ),
+        ],
+      ]),
+    );
+    expect(daylight(g)(100, 50, 0), [dx, dy].join()).toBe(1);
+  });
+});
