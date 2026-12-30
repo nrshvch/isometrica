@@ -2,7 +2,6 @@ import { test } from "vitest";
 import Terrain from "../core/terrain";
 import { makeEarth } from "../terragen/earth.js";
 import { makeGround } from "../terragen/ground.js";
-import { solidOf } from "../view3d/solidmesh";
 import { DIG, Ground, ball, box, meshOf } from "./index.js";
 import { colours } from "./fixtures/scenes.js";
 
@@ -26,7 +25,7 @@ function dug(edits) {
   return g;
 }
 
-var today = new Terrain({}),
+var core = new Terrain({}),
   plain = new Ground(base.pointHeight),
   tunnel = dug([[DIG, box(X, X + 20, Y + 8, Y + 10, 33, 39)]]),
   rooms = dug(
@@ -35,15 +34,13 @@ var today = new Terrain({}),
       box(X + 2, X + 27, Y + 3 + n * 7, Y + 5 + n * 7, 20, 26),
     ]),
   ),
-  owned = new Terrain({}),
   own = {};
 
 for (var i = 0; i < 500; i++) {
   var tile = at((i % 24) * 2, Math.floor(i / 24) * 2);
 
-  own[tile] = today.tileCorners(tile, []).map((h) => h + 2);
+  own[tile] = core.tileCorners(tile, []).map((h) => h + 2);
 }
-owned.store.apply({ own: own });
 
 var shaped = new Ground(base.pointHeight);
 
@@ -80,15 +77,9 @@ test("the store", async function ({ bench }) {
 
 test("a chunk with a cliff", async function ({ bench }) {
   await bench.compare(
-    bench("today's (solidmesh), untouched", () =>
-      solidOf(today, X, Y, 48, 48, colours),
-    ),
     bench("untouched", mesh(plain)),
     bench("a tunnel in it", mesh(tunnel)),
     bench("300 tiles dug", mesh(rooms)),
-    bench("today's, 500 tiles on corners of their own", () =>
-      solidOf(owned, X, Y, 48, 48, colours),
-    ),
     bench("500 tiles on corners of their own", mesh(shaped)),
   );
 });

@@ -69,8 +69,7 @@ export var SCENES = {
   },
 
   // a tunnel dug at the cliff and a cave off it, a road and a house in them
-  // and over them on the same tiles: drawn otherwise by ?ground=old, whose
-  // goldens are apart (go3d/goldens/old)
+  // and over them on the same tiles
   tunnel: {
     at: CLIFF,
     make: function (world) {

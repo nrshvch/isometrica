@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import Random from "shared/random";
 import Terrain from "../core/terrain";
 import { weather } from "../core/scree";
-import { solidOf } from "../view3d/solidmesh";
 import { DIG, Ground, HEAP, box, crownAt, meshOf } from "./index.js";
 import {
   names,
@@ -55,34 +54,13 @@ function block(x, y, w) {
   );
 }
 
-// that a chunk is today's, to the number; its print
-function same(o, dx, dy) {
-  var was = solidOf(o.core, X + dx, Y + dy, 48, 48, colours),
-    is = meshOf(o.ground, X + dx, Y + dy, 48, 48, {
-      seed: 1,
-      colours: colours,
-    });
+// a chunk's print, nothing in it dug
+function plain(ground, dx) {
+  var g = meshOf(ground, X + dx, Y, 48, 48, { seed: 1, colours: colours });
 
-  if (was === null) {
-    expect(is).toBe(null);
+  if (g !== null) expect(g.marks).toBe(undefined);
 
-    return null;
-  }
-  ["positions", "normals", "colors", "indices"].forEach((k) => {
-    expect(is[k].length).toBe(was[k].length);
-    expect(
-      is[k].findIndex((v, i) => v !== was[k][i]),
-      k,
-    ).toBe(-1);
-  });
-  expect([is.cast, is.hem, is.vertices]).toEqual([
-    was.cast,
-    was.hem,
-    was.vertices,
-  ]);
-  expect(is.marks).toBe(undefined);
-
-  return printOf(is);
+  return printOf(g);
 }
 
 function closed(ground, more) {
@@ -94,7 +72,7 @@ function closed(ground, more) {
 }
 
 describe("the ground as the core shapes it", function () {
-  it("is today's, triangle for triangle: pulled, leaned, let down, over a chunk's edge", function () {
+  it("is as it was, triangle for triangle: pulled, leaned, let down, over a chunk's edge", function () {
     var random = Random(7),
       own = 0,
       lean = 0,
@@ -119,7 +97,7 @@ describe("the ground as the core shapes it", function () {
       lean += o.ground.lean.keys;
       expect(o.ground.save().own).toEqual(o.core.save().own);
       expect(o.ground.save().lean).toEqual(o.core.save().lean);
-      prints.push([same(o, 0, 0), same(o, 48, 0)]);
+      prints.push([plain(o.ground, 0), plain(o.ground, 48)]);
     }
     expect(prints).toEqual(FROZEN.shaped);
     expect(own).toBeGreaterThan(200);

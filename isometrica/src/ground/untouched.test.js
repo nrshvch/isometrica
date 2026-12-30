@@ -1,8 +1,6 @@
-import { afterAll, describe, expect, it } from "vitest";
-import Terrain from "../core/terrain";
+import { describe, expect, it } from "vitest";
 import { makeEarth } from "../terragen/earth.js";
 import { makeGround } from "../terragen/ground.js";
-import { solidOf } from "../view3d/solidmesh";
 import { Ground, meshOf } from "./index.js";
 import { printOf } from "./fixtures/check.js";
 import { colours } from "./fixtures/scenes.js";
@@ -24,33 +22,22 @@ var EARTHS = [
   [9, [45168, 40272], [25392, 50448]],
 ];
 
-afterAll(function () {
-  Terrain.useGround(null);
-});
-
 describe("the ground nobody touched", function () {
   EARTHS.forEach(function ([seed, ...chunks]) {
     it(
-      "is today's to the number, an Earth of seed " + (seed || 1),
+      "is as it was to the number, an Earth of seed " + (seed || 1),
       function () {
         var world = makeGround(makeEarth({ seed: seed })),
           g = new Ground(world.pointHeight),
-          t = new Terrain({}),
           prints = {};
 
-        Terrain.useGround(world);
         chunks.forEach(function ([x, y]) {
-          var was = solidOf(t, x, y, 48, 48, colours),
-            is = meshOf(g, x, y, 48, 48, {
-              seed: world.seed,
-              colours: colours,
-            });
-          expect(was.triangles).toBeGreaterThan(4600);
-          ["positions", "normals", "colors", "indices"].forEach((k) => {
-            expect(is[k].length).toBe(was[k].length);
-            expect(is[k].findIndex((v, i) => v !== was[k][i])).toBe(-1);
+          var is = meshOf(g, x, y, 48, 48, {
+            seed: world.seed,
+            colours: colours,
           });
-          expect([is.cast, is.hem]).toEqual([was.cast, was.hem]);
+
+          expect(is.triangles).toBeGreaterThan(4600);
           prints[x + "," + y] = printOf(is);
         });
         expect(prints).toEqual(FROZEN.untouched[seed || 1]);

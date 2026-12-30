@@ -131,12 +131,9 @@ export function start(client) {
   });
 }
 
-/**
- * The view put up in el, over the player's city, clicks picking tiles.
- * options: the view's own (isometrica view3d).
- */
-export function attach(client, el, options) {
-  var view = (client.view = new View3D(client.core, options));
+/** The view put up in el, over the player's city, clicks picking tiles. */
+export function attach(client, el) {
+  var view = (client.view = new View3D(client.core));
 
   view.attach(el);
   client.traffic = startTraffic(client.core, client.host);

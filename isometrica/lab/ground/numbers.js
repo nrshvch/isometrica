@@ -92,19 +92,17 @@ function countsOf(mesh) {
 }
 
 /**
- * {chunk: {ground, hollows? (?ground=old)}}, each {vertices, triangles, cast, hash}: all
- * vertices and triangles, the cast ones and the hash of those. null: a chunk
- * near the place that is not drawn.
+ * {chunk: {ground: {vertices, triangles, cast, hash}}}: all vertices and
+ * triangles, the cast ones and the hash of those. null: a chunk near the place
+ * that is not drawn.
  */
 export function numbers(ground, at) {
   var out = {};
 
   each(ground, at, function (name, key) {
-    var mesh = ground.batch.meshes.get(key),
-      hollows = ground.hollows && ground.hollows.meshes.get(key);
+    var mesh = ground.batch.meshes.get(key);
 
     out[name] = mesh ? { ground: countsOf(mesh) } : null;
-    if (mesh && hollows) out[name].hollows = countsOf(hollows);
   });
 
   return out;
@@ -115,14 +113,12 @@ export function triangles(ground, at) {
   var out = [];
 
   each(ground, at, function (name, key) {
-    [ground.batch, ground.hollows].forEach(function (batch, k) {
-      var mesh = batch && batch.meshes.get(key);
+    var mesh = ground.batch.meshes.get(key);
 
-      if (mesh)
-        lines(mesh, mesh.userData.drawn || Infinity).forEach(function (line) {
-          out.push(name + (k ? " hollows " : " ground ") + line);
-        });
-    });
+    if (mesh)
+      lines(mesh, mesh.userData.drawn || Infinity).forEach(function (line) {
+        out.push(name + " ground " + line);
+      });
   });
 
   return out;

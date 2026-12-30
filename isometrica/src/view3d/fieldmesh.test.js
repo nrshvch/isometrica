@@ -179,19 +179,6 @@ describe("fieldOf", function () {
       );
     });
   });
-
-  it("the ground as it was keeps its hollows apart", function () {
-    var core = world();
-
-    dig(core, [[10, 10]]);
-
-    var was = chunkOf(core, KEY, true),
-      is = chunkOf(core, KEY);
-
-    expect(was.hollows.triangles).toBeGreaterThan(0);
-    expect(was.ground.marks).toBeUndefined();
-    expect(is.hollows).toBe(null);
-  });
 });
 
 describe("the chunks an edit of the ground marks stale", function () {

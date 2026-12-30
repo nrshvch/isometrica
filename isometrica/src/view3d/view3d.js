@@ -30,7 +30,7 @@ import VTime from "../core/vtime";
 import Ground, { STEP, CHUNK, GRID_OVER, snowed } from "./ground";
 import Sky, { lit, isNight, skyTint, STILL } from "./sky";
 import Shade from "./shade";
-import Cutaway, { GROUND, HOLLOW, SKIN } from "./cutaway";
+import Cutaway, { GROUND } from "./cutaway";
 import CastMap, { CAST_LAYER } from "./castmap";
 import Buildings from "./buildings";
 import Vehicles from "./cars";
@@ -134,14 +134,12 @@ var SKY_COLOUR = new Color(SKY),
 
 /**
  * @param core {Object} the world (core/logic Logic), started
- * @param {{ground: ?string}} [options] ground "old": drawn as it was before
- *        go3d step 17 (?ground=old, till the owner has compared the two)
  */
-export default function View3D(core, options) {
+export default function View3D(core) {
   this.core = core;
   this.kind = "3d";
   this.feed = new Feed(core);
-  this.ground = new Ground(core, !!options && options.ground === "old");
+  this.ground = new Ground(core);
   // the grid over the ground, shown when asked for (setGrid)
   this.grid = this.ground.grid;
   // the light by the hour and how far north, the clouds (sky.js)
@@ -155,9 +153,9 @@ export default function View3D(core, options) {
     this.ground.material,
     this.sky,
     this.fogFloor,
-    this.ground.old ? GRID_OVER.skin : GRID_OVER.ground,
+    GRID_OVER.ground,
     true,
-    this.ground.old ? SKIN : GROUND,
+    GROUND,
   );
   lit(
     this.ground.waterMaterial,
@@ -166,19 +164,7 @@ export default function View3D(core, options) {
     GRID_OVER.water,
     true,
   );
-  if (this.ground.old)
-    lit(
-      this.ground.hollowMaterial,
-      this.sky,
-      this.fogFloor,
-      GRID_OVER.hollow,
-      true,
-      HOLLOW,
-    );
-  this.bottom = this.cutaway.under(
-    this.ground.old ? this.ground.hollowMaterial : this.ground.material,
-    GROUND_ORDER - 2,
-  );
+  this.bottom = this.cutaway.under(this.ground.material, GROUND_ORDER - 2);
   // the water's clock: as the world's goes on
   this.waterAt = 0;
   this.waterClock = -1;

@@ -168,7 +168,7 @@ self.onmessage = function (e) {
     list = [];
 
   if (m.kind === GROUND) {
-    out.data = chunkOf(core, m.key, m.old);
+    out.data = chunkOf(core, m.key);
     buffersOf(out.data.ground, list);
     buffersOf(out.data.water, list);
     list.push(out.data.texels.buffer);

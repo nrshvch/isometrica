@@ -88,7 +88,10 @@ A library of isometrica's, no view and no core in it, to be a package later.
        the same pictures but the tunnel, 2 to 4 draw calls fewer, triangles
        within 0.2%; frame times old and new within the runs' own spread (pan 4.5
        to 6.1 fps new, 3.1 to 6.9 old), both runs disturbed by other work there.
-8. [ ] The owner compares. Then `?ground=old` goes, with `hollowmesh.js`.
+8. [x] The owner decided on 2026-12-30, for the restructuring into packages
+       (`docs/restructure/PLAN.md`): `?ground=old` goes, uncompared. Deleted with
+       its goldens; what the tests compared to it is kept as hashes
+       (`src/ground/fixtures/frozen.json`).
 
 After his word only: packages (the generator, the ground, isometrica).
 

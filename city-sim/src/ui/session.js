@@ -467,10 +467,10 @@ function load() {
   });
 }
 
-//whether the address asks for it: ?worker=on, ?server=on, ?ground=old
-function inAddress(what, value) {
+//whether the address asks for it: ?worker=on, ?server=on
+function inAddress(what) {
   try {
-    return new URLSearchParams(location.search).get(what) === (value || "on");
+    return new URLSearchParams(location.search).get(what) === "on";
   } catch {
     return false;
   }
@@ -480,11 +480,7 @@ function inAddress(what, value) {
 //size (isometrica view/contract attach); the camera moving told to the
 //screens, the pointer to the tools (isometrica view/tools)
 function attach(el) {
-  //the ground as it was drawn before the one store of three axes, to compare
-  //(isometrica go3d step 17)
-  view = hold.attach(client, el, {
-    ground: inAddress("ground", "old") ? "old" : null,
-  });
+  view = hold.attach(client, el);
 
   //at the tilt the player left it at, or the view's own (2D's 30)
   var tilt = keptTilt();

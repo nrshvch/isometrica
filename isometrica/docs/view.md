@@ -456,11 +456,6 @@ dug by blocks (Floors).
   look goes through (`waterOver`). Its line is a B-spline of the grid points'
   heights, no tile's corner in it.
 
-- Until the owner has compared the two, `?ground=old` (city-sim, the lab's ground
-  page; `new View3D(core, {ground: "old"})`) draws the ground as before go3d step
-  17: `view3d/{solidmesh,ledge,carve}.js` and `terragen/solid.js` for it,
-  `hollowmesh.js` for tunnels, a mesh and a material of their own. They go with it.
-
 ## Floors
 
 A place has more than one floor: the ground, and hollows under it - tunnels

@@ -38,11 +38,9 @@ var SIZE = 128,
   OVER = 0.55,
   DEEP = 1;
 
-/** What a material is of: the ground, told by its marks what of it is dug; as
- * it was drawn before (?ground=old) its skin and a hollow's; anything else. */
+/** What a material is of: the ground, told by its marks what of it is dug;
+ * anything else. */
 export var GROUND = "ground",
-  SKIN = "skin",
-  HOLLOW = "hollow",
   THING = "thing";
 
 export default function Cutaway(terrain) {
@@ -259,18 +257,14 @@ export function cutFragment(kind) {
           "\tif ( !gl_FrontFacing ) {\n\t\tcutRock = true;\n" +
           "\t\tcutPast = clamp( ( vCutAt.y - cutAt.z ) / min( vFogRay.y, -1e-4 ), 0.0, 1.0 );\n" +
           "\t\tcutHere = vCutAt.xz - cutPast * vFogRay.xz * vec2( 1.0, -1.0 );\n\t}\n" +
-          (kind === HOLLOW
-            ? "\tcutIn = true;\n"
-            : (kind === GROUND
-                ? "\telse if ( vMark.x > 0.5 ) cutIn = true;\n"
-                : "") +
-              // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall
-              // faces ground lower than the cut, a tile on at the most
-              "\telse if ( cutTop( vCutAt.xz ) > cutAt.z ) {\n" +
-              "\t\tvec3 n = cross( dFdx( vCutAt ), dFdy( vCutAt ) );\n" +
-              "\t\tvec2 out2 = n.xz * ( dot( n, vFogRay * vec3( 1.0, 1.0, -1.0 ) ) > 0.0 ? -1.0 : 1.0 );\n" +
-              "\t\tvec2 side = abs( out2.x ) > abs( out2.y ) ? vec2( sign( out2.x ), 0.0 ) : vec2( 0.0, sign( out2.y ) );\n" +
-              "\t\tif ( cutTop( vCutAt.xz + side ) > cutAt.z && cutTop( vCutAt.xz + out2 / max( length( out2 ), 1e-9 ) ) > cutAt.z ) discard;\n\t}\n")) +
+          "\telse if ( vMark.x > 0.5 ) cutIn = true;\n" +
+          // a chunk's skirt (chunkmesh.js) hanging in the rock: a wall
+          // faces ground lower than the cut, a tile on at the most
+          "\telse if ( cutTop( vCutAt.xz ) > cutAt.z ) {\n" +
+          "\t\tvec3 n = cross( dFdx( vCutAt ), dFdy( vCutAt ) );\n" +
+          "\t\tvec2 out2 = n.xz * ( dot( n, vFogRay * vec3( 1.0, 1.0, -1.0 ) ) > 0.0 ? -1.0 : 1.0 );\n" +
+          "\t\tvec2 side = abs( out2.x ) > abs( out2.y ) ? vec2( sign( out2.x ), 0.0 ) : vec2( 0.0, sign( out2.y ) );\n" +
+          "\t\tif ( cutTop( vCutAt.xz + side ) > cutAt.z && cutTop( vCutAt.xz + out2 / max( length( out2 ), 1e-9 ) ) > cutAt.z ) discard;\n\t}\n") +
       "#endif\n",
     // by lamps in there, whatever the hour and wherever the sun is
     light:

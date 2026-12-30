@@ -319,10 +319,6 @@ export var GRID_OVER = {
     "\tfloat gridShown = vMark.x > 0.5 ? step(0.5, vMark.z) : 1.0 - gRock;\n" +
     GRID_CUT +
     grid("gridAt"),
-  // as it was (?ground=old): the skin's and the hollows'
-  skin: "\tfloat gridShown = 1.0 - gRock;\n" + GRID_CUT + grid("gridAt"),
-  hollow:
-    "\tfloat gridShown = step(0.5, vGround.y);\n" + GRID_CUT + grid("gridAt"),
   water: "\tfloat gridShown = 1.0;\n" + grid("vTile"),
 };
 
@@ -504,13 +500,8 @@ var SEA_COLOUR = [
 // its level normal. Under the water's line but over its sheet it draws the
 // water itself, level, so the line is not where the mesh happens to cut it
 // Dug rock says so by its mark (src/ground writer.js: marked, daylight, floor,
-// dry): rock all of it, darker the further in, its floor lighter. how: "skin",
-// "hollow": as it was (?ground=old), nothing marked, and the hollows by a
-// material of their own, their marks as the colour
-function grounded(material, self, how) {
-  var hollow = how === "hollow",
-    marks = how === undefined;
-
+// dry): rock all of it, darker the further in, its floor lighter
+function grounded(material, self) {
   material.onBeforeCompile = function (shader) {
     shader.uniforms.groundMap = self.map;
     shader.uniforms.groundSkin = self.skin;
@@ -522,14 +513,13 @@ function grounded(material, self, how) {
     shader.vertexShader = shader.vertexShader
       .replace(
         "void main() {",
-        (marks ? "attribute vec4 mark;\nvarying vec4 vMark;\n" : "") +
+        "attribute vec4 mark;\nvarying vec4 vMark;\n" +
           "attribute vec3 color;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\nvarying vec3 vOut;\nvoid main() {",
       )
       .replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\n\tvGround = vec4(color.rgb, step(normal.y, 0.001));\n" +
-          "\tvTile = position.xz;\n\tvUp = normal.y;\n\tvOut = normal;" +
-          (marks ? "\n\tvMark = mark;" : ""),
+          "\tvTile = position.xz;\n\tvUp = normal.y;\n\tvOut = normal;\n\tvMark = mark;",
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -538,7 +528,7 @@ function grounded(material, self, how) {
           SKIN_PARS +
           ROCK_PARS +
           WATER_PARS +
-          (marks ? "varying vec4 vMark;\n" : "") +
+          "varying vec4 vMark;\n" +
           "uniform float gridOn;\nuniform float gridWide;\nuniform vec3 gridInk;\nvarying vec4 vGround;\nvarying vec2 vTile;\nvarying float vUp;\n" +
           "void main() {",
       )
@@ -549,14 +539,9 @@ function grounded(material, self, how) {
           "\tvec3 gCol;\n\tfloat gWet = 0.0;\n\tvec2 gTilt = vec2(0.0);\n" +
           // whether it is a rock face: a cliff's wall, whichever way it looks
           "\tfloat gRock = 1.0 - smoothstep(0.5, 0.68, vUp + (gN.x - 0.5) * 0.2 + (gN.z - 0.5) * 0.1);\n" +
-          (hollow ? "\tgRock = 1.0;\n" : "") +
-          (marks
-            ? "\tbool gDug = vMark.x > 0.5;\n\tif (gDug) gRock = 1.0;\n"
-            : "") +
+          "\tbool gDug = vMark.x > 0.5;\n\tif (gDug) gRock = 1.0;\n" +
           "\tvec3 gFace = vec3(0.0);\n" +
-          "\tif (gRock > 0.0) gFace = rockFace(vec3(gUv.x, vSkyAt.y, gUv.y), gW, gVar, " +
-          (marks ? "(gDug ? vMark.w : vGround.z)" : "vGround.z") +
-          " > 0.5);\n" +
+          "\tif (gRock > 0.0) gFace = rockFace(vec3(gUv.x, vSkyAt.y, gUv.y), gW, gVar, (gDug ? vMark.w : vGround.z) > 0.5);\n" +
           "\tif (gRock >= 1.0) gCol = gFace;\n" +
           "\telse {\n" +
           round("vTile") +
@@ -649,19 +634,11 @@ function grounded(material, self, how) {
           "\t\t\tgCol = mix(gCol, gSea, gWet);\n" +
           "\t\t}\n" +
           "\t}\n" +
-          (hollow
-            ? // (open, it is lit from over it)
-              "\tfloat gDay = vGround.x;\n#ifdef VIEW_CUT\n\tgDay = max(gDay, 0.85);\n#endif\n" +
-              "\tgCol *= gDay * (vGround.y > 0.5 ? " +
-              HOLLOW_FLOOR +
-              " : 1.0);\n"
-            : "") +
-          (marks
-            ? "\tif (gDug) {\n\t\tfloat gDay = vMark.y;\n#ifdef VIEW_CUT\n\t\tgDay = max(gDay, 0.85);\n#endif\n" +
-              "\t\tgCol *= gDay * (vMark.z > 0.5 ? " +
-              HOLLOW_FLOOR +
-              " : 1.0);\n\t}\n"
-            : "") +
+          // (open, it is lit from over it)
+          "\tif (gDug) {\n\t\tfloat gDay = vMark.y;\n#ifdef VIEW_CUT\n\t\tgDay = max(gDay, 0.85);\n#endif\n" +
+          "\t\tgCol *= gDay * (vMark.z > 0.5 ? " +
+          HOLLOW_FLOOR +
+          " : 1.0);\n\t}\n" +
           "#ifdef VIEW_CUT\n\tif (cutRock) {\n" +
           "\t\tgCol = " +
           CUT_ROCK +
@@ -676,7 +653,7 @@ function grounded(material, self, how) {
       );
   };
   material.customProgramCacheKey = function () {
-    return "view3d-ground" + (how ? "-" + how : "");
+    return "view3d-ground";
   };
 }
 
@@ -820,12 +797,9 @@ export function snowed(material, self) {
 
 /**
  * @param core {Object} the world (core/logic Logic): its terrain is read
- * @param {boolean} [old] drawn as it was before go3d step 17 (?ground=old):
- *        out of solidmesh.js, ledge.js, and hollowmesh.js for what is dug
  */
-export default function Ground(core, old) {
+export default function Ground(core) {
   this.core = core;
-  this.old = !!old;
   // what every tile near is (MAP), for the shaders
   this.kinds = new Uint8Array(MAP * MAP * 4);
   this.texture = new DataTexture(
@@ -853,7 +827,7 @@ export default function Ground(core, old) {
   // its colour: blackish by day, pale by night (view/grid.js ink)
   this.gridInk = { value: new Vector3(0.05, 0.06, 0.07) };
   this.material = new MeshLambertMaterial();
-  grounded(this.material, this, this.old ? "skin" : undefined);
+  grounded(this.material, this);
   this.batch = new ChunkBatch(this.material, { receiveShadow: true });
   this.group = this.batch.group;
   // the sea and lakes: a flat surface at the water's level, a chunk a mesh
@@ -864,14 +838,6 @@ export default function Ground(core, old) {
   watered(this.waterMaterial, this);
   this.water = new ChunkBatch(this.waterMaterial, { receiveShadow: true });
   this.group.add(this.water.group);
-  // old: the hollows under it, seen from inside (hollowmesh.js)
-  this.hollowMaterial = this.hollows = null;
-  if (this.old) {
-    this.hollowMaterial = new MeshLambertMaterial();
-    grounded(this.hollowMaterial, this, "hollow");
-    this.hollows = new ChunkBatch(this.hollowMaterial, { receiveShadow: true });
-    this.group.add(this.hollows.group);
-  }
   // the chunks drawn with anything dug in them (keys)
   this.dug = new Set();
   this.state = new Uint8Array(ACROSS * ACROSS);
@@ -892,7 +858,6 @@ export default function Ground(core, old) {
   // the world as made, on a worker (remote.js): untouched chunks come
   // from it; null: every chunk is meshed here
   this.remote = remote();
-  if (this.remote !== null) this.remote.draws(this.old);
   // the tile box of what is wanted: x0, y0, x1, y1
   this.box = new Float64Array(4);
   // chunks put up; of them meshed on this thread, and come back from
@@ -1034,20 +999,14 @@ function apply(self, key, data, rough) {
   if (data.water !== null)
     self.water.set(key, data.water, cx * CHUNK, 0, cy * CHUNK);
   else self.water.remove(key);
-  if (g.marks || data.hollows) self.dug.add(key);
+  if (g.marks) self.dug.add(key);
   else self.dug.delete(key);
-  if (data.hollows)
-    // (its ceilings keep the sun off all under them: castmap.js)
-    self.hollows
-      .set(key, data.hollows, cx * CHUNK, 0, cy * CHUNK)
-      .layers.enable(CAST_LAYER);
-  else if (self.old) self.hollows.remove(key);
   if (!rough) self.builds++;
 }
 
 /** Chunk key's ground meshed now, on this thread, into the batch. */
 Ground.prototype.mesh = function (key) {
-  apply(this, key, chunkOf(this.core, key, this.old));
+  apply(this, key, chunkOf(this.core, key));
   this.here++;
 };
 
@@ -1209,7 +1168,6 @@ Ground.prototype.update = function () {
     else {
       this.batch.remove(m);
       this.water.remove(m);
-      if (this.old) this.hollows.remove(m);
       this.dug.delete(m);
       state[m] = 0;
       changed = true;
@@ -1483,18 +1441,15 @@ Ground.prototype.read = function (feed) {
     }
     // a wall is carved by what is two tiles off (src/ground/carve), three
     // where a ball is dug by a tile on corners of its own
-    var off = this.old ? 2 : 3;
-
     if (kind === CHANGE.GROUND)
-      for (var d = -off; d <= off; d += 2 * off) {
-        stale(this, x + d, y - off);
+      for (var d = -3; d <= 3; d += 6) {
+        stale(this, x + d, y - 3);
         stale(this, x + d, y);
-        stale(this, x + d, y + off);
+        stale(this, x + d, y + 3);
         stale(this, x, y + d);
       }
     // and how light it is in there is by the way out
     if (
-      !this.old &&
       kind === CHANGE.GROUND &&
       this.core.terrain.store.isDug(x - DAY, y - DAY, x + DAY, y + DAY)
     )
@@ -1510,10 +1465,6 @@ Ground.prototype.read = function (feed) {
 Ground.prototype.dispose = function () {
   this.batch.dispose();
   this.water.dispose();
-  if (this.old) {
-    this.hollows.dispose();
-    this.hollowMaterial.dispose();
-  }
   this.dug.clear();
   this.material.dispose();
   this.waterMaterial.dispose();

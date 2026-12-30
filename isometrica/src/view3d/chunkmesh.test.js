@@ -212,7 +212,7 @@ describe("a stand-in beside the ground, Terragen's", function () {
       walls = 0;
 
     core.terrain = new Terrain(core);
-    // the tiles' own mesh: a rock face's is solidmesh.test.js's
+    // the tiles' own mesh: a rock face's is src/ground's
     core.terrain.rock = () => null;
     core.envService = new Ambient(core);
     // cliffs along chunks' edges (seed 14's hills: x 41376 and 41424)

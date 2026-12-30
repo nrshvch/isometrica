@@ -97,8 +97,7 @@ ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`. Imports only
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
 `fieldmesh.js` (a chunk with walls, corners of its own or anything dug, out of
-`src/ground`; `?ground=old` draws it by `solidmesh.js`, `ledge.js`, `carve.js`,
-`hollowmesh.js` and `terragen/solid.js`, as before go3d step 17),
+`src/ground`),
 `space.js` (the one mapping from the world's x, y, h to three's space:
 the world's axes are left-handed, 2D's, and hang under one mirror at the
 scene's root - `stage.world`; read it before adding anything to the scene),
@@ -188,7 +187,7 @@ an HTML file, its folder, and an entry in `lab/ui/pages.js`.
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run bench` - the ground library's benchmark beside today's mesh.
+- `npm run bench` - the ground library's benchmark.
 - `npm run test` - `src/view`'s, `src/worldmap`'s, `src/terragen`'s and `src/ground`'s unit tests
   (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator

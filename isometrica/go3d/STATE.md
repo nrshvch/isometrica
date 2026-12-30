@@ -106,8 +106,8 @@ grid switch, hours, night by a moon).
 
 17-ground (the owner's order of 2026-12-29): the ground in one store of three
 axes, the game as it is. On branch `claude/ground-3d`, off 16's; built and
-checked, `?ground=old` the ground before it, for the owner to compare;
-`steps/17-ground/PLAN.md`.
+checked. The ground before it (`?ground=old`) is deleted by his decision of
+2026-12-30, no comparison made; `steps/17-ground/PLAN.md`.
 
 16-shaping (the owner's order of 2026-12-28): the ground pulled up and down
 by hand, with the ground round coming along or the picked tiles alone (round

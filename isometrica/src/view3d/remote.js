@@ -41,8 +41,6 @@ function Remote() {
     type: "module",
   });
   this.ready = false;
-  // the ground asked for as it was drawn before go3d step 17 (draws)
-  this.old = false;
   // who takes the relief's shadow as it comes (shade.js)
   this.onShade = null;
   // the grounds (about 80 KB a chunk) and the trees (0.4 MB a
@@ -62,7 +60,6 @@ function Remote() {
         kind: id % 8,
         key: key,
         need: need(key).slice(),
-        old: self.old,
       });
     },
     { flight: FLIGHT },
@@ -144,12 +141,6 @@ function need(key) {
 
   return NEED;
 }
-
-/** Which ground is asked for from now on; none of the other's is kept. */
-Remote.prototype.draws = function (old) {
-  if (this.old !== old) this.kept.trim(0);
-  this.old = old;
-};
 
 /** Whether the page has every block chunk key stands on. */
 Remote.prototype.grounded = function (key) {
