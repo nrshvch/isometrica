@@ -80,8 +80,8 @@ A library of isometrica's, no view and no core in it, to be a package later.
 5. [x] The core on it: Terrain, Hollows as names, saves, the digest, `CRUST` out.
 6. [x] The view on it: chunks, skirts, colours, picking, castmap, the cutaway;
        `?ground=old`. Done by `view3d/fieldmesh.js` and one material that reads the
-       marks; the lab's scenes the same but the tunnel, whose goldens of before are
-       in `go3d/goldens/old/` (`test:3d -- --ground=old`).
+       marks; the lab's scenes the same but the tunnel, whose goldens of before
+       stood beside the new ones till step 8.
 7. [x] All checks, an independent review, the prototype's session again (done:
        two faults found and fixed, a cave opened by a lean, a tunnel notching the
        ground over it). On the GPU runner (`ground3d-skol`, `ground3d-dvsp`):
