@@ -36,6 +36,12 @@ export var SIZE = 1024,
   SLOPE = 1,
   ROOM = 0.35,
   SOFT = 0.5,
+  // a cliff's wall is carved into its tile (ground/carve.js), to its middle
+  // and past it: there every top round a place may be a cliff over it. The
+  // place is read further on along its own light then, AWAY tiles at a time,
+  // OUT times at the most: in shade there, in shade here
+  AWAY = 0.5,
+  OUT = 4,
   // beside a cliff the field is too coarse (a tile's one ray, from its
   // middle): there a point looks towards the light itself, STEPS steps
   // of STRIDE tiles over the tiles' tops, for a cliff in the light's way
@@ -130,9 +136,37 @@ export function fieldAt(bytes, x, z) {
  * A field read as the shaders read it (sky.js skyRelieved, the same sum):
  * how high the shadow stands over the place x, z (tiles, any) for a point
  * y high there - between the four tiles' middles round it, but for those
- * whose top is a cliff over the point.
+ * whose top is a cliff over the point. With all four so (a wall carved into
+ * its tile) and a light (dir: [x, up, z]): from the first place further on
+ * along it that has one which is not.
  */
-export function fieldOver(bytes, x, y, z) {
+export function fieldOver(bytes, x, y, z, dir) {
+  var s = sheet(bytes, x, y, z),
+    flat = dir ? Math.hypot(dir[0], dir[2]) : 0;
+
+  if (s[1] > 0.001) return s[0] / s[1];
+  if (flat < 1e-6) return s[2];
+
+  var rise = Math.max(dir[1], LOW) / flat;
+
+  for (var k = 1; k <= OUT; k++) {
+    var d = k * AWAY,
+      on = sheet(
+        bytes,
+        x + (dir[0] / flat) * d,
+        y + rise * d,
+        z + (dir[2] / flat) * d,
+      );
+
+    if (on[1] > 0.001) return on[0] / on[1] - rise * d;
+  }
+
+  return s[2];
+}
+
+// the four tiles round a place: the shares' sum times the shadow's height,
+// their sum, and the height as it is without leaving any out
+function sheet(bytes, x, y, z) {
   var fx = x - 0.5,
     fz = z - 0.5,
     ix = Math.floor(fx),
@@ -162,7 +196,7 @@ export function fieldOver(bytes, x, y, z) {
     all += w;
   }
 
-  return all > 0.001 ? sum / all : plain;
+  return [sum, all, plain];
 }
 
 /**
@@ -216,7 +250,7 @@ export function fieldNear(bytes, x, y, z, dir) {
  * beside a cliff by what stands close in the light's way.
  */
 export function fieldLight(bytes, x, y, z, dir, edges) {
-  var lit = shadeOf(fieldOver(bytes, x, y, z) - y, edges),
+  var lit = shadeOf(fieldOver(bytes, x, y, z, dir) - y, edges),
     fx = x - 0.5,
     fz = z - 0.5,
     ix = Math.floor(fx),

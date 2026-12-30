@@ -201,6 +201,37 @@ describe("the relief's shadow", function () {
     expect(fieldAt(bytes, X0 + 100, Z0 + 80)).toBeGreaterThan(9);
   });
 
+  it("takes a wall carved into its tile for the air before it, not the plateau over it", function () {
+    // the carving: 1 to 3 quarters of a tile in (ground/carve.js)
+    var CARVED = [0.25, 0.5, 0.75],
+      // a mountain along x = 60, far before the cliff, 40 high
+      behind = tops(function (i, j) {
+        return i === 60 ? 40 : cliff[j * W + i];
+      }),
+      sun = [-0.95, 0.3, -0.08];
+
+    [
+      [cliff, sun, 1],
+      [cliff, [-0.6, 0.3, -0.74], 1],
+      // the sun behind the cliff; and the mountain between it and the sun
+      [cliff, [0.95, 0.3, 0.08], 0],
+      [behind, sun, 0],
+    ].forEach(function (c) {
+      field(c[0], c[1]);
+      HIGH.slice(0, 5).forEach(function (y) {
+        CARVED.forEach(function (by) {
+          // the walls on x = 100 and x = 99, from the middle of a tile on
+          [60.25, 60.5, 60.75].forEach(function (z) {
+            expect(light(100 + by, y, z)).toBe(c[2]);
+          });
+          [100.25, 100.5, 100.75].forEach(function (z) {
+            expect(light(99 + by, y, z)).toBe(c[2]);
+          });
+        });
+      });
+    });
+  });
+
   it("shades a cliff the sun is behind: its walls all the way up, the ground at its foot", function () {
     var up = 0.25 / Math.hypot(1, 0.25),
       flat = Math.sqrt(1 - up * up);

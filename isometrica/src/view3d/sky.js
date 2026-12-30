@@ -26,6 +26,8 @@ import {
   OFF,
   JUMP,
   NEAR,
+  AWAY,
+  OUT,
 } from "./shadefield";
 import {
   Color,
@@ -652,8 +654,9 @@ var PARS =
   " - " +
   f(BASE) +
   ", 0.0, 0.0);\n}\n" +
-  "float skyRelieved(vec3 p) {\n" +
-  "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
+  // (the shares' sum times the shadow's height, their sum; the height as it
+  // is without leaving any out; the highest of the four tops)
+  "vec4 skySheet(vec3 p) {\n" +
   "\tvec2 q = p.xz - 0.5, f = fract(q);\n" +
   "\tivec2 at = ivec2(floor(q));\n" +
   "\tfloat sum = 0.0, all = 0.0, plain = 0.0, high = -1e9;\n" +
@@ -674,7 +677,26 @@ var PARS =
   "\t\tsum += w * t.x;\n" +
   "\t\tall += w;\n" +
   "\t}\n" +
-  "\tfloat over = (all > 0.001 ? sum / all : plain) - p.y;\n" +
+  "\treturn vec4(sum, all, plain, high);\n}\n" +
+  "float skyRelieved(vec3 p) {\n" +
+  "\tif (skyRelief.y <= 0.0) return 1.0;\n" +
+  "\tvec4 s = skySheet(p);\n" +
+  "\tfloat high = s.w, along = length(skySun.xz);\n" +
+  "\tfloat rise = max(skySun.y, " +
+  f(LOW) +
+  ") / max(along, 1e-6);\n" +
+  "\tfloat over = (s.y > 0.001 ? s.x / s.y : s.z) - p.y;\n" +
+  // a wall carved into its tile, every top round it a cliff over it: from
+  // further on along its own light (shadefield.js fieldOver, the same)
+  "\tfor (int k = 1; k <= " +
+  OUT +
+  " && s.y <= 0.001 && along > 1e-6; k++) {\n" +
+  "\t\tvec3 on = p + vec3(skySun.x / along, rise, skySun.z / along) * float(k) * " +
+  f(AWAY) +
+  ";\n" +
+  "\t\ts = skySheet(on);\n" +
+  "\t\tif (s.y > 0.001) over = s.x / s.y - on.y;\n" +
+  "\t}\n" +
   "#ifdef SKY_GROUND\n" +
   "\tfloat dark = smoothstep(" +
   f(ON_GROUND[0]) +
@@ -690,7 +712,6 @@ var PARS =
   "#endif\n" +
   // beside a cliff: towards the light over the tiles' tops for one in
   // its way (shadefield.js fieldNear, the same march)
-  "\tfloat along = length(skySun.xz);\n" +
   "\tif (dark < 1.0 && skyMapped < 1.0 && high - p.y > " +
   f(CLIFF) +
   " && along > 1e-6) {\n" +
@@ -700,9 +721,6 @@ var PARS =
   "\t\tvec2 from = p.xz + sign(way) * " +
   f(OFF) +
   ";\n" +
-  "\t\tfloat rise = max(skySun.y, " +
-  f(LOW) +
-  ") / along;\n" +
   "\t\tfloat before = 0.0;\n" +
   "\t\tbool walled = false;\n" +
   "\t\tfor (int k = 0; k <= " +

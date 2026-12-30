@@ -135,7 +135,11 @@ shadow map:
   it breaks at a cliff (just under the top over the plateau, low in the
   air before it), so the reader (`fieldOver`, the shader's sum) leaves
   out of the four tiles round a place those whose top is a cliff over it
-  (higher than ground can rise that far: SLOPE, ROOM). What went wrong
+  (higher than ground can rise that far: SLOPE, ROOM). A wall is carved
+  into its tile (`ground/carve.js`), to its middle and past it, where all
+  four tops may be a cliff over the place: it is read further on along its
+  own light then (AWAY, OUT) - the plateau's sheet there drew dark specks
+  in a sunlit cliff's hollows. What went wrong
   before, each seen in the game: one height a corner - lit lines down
   shaded cliffs (round 1); foot and top a corner, read straight across -
   dark wedges on sunlit walls and teeth on the water (round 2).
@@ -162,6 +166,8 @@ shadow map:
   lookup is five taps on a disc a texel wide turned by the pixel, as
   three's own shadows (one tap drew the shadow's edge in saw teeth); on
   the ground's walls one tap (the disc reaches past a fold's corner).
+  A chunk with walls only near it, in the next one, is drawn as rock too
+  and is not in the map (`meshOf`'s `walled`).
   With no walled chunk among the ground's (no cliff near) the map is
   neither drawn nor read (`skyGround` x 0). Chunks with no wall cast nothing: open
   ground is the field's alone. Past the map's box (`skyMapped` 0, its

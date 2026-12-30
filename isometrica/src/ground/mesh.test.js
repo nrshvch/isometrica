@@ -372,7 +372,7 @@ describe("what is dug", function () {
       else far = Math.min(far, y);
     }
     expect(low).toBeCloseTo(13.6);
-    expect(far).toBeCloseTo(15 - 0.06 - 4);
+    expect(far).toBeCloseTo(15 - 4);
   });
 
   it("two chunks have the same of what is between them", function () {

@@ -142,7 +142,7 @@ the second 2048 shadow map.
 
 The owner's look at 15-floors. The first trial of digging, its light in caves
 and running water is in git at `395897c` (`view/water.js`, `shared/flow`).
-Known: a sunlit cliff has about 4 % false shade (`test:play3d`'s bound is 3 %).
+Known: a sunlit cliff has up to 1 % false shade (`test:play3d`'s bound is 3 %).
 
 Then, in order; each reads 2D's code first and updates its LEDGER rows.
 

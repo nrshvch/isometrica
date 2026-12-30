@@ -105,6 +105,25 @@ describe("fieldOf", function () {
     expect(carved(fieldOf(core, X, Y, 48, 48, colours))).toBe(0);
   });
 
+  it("casts by its walls, not by the next chunk's, and hangs no lower than the tiles' mesh", function () {
+    // (the hill's wall a tile before this chunk: it is drawn as rock too)
+    var core = world(null, 1),
+      low = (g) =>
+        g.positions.reduce((a, v, n) => (n % 3 === 1 ? Math.min(a, v) : a), 99),
+      wall = chunkOf(core, KEY - 1).ground,
+      near = chunkOf(core, KEY).ground,
+      plain = chunkOf(core, KEY + 1).ground;
+
+    expect(fieldOf(core, X, Y, 48, 48, colours)).not.toBe(null);
+    expect(fieldOf(core, X + 48, Y, 48, 48, colours)).toBe(null);
+    expect([wall.walls, wall.walled]).toEqual([0, wall.cast]);
+    expect([near.walls, near.walled]).toEqual([near.cast, 0]);
+    expect(low(near)).toBeCloseTo(low(plain));
+    // a tunnel in it, and it casts again
+    dig(core, [[10, 10]]);
+    expect(chunkOf(core, KEY).ground.walled).toBeGreaterThan(0);
+  });
+
   it("hands its marks on with a chunk's other buffers", function () {
     var core = world();
 

@@ -296,10 +296,11 @@ export function chunkOf(core, key, old) {
 }
 
 // a rock's skin as a chunk's ground: all of it but its skirt casts (castmap.js)
+// - none where the walls are only near it, in the next chunk
 function whole(g) {
   g.tops = g.vertices;
-  g.walls = 0;
-  g.walled = g.cast;
+  g.walls = g.walled === false ? g.cast : 0;
+  g.walled = g.cast - g.walls;
   g.skirt = g.hem;
 
   return g;

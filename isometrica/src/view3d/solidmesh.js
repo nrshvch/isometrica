@@ -475,7 +475,7 @@ export function solidOf(terrain, x0, y0, w, h, colours) {
               : Math.min(
                   top - 0.06,
                   Math.max(
-                    top - 0.06 - HUNG,
+                    top - HUNG,
                     crownOf(terrain, x0 + at[0], y0 + at[1]),
                   ),
                 ),

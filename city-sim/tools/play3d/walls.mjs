@@ -2,7 +2,8 @@
  * play3d's check of the relief's shadow on cliffs (go3d 10c, review
  * rounds 2 and 3), run in the page: points on the walls the ground is
  * drawn with that face the sun, each traced to the sun against the drawn
- * ground (the tiles' own corners) - nothing in the way: sunlit - and
+ * ground (its meshes' own triangles: a cliff's walls are carved into the
+ * rock, off their tiles' edges) - nothing in the way: sunlit - and
  * looked up in the picture drawn with the ground's shadows (the relief's
  * field and the ground's own shadow map), without them and
  * by the sky alone: shaded there or not. Installs window.__walls.
@@ -14,7 +15,18 @@ export function walls() {
     // (the edge rule's reach, pixels: set to tiles by the view's zoom)
     NEAR_PX = 1.5,
     NEAR = 0.125,
-    kept = new Map();
+    // how far a point stands off its wall, tiles, and how far into the rock
+    // from its tile's edge a wall is looked for (carved to 3/4 of a tile,
+    // and a corner cut away with the next tile's)
+    OFF = 0.01,
+    DEEP = 2,
+    // how far past the walls asked for the meshes' triangles are taken, and
+    // the tiles there: further out the ground is its tiles' own corners
+    ROUND = 24,
+    // the furthest from a point its pixel's middle is of the same wall, tiles
+    ASIDE = 0.25,
+    kept = new Map(),
+    drawn = null;
 
   function corners(x, y) {
     var k = y * 65536 + x,
@@ -54,23 +66,198 @@ export function walls() {
     return Math.max(0, h) * STEP;
   }
 
-  // whether nothing of the ground stands in the way from x, y, h (tiles)
-  // along d ([x, up, y], a unit) for `far` tiles
-  function open(x, y, h, d, far) {
-    for (var s = 0.05; s < far; s += s < 6 ? 0.05 : 0.2) {
-      var at = h + d[1] * s;
+  // the triangles the ground is drawn with within r tiles of x, y, by the
+  // tile (their skirts left out: under the ground, seen in no wall)
+  function gather(x, y, r) {
+    var x0 = Math.floor(x - r),
+      y0 = Math.floor(y - r),
+      n = 2 * Math.ceil(r) + 1,
+      cells = Array.from({ length: n * n }, () => []),
+      meshed = new Uint8Array(n * n),
+      at = [];
 
-      if (at > 80) return true;
-      if (top(x + d[0] * s, y + d[2] * s) > at + 0.02) return false;
-    }
+    v.ground.batch.meshes.forEach(function (m) {
+      var mx = m.position.x - x0,
+        my = m.position.z - y0,
+        size = v.stats().chunk;
 
-    return true;
+      if (mx >= n || my >= n || mx + size <= 0 || my + size <= 0) return;
+      for (var j = Math.max(0, my); j < Math.min(n, my + size); j++)
+        for (var i = Math.max(0, mx); i < Math.min(n, mx + size); i++)
+          meshed[j * n + i] = 1;
+
+      var p = m.geometry.attributes.position,
+        index = m.geometry.index;
+
+      for (var t = 0; t < m.userData.drawn; t += 3) {
+        var o = at.length,
+          a = index.getX(t),
+          b = index.getX(t + 1),
+          c = index.getX(t + 2),
+          ax = p.getX(a) + mx,
+          ay = p.getZ(a) + my,
+          bx = p.getX(b) + mx,
+          by = p.getZ(b) + my,
+          cx = p.getX(c) + mx,
+          cy = p.getZ(c) + my,
+          i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx, cx) + 1e-4)),
+          j1 = Math.min(n - 1, Math.floor(Math.max(ay, by, cy) + 1e-4));
+
+        at.push(ax, p.getY(a), ay, bx, p.getY(b), by, cx, p.getY(c), cy);
+        for (
+          j = Math.max(0, Math.floor(Math.min(ay, by, cy) - 1e-4));
+          j <= j1;
+          j++
+        )
+          for (
+            i = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 1e-4));
+            i <= i1;
+            i++
+          )
+            cells[j * n + i].push(o);
+      }
+    });
+    drawn = { x: x0, y: y0, n: n, cells: cells, meshed: meshed, at: at };
   }
 
-  // whether x, y, h is in the air and the sun reaches it otherwise than
-  // `sunny` says
-  function other(x, y, h, d, sunny) {
-    return top(x, y) <= h + 0.02 && open(x, y, h, d, 140) !== sunny;
+  // where a ray from x, y, h (tiles; x and y from `drawn`'s corner) along d
+  // meets the triangle at o: how far off, or Infinity
+  function meets(o, x, y, h, d) {
+    var a = drawn.at,
+      ux = a[o + 3] - a[o],
+      uh = a[o + 4] - a[o + 1],
+      uy = a[o + 5] - a[o + 2],
+      wx = a[o + 6] - a[o],
+      wh = a[o + 7] - a[o + 1],
+      wy = a[o + 8] - a[o + 2],
+      px = d[1] * wy - d[2] * wh,
+      ph = d[2] * wx - d[0] * wy,
+      py = d[0] * wh - d[1] * wx,
+      det = ux * px + uh * ph + uy * py;
+
+    if (Math.abs(det) < 1e-9) return Infinity;
+
+    var sx = x - a[o],
+      sh = h - a[o + 1],
+      sy = y - a[o + 2],
+      p = (sx * px + sh * ph + sy * py) / det;
+
+    if (p < -1e-6 || p > 1 + 1e-6) return Infinity;
+
+    var qx = sh * uy - sy * uh,
+      qh = sy * ux - sx * uy,
+      qy = sx * uh - sh * ux,
+      q = (d[0] * qx + d[1] * qh + d[2] * qy) / det;
+
+    if (q < -1e-6 || p + q > 1 + 1e-6) return Infinity;
+
+    var t = (wx * qx + wh * qh + wy * qy) / det;
+
+    return t > 0 ? t : Infinity;
+  }
+
+  // what the drawn ground has first from x, y, h (tiles) along d ([x, up,
+  // y], a unit), within `far` tiles: how far off and its triangle (-1: of
+  // the tiles past the meshes); null: nothing
+  function first(x, y, h, d, far) {
+    var s = 0;
+
+    // (up over 80 tiles there is no ground)
+    while (s < far && (d[1] <= 0 || h + d[1] * s <= 80)) {
+      // the tile the ray is over, and as far as it is
+      var tx = Math.floor(x + d[0] * (s + 1e-6)),
+        ty = Math.floor(y + d[2] * (s + 1e-6)),
+        end = Math.min(
+          far,
+          d[0] > 0 ? (tx + 1 - x) / d[0] : d[0] < 0 ? (tx - x) / d[0] : far,
+          d[2] > 0 ? (ty + 1 - y) / d[2] : d[2] < 0 ? (ty - y) / d[2] : far,
+        ),
+        i = tx - drawn.x,
+        j = ty - drawn.y,
+        k = j * drawn.n + i;
+
+      if (
+        i >= 0 &&
+        j >= 0 &&
+        i < drawn.n &&
+        j < drawn.n &&
+        drawn.meshed[k] === 1
+      ) {
+        var best = Infinity,
+          which = -1;
+
+        drawn.cells[k].forEach(function (o) {
+          var t = meets(o, x - drawn.x, y - drawn.y, h, d);
+
+          if (t < best) {
+            best = t;
+            which = o;
+          }
+        });
+        if (best <= end + 1e-4) return { far: best, at: which };
+      } else
+        for (var q = Math.max(s, 0.05); q < end; q += 0.1)
+          if (top(x + d[0] * q, y + d[2] * q) > h + d[1] * q + 0.02)
+            return { far: q, at: -1 };
+      s = Math.max(end, s + 1e-5);
+    }
+
+    return null;
+  }
+
+  // the way the triangle at o looks, a unit out of the rock ([x, up, y])
+  function looks(o) {
+    var a = drawn.at,
+      ux = a[o + 3] - a[o],
+      uh = a[o + 4] - a[o + 1],
+      uy = a[o + 5] - a[o + 2],
+      wx = a[o + 6] - a[o],
+      wh = a[o + 7] - a[o + 1],
+      wy = a[o + 8] - a[o + 2],
+      n = [uh * wy - uy * wh, uy * wx - ux * wy, ux * wh - uh * wx],
+      l = Math.hypot(n[0], n[1], n[2]) || 1;
+
+    return [n[0] / l, n[1] / l, n[2] / l];
+  }
+
+  // whether nothing of the ground stands in the way from x, y, h (tiles)
+  // along d for `far` tiles
+  function open(x, y, h, d, far) {
+    return first(x, y, h, d, far) === null;
+  }
+
+  // whether x, y, h is in the air: over it nothing, or a rock's underside
+  function airy(x, y, h) {
+    var over = first(x, y, h, [0, 1, 0], 200);
+
+    return over === null || (over.at >= 0 && looks(over.at)[1] < 0);
+  }
+
+  // the point of the drawn wall behind x, y, h, a place before the tile's
+  // edge, into the rock along [x, y]; with no wall there the place itself
+  // (`only`: null); in the rock null
+  function onWall(x, y, h, into, only) {
+    if (!airy(x, y, h)) return null;
+
+    var d = [into[0], 0, into[1]],
+      hit = first(x, y, h, d, DEEP);
+
+    if (hit === null || hit.at < 0) return only ? null : [x, y, h];
+
+    var n = looks(hit.at);
+
+    return [
+      x + d[0] * hit.far + n[0] * OFF,
+      y + d[2] * hit.far + n[2] * OFF,
+      h + n[1] * OFF,
+    ];
+  }
+
+  // whether the sun reaches the wall by x, y, h otherwise than `sunny` says
+  function other(x, y, h, into, d, sunny) {
+    var p = onWall(x, y, h, into, false);
+
+    return p !== null && open(p[0], p[1], p[2], d, 140) !== sunny;
   }
 
   function picture() {
@@ -227,9 +414,6 @@ export function walls() {
       cover = cloud[0],
       on = u[1],
       eye = v.camera.getWorldPosition(v.camera.position.clone()),
-      ex = eye.x,
-      ey = -eye.z,
-      eh = eye.y,
       out = {
         points: 0,
         lit: 0,
@@ -237,6 +421,7 @@ export function walls() {
         shaded: 0,
         falseLit: 0,
         edge: 0,
+        none: 0,
       },
       list = [],
       scale = v.getCamera({}).scale,
@@ -248,6 +433,7 @@ export function walls() {
     NEAR = NEAR_PX / scale;
     if (where) out.where = [];
     kept.clear();
+    gather(x, y, r + ROUND);
     for (var ty = Math.floor(y - r); ty <= y + r; ty++)
       for (var tx = Math.floor(x - r); tx <= x + r; tx++)
         for (var side = 0; side < 2; side++) {
@@ -270,15 +456,52 @@ export function walls() {
               facing = (side === 0 ? d[0] : d[2]) * n;
 
             if (hi - lo < 1 || facing < 0.1) continue;
-            for (var f = 0.1; f < 1; f += 0.2)
-              list.push([
-                side === 0 ? tx + 1 + n * 0.02 : tx + t,
-                side === 0 ? ty + t : ty + 1 + n * 0.02,
-                lo + (hi - lo) * f,
-                side,
-              ]);
+            for (var f = 0.1; f < 1; f += 0.2) {
+              // before the tile's edge, and the drawn wall behind it
+              var px = side === 0 ? tx + 1 + n * 0.02 : tx + t,
+                py = side === 0 ? ty + t : ty + 1 + n * 0.02,
+                ph = lo + (hi - lo) * f,
+                into = side === 0 ? [-n, 0] : [0, -n],
+                wall = onWall(px, py, ph, into, true);
+
+              if (wall === null) out.none++;
+              else
+                list.push({
+                  on: wall,
+                  into: into,
+                  // how far in from the tile's edge
+                  deep: (wall[0] - px) * into[0] + (wall[1] - py) * into[1],
+                });
+            }
           }
         }
+
+    // the point of the ground the middle of pixel px, py shows, off it by OFF;
+    // null: none of the meshes'
+    function shown(px, py) {
+      // (three's space is the world's, its z turned: view3d/space.js)
+      var to = eye
+          .clone()
+          .set(
+            ((px + 0.5) / withIt.width) * 2 - 1,
+            1 - ((py + 0.5) / withIt.height) * 2,
+            0.5,
+          )
+          .unproject(v.camera)
+          .sub(eye)
+          .normalize(),
+        hit = first(eye.x, -eye.z, eye.y, [to.x, to.y, -to.z], 400);
+
+      if (hit === null || hit.at < 0) return null;
+
+      var n = looks(hit.at);
+
+      return [
+        eye.x + to.x * hit.far + n[0] * OFF,
+        -eye.z - to.z * hit.far + n[2] * OFF,
+        eye.y + to.y * hit.far + n[1] * OFF,
+      ];
+    }
 
     hidden.forEach(function (g) {
       g.visible = false;
@@ -308,24 +531,22 @@ export function walls() {
       g.visible = true;
     });
     v.stage.render();
-    list.forEach(function (p) {
-      v.toScreen(p[0], p[1], p[2] / STEP, s);
+    list.forEach(function (w) {
+      v.toScreen(w.on[0], w.on[1], w.on[2] / STEP, s);
 
-      var px = Math.round(s[0] * k),
-        py = Math.round(s[1] * k),
-        far = Math.hypot(ex - p[0], ey - p[1], eh - p[2]);
+      var px = Math.floor(s[0] * k),
+        py = Math.floor(s[1] * k);
 
       if (px < 1 || py < 1 || px >= withIt.width - 1 || py >= withIt.height - 1)
         return;
-      // seen: nothing between it and the eye
+
+      // what the pixel there is of, and not something before the point nor
+      // past its edge: that is what is judged
+      var p = shown(px, py);
+
       if (
-        !open(
-          p[0],
-          p[1],
-          p[2],
-          [(ex - p[0]) / far, (eh - p[2]) / far, (ey - p[1]) / far],
-          Math.min(far - 1, 60),
-        )
+        p === null ||
+        Math.hypot(p[0] - w.on[0], p[1] - w.on[1], p[2] - w.on[2]) > ASIDE
       )
         return;
 
@@ -343,14 +564,16 @@ export function walls() {
       // round): not judged - an edge a pixel or two out is not seen, a
       // line or a block on a wall all in the sun or all out of it is
       var sunny = open(p[0], p[1], p[2], d, 140),
-        ax = p[3] === 0 ? 0 : NEAR,
-        ay = p[3] === 0 ? NEAR : 0;
+        // (the place before the tile's edge it is in from)
+        q = [p[0] - w.into[0] * w.deep, p[1] - w.into[1] * w.deep, p[2]],
+        ax = w.into[0] === 0 ? NEAR : 0,
+        ay = w.into[0] === 0 ? 0 : NEAR;
 
       if (
-        other(p[0] + ax, p[1] + ay, p[2], d, sunny) ||
-        other(p[0] - ax, p[1] - ay, p[2], d, sunny) ||
-        other(p[0], p[1], p[2] + NEAR, d, sunny) ||
-        other(p[0], p[1], p[2] - NEAR, d, sunny)
+        other(q[0] + ax, q[1] + ay, q[2], w.into, d, sunny) ||
+        other(q[0] - ax, q[1] - ay, q[2], w.into, d, sunny) ||
+        other(q[0], q[1], q[2] + NEAR, w.into, d, sunny) ||
+        other(q[0], q[1], q[2] - NEAR, w.into, d, sunny)
       ) {
         out.edge++;
 
@@ -533,7 +756,15 @@ export async function cliffs({ page, check, settle, town, seed }) {
       },
       [town, FAR],
     ),
-    sum = { points: 0, lit: 0, falseShade: 0, shaded: 0, falseLit: 0, edge: 0 };
+    sum = {
+      points: 0,
+      lit: 0,
+      falseShade: 0,
+      shaded: 0,
+      falseLit: 0,
+      edge: 0,
+      none: 0,
+    };
 
   if (at === null || at[2] < FALL) {
     console.log(

@@ -53,6 +53,8 @@ var PAD = 3,
  *   always: also where nothing needs it (broken)
  * @returns {Object|null} its ground - positions, normals, colors, indices,
  *          cast: how many indices are not its skirt's, hem: how many vertices,
+ *          walled: whether a wall, a tile on corners of its own or anything
+ *          dug is in it and not only near it,
  *          marks (writer.js) where anything is dug - or null: the tiles' mesh
  *          is it
  */
@@ -86,6 +88,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
       },
     }),
     owned = ledges.past.size > 0,
+    walled = ledges.points.size > 0,
     // the vertices where the ground breaks (place), a wall's between its brow
     // and its foot, and the ground's slope at each (none: by the field)
     breaks = [],
@@ -217,6 +220,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
   skirt();
   g = out.finish();
   g.hem = hem;
+  g.walled = walled;
 
   return g;
 
@@ -275,6 +279,8 @@ export function meshOf(ground, x0, y0, w, h, by) {
     if (tag & SMOOTH) return out.triangle(ids[0], ids[1], ids[2]);
 
     var one = out.facet(ids[0], ids[1], ids[2], wall);
+
+    walled = true;
 
     if (tag & CUT) marked(one, (tag & FLOOR) !== 0, lines);
   }
@@ -955,7 +961,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
       for (var n = 0; n <= side[0]; n++) {
         var at = side[1](n),
-          top = rim(Math.round(at[0]), Math.round(at[1])) - 0.06,
+          top = rim(Math.round(at[0]), Math.round(at[1])),
           tx = at[0] + 0.5,
           ty = at[1] + 0.5,
           v;
@@ -963,11 +969,13 @@ export function meshOf(ground, x0, y0, w, h, by) {
         for (var d = 0; d < 2; d++)
           v = out.vertex(
             at[0],
-            // (not down through a hollow's ceiling)
+            // (not down through a hollow's ceiling; no lower than the skirt
+            // of a chunk with nothing broken, chunkmesh.js: by a chunk's
+            // lowest it is told whether the camera sees it)
             d === 0
-              ? top
+              ? top - 0.06
               : Math.min(
-                  top,
+                  top - 0.06,
                   Math.max(
                     top - HUNG,
                     s.dug ? crownAt(ground, x0 + at[0], y0 + at[1]) : -Infinity,
