@@ -1,2 +1,2 @@
-//moved to the game: src/terragen/world.js (round 06)
-export * from "../../../src/terragen/world.js";
+//moved to the game: packages/terragen/src/world.js (round 06)
+export * from "terragen/world";

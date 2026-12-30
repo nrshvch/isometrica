@@ -22,7 +22,7 @@ account to its folder (round 04's: rounds/03-massifs/ACCOUNT.md).
 - Concepts (sheets from data) before code; a game-designer reviewer
   playtests every option first. The game's ground lighting is the game's.
 - 2026-12-15: rounds 01-06 picked and in the game as Terragen
-  (`src/terragen/`): continents apart, massifs, mesas, fjords, escarpments,
+  (`packages/terragen`): continents apart, massifs, mesas, fjords, escarpments,
   sea cliffs, drainage-routed valleys and rivers, dithered steps (C, 12
   tiles), rock and snow by climate. Streams left out (they climbed).
 - 2026-12-15 (round 08 brief): too mountainy - mountains in a few areas
@@ -37,7 +37,7 @@ Round 08 (rounds/08-plains/OPTIONS.md, contact.png) waits on the
 owner: plains-dominated continents - A mountain rims (one cordillera a
 continent), B one range and uplands, C tablelands; all riverFlow 12,
 worn belts as old ridges (gate 2: 3/3, 3/3, 3/3-4). On the pick: into
-`src/terragen` (world.js's belts and hills; heightOf's downs and knobs),
+`packages/terragen` (world.js's belts and hills; heightOf's downs and knobs),
 perf (earth.height ~99% of a block's cost: keep it cheap, detmath);
 plains' own landforms (coherent sheets, incised valleys); the kept
 ranges' crests (walls, cols: today a smooth dome, the game's too); then the streams on a world-anchored catchment (round 07's open work:

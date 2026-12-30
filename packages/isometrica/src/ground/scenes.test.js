@@ -1,8 +1,8 @@
 // The prototype's scenes (fixtures/prototype.json) on the world's own Earth:
 // a few seconds to make.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import { Ground } from "./index.js";
 import {
   ballOf,
@@ -20,7 +20,7 @@ vi.setConfig({ testTimeout: 30000 });
 // four of its scenes are drawn with straight walls, to be measured
 var carved = true;
 
-vi.mock("../terragen/cliffs.js", async function (load) {
+vi.mock("terragen/cliffs", async function (load) {
   var own = await load();
 
   return {

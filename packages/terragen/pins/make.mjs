@@ -4,14 +4,12 @@
  * every player then. The places stay; CLAUDE.md here says what else goes.
  */
 import fs from "node:fs";
-import process from "node:process";
-import { makeEarth } from "../earth.js";
+import { makeEarth } from "../src/earth.js";
 import { SEEDS, answers, block, carving, coarse, leans } from "./pins.js";
 
 var file = new URL("pins.json", import.meta.url),
   pins = JSON.parse(fs.readFileSync(file, "utf8"));
 
-delete process.env.TERRAIN_SEED;
 pins.leans = leans();
 pins.carving = carving();
 SEEDS.forEach(function (seed) {

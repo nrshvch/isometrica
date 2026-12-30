@@ -94,10 +94,10 @@ engine (but `events`).
 digest), `spans.js` (a tile's column as sums on heights), `shapes.js` (box,
 ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`, `shape.js`
 (a tile's own corners out of the map's; the core's too). Imports only
-`shared` and terragen's cliffs (lint).
+`shared` and `terragen/cliffs` (lint).
 
-`land/` - what a game's world stands on: Terragen's Earth, made once, as the
-core's ground (`useTerragen`), and a spot for a new city (`startSpot`).
+`land/` - what a game's world stands on: Terragen's Earth (`packages/terragen`),
+made once, as the core's ground (`useTerragen`), and a spot for a new city (`startSpot`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
@@ -191,9 +191,9 @@ The pages to look at all this without a game are an app of their own:
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run bench` - the ground library's and terragen's benchmarks.
-- `npm run test` - `src/core`'s, `src/view`'s, `src/worldmap`'s, `src/ground`'s,
-  `src/land`'s and `src/terragen`'s unit tests (Vitest).
+- `npm run bench` - the ground library's benchmark.
+- `npm run test` - `src/core`'s, `src/view`'s, `src/worldmap`'s, `src/ground`'s and
+  `src/land`'s unit tests (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator
   changed (`tools/worldmap.mjs`; `-- --check` whether it is due).
 - `npm run generate:sounds`, `generate:music` - every sound and piece out

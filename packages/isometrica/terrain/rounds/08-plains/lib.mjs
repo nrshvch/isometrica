@@ -3,7 +3,7 @@
  * the mountain belts and the hill country as new fields, the land's height
  * (W.h) kept consistent with the belts' lift (beltLift 10 in the game).
  */
-import { blur, fbm, smoothstep } from "../../../src/terragen/lib.js";
+import { blur, fbm, smoothstep } from "terragen/lib";
 
 //the belts replaced by `belt` (a Float32Array per macro cell): the land's
 //base lowered or raised by the lift that changed, and the hill country

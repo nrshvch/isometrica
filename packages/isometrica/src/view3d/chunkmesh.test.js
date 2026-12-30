@@ -13,8 +13,8 @@ import {
   TEXELS,
   TILE,
 } from "./chunkmesh";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import Terrain from "../core/terrain";
 import Ambient from "../core/ambient";
 

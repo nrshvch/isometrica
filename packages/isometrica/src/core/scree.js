@@ -8,7 +8,7 @@
  */
 import Terrain from "./terrain";
 import ErrorCode from "./errorcode";
-import { patchAt } from "../terragen/cliffs";
+import { patchAt } from "terragen/cliffs";
 
 // a step between two tiles that is a wall: more than a slope may rise; so
 // much of it is left between its brow and its foot

@@ -11,8 +11,8 @@
     "./tools/world/page": "./tools/world/page.mjs"
   },
   "scripts": {
-    "test": "vitest run src/core src/view src/worldmap src/terragen src/ground src/land",
-    "bench": "vitest bench --run --reporter=verbose src/ground src/terragen",
+    "test": "vitest run src/core src/view src/worldmap src/ground src/land",
+    "bench": "vitest bench --run --reporter=verbose src/ground",
     "test:traffic": "node tools/traffictest.mjs",
     "map:world": "node tools/worldmap.mjs",
     "map:climate": "node tools/climatemap.mjs",
@@ -36,6 +36,7 @@
     "namespace": "file:../engine/namespace",
     "shared": "file:../shared",
     "simplex-noise": "2.4.0",
+    "terragen": "file:../terragen",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -7,8 +7,8 @@
 import D from "shared/detmath";
 import Terrain from "../core/terrain.js";
 import Climate from "../core/climate.js";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 
 var made = null;
 

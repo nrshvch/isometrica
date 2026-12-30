@@ -5,8 +5,8 @@
  * meant to change: make.mjs, and CLAUDE.md here.
  */
 import { createHash } from "node:crypto";
-import { carvedAt, cornerAt, leanAt, patchAt } from "../cliffs.js";
-import { BLOCK, workBlock } from "../ground.js";
+import { carvedAt, cornerAt, leanAt, patchAt } from "../src/cliffs.js";
+import { BLOCK, workBlock } from "../src/ground.js";
 
 /** The seeds pinned; 1 is the map players have. */
 export var SEEDS = [1, 2, 3, 7, 9, 14];

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from "vitest";
 import Terrain from "../core/terrain";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import { openEdges, piercings, topsGone, triangles } from "./fixtures/check.js";
 import { dig, overTunnels } from "./fixtures/dug.js";
 import { pieceOf } from "./fixtures/scenes.js";

@@ -92,7 +92,7 @@ ringed in five zones (ZONES), out from the middle:
   elsewhere, reaching exactly edge.depth at the edge's corners so any two
   pieces meet). PRECEDENCE settles which of two spills over the other; the
   manifest spells the pairs out.
-- Terragen's ground (`src/terragen`, core/terrain useGround) adds the steep
+- Terragen's ground (`packages/terragen`, core/terrain useGround) adds the steep
   slopes, up to 3 steps an edge (`shared/gen/slopes`: STEEP, names with
   a..d for -3..-6), drawn from refOf steps over the W corner and as tall
   as they need; the ground alone on them, no spills nor shores. Where an

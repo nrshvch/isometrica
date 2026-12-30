@@ -7,7 +7,7 @@ import { pieceOf } from "./fixtures/scenes.js";
 // the carving, or straight walls to measure by
 var carved = true;
 
-vi.mock("../terragen/cliffs.js", async function (load) {
+vi.mock("terragen/cliffs", async function (load) {
   var own = await load();
 
   return {

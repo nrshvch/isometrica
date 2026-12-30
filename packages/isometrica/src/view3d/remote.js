@@ -14,7 +14,7 @@ import Jobs from "shared/jobs";
 import Lru from "shared/lru";
 import { bytesOf } from "shared/mesh";
 import Terrain from "../core/terrain";
-import { BLOCK } from "../terragen/ground.js";
+import { BLOCK } from "terragen/ground";
 import { ACROSS, CHUNK, GROUND, BLOCKS } from "./chunkmesh";
 
 // bytes kept of what came, the grounds' and the trees' apart (a view's

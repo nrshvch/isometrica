@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import { Ground, meshOf } from "./index.js";
 import { printOf } from "./fixtures/check.js";
 import { colours } from "./fixtures/scenes.js";

@@ -1,5 +1,5 @@
 /**
- * Round 08: a fork of src/terragen/earth.js with the options' knobs -
+ * Round 08: a fork of packages/terragen/src/earth.js with the options' knobs -
  * opt.world into makeWorld, opt.O into heightOf's, opt.post(W, O) to
  * reshape the macro map (belts, hills) before the drainage is routed.
  *
@@ -18,16 +18,11 @@ import {
   riverAt,
   routeHeight,
   valleyReach,
-} from "../../../src/terragen/world.js";
-import {
-  massif,
-  troughRiver,
-  troughAt,
-  DEFAULTS,
-} from "../../../src/terragen/massif.js";
-import { smoothstep, fbm } from "../../../src/terragen/lib.js";
-import { gullies } from "../../../src/terragen/gullies.js";
-import { makeDrainage } from "../../../src/terragen/drainage.js";
+} from "terragen/world";
+import { massif, troughRiver, troughAt, DEFAULTS } from "terragen/massif";
+import { smoothstep, fbm } from "terragen/lib";
+import { gullies } from "terragen/gullies";
+import { makeDrainage } from "terragen/drainage";
 
 export function makeEarth(opt = {}) {
   //gullies and walls that wander (round 04)

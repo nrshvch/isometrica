@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import Terrain from "../core/terrain";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import { DIG, Ground, ball, box, meshOf } from "./index.js";
 import { colours } from "./fixtures/scenes.js";
 

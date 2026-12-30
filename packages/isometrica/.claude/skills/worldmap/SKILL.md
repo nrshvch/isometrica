@@ -37,7 +37,8 @@ A game's screen (city-sim `src/ui/world/WorldMap.jsx`) holds a `MapView`
 `npm run map:world -w isometrica` (`-- --seed=<n>` another seed's) writes
 them: a few minutes on four cores, about 5 MB. `-- --check` says whether
 they are of the world as it is. **Run it when Terragen or the climate
-changed**: until then the map still shows the right world, only slower. The
+changed** (CI asks `--check`; what else goes with it:
+`packages/terragen/CLAUDE.md`): until then the map still shows the right world, only slower. The
 print does not see the climate, the woods or a texel's meaning change: raise
 `FORMAT`. Nothing else depends on the files being in the repository: a
 pipeline could make them, or a bucket serve them, by the same names.

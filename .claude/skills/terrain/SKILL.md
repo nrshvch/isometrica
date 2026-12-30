@@ -153,7 +153,10 @@ working:
 
 - Into `core/terrain` (and what reads heights: surface, roads, foundations,
   citygen, traffic, the client's ground) - generic parts as `shared/`
-  libraries with tests and a bench (root CLAUDE.md).
+  libraries with tests and a bench (root CLAUDE.md). The heights themselves
+  are `packages/terragen`, pinned by hash: its `CLAUDE.md` says what to
+  write anew when the world is meant to change (the pins, `map:world`, the
+  ground's fixtures, the pictures).
 - A lab page shows it (skill `lab`); the owner sees it in the game before
   it is called done.
 - `test:core`, `test:cities`, `test:traffic`, `test:3d`, `test:play3d`,
@@ -195,6 +198,8 @@ this skill under ~200 lines, STATE.md under 60.
 
 ## 10. Where things are
 
+`packages/terragen/`: the generator in the game;
+`packages/isometrica/src/land` puts the world on it.
 `packages/isometrica/terrain/`: `STATE.md` (decisions, next step, run log),
 `CONCEPT.md` (the direction, tracks, targets, open questions),
 `BACKLOG.md`, `LEDGER.md` (verdicts `V<n>`), `round.md` (formats, the

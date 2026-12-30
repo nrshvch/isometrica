@@ -24,7 +24,7 @@ function drawn(t, x, y, w, h, colours) {
 // the cliffs' carving, or flat walls to measure by
 var carved = true;
 
-vi.mock("../terragen/cliffs.js", async function (load) {
+vi.mock("terragen/cliffs", async function (load) {
   var own = await load();
 
   return {

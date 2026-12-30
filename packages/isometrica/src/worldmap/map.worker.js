@@ -5,8 +5,8 @@
  * so whoever reads is another worker than whoever makes (tiles.js).
  */
 import { pack, unpack } from "shared/raster";
-import { makeEarth } from "../terragen/earth.js";
-import { makeGround } from "../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import Terrain from "../core/terrain";
 import { APRON, CHANNELS, SMOOTH, Sampling } from "./sample";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { makeEarth } from "../earth.js";
-import { BLOCK, makeGround, workBlock } from "../ground.js";
+import { makeEarth } from "../src/earth.js";
+import { BLOCK, makeGround, workBlock } from "../src/ground.js";
 import { block, hash } from "./pins.js";
 import pins from "./pins.json" with { type: "json" };
 import { pinned } from "./seed.js";

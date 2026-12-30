@@ -6,7 +6,7 @@
  */
 import { makeEarth } from "./earth.mjs";
 import { reshape, parts, PLAINS, WORN } from "./lib.mjs";
-import { fbm, smoothstep } from "../../../src/terragen/lib.js";
+import { fbm, smoothstep } from "terragen/lib";
 
 var earth = makeEarth({
   O: { ...PLAINS, escarpFrom: -0.15, escarpBack: 1200 },

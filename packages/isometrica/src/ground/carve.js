@@ -4,7 +4,7 @@
  * and of the walls round tiles on corners of their own (ledge).
  * See packages/isometrica/docs/view.md (The ground in three axes).
  */
-import { carvedAt, cornerAt } from "../terragen/cliffs.js";
+import { carvedAt, cornerAt } from "terragen/cliffs";
 import { STEP } from "./spans.js";
 
 var NONE = [0, 0],

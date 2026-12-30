@@ -35,8 +35,8 @@ function flag(name) {
 
 async function world(seed) {
   var server = await loader(),
-    { makeEarth } = await server.ssrLoadModule("/src/terragen/earth.js"),
-    { makeGround } = await server.ssrLoadModule("/src/terragen/ground.js"),
+    { makeEarth } = await server.ssrLoadModule("terragen/earth"),
+    { makeGround } = await server.ssrLoadModule("terragen/ground"),
     Terrain = (await server.ssrLoadModule("/src/core/terrain.js")).default,
     sample = await server.ssrLoadModule("/src/worldmap/sample.js"),
     levels = await server.ssrLoadModule("/src/worldmap/levels.js"),

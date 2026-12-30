@@ -1,0 +1,27 @@
+{
+  "name": "terragen",
+  "description": "A seed in, a world's heights out: continents, coasts, mountains, rivers, cliffs - and nothing of the world that stands on them",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./cliffs": "./src/cliffs.js",
+    "./drainage": "./src/drainage.js",
+    "./earth": "./src/earth.js",
+    "./ground": "./src/ground.js",
+    "./gullies": "./src/gullies.js",
+    "./lib": "./src/lib.js",
+    "./massif": "./src/massif.js",
+    "./world": "./src/world.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bench": "vitest bench --run --reporter=verbose",
+    "pins": "node pins/make.mjs"
+  },
+  "dependencies": {
+    "shared": "file:../shared"
+  },
+  "devDependencies": {
+    "vitest": "5.1.1"
+  }
+}

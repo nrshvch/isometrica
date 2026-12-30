@@ -11,8 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { makeEarth } from "../../terragen/earth.js";
-import { makeGround } from "../../terragen/ground.js";
+import { makeEarth } from "terragen/earth";
+import { makeGround } from "terragen/ground";
 import { hashOf, names } from "./check.js";
 import { chunksOf, groundOf } from "./scenes.js";
 

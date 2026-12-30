@@ -10,15 +10,17 @@ Who may import whom (`npm run lint` fails otherwise):
 
 - `shared` - from none of the others.
 - `engine` - from `shared`.
-- `isometrica` - from `engine` and `shared`.
-- `apps/city-sim`, `apps/lab` - from `isometrica`, `engine` and `shared`.
+- `terragen` - from `shared`. Imported by its name, never by a path.
+- `isometrica` - from `terragen`, `engine` and `shared`.
+- `apps/city-sim`, `apps/lab` - from `isometrica`, `terragen`, `engine` and
+  `shared`.
 - No package imports an app, no app another app.
 - Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
   three) and of the engine only `events`.
 - And `packages/isometrica/src/ground/`, a library to be a package: from `shared` and
-  `src/terragen`'s `cliffs` alone.
+  `terragen/cliffs` alone.
 
 The packages:
 
@@ -30,6 +32,8 @@ The packages:
   the small packages `events`, `namespace`, `reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
+- `packages/terragen/` - a seed in, a world's heights out, pinned by hash: a
+  change of them is another map for every player (its `CLAUDE.md`).
 - `packages/isometrica/` - the world: terrain, buildings, roads, traffic, weather
   and wind as numbers, sound, the generators (the box models the
   buildings, roads and vehicles are made of), city generation, the 3D view
@@ -58,7 +62,7 @@ belongs:
   → the root skill `terrain` (`/terrain`; `/terrain status`), a program
   run a round at a time (research, options measured and reviewed by its
   agents in `.claude/agents/`, the owner picks); its state is in
-  `packages/isometrica/terrain/`.
+  `packages/isometrica/terrain/`, what it made `packages/terragen/`.
 - The move to 3D (the world redrawn as low-poly on three.js with a camera
   that orbits; 3D the only view since step 08) → the root skill `go3d`
   (`/go3d`; `/go3d status`), a program run a step at a time; its state is
@@ -124,10 +128,12 @@ Many files are 20-120 KB, a third of it comments.
   isometrica and the engine are imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
   `npm run test:shares` - isometrica's headless tests.
+- `npm run map:world -w isometrica -- --check` - whether the map made ahead
+  is of the world terragen gives (seconds; CI runs it).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's, the engine packages' and
-  isometrica's `src/view` unit tests), `npm run bench`.
+- `npm run lint`, `npm test` (shared's, terragen's, the engine
+  packages' and isometrica's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `packages/isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

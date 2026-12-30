@@ -3,14 +3,17 @@
 //
 //   shared      <- imports from none of the others
 //   engine      <- shared
-//   isometrica  <- engine, shared
-//   city-sim    <- isometrica, engine, shared
-//   lab         <- isometrica, engine, shared
+//   terragen    <- shared
+//   isometrica  <- terragen, engine, shared
+//   city-sim    <- isometrica, terragen, engine, shared
+//   lab         <- isometrica, terragen, engine, shared
 //
 // - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and of the engine only events; and
-// src/ground (the ground in three axes) is a library: of isometrica's only
-// terragen's cliffs.
+// src/ground (the ground in three axes) is a library: from shared and
+// terragen's cliffs only. terragen is imported by its name, never by a path
+// (two copies of it would be two worlds), and runs where there is neither a
+// browser nor node.
 
 import { readdirSync } from "node:fs";
 import js from "@eslint/js";
@@ -21,6 +24,8 @@ import react from "eslint-plugin-react";
 // The engine's packages are imported by their own names as well.
 var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
+  TERRAGEN = "(^|/)terragen(/|$)",
+  TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
@@ -33,12 +38,12 @@ var ENGINE =
     "^(engine|engine-three|namespace|reactive-property)(/|$)|(^|/)engine(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- engine <- isometrica <- the apps (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- engine, terragen <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
 function boundary(files, forbidden, who) {
-  var regex = forbidden.join("|"),
+  var regex = [...forbidden, TERRAGEN_BY_PATH].join("|"),
     message = who + " may not import this. " + ORDER;
 
   return {
@@ -76,6 +81,7 @@ var BOUND = [
     "packages/engine",
     "packages/isometrica",
     "packages/shared",
+    "packages/terragen",
   ],
   unbound = ["apps", "packages"]
     .flatMap((dir) =>
@@ -149,6 +155,7 @@ export default [
       "packages/isometrica/sound-design/rounds/**/*.mjs",
       "packages/engine/**/*.test.js",
       "packages/isometrica/src/ground/fixtures/*",
+      "packages/terragen/pins/*",
     ],
     languageOptions: { globals: { ...globals.node } },
   },
@@ -166,8 +173,38 @@ export default [
     languageOptions: { globals: { __VERSION__: "readonly" } },
   },
 
-  boundary(["packages/shared/**"], [ENGINE, ISOMETRICA, APPS], "shared"),
-  boundary(["packages/engine/**"], [ISOMETRICA, APPS], "engine"),
+  // of no platform: a global of a browser's or of node's is not there
+  {
+    files: ["packages/terragen/src/**"],
+    languageOptions: {
+      globals: Object.fromEntries(
+        Object.keys({ ...globals.browser, ...globals.node })
+          .filter((name) => !(name in globals.builtin))
+          .map((name) => [name, "off"]),
+      ),
+    },
+  },
+
+  boundary(
+    ["packages/shared/**"],
+    [ENGINE, TERRAGEN, ISOMETRICA, APPS],
+    "shared",
+  ),
+  boundary(["packages/engine/**"], [TERRAGEN, ISOMETRICA, APPS], "engine"),
+  boundary(
+    ["packages/terragen/**"],
+    [ENGINE, ISOMETRICA, APPS, THREE],
+    "terragen",
+  ),
+  // (its tests take vitest and node's crypto too)
+  {
+    ...boundary(
+      ["packages/terragen/src/**"],
+      ["^(?!\\./|shared/)"],
+      "terragen/src",
+    ),
+    ignores: ["packages/terragen/src/**/*.{test,bench}.js"],
+  },
   boundary(["packages/isometrica/**"], [APPS], "isometrica"),
   boundary(["apps/city-sim/**"], [LAB], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM], "lab"),
@@ -183,14 +220,7 @@ export default [
   {
     ...boundary(
       ["packages/isometrica/src/ground/**"],
-      [
-        ENGINE,
-        THREE,
-        APPS,
-        "^(?!\\.\\.?/|shared/)",
-        "^\\.\\./(?!terragen/cliffs\\.js$|\\.\\./)",
-        "^\\.\\./\\.\\./",
-      ],
+      [ENGINE, THREE, APPS, "^(?!\\./|shared/|terragen/cliffs$)"],
       "isometrica/src/ground",
     ),
     ignores: [

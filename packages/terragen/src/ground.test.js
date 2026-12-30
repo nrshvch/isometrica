@@ -29,6 +29,17 @@ describe("the ground's blocks", function () {
     expect(asked).toBe(68 * 68);
   });
 
+  it("tells every block of the world from every other", function () {
+    var high = (x, y) => 5 + (x >> 6) + 2000 * (y >> 6),
+      g = makeGround({ seed: 1, height: high });
+
+    // a row of them kept, then the next one's first
+    for (var bx = 1; bx < 1024; bx++) g.pointHeight(bx * 64 + 32, 32);
+    [0, 1, 511, 1023].forEach((n) =>
+      expect(g.pointHeight(n * 64 + 32, 64 + 32)).toBe(n + 2005),
+    );
+  });
+
   // the heights along x, all the ways they go for the places along y
   function ways(high, xs) {
     var g = makeGround({ seed: 1, height: high }),

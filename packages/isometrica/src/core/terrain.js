@@ -6,7 +6,7 @@ import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeLevel } from "../ground/shape.js";
-import { cornerAt } from "../terragen/cliffs.js";
+import { cornerAt } from "terragen/cliffs";
 import Climate from "./climate";
 import Hollows from "./hollows";
 import { Ground } from "../ground/store.js";
