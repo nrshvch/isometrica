@@ -262,7 +262,7 @@ first, `CONCEPT.md` the direction).
 
 The world redrawn in 3D on three.js, the only view since step 08: a program,
 run as the root skill `go3d` (`/go3d`). Its state, roadmap, tests plan and
-goldens are in `go3d/` here (`STATE.md` first); its lab page `lab/3d`, its
+goldens are in `go3d/` here (`STATE.md` first); its lab page `apps/lab/3d`, its
 picture tests `tools/go3d` (`npm run test:3d`); the view contract
-(`docs/view.md`, `src/view/`) and its tests (`lab/contract`,
+(`docs/view.md`, `src/view/`) and its tests (`apps/lab/contract`,
 `npm run test:contract`).

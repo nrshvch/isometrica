@@ -22,9 +22,7 @@ on:
     tags: ["lab/v*"]
     paths:
       - "apps/lab/**"
-      - "packages/isometrica/**"
-      - "packages/engine/**"
-      - "packages/shared/**"
+      - "packages/**"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"

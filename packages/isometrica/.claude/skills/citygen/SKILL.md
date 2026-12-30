@@ -1,6 +1,6 @@
 ---
 name: citygen
-description: Generated cities - packages/isometrica/src/citygen (tiny town, small town, Peepstown-size city, Peepsopolis), the city-sim menu rows that start them, the lab's city bench (apps/lab/cities) and npm run test:cities. Load before changing or debugging city generation, its layouts, placement, water, jobs balance or save output.
+description: Generated cities - packages/isometrica/src/citygen (tiny town, small town, Peepstown-size city, Peepsopolis), the city-sim menu rows that start them, and their check, npm run test:cities (packages/isometrica/fixtures/cities). Load before changing or debugging city generation, its layouts, placement, water, jobs balance or save output.
 ---
 
 # City generation

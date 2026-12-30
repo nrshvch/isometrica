@@ -148,6 +148,18 @@ engine,isometrica}`; the workspaces, workflows, wrangler files, tools and
 
 Verified: the checks; the lists of tests' names; the builds' files and sizes.
 
+- [x] The old ground removed, checked by another agent. Its thirteen tests of
+      cliffs run on the new ground now; the frozen prints round to 1/1024 of
+      a tile, so a shift under half of that passes.
+- [x] Moved, checked by another agent: the game's build the same to the byte
+      but for a path in a comment; the same tests, dependencies and Workers.
+- [x] Lint refuses to start with a folder in `apps/` or `packages/` that has
+      no boundary.
+- [ ] CI
+
+A push that touches the lab alone no longer deploys the game. Every push that
+touches a package deploys both, until phase 7.
+
 ### 2. terragen
 
 `index.js` (`useTerragen`, `startSpot`) goes to isometrica: the one cycle

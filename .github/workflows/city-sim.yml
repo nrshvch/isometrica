@@ -18,9 +18,7 @@ on:
     tags: ["city-sim/v*"]
     paths:
       - "apps/city-sim/**"
-      - "packages/isometrica/**"
-      - "packages/engine/**"
-      - "packages/shared/**"
+      - "packages/**"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"

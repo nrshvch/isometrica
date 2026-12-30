@@ -12,6 +12,7 @@
 // src/ground (the ground in three axes) is a library: of isometrica's only
 // terragen's cliffs and shape.
 
+import { readdirSync } from "node:fs";
 import js from "@eslint/js";
 import globals from "globals";
 import react from "eslint-plugin-react";
@@ -67,6 +68,25 @@ function boundary(files, forbidden, who) {
     },
   };
 }
+
+// a folder without a boundary below would be let import anything
+var BOUND = [
+    "apps/city-sim",
+    "apps/lab",
+    "packages/engine",
+    "packages/isometrica",
+    "packages/shared",
+  ],
+  unbound = ["apps", "packages"]
+    .flatMap((dir) =>
+      readdirSync(new URL(dir, import.meta.url), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => dir + "/" + entry.name),
+    )
+    .filter((dir) => !BOUND.includes(dir));
+
+if (unbound.length)
+  throw new Error("No boundary() in eslint.config.mjs for " + unbound);
 
 export default [
   {
