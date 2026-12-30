@@ -1,6 +1,6 @@
 /**
  * How far a new city's start is from water (round 07): start spots from a
- * source's startSpot (the game's: src/terragen/index.js) for --seeds
+ * source's startSpot (the game's: src/land/index.js) for --seeds
  * random seeds, and from each the nearest sea and the nearest inland water
  * (src.water: rivers, lakes) by rings outward - every 4 tiles near, ever
  * coarser far (r/50). Also the water tiles a screen shows round the start.
@@ -53,7 +53,7 @@ try {
     startSpot = m.startSpot;
   }
   if (!startSpot || !src) {
-    var game = await server.ssrLoadModule("/src/terragen/index.js");
+    var game = await server.ssrLoadModule("/src/land/index.js");
 
     src = src || game.useTerragen().earth;
     startSpot = startSpot || game.startSpot;

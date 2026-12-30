@@ -18,7 +18,7 @@ Who may import whom (`npm run lint` fails otherwise):
   selection, orders, tools, host, traffic) imports no view (`view3d`,
   three) and of the engine only `events`.
 - And `packages/isometrica/src/ground/`, a library to be a package: from `shared` and
-  `src/terragen`'s `cliffs` and `shape` alone.
+  `src/terragen`'s `cliffs` alone.
 
 The packages:
 

@@ -12,7 +12,7 @@
  * See packages/isometrica/docs/view.md (The ground in three axes).
  */
 import { Rows } from "shared/rows";
-import { shapeLevel } from "../terragen/shape.js";
+import { shapeLevel } from "./shape.js";
 import {
   WIDE,
   boundOf,

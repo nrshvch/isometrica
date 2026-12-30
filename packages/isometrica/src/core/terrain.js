@@ -5,7 +5,7 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
-import { shapeLevel } from "../terragen/shape.js";
+import { shapeLevel } from "../ground/shape.js";
 import { cornerAt } from "../terragen/cliffs.js";
 import Climate from "./climate";
 import Hollows from "./hollows";
@@ -314,7 +314,7 @@ Terrain.prototype.rock = function () {
 };
 
 //how many steps a tile's edge may rise before the ground breaks into a
-//wall (terragen/shape). A step of the map is a quarter of a tile: four are 45
+//wall (ground/shape). A step of the map is a quarter of a tile: four are 45
 //degrees, more is a cliff, all of the break a wall
 Terrain.MAX_SLOPE = 4;
 
@@ -322,7 +322,7 @@ Terrain.MAX_SLOPE = 4;
  * A tile's own four corners - x, y; x + 1, y; x, y + 1; x + 1, y + 1 -
  * into out: those it has for its own (own), else its grid points, unless an
  * edge rises more than MAX_SLOPE, where the tile keeps to one side of the break and the rest is a wall
- * between it and its neighbour (terragen/shape shapeLevel).
+ * between it and its neighbour (ground/shape shapeLevel).
  *
  * @param tile {number}
  * @param [out] {number[]}

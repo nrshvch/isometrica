@@ -1,13 +1,14 @@
 /**
- * Terragen in a game: the Earth made once (a few seconds), its ground the
- * world's (core/terrain useGround), and where a city may start. See the
- * root skill `terrain` and packages/isometrica/terrain/ (round 06).
+ * The land a game is played on: Terragen's Earth, made once (a few
+ * seconds), its ground the world's (core/terrain useGround), and where a city
+ * may start. See the root skill `terrain` and packages/isometrica/terrain/
+ * (round 06).
  */
 import D from "shared/detmath";
 import Terrain from "../core/terrain.js";
 import Climate from "../core/climate.js";
-import { makeEarth } from "./earth.js";
-import { makeGround } from "./ground.js";
+import { makeEarth } from "../terragen/earth.js";
+import { makeGround } from "../terragen/ground.js";
 
 var made = null;
 

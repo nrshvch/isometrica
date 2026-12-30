@@ -85,7 +85,7 @@ run(
   ),
 );
 run("citygen", ["isometrica/src/citygen/index.js"]);
-run("terragen/index", ["isometrica/src/terragen/index.js"]);
+run("land/index", ["isometrica/src/land/index.js"]);
 run("terragen/earth+ground", [
   "isometrica/src/terragen/earth.js",
   "isometrica/src/terragen/ground.js",

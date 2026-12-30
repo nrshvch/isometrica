@@ -24,7 +24,7 @@ export default {
   url: "https://peeps.land",
 
   //no hand-made city to start on: the world is Terragen's (isometrica
-  //terragen), and a new player starts on a town generated on its land
+  //land), and a new player starts on a town generated on its land
   //(ui/session)
 
   //and a city generated afresh, built up, somewhere new - out of a seed

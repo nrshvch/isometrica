@@ -11,7 +11,7 @@
     "./tools/world/page": "./tools/world/page.mjs"
   },
   "scripts": {
-    "test": "vitest run src/core src/view src/worldmap src/terragen src/ground",
+    "test": "vitest run src/core src/view src/worldmap src/terragen src/ground src/land",
     "bench": "vitest bench --run --reporter=verbose src/ground src/terragen",
     "test:traffic": "node tools/traffictest.mjs",
     "map:world": "node tools/worldmap.mjs",

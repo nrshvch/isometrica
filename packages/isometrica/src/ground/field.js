@@ -9,7 +9,7 @@
  * of it over the middle has a sample.
  * See packages/isometrica/docs/view.md (The ground in three axes).
  */
-import { shapeLevel } from "../terragen/shape.js";
+import { shapeLevel } from "./shape.js";
 import { STEP, middleOf } from "./spans.js";
 
 /** Samples to a tile up. */

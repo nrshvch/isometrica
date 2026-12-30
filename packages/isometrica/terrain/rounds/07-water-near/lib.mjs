@@ -1,6 +1,6 @@
 /**
  * Round 07 - where a city starts, as the game's startSpot
- * (src/terragen/index.js) over any Earth, with the options' rule: o.near -
+ * (src/land/index.js) over any Earth, with the options' rule: o.near -
  * water (the sea, or a river or lake: earth.water) within that many tiles,
  * not under the town itself (o.clear tiles dry round the spot); o.sea -
  * the sea only (a harbour town).

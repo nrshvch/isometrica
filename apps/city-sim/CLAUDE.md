@@ -14,7 +14,7 @@ isometrica's: look there, and put such changes there.
   save keys `city-sim.v2.*`, the `/api` server).
 - `src/client/cityarea.js` - the city's area (its border, outlined by the
   view).
-- The world is Terragen's (isometrica `terragen/`, `session.js`
+- The world is Terragen's (isometrica `land/`, `session.js`
   useTerragen): a new player starts in a generated town at its startSpot.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,
   `/<id>/catalogue[/<code>]`, `/<id>/city`):

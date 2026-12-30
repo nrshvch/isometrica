@@ -100,15 +100,15 @@ function nothingToComeBackTo(id) {
 var START_SPREAD = 40;
 
 //where a new city goes: low green land somewhere on Terragen's Earth
-//(isometrica terragen startSpot)
+//(isometrica land startSpot)
 function startSpot() {
-  return terragen.startSpot(first.next);
+  return land.startSpot(first.next);
 }
 
 var core = null,
   client = null,
-  //Terragen, the world's terrain (isometrica terragen)
-  terragen = null,
+  //Terragen, the world's terrain (isometrica land)
+  land = null,
   router = null,
   starting = null,
   //the big city to start over on, once loaded (Game.bigCity)
@@ -428,7 +428,7 @@ function load() {
     Game.initialCity ? Game.initialCity() : null,
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
-    import("isometrica/terragen/index"),
+    import("isometrica/land/index"),
   ]).then(function (modules) {
     var Core = modules[1].default,
       Host = modules[2].default;
@@ -436,12 +436,12 @@ function load() {
     hold = modules[0];
     bigCity = modules[4] ? modules[4].default : null;
     generator = modules[5] || null;
-    terragen = modules[6];
+    land = modules[6];
     //the world's ground Terragen's Earth, made once (a few seconds), before
     //anything of the world asks how high it is; the chunks' worker makes
     //its own meanwhile (isometrica view3d/remote)
     hold.warm();
-    terragen.useTerragen();
+    land.useTerragen();
 
     var options = {
       tick: Game.tick,
@@ -493,9 +493,9 @@ function attach(el) {
 }
 
 //the camera somewhere else on the land, for a city to be founded there
-//(the world screen's dice, bridge.js): low green land (terragen startSpot)
+//(the world screen's dice, bridge.js): low green land (land startSpot)
 function roll() {
-  if (view === null || terragen === null) return;
+  if (view === null || land === null) return;
 
   var at = startSpot();
 
@@ -680,7 +680,7 @@ function startFreshCity(initial) {
 
 /**
  * Leaves the city behind and starts on one generated afresh, under an id of
- * its own: built up, all of it, on low green land somewhere (terragen
+ * its own: built up, all of it, on low green land somewhere (land
  * startSpot) - out of a seed of its own. The seed and the spot go over the page
  * reloading on it, and the city is generated as it opens (fromInitial): the
  * same seed and spot, the same city.

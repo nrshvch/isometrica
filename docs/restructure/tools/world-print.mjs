@@ -6,12 +6,15 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 const repo = path.resolve(process.argv[2]),
+  // the packages were at the top before phase 1, land in terragen before 2
+  at = ["packages/isometrica", "isometrica"].find((d) =>
+    fs.existsSync(path.join(repo, d)),
+  ),
   P = {
-    // the packages were at the top before phase 1
-    loader: ["packages/", ""]
-      .map((d) => d + "isometrica/tools/coreloader.mjs")
-      .find((f) => fs.existsSync(path.join(repo, f))),
-    terragen: "/src/terragen/index.js",
+    loader: at + "/tools/coreloader.mjs",
+    terragen: ["/src/land/index.js", "/src/terragen/index.js"].find((f) =>
+      fs.existsSync(path.join(repo, at + f)),
+    ),
     terrain: "/src/core/terrain.js",
     climate: "/src/core/climate.js",
     random: "shared/random",

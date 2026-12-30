@@ -10,7 +10,7 @@
 // - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and of the engine only events; and
 // src/ground (the ground in three axes) is a library: of isometrica's only
-// terragen's cliffs and shape.
+// terragen's cliffs.
 
 import { readdirSync } from "node:fs";
 import js from "@eslint/js";
@@ -188,7 +188,7 @@ export default [
         THREE,
         APPS,
         "^(?!\\.\\.?/|shared/)",
-        "^\\.\\./(?!terragen/(cliffs|shape)\\.js$|\\.\\./)",
+        "^\\.\\./(?!terragen/cliffs\\.js$|\\.\\./)",
         "^\\.\\./\\.\\./",
       ],
       "isometrica/src/ground",

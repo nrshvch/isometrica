@@ -6,7 +6,7 @@
  * the frame's counts; __numbers() the ground's (./numbers.js).
  * See apps/lab/.claude/skills/lab/SKILL.md.
  */
-import { useTerragen } from "isometrica/terragen/index";
+import { useTerragen } from "isometrica/land/index";
 import { warm } from "isometrica/view3d/remote";
 import View3D from "isometrica/view3d/view3d";
 import { open } from "./world.js";

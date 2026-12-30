@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import Terrain from "../core/terrain";
+import Terrain from "./terrain";
 
 describe("a cliff's corners", function () {
   it("a tile with its corner cut off over a cliff is not whole", function () {
