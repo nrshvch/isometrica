@@ -24,9 +24,12 @@ var NONE = [0, 0],
  *        off the first of the four is rock there, all of it
  * @param {function(): boolean} level whether a foot may go in under the rock:
  *        the ground before it is level
+ * @param {function(number, number): boolean} [open] whether a tile past rock a
+ *        tile thick is of the open air by a wall nobody dug: that wall goes in
+ *        as if nothing were behind it, and this one not at all
  * @returns {number[]} along x and z, tiles; kept until the next
  */
-export function carve(seed, x, z, y, rock, brow, clear, stone, level) {
+export function carve(seed, x, z, y, rock, brow, clear, stone, level, open) {
   var n = 0,
     sx = 0,
     sz = 0;
@@ -55,8 +58,10 @@ export function carve(seed, x, z, y, rock, brow, clear, stone, level) {
   // (both ways, and a wall across the tile it goes into as well: the two
   // meet in its middle)
   if (sx !== 0 && sz !== 0 && !stone(sx > 0 ? 2 : -1, sz > 0 ? 2 : -1)) by = 1;
-  OUT[0] = sx * Math.min(by, thick(stone, sx, 0, n === 1 ? sz : 0)) * STEP;
-  OUT[1] = sz * Math.min(by, thick(stone, 0, sz, n === 1 ? sx : 0)) * STEP;
+  OUT[0] =
+    sx * Math.min(by, thick(stone, sx, 0, n === 1 ? sz : 0, open)) * STEP;
+  OUT[1] =
+    sz * Math.min(by, thick(stone, 0, sz, n === 1 ? sx : 0, open)) * STEP;
 
   return OUT;
 }
@@ -65,17 +70,20 @@ export function carve(seed, x, z, y, rock, brow, clear, stone, level) {
 // rock before it, or a tile to a side of that, is a tile wide - from both
 // sides so, a half of it is left; on that side alone the corner goes to
 // (one: 1 or -1 along the wall, 0: a wall both ways)
-function thick(stone, sx, sz, one) {
+function thick(stone, sx, sz, one, open) {
   if (sx + sz === 0) return 0;
 
-  var a = sx + sz > 0 ? 1 : 0;
+  var a = sx + sz > 0 ? 1 : 0,
+    most = 3;
 
   for (var q = one > 0 ? 1 : -1; q <= (one < 0 ? 0 : 2); q++) {
     var i = sx !== 0 ? a : q,
       k = sx !== 0 ? q : a;
 
-    if (stone(i, k) && !stone(i + sx, k + sz)) return 1;
+    if (!stone(i, k) || stone(i + sx, k + sz)) continue;
+    if (open && open(i + sx, k + sz)) return 0;
+    most = 1;
   }
 
-  return 3;
+  return most;
 }

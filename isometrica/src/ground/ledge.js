@@ -47,6 +47,8 @@ export function Ledges(o) {
   this.notes = new Map();
   // where along a side two surfaces cross, by the side (sideOf)
   this.cuts = new Map();
+  // and a line of ours by the tops alone
+  this.tops = new Map();
   if (o.ground.own.keys === 0 && o.ground.lean.keys === 0) return;
   // (a chunk beside it knows of them as well: a line is the same there)
   for (var j = -3; j <= o.h + 2; j++)
@@ -188,6 +190,11 @@ Ledges.prototype.line = function (i, k) {
 };
 
 Ledges.prototype.alone = function (i, k) {
+  var key = k * WIDE + i,
+    kept = this.tops.get(key);
+
+  if (kept !== undefined) return kept;
+
   var self = this,
     out = [],
     hs = [0, 1, 2, 3]
@@ -203,8 +210,17 @@ Ledges.prototype.alone = function (i, k) {
       });
     out.push(self.point(i, k, h, 0, straight));
   });
+  this.tops.set(key, out);
 
   return out;
+};
+
+/**
+ * Where a line of ours is at height y by the tops alone: [height, x, z]; null:
+ * they have no vertex there.
+ */
+Ledges.prototype.above = function (i, k, y) {
+  return this.alone(i, k).find((v) => Math.abs(v[0] - y) <= NEAR) || null;
 };
 
 // the storeys between two heights, half of one clear of both ends, steps
@@ -224,7 +240,7 @@ Ledges.prototype.point = function (i, k, h, clear, straight) {
 };
 
 // a line a tunnel comes to: the skin's vertices, for its floor, its ceiling and
-// its walls end on them, and the tops' heights between those
+// its walls end on them, and the tops' own
 Ledges.prototype.shared = function (i, k) {
   var self = this,
     chain = this.chain(k * WIDE + i),
@@ -233,6 +249,17 @@ Ledges.prototype.shared = function (i, k) {
   for (var q = 0; q < 4; q++)
     for (var e = 0, at = this.round(i, k, q).at; e < at.length; e++)
       add(this.height(i, k, q, e));
+  // (and what they have between them, but in a tunnel's air)
+  this.alone(i, k).forEach(function (v) {
+    for (q = 0; q < 4; q++)
+      for (e = 0; e < self.round(i, k, q).at.length - 1; e += 2)
+        if (
+          v[0] > self.height(i, k, q, e) - NEAR &&
+          v[0] < self.height(i, k, q, e + 1) + NEAR
+        )
+          return;
+    if (!out.some((o) => Math.abs(o[0] - v[0]) <= NEAR)) out.push(v);
+  });
 
   return out.sort((a, b) => a[0] - b[0]);
 
@@ -244,6 +271,10 @@ Ledges.prototype.shared = function (i, k) {
         b = chain[n];
 
       if (a[0] > h || b[0] < h) continue;
+
+      var top = self.above(i, k, h);
+
+      if (top !== null) return out.push(top);
 
       var t = (h - a[0]) / (b[0] - a[0]);
 
@@ -373,36 +404,19 @@ Ledges.prototype.crossing = function (from, to, i, j, ni, nj) {
     this.cuts.set(sideOf(from[1] * WIDE + from[0], to[1] * WIDE + to[0]), at);
 };
 
-// the layer of a column's rock round height h at corner k (4: the middle):
-// its surface over it, -1 none. all: at its very ends too
-function layerAt(at, k, h, all) {
-  for (var e = 0; e < at.length; e += 2)
-    if (
-      all
-        ? h <= at[e][k] && (e === 0 || h >= at[e - 1][k])
-        : h < at[e][k] && (e === 0 || h > at[e - 1][k])
-    )
-      return e;
-
-  return -1;
-}
-
-// how far in line i, k goes at h steps, clear of its wall's ends by so many
+// how far in line i, k goes at h steps, clear of its wall's ends by so many: by
+// the tops round it, as if nothing were dug under them
 Ledges.prototype.carved = function (i, k, h, clear) {
   var self = this,
     o = this.o,
     rock = [],
     tops = [],
-    cols = [],
-    layers = [],
     brow = -1,
     q;
 
   for (q = 0; q < 4; q++) {
-    cols[q] = this.round(i, k, q).at;
-    tops[q] = cols[q][cols[q].length - 1][3 - q];
-    layers[q] = layerAt(cols[q], 3 - q, h);
-    rock[q] = layers[q] >= 0;
+    tops[q] = this.corners(i - 1 + (q & 1), k - 1 + (q >> 1))[3 - q];
+    rock[q] = tops[q] > h;
   }
   for (q = 0; q < 4; q++)
     if (tops[q] === h && tops.every((t, n) => n === q || t <= h - STOREY))
@@ -412,16 +426,9 @@ Ledges.prototype.carved = function (i, k, h, clear) {
   if (h < 2 && Math.min.apply(null, tops) <= 0) return null;
   for (q = 0; q < 4; q++)
     if (o.built(o.x0 + i - 1 + (q & 1), o.y0 + k - 1 + (q >> 1))) {
-      var top = cols[q].length - 1,
-        m = cols[q][top][4];
+      var m = this.corners(i - 1 + (q & 1), k - 1 + (q >> 1))[4];
 
-      if (
-        (rock[q] && (q === brow || layers[q] === top)) ||
-        (h > m - STOREY &&
-          h < m + 1.5 * STOREY &&
-          (top === 0 || h > cols[q][top - 1][4]))
-      )
-        return null;
+      if (rock[q] || (h > m - STOREY && h < m + 1.5 * STOREY)) return null;
     }
 
   // where to look how thick it is: under the brow
@@ -436,16 +443,16 @@ Ledges.prototype.carved = function (i, k, h, clear) {
     brow,
     clear * STEP,
     function (a, b) {
-      return layerAt(self.column(i - 1 + a, k - 1 + b).at, 4, at, true) >= 0;
+      return self.corners(i - 1 + a, k - 1 + b)[4] >= at;
     },
     function () {
       return rock.every(function (is, q) {
         return is
-          ? cols[q][layers[q]][3 - q] > h + STOREY
-          : cols[q].some(
-              (c, e) =>
-                e % 2 === 0 && c.slice(0, 4).every((corner) => corner === h),
-            );
+          ? tops[q] > h + STOREY
+          : self
+              .corners(i - 1 + (q & 1), k - 1 + (q >> 1))
+              .slice(0, 4)
+              .every((c) => c === h);
       });
     },
   );
@@ -470,8 +477,8 @@ Ledges.prototype.nearest = function (i, k, y) {
  *        at each, along x and z by turns, or null: it breaks there; whether it
  *        is dug or heaped
  * @param {function(number[][], ?number[])} wall a wall's, anticlockwise from
- *        the air; where there is more than two tops to it, the tile whose rock
- *        it is and the one whose air
+ *        the air; where one of the two is dug or heaped there, the tile whose
+ *        rock it is and the one whose air
  */
 Ledges.prototype.draw = function (top, wall) {
   if (this.points.size === 0) return;
@@ -664,13 +671,19 @@ Ledges.prototype.pieces = function (from, to, a, b, put) {
 
   function piece(s, e, f, rock, air) {
     var lows = [ends(s[1], f)],
-      highs = [ends(s[0], e)];
+      highs = [ends(s[0], e)],
+      // (between two tops nobody dug or heaped it is as any wall)
+      tiles =
+        self.column(s[0][0], s[0][1]).dug[e] ||
+        self.column(s[1][0], s[1][1]).dug[f]
+          ? [s[0], s[1]]
+          : null;
 
     if (e > 0) lows.push(ends(s[0], e - 1));
     if (f < air.length - 1) highs.push(ends(s[1], f + 1));
     for (var n = 1; n < at.length; n++) {
       if (span((at[n - 1] + at[n]) / 2) === null) continue;
-      strip(side(at[n - 1]), side(at[n]), s[2], put, [s[0], s[1]]);
+      strip(side(at[n - 1]), side(at[n]), s[2], put, tiles);
     }
 
     function span(t) {

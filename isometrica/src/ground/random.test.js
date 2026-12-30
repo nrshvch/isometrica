@@ -43,6 +43,13 @@ var FOUND = [
     shape(39, 21, 1, 1),
     ["dig", "ball", [45, 19, 58, 6]],
   ],
+  // a ceiling over its own rock at a corner, by such a tile
+  [
+    0,
+    shape(41, 16, -9, 1),
+    ["dig", "box", [41, 43, 18, 19, 40, 41]],
+    ["dig", "ball", [45, 16, 49, 4]],
+  ],
   [
     0,
     shape(49, 26, 9, 2),

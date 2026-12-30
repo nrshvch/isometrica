@@ -64,12 +64,24 @@ describe("the prototype's scenes", function () {
           expect(c.i.length / 3).toBe(its.triangles);
           expect(hashOf(list)).toBe(its.hash);
         } else {
-          // Where ours is not the prototype's, on purpose (`place` alone):
-          // - two balls that overlap: a tile's corner is the further of their
-          //   two there, not the one's that was written first;
-          // - no foot of a wall goes in under rock less than a storey high;
-          // - a rectangle is cut along its other way across.
-          // With these put back it is, to the triangle.
+          // Where ours is not the prototype's, on purpose (`place` alone): by
+          // the spots the fixture names, with the reason of each. With these
+          // put back it is, to the triangle.
+          its.ours.concat(its.theirs).forEach(function (t) {
+            expect(
+              scene.why.some(([x, z]) =>
+                t.split("|").every(function (p) {
+                  var v = p.split(",");
+
+                  return (
+                    Math.abs(v[0] / 1000 - x) <= 2 &&
+                    Math.abs(v[2] / 1000 - z) <= 2
+                  );
+                }),
+              ),
+              t,
+            ).toBe(true);
+          });
           its.ours.forEach(function (t) {
             expect(list).toContain(t);
             list.splice(list.indexOf(t), 1);
@@ -96,7 +108,7 @@ describe("the prototype's scenes", function () {
     });
   });
 
-  it("differ in one scene, in twenty places", function () {
+  it("differ in one scene, in two of its chunks", function () {
     var differ = Object.keys(PROTOTYPE).flatMap((name) =>
       PROTOTYPE[name].chunks
         .filter((c) => c.ours)
@@ -104,8 +116,8 @@ describe("the prototype's scenes", function () {
     );
 
     expect(differ).toEqual([
-      ["place", 35088, 32880, 6, 7],
-      ["place", 35136, 32880, 14, 15],
+      ["place", 35088, 32880, 29, 40],
+      ["place", 35136, 32880, 39, 44],
     ]);
   });
 

@@ -231,3 +231,69 @@ export function ballOf(mesh, ball) {
     section: tally([...section.values()]),
   };
 }
+
+/**
+ * The tops of one mesh that another has not: heights, places, normals, colours
+ * - three points each. A top looks up and is no wall: seen
+ * from above there is some of it. `but` of a tile, x and z: not looked at.
+ */
+export function topsGone(was, is, but) {
+  function all(m) {
+    var out = new Map(),
+      g = m.g;
+
+    for (var t = 0; t < m.i.length; t += 3) {
+      var v = [0, 1, 2].map((n) => m.i[t + n]),
+        p = v.map((n) => [
+          g.positions[n * 3] + m.x,
+          g.positions[n * 3 + 1],
+          g.positions[n * 3 + 2] + m.z,
+        ]),
+        up =
+          (p[1][2] - p[0][2]) * (p[2][0] - p[0][0]) -
+          (p[1][0] - p[0][0]) * (p[2][2] - p[0][2]),
+        name = v
+          .map((n, k) =>
+            p[k]
+              .map((w) => Math.round(w * 1000))
+              .concat(
+                // (a facet's by whichever of its corners came first)
+                Array.from(g.normals.subarray(n * 3, n * 3 + 3), (w) =>
+                  Math.round(w / 64),
+                ),
+                Array.from(g.colors.subarray(n * 3, n * 3 + 3)),
+              )
+              .join(),
+          )
+          .sort()
+          .join("|");
+
+      // (a wall between two lines that stand apart is seen from above as well)
+      if (
+        up > 0.2 &&
+        p.every((a, k) => {
+          var b = p[(k + 1) % 3];
+
+          return (
+            Math.abs(a[1] - b[1]) < Math.hypot(a[0] - b[0], a[2] - b[2]) + 1e-3
+          );
+        })
+      )
+        out.set(name, p);
+    }
+
+    return out;
+  }
+
+  var has = all(is),
+    gone = [];
+
+  all(was).forEach(function (p, name) {
+    var x = Math.floor((p[0][0] + p[1][0] + p[2][0]) / 3),
+      z = Math.floor((p[0][2] + p[1][2] + p[2][2]) / 3);
+
+    if (!has.has(name) && !(but && but(x, z))) gone.push(p);
+  });
+
+  return gone;
+}

@@ -103,6 +103,8 @@ export function meshOf(ground, x0, y0, w, h, by) {
     hs = [],
     worth = [],
     rock = [false, false, false, false],
+    // the first of its surfaces that is looked at (into)
+    base = [0, 0, 0, 0],
     g,
     v;
 
@@ -124,18 +126,23 @@ export function meshOf(ground, x0, y0, w, h, by) {
       Z = g.at[v * 3 + 2],
       // the ground's slope over a tile either side: it lies as smooth as
       // the tiles' mesh, its steps not seen
-      gy = at(X, Y - LAYERS, Z) - at(X, Y + LAYERS, Z),
+      gy = 1,
       gx,
       gz;
 
-    // (by a cliff the field is the air past it: level ground is level)
-    if (sx[v] === null) {
+    if (sx[v] !== null) {
+      // (by a cliff the field is the air past it: level ground is level)
+      gx = -sx[v];
+      gz = -sz[v];
+    } else if (s.dug && !breaks[v]) {
+      // (nor is what is dug under it seen in it)
+      gy = 2;
+      gx = whole(X - 1, Z) - whole(X + 1, Z);
+      gz = whole(X, Z - 1) - whole(X, Z + 1);
+    } else {
+      gy = at(X, Y - LAYERS, Z) - at(X, Y + LAYERS, Z);
       gx = at(X - 1, Y, Z) - at(X + 1, Y, Z);
       gz = at(X, Y, Z - 1) - at(X, Y, Z + 1);
-    } else {
-      gy = gy < 0 ? -1 : 1;
-      gx = -sx[v] * gy;
-      gz = -sz[v] * gy;
     }
 
     var l = 32767 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1),
@@ -532,6 +539,9 @@ export function meshOf(ground, x0, y0, w, h, by) {
       noted = owned && ledges.deep(li, lk),
       ours = noted && ledges.points.has(lk * WIDE + li),
       deep = false,
+      // the ground's top is in the cell, or a heap's: the vertex is as if
+      // nothing were under it
+      topped = false,
       q,
       e,
       n,
@@ -543,6 +553,8 @@ export function meshOf(ground, x0, y0, w, h, by) {
       for (q = 0; q < 4; q++)
         for (e = first[col[q]]; e < first[col[q] + 1] - 1; e++)
           if (J[e] === j) deep = true;
+    if (s.dug && !deep)
+      for (q = 0; q < 4; q++) if (isTop(col[q], j)) topped = true;
 
     for (q = 0; q < 4; q++) {
       c = col[q];
@@ -575,6 +587,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
           }
         } else {
           if (deep && e === end - 1) continue;
+          if (topped && (e < end - 1 || !isTop(c, j))) continue;
 
           // one vertex for them all: two heights so near are not both had.
           // What is built on goes first, a flat tile next, then the most
@@ -602,7 +615,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
         y = hs[n];
       }
 
-    if (best > 0 && s.dug) y = kept(y, j, lo, hi, deep, ours);
+    if (best > 0 && s.dug && !topped) y = kept(y, j, lo, hi, deep, ours);
     if (best === 0) {
       y = lo < hi ? nearest(y, lo, hi) : lo;
       mid = y > lo && y < hi;
@@ -642,7 +655,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
     }
 
     // where all four have a surface there the ground goes on over it, as
-    // steep as the mean of them; not where one is dug
+    // steep as the mean of them; what is dug is lit by its facets (CUT)
     var flat = true,
       cut = false,
       gx = 0,
@@ -654,7 +667,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
       for (e = first[col[q]]; e < first[col[q] + 1]; e++)
         if (Math.abs(OWN[e * 4 + 3 - q] - y) < 0.01) {
           if (KIND[e] & DUG) cut = true;
-          if (one < 0 && KIND[e] & UP) one = e;
+          if (one < 0 && (KIND[e] & (UP | DUG)) === UP) one = e;
         }
       if (one < 0) flat = false;
       else if (flat) {
@@ -663,7 +676,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
         gz += (OWN[one * 4 + (n | 2)] - OWN[one * 4 + (n & 1)]) / 4;
       }
     }
-    breaks.push(cut || (!bed && !flat));
+    breaks.push(!flat && (cut || !bed));
     sx.push(flat ? gx : null);
     sz.push(flat ? gz : null);
   }
@@ -673,21 +686,40 @@ export function meshOf(ground, x0, y0, w, h, by) {
   function into(i, j, k, y, clear, P) {
     var x = x0 - PAD + i,
       z = y0 - PAD + k,
-      brow = browOf(j, y),
+      // of the ground nobody dug open: as if nothing were dug under it
+      over = s.dug ? wholeAt(j, y) : -1,
+      undug = over >= 0,
+      brow,
       q,
       e;
 
-    for (q = 0; q < 4; q++) {
-      var o = col[q] * ny + j;
-
-      rock[q] = q === brow || (f[o] > 0 && f[o + 1] > 0);
-    }
+    if (undug) j = over;
+    for (q = 0; q < 4; q++)
+      base[q] = undug ? first[col[q] + 1] - 1 : first[col[q]];
+    brow = browOf(j, y, undug);
+    for (q = 0; q < 4; q++) rock[q] = q === brow || stone(col[q], j, undug);
     // (two surfaces cross on a side from it, by a tile on corners of its own)
     if (s.dug && owned && ledges.straight(i - PAD, k - PAD)) return;
+    // (a line of the ledges': as they have it for the tops)
+    if (undug && owned && ledges.points.has((k - PAD) * WIDE + i - PAD)) {
+      var own = ledges.above(i - PAD, k - PAD, y);
+
+      if (own !== null) {
+        P[0] = own[1] + m - 0.5;
+        P[2] = own[2] + m - 0.5;
+
+        return;
+      }
+    }
     // as a ball left it, by what is dug there; by a tile on corners of its own
     // straight, and past that by less than a tile: no two lines the ledges draw
     // to come to one place
-    if (s.dug && ground.sideAt(x, z, Math.round(y / STEP), aside) && near(y)) {
+    if (
+      s.dug &&
+      !undug &&
+      ground.sideAt(x, z, Math.round(y / STEP), aside) &&
+      near(y)
+    ) {
       var most = owned ? ledges.room(i - PAD, k - PAD) : 4;
 
       P[0] += Math.max(-most, Math.min(most, aside[0])) * STEP;
@@ -705,7 +737,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
     if (s.beds)
       for (q = 0; q < 4; q++)
         if (rock[q]) {
-          e = first[col[q]];
+          e = base[q];
           while (J[e] < j) e++;
           if (KIND[e] & BED) return;
         }
@@ -721,15 +753,52 @@ export function meshOf(ground, x0, y0, w, h, by) {
         brow,
         clear,
         function (dx, dz) {
-          return stone((k + dz) * nx + i + dx, at);
+          return stone((k + dz) * nx + i + dx, at, undug);
         },
         function () {
           return undercut(j, y);
         },
+        s.dug && !undug
+          ? function (dx, dz) {
+              return (
+                z0 + (at + 1) / LAYERS >= s.natural[(k + dz) * nx + i + dx]
+              );
+            }
+          : undefined,
       );
 
     P[0] += to[0];
     P[2] += to[1];
+  }
+
+  // The cell of the ground's top a vertex in cell j at height y is of, or of
+  // the wall under it, where nobody dug: its own, or one over it whose top
+  // comes down to a ceiling's height here; -1: what is dug is by it
+  function wholeAt(j, y) {
+    var cell = -1,
+      q,
+      e;
+
+    for (q = 0; q < 4; q++) {
+      e = first[col[q] + 1] - 1;
+      if (KIND[e] & DUG) return -1;
+      if (Math.abs(OWN[e * 4 + 3 - q] - y) < 0.01 && (cell < 0 || J[e] < cell))
+        cell = J[e];
+    }
+    if (cell >= 0) return cell;
+    for (q = 0; q < 4; q++)
+      for (var n = j; n < j + 2; n++)
+        if (f[col[q] * ny + n] > 0 !== z0 + n / LAYERS < s.natural[col[q]])
+          return -1;
+
+    return j;
+  }
+
+  // whether column c's top is in cell j, and not the floor of what is dug open
+  function isTop(c, j) {
+    var e = first[c + 1] - 1;
+
+    return J[e] === j && !(KIND[e] & DUG && MID[e] < s.natural[c]);
   }
 
   // the height y a vertex in cell j took of a surface there, where another by it
@@ -749,10 +818,15 @@ export function meshOf(ground, x0, y0, w, h, by) {
     }
     // a top alone, drawn by the ledges: no further than what is over it
     if (!deep) return Math.min(hi, Math.max(lo, y));
-    // and what is under the ground no higher than the top over it
+    // and what is under the ground no higher than what is over it: a ceiling
+    // than its own rock, a floor than the top
     for (var q = 0; q < 4; q++)
       for (var e = first[col[q]]; e < first[col[q] + 1] - 1; e++)
-        if (J[e] === j) y = Math.min(y, OWN[first[col[q] + 1] * 4 - 1 - q]);
+        if (J[e] === j)
+          y = Math.min(
+            y,
+            OWN[(KIND[e] & UP ? first[col[q] + 1] - 1 : e + 1) * 4 + 3 - q],
+          );
 
     return y;
   }
@@ -795,8 +869,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
     for (var q = 0; q < 4; q++) {
       if (rock[q]) continue;
-      for (var e = first[col[q]]; e < first[col[q] + 1]; e++)
-        if (J[e] === j) break;
+      for (var e = base[q]; e < first[col[q] + 1]; e++) if (J[e] === j) break;
       if (e === first[col[q] + 1]) return false;
       for (var n = 0; n < 4; n++)
         if (Math.abs(OWN[e * 4 + n] - y) >= 1e-3) return false;
@@ -805,13 +878,12 @@ export function meshOf(ground, x0, y0, w, h, by) {
     }
     for (q = 0; q < 4; q++) {
       if (!rock[q]) continue;
-      e = first[col[q]];
+      e = base[q];
       while (e < first[col[q] + 1] && J[e] <= j) e++;
       // a storey of rock over it, and at a ceiling one under it too
       if (e === first[col[q] + 1] || !(OWN[e * 4 + 3 - q] > y + 1))
         return false;
-      if (!up && e > first[col[q]] && !(OWN[e * 4 - 1 - q] < y - 1))
-        return false;
+      if (!up && e > base[q] && !(OWN[e * 4 - 1 - q] < y - 1)) return false;
     }
 
     return true;
@@ -820,18 +892,18 @@ export function meshOf(ground, x0, y0, w, h, by) {
   // which of the four tiles round a vertex is a cliff's corner with its brow
   // here, the ground under the air of the other three a storey under it or
   // more; -1: none
-  function browOf(j, y) {
+  function browOf(j, y, whole) {
     var one = -1,
       q;
 
     for (q = 0; q < 4; q++)
-      if (f[col[q] * ny + j] > 0) {
+      if (rockAt(col[q], j, whole)) {
         if (one >= 0) return -1;
         one = q;
       }
     if (one < 0) return -1;
     for (q = 0; q < 4; q++) {
-      var e = first[col[q]];
+      var e = base[q];
 
       // the first it has over the cell, or in it; the last under it
       if (q === one) while (e < first[col[q] + 1] - 1 && J[e] < j) e++;
@@ -845,9 +917,14 @@ export function meshOf(ground, x0, y0, w, h, by) {
     return one;
   }
 
-  // whether column c is rock at a vertex's cell j, all of it
-  function stone(c, j) {
-    return f[c * ny + j] > 0 && f[c * ny + j + 1] > 0;
+  // whether column c is rock at a vertex's cell j, all of it; whole: as if
+  // nothing were dug or heaped
+  function stone(c, j, whole) {
+    return rockAt(c, j, whole) && rockAt(c, j + 1, whole);
+  }
+
+  function rockAt(c, j, whole) {
+    return whole ? z0 + j / LAYERS < s.grid[c] : f[c * ny + j] > 0;
   }
 
   // the storey nearest to y in a wall from lo to hi, or its brow or foot:
@@ -959,6 +1036,23 @@ export function meshOf(ground, x0, y0, w, h, by) {
       ((f[r] * (1 - v) + f[r + 1] * v) * (1 - u) +
         (f[e] * (1 - v) + f[e + 1] * v) * u) *
         n
+    );
+  }
+
+  // how high the ground is by its grid points alone, between tiles' middles
+  function whole(x, z) {
+    x = Math.min(nx - 1.001, Math.max(0, x));
+    z = Math.min(nz - 1.001, Math.max(0, z));
+
+    var i = x | 0,
+      k = z | 0,
+      c = k * nx + i,
+      u = x - i,
+      n = z - k;
+
+    return (
+      (s.grid[c] * (1 - u) + s.grid[c + 1] * u) * (1 - n) +
+      (s.grid[c + nx] * (1 - u) + s.grid[c + nx + 1] * u) * n
     );
   }
 

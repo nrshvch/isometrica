@@ -29,6 +29,7 @@ var F = new Float32Array(0),
   G = new Float64Array(0),
   FIRST = new Int32Array(0),
   NATURAL = new Float64Array(0),
+  GRID = new Float64Array(0),
   own = [0, 0, 0, 0],
   at = [0, 0, 0, 0];
 
@@ -43,7 +44,8 @@ var F = new Float32Array(0),
  *          up. The surfaces, by column c first[c]..first[c + 1], from below:
  *          j under which sample each is, mid and own its middle and corners,
  *          tiles, kind UP | DUG | BED. natural: how high a column's top was
- *          before anything was dug or heaped, tiles; beds, dug: whether there
+ *          before anything was dug or heaped, tiles, and grid by the grid
+ *          points alone; beds, dug: whether there
  *          are any. All kept until the next fill.
  */
 export function fill(ground, x0, y0, w, h, stands) {
@@ -72,6 +74,7 @@ export function fill(ground, x0, y0, w, h, stands) {
   if (FIRST.length < n + 1) {
     FIRST = new Int32Array(n + 1);
     NATURAL = new Float64Array(n);
+    GRID = new Float64Array(n);
   }
   for (k = 0, q = 0; k < gh; k++)
     for (i = 0; i < gw; i++, q++)
@@ -95,6 +98,7 @@ export function fill(ground, x0, y0, w, h, stands) {
         Math.abs(own[2] - own[3]) > slope
       )
         own = shapeLevel(own, slope);
+      GRID[c] = middleOf(own) * STEP;
       // by the grid points alone, as if no tile were on corners of its own
       // (ledge.js draws those) - but where something is dug or heaped by it
       if (owned && ground.isDug(x - 1, y - 1, x + 1, y + 1))
@@ -204,6 +208,7 @@ export function fill(ground, x0, y0, w, h, stands) {
     own: OWN,
     kind: KIND,
     natural: NATURAL,
+    grid: GRID,
     beds: beds,
     dug: dug,
   };

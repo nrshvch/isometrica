@@ -33,8 +33,13 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 
 ## Not as the prototype
 
-`wall`, `ceiling`, `pits`, `untouched`: every chunk's hash. `place`: 7 of 9; in two chunks 20 triangles for its 22 (`fixtures/prototype.json` lists them):
+`wall`, `ceiling`, `pits`, `untouched`: every chunk's hash. `place`: 7 of 9; in two chunks 68 triangles for
+its 84, each by a spot that `fixtures/prototype.json` names with its reason (`why`; `make.mjs` stops at one that has none):
 
+- where a ceiling, or a floor, has one vertex with the ground's top beside it, the top has its height (its: the flat one's): six spots, the notch
+  in the grass at 35138, 32888 among them;
+- a cliff's wall is carved as if nothing were dug behind it; a tunnel's wall a tile behind that not at all; ground nobody dug open is not moved to a
+  ball's round;
 - where balls overlap a corner is the further of the two (its: the first written), or a dig would depend on order and raise a corner;
 - a wall's foot goes in under rock only where that rock itself is a storey high (its: anything over it);
 - one rectangle is cut along the other diagonal, the same surface.
@@ -52,13 +57,28 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 - A ball by a tile on corners of its own: its walls stand straight on the lines the ledges draw to, and go 3/4 of a tile at most one line past them.
   Such a tile is read three tiles off then, else two.
 
+## Ground nobody dug open
+
+- **It is drawn as it was**: every top's triangle, its normals and colours, is the untouched mesh's. Random tunnels the core's check allows, tops not so
+  before / now: rolling 88 of 200 scenes / 0 of 300, pulled by hand 92 of 200 / 0 of 300, by a cliff 84 of 200 / 0 of 300 (at mouths too: only walls differ), level and pulled 2 of 200 / 0 of 300. `dug.test.js` has 24 of each and the place it was found at.
+- How: the field has one vertex a cell, and a tunnel's flat ceiling won it from ground that leans (up to 2.9 steps, not one: heights further apart met in
+  a cell too). Now the tops in a cell alone say where it is, and it is moved sideways and lit as if nothing were under it (`mesh.js` `wholeAt`). The
+  ceiling goes along: up or down to the top beside it, its own roof thinner by that, to nothing at the least.
+- One vertex for other pairs: **a heap's top and a ceiling** - the heap's, the same way; **the floor of a pit and the ground beside it** - the ground's;
+  **a floor and a ceiling of two hollows** - what stands on it, then the flat one, then the most of a height; flat blocks in one cell are at one height, so
+  only floors that were moved to a slope are off, by under a step; **two tops** - as untouched. A ceiling is never over its own rock.
+- Normals: of the tops alone (a tunnel close under slanting ground turned some upside down); beside something dug at the same height that is not level
+  with all four tiles the ground is lit flat, as before. Colours go by place, not by height: nothing under the ground is in them.
+- A wall between two tops nobody dug is not marked as dug any more, whatever its height.
+
 ## Closed, and what goes through what
 
 - **No hole** in 16,000 random scenes (pulls, boxes, balls, `fixtures/random.js`) and 11,000 more of another make, nor in 4,000 of tunnels; 100 and 60 of them,
   and each kind found open once, are tests. How: where two surfaces cross on a side by a tunnel its ends stand straight and all triangles along it are
   cut there; whoever goes up a line goes by all its points; a wall whose bounds are the other way round at the corners than in the middles goes to one pass.
 - Left: 17 of those 16,000 have a point in the middle of an edge, no gap: the tops of two pulled tiles crossing, nothing dug - today's own triangles
-  (17 of 17 the same without the digging). Closing it would change shaped ground.
+  (17 of 17 the same without the digging). Closing it would change shaped ground. After the tops were put right: some 8,800 scenes, 11 of these and no other;
+  2,900 of tunnels, none open, none gone through.
 - **Tunnels go through nothing**: 0 of 4,000 of the game's (flat, 6 or 14 high, crossing, a step of rock over the middle), 0 of 750 boxes on rolling ground.
   A thin roof did (up to 0.08 tile): its ceiling is now cut the way the ground over it is where the other would come through, and is no lower than ground beside it.
 - Balls do, by the prototype's rules; how far the nearer end sticks out, tiles, median / most: dug in a slope 0.12 / 0.34 (1 of 3 scenes), heaped on rolling
