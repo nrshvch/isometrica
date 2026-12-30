@@ -10,7 +10,7 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phase 0 done, phase 1 under way** (the owner's word, 2026-12-30).
+Status: **phases 0 and 1 done, phase 2 under way** (the owner's word, 2026-12-30).
 
 ## The target
 
@@ -155,7 +155,9 @@ Verified: the checks; the lists of tests' names; the builds' files and sizes.
       but for a path in a comment; the same tests, dependencies and Workers.
 - [x] Lint refuses to start with a folder in `apps/` or `packages/` that has
       no boundary.
-- [ ] CI
+- [x] CI: run 52770080880 on `a8800ff`. On the way a check of play3d was found
+      to fail by chance on a slow machine, on commits of documents alone too: it
+      counted the world's ticks past the save. Its bound is the same.
 
 A push that touches the lab alone no longer deploys the game. Every push that
 touches a package deploys both, until phase 7.
