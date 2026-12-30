@@ -29,6 +29,22 @@ describe("the ground's blocks", function () {
     expect(asked).toBe(68 * 68);
   });
 
+  it("says which world it is, and its heights unshaped: as they are, and to the step", function () {
+    var g = makeGround({ seed: 7, height });
+
+    expect(g.seed).toBe(7);
+    // (4 is over the sea by less than half a step; 19 and 20 are a cliff)
+    expect([3, 4, 19, 20].map((x) => g.height(x, 30))).toEqual([-2, 0.3, 3, 9]);
+    expect([3, 4, 19, 20].map((x) => g.roughHeight(x, 30))).toEqual([
+      -2, 0, 3, 9,
+    ]);
+    g = makeGround({ seed: 7, height: (x) => x / 4 });
+    expect([1, 2, 3, 5, 7].map((x) => g.roughHeight(x, 0))).toEqual([
+      0, 1, 1, 1, 2,
+    ]);
+    expect(g.counts.worked).toBe(0);
+  });
+
   it("tells every block of the world from every other", function () {
     var high = (x, y) => 5 + (x >> 6) + 2000 * (y >> 6),
       g = makeGround({ seed: 1, height: high });

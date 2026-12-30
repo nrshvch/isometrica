@@ -200,7 +200,7 @@ export default [
   {
     ...boundary(
       ["packages/terragen/src/**"],
-      ["^(?!\\./|shared/)"],
+      ["^(?!\\./|shared/)", "/\\.\\.(/|$)"],
       "terragen/src",
     ),
     ignores: ["packages/terragen/src/**/*.{test,bench}.js"],
@@ -220,7 +220,13 @@ export default [
   {
     ...boundary(
       ["packages/isometrica/src/ground/**"],
-      [ENGINE, THREE, APPS, "^(?!\\./|shared/|terragen/cliffs$)"],
+      [
+        ENGINE,
+        THREE,
+        APPS,
+        "^(?!\\./|shared/|terragen/cliffs$)",
+        "/\\.\\.(/|$)",
+      ],
       "isometrica/src/ground",
     ),
     ignores: [
