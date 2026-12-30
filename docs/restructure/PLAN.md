@@ -10,7 +10,7 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phases 0 to 2 done, phase 3 under way** (the owner's word, 2026-12-30).
+Status: **phases 0 to 3 done, phase 4 under way** (the owner's word, 2026-12-30).
 
 ## The target
 
