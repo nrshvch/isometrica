@@ -64,7 +64,9 @@ function run(name, starts) {
     );
 }
 const core = [...new Set(files)].filter(
-  (f) => /^isometrica\/src\/core\/.*\.js$/.test(f) && !/\.test\./.test(f),
+  (f) =>
+    /^isometrica\/src\/core\/.*\.js$/.test(f) &&
+    !/\.test\.|\/fixtures\//.test(f),
 );
 run("all of core (" + core.length + ")", core);
 for (const c of [
@@ -91,7 +93,7 @@ run("terragen/earth+ground", [
   "terragen/src/ground.js",
 ]);
 run("ground", ["ground/src/index.js"]);
-run("ground/mesh", ["ground/src/mesh.js"]);
+run("ground/mesh", ["ground/src/drawn.js"]);
 run("view3d/world.worker", ["isometrica/src/view3d/world.worker.js"]);
 run("worldmap/map.worker", ["isometrica/src/worldmap/map.worker.js"]);
 for (const w of ["index", "world", "shares", "saves"])

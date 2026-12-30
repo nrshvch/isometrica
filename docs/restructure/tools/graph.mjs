@@ -83,7 +83,11 @@ function resolve(from, spec) {
   const p = pkgs[name];
   if (p) {
     if (!rest)
-      return file(p.dir + "/" + (p.j.main || "index.js")) || "MISSING:" + s;
+      return (
+        file(
+          path.posix.join(p.dir, p.j.exports?.["."] || p.j.main || "index.js"),
+        ) || "MISSING:" + s
+      );
     // the longest key of its exports that takes it, as node does
     let to = rest;
     const keys = Object.keys(p.j.exports || {}).sort(

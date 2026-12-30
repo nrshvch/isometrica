@@ -26,10 +26,13 @@ var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
-  // (by a path only what is the package's: more than one file is ground.js)
+  // the package's insides, its folder from two folders down or more, and
+  // through packages/: `./ground` and `../ground` may be a file beside
   GROUND_BY_PATH =
-    "^\\.\\.?/(.*/)?ground/(src|fixtures)(/|$)|(^|/)packages/ground(/|$)",
-  GROUND = "^ground(/|$)|" + GROUND_BY_PATH,
+    "^\\.\\.?/(.*/)?ground/(src|fixtures)(/|$)|(^|/)packages/ground(/|$)|(^|/)\\.\\./(\\./)*\\.\\./(\\./)*ground(/|$)",
+  // of a package's own files in its root, and wherever no file is so called
+  GROUND_BESIDE = "(^|/)\\.\\./(\\./)*ground(/|$)",
+  GROUND = "^ground(/|$)|" + GROUND_BESIDE,
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
@@ -225,6 +228,11 @@ export default [
     ignores: ["packages/ground/src/**/*.{test,bench}.js"],
   },
   boundary(["packages/isometrica/**"], [APPS], "isometrica"),
+  boundary(
+    ["packages/isometrica/*.{js,mjs}"],
+    [APPS, GROUND_BESIDE],
+    "isometrica",
+  ),
   boundary(["apps/city-sim/**"], [LAB], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM], "lab"),
   // the view contract and what is not the view's own: no view's code
