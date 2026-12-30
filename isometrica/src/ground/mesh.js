@@ -1074,7 +1074,7 @@ export function meshOf(ground, x0, y0, w, h, by) {
 
 /**
  * How high the highest ceiling under the ground at x, y or beside it is,
- * tiles, and a little: a chunk's skirt hangs no lower - the tiles' mesh's too.
+ * tiles, and a little: a chunk's skirt hangs no lower.
  */
 export function crownAt(ground, x, y) {
   var top = -Infinity,

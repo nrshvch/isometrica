@@ -12,7 +12,7 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 - `surfacesOf(tile)` / `columnAt(x, y)`: from below; `cornersAt`, `ownAt`, `heightAt`, `plain()`, `isDug(x0, y0, x1, y1)`.
 - `save()` / `load(rows)`: `points, own, lean, spans, sides`, each `[tile, ...]`, undefined when none; `digest()` kept as it changes; `isBare()`.
 - `meshOf(ground, x0, y0, w, h, {seed, colours, stands, day, always})`: today's arrays, `cast`, `hem`, and `marks` where anything is dug; null: the tiles' mesh.
-  `stands(x, y, floor)`: floor null for the ground, else the four corners. `daylight(ground)` makes a `day`. `broken` says if a chunk needs it; `crownAt` for the tiles' mesh's skirts.
+  `stands(x, y, floor)`: floor null for the ground, else the four corners. `daylight(ground)` makes a `day`. `broken` says if a chunk needs it; `crownAt`: how low a skirt may hang over a hollow.
 - Rows: a span is `[kind 0 dug | 1 heaped, lower 4 corners, middle, upper 4, middle]`: a bound of 32767 is the top itself, a middle is in half steps, -32768 the split's own.
   A side is `[step, x, y in quarters, how far out in 1/16 tile]`; the last settles two balls over one line in any order.
 
@@ -52,7 +52,7 @@ its 84, each by a spot that `fixtures/prototype.json` names with its reason (`wh
 - **A lowered top and one dug open are two forms of one look**: `own`/`points` are what is shaped, a span what is dug. Shaping a tile that is
   dug open moves the ground that was there, not the floor one sees: the core has to say which is meant (the game digs none open today).
 - `apply` checks nothing: sea level, overlaps, `ROOM`, what stands there are the core's. A top lowered into a hollow opens it.
-- After an edit chunks within 2 tiles are stale, by daylight 6. `ledge` is drawn where the top is `own`; tiles next to spans have it in the field too.
+- After an edit chunks within 3 tiles are stale, by daylight 6. `ledge` is drawn where the top is `own`; tiles next to spans have it in the field too.
 - `marks` are an attribute (`chunkbatch.js` `geometryOf`); a chunk without them reads 0, 0, 0, 1 there. A mark is on the facet, not the tile.
 - A ball by a tile on corners of its own: its walls stand straight on the lines the ledges draw to, and go 3/4 of a tile at most one line past them.
   Such a tile is read three tiles off then, else two.

@@ -413,7 +413,10 @@ dug by blocks (Floors).
 - After an edit the chunks within three tiles are meshed again, and by the
   daylight those within six of something dug (`view3d/ground.js` `read`).
 - Every tile is drawn to its lines at its own corners (`src/ground/mesh.js`
-  `place`): the map's, and under what is built on it, whatever is beside it.
+  `place`): the map's, and under what is built on it, whatever is beside it -
+  or dug under it: where a ceiling and the ground share a point the ground says
+  where, and the ceiling may be drawn up to a step high. What stands or walks
+  goes by the store, never by the mesh.
   The heights the ground tool shows (`view/shaping.js` `heights`) are the same
   ones, both sides of a break. Only a cliff's cut corner goes in from them.
 - One rule for ground and wall: two points of a surface side by side are four

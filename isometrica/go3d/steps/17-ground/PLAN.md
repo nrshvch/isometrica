@@ -82,8 +82,10 @@ A library of isometrica's, no view and no core in it, to be a package later.
        `?ground=old`. Done by `view3d/fieldmesh.js` and one material that reads the
        marks; the lab's scenes the same but the tunnel, whose goldens of before are
        in `go3d/goldens/old/` (`test:3d -- --ground=old`).
-7. [ ] All checks, an independent review, the prototype's session again, the
-       GPU runner: pictures and frame times, old and new.
+7. [ ] All checks, an independent review, the prototype's session again (done:
+       two faults found and fixed, a cave opened by a lean, a tunnel notching the
+       ground over it). Left: the GPU runner, pictures and frame times, old and
+       new (`isometrica-gpu-tests`, run `ground3d-*`; its machine was off).
 8. [ ] The owner compares. Then `?ground=old` goes, with `hollowmesh.js`.
 
 After his word only: packages (the generator, the ground, isometrica).
