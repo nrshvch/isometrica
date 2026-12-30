@@ -11,8 +11,7 @@
     "./tools/world/page": "./tools/world/page.mjs"
   },
   "scripts": {
-    "test": "vitest run src/core src/view src/worldmap src/ground src/land",
-    "bench": "vitest bench --run --reporter=verbose src/ground",
+    "test": "vitest run src/core src/view src/worldmap src/land",
     "test:traffic": "node tools/traffictest.mjs",
     "map:world": "node tools/worldmap.mjs",
     "map:climate": "node tools/climatemap.mjs",
@@ -33,6 +32,7 @@
     "engine-three": "file:../engine/three",
     "events": "file:../engine/events",
     "gl-matrix": "2.2.0",
+    "ground": "file:../ground",
     "namespace": "file:../engine/namespace",
     "shared": "file:../shared",
     "simplex-noise": "2.4.0",

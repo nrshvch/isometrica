@@ -4,16 +4,16 @@
 //   shared      <- imports from none of the others
 //   engine      <- shared
 //   terragen    <- shared
-//   isometrica  <- terragen, engine, shared
-//   city-sim    <- isometrica, terragen, engine, shared
-//   lab         <- isometrica, terragen, engine, shared
+//   ground      <- terragen, shared
+//   isometrica  <- ground, terragen, engine, shared
+//   city-sim    <- isometrica, ground, terragen, engine, shared
+//   lab         <- isometrica, ground, terragen, engine, shared
 //
 // - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
-// src/view imports no view (view3d, three) and of the engine only events; and
-// src/ground (the ground in three axes) is a library: from shared and
-// terragen's cliffs only. terragen is imported by its name, never by a path
-// (two copies of it would be two worlds), and runs where there is neither a
-// browser nor node.
+// src/view imports no view (view3d, three) and of the engine only events.
+// terragen and ground are imported by their names, never by a path (two copies
+// of one would be two worlds), and run where there is neither a browser nor
+// node; of terragen the ground's src takes the cliffs only.
 
 import { readdirSync } from "node:fs";
 import js from "@eslint/js";
@@ -26,6 +26,10 @@ var ENGINE =
     "^(engine|engine-three|events|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
+  // (by a path only what is the package's: more than one file is ground.js)
+  GROUND_BY_PATH =
+    "^\\.\\.?/(.*/)?ground/(src|fixtures)(/|$)|(^|/)packages/ground(/|$)",
+  GROUND = "^ground(/|$)|" + GROUND_BY_PATH,
   ISOMETRICA = "(^|/)isometrica(/|$)",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
@@ -38,12 +42,12 @@ var ENGINE =
     "^(engine|engine-three|namespace|reactive-property)(/|$)|(^|/)engine(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- engine, terragen <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
 function boundary(files, forbidden, who) {
-  var regex = [...forbidden, TERRAGEN_BY_PATH].join("|"),
+  var regex = [...forbidden, TERRAGEN_BY_PATH, GROUND_BY_PATH].join("|"),
     message = who + " may not import this. " + ORDER;
 
   return {
@@ -79,6 +83,7 @@ var BOUND = [
     "apps/city-sim",
     "apps/lab",
     "packages/engine",
+    "packages/ground",
     "packages/isometrica",
     "packages/shared",
     "packages/terragen",
@@ -154,7 +159,7 @@ export default [
       "packages/engine/perf/**/*.mjs",
       "packages/isometrica/sound-design/rounds/**/*.mjs",
       "packages/engine/**/*.test.js",
-      "packages/isometrica/src/ground/fixtures/*",
+      "packages/ground/fixtures/*",
       "packages/terragen/pins/*",
     ],
     languageOptions: { globals: { ...globals.node } },
@@ -175,7 +180,7 @@ export default [
 
   // of no platform: a global of a browser's or of node's is not there
   {
-    files: ["packages/terragen/src/**"],
+    files: ["packages/terragen/src/**", "packages/ground/src/**"],
     languageOptions: {
       globals: Object.fromEntries(
         Object.keys({ ...globals.browser, ...globals.node })
@@ -187,13 +192,17 @@ export default [
 
   boundary(
     ["packages/shared/**"],
-    [ENGINE, TERRAGEN, ISOMETRICA, APPS],
+    [ENGINE, TERRAGEN, GROUND, ISOMETRICA, APPS],
     "shared",
   ),
-  boundary(["packages/engine/**"], [TERRAGEN, ISOMETRICA, APPS], "engine"),
+  boundary(
+    ["packages/engine/**"],
+    [TERRAGEN, GROUND, ISOMETRICA, APPS],
+    "engine",
+  ),
   boundary(
     ["packages/terragen/**"],
-    [ENGINE, ISOMETRICA, APPS, THREE],
+    [ENGINE, GROUND, ISOMETRICA, APPS, THREE],
     "terragen",
   ),
   // (its tests take vitest and node's crypto too)
@@ -205,6 +214,16 @@ export default [
     ),
     ignores: ["packages/terragen/src/**/*.{test,bench}.js"],
   },
+  boundary(["packages/ground/**"], [ENGINE, ISOMETRICA, APPS, THREE], "ground"),
+  // (its tests stand on terragen's Earth, and take vitest and its fixtures)
+  {
+    ...boundary(
+      ["packages/ground/src/**"],
+      ["^(?!\\./|shared/|terragen/cliffs$)", "/\\.\\.(/|$)"],
+      "ground/src",
+    ),
+    ignores: ["packages/ground/src/**/*.{test,bench}.js"],
+  },
   boundary(["packages/isometrica/**"], [APPS], "isometrica"),
   boundary(["apps/city-sim/**"], [LAB], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM], "lab"),
@@ -215,23 +234,4 @@ export default [
     [ENGINE_NOT_EVENTS, THREE, VIEW3D, APPS],
     "isometrica/src/view",
   ),
-  // the ground's store and mesh: a package to be - its tests look at what the
-  // core and the view make of the same ground
-  {
-    ...boundary(
-      ["packages/isometrica/src/ground/**"],
-      [
-        ENGINE,
-        THREE,
-        APPS,
-        "^(?!\\./|shared/|terragen/cliffs$)",
-        "/\\.\\.(/|$)",
-      ],
-      "isometrica/src/ground",
-    ),
-    ignores: [
-      "packages/isometrica/src/ground/**/*.{test,bench}.js",
-      "packages/isometrica/src/ground/fixtures/**",
-    ],
-  },
 ];

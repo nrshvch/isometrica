@@ -14,6 +14,8 @@ A game played in one isometric world, in one repository: applications in
   `reactive-property`), ES modules imported from source - nothing to build.
 - [`packages/terragen/`](packages/terragen) - the land: a seed in, a world's
   heights out - continents, mountains, cliffs. Knows no world.
+- [`packages/ground/`](packages/ground) - the ground in three axes: what is
+  shaped, dug and heaped in the land, and its mesh. Knows no world either.
 - [`packages/isometrica/`](packages/isometrica) - the world: terrain,
   buildings, roads, traffic, sound, the generators its things are made of, and
   its 3D view. No game of its own.

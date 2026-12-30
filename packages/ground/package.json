@@ -1,0 +1,23 @@
+{
+  "name": "ground",
+  "description": "The ground in three axes: what is shaped, dug and heaped in it, and its mesh - and nothing of the world that stands on it",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./mesh": "./src/drawn.js",
+    "./shape": "./src/shape.js",
+    "./fixtures/*": "./fixtures/*.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bench": "vitest bench --run --reporter=verbose"
+  },
+  "dependencies": {
+    "shared": "file:../shared",
+    "terragen": "file:../terragen"
+  },
+  "devDependencies": {
+    "vitest": "5.1.1"
+  }
+}

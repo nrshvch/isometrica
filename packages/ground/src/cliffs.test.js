@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Ground, meshOf } from "./index.js";
+import { Ground } from "./index.js";
+import { meshOf } from "./mesh.js";
 
 /* A cliff and the ground by it, measured on the mesh: written for the mesher
  * of before go3d step 17, and true of this one. */

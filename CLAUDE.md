@@ -11,16 +11,16 @@ Who may import whom (`npm run lint` fails otherwise):
 - `shared` - from none of the others.
 - `engine` - from `shared`.
 - `terragen` - from `shared`. Imported by its name, never by a path.
-- `isometrica` - from `terragen`, `engine` and `shared`.
-- `apps/city-sim`, `apps/lab` - from `isometrica`, `terragen`, `engine` and
-  `shared`.
+- `ground` - from `terragen` (its `src/`: `terragen/cliffs` alone) and
+  `shared`. Imported by its name too.
+- `isometrica` - from `ground`, `terragen`, `engine` and `shared`.
+- `apps/city-sim`, `apps/lab` - from `isometrica`, `ground`, `terragen`,
+  `engine` and `shared`.
 - No package imports an app, no app another app.
 - Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
   three) and of the engine only `events`.
-- And `packages/isometrica/src/ground/`, a library to be a package: from `shared` and
-  `terragen/cliffs` alone.
 
 The packages:
 
@@ -34,6 +34,9 @@ The packages:
   game lives on in other branches).
 - `packages/terragen/` - a seed in, a world's heights out, pinned by hash: a
   change of them is another map for every player (its `CLAUDE.md`).
+- `packages/ground/` - the ground in three axes: its store (`ground`: what is
+  shaped, dug and heaped) and its mesh (`ground/mesh`), apart, so that the
+  core loads no mesher (its `CLAUDE.md`).
 - `packages/isometrica/` - the world: terrain, buildings, roads, traffic, weather
   and wind as numbers, sound, the generators (the box models the
   buildings, roads and vehicles are made of), city generation, the 3D view
@@ -132,8 +135,8 @@ Many files are 20-120 KB, a third of it comments.
   is of the world terragen gives (seconds; CI runs it).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's, terragen's, the engine
-  packages' and isometrica's unit tests), `npm run bench`.
+- `npm run lint`, `npm test` (shared's, terragen's, the
+  ground's, the engine packages' and isometrica's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `packages/isometrica/go3d/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

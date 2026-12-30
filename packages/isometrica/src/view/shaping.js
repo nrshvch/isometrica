@@ -250,7 +250,7 @@ export function heights(terrain, tiles, ring) {
 }
 
 // the heights grid point x, y has, lowest first: the corners there of the
-// four tiles (src/ground/mesh place)
+// four tiles (ground/mesh place)
 function groundsAt(terrain, x, y, known) {
   var own = [];
 

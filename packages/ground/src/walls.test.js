@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DIG, Ground, box, slab } from "./index.js";
-import { triangles } from "./fixtures/check.js";
-import { pieceOf } from "./fixtures/scenes.js";
+import { triangles } from "../fixtures/check.js";
+import { pieceOf } from "../fixtures/scenes.js";
 
 /* What holds a wall straight, where it would be carved: the sea at its foot,
  * a building on it or before it. The skin's walls (mesh.js) and those of tiles

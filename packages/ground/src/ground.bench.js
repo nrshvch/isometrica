@@ -1,8 +1,9 @@
 import { test } from "vitest";
 import { makeEarth } from "terragen/earth";
 import { makeGround } from "terragen/ground";
-import { DIG, Ground, ball, box, meshOf } from "./index.js";
-import { colours } from "./fixtures/scenes.js";
+import { DIG, Ground, ball, box } from "./index.js";
+import { meshOf } from "./mesh.js";
+import { colours } from "../fixtures/scenes.js";
 
 // a chunk of the world with a cliff through it
 var X = 35136,

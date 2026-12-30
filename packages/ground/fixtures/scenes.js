@@ -3,7 +3,8 @@
  * reference/*.json) for the ground's tests and make.mjs: the nine chunks round
  * tile 35142, 32887 with a scene dug in them.
  */
-import { DIG, Ground, HEAP, ball, box, meshOf } from "../index.js";
+import { DIG, Ground, HEAP, ball, box } from "../src/index.js";
+import { meshOf } from "../src/mesh.js";
 
 export var CHUNK = 48,
   // the first chunk's corner

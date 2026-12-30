@@ -90,7 +90,8 @@ run("terragen/earth+ground", [
   "terragen/src/earth.js",
   "terragen/src/ground.js",
 ]);
-run("ground/index", ["isometrica/src/ground/index.js"]);
+run("ground", ["ground/src/index.js"]);
+run("ground/mesh", ["ground/src/mesh.js"]);
 run("view3d/world.worker", ["isometrica/src/view3d/world.worker.js"]);
 run("worldmap/map.worker", ["isometrica/src/worldmap/map.worker.js"]);
 for (const w of ["index", "world", "shares", "saves"])

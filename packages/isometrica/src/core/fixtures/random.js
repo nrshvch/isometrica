@@ -4,8 +4,8 @@
  * among what is done.
  */
 import Random from "shared/random";
-import { DIG, HEAP } from "../../ground/index.js";
-import * as ground from "../../ground/fixtures/random.js";
+import { DIG, HEAP } from "ground";
+import * as ground from "ground/fixtures/random";
 import { weather } from "../scree";
 import Terrain from "../terrain";
 

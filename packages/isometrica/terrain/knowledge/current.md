@@ -13,7 +13,7 @@ What the game's terrain is today, for the program to start from. _sourced_
   noise everywhere - no continent mask, no relief regions. One fixed
   permutation table, no seed. _sourced_
 - Kept in a 512x512 wrap-round window of Int8 (`noiseHeight`); shaped
-  ground (`src/ground/store.js`, saved by tile) overrides it. _sourced_
+  ground (`packages/ground`, saved by tile) overrides it. _sourced_
 - Neighbouring grid points differ by at most 1 step (`neighbourPoints`;
   `planLevel` drags the land along, up to 4,096 points). 19 tile shapes
   (`SlopeType`: flat, 4 corners, 4 sides, 2 diagonals, 4 three-corner, 4

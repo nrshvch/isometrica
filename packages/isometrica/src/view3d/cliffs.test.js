@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Terrain from "../core/terrain";
-import { meshOf } from "../ground/index.js";
+import { meshOf } from "ground/mesh";
 import { heightAt } from "../view/relief";
 
 /* The ground as it is drawn against a tile's corners as the core has them,

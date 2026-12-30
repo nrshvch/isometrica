@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DIG, Ground, HEAP, ball, box, broken, slab } from "./index.js";
-import { fill } from "./field.js";
-import { openEdges, piercings, triangles } from "./fixtures/check.js";
-import { pieceOf } from "./fixtures/scenes.js";
+import { DIG, Ground, HEAP, ball, box, slab } from "./index.js";
+import { broken, fill } from "./field.js";
+import { openEdges, piercings, triangles } from "../fixtures/check.js";
+import { pieceOf } from "../fixtures/scenes.js";
 
 var X = 30000,
   Y = 40000;

@@ -1,16 +1,14 @@
 /**
  * The hollows under the ground - caves and tunnels - as cells: names for the
  * air dug under a tile, and the rules of it. The air is the ground's
- * (src/ground store, its spans); kept here are the names alone, a tile's in
+ * (packages/ground, its spans); kept here are the names alone, a tile's in
  * the order of its air from below, each a cell (Terrain.cellOf) with a floor
  * and a ceiling to read. A change is planned, looked over as a whole (check)
  * and only then done.
  * See packages/isometrica/docs/view.md (Floors).
  */
 import { Rows } from "shared/rows";
-import { slab } from "../ground/shapes.js";
-import { middleOf } from "../ground/spans.js";
-import { DIG, FILL } from "../ground/store.js";
+import { DIG, FILL, middleOf, slab } from "ground";
 import ErrorCode from "./errorcode";
 
 /** Air in a block that is dug, steps; from a floor to the one a storey up. */
@@ -44,7 +42,7 @@ var OURS = [
 
 /**
  * @param Terrain the class (core/terrain), for its cells
- * @param {Ground} store the ground these are in (src/ground)
+ * @param {Ground} store the ground these are in (packages/ground)
  */
 export default function Hollows(Terrain, store) {
   this.Terrain = Terrain;

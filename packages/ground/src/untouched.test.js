@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { makeEarth } from "terragen/earth";
 import { makeGround } from "terragen/ground";
-import { Ground, meshOf } from "./index.js";
-import { printOf } from "./fixtures/check.js";
-import { colours } from "./fixtures/scenes.js";
-import FROZEN from "./fixtures/frozen.json";
+import { Ground } from "./index.js";
+import { meshOf } from "./mesh.js";
+import { printOf } from "../fixtures/check.js";
+import { colours } from "../fixtures/scenes.js";
+import FROZEN from "../fixtures/frozen.json";
 
 // chunks with a cliff in them. A game's world is always the Earth of seed 1,
 // whatever its own seed is; the other is for more of a kind

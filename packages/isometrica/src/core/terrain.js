@@ -5,11 +5,11 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "events";
 import Simplex from "../shared/seeded-simplex";
-import { shapeLevel } from "../ground/shape.js";
+import { shapeLevel } from "ground/shape";
 import { cornerAt } from "terragen/cliffs";
 import Climate from "./climate";
 import Hollows from "./hollows";
-import { Ground } from "../ground/store.js";
+import { Ground } from "ground";
 //var TileIterator = require("./tileiterator");
 
 namespace("Isometrica.Core").Terrain = Terrain;
@@ -270,7 +270,7 @@ function contains(tile0, tile1, t) {
  */
 function Terrain(world, base) {
   this.world = world;
-  //every edit of the ground (src/ground): grid points moved; corners a tile
+  //every edit of the ground (packages/ground): grid points moved; corners a tile
   //has for its own, whatever those are - shaped without its neighbours, or by
   //a cliff; how a tile leans by a wall made by hand (core/scree); what is dug
   this.store = new Ground(base || generated, { slope: Terrain.MAX_SLOPE });
@@ -449,7 +449,7 @@ function gridCorners(self, tile, out) {
 
 /**
  * Whether tile is not whole: a corner of it stands alone over a cliff and is
- * cut off it (terragen/cliffs cornerAt; src/ground/mesh draws it so).
+ * cut off it (terragen/cliffs cornerAt; ground/mesh draws it so).
  */
 Terrain.prototype.isCut = function (tile) {
   if (Terrain.isUnder(tile)) return false;
@@ -485,7 +485,7 @@ Terrain.prototype.isCut = function (tile) {
 };
 
 //whether a tile round grid point x, y has corners of its own: the cliffs
-//stand straight there (src/ground/mesh)
+//stand straight there (ground/mesh)
 function ownsRound(self, x, y) {
   if (!self.hasOwn()) return false;
   for (var q = 0; q < 4; q++)
@@ -1064,7 +1064,7 @@ Terrain.prototype.bareFor = function (tile) {
 };
 
 /**
- * Everything that overrides the generated world: the ground's edits (src/ground
+ * Everything that overrides the generated world: the ground's edits (packages/ground
  * save), the names of what is dug, the tiles that were cleared, and when the
  * ground of those still bare was - the rest are grown over, and forgotten.
  *

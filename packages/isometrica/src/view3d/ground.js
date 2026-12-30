@@ -93,7 +93,7 @@ var HIGH = 400,
   // touched)
   REACH = 4,
   // how far off a change shows in what is dug, by the daylight there, tiles
-  // (src/ground/light: past that it is as dark as it gets)
+  // (packages/ground/src/light: past that it is as dark as it gets)
   DAY = 6,
   // chunks whose height is remembered (want), at the most
   SPANS = 8192,
@@ -499,7 +499,7 @@ var SEA_COLOUR = [
 // much of a wood's floor and whether the land is dry; a wall is known by
 // its level normal. Under the water's line but over its sheet it draws the
 // water itself, level, so the line is not where the mesh happens to cut it
-// Dug rock says so by its mark (src/ground writer.js: marked, daylight, floor,
+// Dug rock says so by its mark (ground writer.js: marked, daylight, floor,
 // dry): rock all of it, darker the further in, its floor lighter
 function grounded(material, self) {
   material.onBeforeCompile = function (shader) {
@@ -1420,7 +1420,7 @@ Ground.prototype.read = function (feed) {
       stale(this, x, y);
       any = true;
     }
-    // (the ground meets what is built at its corners: src/ground/mesh)
+    // (the ground meets what is built at its corners: packages/ground/src/mesh)
     if (kind !== CHANGE.GROUND && kind !== CHANGE.BUILDING) continue;
 
     stale(this, x, y);
@@ -1439,7 +1439,7 @@ Ground.prototype.read = function (feed) {
       stale(this, x, y + 2);
       stale(this, x + 2, y + 2);
     }
-    // a wall is carved by what is two tiles off (src/ground/carve), three
+    // a wall is carved by what is two tiles off (packages/ground/src/carve), three
     // where a ball is dug by a tile on corners of its own
     if (kind === CHANGE.GROUND)
       for (var d = -3; d <= 3; d += 6) {

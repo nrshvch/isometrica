@@ -10,9 +10,9 @@ import {
   names,
   openEdges,
   piercings,
-} from "./fixtures/check.js";
-import { chunksOf, editsOf, groundOf } from "./fixtures/scenes.js";
-import PROTOTYPE from "./fixtures/prototype.json";
+} from "../fixtures/check.js";
+import { chunksOf, editsOf, groundOf } from "../fixtures/scenes.js";
+import PROTOTYPE from "../fixtures/prototype.json";
 
 // (many worlds a test: longer where all the cores are busy)
 vi.setConfig({ testTimeout: 30000 });

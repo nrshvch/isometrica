@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import Terrain from "../core/terrain";
 import Hollows from "../core/hollows";
-import { Ground } from "../ground/store";
+import { Ground } from "ground";
 import Level from "./level";
 import { castRay } from "./pick";
 

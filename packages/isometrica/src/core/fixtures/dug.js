@@ -6,7 +6,7 @@ import Random from "shared/random";
 import Terrain from "../terrain";
 import { weather } from "../scree";
 import ErrorCode from "../errorcode";
-import { pieceOf } from "../../ground/fixtures/scenes.js";
+import { pieceOf } from "ground/fixtures/scenes";
 
 var X = 48 * 600,
   Y = 48 * 500,

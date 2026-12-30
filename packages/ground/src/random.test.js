@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { openEdges, piercings } from "./fixtures/check.js";
-import { X, Y, meshOf, tunnels } from "./fixtures/random.js";
+import { openEdges, piercings } from "../fixtures/check.js";
+import { X, Y, meshOf, tunnels } from "../fixtures/random.js";
 
 vi.setConfig({ testTimeout: 60000 });
 

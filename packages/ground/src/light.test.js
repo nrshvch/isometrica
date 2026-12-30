@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { DIG, Ground, box, daylight, slab } from "./index.js";
+import { DIG, Ground, box, slab } from "./index.js";
+import { daylight } from "./light.js";
 
 it("daylight fades from a mouth and is never none", function () {
   // a tunnel into a cliff at x 100

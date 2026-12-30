@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { openEdges } from "../ground/fixtures/check.js";
+import { openEdges } from "ground/fixtures/check";
 import { anyScene, meshOf } from "./fixtures/random.js";
 
 vi.setConfig({ testTimeout: 60000 });

@@ -1,6 +1,6 @@
 # Checks every push, on every branch, and every pull request: the lint (ESLint -
 # the recommended rules, and the ways the packages may depend on each other:
-# shared <- engine, terragen <- isometrica <- the apps), the formatting (Prettier), and
+# shared <- engine, terragen <- ground <- isometrica <- the apps), the formatting (Prettier), and
 # the shared libraries' unit tests - and their benchmarks, printed for every
 # run so that how fast they are stays measured; the world's headless tests,
 # and the 3D view's in Chromium.

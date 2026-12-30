@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import ErrorCode from "./errorcode";
 import Terrain from "./terrain";
 import { ROOM, STOREY } from "./hollows";
-import { slab } from "../ground/shapes.js";
-import { DIG } from "../ground/store.js";
+import { DIG, slab } from "ground";
 
 var at = Terrain.convertToIndex,
   // where a tile's index is under 0

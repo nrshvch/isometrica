@@ -1,9 +1,9 @@
-# 17-ground, part 2 - the library, `isometrica/src/ground/`
+# 17-ground, part 2 - the library, `packages/ground/`
 
 The core keeps its ground in the store (part 5: `Terrain#store`), the view draws by the mesh (part 6: `view3d/fieldmesh.js`). Imports `shared` and `terragen/cliffs` only (lint); no core, view or three.
 New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxel` `surface` takes a `pick` (leave a quad out, tag it).
 
-## API (`index.js`)
+## API (`ground`; the mesh: `ground/mesh`)
 
 - `new Ground(base, {slope})`: `base(x, y)` the generator's height at a grid point, steps. Tiles and points go by the core's number.
 - Shapes: `box(x0, x1, y0, y1, from, to)`, `ball(x, y, h, r)` (h in steps, r in tiles, on a grid point), `slab(x, y, lo4, hi4)`; null when not whole numbers.
@@ -12,7 +12,7 @@ New in `shared`: `rows` (sparse rows by key, laid over another, a digest); `voxe
 - `surfacesOf(tile)` / `columnAt(x, y)`: from below; `cornersAt`, `ownAt`, `heightAt`, `plain()`, `isDug(x0, y0, x1, y1)`.
 - `save()` / `load(rows)`: `points, own, lean, spans, sides`, each `[tile, ...]`, undefined when none; `digest()` kept as it changes; `isBare()`.
 - `meshOf(ground, x0, y0, w, h, {seed, colours, stands, day, always})`: today's arrays, `cast`, `hem`, and `marks` where anything is dug; null: the tiles' mesh.
-  `stands(x, y, floor)`: floor null for the ground, else the four corners. `daylight(ground)` makes a `day`. `broken` says if a chunk needs it; `crownAt`: how low a skirt may hang over a hollow.
+  `stands(x, y, floor)`: floor null for the ground, else the four corners. `daylight(ground)` makes a `day`. Inside: `broken` says if a chunk needs it; `crownAt`: how low a skirt may hang over a hollow.
 - Rows: a span is `[kind 0 dug | 1 heaped, lower 4 corners, middle, upper 4, middle]`: a bound of 32767 is the top itself, a middle is in half steps, -32768 the split's own.
   A side is `[step, x, y in quarters, how far out in 1/16 tile]`; the last settles two balls over one line in any order.
 

@@ -29,7 +29,8 @@ there is one (through `globalThis.process?.`), for the terrain program's
 tools.
 
 What uses it: isometrica's `src/land` (the world put on it), `src/core`,
-`src/ground`, `view3d/world.worker.js`, `worldmap/map.worker.js`.
+`view3d/world.worker.js`, `worldmap/map.worker.js`; and `packages/ground`,
+its `cliffs` alone.
 
 ## What it promises
 
@@ -59,8 +60,9 @@ under them. Then, in one commit:
    its kind needs another block (`[bx, by]` in `pins.json`).
 2. `npm run map:world -w isometrica` - the map made ahead (minutes; CI
    checks it).
-3. What stands on seed 1's Earth: `packages/isometrica/src/ground/fixtures`
-   (`scenes.test.js`), `src/land/land.test.js`, the pictures and hashes of
+3. What stands on seed 1's Earth: `packages/ground/fixtures`
+   (`scenes.test.js`, `untouched.test.js`), isometrica's
+   `src/land/land.test.js`, the pictures and hashes of
    `npm run test:3d`, play3d's golden (`-- --update`), looked at before they
    are kept.
 4. The numbers of `docs/restructure/BASELINE.md` are then of the old world.

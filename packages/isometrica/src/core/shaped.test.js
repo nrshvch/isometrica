@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Random from "shared/random";
-import { DIG, Ground, box, meshOf } from "../ground/index.js";
-import { openEdges, piercings, printOf } from "../ground/fixtures/check.js";
-import { colours, pieceOf } from "../ground/fixtures/scenes.js";
+import { DIG, Ground, box } from "ground";
+import { openEdges, piercings, printOf } from "ground/fixtures/check";
+import { colours, pieceOf } from "ground/fixtures/scenes";
+import { meshOf } from "ground/mesh";
 import SHAPED from "./fixtures/shaped.json";
 import { weather } from "./scree";
 import Terrain from "./terrain";

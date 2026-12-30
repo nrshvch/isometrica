@@ -4,7 +4,7 @@
  * down. Two chunks along x, the edge between them through the middle of it.
  */
 import Random from "shared/random";
-import { DIG, Ground, ball, box } from "../index.js";
+import { DIG, Ground, ball, box } from "../src/index.js";
 import { pieceOf } from "./scenes.js";
 
 export var X = 48 * 600,

@@ -384,18 +384,18 @@ The ground is the skin of the rock, not a height over a place: a cliff is a
 wall of its own. Its top is shaped by its grid points; under it are hollows,
 dug by blocks (Floors).
 
-- Every edit of it is in one store, `src/ground/store.js` (`Terrain#store`):
+- Every edit of it is in one store, `packages/ground` (`Terrain#store`):
   grid points moved, corners of a tile's own, its lean, the air dug. Nothing is
   kept for ground nobody touched, nor for ground put back as it was, so the
   same ground is the same save and the same digest whatever came first. Its
   rows are read by `Terrain`'s methods alone (`tileCorners`, `ownCorners`,
   `plainCorners`, `leanOf`, `shapedHeight`, `isShaped`), never by hand.
 
-- `src/ground/field.js` `fill` says how solid each place x, y, z is, out of the
+- `packages/ground/src/field.js` `fill` says how solid each place x, y, z is, out of the
   store: rock up to the ground, air where it is dug. A voxel is a tile across,
   sampled at the tiles' middles, and a quarter of a tile high: a step of the
   map (`LAYERS`).
-- `src/ground` `meshOf` makes a chunk out of that (`shared/voxel` surface,
+- `ground/mesh` `meshOf` makes a chunk out of that (`shared/voxel` surface,
   Surface Nets) where it has to be: a wall in it, a tile on corners of its
   own, or anything dug within two tiles. Any other keeps the tiles' mesh, the
   same ground and quicker on the page's thread. The two meet at the same
@@ -412,7 +412,7 @@ dug by blocks (Floors).
   the world cut open.
 - After an edit the chunks within three tiles are meshed again, and by the
   daylight those within six of something dug (`view3d/ground.js` `read`).
-- Every tile is drawn to its lines at its own corners (`src/ground/mesh.js`
+- Every tile is drawn to its lines at its own corners (`packages/ground/src/mesh.js`
   `place`): the map's, and under what is built on it, whatever is beside it -
   or dug under it: where a ceiling and the ground share a point the ground says
   where, and the ceiling may be drawn up to a step high. What stands or walks
@@ -422,7 +422,7 @@ dug by blocks (Floors).
 - One rule for ground and wall: two points of a surface side by side are four
   steps apart at most, a step a quarter of a tile. The ground's go up and down
   (`Terrain.MAX_SLOPE`, 45 degrees from edge to edge; steeper is a wall), a
-  wall's sideways (`src/ground/carve.js`). A broken tile lies as the side it
+  wall's sideways (`packages/ground/src/carve.js`). A broken tile lies as the side it
   keeps to, the rest a wall.
 - A cliff's looks are `terragen/cliffs.js`, noise by the place, nothing kept:
   - `carvedAt`, `cornerAt`: a wall's points a storey apart go into the rock,
@@ -437,8 +437,8 @@ dug by blocks (Floors).
     straight behind: a tile tilts by its edge, none sinks whole. The top goes
     down over the sea too, nothing goes up out of it.
 - Walls made by hand look so too. A tile on corners of its own (`own`) is
-  not in the field: `src/ground/ledge.js` draws every top and wall that has one of
-  its corners, carved by the same rule (`src/ground/carve.js`), and takes the
+  not in the field: `ledge.js` there draws every top and wall that has one of
+  its corners, carved by the same rule (`carve.js`), and takes the
   skin's own vertices where the two meet. Scree and a brow come down
   (`core/scree.js`, the generator's patches, two steps at most, walls of 5
   steps and more) are laid on when a plan is done, not shown before: a tile's

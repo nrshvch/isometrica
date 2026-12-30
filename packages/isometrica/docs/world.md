@@ -239,7 +239,7 @@ where isometrica stands with it:
 - **Still objects in the core**: buildings in dictionaries by id and by tile
   (`core/buildings.js:208`, `:209`), and what was cleared off the ground
   (`clearedTiles`, `bareSince` in `core/terrain.js`); its shape is rows by tile
-  (`src/ground/store.js`).
+  (`packages/ground`).
 
 What they become: pictures by number, the atlas a typed table; the ground
 writing rows into a draw list instead of handing pictures over one by one;

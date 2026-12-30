@@ -1,2 +1,2 @@
-//moved to the game: src/ground/shape.js
-export * from "../../src/ground/shape.js";
+//moved to the game: packages/ground/src/shape.js
+export * from "ground/shape";

@@ -19,7 +19,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
-- Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor),
+- Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
+  every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),
   `hollows.js` (tunnels and caves: the names of the floors dug, their rules),
   `surface.js`, `climate.js`,
@@ -87,15 +88,6 @@ page, on a worker - city-sim's `?worker=on` - or a share on a server,
 `?server=on`). No view in it: imports neither `view3d/`, three nor the
 engine (but `events`).
 
-`ground/` - the ground in three axes as a library (go3d step 17,
-`go3d/steps/17-ground/LIBRARY.md`; the core keeps its ground in the store,
-`Terrain#store`, the view draws by its mesh): `store.js`
-(every edit over the generator's heights, sparse; plan, after, apply, saves, a
-digest), `spans.js` (a tile's column as sums on heights), `shapes.js` (box,
-ball, slab), `field.js`, `mesh.js`, `ledge.js`, `light.js`, `shape.js`
-(a tile's own corners out of the map's; the core's too). Imports only
-`shared` and `terragen/cliffs` (lint).
-
 `land/` - what a game's world stands on: Terragen's Earth (`packages/terragen`),
 made once, as the core's ground (`useTerragen`), and a spot for a new city (`startSpot`).
 
@@ -103,7 +95,7 @@ made once, as the core's ground (`useTerragen`), and a spot for a new city (`sta
 `view3d.js` (an engine-three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
 `fieldmesh.js` (a chunk with walls, corners of its own or anything dug, out of
-`src/ground`),
+`ground/mesh`),
 `space.js` (the one mapping from the world's x, y, h to three's space:
 the world's axes are left-handed, 2D's, and hang under one mirror at the
 scene's root - `stage.world`; read it before adding anything to the scene),
@@ -191,9 +183,8 @@ The pages to look at all this without a game are an app of their own:
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run bench` - the ground library's benchmark.
-- `npm run test` - `src/core`'s, `src/view`'s, `src/worldmap`'s, `src/ground`'s and
-  `src/land`'s unit tests (Vitest).
+- `npm run test` - `src/core`'s, `src/view`'s, `src/worldmap`'s and `src/land`'s
+  unit tests (Vitest).
 - `npm run map:world` - the world's map made ahead, after the generator
   changed (`tools/worldmap.mjs`; `-- --check` whether it is due).
 - `npm run generate:sounds`, `generate:music` - every sound and piece out

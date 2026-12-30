@@ -1,5 +1,5 @@
 /**
- * A chunk's ground out of the store in three axes (src/ground meshOf), where
+ * A chunk's ground out of the store in three axes (ground/mesh meshOf), where
  * the tiles' mesh cannot say it: a wall, a tile on corners of its own, anything
  * dug near. What the ground's library is told of the world is here: what
  * stands on which floor, how much daylight there is. No three about: the page
@@ -7,7 +7,7 @@
  * See packages/isometrica/docs/view.md (The ground in three axes).
  */
 import Terrain from "../core/terrain";
-import { daylight, meshOf } from "../ground";
+import { daylight, meshOf } from "ground/mesh";
 
 /**
  * @param {Object} core the world

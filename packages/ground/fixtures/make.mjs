@@ -1,5 +1,5 @@
 /**
- * node packages/isometrica/src/ground/fixtures/make.mjs <lab/ground-3d of the
+ * node packages/ground/fixtures/make.mjs <lab/ground-3d of the
  * prototype> <its meshes' folder>
  *
  * Writes prototype.json: the prototype's scenes and references put together

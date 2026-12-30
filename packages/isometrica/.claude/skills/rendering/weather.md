@@ -136,7 +136,7 @@ shadow map:
   air before it), so the reader (`fieldOver`, the shader's sum) leaves
   out of the four tiles round a place those whose top is a cliff over it
   (higher than ground can rise that far: SLOPE, ROOM). A wall is carved
-  into its tile (`ground/carve.js`), to its middle and past it, where all
+  into its tile (`packages/ground/src/carve.js`), to its middle and past it, where all
   four tops may be a cliff over the place: it is read further on along its
   own light then (AWAY, OUT) - the plateau's sheet there drew dark specks
   in a sunlit cliff's hollows. What went wrong

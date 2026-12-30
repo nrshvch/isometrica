@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { DIG, Ground, box } from "./index.js";
-import { pieceOf } from "./fixtures/scenes.js";
+import { pieceOf } from "../fixtures/scenes.js";
 import { Writer } from "./writer.js";
 
 // (a file of its own: the mesh's writer, kept from chunk to chunk, is new here)

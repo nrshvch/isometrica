@@ -7,9 +7,9 @@ import {
   piercings,
   topsGone,
   triangles,
-} from "../ground/fixtures/check.js";
+} from "ground/fixtures/check";
 import { dig, overTunnels } from "./fixtures/dug.js";
-import { pieceOf } from "../ground/fixtures/scenes.js";
+import { pieceOf } from "ground/fixtures/scenes";
 
 vi.setConfig({ testTimeout: 60000 });
 

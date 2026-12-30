@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { DIG, Ground, HEAP, box, crownAt, meshOf } from "./index.js";
-import { names, openEdges, piercings, triangles } from "./fixtures/check.js";
-import { pieceOf } from "./fixtures/scenes.js";
+import { DIG, Ground, HEAP, box } from "./index.js";
+import { crownAt, meshOf } from "./mesh.js";
+import { names, openEdges, piercings, triangles } from "../fixtures/check.js";
+import { pieceOf } from "../fixtures/scenes.js";
 
 // (many worlds a test: longer where all the cores are busy)
 vi.setConfig({ testTimeout: 30000 });
