@@ -31,6 +31,9 @@ on:
       - "!**/vitest.config.js"
       - "!packages/*/docs/**"
       - "!packages/*/tools/**"
+      # (but the test run before the build: red, it holds the deploy)
+      - "packages/isometrica/tools/args.mjs"
+      - "packages/isometrica/tools/traffictest.mjs"
       - "!packages/engine/perf/**"
       - "!packages/terragen/pins/**"
       - "!packages/isometrica/multiplayer/**"

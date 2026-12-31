@@ -2,9 +2,9 @@
  * npm run test:deploys - whether a push deploys an app whenever something it
  * is built of changed. Each app is built as its workflow builds it, from a
  * copy of the repository, then once more with every file its workflow's
- * `paths` leaves out gone from the copy: what is built, and the Worker
- * bundled (wrangler, a dry run), are to be the same to the byte. A build that
- * fails or differs reads a file whose change would deploy nothing: put it in
+ * `paths` leaves out gone from the copy: what is built, and the Workers
+ * bundled (wrangler, dry runs), are to be the same to the byte, and the test
+ * the workflow runs before it is to pass. One that fails or differs reads a file whose change would deploy nothing: put it in
  * the workflow's `paths`. Exits 1 if any does. See README.md, Deploying.
  *
  *   node tools/deploys.mjs [workflow ...] [--keep]
@@ -45,15 +45,45 @@ function say(ok, text) {
   console.log((ok ? "ok   " : "FAIL ") + text);
 }
 
-// a workflow's `paths`, and what it gives _deploy.yml
+// a workflow's `paths`, and what it gives _deploy.yml. It is read by its lines:
+// one written in another way is refused, not passed over
 function workflow(name) {
-  var text = fs.readFileSync(path.join(ROOT, WORKFLOWS, name + ".yml"), "utf8"),
-    block = /^ {4}paths:\n((?: {6}(?:-|#).*\n)+)/m.exec(text),
-    given = (key) => new RegExp("^ {6}" + key + ": (.+)$", "m").exec(text)[1];
+  var lines = fs
+      .readFileSync(path.join(ROOT, WORKFLOWS, name + ".yml"), "utf8")
+      .split(/\r?\n/),
+    given = function (key) {
+      var line = lines.find((l) => l.startsWith("      " + key + ": "));
+
+      return line && line.slice(8 + key.length).trim();
+    },
+    on = lines.indexOf("on:"),
+    head = [
+      "  push:",
+      '    branches: ["**"]',
+      '    tags: ["' + given("app") + '/v*"]',
+      "    paths:",
+    ],
+    paths = [];
+
+  head.forEach(function (line, i) {
+    if (on < 0 || lines[on + 1 + i] !== line)
+      throw new Error("not `" + line.trim() + "` but " + lines[on + 1 + i]);
+  });
+  for (var i = on + 1 + head.length; !/^ {0,5}\S/.test(lines[i]); i++) {
+    if (/^\s*(#.*)?$/.test(lines[i])) continue;
+
+    var one = /^ {6}- "([^"]+)"$/.exec(lines[i]);
+
+    if (one === null)
+      throw new Error('a path is `- "..."` alone, not ' + lines[i].trim());
+    paths.push(one[1]);
+  }
 
   return {
-    paths: Array.from(block[1].matchAll(/^ {6}- "(.+)"$/gm), (m) => m[1]),
+    paths: paths,
     directory: given("directory"),
+    // what is run before the build, if anything
+    test: given("test"),
     build: given("build"),
   };
 }
@@ -124,10 +154,16 @@ function hashes(dir) {
   );
 }
 
-// the app built in dir, and its Worker: the files, or what was said instead
+// the app tested and built in dir, and its Workers bundled as they are for dev
+// and for production: the files, or what was said instead
 function made(flow, dir) {
   var app = path.join(dir, flow.directory),
-    worker = path.join(dir, "worker-built"),
+    workers = path.join(dir, "workers-built"),
+    bundle = (name, env) =>
+      "npx --no-install wrangler deploy --dry-run " +
+      env +
+      " --outdir " +
+      JSON.stringify(path.join(workers, name)),
     env = Object.assign({}, process.env, {
       GITHUB_SHA: "0000000",
       WRANGLER_SEND_METRICS: "false",
@@ -136,13 +172,13 @@ function made(flow, dir) {
 
   delete env.GITHUB_REF;
   for (var [command, cwd] of [
+    [flow.test, dir],
     [flow.build, dir],
-    [
-      "npx --no-install wrangler deploy --dry-run --env= --outdir " +
-        JSON.stringify(worker),
-      app,
-    ],
+    [bundle("dev", "--env="), app],
+    [bundle("production", "--env production"), app],
   ]) {
+    if (!command) continue;
+
     var r = spawnSync(command, { cwd, env, shell: true, encoding: "utf8" });
 
     if (r.status !== 0)
@@ -151,21 +187,28 @@ function made(flow, dir) {
   out = new Map([
     ...hashes(path.join(app, "dist")),
     // (wrangler writes when it was made beside it)
-    ...Array.from(hashes(worker))
-      .filter(([file]) => file !== "README.md")
+    ...Array.from(hashes(workers))
+      .filter(([file]) => path.basename(file) !== "README.md")
       .map(([file, hash]) => ["worker: " + file, hash]),
   ]);
   // Tailwind would read them for its classes the second time
   fs.rmSync(path.join(app, "dist"), { recursive: true });
-  fs.rmSync(worker, { recursive: true });
+  fs.rmSync(workers, { recursive: true });
 
   return { files: out };
 }
 
 function check(name) {
-  var flow = workflow(name),
-    patterns = flow.paths.map(pattern),
-    // (what git has, and what is not added to it yet)
+  var flow, patterns;
+
+  try {
+    flow = workflow(name);
+    patterns = flow.paths.map(pattern);
+  } catch (e) {
+    return say(false, name + ".yml: " + e.message);
+  }
+
+  var // (what git has, and what is not added to it yet)
     files = execFileSync(
       "git",
       ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
