@@ -326,8 +326,8 @@ then `npx vite preview` in `city-sim`) - and know nothing of the game.
   frame lost and a share opened again, ground cleared over an edge: every
   copy its share's world region by region to the byte, every bulldozer
   owned by one share at every frame, the same twice. `apps/server`'s
-  `npm run test:server` tries the Durable Object run locally
-  (`npm run dev:shares`) with two pages.
+  `npm run test:server` tries the Durable Object, run locally, with two
+  pages.
 - `npm run world:smoke -- <url>` - on a generated town (`--city=town` by
   default): the game objects and tickers there are for smoke, what it costs
   a frame (its tickers, or since step 4 its section), the chimneys in reach

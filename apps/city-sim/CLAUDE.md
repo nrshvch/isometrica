@@ -43,7 +43,7 @@ isometrica's: look there, and put such changes there.
 - `tools/` - `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
   through its canvas and screens: `npm run test:play3d`, `-- --prod`
   against a production build), `pan3d.mjs` (`npm run test:pan3d`: the
-  view's cost a frame while panning and zooming, against bounds),
+  view's cost a frame while panning and zooming, its counts held),
   `handed.mjs` (which way round the game shows the world, measured),
   play3d's golden and pictures in `play3d/{goldens,out}`,
   `precache.js` (the build writes the file list into sw.js),
@@ -61,7 +61,7 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 - `npm run dev:worker` - built and served by the Worker with its saves,
   http://localhost:8787
 - At the root, `npm run dev:shares` - the same, with the world on the server
-  (`?server=on`, `apps/server`); `npm run test:server` against it.
+  (`?server=on`, `apps/server`); `npm run test:server` tries it.
 - `npm run generate:logo`, `npm run generate:icons` - write checked-in files.
 - Deploy: `.github/workflows/city-sim.yml`.
 

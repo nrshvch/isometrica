@@ -118,7 +118,7 @@ change those there, not here.
 - `npm run dev` (saves in the browser only), `npm run build`,
   `npm run dev:worker` (built, served by the Worker with saves,
   http://localhost:8787); at the root `npm run dev:shares` (the same with the
-  world on the server: `?server=on`; `npm run test:server` against it).
+  world on the server: `?server=on`; `npm run test:server` tries it).
 - `?debug=on` or the menu's Debug panel; the HUD's map button.
 - Deploy: `.github/workflows/city-sim.yml` - `prod` (https://peeps.land)
   from a `city-sim/vX.Y.Z` tag, `dev` (https://dev.peeps.land) from main,

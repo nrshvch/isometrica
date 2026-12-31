@@ -73,12 +73,36 @@ here: it would read dev's saves; production's needs `script_name` and
 ../city-sim/wrangler.jsonc --local`, http://localhost:8787, this one at the
   address; their storage in `apps/server/.wrangler`); open `/?server=on`, and
   the same city's address with `?server=on` in another profile.
-- `npm run test:server` (`tools/servertest.mjs`, with `dev:shares` running) - two fresh pages on
-  one city each build a road and see the other's; a third, after both
+- `npm run test:server` (`tools/servertest.mjs`) - builds the game and runs
+  both Workers itself, `--local`, on a free port, with a storage of its own
+  thrown away after; or, given an address, tries the server there. Two fresh
+  pages on one city each build a road and see the other's; a third, after both
   left, finds both; from node, ground cleared over a share's edge, the
-  bulldozers handed from one Durable Object to the next. Today it hangs
-  after its first check (`docs/restructure/BASELINE.md`): its `free()` finds no
-  tile, and the share refuses the road.
+  bulldozers handed from one Durable Object to the next. Every wait has an end:
+  it fails, it does not hang. About 100 s; seed 9's town, so that the pages have
+  the same first town (Known wrong). A road is ordered where the page's
+  ground and the server's both take one.
+
+## Known wrong
+
+Held by `test:server` as `known(...)`: green while it is so; put right, it
+goes red, and the check is made one like the others.
+
+- The server's world stands on the core's noise, the page's on Terragen's Earth
+  (nothing here calls `useTerragen`): a road where the noise has water is
+  refused by the share and stands on every page.
+- An order for a tile that is none (-1) throws in the share's `command`, and
+  whoever sent it is never answered.
+- A new player at a city's address is not shown it: the game gives them a first
+  town under that id (city-sim `src/ui/session.js` `nothingToComeBackTo`), and
+  the page asks for the share _that_ town is in, not for `home`.
+- A client of two shares never hears the answers of the one it joined first:
+  each share counts who is connected by itself (`who`), and
+  `core/shareclient.js` keeps the last it was told.
+- A page's world moves itself on, a tick a second, till its base has come
+  (`view/host.js` OnServer): its clock is a second or so ahead of the server's
+  from then on, and every digest off by that alone. Printed, not held: it goes
+  by how fast the machine is.
 
 ## Not yet
 

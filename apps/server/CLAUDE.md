@@ -30,8 +30,10 @@ skill `multiplayer`).
 - `npm test` - what the server is made of, all the way down: no view, no three,
   not the ground's mesher (`tools/graphtest.mjs`; a second, in the root's
   `npm test`).
-- `npm run test:server` against it: hangs after its first check, known
-  (`docs/restructure/BASELINE.md`), and not in CI.
+- `npm run test:server` - the same built and served by itself on a free port,
+  its storage thrown away after, and tried with three pages and a client from
+  node (`-- http://localhost:8787` against `dev:shares`). In CI. What it
+  prints as `known wrong` is so today: skill `server`, Known wrong.
 - `npx wrangler deploy --dry-run` here - its bundle, its size.
 
 ## Skills (`.claude/skills/`)
