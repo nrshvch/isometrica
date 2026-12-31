@@ -10,7 +10,8 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phases 0 to 7 done** (the owner's word, 2026-12-30).
+Status: **phases 0 to 7 done** (the owner's word, 2026-12-30). The economy's phase is
+planned in `ECONOMY.md` and waits for his word.
 
 ## The target
 

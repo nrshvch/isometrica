@@ -1,0 +1,52 @@
+# The economy into city-sim-rules: the plan
+
+Proposed 2026-12-31, not begun: it waits for the owner's word. Paths are under
+`packages/isometrica/src/`. Must hold: saves, digests, frames, generated cities
+and every pin the same; old faults stay; isometrica never imports the rules.
+
+## Whose is what
+
+- The game's, whole files: `core/city/{citypopulation,cityjobs,cityresources,citystats,laboratory}.js`,
+  `core/worth.js`, `core/research*.js`, `core/gatherreq.js`.
+- The game's, inside the world's files: the prices in `core/config.js`; income,
+  budget, money checks in `core/city.js`; `produce`, `demand` in
+  `core/building.js`; `costOf` in `core/levels.js` and `citybuildings.js`;
+  `costShare` in `core/roadrules.js`; in the class data `constructionCost`,
+  `producing`, `demanding`, `taxPerResident`.
+- The world's: buildings, roads, area, water, construction, saves, shares, and
+  how many a building holds (`citizenCapacity`, `jobs`, `needsJobs`): citygen
+  balances by it, traffic goes by it. Who lives and works there is the game's.
+
+## Three designs
+
+- A. Numbers and formulas alone (400 lines): people, jobs, taxes stay. Half of it.
+- B, recommended. The economy an object given to `Logic` (`options.rules`:
+  prices, costs, `open(city)` for treasury, population, jobs, lab, stats,
+  `tick`, `want`); 1,400 lines moved, 300 rewritten. `City` reads `city.rules`
+  and keeps its property names. `Logic` throws without rules.
+- C. The whole City out (6,000 lines): waits for the multiplayer program, whose
+  open questions (R9, R10) say where City is cut.
+
+What B needs: a worker entry of the app's own (functions are not posted to a
+worker); `city-sim-rules/economy` apart from `index.js`, which stays without
+imports; the view's price tags and wants asked of the world's rules; the lab
+allowed to import `city-sim-rules`; the played headless tests given the rules.
+The order of listeners is behaviour (tick: stats, population, city, buildings;
+`buildingRemoved`: water, roads, population, buildings): `open` does no `init`.
+
+## Steps, each green by itself
+
+1. Pins, no code moved: costs, income, upkeep, tax, upgrades of every code;
+   two Earth towns tick by tick; hashes of the frames, on the worker and in
+   shares; the listeners' order.
+2. The seam, the code of today behind it as the default.
+3. The app's worker entry; the view asks `world.rules`.
+4. The test tools take the rules; isometrica keeps one town played on rules
+   that charge nothing.
+5. The numbers move.
+6. The services, `worth.js`, `produce` and `demand` move.
+7. The default goes; lint, `CLAUDE.md`s, skills.
+
+A verifier compares: `BASELINE.md`'s hashes, every Earth pin unedited,
+`test:core`'s save hashes, old saves in new code and back, play3d by check
+name, `test:server`, the bundles.
