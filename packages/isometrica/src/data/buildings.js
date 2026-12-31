@@ -3,7 +3,7 @@
 
 //TODO !!! BUILDINGDATA HAS CIRCULAR DEPENDENCIES -> Core need BuildingData and vice versa; ATM it works as it is, but be aware
 
-import namespace from "namespace";
+import namespace from "../core/namespace.js";
 import BuildingCode from "./buildingcode";
 import BuildingClassCode from "./classcode";
 import RenderLayer from "./renderlayer";

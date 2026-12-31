@@ -22,8 +22,7 @@ import react from "eslint-plugin-react";
 
 // What each package may not import, by name or by a relative path into it.
 // The engine's packages are imported by their own names as well.
-var ENGINE =
-    "^(engine|engine-three|namespace|reactive-property)(/|$)|(^|/)engine(/|$)",
+var ENGINE = "^(engine|engine-three|reactive-property)(/|$)|(^|/)engine(/|$)",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
   // the package's insides, its folder from two folders down or more, and
@@ -41,8 +40,8 @@ var ENGINE =
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
   // names that are gone: events is shared's, and the bare name node's own,
-  // which would be taken without a word
-  GONE = "^events(/|$)";
+  // which would be taken without a word; namespace is isometrica's own
+  GONE = "^(events|namespace)(/|$)";
 
 var ORDER =
   "Dependencies go shared <- engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
@@ -167,8 +166,7 @@ export default [
     ],
     languageOptions: { globals: { ...globals.node } },
   },
-  // a global the code really has: the engine's namespace() makes
-  // window.Isometrica
+  // a global the code really has: core/namespace.js makes window.Isometrica
   {
     files: ["packages/isometrica/src/**/*.js"],
     languageOptions: {

@@ -3,7 +3,7 @@
  * which wins when both changed (#reconcile).
  * See packages/isometrica/.claude/skills/buildings/city.md (Saves).
  */
-import namespace from "namespace";
+import namespace from "../namespace.js";
 
 var Core = namespace("Isometrica.Core");
 Core.CitySync = CitySync;

@@ -23,6 +23,7 @@ var PRIORITIES = PERF + "PRIORITIES.md";
 var WATCHED = [
   "packages/engine/",
   "packages/shared/events/",
+  "packages/isometrica/src/core/namespace.js",
   "packages/shared/draw/",
   "packages/shared/spatial/",
   "packages/shared/schedule/",
@@ -37,7 +38,10 @@ var WATCHED = [
 var RECENT_DAYS = 30;
 
 // what moved from one package to another since then: now, and before it
-var MOVED = [["packages/shared/events", "packages/engine/events"]];
+var MOVED = [
+  ["packages/shared/events", "packages/engine/events"],
+  ["packages/isometrica/src/core/namespace.js", "packages/engine/namespace/main.js"],
+];
 
 // a path as it is and as it was, whichever is given: before 2026-12-30 the
 // packages lay at the top of the repository, and history, the notes and

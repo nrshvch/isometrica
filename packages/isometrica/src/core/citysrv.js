@@ -2,7 +2,7 @@
  * Created by denis on 9/17/14.
  */
 import City from "./city";
-import namespace from "namespace";
+import namespace from "./namespace.js";
 import Events from "shared/events";
 
 var Core = namespace("Isometrica.Core");

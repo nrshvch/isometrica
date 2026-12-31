@@ -4,7 +4,7 @@ import Events from "shared/events";
 import ResearchState from "../researchstate";
 import Direction from "../researchdirection";
 import BuildingData from "../../data/buildings";
-import namespace from "namespace";
+import namespace from "../namespace.js";
 
 var CityService = namespace("Isometrica.Core.CityService");
 CityService.Laboratory = Lab;

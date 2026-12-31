@@ -33,6 +33,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   `closures.js` (roads shut), `congestion.js` (how busy the roads are where
   nobody drives them), `roadgraph.js` (the roads as cars read them);
   `data/responders.js` the kinds.
+- `namespace.js` - `namespace("Isometrica.X")`: the old global `Isometrica`,
+  which the core and the data hang their parts on.
 - `logic.js` (the world's clock - `advance`, ticks, catching up - seeded
   chance, names that last), `commands.js` (what the player does, as plain
   objects: `Logic#command`), `vtime.js` (the game's time of day),

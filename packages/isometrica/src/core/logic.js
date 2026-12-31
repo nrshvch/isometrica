@@ -17,7 +17,7 @@ import Closures from "./closures";
 import Congestion from "./congestion";
 import Responders from "./responders";
 import Commands from "./commands";
-import namespace from "namespace";
+import namespace from "./namespace.js";
 
 namespace("Isometrica.Core").Logic = Logic;
 

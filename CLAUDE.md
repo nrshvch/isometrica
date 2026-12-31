@@ -29,7 +29,7 @@ The packages:
 - `packages/engine/` - `three/` (`engine-three`: the generic three.js layer of the
   3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`,
   `Lines`) and
-  the small packages `namespace`, `reactive-property`. The 2D
+  the small package `reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
 - `packages/terragen/` - a seed in, a world's heights out, pinned by hash: a

@@ -14,7 +14,7 @@ import Levels from "../levels";
 import Terrain from "../terrain";
 import TileIterator from "../tileiterator";
 
-import namespace from "namespace";
+import namespace from "../namespace.js";
 import Rotation from "../rotation";
 import * as RoadRules from "../roadrules";
 var CityService = namespace("Isometrica.Core.CityService");

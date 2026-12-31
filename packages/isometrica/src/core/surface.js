@@ -3,7 +3,7 @@
  * B (x + 1, y), C (x, y + 1), D (x + 1, y + 1), saved with it.
  * See packages/isometrica/.claude/skills/buildings/going-up.md (Surfaces).
  */
-import namespace from "namespace";
+import namespace from "./namespace.js";
 import * as RoadRules from "./roadrules";
 import Terrain from "./terrain";
 import TerrainType from "./terraintype";

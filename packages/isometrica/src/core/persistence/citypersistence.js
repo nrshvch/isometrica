@@ -10,7 +10,7 @@ import { VERSION, refusal } from "./refusal";
 import CityService from "../citysrv";
 import Config from "../config";
 import InitialCity from "../../data/initialcity";
-import namespace from "namespace";
+import namespace from "../namespace.js";
 
 var Core = namespace("Isometrica.Core");
 Core.CityPersistence = CityPersistence;

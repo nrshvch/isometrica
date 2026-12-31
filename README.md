@@ -10,8 +10,8 @@ A game played in one isometric world, in one repository: applications in
   with its unit tests and benchmarks (`npm test`, `npm run bench`); it
   imports from none of them.
 - [`packages/engine/`](packages/engine) - the three.js layer the world is drawn with, and the
-  small packages the world and the game use (`namespace`,
-  `reactive-property`), ES modules imported from source - nothing to build.
+  small package the game's screens use (`reactive-property`), ES modules
+  imported from source - nothing to build.
 - [`packages/terragen/`](packages/terragen) - the land: a seed in, a world's
   heights out - continents, mountains, cliffs. Knows no world.
 - [`packages/ground/`](packages/ground) - the ground in three axes: what is

@@ -8,7 +8,7 @@ import Woods from "./woods";
 import BuildingService from "./buildings";
 import Terrain from "./terrain";
 import Events from "shared/events";
-import namespace from "namespace";
+import namespace from "./namespace.js";
 import Climate from "./climate";
 
 var Core = namespace("Isometrica.Core");

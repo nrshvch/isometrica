@@ -1,5 +1,5 @@
 /** @lends TileIterator */
-import Namespace from "namespace";
+import Namespace from "./namespace.js";
 import Terrain from "./terrain";
 
 var TerrainDY = Terrain.dy;

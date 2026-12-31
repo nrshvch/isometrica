@@ -21,6 +21,10 @@ var PROGRAM = "packages/isometrica/multiplayer",
 //merged since have them there; then some went from one package to another
 var MOVED = [
   ["packages/shared/events", "packages/engine/events"],
+  [
+    "packages/isometrica/src/core/namespace.js",
+    "packages/engine/namespace/main.js",
+  ],
   ["packages/isometrica/fixtures/cities", "isometrica/lab/cities"],
   ["packages/isometrica/fixtures/trafficbed", "isometrica/lab/trafficbed"],
   ["apps/lab", "isometrica/lab"],

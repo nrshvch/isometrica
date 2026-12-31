@@ -9,7 +9,7 @@ import Resources from "../resources";
 import Events from "shared/events";
 import BuildingData from "../../data/buildings";
 import VTime from "../vtime";
-import namespace from "namespace";
+import namespace from "../namespace.js";
 
 var CityService = namespace("Isometrica.Core.CityService");
 CityService.Stats = CityStats;

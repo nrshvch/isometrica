@@ -2,7 +2,7 @@
  * Created by denis on 8/30/14.
  */
 import Events from "shared/events";
-import Namespace from "namespace";
+import Namespace from "./namespace.js";
 import Enumeration from "../shared/enumeration";
 import Terrain from "./terrain";
 

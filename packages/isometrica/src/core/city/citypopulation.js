@@ -9,7 +9,7 @@ import Events from "shared/events";
 import Resource from "../resourcecode";
 import TileParamsMan from "../world/tileparamsmanager";
 
-import namespace from "namespace";
+import namespace from "../namespace.js";
 var CityService = namespace("Isometrica.Core.CityService");
 CityService.Population = CityPopulation;
 

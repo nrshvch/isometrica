@@ -11,7 +11,7 @@ import BuildingState from "../buildingstate";
 import Terrain from "../terrain";
 import TileIterator from "../tileiterator";
 
-import namespace from "namespace";
+import namespace from "../namespace.js";
 var CityService = namespace("Isometrica.Core.CityService");
 CityService.Roads = CityRoads;
 

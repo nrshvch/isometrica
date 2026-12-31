@@ -32,7 +32,7 @@ import { Heap, NumMap } from "shared/typed";
  */
 import BuildingPositioning from "./buildingpositioning";
 
-import Namespace from "namespace";
+import Namespace from "./namespace.js";
 import Surface from "./surface";
 import Rotation from "./rotation";
 import { regionOfTile } from "./persistence/regions";

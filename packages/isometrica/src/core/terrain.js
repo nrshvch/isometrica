@@ -1,6 +1,6 @@
 //TODO cache terrain Z values
 
-import namespace from "namespace";
+import namespace from "./namespace.js";
 import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "shared/events";

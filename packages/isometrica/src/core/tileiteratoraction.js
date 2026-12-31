@@ -1,5 +1,5 @@
 /** @lends TileIteratorAction */
-import Namespace from "namespace";
+import Namespace from "./namespace.js";
 import TileIterator from "./tileiterator";
 
 var Core = Namespace("Isometrica.Core");

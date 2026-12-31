@@ -1,6 +1,0 @@
-{
-  "name": "namespace",
-  "private": true,
-  "type": "module",
-  "main": "main.js"
-}

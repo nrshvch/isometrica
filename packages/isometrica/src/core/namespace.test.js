@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import namespace from "./main.js";
+import namespace from "./namespace.js";
 
 afterEach(function () {
   delete globalThis.NsTestA;

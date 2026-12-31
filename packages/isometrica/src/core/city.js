@@ -1,4 +1,4 @@
-import namespace from "namespace";
+import namespace from "./namespace.js";
 import Events from "shared/events";
 import Laboratory from "./city/laboratory";
 import CityStats from "./city/citystats";
