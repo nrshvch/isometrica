@@ -25,10 +25,9 @@ history and the 2D branches.
   (a left-handed scene under one mirror at its root: `Left`, `MIRROR`,
   `Stage`'s `left` and `world`, `Orbit`'s `left`). How the
   world uses it: isometrica `src/view3d` and `go3d/knowledge/threejs.md`.
-- `reactive-property/` - a value to set and watch (city-sim's screens). Its
-  events are an older copy of `shared/events`, not to be swapped for it: there
-  an event called with a function subscribes it, and a property tells of a
-  change by calling its event with itself, a function.
+- `reactive-property/` - a value to set and watch (city-sim's screens), on
+  `shared/events`: it tells of a change by `Events.fire`, never by calling its
+  event, which called with a function - the property itself - subscribes it.
 
 ## Docs
 

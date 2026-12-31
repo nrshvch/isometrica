@@ -1,7 +1,8 @@
 // reactive-property - entry point
 // Extracted verbatim from the pre-existing browserify bundle, now an ES
-// module. Do not reformat the body.
-import Events from "./events.js";
+// module. Do not reformat the body. It tells of a change by Events.fire, not
+// by calling its event: called with a function - itself - that subscribes it.
+import Events from "shared/events";
 
 function unsubscribe(prop) {
     var subs = prop._subs,
@@ -25,7 +26,7 @@ function nestedSubscribe(prop, caller) {
 function trySubscribe(prop, val, caller) {
     if (typeof val === "function" && typeof val.onChange !== "undefined") {
         prop._subs.push(val.onChange(function () {
-            prop.change(caller, caller());
+            Events.fire(prop, "change", caller, caller());
         }));
     }
 }
@@ -47,7 +48,7 @@ function accessor(prop, caller, newVal, quiet) {
     nestedSubscribe(prop, caller);
 
     if (quiet === undefined || !quiet)
-        prop.change(caller, newVal);
+        Events.fire(prop, "change", caller, newVal);
 
     return caller;
 }
