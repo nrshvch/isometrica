@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMatch } from "react-router";
-import Events from "events";
+import Events from "shared/events";
 import Numeral from "numeral";
 import { camera as cameraRecord } from "isometrica/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";

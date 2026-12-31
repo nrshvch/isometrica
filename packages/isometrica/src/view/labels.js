@@ -8,7 +8,7 @@
  * label. See packages/isometrica/docs/view.md (Words).
  */
 import { isCutAway } from "./pick";
-import Events from "events";
+import Events from "shared/events";
 import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";

@@ -16,10 +16,11 @@ var PROGRAM = "packages/isometrica/multiplayer",
   //the most of a paragraph printed, characters
   WIDE = 320;
 
-//a path as it is and as it was, whichever of the two is given: before
-//2026-12-30 the packages lay at the top of the repository, and history and
-//branches not merged since have them there
+//a path as it is and as it was, whichever is given: before 2026-12-30 the
+//packages lay at the top of the repository, and history and branches not
+//merged since have them there; then some went from one package to another
 var MOVED = [
+  ["packages/shared/events", "packages/engine/events"],
   ["packages/isometrica/fixtures/cities", "isometrica/lab/cities"],
   ["packages/isometrica/fixtures/trafficbed", "isometrica/lab/trafficbed"],
   ["apps/lab", "isometrica/lab"],
@@ -30,10 +31,10 @@ var MOVED = [
 ];
 
 function everywhere(paths) {
-  var out = new Set();
+  var out = new Set(paths);
 
-  for (var path of paths) {
-    out.add(path);
+  //(what is added on the way is gone over too: a path may have moved twice)
+  for (var path of out) {
     for (var side of [0, 1]) {
       var pair = MOVED.find(
         (m) => path === m[side] || path.startsWith(m[side] + "/"),

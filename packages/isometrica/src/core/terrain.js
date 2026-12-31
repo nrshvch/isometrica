@@ -3,7 +3,7 @@
 import namespace from "namespace";
 import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
-import Events from "events";
+import Events from "shared/events";
 import Simplex from "../shared/seeded-simplex";
 import { shapeLevel } from "ground/shape";
 import { cornerAt } from "terragen/cliffs";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import Emitter from "./main.js";
+import Emitter from "./index.js";
 import Events from "./events.js";
 
 describe("events", function () {
@@ -7,9 +7,14 @@ describe("events", function () {
     var host = {},
       log = [];
 
-    Events.on(host, "go", function (s, a, d) {
-      log.push(["a", s === host, a, d]);
-    }, "data");
+    Events.on(
+      host,
+      "go",
+      function (s, a, d) {
+        log.push(["a", s === host, a, d]);
+      },
+      "data",
+    );
     Events.on(host, "go", function () {
       log.push("b");
     });

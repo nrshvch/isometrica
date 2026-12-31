@@ -3,7 +3,7 @@
  */
 import City from "./city";
 import namespace from "namespace";
-import Events from "events";
+import Events from "shared/events";
 
 var Core = namespace("Isometrica.Core");
 Core.CityService = CityService;

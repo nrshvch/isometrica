@@ -1,6 +1,0 @@
-{
-  "name": "events",
-  "private": true,
-  "type": "module",
-  "main": "main.js"
-}

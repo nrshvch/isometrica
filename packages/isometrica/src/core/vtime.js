@@ -1,4 +1,4 @@
-import Events from "events";
+import Events from "shared/events";
 
 //The clock the city runs on: one tick of the world is so much game time -
 //each game says how much (VTime.setTickLength): five minutes building the

@@ -2,7 +2,7 @@
  * Who lives where: each house's count, growing into the room houses have.
  * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
  */
-import Events from "events";
+import Events from "shared/events";
 /**
  * @type {TileParam}
  */

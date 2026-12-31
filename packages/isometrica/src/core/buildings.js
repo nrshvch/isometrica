@@ -5,7 +5,7 @@
 //don't forget that second approach will take more cpu time.
 //Try instancing only one tree and each time, when tile is requested put that instance in tile. Kinda singleton tree))
 
-import Events from "events";
+import Events from "shared/events";
 import BuildingData from "../data/buildings";
 import Building from "./building";
 import BuildingState from "./buildingstate";

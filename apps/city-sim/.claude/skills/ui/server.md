@@ -48,10 +48,8 @@ as before without `?server=on`.
 (`workers_dev` off, no routes, no previews), `CITY_SAVES` and
 `WORLD_SHARES` bound, migrations `v1` CitySaves and `v2` WorldShare, rate
 limit namespace 1003 - all its own: the workflow deploys the top level
-(`--env=`) and `production`, never `shares`. The top level gained only
-`alias` `events` → the engine's (isometrica's core imports the engine's
-`events`, which esbuild would otherwise leave to node's); the top level's
-and production's bundles and bindings are the same as before
+(`--env=`) and `production`, never `shares`. The top
+level's and production's bundles and bindings are the same as before it
 (`wrangler deploy --dry-run`).
 
 Deploying it would be `wrangler deploy --env shares`: a new Worker

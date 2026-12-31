@@ -37,6 +37,9 @@ packages/shared/<lib>/
   of + - * / and sqrt: the same numbers in every engine (Terragen's world).
 - `hash` - Hash: a 64-bit hash fed a piece at a time (u32, f64, str, the
   bytes of a typed array); the same pieces, the same digest.
+- `events` - the emitter the world fires: `Events.on`, `once`, `off`, `fire` on
+  any object, `Events.event(name)` as a method of a class. An old library kept
+  as it was; the bare `events` is node's own, never this one.
 - `random` - a seeded random stream (mulberry32): next, int, range, chance,
   pick, weighted, shuffle, fork(salt) for a stream of its own; and
   toss(seed, region, record, step) - a chance that does not depend on order.

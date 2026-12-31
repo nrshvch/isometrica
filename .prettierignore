@@ -3,5 +3,9 @@ engine/
 .wrangler/
 package-lock.json
 packages/isometrica/assets/
+# kept as extracted from an old bundle: their heads say not to reformat them
+packages/shared/events/event.js
+packages/shared/events/events.js
+packages/shared/events/subscription.js
 # written by apps/city-sim/tools/genicons.js
 apps/city-sim/src/ui/icons/

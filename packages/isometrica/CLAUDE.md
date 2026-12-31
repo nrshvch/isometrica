@@ -86,7 +86,7 @@ clock: skill `rendering`), `traffic/` (`traffic.js` driving, 91 KB;
 `traffic`), `host.js` + `server.worker.js` (where the world runs: in the
 page, on a worker - city-sim's `?worker=on` - or a share on a server,
 `?server=on`). No view in it: imports neither `view3d/`, three nor the
-engine (but `events`).
+engine.
 
 `land/` - what a game's world stands on: Terragen's Earth (`packages/terragen`),
 made once, as the core's ground (`useTerragen`), and a spot for a new city (`startSpot`).

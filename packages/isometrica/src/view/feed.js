@@ -5,7 +5,7 @@
  * at a time); the view reads what is there now from the core. See
  * packages/isometrica/docs/view.md (The world to a view).
  */
-import Events from "events";
+import Events from "shared/events";
 import Buildings from "../core/buildings";
 import Terrain from "../core/terrain";
 import Ambient from "../core/ambient";

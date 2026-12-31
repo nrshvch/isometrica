@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import Events from "events";
+import Events from "shared/events";
 import Fells, {
   DUE,
   FALL_MS,

@@ -542,7 +542,7 @@ keeps only what is still to come.
 - A tile's corners on a share's edge (the ground's grid points) are moved
   by the share of whichever tile was shaped: each share keeps its own.
 - wrangler left isometrica's `import Events from "events"` to node's
-  `events`: the engine's is aliased (`wrangler.jsonc` `alias`).
+  `events`: ours is `shared/events` since.
 - A page given a city's address it has nothing of, and the saves server
   neither, opens no city under that id; on the server it asks the city's
   directory which share the city is in (`home`) and is sent it.

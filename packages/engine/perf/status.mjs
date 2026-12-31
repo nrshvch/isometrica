@@ -22,6 +22,7 @@ var PRIORITIES = PERF + "PRIORITIES.md";
 // what the program works on: a branch touching these is parallel work
 var WATCHED = [
   "packages/engine/",
+  "packages/shared/events/",
   "packages/shared/draw/",
   "packages/shared/spatial/",
   "packages/shared/schedule/",
@@ -35,10 +36,26 @@ var WATCHED = [
 ];
 var RECENT_DAYS = 30;
 
-// a path as it is and as it was, whichever of the two is given: before
-// 2026-12-30 the packages lay at the top of the repository, and history, the
-// notes and branches not merged since have them there
+// what moved from one package to another since then: now, and before it
+var MOVED = [["packages/shared/events", "packages/engine/events"]];
+
+// a path as it is and as it was, whichever is given: before 2026-12-30 the
+// packages lay at the top of the repository, and history, the notes and
+// branches not merged since have them there
 function both(path) {
+  var out = eras(path);
+
+  for (var [now, was] of MOVED)
+    for (var [here, there] of [
+      [now, was],
+      [was, now],
+    ])
+      for (var p of out.slice())
+        if (p === here || p.startsWith(here + "/")) out.push(...eras(there + p.slice(here.length)));
+  return [...new Set(out)];
+}
+
+function eras(path) {
   var now = /^(packages|apps)\/(?=(engine|shared|isometrica|city-sim)(\/|$))/;
 
   if (now.test(path)) return [path, path.replace(now, "")];

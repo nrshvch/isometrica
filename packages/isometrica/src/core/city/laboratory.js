@@ -1,6 +1,6 @@
 //TODO время изучения и прогресс должны хранится в таком формате, чтобы можно было бзе проблем начать изучать из сэйвгэйма
 
-import Events from "events";
+import Events from "shared/events";
 import ResearchState from "../researchstate";
 import Direction from "../researchdirection";
 import BuildingData from "../../data/buildings";

@@ -36,15 +36,6 @@ var server = await createServer({
   appType: "custom",
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true, include: [] },
-  resolve: {
-    alias: [
-      {
-        //the engine's "events", not node's
-        find: /^events$/,
-        replacement: path.join(here, "../../engine/events/main.js"),
-      },
-    ],
-  },
 });
 
 var failures = 0;

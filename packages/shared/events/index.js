@@ -1,13 +1,11 @@
-// events - entry point
+// shared/events - entry point
 // Exposes the raw API from ./events wrapped in an EventEmmiter-compatible
 // facade, because different eras of the code built on this package used
-// different styles of managing events. Consumers import this facade as
-// "events"; the engine imports it by path, for Node's own "events" takes the
-// bare name there.
+// different styles of managing events. Imported as "shared/events": the bare
+// "events" is node's own.
 import RawEvents from "./events.js";
 
-function EventEmmiter() {
-}
+function EventEmmiter() {}
 
 EventEmmiter.event = RawEvents.event;
 EventEmmiter.EventEmmiter = EventEmmiter;
@@ -20,20 +18,25 @@ EventEmmiter.subscribe = RawEvents.on;
 /** @deprecated */
 EventEmmiter.unsubscribe = RawEvents.off;
 
-EventEmmiter.prototype.addEventListener = EventEmmiter.prototype.addListener = function (event, listener, meta) {
+EventEmmiter.prototype.addEventListener = EventEmmiter.prototype.addListener =
+  function (event, listener, meta) {
     return RawEvents.on(this, event, listener, meta);
-};
+  };
 
-EventEmmiter.prototype.removeEventListener = EventEmmiter.prototype.removeListener = function (event, listenerOrId) {
+EventEmmiter.prototype.removeEventListener =
+  EventEmmiter.prototype.removeListener = function (event, listenerOrId) {
     return RawEvents.off(this, event, listenerOrId);
-};
+  };
 
-EventEmmiter.prototype.dispatchEvent = EventEmmiter.prototype.emit = function (event, args) {
-    return RawEvents.fire(this, event, args);
+EventEmmiter.prototype.dispatchEvent = EventEmmiter.prototype.emit = function (
+  event,
+  args,
+) {
+  return RawEvents.fire(this, event, args);
 };
 
 EventEmmiter.prototype.once = function (event, listener, meta) {
-    return RawEvents.once(this, event, listener, meta);
+  return RawEvents.once(this, event, listener, meta);
 };
 
 export default EventEmmiter;

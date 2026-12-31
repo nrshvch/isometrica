@@ -13,7 +13,7 @@
  */
 import Host from "isometrica/view/host";
 import View3D from "isometrica/view3d/view3d";
-import Events from "events";
+import Events from "shared/events";
 import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
 import Tools from "isometrica/view/tools";

@@ -1,7 +1,7 @@
 /**
  * Created by User on 19.08.2014.
  */
-import Events from "events";
+import Events from "shared/events";
 import BuildingCode from "../../data/buildingcode";
 import BuildingData from "../../data/buildings";
 import BuildingClassCode from "../../data/classcode";

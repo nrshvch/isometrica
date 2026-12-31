@@ -7,7 +7,7 @@ import Rocks from "../data/rocks";
 import Woods from "./woods";
 import BuildingService from "./buildings";
 import Terrain from "./terrain";
-import Events from "events";
+import Events from "shared/events";
 import namespace from "namespace";
 import Climate from "./climate";
 

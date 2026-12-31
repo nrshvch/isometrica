@@ -7,7 +7,7 @@
  * (view3d/felling.js). See packages/isometrica/.claude/skills/buildings/going-up.md
  * (Clearing ground).
  */
-import Events from "events";
+import Events from "shared/events";
 import { Store } from "shared/typed";
 import Random from "shared/random";
 import Ambient from "../core/ambient";

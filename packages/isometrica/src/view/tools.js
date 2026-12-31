@@ -13,7 +13,7 @@
  * the overlays away (view/hidden).
  * See packages/isometrica/docs/view.md (Tools) and the buildings skill.
  */
-import Events from "events";
+import Events from "shared/events";
 import Core from "../core/main";
 import BuildingState from "../core/buildingstate";
 import Resource from "../core/resourcecode";

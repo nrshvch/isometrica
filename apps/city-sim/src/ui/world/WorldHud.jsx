@@ -4,7 +4,7 @@
  * See apps/city-sim/.claude/skills/ui/screens.md (Bottom).
  */
 import { useEffect, useState } from "react";
-import Events from "events";
+import Events from "shared/events";
 import Data from "isometrica/data/buildings";
 import BuildingClassCode from "isometrica/data/classcode";
 import Replacement from "isometrica/core/replacement";

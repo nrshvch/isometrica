@@ -2,7 +2,7 @@
  * How far the water reaches: coverage round each tower, nothing banked.
  * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
  */
-import Events from "events";
+import Events from "shared/events";
 import BuildingData from "../../data/buildings";
 import BuildingState from "../buildingstate";
 import TileIteratorRadial from "../tileiteratorradial";

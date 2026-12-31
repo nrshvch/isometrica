@@ -4,7 +4,7 @@
  * one down, in words. Moved out of client/buildman in go3d step 06; the
  * view says the words and shows the costs (view/tools, view3d words). See the buildings skill (core.md, Commands).
  */
-import Events from "events";
+import Events from "shared/events";
 import Core from "../core/main";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";

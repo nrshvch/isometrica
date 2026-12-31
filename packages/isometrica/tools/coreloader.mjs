@@ -16,14 +16,5 @@ export function loader() {
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true, include: [] },
-    resolve: {
-      alias: [
-        {
-          //the engine's "events", not node's
-          find: /^events$/,
-          replacement: path.join(here, "../../engine/events/main.js"),
-        },
-      ],
-    },
   });
 }

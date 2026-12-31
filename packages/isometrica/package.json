@@ -28,7 +28,6 @@
   },
   "dependencies": {
     "engine-three": "file:../engine/three",
-    "events": "file:../engine/events",
     "gl-matrix": "2.2.0",
     "ground": "file:../ground",
     "namespace": "file:../engine/namespace",

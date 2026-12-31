@@ -18,9 +18,6 @@
   "name": "dev",
   "main": "./worker/index.js",
   "compatibility_date": "2026-09-01",
-  // the engine's "events" (engine/events), not node's: isometrica's core, bundled for the world on
-  // the server (env.shares, worker/shares.js); the top level's Worker imports nothing of it
-  "alias": { "events": "../../packages/engine/events/main.js" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

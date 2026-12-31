@@ -1,5 +1,5 @@
 import namespace from "namespace";
-import Events from "events";
+import Events from "shared/events";
 import Laboratory from "./city/laboratory";
 import CityStats from "./city/citystats";
 import CityBuildings from "./city/citybuildings";

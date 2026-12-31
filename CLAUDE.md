@@ -20,16 +20,16 @@ Who may import whom (`npm run lint` fails otherwise):
 - Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
   selection, orders, tools, host, traffic) imports no view (`view3d`,
-  three) and of the engine only `events`.
+  three) and nothing of the engine.
 
 The packages:
 
 - `packages/shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
-  `shared/pixels`). See Code below and `packages/shared/CLAUDE.md`.
+  `shared/events`). See Code below and `packages/shared/CLAUDE.md`.
 - `packages/engine/` - `three/` (`engine-three`: the generic three.js layer of the
   3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`,
   `Lines`) and
-  the small packages `events`, `namespace`, `reactive-property`. The 2D
+  the small packages `namespace`, `reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
 - `packages/terragen/` - a seed in, a world's heights out, pinned by hash: a

@@ -1,4 +1,4 @@
-import Events from "events";
+import Events from "shared/events";
 import { toss } from "shared/random";
 import Terrain from "./terrain";
 import Buildings from "./buildings";

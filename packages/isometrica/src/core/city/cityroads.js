@@ -3,7 +3,7 @@
  * them, the part that is the city and its road network - and what is cut off.
  * See packages/isometrica/.claude/skills/buildings/city.md (Area and road network).
  */
-import Events from "events";
+import Events from "shared/events";
 import * as RoadRules from "../roadrules";
 import BuildingData from "../../data/buildings";
 import BuildingClassCode from "../../data/classcode";

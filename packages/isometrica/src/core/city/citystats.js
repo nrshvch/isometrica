@@ -6,7 +6,7 @@
  * To change this template use File | Settings | File Templates.
  */
 import Resources from "../resources";
-import Events from "events";
+import Events from "shared/events";
 import BuildingData from "../../data/buildings";
 import VTime from "../vtime";
 import namespace from "namespace";

@@ -7,7 +7,7 @@
  */
 import BuildingState from "./buildingstate";
 import Resources from "./resources";
-import Events from "events";
+import Events from "shared/events";
 import VTime from "./vtime";
 import Burning from "./burning";
 /**

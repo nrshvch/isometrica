@@ -1,7 +1,7 @@
 # engine - the engine's packages
 
 Every directory here is a package of its own: `three/` (`engine-three`),
-`events/`, `namespace/`, `reactive-property/`. Packages never reach into
+`namespace/`, `reactive-property/`. Packages never reach into
 isometrica or an app, and nothing game- or world-specific belongs here.
 The 2D engine (`engine/engine`: the loop, game objects, the deferred WebGL
 renderer) was deleted with the 2D view (go3d step 08); it lives on in git
@@ -23,7 +23,6 @@ history and the 2D branches.
   (a left-handed scene under one mirror at its root: `Left`, `MIRROR`,
   `Stage`'s `left` and `world`, `Orbit`'s `left`). How the
   world uses it: isometrica `src/view3d` and `go3d/knowledge/threejs.md`.
-- `events/` - the emitter the world fires (`Events.on`, `fire`, `once`).
 - `namespace/` - `namespace("Isometrica.X")`, the old global namespace.
 - `reactive-property/` - a value to set and watch (city-sim's screens).
 

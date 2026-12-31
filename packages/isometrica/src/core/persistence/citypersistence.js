@@ -3,7 +3,7 @@
  * that has one (CitySync); decides which city opens (#open).
  * See packages/isometrica/.claude/skills/buildings/city.md (Saves).
  */
-import Events from "events";
+import Events from "shared/events";
 import CityStore from "./citystore";
 import { CityRegions } from "./regions";
 import { VERSION, refusal } from "./refusal";

@@ -1,4 +1,4 @@
-import Events from "events";
+import Events from "shared/events";
 import { Clock } from "shared/schedule";
 import { Table, Writer } from "shared/replica";
 
