@@ -7,8 +7,8 @@ it is `packages/isometrica-view`, and nothing here - sources, tests, fixtures,
 tools - imports that, the engine or three (`npm run lint` fails otherwise). No
 game and no screens: a game starts it and hands it a `ui` to talk to.
 Nothing here may know about a particular game. It is imported as
-`isometrica/<path under src>`, e.g. `isometrica/core/terrain`, and four of
-its tools for others' own (`isometrica/tools/world/page`, `.../go3d/compare`,
+`isometrica/<path under src>`, e.g. `isometrica/core/terrain`, and five of
+its tools for others' own (`isometrica/tools/args`, `isometrica/tools/world/page`, `.../go3d/compare`,
 `.../coreloader`, `.../modulegraph`: `exports` in `package.json`).
 
 ## Where things are (`src/`)

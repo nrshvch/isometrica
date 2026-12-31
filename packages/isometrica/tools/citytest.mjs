@@ -1,6 +1,6 @@
 /**
  * Generates cities headless and checks them (fixtures/cities/check.js); exits 1
- * on any failure.
+ * on any failure, and on a size or a flag there is none of.
  *
  *   node tools/citytest.mjs [--size=tiny,town,city,metropolis] [--seed=N]
  *                           [--seeds=N] [--at=x,y] [--map]
@@ -10,6 +10,7 @@
 import { createServer } from "vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { oneOf, takes, whole } from "./args.mjs";
 
 //the modules only look for a window to hang a namespace on
 globalThis.window = globalThis;
@@ -17,7 +18,8 @@ globalThis.window = globalThis;
 var here = path.dirname(fileURLToPath(import.meta.url)),
   args = process.argv.slice(2),
   flag = function (name, dflt) {
-    var a = args.find(function (x) {
+    //(the last said: the package's script says --seeds=12 first)
+    var a = args.findLast(function (x) {
       return x.indexOf("--" + name + "=") === 0;
     });
 
@@ -28,6 +30,10 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   sizes = flag("size", ""),
   at = flag("at", "31979,27187").split(",").map(Number),
   showMap = args.indexOf("--map") !== -1;
+
+takes(["--size=", "--seed=", "--seeds=", "--at=", "--map"]);
+whole("seed", seed, 0);
+whole("seeds", seeds, 1);
 
 var server = await createServer({
   root: path.join(here, ".."),
@@ -48,6 +54,7 @@ try {
     runs = [];
 
   all.forEach(function (size) {
+    oneOf("size", size, Object.keys(Gen.SIZES));
     for (var k = 0; k < seeds; k++) runs.push({ size: size, seed: seed + k });
   });
 

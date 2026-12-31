@@ -26,6 +26,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { availableParallelism } from "node:os";
 import { build, createServer, preview } from "vite";
+import { oneOf, refuse, takes } from "isometrica/tools/args";
 import { flag, launch, seeded } from "isometrica/tools/world/page";
 import { compare } from "isometrica/tools/go3d/compare";
 import { tools } from "./play3d/tools.mjs";
@@ -105,6 +106,15 @@ function check(name, ok, detail) {
   if (!ok) failed++;
 }
 
+takes(
+  "prod,update,brief,tools,nature,overlays,floors,shaping,seeds=,slow=,jobs=,part=,base="
+    .split(",")
+    .map((name) => "--" + name),
+);
+// (a start of no number would be seed 0's)
+if (!/^\d+(,\d+)*$/.test(flag("seeds", "9")) || !(slow >= 1))
+  refuse("--seeds=9,1,14 and --slow=4 are numbers");
+
 var prod = process.argv.includes("--prod"),
   // a player of a game served by another process, and which part it plays
   served = flag("base", ""),
@@ -115,6 +125,8 @@ var prod = process.argv.includes("--prod"),
     logLevel: "error",
   },
   server;
+
+oneOf("part", part, "both,play,tools,floors,shaping,foot".split(","));
 
 if (served) server = null;
 else if (prod) {

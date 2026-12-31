@@ -10,6 +10,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { takes } from "isometrica/tools/args";
 import { launch } from "isometrica/tools/world/page";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
@@ -23,6 +24,8 @@ function check(name, ok, detail) {
   console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
   if (!ok) failed++;
 }
+
+takes([]);
 
 var server = await createServer({
   root: LAB,

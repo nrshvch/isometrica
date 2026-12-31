@@ -17,6 +17,7 @@
  * See packages/isometrica/.claude/skills/buildings/shares.md.
  */
 import { createHash } from "node:crypto";
+import { takes, whole } from "./args.mjs";
 import { loader } from "./coreloader.mjs";
 
 var flag = function (name, dflt) {
@@ -28,6 +29,10 @@ var flag = function (name, dflt) {
   },
   seconds = +flag("seconds", 150),
   seed = +flag("seed", 3);
+
+takes(["--seconds=", "--seed="]);
+whole("seconds", seconds, 1);
+whole("seed", seed, 0);
 
 //a frame of real time, ms; the game time a tick is worth
 var FRAME = 50,

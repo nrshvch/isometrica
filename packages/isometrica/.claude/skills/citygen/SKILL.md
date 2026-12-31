@@ -55,7 +55,7 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
 ## Testing
 
 - `npm run test:cities` (root or isometrica): 12 seeds x every size, real core.
-  Flags: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
+  Flags, after `--`: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
   `--map` letters: `#` asphalt `%` cobble `:` gravel, arrows one-way, `~`
   water, `+` kept; buildings by kind (`check.js LETTERS`), anchor in caps.
 - In-game: city-sim menu "New tiny town", "New random town/city", "New

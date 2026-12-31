@@ -6,6 +6,7 @@
   "exports": {
     "./*": "./src/*.js",
     "./fixtures/*": "./fixtures/*.js",
+    "./tools/args": "./tools/args.mjs",
     "./tools/coreloader": "./tools/coreloader.mjs",
     "./tools/modulegraph": "./tools/modulegraph.mjs",
     "./tools/go3d/compare": "./tools/go3d/compare.mjs",

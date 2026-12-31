@@ -25,6 +25,7 @@ import { Worker } from "node:worker_threads";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { takes, whole } from "./args.mjs";
 import { loader } from "./coreloader.mjs";
 import { HEADLESS, graph, strangers } from "./modulegraph.mjs";
 
@@ -40,6 +41,10 @@ var flag = function (name, dflt) {
   size = flag("size", "town"),
   seed = +flag("seed", 3),
   hours = +flag("hours", 36);
+
+takes(["--size=", "--seed=", "--hours="]);
+whole("seed", seed, 0);
+whole("hours", hours, 1);
 
 //a frame, ms of the world's clock; and the game time a tick is worth
 var FRAME = 100,

@@ -5,7 +5,8 @@
  * goldens; --scene=<name> runs one (emblem: a firm's emblem read forwards
  * on a truck's sides, emblem.mjs). The ground page's scenes (GROUNDS), side
  * by side, their ground's triangles also against goldens/ground.json,
- * and written to out/<scene>.triangles.txt - two builds' to diff.
+ * and written to out/<scene>.triangles.txt - two builds' to diff. A scene
+ * there is none of, and a golden or a number no scene is held to, fail.
  * See .claude/skills/go3d/SKILL.md, section 3.
  */
 import fs from "node:fs";
@@ -13,6 +14,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { oneOf, takes } from "isometrica/tools/args";
 import { launch, flag, SEED } from "isometrica/tools/world/page";
 import { compare } from "isometrica/tools/go3d/compare";
 import { SCENES, GROUNDS } from "./scenes.mjs";
@@ -28,7 +30,18 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // worker's too)
   PAGES = 4,
   update = process.argv.includes("--update"),
-  only = flag("scene", null);
+  only = flag("scene", null),
+  // every picture there is
+  shots = SCENES.concat(
+    GROUNDS.flatMap(function (g) {
+      return g.shots;
+    }),
+  ).map(function (s) {
+    return s.name;
+  });
+
+takes(["--update", "--scene=", "--emblem-out="]);
+if (only !== null) oneOf("scene", only, shots.concat("emblem"));
 
 var server = await createServer({
     root: LAB,
@@ -192,6 +205,33 @@ async function ground(g) {
   }
   await page.close();
 }
+
+// what is kept of a scene that is gone: held to nothing, it would say it was
+var left = fs
+  .readdirSync(GOLDENS)
+  .filter(function (file) {
+    return file.endsWith(".png") && !shots.includes(file.slice(0, -4));
+  })
+  .concat(
+    // (--update writes these anew)
+    Object.keys(update ? {} : kept)
+      .filter(function (scene) {
+        return !GROUNDS.some(function (g) {
+          return g.scene === scene;
+        });
+      })
+      .map(function (scene) {
+        return path.basename(NUMBERS) + ": " + scene;
+      }),
+  );
+
+say(
+  "every golden has its scene",
+  shots.length,
+  left.map(function (what) {
+    return what + " has none";
+  }),
+);
 
 var grounds = GROUNDS.filter(function (g) {
   return (

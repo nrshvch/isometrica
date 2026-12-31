@@ -7,6 +7,7 @@
 import { createServer } from "vite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { oneOf, takes, whole } from "./args.mjs";
 
 //the modules it loads only ever look for a window to hang a namespace on
 globalThis.window = globalThis;
@@ -27,6 +28,10 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   seed = flag("seed", 1),
   seeds = flag("seeds", 1);
 
+takes(["--seed=", "--seeds=", "--verbose"], true);
+whole("seed", seed, 0);
+whole("seeds", seeds, 1);
+
 var server = await createServer({
   root: path.join(here, ".."),
   configFile: false,
@@ -40,6 +45,14 @@ var failures = 0;
 
 try {
   var S = await server.ssrLoadModule("/fixtures/trafficbed/scenarios.js");
+
+  names.forEach(function (name) {
+    oneOf(
+      "scenario",
+      name,
+      S.SCENARIOS.map((scenario) => scenario.name),
+    );
+  });
 
   for (var scenario of S.SCENARIOS) {
     if (names.length && names.indexOf(scenario.name) === -1) continue;
