@@ -41,6 +41,9 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   url = (given || "").replace(/\/$/, ""),
   //data/buildingcode
   ROAD = 4,
+  //how long an answer may take, s: a page drawing in software on a busy
+  //runner is seconds a frame, and hears the server between them
+  ANSWER = 60,
   failures = 0,
   vite = null,
   server = null;
@@ -120,7 +123,9 @@ async function serve() {
       [
         ...["wrangler", "dev", "-c", "wrangler.jsonc"],
         ...["-c", path.join("../city-sim", "wrangler.jsonc"), "--local"],
-        ...["--port", String(port), "--inspector-port", "0"],
+        // (by number: "localhost" may be ::1 alone)
+        ...["--ip", "127.0.0.1", "--port", String(port)],
+        ...["--inspector-port", "0"],
         ...["--persist-to", kept, "--show-interactive-dev-session=false"],
       ],
       {
@@ -148,7 +153,7 @@ async function serve() {
     fs.rmSync(kept, { recursive: true, force: true, maxRetries: 5 });
   }
 
-  for (var k = 0; k < 240 && !ended; k++) {
+  for (var k = 0; k < 360 && !ended; k++) {
     var r = await fetch(at, { signal: AbortSignal.timeout(5000) }).catch(
       () => null,
     );
@@ -166,7 +171,7 @@ async function open(browser, path, random) {
     }),
     page = await context.newPage();
 
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(120000);
   page.on("websocket", function (w) {
     console.log("     [ws] " + w.url());
   });
@@ -178,7 +183,7 @@ async function open(browser, path, random) {
   await page.waitForFunction(
     "window.world3d && world3d.core && world3d.core.persistence.cityId() && world3d.core.cities.getCities().length > 0",
     null,
-    { timeout: 120000 },
+    { timeout: 240000 },
   );
 
   return page;
@@ -191,7 +196,7 @@ async function open(browser, path, random) {
  */
 async function tiles(page) {
   var there = await within(
-      60,
+      ANSWER,
       "tiles from the page",
       page.evaluate(function (ROAD) {
         var core = world3d.core,
@@ -280,7 +285,7 @@ function has(page, tile) {
     .waitForFunction(
       "world3d.core.buildingService.get(" + tile + ") !== null",
       null,
-      { timeout: 20000 },
+      { timeout: ANSWER * 1000 },
     )
     .then(
       () => true,
@@ -431,7 +436,7 @@ async function overTheEdge(id, apart) {
   client.command({ type: "clear", tiles: best.tiles }, function (r) {
     answer = r;
   });
-  for (var k = 0; k < 240; k++) {
+  for (var k = 0; k < 600; k++) {
     await wait(250);
     client.tick(performance.now());
     seenNext = Math.max(seenNext, nextCopy.works.count());
@@ -517,8 +522,8 @@ async function pages(browser) {
 
   var ta = both[0].tile,
     tb = both[1].tile,
-    builtA = await build(a, ta, 20),
-    builtB = await build(b, tb, 20);
+    builtA = await build(a, ta, ANSWER),
+    builtB = await build(b, tb, ANSWER);
 
   check(
     builtA === "" && builtB === "",
@@ -531,7 +536,7 @@ async function pages(browser) {
   var state = await Promise.all(
     [a, b].map((p) =>
       within(
-        30,
+        ANSWER,
         "state of a page",
         p.evaluate(function () {
           var d = world3d.core.persistence.snapshot(),
@@ -609,7 +614,7 @@ async function pages(browser) {
       "src/ui/session.js, nothingToComeBackTo), and asks for that one's share",
   );
   await d.context().close();
-  if (apart !== undefined) await build(c, apart.tile, 20);
+  if (apart !== undefined) await build(c, apart.tile, ANSWER);
   await c.context().close();
 
   return { id: id, apart: apart };
@@ -632,14 +637,14 @@ try {
   }
   console.log("     " + url + ", seed " + seed);
   if (edgeOnly)
-    await within(180, "end of the part from node", overTheEdge(edgeOnly));
+    await within(300, "end of the part from node", overTheEdge(edgeOnly));
   else {
     browser = await launch();
 
-    var city = await within(600, "end of the pages' part", pages(browser));
+    var city = await within(1200, "end of the pages' part", pages(browser));
 
     await within(
-      180,
+      300,
       "end of the part from node",
       overTheEdge(city.id, city.apart),
     );
