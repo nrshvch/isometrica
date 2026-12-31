@@ -108,6 +108,10 @@ again as well.
 - The runner stays on the private repository, never on `isometrica`: it is
   public, and a stranger's pull request would run on the owner's machine.
 - Many scenes in one run rather than many runs: others are waiting.
+- It is a small machine (the owner's, 2026-12-31): the RX 550X with 2 GB of
+  video memory, 4 GB of RAM and 12 GB of swap, 2 processor cores. For runs of
+  many pictures and, now and then, something else beside CI; nothing heavy.
+  `checks.yml` stays on GitHub's own runners.
 - A build's branch (`run/...`) is deleted by the run itself; `results/...`
   stay, for the owner to look at. Never delete another session's.
 - Jobs ask for no label (`runs-on: self-hosted`): there is one runner.
