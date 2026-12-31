@@ -11,9 +11,11 @@
 # - manual run                 → Actions → "isometrica" → Run workflow; on a lab/v* tag it
 #                                deploys that release to production again (a rollback)
 #
-# Branch pushes run only when the lab, or what it shows - isometrica, the engine,
-# the shared libraries - changes.
-# Tag pushes always run: GitHub does not look at `paths` for tags.
+# Branch pushes run only when something the lab is built of changes: a package is until it is left out below -
+# what is of no build (notes, tests, tools) and what it does not import. `npm run test:deploys` (in checks.yml)
+# is red when a build reads what is left out.
+# Tag pushes always run: GitHub does not look at `paths` for tags. A push that
+# changes over 3,000 files may not run: start it by hand.
 name: isometrica
 
 on:
@@ -23,6 +25,20 @@ on:
     paths:
       - "apps/lab/**"
       - "packages/**"
+      - "!**/*.md"
+      - "!**/*.test.js"
+      - "!**/*.bench.js"
+      - "!**/vitest.config.js"
+      - "!packages/*/docs/**"
+      - "!packages/*/tools/**"
+      - "!packages/engine/perf/**"
+      - "!packages/terragen/pins/**"
+      - "!packages/isometrica/multiplayer/**"
+      - "!packages/isometrica/terrain/**"
+      - "!packages/isometrica-view/go3d/**"
+      - "!packages/isometrica-view/sound-design/**"
+      - "!packages/city-sim-rules/**"
+      - "!apps/lab/tools/**"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"

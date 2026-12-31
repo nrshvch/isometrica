@@ -90,8 +90,10 @@ https://isometrica-lab-dev.isometrica.workers.dev/
 
 The game and the lab deploy on their own to Cloudflare Workers,
 from their own workflows (`.github/workflows/city-sim.yml`,
-`isometrica.yml`, both through `_deploy.yml`), and only when it, isometrica,
-the engine or the shared libraries change.
+`isometrica.yml`, both through `_deploy.yml`), and only when something it is
+built of changes: its own files or a package it imports, not their notes,
+tests and tools, nor the other app. What counts is each workflow's `paths`;
+`npm run test:deploys` checks them against the builds. A tag always deploys.
 
 main is the only long-lived branch. What runs where:
 

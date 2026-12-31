@@ -170,6 +170,10 @@ Many files are 20-120 KB, a third of it comments.
   package in a folder with only what it may import and what its `package.json`
   declares (`tools/alone.mjs`; `-- <name>` one; a minute; CI runs it): a new
   package gets a row there.
+- `npm run test:deploys` - whether what the game and the lab are built of
+  deploys them: each built again without the files its workflow's `paths`
+  leave out, to the same bytes (`tools/deploys.mjs`; half a minute; CI runs
+  it). A new package deploys both till a line there leaves it out.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
@@ -225,7 +229,8 @@ Many files are 20-120 KB, a third of it comments.
   `apps/city-sim/tools/pan3d.mjs`; `-- --brief` is what CI runs;
   `-- --slow=4`, `--frame=500`, `--late=150` a worse machine, to try a change
   of it on; `-- --prod`, `-- --json=<file>`).
-- Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
+- Deploys: `.github/workflows/*.yml` to Cloudflare Workers, an app when what
+  it is built of changed (never notes, tests or tools); main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).
 
 ## A real GPU

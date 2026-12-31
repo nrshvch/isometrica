@@ -17,6 +17,7 @@
     "test:traffic": "npm run test:traffic -w isometrica --",
     "test": "npm test -w shared && npm test -w world-sync && npm test -w terragen && npm test -w ground && npm test -w engine && npm test -w isometrica && npm test -w isometrica-view && npm test -w city-sim-rules && npm test -w server",
     "test:alone": "node tools/alone.mjs",
+    "test:deploys": "node tools/deploys.mjs",
     "bench": "npm run bench -w shared && npm run bench -w world-sync && npm run bench -w terragen && npm run bench -w ground",
     "test:cities": "npm run test:cities -w isometrica --",
     "test:core": "npm run test:core -w isometrica --",

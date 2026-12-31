@@ -8,8 +8,11 @@
 # - manual run                 → Actions → "city-sim" → Run workflow; on a city-sim/v* tag it
 #                                deploys that release to production again (a rollback)
 #
-# Branch pushes run only when city-sim, or what it is built on - isometrica, the engine, the shared libraries - changes.
-# Tag pushes always run: GitHub does not look at `paths` for tags.
+# Branch pushes run only when something city-sim is built of changes: a package is until it is left out below -
+# what is of no build (notes, tests, tools) and what it does not import. `npm run test:deploys` (in checks.yml)
+# is red when a build reads what is left out.
+# Tag pushes always run: GitHub does not look at `paths` for tags. A push that
+# changes over 3,000 files may not run: start it by hand.
 name: city-sim
 
 on:
@@ -19,6 +22,22 @@ on:
     paths:
       - "apps/city-sim/**"
       - "packages/**"
+      - "!**/*.md"
+      - "!**/*.test.js"
+      - "!**/*.bench.js"
+      - "!**/vitest.config.js"
+      - "!packages/*/docs/**"
+      - "!packages/*/tools/**"
+      - "!packages/engine/perf/**"
+      - "!packages/terragen/pins/**"
+      - "!packages/isometrica/multiplayer/**"
+      - "!packages/isometrica/terrain/**"
+      - "!packages/isometrica-view/go3d/**"
+      - "!packages/isometrica-view/sound-design/**"
+      - "!packages/*/fixtures/**"
+      - "!apps/city-sim/docs/**"
+      - "!apps/city-sim/tools/*.mjs"
+      - "!apps/city-sim/tools/play3d/**"
       - "package.json"
       - "package-lock.json"
       - ".nvmrc"
