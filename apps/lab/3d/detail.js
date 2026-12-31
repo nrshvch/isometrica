@@ -1,7 +1,7 @@
 /**
  * Step 02b's scene: the spike's city (city.js: ground, cars, sun, orbit)
  * with stand-in buildings of detail (packages/isometrica/src/view3d/standin.js) and trees on free ground,
- * drawn by chunk at a level of detail for their distance (engine-three
+ * drawn by chunk at a level of detail for their distance (engine/three
  * ChunkLod): 0 full, 1 bands, 2 boxes, 3 the chunk's buildings as blocks.
  * ?parts=merged|instanced|batched|mixed - windows, chimneys and near trees
  * merged into the chunk, an InstancedMesh each a chunk, or one BatchedMesh;
@@ -12,7 +12,7 @@
  * Its numbers: go3d/steps/02b-detail/REPORT.md, knowledge/threejs.md.
  */
 import { BatchedMesh, Matrix4, MeshLambertMaterial } from "three";
-import { ChunkLod, InstancePool, geometryOf } from "engine-three";
+import { ChunkLod, InstancePool, geometryOf } from "engine/three";
 import { writer, reset, finish, addBox, addCone } from "shared/mesh";
 import { info } from "isometrica/citygen/catalogue";
 import { city, STEP, STOREY, storeys } from "./city.js";

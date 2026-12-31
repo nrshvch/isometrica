@@ -24,7 +24,7 @@ import {
   RGBAFormat,
   SRGBColorSpace,
 } from "three";
-import { Stage, Orbit, InstancePool, geometryOf } from "engine-three";
+import { Stage, Orbit, InstancePool, geometryOf } from "engine/three";
 import { carMaterial } from "isometrica/view3d/cars";
 import { snowy } from "isometrica/view3d/trees";
 import { withDetail } from "isometrica/view3d/detail";

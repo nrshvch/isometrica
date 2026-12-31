@@ -11,8 +11,8 @@
 //
 // - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and nothing of the engine.
-// terragen and ground are imported by their names, never by a path (two copies
-// of one would be two worlds), and run where there is neither a browser nor
+// terragen, ground and the engine are imported by their names, never by a path
+// (two copies of one would be two worlds); terragen and ground run where there is neither a browser nor
 // node; of terragen the ground's src takes the cliffs only.
 
 import { readdirSync } from "node:fs";
@@ -21,8 +21,8 @@ import globals from "globals";
 import react from "eslint-plugin-react";
 
 // What each package may not import, by name or by a relative path into it.
-// The engine's packages are imported by their own names as well.
-var ENGINE = "^(engine|engine-three|reactive-property)(/|$)|(^|/)engine(/|$)",
+var ENGINE = "(^|/)engine(/|$)",
+  ENGINE_BY_PATH = "^\\.\\.?/(.*/)?engine(/|$)",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
   // the package's insides, its folder from two folders down or more, and
@@ -40,8 +40,10 @@ var ENGINE = "^(engine|engine-three|reactive-property)(/|$)|(^|/)engine(/|$)",
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
   // names that are gone: events is shared's, and the bare name node's own,
-  // which would be taken without a word; namespace is isometrica's own
-  GONE = "^(events|namespace)(/|$)";
+  // which would be taken without a word; namespace is isometrica's own, the
+  // others the engine's
+  GONE =
+    "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)";
 
 var ORDER =
   "Dependencies go shared <- engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
@@ -49,7 +51,13 @@ var ORDER =
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
 function boundary(files, forbidden, who) {
-  var regex = [...forbidden, TERRAGEN_BY_PATH, GROUND_BY_PATH, GONE].join("|"),
+  var regex = [
+      ...forbidden,
+      ENGINE_BY_PATH,
+      TERRAGEN_BY_PATH,
+      GROUND_BY_PATH,
+      GONE,
+    ].join("|"),
     message = who + " may not import this. " + ORDER;
 
   return {

@@ -21,7 +21,7 @@ import {
   MeshLambertMaterial,
   RGBADepthPacking,
 } from "three";
-import { InstancePool, geometryOf } from "engine-three";
+import { InstancePool, geometryOf } from "engine/three";
 import Herds from "../view/herds";
 import { KINDS as GEN } from "../shared/gen/animals";
 import { housesOf, pensOf } from "../shared/gen/houses";
@@ -252,7 +252,7 @@ function grow(self, p, capacity) {
     self.group.add(kind.pool.mesh);
     self.pools[p] = kind;
   } else {
-    // the old pool's mesh out of the scene and let go (engine-three grown)
+    // the old pool's mesh out of the scene and let go (engine/three grown)
     posed.array.set(kind.posed.array);
     kind.pool = kind.pool.grown(capacity);
   }

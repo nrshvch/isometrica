@@ -122,7 +122,7 @@ CastMap.prototype.fit = function (light, r, near, far, casts) {
 };
 
 /**
- * Draws the map: a pass before the frame's own (engine-three Stage).
+ * Draws the map: a pass before the frame's own (engine/three Stage).
  * any: whether a chunk is there to draw - with none (no cliff in the
  * view) the map is neither cleared nor read (skyGround's first 0: the
  * shaders' look-ups are skipped).

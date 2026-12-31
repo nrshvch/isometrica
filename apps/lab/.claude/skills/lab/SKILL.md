@@ -23,7 +23,7 @@ them all from `/`:
   sea, shore and land (lighter the higher), coloured by climate zone. Stones
   and cities are left out.
 - `/traffic.html` - the traffic testbed (traffic skill).
-- `/3d.html` - the 3D program's bench on three.js (`engine-three` Stage),
+- `/3d.html` - the 3D program's bench on three.js (`engine/three` Stage),
   plain HTML and JS, no React: `?scene=<name>` (`3d/scenes.js`), and
   `?still=1&t=<sec>` freezes a frame, sets `window.__ready` and `__info`
   (renderer.info counts), `__facts`, `__bench(n)`, `__edit(how, n)`.
@@ -38,7 +38,7 @@ them all from `/`:
   `node apps/lab/tools/measure.mjs` prints its table of counts (`--detail`
   step 02b's). `npm run test:3d` draws each scene in
   `tools/scenes.mjs` and compares it to `tools/goldens/`. The page's
-  Stage is `left` (engine-three `left.js`; isometrica `src/view3d/space.js`): a
+  Stage is `left` (engine/three `left.js`; isometrica `src/view3d/space.js`): a
   scene of the world adds under `stage.world` with an `Orbit` `left`, so
   it is the way round the game is (the box, three's own, and art round
   1's block stay in `stage.scene`).

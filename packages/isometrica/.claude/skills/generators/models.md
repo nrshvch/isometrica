@@ -111,7 +111,7 @@ out none is stepped or drawn. Only the pens in the camera's sight (a
 pen's box, `herds.boxes`, against the frustum, a tile and a half out for
 shadows cast into the picture: `sight`) are written to the pools, so the
 shadow pass draws no more than the picture needs. A pool that fills is
-replaced by engine-three's `InstancePool#grown` (the cars' too): never
+replaced by engine/three's `InstancePool#grown` (the cars' too): never
 make the bigger pool by hand - an old mesh was left in the scene that way.
 The wild bears (`herds.roam`, a region's of those near) have the ground
 handed to `Herds` as `land` (`landOf`: a tile's zone, whether people cleared

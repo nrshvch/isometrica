@@ -108,7 +108,7 @@ trees a Peepsopolis, `node apps/lab/tools/measure.mjs --detail`; the table in
   (windows as a darker band) and roof: 26 / 40 / 106 (5% of 0); 2 a box:
   10; 3 a chunk's buildings as one box a 4x4-tile cell, trees one cone a
   cell. Trees: 17, 5, 3 triangles at 0, 1, 2.
-- **By chunk, not by building** (`engine-three` `ChunkLod`): one Mesh a
+- **By chunk, not by building** (`engine/three` `ChunkLod`): one Mesh a
   chunk, its geometry swapped for the level of its distance - the camera's
   eye to the chunk's box, which is the zoom: at the target it is the orbit
   distance - with 10% hysteresis; levels built when first wanted, kept to a

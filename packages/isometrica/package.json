@@ -27,7 +27,7 @@
     "sound:texture": "node sound-design/tools/texture.mjs"
   },
   "dependencies": {
-    "engine-three": "file:../engine/three",
+    "engine": "file:../engine",
     "gl-matrix": "2.2.0",
     "ground": "file:../ground",
     "shared": "file:../shared",

@@ -36,7 +36,7 @@ own, [`apps/lab`](../../apps/lab).
 A game depends on it by path (`"isometrica": "file:../../packages/isometrica"`) and
 imports its modules as `isometrica/<path under src>`, e.g.
 `isometrica/view/host`, `isometrica/core/terrain`. It is drawn with
-`engine-three` (`packages/engine/three`).
+`engine/three` (`packages/engine`).
 
 ### How each part works
 

@@ -18,7 +18,7 @@ import {
   AdditiveBlending,
   DoubleSide,
 } from "three";
-import { geometryOf } from "engine-three";
+import { geometryOf } from "engine/three";
 import { writer, finish, addQuad, addTriangle } from "shared/mesh";
 import { planarUV } from "shared/texel";
 import {

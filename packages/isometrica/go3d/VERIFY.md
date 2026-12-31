@@ -76,7 +76,7 @@ world the way round 2D showed it at the opening view - +x up and right,
 them picks the tile; cars on the right of their road as seen; a croft's
 house at the end of its lot the core says it faces. `npm run test:3d`
 has the firm's emblem read forwards (`apps/lab/tools/emblem.mjs`), `npm test`
-the mapping (`src/view3d/space.test.js`, engine-three's `Left`).
+the mapping (`src/view3d/space.test.js`, engine/three's `Left`).
 
 Scenarios 1-3 exist from P1 (step 05, `npm run test:play3d`,
 `apps/city-sim/tools/play3d.mjs`); 4-6 and 8 from step 06

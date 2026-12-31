@@ -6,8 +6,7 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "packages/engine/*"
+    "packages/*"
   ],
   "scripts": {
     "dev:city-sim": "npm run dev -w city-sim",
@@ -16,7 +15,7 @@
     "build:city-sim": "npm run build -w city-sim",
     "build:lab": "npm run build -w lab",
     "test:traffic": "npm run test:traffic -w isometrica",
-    "test": "npm test -w shared && npm test -w terragen && npm test -w ground && npm test -w engine-packages && npm test -w isometrica",
+    "test": "npm test -w shared && npm test -w terragen && npm test -w ground && npm test -w engine && npm test -w isometrica",
     "bench": "npm run bench -w shared && npm run bench -w terragen && npm run bench -w ground",
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",

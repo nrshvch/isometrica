@@ -1,12 +1,20 @@
 {
-  "name": "engine-packages",
-  "description": "The engine and its helpers - every directory here is a package of its own, ES modules consumed from source",
+  "name": "engine",
+  "description": "The engine: the generic three.js layer a world is drawn with, and a value to set and watch - nothing of any world or game",
   "private": true,
   "type": "module",
+  "exports": {
+    "./three": "./three/main.js",
+    "./reactive-property": "./reactive-property/main.js"
+  },
   "scripts": {
     "test": "vitest run"
   },
+  "dependencies": {
+    "three": "0.187.0"
+  },
   "devDependencies": {
+    "shared": "file:../shared",
     "vitest": "5.1.1"
   }
 }

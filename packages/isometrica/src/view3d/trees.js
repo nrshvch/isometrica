@@ -20,7 +20,7 @@ import {
   OneFactor,
   ZeroFactor,
 } from "three";
-import { ChunkLod, WAIT, levelFor } from "engine-three";
+import { ChunkLod, WAIT, levelFor } from "engine/three";
 import { writer } from "shared/mesh";
 import { CHANGE } from "../view/contract";
 import { CHUNK, TREES, BLOCKS } from "./chunkmesh";

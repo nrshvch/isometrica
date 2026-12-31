@@ -21,7 +21,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
 } from "three";
-import { InstancePool, geometryOf } from "engine-three";
+import { InstancePool, geometryOf } from "engine/three";
 import { groundHeight } from "../view/traffic/cars";
 import { COLORS } from "../shared/gen/vehicles";
 import { BRANDS } from "../shared/gen/brands";

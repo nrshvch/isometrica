@@ -12,7 +12,7 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
 } from "three";
-import { Orbit, geometryOf } from "engine-three";
+import { Orbit, geometryOf } from "engine/three";
 import { MODELS } from "isometrica/view3d/buildings";
 import { houseModels } from "isometrica/view3d/models";
 import { withDetail } from "isometrica/view3d/detail";

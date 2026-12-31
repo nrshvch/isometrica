@@ -7,7 +7,7 @@
  * Each option, level and time is built once, then only shown or hidden.
  */
 import { Group, Mesh, PCFShadowMap, VSMShadowMap } from "three";
-import { InstancePool, Orbit } from "engine-three";
+import { InstancePool, Orbit } from "engine/three";
 import { TREES, LAMP, heightAt } from "./data.js";
 import { Rig, geometry, bytes, pool } from "./kit.js";
 import A from "./a.js";

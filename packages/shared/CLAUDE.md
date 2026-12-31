@@ -100,7 +100,7 @@ packages/shared/<lib>/
   layer: two vertices a point, the way across lying in the line's surface
   (mitred, capped), that surface's normal, how far along (a dash), width
   and colour a vertex;
-  many lines a batch (engine-three `Lines` draws one).
+  many lines a batch (engine/three `Lines` draws one).
 - `mesh` - geometry as typed arrays, y up, for a GL layer to upload:
   ground (tiles owning four corner heights: flat-shaded tops - or smooth,
   vertices shared and normals the mean of the tiles round, the same either

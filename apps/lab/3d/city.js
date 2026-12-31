@@ -21,7 +21,7 @@ import {
   geometryOf,
   bufferBytes,
   mirror,
-} from "engine-three";
+} from "engine/three";
 import { ground, boxes, setBox, BOX_VERTICES } from "shared/mesh";
 import generate from "isometrica/citygen/index";
 import { info } from "isometrica/citygen/catalogue";

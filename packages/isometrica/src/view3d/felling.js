@@ -21,7 +21,7 @@ import {
   MeshLambertMaterial,
   RGBADepthPacking,
 } from "three";
-import { InstancePool, geometryOf } from "engine-three";
+import { InstancePool, geometryOf } from "engine/three";
 import { writer, reset, finish } from "shared/mesh";
 import Terrain from "../core/terrain";
 import Fells, { GOING, WAYS, ALONG } from "../view/fells";

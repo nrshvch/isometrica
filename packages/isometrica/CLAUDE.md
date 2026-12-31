@@ -94,7 +94,7 @@ engine.
 made once, as the core's ground (`useTerragen`), and a spot for a new city (`startSpot`).
 
 `view3d/` - the view behind the contract (go3d; `docs/view.md`):
-`view3d.js` (an engine-three Stage and Orbit, drawn on a change),
+`view3d.js` (an engine/three Stage and Orbit, drawn on a change),
 `cutaway.js` (the world cut open round a walker under the ground),
 `fieldmesh.js` (a chunk with walls, corners of its own or anything dug, out of
 `ground/mesh`),

@@ -870,7 +870,7 @@ export function addCone(w, cx, y0, cz, radius, height, sides, r, gr, b) {
 
 /**
  * Geometry `src` (any from here) copied in, sized (sx, sy, sz), turned yaw
- * radians about y and moved to (x, y, z) - the matrix engine-three's
+ * radians about y and moved to (x, y, z) - the matrix engine/three's
  * InstancePool.pose writes, so merged and instanced copies agree.
  */
 export function addPlaced(w, src, x, y, z, yaw, sx, sy, sz) {

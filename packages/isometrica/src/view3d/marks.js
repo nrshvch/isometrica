@@ -6,7 +6,7 @@
  * relief; a handle's arrow or square (style.markers). Two layers, 2D's:
  * "ground" under roads and buildings (a city's border), the rest over
  * everything. Batched: every token's lines of a layer are one mesh
- * (engine-three Lines over shared/strokes), its tints another; made again
+ * (engine/three Lines over shared/strokes), its tints another; made again
  * when a token came or went, nothing a frame.
  * See packages/isometrica/docs/view.md (Marks).
  */
@@ -18,7 +18,7 @@ import {
   Mesh,
   ShaderMaterial,
 } from "three";
-import { Lines } from "engine-three";
+import { Lines } from "engine/three";
 import { strokes, stroke, reset, STYLE } from "shared/strokes";
 import Terrain from "../core/terrain";
 import { TILE, arrow, ball, dot, drape, square } from "../view/relief";
@@ -134,7 +134,7 @@ function upload(t) {
 function Layer(group, ground, order) {
   this.tints = new Tints(ground, order);
   // the lines on the ground: drawn straight after it and before all that
-  // stands on it (engine-three Lines `ground`; the view orders the ground
+  // stands on it (engine/three Lines `ground`; the view orders the ground
   // before this group: view3d.js), never under 2D's smallest width
   this.lines = new Lines(
     ground

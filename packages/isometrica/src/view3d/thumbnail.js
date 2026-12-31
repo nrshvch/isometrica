@@ -19,7 +19,7 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from "three";
-import { geometryOf } from "engine-three";
+import { geometryOf } from "engine/three";
 import { Left, mirror } from "./space";
 import { writer, finish, addTurned } from "shared/mesh";
 import BuildingData from "../data/buildings";

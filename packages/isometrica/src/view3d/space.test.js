@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera, Vector3 } from "three";
-import { Orbit } from "engine-three";
+import { Orbit } from "engine/three";
 import { place, tiles, Left, MIRROR } from "./space";
 import { STEP } from "./chunkmesh";
 

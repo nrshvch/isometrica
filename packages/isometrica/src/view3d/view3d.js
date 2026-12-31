@@ -1,6 +1,6 @@
 /**
  * The world's 3D view behind the view contract (view/contract): one Stage
- * (engine-three) on a canvas, the camera an Orbit about a point on the
+ * (engine/three) on a canvas, the camera an Orbit about a point on the
  * ground, the ground streamed in chunks to where the fog closes the view
  * (ground.js), highlights (marks.js), gestures (input.js). It draws when
  * its camera, the world's Feed or its chunks changed, nothing otherwise.
@@ -18,7 +18,7 @@ import {
   PerspectiveCamera,
   Vector3,
 } from "three";
-import { Stage, Orbit } from "engine-three";
+import { Stage, Orbit } from "engine/three";
 import Terrain from "../core/terrain";
 import Feed from "../view/feed";
 import { wide as gridWide, ink as gridInk } from "../view/grid";
@@ -51,7 +51,7 @@ import gestures from "./input";
 import { place, tiles, mirror } from "./space";
 
 var RAD = Math.PI / 180,
-  // the camera's field of view, degrees (engine-three Stage)
+  // the camera's field of view, degrees (engine/three Stage)
   FOV = 40,
   // the tilt's caps (the owner: fixed 30 hides the horizon; straight down)
   TILT_MIN = 30,
@@ -235,7 +235,7 @@ export default function View3D(core) {
   lit(this.marks.under.lines.material, this.sky, this.fogFloor, null, true);
   // the ground and its water are drawn first of all, the marks that lie
   // on the ground (a city's border) straight after, then what stands on
-  // it - which so covers them (marks.js, engine-three Lines `ground`)
+  // it - which so covers them (marks.js, engine/three Lines `ground`)
   this.ground.group.renderOrder = GROUND_ORDER - 1;
   this.ground.water.group.renderOrder = GROUND_ORDER - 1;
   this.ghosts = null;

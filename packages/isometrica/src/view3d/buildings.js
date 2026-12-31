@@ -2,13 +2,13 @@
  * What stands on the 3D view's ground: the world's buildings as stand-ins
  * (standin.js) at three levels of detail, sites going up and rubble and
  * ruins as simple boxes, roads as flat strips on their tiles' corners - all
- * merged per chunk of 48 (the ground's) through engine-three ChunkLod, the
+ * merged per chunk of 48 (the ground's) through engine/three ChunkLod, the
  * chunks the ground streams, a chunk rebuilt when the Feed says one of its
  * buildings or its ground changed. Not art (P3/P4). See docs/view.md and
  * go3d/knowledge/threejs.md (Levels of detail).
  */
 import { DoubleSide, MeshLambertMaterial } from "three";
-import { ChunkLod } from "engine-three";
+import { ChunkLod } from "engine/three";
 import { writer, reset, finish, addBox, addTurned } from "shared/mesh";
 import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";

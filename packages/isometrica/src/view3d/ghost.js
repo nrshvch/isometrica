@@ -20,7 +20,7 @@
  * the trees.
  */
 import { Group, LessEqualDepth, Mesh, MeshBasicMaterial } from "three";
-import { geometryOf } from "engine-three";
+import { geometryOf } from "engine/three";
 import { writer, reset, finish } from "shared/mesh";
 import Terrain from "../core/terrain";
 import BuildingClassCode from "../data/classcode";

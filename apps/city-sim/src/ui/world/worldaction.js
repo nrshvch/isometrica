@@ -1,4 +1,4 @@
-import ReactiveProperty from "reactive-property";
+import ReactiveProperty from "engine/reactive-property";
 
 function WorldAction() {
   this.rotation = ReactiveProperty(false);

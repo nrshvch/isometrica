@@ -8,7 +8,7 @@ c format npm run format:check
 c test-shared "npm test -w shared"
 c test-terragen "npm test -w terragen"
 c test-ground "npm test -w ground"
-c test-engine "npm test -w engine-packages"
+c test-engine "npm test -w engine"
 c test-isometrica "npm test -w isometrica"
 c build-city-sim npm run build:city-sim
 c build-lab npm run build:lab

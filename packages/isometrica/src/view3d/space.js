@@ -5,7 +5,7 @@
  * left-handed: +x up and to the right of the screen, +y up and to the
  * left) - are written everywhere as (x, h * STEP, y): the scene's
  * numbers, left-handed. three is right-handed, so the scene hangs under
- * one mirror at its root (engine-three left.js, Stage's `world`) and
+ * one mirror at its root (engine/three left.js, Stage's `world`) and
  * nothing in it is flipped by hand. What meets three outside the scene
  * graph reads this file: the camera (Orbit `left`), a point onto the
  * screen (place), a ray or the eye back (tiles), a frustum (MIRROR), a
@@ -13,7 +13,7 @@
  */
 import { STEP } from "./chunkmesh";
 
-export { Left, MIRROR, mirror, ORIGIN_GLSL, FLIP_GLSL } from "engine-three";
+export { Left, MIRROR, mirror, ORIGIN_GLSL, FLIP_GLSL } from "engine/three";
 
 /** The world's x, y (tiles) and h (steps) in three's space, into out (Vector3). */
 export function place(x, y, h, out) {

@@ -9,7 +9,7 @@ management alone at the root. Node 24, plain ES modules (no TypeScript), Prettie
 Who may import whom (`npm run lint` fails otherwise):
 
 - `shared` - from none of the others.
-- `engine` - from `shared`.
+- `engine` - from `shared`. Imported by its name, never by a path.
 - `terragen` - from `shared`. Imported by its name, never by a path.
 - `ground` - from `terragen` (its `src/`: `terragen/cliffs` alone) and
   `shared`. Imported by its name too.
@@ -26,10 +26,9 @@ The packages:
 
 - `packages/shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
   `shared/events`). See Code below and `packages/shared/CLAUDE.md`.
-- `packages/engine/` - `three/` (`engine-three`: the generic three.js layer of the
-  3D view: `Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`,
-  `Lines`) and
-  the small package `reactive-property`. The 2D
+- `packages/engine/` - `engine/three`, the generic three.js layer of the 3D
+  view (`Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`, `Lines`),
+  and `engine/reactive-property`. The 2D
   engine and renderer are deleted on this branch (go3d step 08; the 2D
   game lives on in other branches).
 - `packages/terragen/` - a seed in, a world's heights out, pinned by hash: a
@@ -137,7 +136,7 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (shared's, terragen's, the
-  ground's, the engine packages' and isometrica's unit tests), `npm run bench`.
+  ground's, the engine's and isometrica's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

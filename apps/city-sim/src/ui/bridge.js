@@ -5,7 +5,7 @@
  * for, the world given back. Here they go into the store (store.js), for the
  * React screens to show.
  */
-import ReactiveProperty from "reactive-property";
+import ReactiveProperty from "engine/reactive-property";
 import BuildingCode from "isometrica/data/buildingcode";
 import { store } from "./store";
 import WorldAction from "./world/worldaction";

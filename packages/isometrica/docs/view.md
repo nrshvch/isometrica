@@ -32,7 +32,7 @@ passed through the contract: a view reads it.
   (`core/replacement.js`). These axes are left-handed and three's are
   right-handed: the 3D view writes the world as (x, h * STEP, y)
   everywhere and hangs it under one mirror at the scene's root -
-  `src/view3d/space.js` is the one mapping (engine-three `left.js`,
+  `src/view3d/space.js` is the one mapping (engine/three `left.js`,
   `Stage`'s `world`, `Orbit`'s `left`); nothing is flipped per part, and
   nothing is added to the scene but under `stage.world`.
 
@@ -43,9 +43,9 @@ a view lacks):
 
 | group     | call                                                     | 3D                                                       |
 | --------- | -------------------------------------------------------- | -------------------------------------------------------- |
-| lifecycle | `attach(el)`, `detach()`                                 | a canvas and one `Stage` (engine-three)                  |
+| lifecycle | `attach(el)`, `detach()`                                 | a canvas and one `Stage` (engine/three)                  |
 | loading   | `progress() -> 0..1`                                     | chunks in the footprint meshed at their wanted level     |
-| camera    | `getCamera(out) -> {x, y, h, yaw, tilt, scale}`          | `Orbit` numbers (engine-three `orbit.js`)                |
+| camera    | `getCamera(out) -> {x, y, h, yaw, tilt, scale}`          | `Orbit` numbers (engine/three `orbit.js`)                |
 |           | `setCamera({x?, y?, yaw?, tilt?, scale?})`, `caps()`     | orbit target, yaw, tilt in its caps, distance from scale |
 | screen    | `toScreen(x, y, h, out) -> [sx, sy, depth]`              | three's camera projection                                |
 | picking   | `ray(sx, sy, out) -> [ox, oy, oh, dx, dy, dh]`           | the camera's ray                                         |
@@ -188,7 +188,7 @@ How they are made: the outline of a set of tiles is traced by
 `shared/outline` (rings along tile edges), put on the relief by
 `src/view/outline.js` (each edge on its inside tile's top, inset; both
 heights at a cliff), shapes draped by `src/view/relief.js`; lines are
-ribbons from `shared/strokes` drawn by engine-three's `Lines` (one batch
+ribbons from `shared/strokes` drawn by engine/three's `Lines` (one batch
 a layer: a vertex shader gives each its width on the screen and undoes
 the foreshortening, the fragment cuts the dash by the way along); fills
 and handles one mesh each. `view3d/marks.js` keeps the tokens and makes
@@ -517,7 +517,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
   Imports `core`, `data`, `terragen`, `shared` - never
   `view3d/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the view: `view3d.js` (the contract on one
-  engine-three `Stage` and `Orbit`, its own frame loop drawing only on a
+  engine/three `Stage` and `Orbit`, its own frame loop drawing only on a
   change), `ground.js` (chunks streamed and re-meshed from the Feed, smooth,
   the kinds of ground and the grid in its shader, the water's flat
   surface), `sky.js` (the light, the clouds' shadows, the fog), `shade.js` and
@@ -538,7 +538,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
   `fieldmesh.js` (a chunk with walls or
   anything dug), `input.js` (gestures), `cars.js` (the
   traffic's cars), `words.js` (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
-  `shared`, `engine-three`, three. It does not run the world's clock: the
+  `shared`, `engine/three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).
 - `shared/tileray` - the cast, generic.
 - city-sim imports the contract (`ui/session.js`; what the game does with

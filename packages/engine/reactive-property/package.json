@@ -1,6 +1,0 @@
-{
-  "name": "reactive-property",
-  "private": true,
-  "type": "module",
-  "main": "main.js"
-}

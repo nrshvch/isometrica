@@ -26,7 +26,7 @@ import {
   RGBAFormat,
   UnsignedByteType,
 } from "three";
-import { ChunkBatch } from "engine-three";
+import { ChunkBatch } from "engine/three";
 import { bytesOf } from "shared/mesh";
 import Climate from "../core/climate";
 import Terrain from "../core/terrain";
