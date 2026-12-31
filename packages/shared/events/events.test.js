@@ -92,6 +92,65 @@ describe("events", function () {
     expect(log).toEqual(["first", "first"]);
   });
 
+  it("holds nothing of a listener gone: taken off, or once and done", function () {
+    var host = {},
+      h = function () {},
+      event;
+
+    for (var i = 0; i < 100; i++) {
+      Events.off(host, "x", Events.on(host, "x", h));
+      Events.on(host, "x", h);
+      Events.off(host, "x", h);
+      Events.once(host, "x", h);
+      Events.fire(host, "x");
+    }
+    //the last once left its place as it was fired: gone at the next
+    Events.fire(host, "x");
+    event = host._events.x;
+    expect(event._subsArr).toEqual([]);
+    expect(Object.keys(event._subs)).toEqual([]);
+  });
+
+  it("a listener put on while firing waits for the next", function () {
+    var host = {},
+      log = [];
+
+    Events.once(host, "x", function () {
+      log.push("first");
+      Events.on(host, "x", function () {
+        log.push("late");
+      });
+    });
+    Events.fire(host, "x");
+    expect(log).toEqual(["first"]);
+    Events.fire(host, "x");
+    expect(log).toEqual(["first", "late"]);
+  });
+
+  //known wrong: the event fired again by a listener closes the gaps of those
+  //gone under the one still going, which then passes the next one over. Green
+  //while it is so; put right, `fails` goes
+  it.fails(
+    "fired again from a listener, every listener hears both",
+    function () {
+      var host = {},
+        again = true,
+        heard = 0;
+
+      Events.once(host, "x", function () {});
+      Events.on(host, "x", function () {
+        if (!again) return;
+        again = false;
+        Events.fire(host, "x");
+      });
+      Events.on(host, "x", function () {
+        heard++;
+      });
+      Events.fire(host, "x");
+      expect(heard).toBe(2);
+    },
+  );
+
   it("the callable event subscribes, fires and unsubscribes", function () {
     function Thing() {}
     Thing.prototype.changed = Events.event("changed");

@@ -50,6 +50,75 @@ describe("Clock", function () {
   });
 });
 
+describe("Clock, unless told", function () {
+  it("takes at most five steps at once", function () {
+    var clock = Clock(10);
+
+    expect(clock.advance(1000)).toBe(5);
+    expect(clock.time).toBe(50);
+    expect(clock.alpha).toBe(0);
+  });
+});
+
+describe("Scheduler, unless told", function () {
+  //the turns one region was given, looked at every ms: the time between them
+  it("gives a coarse region a turn every 250 ms", function () {
+    var log = [],
+      s = Scheduler({ now: () => 0 });
+
+    s.system("a", function (key, dt) {
+      log.push(dt);
+    });
+    s.set(7, COARSE, 0, 0);
+    for (var ms = 0; ms <= 2000; ms++) s.coarse(ms);
+    expect(log.length).toBe(8);
+    //(the first counts from somewhere in the period before)
+    expect(new Set(log.slice(1))).toEqual(new Set([250]));
+  });
+
+  it("spends 2 ms a frame", function () {
+    var t = fakeTime(1),
+      s = Scheduler({ now: t.now });
+
+    s.system("a", t.system([]));
+    for (var k = 0; k < 5; k++) s.set(k, COARSE, k, -1000);
+    expect(s.coarse(0)).toBe(2);
+  });
+
+  it("puts a region before nearer ones once it is four periods late", function () {
+    //the far one's last turn at 0, the near one's not long ago
+    function order(ms) {
+      var log = [],
+        s = Scheduler({ now: () => 0 });
+
+      s.system("a", function (key) {
+        log.push(key);
+      });
+      s.set(9, COARSE, 9, -1000);
+      s.coarse(0);
+      s.set(1, COARSE, 1, 500);
+      log.length = 0;
+      s.coarse(ms);
+
+      return log;
+    }
+
+    expect(order(999)).toEqual([1, 9]);
+    expect(order(1000)).toEqual([9, 1]);
+  });
+
+  it("counts by the real clock", function () {
+    var s = Scheduler();
+
+    s.system("a", function () {
+      for (var end = performance.now() + 2; performance.now() < end;);
+    });
+    s.set(1, FULL, 0);
+    s.full(1);
+    expect(s.stats.time[FULL]).toBeGreaterThanOrEqual(2);
+  });
+});
+
 describe("Scheduler", function () {
   it("steps every full region with every system, and none that is not full", function () {
     var t = fakeTime(0),
@@ -160,6 +229,50 @@ describe("Scheduler", function () {
     expect(Array.from(s.stats.time)).toEqual([0, 2, 2, 0, 2, 2]);
     s.stats.reset();
     expect(Array.from(s.stats.runs)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("runs one coarse region whatever the budget", function () {
+    var t = fakeTime(5),
+      log = [],
+      s = Scheduler({ now: t.now, period: 100, budget: 0 });
+
+    s.system("a", t.system(log));
+    s.set(1, COARSE, 1, -200);
+    s.set(2, COARSE, 2, -200);
+    expect(s.coarse(0)).toBe(1);
+    expect(s.coarse(0)).toBe(1);
+    expect(log.map((e) => e[0])).toEqual([1, 2]);
+  });
+
+  it("keeps its counts when another system comes in", function () {
+    var t = fakeTime(2),
+      s = Scheduler({ now: t.now });
+
+    s.system("a", t.system([]));
+    s.set(1, FULL, 0);
+    s.full(16);
+    expect(s.system("b", t.system([]))).toBe(1);
+    expect(Array.from(s.stats.runs)).toEqual([0, 0, 1, 0, 0, 0]);
+    expect(Array.from(s.stats.time)).toEqual([0, 0, 2, 0, 0, 0]);
+  });
+
+  it("gives no coarse turn to a region made full, or taken out, on the way", function () {
+    var log = [],
+      s = Scheduler({ now: () => 0, period: 100 });
+
+    s.system("a", function (key) {
+      log.push(key);
+      if (key === 1) {
+        s.set(2, FULL, 0);
+        s.remove(3);
+      }
+    });
+    s.set(1, COARSE, 1, -200);
+    s.set(2, COARSE, 2, -200);
+    s.set(3, COARSE, 3, -200);
+    s.set(4, COARSE, 4, -200);
+    expect(s.coarse(0)).toBe(2);
+    expect(log).toEqual([1, 4]);
   });
 
   it("lets a system change regions as it runs", function () {

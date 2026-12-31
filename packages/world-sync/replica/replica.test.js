@@ -110,6 +110,40 @@ describe("Writer and Reader", function () {
   });
 });
 
+describe("a frame cut short on its way", function () {
+  it("gives the records that came whole, and no more", function () {
+    var w = Writer(),
+      r = Reader();
+
+    w.begin(-1);
+    w.record(STEP, [1, 2], 2);
+    w.record(STEP, [3, 4], 2);
+
+    //the header, 24 bytes, and the first record: 8 and two numbers
+    var bytes = w.end(0).slice(0, 24 + 8 + 16);
+
+    r.open(bytes);
+    expect(r.count).toBe(2);
+    expect(records(r)).toEqual([{ kind: STEP, nums: [1, 2], text: "" }]);
+    expect(r.next()).toBe(-1);
+  });
+
+  it("ends where it says it does, whatever bytes come after it", function () {
+    var w = Writer(),
+      r = Reader();
+
+    w.begin(-1);
+    w.record(STEP, [1], 1);
+
+    var frame = w.end(0),
+      longer = new Uint8Array(frame.length + 64).fill(1);
+
+    longer.set(frame);
+    r.open(longer);
+    expect(records(r)).toEqual([{ kind: STEP, nums: [1], text: "" }]);
+  });
+});
+
 describe("Replica", function () {
   it("takes a snapshot whatever its version, then only the next frame", function () {
     var w = Writer(),
@@ -219,6 +253,23 @@ describe("Table", function () {
   });
 });
 
+describe("Table, a value not a number", function () {
+  it("is a change to it and from it, and none from itself", function () {
+    var t = Table(1),
+      w = Writer();
+
+    t.set(0, 0, 1);
+    t.changes(w, ROWS);
+    t.set(0, 0, NaN);
+    expect(t.changed).toBe(1);
+    t.changes(w, ROWS);
+    t.set(0, 0, NaN);
+    expect(t.changed).toBe(0);
+    t.set(0, 0, 1);
+    expect(t.changed).toBe(1);
+  });
+});
+
 describe("Published", function () {
   function fill(p, version) {
     var u8 = new Uint8Array(1 + (version % 50));
@@ -257,6 +308,28 @@ describe("Published", function () {
     expect(Array.from(held)).toEqual([3, 3, 3, 3]);
     reader.read();
     expect(reader.version).toBe(5);
+  });
+
+  it("takes a copy as big as was said, and refuses a bigger one", function () {
+    var p = Published(64, false),
+      full = new Uint8Array(64).fill(7);
+
+    p.write(full);
+    p.publish(3);
+    expect(Array.from(p.read())).toEqual(Array.from(full));
+    //(its version lies right after it)
+    expect(p.version).toBe(3);
+    expect(p.size).toBe(64);
+    expect(function () {
+      p.write(new Uint8Array(65));
+    }).toThrow(/too big/);
+    expect(function () {
+      p.write(new Uint8Array(80), 65);
+    }).toThrow(/too big/);
+    //only what is written of it counts
+    p.write(new Uint8Array(80).fill(9), 8);
+    p.publish(4);
+    expect(Array.from(p.read())).toEqual([9, 9, 9, 9, 9, 9, 9, 9]);
   });
 
   it("is never read half written by another thread", async function () {

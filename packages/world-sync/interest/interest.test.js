@@ -248,6 +248,75 @@ describe("Interest", function () {
     });
   });
 
+  it("goes down a step an update, however often it was left", function () {
+    var interest = make(grid, 1000, 0),
+      camera = interest.observer(),
+      key = grid.keyOf(5, 5);
+
+    function look(away, t) {
+      interest.look(camera, away, 0, away + 10, 10);
+      interest.update(t);
+    }
+
+    //left, come back to, left again: two times for it to go down at
+    look(0, 0);
+    look(10000, 100);
+    look(0, 200);
+    look(10000, 300);
+    //(both past by now)
+    interest.update(2000);
+    expect(changesOf(interest)).toContainEqual([key, VIEW, KEEP]);
+    expect(changesOf(interest)).not.toContainEqual([key, KEEP, UNLOADED]);
+    expect(interest.levelOf(key)).toBe(KEEP);
+    interest.update(2001);
+    expect(interest.levelOf(key)).toBe(UNLOADED);
+  });
+
+  it("holds 2 s and keeps 30 s unless told, a ring no wider than the box", function () {
+    var interest = Interest(grid),
+      camera = interest.observer(),
+      key = grid.keyOf(5, 5);
+
+    interest.look(camera, 1, 1, 9, 9);
+    interest.update(0);
+    expect(interest.levelOf(key)).toBe(VIEW);
+    expect(interest.count).toBe(1);
+    interest.look(camera, 10000, 0, 10010, 10);
+    interest.update(100);
+    interest.update(2099);
+    expect(interest.levelOf(key)).toBe(VIEW);
+    interest.update(2100);
+    expect(interest.levelOf(key)).toBe(KEEP);
+    interest.update(32099);
+    expect(interest.levelOf(key)).toBe(KEEP);
+    interest.update(32100);
+    expect(interest.levelOf(key)).toBe(UNLOADED);
+  });
+
+  it("takes in as many regions as there are in reach", function () {
+    //100 by 100 of them, where there was room for 1024
+    var interest = Interest(grid, { rings: {} }),
+      camera = interest.observer();
+
+    interest.look(camera, 1, 1, 999, 999);
+    expect(interest.update(0)).toBe(10000);
+    expect(interest.levelOf(grid.keyOf(995, 995))).toBe(VIEW);
+    expect(interest.levelOf(grid.keyOf(5, 995))).toBe(VIEW);
+  });
+
+  it("takes as many observers as come, the first ones' looks kept", function () {
+    var interest = make(grid, 0, 0),
+      many = [];
+
+    for (var o = 0; o < 9; o++) {
+      many.push(interest.observer());
+      interest.look(many[o], o * 1000, 0, o * 1000 + 10, 10);
+    }
+    interest.update(0);
+    for (o = 0; o < 9; o++)
+      expect(interest.levelOf(grid.keyOf(o * 1000 + 5, 5))).toBe(VIEW);
+  });
+
   it("looks only at what is near the observers", function () {
     var looked = 0,
       counting = {

@@ -55,6 +55,15 @@ describe("Shares", function () {
     expect(shares.shareOf(tree.parent(region(3, 3)))).toBe(-1);
   });
 
+  it("goes up from the regions to the root, no further either way", function () {
+    expect(Shares(tree, DEPTH).level).toBe(0);
+    [-1, DEPTH + 1, undefined, NaN].forEach(function (up) {
+      expect(function () {
+        Shares(tree, up);
+      }).toThrow(/up from 0/);
+    });
+  });
+
   it("is the regions themselves with up 0", function () {
     var same = Shares(tree, 0),
       r = region(9, 9);
@@ -162,6 +171,31 @@ describe("Feed", function () {
   });
 });
 
+describe("Feed, its bytes", function () {
+  it("is due past its most, not at it, and counts from its base", function () {
+    var feed = Feed(100);
+
+    feed.push(new Uint8Array(100));
+    expect(feed.due).toBe(false);
+    feed.push(new Uint8Array(1));
+    expect(feed.due).toBe(true);
+    feed.rebase({});
+    expect(feed.bytes).toBe(0);
+    feed.push(new Uint8Array(100));
+    expect(feed.bytes).toBe(100);
+    expect(feed.due).toBe(false);
+  });
+
+  it("holds a megabyte unless told", function () {
+    var feed = Feed();
+
+    feed.push(new Uint8Array(1 << 20));
+    expect(feed.due).toBe(false);
+    feed.push(new Uint8Array(1));
+    expect(feed.due).toBe(true);
+  });
+});
+
 describe("Follower", function () {
   it("plays what came delay ms after, in order", function () {
     var follow = Follower(100),
@@ -208,6 +242,44 @@ describe("Follower", function () {
     follow.push(1, 0);
     follow.clear();
     expect(follow.waiting).toBe(0);
+  });
+});
+
+describe("Follower, over a long while", function () {
+  it("plays none early, however many it has let go of", function () {
+    var follow = Follower(50),
+      out = [];
+
+    //one a ms, taken as they come: item i at i + 50, never before
+    for (var now = 0; now < 1000; now++) {
+      follow.push(now, now);
+      follow.take(now, function (i) {
+        out.push(now - i);
+      });
+      expect(follow.waiting).toBe(Math.min(now + 1, 50));
+    }
+    expect(out.length).toBe(950);
+    expect(new Set(out)).toEqual(new Set([50]));
+  });
+
+  it("opened again, it plays what comes after at its own time", function () {
+    var follow = Follower(50),
+      out = [];
+
+    function play(x) {
+      out.push(x);
+    }
+
+    follow.push("old", 0);
+    follow.push("older", 0);
+    follow.take(50, play);
+    follow.push("waits", 60);
+    follow.clear();
+    out.length = 0;
+    follow.push("new", 100);
+    expect(follow.take(149, play)).toBe(0);
+    expect(follow.take(150, play)).toBe(1);
+    expect(out).toEqual(["new"]);
   });
 });
 
