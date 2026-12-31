@@ -5,7 +5,7 @@
  * frame only on top of the version it has (a snapshot - from -1 - always);
  * a Table of rows whose changes go into frames; and Published, the last
  * whole copy of some bytes handed from a writing thread to a reading one
- * through a SharedArrayBuffer with Atomics. Skill `world` (replica).
+ * through a SharedArrayBuffer with Atomics. Skill `world-sync` (replica).
  *
  *   var w = Writer(), r = Reader(), copy = Replica();
  *   w.begin(copy.version); w.record(STEP, nums, 2); w.text(SAY, nums, 0, s);

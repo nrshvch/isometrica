@@ -108,6 +108,65 @@ describe("events", function () {
     expect(got).toEqual([1]);
   });
 
+  it("the emitter's own calls take any object: on, fire, off", function () {
+    var host = {},
+      got = [],
+      h = function (s, a, d) {
+        got.push([s === host, a, d]);
+      },
+      sub = Emitter.on(host, "a", h, "data");
+
+    Emitter.fire(host, "a", 1);
+    expect(Emitter.off(host, "a", sub)).toBe(true);
+    Emitter.fire(host, "a", 2);
+    Emitter.on(host, "a", h);
+    expect(Emitter.unsubscribe(host, "a", h)).toBe(true);
+    Emitter.fire(host, "a", 3);
+    expect(got).toEqual([[true, 1, "data"]]);
+  });
+
+  it("the emitter's own once runs one time", function () {
+    var host = {},
+      got = [];
+
+    Emitter.once(host, "a", function (s, a) {
+      got.push(a);
+    });
+    Emitter.fire(host, "a", 1);
+    Emitter.fire(host, "a", 2);
+    expect(got).toEqual([1]);
+  });
+
+  it("the emitter's event is a method of a class; bare, the event", function () {
+    function Thing() {}
+    Thing.prototype.changed = Emitter.event("changed");
+
+    var t = new Thing(),
+      got = [],
+      h = function (s, a) {
+        got.push([s, a]);
+      };
+
+    t.changed(h);
+    t.changed("me", 1);
+    expect(t.changed().off(h)).toBe(true);
+    t.changed("me", 2);
+    expect(got).toEqual([["me", 1]]);
+  });
+
+  it("an instance takes a listener off", function () {
+    var e = new Emitter(),
+      n = 0,
+      h = function () {
+        n++;
+      };
+
+    e.addListener("a", h);
+    expect(e.removeListener("a", h)).toBe(true);
+    e.emit("a");
+    expect(n).toBe(0);
+  });
+
   it("the emitter facade works on instances", function () {
     var e = new Emitter(),
       got = [];

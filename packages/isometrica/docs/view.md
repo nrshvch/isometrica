@@ -514,8 +514,8 @@ side)` (where one gets to over that side, the nearest in height, -1 for
 - `src/view/` - the contract and the kept code over it: no view in it
   (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06;
   `shaping`, `traffic/` from step 07; `worth`, `weather`, `wind`).
-  Imports `core`, `data`, `terragen`, `shared` - never
-  `view3d/`, the engine, three (`eslint.config.mjs`).
+  Imports `core`, `data`, `terragen`, `ground`, `world-sync`, `shared` -
+  never `view3d/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the view: `view3d.js` (the contract on one
   engine/three `Stage` and `Orbit`, its own frame loop drawing only on a
   change), `ground.js` (chunks streamed and re-meshed from the Feed, smooth,

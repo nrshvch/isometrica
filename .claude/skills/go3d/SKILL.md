@@ -42,8 +42,9 @@ Why this is a redraw and not a rewrite (INVENTORY.md has the detail):
 - **Kept, untouched**: `packages/isometrica/src/core` (rules, city, terrain model,
   saves, server, shares), `citygen`, the catalogue's rows (codes, footprints,
   layouts, storeys), traffic and pathfinding (tile coordinates), weather and
-  wind as numbers, audio, city-sim's UI and worker, the engine's loop, time,
-  `events`, `namespace`, `reactive-property`.
+  wind as numbers, audio, city-sim's UI and worker, the engine's loop and
+  time, `reactive-property`; `events` (now `shared/events`), `namespace` (now
+  isometrica's `core/namespace.js`).
 - **Replaced**: the engine's renderer, GL core, viewport and sprites; the
   client's views (buildings, roads, cars, ground chunks, lighting, smoke,
   selectors, camera control); every sprite generator in

@@ -4,8 +4,8 @@
  * its own; who is subscribed to which, from the regions their rings take
  * in; a share's frames kept since its last whole copy, for a copy coming in
  * late or one that missed a version; a copy's frames played a little behind;
- * and who owns an agent going from one share to the next. Skill `world`
- * (shares).
+ * and who owns an agent going from one share to the next. Skill
+ * `world-sync` (shares).
  *
  *   var shares = Shares(tree, 4);           //tree: shared/spatial Quadtree
  *   shares.shareOf(region);                 //the share a region is in

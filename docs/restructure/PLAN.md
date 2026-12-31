@@ -213,6 +213,15 @@ no scene, and when a scene is gone from the list while its golden stays;
 `test:cities --size=` in citygen's `layouts.md` is swallowed by npm;
 terragen's tests miss a very small shift of the water's thresholds.
 
+By the verifier of phase 5.1 and 5.2: 34 of 115 small breaks pass the tests of
+the parts moved. replica: too big a copy taken, a frame's length not held to
+what came, not-a-number rows; shares: the kept frames' bytes and times after
+a cut, the edge of `limit`; schedule and interest: every default, a run's
+time counted, a full grid of keys. events: a fired event's holes never swept.
+reactive-property: an array of properties, and the one replaced still followed
+(it is: `unsubscribe` takes nothing off). three: `grown`'s copies, a geometry
+disposed of, `ChunkLod`'s oldest first, `Orbit`'s wheel and mirror.
+
 ### 7. Deploys
 
 The game and the lab deployed only when they or a package they depend on
