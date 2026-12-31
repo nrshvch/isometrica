@@ -274,7 +274,10 @@ brief, all green, and whole once each of the first four.
 Shown to fail: one chunk in eight drawn twice, one in four never let go (at
 rest); no stand-in for one chunk in five (holes); the ground's work twice as
 long (13.3 yards, the less of two). What passes: work less than about 1.7 times
-as dear with the same counts at rest.
+as dear with the same counts at rest; a hole in one far frame of a drag's 12 (2%
+of the view is allowed, the mean of the frames); and the worker that meshes
+three times slower: its time is not the page's, and what comes late is told,
+not held.
 
 **test:server** passes, in about 100 s. That it stopped at -1
 was the tool's fault; behind it are five of the server's and the page's own

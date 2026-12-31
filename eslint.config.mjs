@@ -110,6 +110,14 @@ function boundary(files, forbidden, who) {
   };
 }
 
+// what a browser has and a server has not; node names some of it too, with no
+// player's saves or browser behind them
+var BROWSER_ONLY = Object.keys(globals.browser).filter(
+  (name) =>
+    !(name in globals.node) ||
+    /^(localStorage|sessionStorage|Storage|navigator|Navigator)$/.test(name),
+);
+
 // a folder without a boundary below would be let import anything
 var BOUND = [
     "apps/city-sim",
@@ -236,23 +244,35 @@ export default [
       ),
     },
   },
-  // the world runs on a server: what only a browser has is not there. (Its
-  // saves alone, the city's and the traffic's, ask for one by typeof and do
-  // without)
+  // the world runs on a server: what only a browser has is not there, nor
+  // globalThis to ask it of
   {
     files: ["packages/isometrica/src/**"],
-    ignores: [
-      "packages/isometrica/src/core/persistence/city*.js",
-      "packages/isometrica/src/traffic/cars.js",
-    ],
     languageOptions: {
       globals: Object.fromEntries(
-        Object.keys(globals.browser)
-          .filter((name) => !(name in globals.node))
-          .map((name) => [name, "off"]),
+        BROWSER_ONLY.map((name) => [name, "off"]).concat([
+          ["globalThis", "off"],
+        ]),
       ),
     },
   },
+  {
+    files: ["packages/isometrica/src/core/namespace{,.test}.js"],
+    languageOptions: { globals: { globalThis: "readonly" } },
+  },
+  // but its saves, the city's and the traffic's: they ask for these by typeof
+  // and do without
+  ...Object.entries({
+    "core/persistence/citystore": ["localStorage"],
+    "core/persistence/citysync": ["window", "document"],
+    "core/persistence/citypersistence": ["window", "document"],
+    "traffic/cars": ["window", "requestIdleCallback"],
+  }).map(([file, names]) => ({
+    files: ["packages/isometrica/src/" + file + ".js"],
+    languageOptions: {
+      globals: Object.fromEntries(names.map((name) => [name, "readonly"])),
+    },
+  })),
   // (terragen's lib asks globalThis for node's environment, if there is one)
   {
     files: ["packages/ground/src/**", "packages/city-sim-rules/src/**"],
