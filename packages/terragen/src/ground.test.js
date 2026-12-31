@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makeGround } from "./ground.js";
+import { makeGround, workBlock } from "./ground.js";
 
 // a cliff of 6 steps, one of 20, a needle, and the sea
 function height(x, y) {
@@ -18,6 +18,25 @@ describe("the ground's blocks", function () {
       -2, 1, 3, 3, 9, 9, 29,
     ]);
     expect(g.pointHeight(10, 10)).toBe(40);
+  });
+
+  it("goes to the nearest step, whatever the Earth hands it", function () {
+    var g = makeGround({ seed: 1, height: (x) => 3 + (x >> 4) / 4 });
+
+    expect([8, 24, 40, 56].map((x) => g.pointHeight(x, 8))).toEqual([
+      3, 3, 4, 4,
+    ]);
+  });
+
+  it("keeps the first of a block's heights, handed in twice", function () {
+    var g = makeGround({ seed: 1, height }),
+      n = g.BLOCK * g.BLOCK;
+
+    expect(n).toBe(workBlock({ height }, 0, 0).length);
+    g.put(2, 3, new Int16Array(n).fill(7));
+    g.put(2, 3, new Int16Array(n).fill(8));
+    expect(g.pointHeight(2 * g.BLOCK, 3 * g.BLOCK)).toBe(7);
+    expect(g.counts).toEqual({ worked: 0, put: 1 });
   });
 
   it("asks a point's height once, and no other's but two round", function () {

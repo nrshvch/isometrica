@@ -5,7 +5,15 @@
  */
 import fs from "node:fs";
 import { makeEarth } from "../src/earth.js";
-import { SEEDS, answers, block, carving, coarse, leans } from "./pins.js";
+import {
+  SEEDS,
+  answers,
+  block,
+  brinks,
+  carving,
+  coarse,
+  leans,
+} from "./pins.js";
 
 var file = new URL("pins.json", import.meta.url),
   pins = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -17,7 +25,10 @@ SEEDS.forEach(function (seed) {
     pin = pins.seeds[seed],
     places = Object.values(pin.places);
 
-  Object.assign(pin, coarse(earth), { answers: answers(earth, places) });
+  Object.assign(pin, coarse(earth), {
+    answers: answers(earth, places),
+    brinks: brinks(earth),
+  });
   places.forEach((at) => (at[2] = block(earth, at)));
 });
 fs.writeFileSync(file, JSON.stringify(pins, null, 2) + "\n");

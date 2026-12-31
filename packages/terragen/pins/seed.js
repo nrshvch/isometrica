@@ -36,6 +36,24 @@ export function pinned(seed, earth) {
       expect(KINDS[kind](now), kind).toBe(true);
     });
 
+    // (places' water is a sample too thin for its bounds: a river ending ten
+    // tiles on is 30 tiles in a million)
+    it.each(Object.entries(pin.brinks))(
+      "has its rivers' edges where they were, to the tile: %s",
+      function (kind, at) {
+        var off = [];
+
+        expect(at.length).toBeGreaterThanOrEqual(3 * 10);
+        for (var k = 0; k < at.length; k += 3)
+          if (
+            !earth.water(at[k], at[k + 1]) ||
+            earth.water(at[k + 2], at[k + 1])
+          )
+            off.push(at.slice(k, k + 3));
+        expect(off).toEqual([]);
+      },
+    );
+
     it("has the water, streams and landforms it had", function () {
       expect(
         answers(

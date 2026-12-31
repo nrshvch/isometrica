@@ -44,7 +44,9 @@ players' cities stand on them. A change of one height is another world.
 14, no tolerance: the whole world every 128 tiles, all the points of a block
 of each kind of place (sea, coast, sea cliff, fjord, plain, river, hills,
 scarp, mesa, mountains, the north, the world's rim; seed 9 has no mesa),
-what else an Earth answers there, the cliffs' leans and carving. Each place
+what else an Earth answers there, the cliffs' leans and carving; and `brinks`,
+tiles of a river and of its bank side by side, where each of the water's bounds
+decides (a blanket sample misses a small shift of them). Each place
 is checked to be of its kind. A sample: `docs/restructure/tools/terragen-print.mjs`
 prints more (two minutes), compared to `docs/restructure/BASELINE.md`.
 

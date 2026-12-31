@@ -99,6 +99,82 @@ export function answers(earth, places) {
   return hash(Float64Array.from(out));
 }
 
+// how many brinks of a kind are kept
+var BRINKS = 16;
+
+/** Where a river's water and dry ground are side by side, found: four kinds,
+ * each what one of the water's bounds decides - how far into a range (probe's
+ * massif) the low rivers go and from where the ranges' own run, and how wide
+ * either is. Spread over the world; x of the water, y, x of the dry tile. */
+export function brinks(earth) {
+  var STEP = 32,
+    N = 65536 / STEP,
+    out = { foot: [], head: [], low: [], high: [] },
+    range = (x, y) => earth.probe(x, y).massif;
+
+  // the last tile between a and b, in y's row, for which is() is as at a
+  function last(a, b, is) {
+    while (Math.abs(b - a) > 1) {
+      var mid = (a + b) >> 1;
+
+      if (is(mid)) a = mid;
+      else b = mid;
+    }
+    return [a, b];
+  }
+
+  for (var j = 0; j < N; j++) {
+    var y = j * STEP + 7,
+      was = range(0, y);
+
+    for (var i = 1; i < N; i++) {
+      var x = i * STEP,
+        m = range(x, y);
+
+      [
+        ["foot", 0.3],
+        ["head", 0.25],
+      ].forEach(function (at) {
+        var up = m > at[1];
+
+        if (up === was > at[1]) return;
+
+        var side = last(x - STEP, x, (u) => range(u, y) > at[1] !== up),
+          wet = side.filter((u) => earth.water(u, y));
+
+        // (the water below the one bound, above the other)
+        if (wet.length === 1 && range(wet[0], y) > at[1] === (at[0] === "head"))
+          out[at[0]].push(wet[0], y, side[0] + side[1] - wet[0]);
+      });
+
+      // a river's bank, on every hundredth of the tiles or so
+      if ((i * 7 + j * 13) % 101 === 0 && earth.water(x, y)) {
+        var kind = m > 0.35 ? "high" : m < 0.2 ? "low" : null,
+          bank = last(x, x + 128, (u) => earth.water(u, y));
+
+        if (kind && !earth.water(x + 128, y))
+          out[kind].push(bank[0], y, bank[1]);
+      }
+      was = m;
+    }
+  }
+
+  Object.keys(out).forEach(function (kind) {
+    var all = out[kind],
+      n = all.length / 3,
+      some = [];
+
+    for (var k = 0; k < Math.min(n, BRINKS); k++) {
+      var o = Math.floor((k * n) / Math.min(n, BRINKS)) * 3;
+
+      some.push(all[o], all[o + 1], all[o + 2]);
+    }
+    out[kind] = some;
+  });
+
+  return out;
+}
+
 /** What is made of cliffs' noise (cliffs.js): how far a wall made by hand
  * leans, how deep a wall is carved, what is off a corner - by the seed of
  * the game's world, each over a stretch of it. */
@@ -117,11 +193,19 @@ export function carving() {
         for (var z = 0; z < 40; z++) carved.push(carvedAt(1, x, y, z / 4));
     }
 
+  // (and of another seed's, which is not this one's)
+  var other = [];
+
+  for (y = 32800; y < 32864; y++)
+    for (x = 35088; x < 35152; x++)
+      other.push(cornerAt(9, x, y), carvedAt(9, x, y, (x + y) % 10));
+
   return {
     patches: hash(Int8Array.from(patches)),
     raw: hash(Float64Array.from(raw)),
     corners: hash(Int8Array.from(corners)),
     carved: hash(Int8Array.from(carved)),
+    other: hash(Int8Array.from(other)),
   };
 }
 
