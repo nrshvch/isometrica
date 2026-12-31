@@ -10,7 +10,7 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phases 0 to 3 done, phase 4 under way** (the owner's word, 2026-12-30).
+Status: **phases 0 to 4 done, phase 5 under way** (the owner's word, 2026-12-30).
 
 ## The target
 
@@ -207,6 +207,11 @@ Every package its own `npm test`, run alone. The gaps: `test:core`'s check
 that the core loads no view looks for a folder long gone; `test:server` hangs
 and `test:pan3d` is outside CI; the headless tests stand on the noise ground,
 not the game's.
+
+Found by the verifiers of phases 2 to 4: `test:3d` passes when `--scene` names
+no scene, and when a scene is gone from the list while its golden stays;
+`test:cities --size=` in citygen's `layouts.md` is swallowed by npm;
+terragen's tests miss a very small shift of the water's thresholds.
 
 ### 7. Deploys
 
