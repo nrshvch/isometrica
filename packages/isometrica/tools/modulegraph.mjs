@@ -1,7 +1,11 @@
 /**
  * What a module takes in, all the way down, without running any of it: every
- * file its imports come to - import() too, whether it is ever reached or not -
- * and every package taken from node_modules, by the name it is asked for by.
+ * file its imports come to - import() too, whether it is ever reached or not,
+ * and what new Worker(new URL("./it.js", import.meta.url)) starts or any
+ * other such URL names - and every package taken from node_modules, by the
+ * name it is asked for by. An import() or a Worker of what is only worked out
+ * as it runs cannot be followed: it is told of as one (UNKNOWN), and is a
+ * stranger wherever it is not allowed by name.
  * For test:core and the server's tests (apps/server): what runs on a server
  * holds no view.
  */
@@ -18,6 +22,17 @@ function named(id) {
     .split(path.sep)
     .join("/");
 }
+
+// what Vite's transform makes of import(...) and import.meta.url: real ones,
+// not those in a comment
+var DYNAMIC = /__vite_ssr_dynamic_import__\(\s*(?!["'])/,
+  BESIDE =
+    /\bnew\s+URL\(\s*(["'`])([^"'`$]+)\1\s*,\s*__vite_ssr_import_meta__\.url/g,
+  WORKER =
+    /\bnew\s+(?:Shared)?Worker\(\s*(?!new\s+URL\(\s*(["'`])[^"'`$]+\1\s*,\s*__vite_ssr_import_meta__\.url)/;
+
+/** Before a file's name in a graph: it takes in what cannot be followed. */
+export var UNKNOWN = "an import() or a Worker of what is only worked out, in ";
 
 /**
  * @param server {ViteDevServer} coreloader's
@@ -41,11 +56,16 @@ export async function graph(server, files) {
 
     if (out.has(name)) continue;
     out.set(name, by);
-    if (!local) continue;
+    // (a picture or the like named by a URL takes in nothing)
+    if (!local || !/\.(m?js|json)(\?|$)/.test(url)) continue;
 
     var made = await server.environments.ssr.transformRequest(url);
 
     made.deps.concat(made.dynamicDeps).forEach((dep) => next.push([dep, name]));
+    if (DYNAMIC.test(made.code) || WORKER.test(made.code))
+      out.set(UNKNOWN + name, by);
+    for (var [, , beside] of made.code.matchAll(BESIDE))
+      next.push(["/@fs" + path.resolve(path.dirname(node.file), beside), name]);
   }
 
   return out;

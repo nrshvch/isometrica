@@ -31,7 +31,8 @@ var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."),
     "city-sim-rules": ["isometrica", "shared"],
     server: ["city-sim-rules", "isometrica", "world-sync", "shared"],
   },
-  // what is run of each but its npm test
+  // what is run of each but its npm test (test:earth is these again, with the
+  // same files and terragen)
   MORE = {
     isometrica: ["test:core", "test:cities", "test:traffic", "test:shares"],
   },
@@ -39,10 +40,12 @@ var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."),
   keep = args.includes("--keep"),
   asked = args.filter((a) => a !== "--keep"),
   unknown = asked.filter((a) => !(a in MAY)),
-  // the packages there are, each in the table or it is not tested
-  untold = fs
-    .readdirSync(path.join(ROOT, "packages"))
-    .filter((name) => !(name in MAY)),
+  // the apps with no tests but in a browser: nothing here to run alone
+  DRIVEN = ["city-sim", "lab"],
+  // the packages and apps there are, each in the table or it is not tested
+  untold = ["packages", "apps"]
+    .flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)))
+    .filter((name) => !(name in MAY) && !DRIVEN.includes(name)),
   failed = 0;
 
 if (unknown.length || untold.length) {

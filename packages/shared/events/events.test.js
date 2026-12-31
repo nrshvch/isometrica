@@ -111,6 +111,39 @@ describe("events", function () {
     expect(Object.keys(event._subs)).toEqual([]);
   });
 
+  it("closes the gaps of those gone, and of nobody else", function () {
+    var host = {},
+      log = [],
+      subs = [0, 1, 2, 3, 4, 5].map(function (n) {
+        return Events.on(host, "x", function () {
+          log.push(n);
+        });
+      });
+
+    Events.off(host, "x", subs[1]);
+    Events.off(host, "x", subs[3]);
+    Events.fire(host, "x");
+    log = [];
+    Events.fire(host, "x");
+    expect(log).toEqual([0, 2, 4, 5]);
+    expect(host._events.x._subsArr.length).toBe(4);
+  });
+
+  it("a once is off before it is called: fired again from it, it is not", function () {
+    var host = {},
+      n = 0,
+      off = null,
+      sub = Events.once(host, "x", function () {
+        if (++n > 1) return;
+        off = Events.off(host, "x", sub);
+        Events.fire(host, "x");
+      });
+
+    Events.fire(host, "x");
+    expect(n).toBe(1);
+    expect(off).toBe(false);
+  });
+
   it("a listener put on while firing waits for the next", function () {
     var host = {},
       log = [];

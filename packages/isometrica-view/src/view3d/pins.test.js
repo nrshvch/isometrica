@@ -5,13 +5,14 @@
  * colour or a shade changed shows here. Meant to change: looked at (the
  * lab's models page) first, then the numbers the failed test shows put in.
  */
+import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import { measured, near, weighed } from "isometrica/fixtures/pins";
 import { NAMES as TREES } from "isometrica/shared/gen/trees";
 import { describe as rocks } from "isometrica/shared/gen/stones";
 import { lookOf, MODELS } from "../view/stands";
 import { HERDS, KINDS, animalModel, herdModel } from "./animalmodels";
-import { NAMES as CARS, modelsOf } from "./carmodels";
+import { NAMES as CARS, atlas as carAtlas, modelsOf } from "./carmodels";
 import { atlas, lookModels, rubbleModel } from "./models";
 import { LEVELS, plantModel } from "./plantmodels";
 
@@ -33,15 +34,13 @@ function upTo(n) {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-it("the cars, the animals and the detail atlas are what they were", function () {
+it("the animals and the detail atlas are what they were", function () {
   var WAS = {
       animals: -30.546006,
       atlas: -56.6353238,
-      cars: -146.7835118,
       herds: -46.585744,
     },
     out = {
-      cars: weighed(arraysOf(CARS.flatMap(modelsOf))),
       animals: weighed(
         arraysOf(
           KINDS.flatMap((kind) => upTo(4).map((p) => animalModel(kind, p))),
@@ -52,6 +51,38 @@ it("the cars, the animals and the detail atlas are what they were", function () 
     };
 
   expect(near(out, WAS)).toEqual(WAS);
+});
+
+// (a number a car: all of them in one, and a tyre a fifth wider passes)
+it("every car is what it was, its places and its texels", function () {
+  // places, texels, a look's texels further up, normals, faces
+  var WAS = {
+      bus: [-0.0929999, -0.1314701, 0, 20.6359049, -96.1408257],
+      firetruck: [-0.1464981, -0.0282611, 0, 55.9524576, -191.1726388],
+      hatchback: [-0.041707, -0.41012, 0, -10.5927458, 7.1994956],
+      lorry: [-0.0448803, -0.3295283, 0, 19.017291, -298.3790676],
+      pickup: [-0.0728116, -0.2011209, 0, 7.0966551, -150.9226731],
+      police: [-0.0710324, -0.2300397, 0, -35.6483841, -69.6867191],
+      sedan: [-0.0471604, -0.178594, 0, -16.8629918, 7.1994956],
+      taxi: [-0.0225261, -0.342009, 0, -39.256264, -155.5847078],
+      truck: [-0.1047763, -0.3600819, 0.0101726, 70.2891358, -80.6587164],
+      van: [-0.0639554, 0.0061409, -0.0165526, -14.1487184, -92.3770103],
+    },
+    out = {};
+
+  CARS.forEach(function (name) {
+    out[name] = ["positions", "uvs", "shifts", "normals", "indices"].map((k) =>
+      weighed(modelsOf(name).map((g) => g[k])),
+    );
+  });
+  expect(near(out, WAS)).toEqual(WAS);
+});
+
+it("the cars' atlas is painted as it was, to the texel", function () {
+  var a = carAtlas(),
+    hash = createHash("sha256").update(a.data).digest("hex").slice(0, 16);
+
+  expect([a.width, a.height, hash]).toEqual([1024, 832, "1306611caa4c1e6b"]);
 });
 
 it("the plants and stones are what they were, at every level", function () {

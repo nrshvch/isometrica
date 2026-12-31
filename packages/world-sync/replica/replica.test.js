@@ -48,6 +48,25 @@ describe("Writer and Reader", function () {
     expect(r.next()).toBe(-1);
   });
 
+  it("gives back whole a text of three bytes a letter, or of four in two", function () {
+    // (too long for the buffer a Writer starts with, so nothing is to spare)
+    ["京都市の人口", "🏙🚒"].forEach(function (word) {
+      var w = Writer(64),
+        r = Reader(),
+        text = word.repeat(200);
+
+      w.begin(-1);
+      w.text(SAY, [7], 1, text);
+      w.record(STEP, [1], 1);
+      r.open(w.end(0));
+
+      expect(records(r)).toEqual([
+        { kind: SAY, nums: [7], text: text },
+        { kind: STEP, nums: [1], text: "" },
+      ]);
+    });
+  });
+
   it("reads a frame copied out to transfer as the view itself", function () {
     var w = Writer(),
       random = Random(3),
