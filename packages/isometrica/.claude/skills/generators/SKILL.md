@@ -64,6 +64,10 @@ kept in git history and the 2D branches; read it there. `view/` and
 
 ## Testing
 
+- `npm test` holds what is made by value: `shared/gen/pins.test.js` (boxes,
+  sounds, music), `seeds.test.js`, isometrica-view's `view3d/pins.test.js`
+  (models). Red and the change meant: look and listen, then put the new
+  numbers in (their heads say how).
 - `apps/city-sim/tools/genlogo.js` paints the logo out of the generators' boxes.
 - `npm run map:climate` - `tools/climatemap.mjs` (`--png file`,
   `--temperature t`, `--at x,y`, `--size n`, `--px n`): the zones as a

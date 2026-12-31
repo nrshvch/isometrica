@@ -104,7 +104,7 @@ written against 2D's camera and lighting, not yet on 3D: the sound skill),
 ## Commands (here, or `-w isometrica-view` at the root)
 
 - `npm test` - `src/view`'s, `src/view3d`'s and `src/worldmap`'s unit tests
-  (Vitest).
+  (Vitest); `view3d/pins.test.js` holds what the models come to by value.
 - `npm run map:world` - the world's map made ahead, after the generator
   changed (`tools/worldmap.mjs`; `-- --check` whether it is due).
 - The 3D view's tests drive the pages of `apps/lab` and are its own:

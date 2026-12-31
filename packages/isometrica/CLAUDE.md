@@ -88,7 +88,8 @@ into sprites - their next use is to be converted to 3D models, go3d step
 
 What the headless tests play on, also shown by the lab
 (`isometrica/fixtures/<path>`): `trafficbed/` (the traffic testbed's world,
-its scenarios), `cities/check.js` (`test:cities`'s check).
+its scenarios), `cities/check.js` (`test:cities`'s check). And `pins.js`: how
+the tests hold what is made of `Math.sin` the same on every machine.
 
 The pages to look at all this without a game are an app of their own:
 `apps/lab`.
@@ -101,7 +102,10 @@ The pages to look at all this without a game are an app of their own:
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).
-- `npm run test` - `src/core`'s and `src/land`'s unit tests (Vitest).
+- `npm run test` - the unit tests (Vitest): `src/core`'s, `src/land`'s, and
+  what the generators make, held by value (`src/shared/gen/pins.test.js`,
+  `seeds.test.js`: a seed or a table's row changed is red there, and how it is
+  put right when it was meant).
 - `npm run generate:sounds`, `generate:music` - every sound and piece out
   as WAV files (`tools/gen*.js`); `npm run map:climate`
   (`tools/climatemap.mjs`).
