@@ -1,12 +1,12 @@
 import Events from "shared/events";
-import { Clock } from "shared/schedule";
-import { Table, Writer } from "shared/replica";
+import { Clock } from "world-sync/schedule";
+import { Table, Writer } from "world-sync/replica";
 
 /**
  * The world as a local server: it alone moves the world's clock on - by
- * real time, in fixed steps (shared/schedule Clock) - and does what the
+ * real time, in fixed steps (world-sync/schedule Clock) - and does what the
  * player sends (Logic#command); everything that moved the world on goes
- * into frames (shared/replica), which a copy of it (core/mirror) plays to
+ * into frames (world-sync/replica), which a copy of it (core/mirror) plays to
  * be the same. Run in the page (client/host InThread) or on a worker
  * (core/serve). See packages/isometrica/.claude/skills/buildings/server.md.
  */

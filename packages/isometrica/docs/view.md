@@ -353,7 +353,7 @@ camera and the pointer go per frame.** So:
 ### Streaming
 
 `footprint(out)` is the tile box the view wants loaded. Kept code turns it
-into regions (`shared/interest`, `view/traffic/regions`); which level of
+into regions (`world-sync/interest`, `view/traffic/regions`); which level of
 detail a chunk shows is the view's alone (`ChunkLod` by distance). The box
 is the chunks of 48 tiles the frustum covers out to full fog, which is
 tied to the camera: radial from the eye, clear to 1.25 orbit distances,

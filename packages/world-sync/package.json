@@ -1,0 +1,19 @@
+{
+  "name": "world-sync",
+  "description": "A world kept the same on many machines: its frames and copies, its shares, who watches what of it, and its steps - and nothing of any world, nor of how it is sent",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./*/index.js"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "bench": "vitest bench --run --reporter=verbose"
+  },
+  "dependencies": {
+    "shared": "file:../shared"
+  },
+  "devDependencies": {
+    "vitest": "5.1.1"
+  }
+}

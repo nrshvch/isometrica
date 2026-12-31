@@ -37,7 +37,7 @@ link can change it? Today the city's address is the only key there is.
 The engine owns the generic multiplayer (INTENT.md, Decisions); today all of
 it is isometrica's - `core/server.js`, `mirror.js`, `share.js`,
 `sharehub.js`, `shareclient.js`, `serve.js`, `client/host.js` - on
-`shared/` libraries (`replica`, `shares`, `interest`, `schedule`). Settle:
+the package `world-sync` (`replica`, `shares`, `interest`, `schedule`). Settle:
 which of it moves into the engine, which into `shared/`, what stays
 isometrica's; the contract a transport fulfils (messages and bytes in and
 out, connect, close, errors, back-pressure) and a host (in the page, a

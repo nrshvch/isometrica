@@ -13,10 +13,10 @@ import CoreConfig from "../../core/config";
 import BuildingClassCode from "../../data/classcode";
 import BuildingData from "../../data/buildings";
 import CoreRoads from "./coreroads";
-import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "shared/interest";
-import { COARSE, DORMANT, FULL, Scheduler } from "shared/schedule";
+import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "world-sync/interest";
+import { COARSE, DORMANT, FULL, Scheduler } from "world-sync/schedule";
 import { Store } from "shared/typed";
-import { Reader, Writer } from "shared/replica";
+import { Reader, Writer } from "world-sync/replica";
 import { Records } from "shared/records";
 import {
   SIZE as SAVED,
@@ -189,7 +189,7 @@ var CARS_PER_ROAD = 1 / 4,
   LEAVE_ON = 6,
   //the coarse tier, out beyond the near ring: how often a region's cars are
   //stepped, ms, the longest step they take at once, and the most a frame
-  //they may take, ms (shared/schedule Scheduler)
+  //they may take, ms (world-sync/schedule Scheduler)
   COARSE_EVERY = 250,
   COARSE_STEP = 100,
   COARSE_BUDGET = 1;
@@ -2121,7 +2121,7 @@ function carsIn(self, key) {
   return n;
 }
 
-//what a region's level (shared/interest) makes it to the traffic
+//what a region's level (world-sync/interest) makes it to the traffic
 function tierOf(level) {
   return level >= NEAR ? FULL : level === COARSE_LEVEL ? COARSE : DORMANT;
 }
@@ -2283,7 +2283,7 @@ function Cars(root) {
   this.index = GridIndex(root.tilesman.chunkSize, 64);
   this.found = new Int32Array(64);
   //full regions stepped every frame, coarse ones a few times a second
-  //within a budget, dormant ones not at all (shared/schedule)
+  //within a budget, dormant ones not at all (world-sync/schedule)
   this.scheduler = Scheduler({ period: COARSE_EVERY, budget: COARSE_BUDGET });
   this.scheduler.system("traffic", function (key, dt, tier) {
     stepRegion(self, key, tier);
@@ -2367,7 +2367,7 @@ Cars.prototype.init = function () {
 //how often the traffic is kept, ms - and on the way out. Kept by region
 //since step 8 (SAVE_VERSION 2): "<saves>.traffic.<id>" lists the regions,
 //{version, keys}, each "<saves>.traffic.<id>.<key>" a frame of its cars
-//(shared/replica, a CAR record each); version 1 was every car in that row
+//(world-sync/replica, a CAR record each); version 1 was every car in that row
 var SAVE_EVERY = 5000,
   SAVE_VERSION = 2,
   //a car: its numbers, and the rest as JSON; then its way, packed (WAY) -

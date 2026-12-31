@@ -11,7 +11,7 @@
  *   for (var n = clock.advance(frameMs); n > 0; n--) s.full(clock.step);
  *   s.coarse(nowMs);   //then draw, in between by clock.alpha
  */
-import { NumMap, RadixSort, Store } from "../typed/index.js";
+import { NumMap, RadixSort, Store } from "shared/typed";
 
 export var DORMANT = 0,
   COARSE = 1,

@@ -2,18 +2,19 @@
 // way the packages may depend on each other - checked on every push (CI):
 //
 //   shared      <- imports from none of the others
+//   world-sync  <- shared
 //   engine      <- shared
 //   terragen    <- shared
 //   ground      <- terragen, shared
-//   isometrica  <- ground, terragen, engine, shared
-//   city-sim    <- isometrica, ground, terragen, engine, shared
-//   lab         <- isometrica, ground, terragen, engine, shared
+//   isometrica  <- ground, terragen, world-sync, engine, shared
+//   city-sim    <- isometrica, ground, terragen, world-sync, engine, shared
+//   lab         <- isometrica, ground, terragen, world-sync, engine, shared
 //
 // - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
 // src/view imports no view (view3d, three) and nothing of the engine.
-// terragen, ground and the engine are imported by their names, never by a path
-// (two copies of one would be two worlds); terragen and ground run where there is neither a browser nor
-// node; of terragen the ground's src takes the cliffs only.
+// The packages are imported by their names, never by a path (two copies of one
+// would be two worlds); terragen and ground run where there is neither a
+// browser nor node; of terragen the ground's src takes the cliffs only.
 
 import { readdirSync } from "node:fs";
 import js from "@eslint/js";
@@ -23,6 +24,11 @@ import react from "eslint-plugin-react";
 // What each package may not import, by name or by a relative path into it.
 var ENGINE = "(^|/)engine(/|$)",
   ENGINE_BY_PATH = "^\\.\\.?/(.*/)?engine(/|$)",
+  WORLD_SYNC = "(^|/)world-sync(/|$)",
+  WORLD_SYNC_BY_PATH = "^\\.\\.?/(.*/)?world-sync(/|$)",
+  // but isometrica's own folder of the name, src/shared
+  SHARED_BY_PATH =
+    "^\\.\\.?/(.*/)?shared/(?!(gen|enumeration|seeded-simplex)(/|\\.|$))",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
   // the package's insides, its folder from two folders down or more, and
@@ -40,19 +46,21 @@ var ENGINE = "(^|/)engine(/|$)",
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
   // names that are gone: events is shared's, and the bare name node's own,
-  // which would be taken without a word; namespace is isometrica's own, the
-  // others the engine's
+  // which would be taken without a word; namespace is isometrica's own, two
+  // the engine's, the last world-sync's
   GONE =
-    "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)";
+    "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)|^shared/(replica|shares|interest|schedule)(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
 function boundary(files, forbidden, who) {
   var regex = [
       ...forbidden,
+      SHARED_BY_PATH,
+      WORLD_SYNC_BY_PATH,
       ENGINE_BY_PATH,
       TERRAGEN_BY_PATH,
       GROUND_BY_PATH,
@@ -97,6 +105,7 @@ var BOUND = [
     "packages/isometrica",
     "packages/shared",
     "packages/terragen",
+    "packages/world-sync",
   ],
   unbound = ["apps", "packages"]
     .flatMap((dir) =>
@@ -166,6 +175,7 @@ export default [
       "**/vite.config.js",
       "eslint.config.mjs",
       "packages/shared/**/*.{test,bench}.js",
+      "packages/world-sync/**/*.{test,bench}.js",
       "packages/engine/perf/**/*.mjs",
       "packages/isometrica/sound-design/rounds/**/*.mjs",
       "packages/engine/**/*.test.js",
@@ -201,17 +211,22 @@ export default [
 
   boundary(
     ["packages/shared/**"],
-    [ENGINE, TERRAGEN, GROUND, ISOMETRICA, APPS],
+    [WORLD_SYNC, ENGINE, TERRAGEN, GROUND, ISOMETRICA, APPS],
     "shared",
   ),
   boundary(
+    ["packages/world-sync/**"],
+    [ENGINE, TERRAGEN, GROUND, ISOMETRICA, APPS, THREE],
+    "world-sync",
+  ),
+  boundary(
     ["packages/engine/**"],
-    [TERRAGEN, GROUND, ISOMETRICA, APPS],
+    [WORLD_SYNC, TERRAGEN, GROUND, ISOMETRICA, APPS],
     "engine",
   ),
   boundary(
     ["packages/terragen/**"],
-    [ENGINE, GROUND, ISOMETRICA, APPS, THREE],
+    [WORLD_SYNC, ENGINE, GROUND, ISOMETRICA, APPS, THREE],
     "terragen",
   ),
   // (its tests take vitest and node's crypto too)
@@ -223,7 +238,11 @@ export default [
     ),
     ignores: ["packages/terragen/src/**/*.{test,bench}.js"],
   },
-  boundary(["packages/ground/**"], [ENGINE, ISOMETRICA, APPS, THREE], "ground"),
+  boundary(
+    ["packages/ground/**"],
+    [WORLD_SYNC, ENGINE, ISOMETRICA, APPS, THREE],
+    "ground",
+  ),
   // (its tests stand on terragen's Earth, and take vitest and its fixtures)
   {
     ...boundary(

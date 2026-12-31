@@ -6,7 +6,7 @@ import { shareOfTile } from "../core/share";
 /**
  * Where the world runs, for the client: one interface, three hosts. All
  * take what the player does as commands (core/commands) and hand back the
- * world moved on through frames (shared/replica) played by a copy the
+ * world moved on through frames (world-sync/replica) played by a copy the
  * client reads (core/mirror) - in the page (InThread: the server's world is
  * the copy, so nothing is played twice), on a worker (OnWorker: the world
  * there, the page's a copy following its frames), or on a server (OnServer:

@@ -1,7 +1,7 @@
 import Logic from "./logic";
 import Server from "./server";
 import { refusal } from "./persistence/refusal";
-import { Feed, Shares } from "shared/shares";
+import { Feed, Shares } from "world-sync/shares";
 import {
   TREE,
   assemble,
@@ -18,7 +18,7 @@ import {
  * quadtree UP levels above them, in a world (Logic) of their own moved on
  * by a server (core/server) - commands in, frames out - and kept a record a
  * region (core/persistence/regions), only those changed written. Copies
- * come in from its last whole copy and the frames since (shared/shares
+ * come in from its last whole copy and the frames since (world-sync/shares
  * Feed). A bulldozer whose next tile is another share's is let go of there
  * (Works#release) and handed to that one (adopt). Nothing of where it runs:
  * the hub in a thread (core/sharehub) or a server's (city-sim's Durable
@@ -237,7 +237,7 @@ export function plan(c) {
  * @param options {Object} the game's Logic options (tick, saves, catchUp)
  * @param now {function(): number} the real clock
  * @param [most] {number} bytes of frames since its base before it is
- *        opened again (#rebase; shared/shares Feed: 1 MB)
+ *        opened again (#rebase; world-sync/shares Feed: 1 MB)
  * @constructor
  */
 export function Share(key, options, now, most) {
@@ -246,7 +246,7 @@ export function Share(key, options, now, most) {
   this.now = now || Date.now;
   this.world = null;
   this.server = null;
-  //what a copy is opened from, and the frames since (shared/shares)
+  //what a copy is opened from, and the frames since (world-sync/shares)
   this.feed = Feed(most);
   //what is kept of it: the header, and the rows by region
   this.header = null;

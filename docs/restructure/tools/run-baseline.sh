@@ -6,6 +6,7 @@ c(){ n=$1; shift; s=$(date +%s.%N); timeout 3000 bash -c "$*" > "$L/$n.log" 2>&1
 c lint npm run lint
 c format npm run format:check
 c test-shared "npm test -w shared"
+c test-world-sync "npm test -w world-sync"
 c test-terragen "npm test -w terragen"
 c test-ground "npm test -w ground"
 c test-engine "npm test -w engine"
@@ -22,6 +23,7 @@ c multiplayer-status npm run multiplayer:status
 c 3d npm run test:3d
 c contract npm run test:contract
 c bench-shared "npm run bench -w shared"
+c bench-world-sync "npm run bench -w world-sync"
 c bench-ground "npm run bench -w ground"
 c pan3d npm run test:pan3d
 c pan3d-prod "npm run test:pan3d -- --prod"

@@ -1,11 +1,11 @@
-import { Owners } from "shared/shares";
+import { Owners } from "world-sync/shares";
 import Share, { byShare, plan, shareOfTile } from "./share";
 
 /**
  * Shares of one world in one thread (core/share), the way the servers keep
  * them apart: each its own world, stepped by the same real time; a command
  * done in the shares its tiles are in (plan); a bulldozer let go of by one
- * handed to the next (shared/shares Owners: owned by exactly one at every
+ * handed to the next (world-sync/shares Owners: owned by exactly one at every
  * moment); clients subscribed share by share, sent a share's base and its
  * frames since, then every frame. What test:shares plays several shares and
  * clients on, with no server; city-sim's Durable Object does the same with
@@ -110,7 +110,7 @@ ShareHub.prototype.connect = function (send) {
 
 /**
  * What a client sends: {type: "subscribe", added, removed} (shares, as its
- * rings cover them: shared/shares Cover), {type: "command", n, text},
+ * rings cover them: world-sync/shares Cover), {type: "command", n, text},
  * {type: "resync", share}.
  *
  * @param who {number}

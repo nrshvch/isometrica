@@ -1,6 +1,6 @@
 # shared - generic libraries
 
-Libraries any package can use: `engine`, `isometrica` and the apps import
+Libraries any package can use: the other packages and the apps import
 them as `shared/<lib>`. Nothing here imports from any of them (`npm run lint`
 fails otherwise), nor knows about a world, a city or a game.
 
@@ -59,11 +59,6 @@ packages/shared/<lib>/
   never change: keyOf, bounds, within, neighbours, parent, children), and
   indexes: GridIndex (a hashed grid of points that move), PackedTree (a
   static R-tree of boxes that stay put).
-- `schedule` - Clock (fixed steps, alpha between) and Scheduler (systems
-  over regions by tier: full every step, coarse nearest first within a
-  budget, counted by system and tier).
-- `interest` - observers and their rings: a level a region (view, near,
-  coarse, keep, unloaded), up at once, down after a while, what changed.
 - `skin` - a low-poly skin over anything given by its distance (a crown of
   leaves out of lobes): felt once by rays, then meshes of it at any detail,
   each as big and as tall as the shape.
@@ -72,18 +67,9 @@ packages/shared/<lib>/
 - `integral` - Integral: a function of time held a step at a time and
   summed as it goes, its integral and first two moments over any stretch of
   the last while in a few sums (a puff of smoke and the wind).
-- `replica` - a copy kept equal from another thread or a server: Writer and
-  Reader (frames of records, numbers and bytes, in one ArrayBuffer),
-  Replica (versions: a frame on top of the one a copy has, or a snapshot),
-  Table (rows whose changes go into frames), Published (the last whole copy,
-  through a SharedArrayBuffer and Atomics).
 - `records` - Records: versioned records kept somewhere slow by key, the
   set of keys marked changed, written only when they came out different;
   toText / fromText (base64, for a Storage of strings).
-- `shares` - a world cut into shares for servers: Shares (a quadtree node
-  over the regions), Cover (an observer's shares from its rings), Feed (a
-  base and the frames since), Follower (frames played a little behind),
-  Owners (an agent handed over, owned by exactly one).
 - `lru` - Lru: values kept to a budget of bytes, the least lately used
   dropped first (a callback told), for caches of meshes and the like.
 - `jobs` - Jobs: asks to workers by urgency - a few in flight, the most
@@ -144,8 +130,9 @@ packages/shared/<lib>/
   cheapest from one node to another (A*), and, no way known, the next node
   to try toward a goal, for whatever finds its way as it goes.
 
-How `typed`, `spatial`, `schedule`, `interest`, `draw`, `integral`, `replica`, `records` and `shares` work, and the rules they keep:
-skill `world` (`.claude/skills/world/`).
+How `typed`, `spatial`, `draw`, `integral` and `records` work, and the rules
+they keep: skill `world` (`.claude/skills/world/`). What keeps a world the same
+on many machines is `packages/world-sync`.
 
 ## Commands (here, or at the root)
 

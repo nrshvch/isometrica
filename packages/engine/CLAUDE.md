@@ -34,7 +34,8 @@ history and the 2D branches.
 
 `docs/world.md` - the design for a world far bigger than the screen:
 regions with stable keys, records and views, rings and tiers, the
-scheduler, threads, and the `shared/` libraries it is built from.
+scheduler, threads, and the `shared/` and `world-sync/` libraries it is built
+from.
 
 ## Performance
 
@@ -44,9 +45,5 @@ The engine performance program (root skill `engine-perf`, state in
 
 ## Multiplayer
 
-Nothing here yet. By the owner's decision the engine is to own the generic
-multiplayer - the authority, copies, hosts - transport-agnostic: a worker, a
-socket, Cloudflare or a tunnel handed in, never built in; isometrica builds
-its shared world on it. Worked on as the root skill `multiplayer`, its state
-in `packages/isometrica/multiplayer/`; its design for this layer, once written,
-`docs/multiplayer.md` here.
+Not here: the generic part is `packages/world-sync`, by the owner's decision of
+2026-12-30 (`docs/restructure/PLAN.md`); it was to be the engine's.

@@ -1,4 +1,4 @@
-import { Follower } from "shared/shares";
+import { Follower } from "world-sync/shares";
 import Mirror from "./mirror";
 import { copyOf, plan } from "./share";
 import ErrorCode from "./errorcode";
@@ -6,7 +6,7 @@ import ErrorCode from "./errorcode";
 /**
  * A client of the world's shares (core/share): a copy of every share it is
  * subscribed to, opened from the share's base and the frames since, then
- * playing its frames (core/mirror) a little behind (DELAY, shared/shares
+ * playing its frames (core/mirror) a little behind (DELAY, world-sync/shares
  * Follower); a frame not on top of the version it has (one missed) asks for
  * the base again. Commands go to the share of the tile they are on (plan),
  * their answers come as that share's frame is played. Over whatever carries
@@ -150,7 +150,7 @@ ShareClient.prototype.tick = function (now) {
 
 /**
  * Subscribes to the shares come into its rings, and from those gone
- * (shared/shares Cover take).
+ * (world-sync/shares Cover take).
  */
 ShareClient.prototype.subscribe = function (added, removed) {
   var self = this;

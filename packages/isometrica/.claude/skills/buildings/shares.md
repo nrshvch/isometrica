@@ -12,11 +12,11 @@ the page as before unless city-sim is asked `?server=on`.
 
 ## Where
 
-- `shared/shares` - `Shares` (a share is a quadtree node `up` levels over
-  the regions), `Cover` (an observer's shares, from shared/interest's
+- `world-sync/shares` - `Shares` (a share is a quadtree node `up` levels over
+  the regions), `Cover` (an observer's shares, from world-sync/interest's
   levels), `Feed` (a share's last base and the frames since), `Follower`
   (frames played `delay` ms after they came), `Owners` (who owns an agent
-  as it is handed over). Shared's skill `world`.
+  as it is handed over). Its skill `world-sync`.
 - `core/share.js` - `Share(key, options, now)`: a share's world (a `Logic`
   of its own) under a `core/server`, opened from its header and its rows
   (`open`), moved on (`run` - and the bulldozers to hand over), commands
@@ -104,7 +104,7 @@ share may keep a record of a neighbour's region for it).
   region, is what every copy of it comes to, to the byte
   (`npm run test:shares`).
 - A client is subscribed to a share while any region of it is in its
-  coarse ring (`Cover`, shared/interest COARSE).
+  coarse ring (`Cover`, world-sync/interest COARSE).
 
 ## Measuring
 

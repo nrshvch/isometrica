@@ -2,13 +2,13 @@
  * A city's save by region: a small header (the time, the seed, the last
  * name given, the city's own totals) and a record a region of the ground -
  * its terrain edits, what stands on it, who lives there, the bulldozers and
- * the tiles waiting for them - packed with shared/replica, written only when
+ * the tiles waiting for them - packed with world-sync/replica, written only when
  * it changed (shared/records). The whole save (CityPersistence#snapshot) is
  * the header and the records put together (assemble), and comes apart into
  * them again (split). See packages/isometrica/.claude/skills/buildings/saves.md.
  */
 import { Quadtree } from "shared/spatial";
-import { Reader, Writer } from "shared/replica";
+import { Reader, Writer } from "world-sync/replica";
 import { Records, fromText, toText } from "shared/records";
 import { refusal } from "./refusal";
 

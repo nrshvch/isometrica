@@ -9,11 +9,11 @@ read it as they always did).
 
 ## Where
 
-- `shared/replica` - frames of records (numbers and bytes, a kind each) in
+- `world-sync/replica` - frames of records (numbers and bytes, a kind each) in
   one ArrayBuffer, versions (`Replica`: a frame on top of the version a copy
   has, or a snapshot), `Table` (rows whose changes go into frames),
-  `Published` (the last copy whole, through a SharedArrayBuffer). Shared's
-  skill `world`.
+  `Published` (the last copy whole, through a SharedArrayBuffer). Its
+  skill `world-sync`.
 - `core/server.js` - `Server(world)`: the only thing that moves the world
   on (`run(ms)`), does commands sent as JSON (`receive(text, id)`), pauses
   and resumes it; writes it all into a frame (`flush`). `digest(world,
@@ -44,7 +44,7 @@ moved it on, not what it came to - a few hundred bytes a second.
 
 ## The clock
 
-- The world goes by real time, in fixed steps (`STEP` 50 ms, shared/schedule
+- The world goes by real time, in fixed steps (`STEP` 50 ms, world-sync/schedule
   `Clock`): `CoreClock` hands the host the real ms since the last frame,
   however few frames there are (headless, two a second), so the world keeps
   up with the real clock (before step 7 it followed the engine's frame

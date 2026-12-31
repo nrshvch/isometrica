@@ -12,7 +12,7 @@ off, not at all where nobody is near - and with nothing ever lost, and
 whatever is just out of sight there the moment it comes into it. For one
 player, and for many at once, each somewhere else.
 
-Its libraries are built in `shared/` (below, Libraries); the rest is not
+Its libraries are built in `shared/` and `world-sync` (below, Libraries); the rest is not
 built yet. It is the design: the mechanism is the engine's,
 the same for every kind of thing (vehicles, smoke, machines, people,
 whatever a game has), and a game only says how its world is cut up, how big
@@ -303,14 +303,16 @@ instead.
 Whatever in this is not about one game is written once, as a library in
 `shared/`, and used as one - by the engine, by a game, by a worker, by a
 server - imported as `shared/<lib>`, like `shared/random` and `shared/pixels`
-already are. A library there imports from nothing else in the repository and
+already are; what keeps a world the same on many machines is a package on
+`shared`, `world-sync`. A library there imports from nothing else in the repository and
 depends on nothing but the platform (`npm run lint` holds both); the engine
 may import it, and puts the libraries together - it does not own them. How a
 library is laid out, written, tested and measured is in `packages/shared/CLAUDE.md`.
 
 **The libraries.** Built: `typed`, `spatial` (the grid, the quadtree, a
 hashed grid index and a packed tree), `schedule`, `interest`, `draw`,
-`integral`, `replica` - how they work is shared's skill `world`. Still to come: the octree.
+`integral`, `replica` - how they work is shared's skill `world` and
+world-sync's `world-sync`. Still to come: the octree.
 
 - `shared/typed` - the containers everything is kept in: a store of records
   as typed columns, with handles, the count each slot has been used and the
@@ -320,16 +322,16 @@ hashed grid index and a packed tree), `schedule`, `interest`, `draw`,
   sort.
 - `shared/spatial` - the partitions (a grid, an implicit quadtree and octree,
   keys by level and Morton code) and the indexes.
-- `shared/interest` - observers, rings, tiers, how long a region is kept once
+- `world-sync/interest` - observers, rings, tiers, how long a region is kept once
   left.
-- `shared/schedule` - the scheduler: tiers, a budget a frame, turns spread
+- `world-sync/schedule` - the scheduler: tiers, a budget a frame, turns spread
   out.
 - `shared/draw` - draw lists and the table of pictures, culled and sorted;
   how they get onto the GPU stays the renderer's.
 - `shared/integral` - a function of time (a wind) integrated as it goes, its
   moments over any stretch of the last while in a few sums: what an effect
   worked out from its start and the time needs of what changed meanwhile.
-- `shared/replica` - a region's version, its state and its changes packed
+- `world-sync/replica` - a region's version, its state and its changes packed
   and unpacked, copies published with `Atomics`.
 - `shared/random` is there already: seeded streams, a stream of its own for
   anything (`fork`). What a region needs as well is a toss that does not

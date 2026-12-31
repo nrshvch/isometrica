@@ -63,7 +63,7 @@ fixed steps of 50 ms, or as fast as a node tool likes (`npm run test:core`)
 **The world is a local server** (step 7; skill `buildings`, server.md).
 Only `core/server.js` moves the world on and does commands; what it did -
 the steps, the commands as JSON, pauses, a digest after every tick - goes
-out as frames (`shared/replica`), which a copy plays (`core/mirror.js`).
+out as frames (`world-sync/replica`), which a copy plays (`core/mirror.js`).
 The client sends commands through a host (`view/host.js`) and reads the
 copy, a world of the same shape as before. In the page (the default) the
 copy is the server's own world; with city-sim's `?worker=on` the server runs
@@ -76,7 +76,7 @@ world's work; only the saving leaves it.
 saves.md): a small header (the time, the seed, the last name, the city's
 own totals) and a record a region of 24 tiles - its ground's edits, what
 stands there, who lives in it, the bulldozers - packed with
-`shared/replica`, written only when it changed (`shared/records`: whatever
+`world-sync/replica`, written only when it changed (`shared/records`: whatever
 changes it marks its region, `Logic#touch`). The cars are kept by the same
 regions, only those whose cars drove. Opening reads all of it at once, as
 the city's sums are of the whole city; the server is still sent the whole
@@ -353,7 +353,7 @@ the skills now; here is what it came to.
 
 1. **The engine's parts, as libraries in `shared/`**, each tested and
    benchmarked - typed, spatial (partitions and indexes), random's toss,
-   interest and schedule, draw: shared's skill `world`. The ground drawn
+   interest and schedule (now `world-sync`), draw: shared's skill `world`. The ground drawn
    from a draw list: `world:compare` IDENTICAL, its loop 0.0404 → 0.0394
    ms.
 2. **isometrica's quadtree and rings that hold** (skill `rendering`,
@@ -410,7 +410,7 @@ good.
   whole world, today).
 - **Copies that take state by region** instead of playing every step:
   the regions' state in typed tables (Typed arrays, in isometrica), frames
-  of their changes (`shared/replica` Table, `Published`), so that the
+  of their changes (`world-sync/replica` Table, `Published`), so that the
   simulation's work leaves the main thread and a page can draw the regions
   of several shares - today it draws one share's world, the ground of the
   next the noise's.
@@ -514,7 +514,7 @@ keeps only what is still to come.
 - A city's names and seed are kept with its save, in its header, not by
   region: two players' cities would count from the same 0. The shares of
   one city count apart (step 9); two cities in one world do not yet.
-- `shared/replica`'s Writer padded a record with whatever an earlier frame
+- `world-sync/replica`'s Writer padded a record with whatever an earlier frame
   had left in its buffer: the same records were not the same bytes, so a
   region made again always looked changed. It pads with zeros now.
 - `Terrain#save` and the people by house went in the order of a JS object's

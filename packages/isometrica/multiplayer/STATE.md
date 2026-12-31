@@ -12,7 +12,7 @@ it starts work, and clears it when it ends.)
 ## Seen
 
 Seen at: `9622889` (2026-12-01) - the code the program last caught up with.
-Watches: `engine/engine`, `packages/engine/docs/world.md`, `shared`, `packages/isometrica/src`,
+Watches: `engine/engine`, `packages/engine/docs/world.md`, `shared`, `packages/world-sync`, `packages/isometrica/src`,
 `packages/isometrica/.claude/skills`, `packages/isometrica/docs/world.md`, `apps/city-sim/src`,
 `apps/city-sim/worker`, `apps/city-sim/.claude/skills`, `apps/city-sim/docs/multiplayer.md`,
 `food-rider/src`.
@@ -32,6 +32,9 @@ engine's generic part) and `packages/isometrica/docs/multiplayer.md` (the world 
 it, the game's part): options, a recommendation each, the steps for M1-M5.
 Then ask the owner to look over the designs, and R10's migration mechanism
 if it changes how the game plays.
+
+The generic part's package is `packages/world-sync` since 2026-12-30 (the
+owner's word; the skill says so): its design goes there, not to the engine's.
 
 ## Waiting on the owner
 

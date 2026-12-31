@@ -5,7 +5,7 @@
  * of client/tilesman on 2D (regionOf, levelOf, listen, list, version).
  * Skill traffic, agents.md (Regions and tiers).
  */
-import { Interest, NEAR, UNLOADED, VIEW } from "shared/interest";
+import { Interest, NEAR, UNLOADED, VIEW } from "world-sync/interest";
 import { Quadtree } from "shared/spatial";
 import { List, NumMap } from "shared/typed";
 

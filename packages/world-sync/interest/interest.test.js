@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import Random from "../random/index.js";
-import { Grid } from "../spatial/index.js";
+import Random from "shared/random";
+import { Grid } from "shared/spatial";
 import { COARSE, Interest, KEEP, NEAR, UNLOADED, VIEW } from "./index.js";
 
 var RINGS = {

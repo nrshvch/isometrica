@@ -12,7 +12,7 @@
  *   interest.look(camera, minX, minZ, maxX, maxZ);   //once a frame
  *   var n = interest.update(nowMs);   //changes: interest.changes.key/from/to
  */
-import { Heap, List, NumMap, Store } from "../typed/index.js";
+import { Heap, List, NumMap, Store } from "shared/typed";
 
 export var UNLOADED = 0,
   KEEP = 1,

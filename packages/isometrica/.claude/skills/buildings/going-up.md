@@ -82,7 +82,7 @@
   (`Works#tick`, which also brings any bulldozer not stepped for a second up
   to date, `DUE_EVERY`), in node as in the game; `client/clearworks.js`
   steps them by region with
-  `shared/schedule` (not in a copy of a world on a worker, which its frames
+  `world-sync/schedule` (not in a copy of a world on a worker, which its frames
   move on: server.md), on tilesman's levels as the traffic does (traffic,
   agents.md): FULL in view and near, every frame; COARSE in the coarse ring,
   every 250 ms within half a ms a frame; DORMANT beyond - left to `tick`,

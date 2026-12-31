@@ -35,10 +35,10 @@ the worker - not worth a change. What follows is the state before.
 - **Size**: 65,536² tiles; land about 29% of a disc of radius 29,000;
   starts 4,500-20,500 from the centre. The tile index `(y << 16) ^ x` goes
   negative from y 32,768.
-- **Libraries that fit**: `shared/interest` (rings, levels, hold),
+- **Libraries that fit**: `world-sync/interest` (rings, levels, hold),
   `shared/spatial` Quadtree (chunks of several sizes), `shared/typed`
   (`NumMap`, `Heap` for an LRU, `Ring` for a worker's queue),
-  `shared/schedule` (a frame budget). Nothing in `shared/` yet for worker
+  `world-sync/schedule` (a frame budget). Nothing in `shared/` yet for worker
   pools or a cache on disk (IndexedDB, OPFS).
 - `packages/engine/three/chunklod.js` already keeps levels to a byte budget;
   buildings use it, the ground does not.

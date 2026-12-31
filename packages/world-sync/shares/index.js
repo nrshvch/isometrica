@@ -10,14 +10,14 @@
  *   var shares = Shares(tree, 4);           //tree: shared/spatial Quadtree
  *   shares.shareOf(region);                 //the share a region is in
  *   var cover = Cover(shares, COARSE);      //an observer's shares
- *   cover.change(region, from, to);         //shared/interest's changes
+ *   cover.change(region, from, to);         //world-sync/interest's changes
  *   cover.take(added, removed);             //shares come and gone
  *   var feed = Feed(); feed.rebase(base); feed.push(bytes);
  *   var follow = Follower(100); follow.push(bytes, now); follow.take(now, fn);
  *   var owners = Owners(); owners.place(a, s); owners.release(a, s, t);
  *   owners.adopt(a, t);
  */
-import { List, NumMap } from "../typed/index.js";
+import { List, NumMap } from "shared/typed";
 
 /**
  * Shares(tree, up): the shares of the regions of a quadtree whose deepest
@@ -75,7 +75,7 @@ export function Shares(tree, up) {
 
 /**
  * Cover(shares, least): the shares an observer is subscribed to - those
- * with a region of at least level least in its rings (shared/interest's
+ * with a region of at least level least in its rings (world-sync/interest's
  * levels: COARSE, say) - counted region by region as the levels change.
  * - change(region, from, to): a region's level went from to to;
  * - has(share), count (shares covered);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Quadtree } from "../spatial/index.js";
-import Random from "../random/index.js";
+import { Quadtree } from "shared/spatial";
+import Random from "shared/random";
 import { Cover, Feed, Follower, Owners, Shares } from "./index.js";
 
 //regions 24 across under a root of 2^8 of them, shares 16 regions across

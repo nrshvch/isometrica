@@ -1,5 +1,5 @@
 import { test } from "vitest";
-import { Grid, Quadtree } from "../spatial/index.js";
+import { Grid, Quadtree } from "shared/spatial";
 import { Interest } from "./index.js";
 
 //a camera's footprint of 1600 x 1000 panning over 64-wide regions, rings

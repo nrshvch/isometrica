@@ -1,6 +1,6 @@
 ---
 name: multiplayer
-description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own; the generic, transport-agnostic part owned by the engine, isometrica's world built on it, any game on that. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in packages/isometrica/multiplayer/.
+description: The multiplayer program - many players in one shared isometrica world, each with a profile behind a private link and cities of their own; the generic, transport-agnostic part in packages/world-sync, isometrica's world built on it, any game on that. Use on /multiplayer; when asked how multiplayer or its roadmap is going, where it stands or what is left (status, read-only); or to continue, decide, or review it. State in packages/isometrica/multiplayer/.
 ---
 
 # The multiplayer program
@@ -11,6 +11,10 @@ layers: **the engine** owns the generic multiplayer and stays abstract, any
 transport handed to it; **isometrica** builds its huge world on it; city-sim
 and games still to come build on that. The owner's words,
 constraints and decisions: `packages/isometrica/multiplayer/INTENT.md`.
+Since 2026-12-30 the generic part is a package of its own by the owner's word,
+`packages/world-sync` (`docs/restructure/PLAN.md`, Decided by the owner; today
+`replica`, `shares`, `interest`, `schedule`): where this program's files give it
+to the engine, or put its design in `packages/engine/docs/`, read `world-sync`.
 Read it once a run; never argue it again, never edit it except to add a
 decision the owner has just given.
 
@@ -117,7 +121,7 @@ claimed, not done.
    brief); and an independent review of every diff that touches the private
    key, profiles or permissions.
 7. **Verify.** `npm run lint`, `npm run format:check`, `npm test` (and
-   `npm run bench` if `shared/` changed), and the step's own end to end: the
+   `npm run bench` if `shared/` or `world-sync` changed), and the step's own end to end: the
    engine's own tests over an in-memory transport (once M1 makes them), the
    headless tests over the real protocol (`test:core`, `test:shares`, the
    multiplayer ones as they come), browsers where there are screens

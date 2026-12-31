@@ -25,6 +25,10 @@ var MOVED = [
     "packages/isometrica/src/core/namespace.js",
     "packages/engine/namespace/main.js",
   ],
+  ["packages/world-sync/replica", "packages/shared/replica"],
+  ["packages/world-sync/shares", "packages/shared/shares"],
+  ["packages/world-sync/interest", "packages/shared/interest"],
+  ["packages/world-sync/schedule", "packages/shared/schedule"],
   ["packages/isometrica/fixtures/cities", "isometrica/lab/cities"],
   ["packages/isometrica/fixtures/trafficbed", "isometrica/lab/trafficbed"],
   ["apps/lab", "isometrica/lab"],
@@ -223,6 +227,7 @@ try {
   //no notes yet
 }
 for (var design of [
+  "packages/world-sync/docs/multiplayer.md",
   "packages/engine/docs/multiplayer.md",
   "packages/isometrica/docs/multiplayer.md",
 ]) {

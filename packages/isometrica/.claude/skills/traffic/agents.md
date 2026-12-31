@@ -2,9 +2,9 @@
 
 The game's cars are records kept by region and stepped by one system, not
 game objects that tick themselves; a car's game object is only its view.
-The libraries are `shared/` (skill `world` there): `shared/interest` for the
-levels, `shared/schedule` for the tiers, `shared/typed` Store and
-`shared/spatial` GridIndex for the cars by region. The testbed and
+The libraries: `world-sync/interest` for the levels, `world-sync/schedule` for
+the tiers (skill `world-sync` there), `shared/typed` Store and
+`shared/spatial` GridIndex for the cars by region (shared's skill `world`). The testbed and
 `tools/traffictest.mjs` do not go through any of this - they drive `Traffic`
 and `Driver` themselves, and must give the same output to the byte.
 
@@ -90,7 +90,7 @@ By the save's regions (skill `buildings`, saves.md), not the chunks: a
 car's in its row (`kept`), marked whenever it is stepped, put down or taken
 off - so `Carman#save` (every 5 s, when the page has a moment) writes only
 the regions whose cars drove, never those asleep. A region's cars are a
-frame (`shared/replica`): a car's numbers, the rest JSON, its way packed.
+frame (`world-sync/replica`): a car's numbers, the rest JSON, its way packed.
 Restored all at once, waiting for their roads; a save of before (one row of
 every car) is put back and kept by region from then on.
 

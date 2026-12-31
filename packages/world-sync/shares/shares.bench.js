@@ -1,5 +1,5 @@
 import { test } from "vitest";
-import { Quadtree } from "../spatial/index.js";
+import { Quadtree } from "shared/spatial";
 import { Cover, Follower, Owners, Shares } from "./index.js";
 
 //the regions of a world 4096 across (24 tiles each), shares 16 across; an

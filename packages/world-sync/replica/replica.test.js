@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Worker } from "node:worker_threads";
-import Random from "../random/index.js";
+import Random from "shared/random";
 import { Published, Reader, Replica, Table, Writer } from "./index.js";
 
 var STEP = 1,

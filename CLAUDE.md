@@ -9,13 +9,14 @@ management alone at the root. Node 24, plain ES modules (no TypeScript), Prettie
 Who may import whom (`npm run lint` fails otherwise):
 
 - `shared` - from none of the others.
-- `engine` - from `shared`. Imported by its name, never by a path.
-- `terragen` - from `shared`. Imported by its name, never by a path.
+- `world-sync`, `engine`, `terragen` - from `shared`.
 - `ground` - from `terragen` (its `src/`: `terragen/cliffs` alone) and
-  `shared`. Imported by its name too.
-- `isometrica` - from `ground`, `terragen`, `engine` and `shared`.
+  `shared`.
+- `isometrica` - from `ground`, `terragen`, `world-sync`, `engine` and
+  `shared`.
 - `apps/city-sim`, `apps/lab` - from `isometrica`, `ground`, `terragen`,
-  `engine` and `shared`.
+  `world-sync`, `engine` and `shared`.
+- Each by its name, never by a path.
 - No package imports an app, no app another app.
 - Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
@@ -26,6 +27,9 @@ The packages:
 
 - `packages/shared/` - generic libraries, imported as `shared/<lib>` (`shared/random`,
   `shared/events`). See Code below and `packages/shared/CLAUDE.md`.
+- `packages/world-sync/` - a world kept the same on many machines, knowing no
+  world and no transport: `world-sync/replica`, `shares`, `interest`,
+  `schedule` (its `CLAUDE.md`).
 - `packages/engine/` - `engine/three`, the generic three.js layer of the 3D
   view (`Stage`, `ChunkBatch`, `InstancePool`, `ChunkLod`, `Orbit`, `Lines`),
   and `engine/reactive-property`. The 2D
@@ -54,7 +58,7 @@ belongs:
   and the go3d program below.
 - Engine performance → the root skill `engine-perf`: paused, what it
   measured (the 2D renderer) deleted; its history is in `packages/engine/perf/`.
-- Multiplayer (the engine's generic, transport-agnostic part; isometrica's
+- Multiplayer (the generic, transport-agnostic part, `world-sync`; isometrica's
   shared world on it: players, profiles, cities' owners) → the root skill
   `multiplayer` (`/multiplayer`; `/multiplayer status` to ask where it
   stands), a program; its state is in `packages/isometrica/multiplayer/`.
@@ -135,7 +139,7 @@ Many files are 20-120 KB, a third of it comments.
   is of the world terragen gives (seconds; CI runs it).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's, terragen's, the
+- `npm run lint`, `npm test` (shared's, world-sync's, terragen's, the
   ground's, the engine's and isometrica's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`

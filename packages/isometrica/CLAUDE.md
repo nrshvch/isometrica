@@ -42,7 +42,7 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   whole save for the server sync; skill `buildings`, saves.md).
 - The world as a local server (skill `buildings`, server.md): `server.js`
   (moves it on by real time in fixed steps, takes commands, writes frames:
-  shared/replica), `mirror.js` (a copy playing them), `serve.js` (the
+  world-sync/replica), `mirror.js` (a copy playing them), `serve.js` (the
   server on a worker).
 - The world in shares, a server each (skill `buildings`, shares.md):
   `share.js` (a share's world, its commands and frames, bulldozers handed
@@ -241,12 +241,12 @@ built, and it keeps what is still to come.
 
 ## Multiplayer
 
-One shared world for many players - profiles, cities' owners - built on the
-engine's generic, transport-agnostic multiplayer, with games on top: a
+One shared world for many players - profiles, cities' owners - built on a
+generic, transport-agnostic multiplayer (`packages/world-sync`), with games on top: a
 program, run as the root skill `multiplayer` (`/multiplayer`). Its intent,
 state, roadmap, open questions and findings are in `multiplayer/` here
 (`STATE.md` first); its designs, once written, `docs/multiplayer.md` here
-and the engine's. `tools/multiplayerstatus.mjs` prints the board.
+and world-sync's. `tools/multiplayerstatus.mjs` prints the board.
 
 ## Terrain
 

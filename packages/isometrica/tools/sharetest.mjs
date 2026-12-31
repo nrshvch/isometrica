@@ -3,7 +3,7 @@
  * cut into shares (core/share, 384 tiles across), several of them run in
  * this thread by core/sharehub, and two clients (core/shareclient) looking
  * at different parts of it, subscribed to the shares their rings
- * (shared/interest) cover - commands from both, ground cleared over a
+ * (world-sync/interest) cover - commands from both, ground cleared over a
  * share's edge so that the bulldozers are handed from one share to the
  * next, a road built a tile beyond what one of them sees, another in a
  * share nobody looks at till one pans there, a frame lost on the way and a
@@ -56,8 +56,8 @@ var Gen = (await load("/src/citygen/index.js")).default,
   ShareClient = (await load("/src/core/shareclient.js")).default,
   Regions = await load("/src/core/persistence/regions.js"),
   TerrainType = (await load("/src/core/terraintype.js")).default,
-  Interest = await load("shared/interest"),
-  Shares = await load("shared/shares");
+  Interest = await load("world-sync/interest"),
+  Shares = await load("world-sync/shares");
 
 var shareOfTile = ShareMod.shareOfTile,
   recordsOf = ShareMod.recordsOf,
@@ -246,7 +246,7 @@ function run() {
   hub.open(town.data);
 
   //the clients: each with its own rings over the regions, its shares the
-  //ones they cover (shared/shares Cover), its messages carried a frame on
+  //ones they cover (world-sync/shares Cover), its messages carried a frame on
   var partition = {
     within: function (a, b, c, e, out) {
       return Regions.TREE.within(a, b, c, e, Regions.TREE.depth, out);

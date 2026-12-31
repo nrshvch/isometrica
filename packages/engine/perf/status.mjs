@@ -26,7 +26,7 @@ var WATCHED = [
   "packages/isometrica/src/core/namespace.js",
   "packages/shared/draw/",
   "packages/shared/spatial/",
-  "packages/shared/schedule/",
+  "packages/world-sync/schedule/",
   "packages/shared/typed/",
   "isometrica/src/client/glview.js",
   "isometrica/src/client/lighting.js",
@@ -41,6 +41,10 @@ var RECENT_DAYS = 30;
 var MOVED = [
   ["packages/shared/events", "packages/engine/events"],
   ["packages/isometrica/src/core/namespace.js", "packages/engine/namespace/main.js"],
+  ["packages/world-sync/replica", "packages/shared/replica"],
+  ["packages/world-sync/shares", "packages/shared/shares"],
+  ["packages/world-sync/interest", "packages/shared/interest"],
+  ["packages/world-sync/schedule", "packages/shared/schedule"],
 ];
 
 // a path as it is and as it was, whichever is given: before 2026-12-30 the

@@ -1,4 +1,4 @@
-import { Reader, Replica, Table } from "shared/replica";
+import { Reader, Replica, Table } from "world-sync/replica";
 import {
   AWAY,
   COMMAND,

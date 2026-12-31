@@ -33,7 +33,8 @@
     "shared": "file:../shared",
     "simplex-noise": "2.4.0",
     "terragen": "file:../terragen",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "world-sync": "file:../world-sync"
   },
   "devDependencies": {
     "pngjs": "^7.0.0",

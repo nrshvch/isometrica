@@ -30,7 +30,7 @@ growing over), the buildings standing on it (by the tile they were put down
 on; `CityBuildings#row`, as the whole save has them), who lives in each
 house, and the bulldozers in it and the tiles waiting for them - each with
 its place in the works' own order, so put together they are stepped in the
-order they were. A frame of `shared/replica`: numbers as Int32 or Float64
+order they were. A frame of `world-sync/replica`: numbers as Int32 or Float64
 columns, a building's name, code, tile and turns as numbers and the rest of
 its row as JSON. Nothing at all: no record.
 

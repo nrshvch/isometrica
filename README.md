@@ -9,6 +9,9 @@ A game played in one isometric world, in one repository: applications in
 - [`packages/shared/`](packages/shared) - generic libraries any of the others may use, each
   with its unit tests and benchmarks (`npm test`, `npm run bench`); it
   imports from none of them.
+- [`packages/world-sync/`](packages/world-sync) - what keeps a world the same
+  on many machines: frames and copies, shares, who watches what, the steps.
+  Knows no world and no transport.
 - [`packages/engine/`](packages/engine) - the three.js layer the
   world is drawn with, and a value to watch for the game's screens
   (`reactive-property`), ES modules imported from source - nothing to build.
