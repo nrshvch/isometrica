@@ -236,6 +236,23 @@ export default [
       ),
     },
   },
+  // the world runs on a server: what only a browser has is not there. (Its
+  // saves alone, the city's and the traffic's, ask for one by typeof and do
+  // without)
+  {
+    files: ["packages/isometrica/src/**"],
+    ignores: [
+      "packages/isometrica/src/core/persistence/city*.js",
+      "packages/isometrica/src/traffic/cars.js",
+    ],
+    languageOptions: {
+      globals: Object.fromEntries(
+        Object.keys(globals.browser)
+          .filter((name) => !(name in globals.node))
+          .map((name) => [name, "off"]),
+      ),
+    },
+  },
   // (terragen's lib asks globalThis for node's environment, if there is one)
   {
     files: ["packages/ground/src/**", "packages/city-sim-rules/src/**"],

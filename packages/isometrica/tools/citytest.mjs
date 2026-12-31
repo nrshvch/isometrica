@@ -22,7 +22,6 @@ globalThis.window = globalThis;
 var here = path.dirname(fileURLToPath(import.meta.url)),
   args = process.argv.slice(2),
   flag = function (name, dflt) {
-    //(the last said: the package's script says --seeds=12 first)
     var a = args.findLast(function (x) {
       return x.indexOf("--" + name + "=") === 0;
     });
@@ -30,14 +29,14 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
     return a ? a.split("=")[1] : dflt;
   },
   seed = +flag("seed", 1),
-  seeds = +flag("seeds", 1),
+  seeds = +flag("seeds", 12),
   sizes = flag("size", ""),
   at = spot("at", flag("at", "31979,27187")),
   showMap = args.indexOf("--map") !== -1,
   earth = args.includes("--earth");
 
 takes(["--size=", "--seed=", "--seeds=", "--at=", "--map", "--earth"]);
-if (earth && args.some((a) => /^--(size|seed|at)=/.test(a)))
+if (earth && args.some((a) => /^--(size|seed|seeds|at)=/.test(a)))
   refuse("--earth has its own sizes, seeds and places");
 whole("seed", seed, 0);
 whole("seeds", seeds, 1);

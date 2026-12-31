@@ -4,7 +4,8 @@ Terrain and climate, buildings and roads, cities, the traffic, and the
 generators (the box models buildings, roads and vehicles are made of, the
 sounds and the music): headless, it runs on a server. What draws it and plays
 it is `packages/isometrica-view`, and nothing here - sources, tests, fixtures,
-tools - imports that, the engine or three (`npm run lint` fails otherwise). No
+tools - imports that, the engine or three, nor names what only a browser has
+(`npm run lint` fails otherwise; the saves alone ask for it, by `typeof`). No
 game and no screens: a game starts it and hands it a `ui` to talk to.
 Nothing here may know about a particular game. It is imported as
 `isometrica/<path under src>`, e.g. `isometrica/core/terrain`, and five of
