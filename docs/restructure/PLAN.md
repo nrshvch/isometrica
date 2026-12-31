@@ -10,7 +10,7 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phases 0 to 6 done, phase 7 under way** (the owner's word, 2026-12-30).
+Status: **phases 0 to 7 done** (the owner's word, 2026-12-30).
 
 ## The target
 
@@ -262,6 +262,20 @@ Left in the tests and notes:
 The game and the lab deployed only when they or a package they depend on
 changed. Verified by trial pushes: one that touches each, one that touches
 neither.
+
+- [x] Each workflow's `paths` leave out what is of no build: notes, tests,
+      benches, tools, the programs' folders, and of the lab `city-sim-rules`.
+      Everything else of `packages/` deploys both, a new package too.
+- [x] `npm run test:deploys`, in CI: each app and its Worker built again without
+      what its `paths` leave out, to the same bytes.
+- [x] `checks.yml` in jobs side by side, play3d's a seed each; a step that fails
+      hides no other. A push stops the checks of the one before it on its
+      branch, but on main.
+- [x] Trial pushes: each app, a package of both, the rules, notes and a test.
+
+Not seen: a push to main and a tag (unchanged but for the paths, which GitHub
+does not look at for tags). GitHub looks at the first 3,000 files of a push
+only: after one larger, start the deploys by hand.
 
 ## Decided by the owner (2026-12-30)
 

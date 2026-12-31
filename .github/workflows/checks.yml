@@ -1,11 +1,12 @@
-# Checks every push, on every branch, and every pull request: the lint (ESLint -
-# the recommended rules, and the ways the packages may depend on each other:
-# shared <- world-sync, engine, terragen <- ground <- isometrica <-
-# isometrica-view (from engine too) <- the apps; isometrica <-
-# city-sim-rules <- city-sim, server), the formatting
-# (Prettier), and the packages' unit tests - and their benchmarks, printed for every
-# run so that how fast they are stays measured; the world's headless tests,
-# and the 3D view's in Chromium.
+# Checks every push, on every branch, and every pull request, in jobs side by
+# side: the code (the lint - ESLint, the recommended rules and the ways the
+# packages may depend on each other, docs/restructure/PLAN.md - the formatting,
+# the packages' unit tests), the world's headless tests and the benchmarks,
+# printed for every run so that how fast they are stays measured, the 3D view's
+# tests in Chromium, the server's, and the game played, a job a seed.
+#
+# A job's steps go one after another, the timed ones with the machine to
+# themselves; one that fails hides none of those after it.
 name: checks
 
 on:
@@ -17,8 +18,13 @@ on:
 permissions:
   contents: read
 
+# a push stops the checks of the one before it on its branch; main's all end
+concurrency:
+  group: checks-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  checks:
+  code:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -30,48 +36,125 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Formatting
+        if: ${{ !cancelled() }}
         run: npm run format:check
       - name: Unit tests
+        if: ${{ !cancelled() }}
         run: npm test
       # each package's tests again with nothing there but what it may import
       - name: Packages alone
+        if: ${{ !cancelled() }}
         run: npm run test:alone
+      # what city-sim and the lab are built of is what deploys them
+      - name: Deploy paths
+        if: ${{ !cancelled() }}
+        run: npm run test:deploys
       # the map of the world made ahead is of the world as it is generated now
       - name: World map
+        if: ${{ !cancelled() }}
         run: npm run map:world -w isometrica-view -- --check
+
+  world:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Benchmarks
         run: npm run bench
       # the world's headless tests: each runs here in seconds
       - name: Core tests
+        if: ${{ !cancelled() }}
         run: npm run test:core
       - name: Cities tests
+        if: ${{ !cancelled() }}
         run: npm run test:cities
       - name: Traffic tests
+        if: ${{ !cancelled() }}
         run: npm run test:traffic
       - name: Shares tests
+        if: ${{ !cancelled() }}
         run: npm run test:shares
       # and the same on the ground players stand on (Terragen's Earth, seed 1)
       - name: Tests on the Earth
+        if: ${{ !cancelled() }}
         run: npm run test:earth
-      # the 3D lab's golden pictures, in Chromium on the CPU (SwiftShader);
-      # (tools/world/page.mjs finds Playwright's global install)
-      - name: 3D tests
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # (packages/isometrica/tools/world/page.mjs finds Playwright's global install)
+      - name: Chromium
         run: |
           npm install -g playwright
           playwright install --with-deps chromium
-          npm run test:3d
+      # the 3D lab's golden pictures, in Chromium on the CPU (SwiftShader)
+      - name: 3D tests
+        run: npm run test:3d
       # the view contract on the 3D view (go3d VERIFY L3)
       - name: View contract tests
+        if: ${{ !cancelled() }}
         run: npm run test:contract
       # the big world panned and zoomed: what is meshed, kept and drawn held to
       # what it was, no hole in the view
       - name: Pan
+        if: ${{ !cancelled() }}
         run: npm run test:pan3d -- --brief
+
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # (packages/isometrica/tools/world/page.mjs finds Playwright's global install)
+      - name: Chromium
+        run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
       # the world's server run on this machine (wrangler dev --local: nothing
       # deployed, no account), two pages and a client from node against it
       - name: Server tests
         run: npm run test:server
-      # city-sim built as it is deployed, opened at its plain address and
-      # driven through its canvas (go3d VERIFY L6)
+
+  # city-sim built as it is deployed, opened at its plain address and driven
+  # through its canvas (go3d VERIFY L6): the first seed in full, the others in
+  # brief, as test:play3d has them (apps/city-sim/tools/play3d.mjs)
+  play3d:
+    name: play3d (seed ${{ matrix.seed }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - seed: 9
+          - seed: 1
+            brief: --brief
+          - seed: 14
+            brief: --brief
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # (packages/isometrica/tools/world/page.mjs finds Playwright's global install)
+      - name: Chromium
+        run: |
+          npm install -g playwright
+          playwright install --with-deps chromium
       - name: 3D play scenarios
-        run: npm run test:play3d -- --prod
+        run: npm run test:play3d -- --prod --seeds=${{ matrix.seed }} ${{ matrix.brief }}
