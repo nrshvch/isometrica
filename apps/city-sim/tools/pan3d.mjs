@@ -1,24 +1,35 @@
 /**
- * npm run test:pan3d - the big world's costs measured (go3d step 10): the
- * game served and driven in headless Chromium (software GL) over a long
- * pan near and far, there and back, and a zoom out and in; per frame what
- * the main thread spent in each part of the view (the ground's want and
- * update, the trees, the buildings, the cars, the draw), chunks meshed,
- * Terragen blocks worked out on the page's thread and handed in from the
- * worker, bytes held, draw calls and triangles. A table a phase, then the
- * bounds checked. Software GL: the draw's time is no evidence, the other
- * parts' and the counts are. Then drags by the wall clock (the camera
- * moved by the time gone, as a hand moves it) over ground never seen:
- * whether any frame had a chunk in view with nothing to show (a hole),
- * how much of the view was a stand-in, how long the ground took to come
- * after the drag stopped, and at the start's zoom whether any pixel was
- * the sky's (a slit in the ground). --drags: the drags alone. --prod: against a production build;
- * --seed=n; --json=<file> the rows written out.
+ * npm run test:pan3d - the big world's costs (go3d step 10): the game served
+ * and driven in headless Chromium (software GL) over a long pan near and far,
+ * there and back, and a zoom out and in; per frame what the main thread spent
+ * in each part of the view (the ground's want and update, the trees, the
+ * buildings, the cars, the draw), chunks meshed, Terragen blocks worked out on
+ * the page's thread and handed in from the worker, bytes held, draw calls and
+ * triangles. A table a phase, then the checks.
+ *
+ * What is counted is held strictly: seed 9's counts to what they were (WAS),
+ * any seed's to the bounds. Times are not the machine's to decide: ms are
+ * told, and what is held is the ground's work a phase in yards - the time of a
+ * piece of arithmetic that never changes, done beside it every frame - so a slow
+ * or a busy machine slows both (GROUND_YARDS). The view is drawn at a fifth of
+ * its pixels (DOTS): software GL's own work, and none of what is counted here.
+ *
+ * Then drags by the wall clock (the camera moved by the time gone, as a hand
+ * moves it) over ground never seen: whether any frame had a chunk in view with
+ * nothing to show (a hole), how much of the view was a stand-in, how long the
+ * ground took to come after the drag stopped, and at the start's zoom, drawn
+ * whole, whether any pixel was the sky's (a slit in the ground).
+ *
+ *   node tools/pan3d.mjs [--brief] [--drags] [--prod] [--seed=9] [--json=<file>]
+ *
+ * --brief: shorter phases, what CI runs; --drags: the drags alone; --prod:
+ * against a production build; --json: the rows written out.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, createServer, preview } from "vite";
+import { takes, whole } from "isometrica/tools/args";
 import { flag, launch, seeded } from "isometrica/tools/world/page";
 
 var here = path.dirname(fileURLToPath(import.meta.url)),
@@ -26,35 +37,58 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   seed = Number(flag("seed", "9")),
   json = flag("json", ""),
   prod = process.argv.includes("--prod"),
+  brief = process.argv.includes("--brief"),
   W = 1000,
   H = 625,
   failed = 0,
   started = Date.now();
 
-// the bounds (go3d step 10): what the ground may take of a frame on the
-// page's thread while panning, ms (the worst frame, and 99 in 100); the
-// blocks of Terragen's ground it may work out there; what the view may
-// hold, bytes; and what a frame may draw at the furthest zoom
-// (the ground's: 12 and 24 - p99 5.3 to 10.3 ms, worst 6.8 to 17.2 measured
-// run to run here since the skirts, the
-// player's chunks meshed on the page - in a phase that put up no stand-in; in one that
-// did, STAND_MS and STAND_MS_WORST - a stand-in is 1.3-2 ms and a frame of
-// the far pan, 12 tiles on, wants 3-5 of them beside an apply)
-var GROUND_MS = 12,
-  GROUND_MS_WORST = 24,
-  STAND_MS = 18,
-  STAND_MS_WORST = 32,
+takes(["--brief", "--drags", "--prod", "--seed=", "--json="]);
+whole("seed", seed, 0);
+
+// the pixels drawn, of one of the page's, each way
+var DOTS = 0.2,
+  // the most the ground may take of a frame on the page's thread, the mean of a
+  // phase, the five phases' summed, in yards (measure): 4.6 to 6.6 in 14 runs,
+  // brief and whole, at 7008b60 and since; 5.8 to 7.0 with three other programs
+  // at work or on two cores. It catches the ground two and a half times as dear; in ms
+  // (12 and 24 a frame once, 18 and 32 with stand-ins) it went by whatever else
+  // the machine did: docs/restructure/BASELINE.md, After phase 6
+  GROUND_YARDS = 12,
+  // seed 9's counts, a phase a row: chunks meshed, stand-ins put up, chunks back
+  // from the kept, blocks handed in by the worker, and the most chunks wanted
+  // and triangles drawn. The worker's pace moves them by a few (3, and 4 in 100
+  // of the triangles, over all those runs); meant to change, a failed check says
+  // what to write
+  COUNTS = ["builds", "roughs", "hits", "put", "wanted", "triangles"],
+  WAS = {
+    whole: [
+      [79, 21, 61, 76, 11, 539497],
+      [51, 0, 49, 1, 10, 549000],
+      [101, 47, 58, 25, 35, 573000],
+      [269, 276, 96, 136, 40, 504698],
+      [261, 164, 122, 28, 39, 565608],
+    ],
+    brief: [
+      [11, 3, 9, 19, 10, 539345],
+      [10, 0, 8, 1, 9, 544909],
+      [79, 44, 50, 18, 33, 558462],
+      [73, 90, 25, 32, 40, 436490],
+      [73, 11, 61, 7, 39, 583777],
+    ],
+  },
+  SLACK = 4,
+  SLACK_SHARE = 0.06,
   // the sky's and the fog's colour (view3d SKY), and how near a pixel
   // must be to count as it, per channel: none in a drag at the start's
   // zoom, where the fog is out of sight - sky through the ground
   SKY = [0xae, 0xc8, 0xdc],
   NEAR_SKY = 6,
+  // what the view may hold, bytes
   HELD = 96e6,
+  // what a frame may draw at the furthest zoom, whatever the seed
   FAR_CALLS = 700,
-  FAR_TRIANGLES = 2.5e6,
-  // a drag at 90 tiles a second (a screen in half a second at the start's
-  // zoom): the share of the view that may be a hole, mean over its frames
-  FAST_HOLE = 0.05;
+  FAR_TRIANGLES = 2.5e6;
 
 function check(name, ok, detail) {
   console.log((ok ? "ok   " : "FAIL ") + name + (detail ? "  " + detail : ""));
@@ -84,7 +118,7 @@ var base = server.resolvedUrls.local[0].replace(/\/$/, ""),
   browser = await launch(["--hide-scrollbars"]),
   context = await browser.newContext({
     viewport: { width: W, height: H },
-    deviceScaleFactor: 1,
+    deviceScaleFactor: DOTS,
   }),
   page = await context.newPage(),
   errors = [];
@@ -153,6 +187,23 @@ function probe() {
     };
   }
 
+  // a yard: a piece of arithmetic over an array the size of a chunk's heights,
+  // the same for ever
+  var yard = new Float64Array(4096).map((_, i) => i % 97),
+    sum = 0;
+
+  function measure() {
+    var t = now();
+
+    for (var k = 0; k < 24; k++)
+      for (var i = 1; i < yard.length; i++)
+        sum += Math.sqrt(yard[i] * yard[i - 1] + k) * 0.5;
+    if (sum < 0) throw new Error("no yard");
+
+    return now() - t;
+  }
+  for (var warm = 0; warm < 50; warm++) measure();
+
   function frame() {
     return new Promise(function (resolve) {
       requestAnimationFrame(resolve);
@@ -177,7 +228,11 @@ function probe() {
       await frame();
 
       var c = counts(),
-        row = { parts: Object.assign({}, PARTS), holes: v.progress() < 1 };
+        row = {
+          parts: Object.assign({}, PARTS),
+          yard: measure(),
+          holes: v.progress() < 1,
+        };
 
       row.builds = c.builds - before.builds;
       row.worked = c.worked - before.worked;
@@ -253,6 +308,8 @@ function summary(name, out) {
       }, 0);
     },
   );
+  s.yard = rows.reduce((x, r) => x + r.yard, 0) / rows.length;
+  s.yards = s.parts.groundAll.mean / s.yard;
   s.holes = rows.filter(function (r) {
     return r.holes;
   }).length;
@@ -301,6 +358,13 @@ function print(s) {
   );
   console.log(
     "| part | mean ms | p99 ms | worst ms |\n| --- | --- | --- | --- |",
+  );
+  console.log(
+    "the ground's " +
+      s.yards.toFixed(2) +
+      " yards a frame (a yard " +
+      s.yard.toFixed(2) +
+      " ms)",
   );
   Object.keys(s.parts)
     .sort()
@@ -440,18 +504,18 @@ try {
       // the start's zoom, 3 tiles a frame, out and back the same way
       [
         "pan near, out",
-        240,
+        brief ? 45 : 240,
         "return { x: c0.x + 3 * (i + 1) * 0.8, y: c0.y - 3 * (i + 1) * 0.6 };",
       ],
       [
         "pan near, back",
-        240,
+        brief ? 45 : 240,
         "return { x: c0.x - 3 * (i + 1) * 0.8, y: c0.y + 3 * (i + 1) * 0.6 };",
       ],
       // out to the furthest and in again, twice
       [
         "zoom out and in",
-        120,
+        brief ? 60 : 120,
         "var t = (i + 1) / n * 4, u = t % 2 < 1 ? t % 1 : 1 - (t % 1 || (t % 2 ? 1 : 0)); " +
           "if (i === n - 1) u = 0; " +
           "return { scale: c0.scale * Math.pow(" +
@@ -461,14 +525,14 @@ try {
       // the furthest zoom, 12 tiles a frame, out and back
       [
         "pan far, out",
-        160,
+        brief ? 40 : 160,
         "return { scale: " +
           caps.scaleMin +
           ", x: c0.x + 12 * (i + 1) * 0.8, y: c0.y - 12 * (i + 1) * 0.6 };",
       ],
       [
         "pan far, back",
-        160,
+        brief ? 40 : 160,
         "return { x: c0.x - 12 * (i + 1) * 0.8, y: c0.y + 12 * (i + 1) * 0.6 };",
       ],
     ];
@@ -486,18 +550,27 @@ try {
     out.push(s);
   }
 
-  // the drags: a name, the zoom, tiles a second, whether no frame may
-  // have a hole (else FAST_HOLE of the view, mean)
+  // the drags: a name, the zoom, tiles a second (90 at the start's zoom is
+  // a screen in half a second)
   var screen = W / caps.scaleMin,
     drags = [
-      ["start zoom, 45 tiles a second", start.scale, 45, true],
-      ["start zoom, 90 tiles a second", start.scale, 90, false],
-      ["furthest zoom, a screen in 2 s", caps.scaleMin, screen / 2, true],
+      ["start zoom, 45 tiles a second", start.scale, 45],
+      ["start zoom, 90 tiles a second", start.scale, 90],
+      ["furthest zoom, a screen in 2 s", caps.scaleMin, screen / 2],
     ];
 
+  if (brief) drags.shift();
   dragged = [];
+  // (the start's zoom looked at to the pixel, the furthest not)
+  function dots(ratio) {
+    return page.evaluate(
+      "window.world3d.view.stage.renderer.setPixelRatio(" + ratio + ")",
+    );
+  }
 
   for (var k = 0; k < drags.length; k++) {
+    await dots(drags[k][1] === start.scale ? 1 : DOTS);
+
     var d = await page.evaluate(drag, [
       start.x,
       start.y,
@@ -510,14 +583,13 @@ try {
     ]);
 
     d.name = drags[k][0];
-    d.strict = drags[k][3];
     dragged.push(d);
   }
 } catch (e) {
   check("ran", false, e.stack || String(e));
 }
 
-if (dragged && dragged.length === 3) {
+if (dragged && dragged.length > 0) {
   console.log(
     "\n## drags by the wall clock, 4 s each over ground never seen\n" +
       "| drag | frames (ms each) | frames with a hole | hole in view, mean / worst | stand-in in view, mean / worst | ground all there after |\n" +
@@ -546,8 +618,8 @@ if (dragged && dragged.length === 3) {
         d.sky + " pixels in the worst frame",
       );
     check(
-      d.name + ": " + (d.strict ? "no frame with a hole" : "holes in view"),
-      d.strict ? d.holeFrames === 0 : d.holeMean <= FAST_HOLE,
+      d.name + ": no frame with a hole",
+      d.holeFrames === 0,
       d.holeFrames +
         " of " +
         d.frames +
@@ -561,28 +633,7 @@ if (dragged && dragged.length === 3) {
 
 if (out.length === 5) {
   console.log("");
-  out.forEach(function (s) {
-    var g = s.parts.groundAll;
-
-    var stood = s.roughs > 0,
-      ms = stood ? STAND_MS : GROUND_MS,
-      worst = stood ? STAND_MS_WORST : GROUND_MS_WORST;
-
-    check(
-      s.name + ": the ground's part of a frame",
-      g.p99 <= ms && g.max <= worst,
-      "p99 " +
-        g.p99.toFixed(1) +
-        " ms, worst " +
-        g.max.toFixed(1) +
-        " ms (bounds " +
-        ms +
-        ", " +
-        worst +
-        ": " +
-        s.roughs +
-        " stand-ins put up)",
-    );
+  out.forEach(function (s, k) {
     if (/pan/.test(s.name)) {
       check(
         s.name + ": no block of the ground worked out on the page's thread",
@@ -595,7 +646,33 @@ if (out.length === 5) {
       s.bytes + s.held <= HELD,
       ((s.bytes + s.held) / 1e6).toFixed(1) + " MB",
     );
+    if (seed === 9) {
+      var was = WAS[brief ? "brief" : "whole"][k],
+        off = COUNTS.filter(
+          (name, i) =>
+            !(
+              Math.abs(s[name] - was[i]) <=
+              Math.max(SLACK, was[i] * SLACK_SHARE)
+            ),
+        );
+
+      check(
+        s.name + ": the work it was",
+        off.length === 0,
+        COUNTS.map((name) => name + " " + s[name]).join(", ") +
+          (off.length
+            ? " - was " + was.join(", ") + ": off in " + off.join(", ")
+            : ""),
+      );
+    }
   });
+  var yards = out.reduce((sum, s) => sum + s.yards, 0);
+
+  check(
+    "the ground's part of a frame, the five phases' together",
+    yards <= GROUND_YARDS,
+    yards.toFixed(2) + " yards (at most " + GROUND_YARDS + ")",
+  );
   check(
     "pan near, back: chunks from the cache",
     out[1].hits > 0 && out[1].hits >= out[1].builds * 0.5,
