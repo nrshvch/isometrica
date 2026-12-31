@@ -157,8 +157,10 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run map:world -w isometrica-view -- --check` - whether the map made ahead
   is of the world terragen gives (seconds; CI runs it).
 - `npm run dev:shares` - the game with its world on the server, locally
-  (`apps/server`); `npm run test:server` against it (hangs after its first
-  check, known; not in CI).
+  (`apps/server`).
+- `npm run test:server` - the same built and run by itself, and tried with
+  three pages and a client from node (`apps/server/tools/servertest.mjs`; about
+  100 s; what is wrong with the server today it says as `known wrong`).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (the unit tests of every package, one after the
@@ -214,10 +216,13 @@ Many files are 20-120 KB, a third of it comments.
   waits for what it asks or moves the page's clock, it never sleeps and looks;
   `apps/city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - `npm run test:pan3d` - the game panned and zoomed over the big world
-  (seed 9): what the view's parts cost the page's thread a frame, chunks
-  meshed and kept, counts at the furthest zoom, then drags by the wall
-  clock over unseen ground (no frame with a hole), against bounds (go3d
-  step 10; `apps/city-sim/tools/pan3d.mjs`; `-- --prod`, `-- --json=<file>`).
+  (seed 9): chunks meshed and kept, stand-ins, blocks, triangles held to what
+  they were, bytes to a bound; the ground's work a frame on the page's thread
+  against a yardstick done beside it (ms are told, not held: they are the
+  machine's); then drags by the wall clock over unseen ground, no frame with a
+  hole (go3d step 10; `apps/city-sim/tools/pan3d.mjs`; four minutes;
+  `-- --brief` a minute and a half, what CI runs; `-- --prod`,
+  `-- --json=<file>`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).
 

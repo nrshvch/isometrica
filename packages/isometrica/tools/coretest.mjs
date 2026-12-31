@@ -20,7 +20,7 @@
  *   node tools/coretest.mjs --earth [--hours=36]
  *
  * --earth: the towns of fixtures/earth.js that say what is `played` on them,
- * on the ground players stand on, each held to it (of 36 hours). Under 30
+ * on the ground players stand on, each held to it (of 36 hours). Under 32
  * hours the plan is not over (planOf): refused.
  *
  * See packages/isometrica/.claude/skills/buildings/core.md, saves.md.
@@ -54,7 +54,7 @@ if (earth && (flag("size") || flag("seed")))
 whole("seed", seed, 0);
 //the plan's last command goes at 320 s, a tick of 5 minutes a second, and
 //takes its time
-whole("hours", hours, 30);
+whole("hours", hours, 32);
 
 //a frame, ms of the world's clock; and the game time a tick is worth
 var FRAME = 100,

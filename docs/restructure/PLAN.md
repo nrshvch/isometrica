@@ -216,15 +216,32 @@ are of does not change.
 - [x] The gaps the verifiers of phases 2 to 5 found by small breaks: world-sync,
       `events`, reactive-property, `engine/three`, the rivers' edges, the rules'
       area; the generators' seeds and what they make, by value.
+- [x] The headless tests on the ground players stand on too, Terragen's Earth:
+      `npm run test:earth`, in CI; twelve cities, what comes of each by value.
+- [x] `test:server` tries what it means to and cannot hang; it runs the server
+      itself, in CI. What is wrong with the server it tells as `known wrong`.
+- [x] `test:pan3d` holds counts and holes, and times against a yardstick, not in
+      ms; its brief form in CI. Nothing got slower since `7008b60`
+      (`BASELINE.md`, After phase 6).
+- [x] What the first half left: every file of the world loads in node; the walk
+      over imports follows a Worker's file and tells of an `import()` it cannot;
+      an app with no row in `test:alone`; the cars and their atlas by value.
 
-Left:
+Found, and left as it is (tests are added in this phase, nothing put right):
 
-- `test:server` hangs; `test:pan3d` is outside CI.
-- The headless tests stand on the noise ground, not the game's.
-- Two faults found, each a test marked `it.fails` till it is put right: an event
+- The world: on the Earth 6 of 40 first towns, as the game draws them, and 2 of
+  40 cities have roads side by side that do not meet, so that the traffic
+  cannot get everywhere (skill `citygen`, Not right yet; three held by
+  `test:earth`). On the noise none of 48.
+- The server, five things: `apps/server`'s skill, Known wrong. All but one are
+  held by `test:server`.
+- Two more, each a test marked `it.fails` till it is put right: an event
   fired again by one of its listeners passes the next one over (`shared/events`);
   a property given another to hold still follows the one it held before
   (`engine/reactive-property`: `unsubscribe` takes nothing off).
+- `packages/isometrica/multiplayer/knowledge/gaps.md` names files as they lay at
+  the commit it was read at (`city-sim/worker/shares.js` for one): by that
+  program's own rules it moves them itself, all at once, when it catches up.
 
 ### 7. Deploys
 

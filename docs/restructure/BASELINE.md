@@ -242,3 +242,38 @@ Worker bundles (sha256, 16): dev index.js 5c7c44864b70d224, shares world.js 238d
 - Deploy workflows, `wrangler deploy`/`preview`: outward-facing. Only dry runs.
 - `dev:*`, `generate:*`, `map:climate`, `map:world` without --check, `terrain:measure`, `sound:*`, tools/go3d/{measure,turntable,handed}: tools that write files or serve, no pass or fail. `isometrica/tools/genmusic.js` and `gensounds.js` load by `require` and were not tried.
 - `npm run format` writes; only `format:check` was run.
+
+## After phase 6 (2026-12-31)
+
+What of the above is no longer so, and why. Node 22 here, 4 cores.
+
+**pan3d.** The three red were this container's, busy at the time: alone on it,
+`7008b60` and `8a5bdd52` pass all 22 as they were, twice each by turns. Counts:
+the same in all four but for one chunk in 261. The ground's ms a frame, the five
+phases' means summed, in the brief form run by turns, four each: `7008b60`
+5.8, 6.0, 5.8, 6.1; `8a5bdd52` 6.0, 5.4, 5.8, 5.6; all of the page's script but
+the draw 28.1 on average and 25.7. Nothing got slower.
+
+| what             | was                                                  | is                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the ground, ms   | a phase's p99 12, worst 24; with stand-ins 18 and 32 | told, not held. One phase's p99 was 0.6 to 7.5 and its worst 8 to 18 on a quiet machine, 29 on two of its cores: one pause of the process is all of it            |
+| the ground, work | -                                                    | five phases' means together at most 12 yards, a yard a fixed piece of arithmetic timed beside every frame: 4.6 to 6.6 in 14 runs, 5.8 to 7.0 busy or on two cores |
+| counts           | printed                                              | held for seed 9: within 4, or 6 in 100                                                                                                                            |
+| holes            | none at 45 tiles a second, 5% of the view at 90      | none in any drag: there never was one                                                                                                                             |
+| pixels drawn     | all                                                  | a fifth each way, but in the drags looked at for sky: 0.6 s a frame was software GL's fill, 775 s of it; the counts are the same                                  |
+
+Shown to fail: with no stand-ins (holes, sky, counts), each chunk put up three
+times (counts), the ground's work 2.7 times as long (15.8 yards). A rise under
+about twice as dear with the same counts passes. CI runs `--brief`, 87 to 94 s
+here.
+
+**test:server** passes, in about 100 s, four runs of four. That it stopped at -1
+was the tool's fault; behind it are five of the server's and the page's own
+(`apps/server/.claude/skills/server/SKILL.md`, Known wrong). That the two pages
+opened on two shares (219688 and 222728 in the log here) was one of them: the
+second page brings a first town of its own.
+
+**test:core --size=town --seed=4 --hours=24** failed because 24 hours are 288 s
+of its clock and the last command goes at 320 s: never sent, never
+answered; and an upgrade takes 50 s of it more.
+Under 32 hours is refused now.
