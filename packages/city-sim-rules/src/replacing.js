@@ -30,3 +30,4 @@ export function replacementCost(building, code) {
     ((Data[code].constructionCost || {}).money || 0) + clearingCost(building)
   );
 }
+// a trial of the deploy paths
