@@ -37,7 +37,7 @@ cannot be pressed - and over it a card of what to do, and over that a new
 release ready (`UpdateReady.jsx`). A building tapped (nothing else going on):
 the bar has only Upgrade (a block of flats or offices; faded while one goes
 on, or at the top level), Replace, Demolish, Blow up and Fire up, and the
-card says what it is and what it is worth (isometrica `view/worth.js`
+card says what it is and what it is worth (isometrica `core/worth.js`
 describe) - how far along it is, its level and what the next costs, or how
 far along the upgrade is, what it makes a tick, who lives or works in it,
 what it goes without, its health - kept up to date; a tap anywhere else puts

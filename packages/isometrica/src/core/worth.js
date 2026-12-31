@@ -5,9 +5,9 @@
  * (describe). It draws nothing, so a game's screens can show it without
  * loading a view.
  */
-import ServiceCode from "../core/servicecode";
-import BuildingState from "../core/buildingstate";
-import Levels from "../core/levels";
+import ServiceCode from "./servicecode";
+import BuildingState from "./buildingstate";
+import Levels from "./levels";
 
 var text = {};
 text[ServiceCode.road] = "no road";

@@ -6,7 +6,7 @@ import { ROAD, LOT, WATER, KEPT } from "../../src/citygen/plan";
 import { info } from "../../src/citygen/catalogue";
 import * as RoadRules from "../../src/core/roadrules";
 import Logic from "../../src/core/logic";
-import { wantOf } from "../../src/view/worth";
+import { wantOf } from "../../src/core/worth";
 
 var WAYS = ["<", "^", ">", "v"];
 

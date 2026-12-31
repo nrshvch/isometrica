@@ -66,7 +66,7 @@ saved.
 - Painting they use: `shared/gen/sites.js`, `foundations.js`, `stones.js`
   (rubble, pile), `smoke.js` (dust, debris), `trees.js` (FALLS),
   `vehicles.js` (bulldozer, excavator, lorry), `isobox.js` (setRuin).
-- Words over the world: `view/tools.js` (inspecting), `view/worth.js`.
+- Words over the world: `view/tools.js` (inspecting), `core/worth.js`.
 
 ## Must hold
 

@@ -13,7 +13,7 @@ import Terrain from "../core/terrain";
 import BuildingState from "../core/buildingstate";
 import BuildingClassCode from "../data/classcode";
 import Rotation from "../core/rotation";
-import { wantOf, wordFor } from "./worth";
+import { wantOf, wordFor } from "../core/worth";
 
 /** A warning is red; how far along a building going up is, white. */
 export var WARNING = "rgb(255,64,64)",

@@ -19,6 +19,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
+- `worth.js` - what a building goes without and what it is worth, in words,
+  for the screens.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
   every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),
@@ -80,7 +82,6 @@ walking - 2D's client/herds), `fells.js` (what stands till a bulldozer comes,
 trees going over), `puffs.js` (dust, 2D's client/smoke), `shaping.js` (clearing the
 ground, pulling it up and down), `plane.js` (the plane that is done on, cliffs' rock left out),
 `handles.js` (a selection's handles, each on its tile's plane), `tools.js` (the player's tools over the contract),
-`worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
 clock: skill `rendering`), `host.js` + `server.worker.js` (where the world runs: in the
 page, on a worker - city-sim's `?worker=on` - or a share on a server,
