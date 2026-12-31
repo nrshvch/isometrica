@@ -171,9 +171,9 @@ Many files are 20-120 KB, a third of it comments.
   declares (`tools/alone.mjs`; `-- <name>` one; a minute; CI runs it): a new
   package gets a row there.
 - `npm run test:deploys` - whether what the game and the lab are built of
-  deploys them: each built again without the files its workflow's `paths`
-  leave out, to the same bytes (`tools/deploys.mjs`; half a minute; CI runs
-  it). A new package deploys both till a line there leaves it out.
+  deploys them: each tested and built again without the files its workflow's
+  `paths` leave out, to the same bytes (`tools/deploys.mjs`; half a minute;
+  CI runs it). A new package deploys both till a line there leaves it out.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in
@@ -214,8 +214,11 @@ Many files are 20-120 KB, a third of it comments.
   and triangles near and far within bounds; `-- --seeds=a,b` others,
   `-- --brief` the first in part too; one golden, `-- --update`; `-- --tools` the tools alone, `-- --nature` the plants, stones and bears; `-- --floors` the tunnels: dug at a cliff, walked into, cut open, roads and houses on two floors, seed 9; `-- --shaping` the ground pulled up and down;
   `-- --prod` against a production build served as deployed; served
-  once, the seeds played by a process each, half the cores' worth at a
-  time (`-- --jobs=<n>`), about 1350 s on four cores (two at a time);
+  once, each part of the first seed and the other seeds played by a process
+  each, half the cores' worth at a time (`-- --jobs=<n>`), about 45 min on
+  four cores (two at a time); `-- --part=<a,b>` those parts alone
+  (`play3d/parts.mjs`), as CI's jobs do: `npm run test:jobs -w city-sim`
+  holds `checks.yml` to playing each once;
   `-- --slow=<n>` the page's processor n times slower, as CI's: a check
   waits for what it asks or moves the page's clock, it never sleeps and looks;
   `apps/city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).

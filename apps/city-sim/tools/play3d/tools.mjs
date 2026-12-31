@@ -1243,6 +1243,15 @@ async function carsCheck(p, check, label) {
  * The scenarios on page (helpers3 put in), checked with check; at helps
  * with the camera (set, settle).
  */
+// the farms alone, on a page just opened: half of what the tools' part took
+export async function farms(o) {
+  var p = (s, a) => o.page.evaluate(s, a);
+
+  await p(helpers3);
+  await farmLevels(p, o.check, o.settle);
+}
+
+// (o.farms: the farms' levels too, not a part of their own)
 export async function tools(o) {
   var page = o.page,
     check = o.check,
@@ -2327,7 +2336,7 @@ export async function tools(o) {
   await animalsCheck(p, check, o.settle);
   await animalsRead(p, check, o.settle);
   await animalsGrown(p, check, o.settle);
-  await farmLevels(p, check, o.settle);
+  if (o.farms) await farmLevels(p, check, o.settle);
 
   // the town near and zoomed out: draw calls and triangles held, at four
   // yaws each (two on a start played in part) (BOUNDS: measured on seven starts, with headroom)

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "dev:worker": "npm run build && wrangler dev --env=",
     "test:play3d": "node tools/play3d.mjs",
+    "test:jobs": "node tools/play3d/jobs.mjs",
     "test:pan3d": "node tools/pan3d.mjs",
     "generate:logo": "node tools/genlogo.js",
     "generate:icons": "node tools/genicons.js"

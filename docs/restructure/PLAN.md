@@ -266,10 +266,10 @@ neither.
 - [x] Each workflow's `paths` leave out what is of no build: notes, tests,
       benches, tools, the programs' folders, and of the lab `city-sim-rules`.
       Everything else of `packages/` deploys both, a new package too.
-- [x] `npm run test:deploys`, in CI: each app and its Worker built again without
-      what its `paths` leave out, to the same bytes.
-- [x] `checks.yml` in jobs side by side, play3d's a seed each; a step that fails
-      hides no other. A push stops the checks of the one before it on its
+- [x] `npm run test:deploys`, in CI: each app tested and built again, and its
+      Workers, without what its `paths` leave out, to the same bytes.
+- [x] `checks.yml` in jobs side by side, play3d's in six by seed and part, each
+      part held to be played once; a step that fails hides no other. A push stops the checks of the one before it on its
       branch, but on main.
 - [x] Trial pushes: each app, a package of both, the rules, notes and a test.
 

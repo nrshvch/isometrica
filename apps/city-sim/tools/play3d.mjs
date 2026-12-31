@@ -12,9 +12,9 @@
  * it). See apps/city-sim/.claude/skills/ui/SKILL.md (The view).
  *
  * The game is served once and played by several processes of this file at
- * a time (a browser each: --base=<address> --part=play|tools): the first
- * seed's play and its tools apart, the other seeds whole - software GL
- * takes a core a page, and one after another they took ten minutes.
+ * a time (a browser each: --base=<address>), a part each (play3d/parts.mjs):
+ * the first seed in its parts, the other seeds whole - software GL takes a
+ * core a page. --part=<a,b>: those parts alone; CI's jobs take so many each.
  *
  * CI's runner draws a frame or two a second: a check waits for what it
  * asks about, or moves the page's clock on itself; none sleeps a while and
@@ -29,7 +29,8 @@ import { build, createServer, preview } from "vite";
 import { oneOf, refuse, takes, whole } from "isometrica/tools/args";
 import { flag, launch, seeded } from "isometrica/tools/world/page";
 import { compare } from "isometrica/tools/go3d/compare";
-import { tools } from "./play3d/tools.mjs";
+import { PARTS, SEEDS, plan } from "./play3d/parts.mjs";
+import { farms, tools } from "./play3d/tools.mjs";
 import { handed } from "./play3d/handed.mjs";
 import { cliffs } from "./play3d/walls.mjs";
 import { overlays } from "./play3d/overlays.mjs";
@@ -64,7 +65,7 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   // the starts played (Math.random's seed, a town each): the first in
   // full, with the golden; the rest the per-seed part - the town, the fog,
   // a road and a car on it, the counts (--seeds=a,b,c: others)
-  GOLDEN_SEED = 9,
+  GOLDEN_SEED = SEEDS[0],
   // how long the world's clock is given to move on, ms
   CLOCK_MS = 30000,
   // how long the game is given to open, ms: a hang's guard, no measure (a
@@ -78,7 +79,15 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   OPENS = { again: 2, wanted: 8, blocks: 24, answers: 18 },
   // --slow=<n>: the page's processor n times slower, as a busy runner's
   slow = Number(flag("slow", "1")),
-  seeds = flag("seeds", "9,1,14").split(",").map(Number),
+  // these by a name of their own
+  ALONE = [
+    ["--tools", "tools,farms"],
+    ["--nature", "nature"],
+    ["--floors", "floors"],
+    ["--shaping", "shaping,foot"],
+    ["--overlays", "tools"],
+  ],
+  seeds = flag("seeds", SEEDS.join()).split(",").map(Number),
   seed = seeds[0],
   full = true,
   failed = 0,
@@ -119,7 +128,10 @@ whole("jobs", Number(flag("jobs", "1")), 1);
 var prod = process.argv.includes("--prod"),
   // a player of a game served by another process, and which part it plays
   served = flag("base", ""),
-  part = flag("part", process.argv.includes("--tools") ? "tools" : "both"),
+  parts = flag("part", ALONE.find(([f]) => process.argv.includes(f))?.[1] || "")
+    .split(",")
+    .filter(Boolean),
+  part = parts[0],
   config = {
     root: root,
     configFile: path.join(root, "vite.config.js"),
@@ -127,7 +139,7 @@ var prod = process.argv.includes("--prod"),
   },
   server;
 
-oneOf("part", part, "both,play,tools,floors,shaping,foot".split(","));
+parts.forEach((q) => oneOf("part", q, PARTS.concat("all")));
 
 if (served) server = null;
 else if (prod) {
@@ -213,10 +225,15 @@ for (seed of seeds) {
     // the checks that start from the opening view were written at the
     // distance it opened at then (40 tiles: OPENED px a tile here)
     await page.evaluate("window.__p.set({ scale: " + OPENED + " })");
-    // which way round the world is shown, at the opening view (go3d 10e)
-    // --nature: its part alone (play3d/nature.mjs)
-    if (process.argv.includes("--nature")) {
+    // the plants, the stones and the bears (go3d step 12)
+    if (part === "nature") {
       await nature({ page, check, settle, full });
+      await context.close();
+      continue;
+    }
+    // the farms across the switches of their level (step 11)
+    if (part === "farms") {
+      await farms({ page, check, settle });
       await context.close();
       continue;
     }
@@ -232,10 +249,10 @@ for (seed of seeds) {
       await context.close();
       continue;
     }
+    // which way round the world is shown, at the opening view (go3d 10e)
     if (part !== "tools") await handed({ page, check });
     if (part !== "tools") await run();
-    // the plants, the stones and the bears (go3d step 12)
-    if (part !== "tools") await nature({ page, check, settle, full });
+    if (part === "all") await nature({ page, check, settle, full });
     // the overlays as 2D drew them (go3d 10d), the first seed's: after the
     // tools' scenarios in the town, before it is saved and reloaded
     // (--overlays: alone)
@@ -251,6 +268,7 @@ for (seed of seeds) {
         drag,
         helpers,
         full,
+        farms: part === "all",
         overlays: over,
         opens,
       });
@@ -274,36 +292,20 @@ process.exit(failed ? 1 : 0);
 // The seeds played by processes of this file, as many at a time as there
 // are cores: what each printed, in order, once it ended; how many failed.
 async function players() {
-  var jobs = [],
-    brief = process.argv.includes("--brief");
+  var jobs = plan({
+    seeds: seeds,
+    brief: process.argv.includes("--brief"),
+    parts: parts,
+  }).map((j) =>
+    ["--base=" + base, "--seeds=" + j.seed, "--part=" + j.part]
+      .concat(j.full ? [] : ["--brief"])
+      .concat(update ? ["--update"] : [])
+      .concat(process.argv.includes("--overlays") ? ["--overlays"] : [])
+      .concat(slow > 1 ? ["--slow=" + slow] : []),
+  );
 
-  seeds.forEach(function (s, i) {
-    var whole = i === 0 && !brief,
-      alone = process.argv.includes("--nature"),
-      parts = process.argv.includes("--floors")
-        ? ["floors"]
-        : process.argv.includes("--shaping")
-          ? ["shaping", "foot"]
-          : part !== "both"
-            ? [part]
-            : whole && !alone
-              ? ["play", "tools"].concat(
-                  s === GOLDEN_SEED ? ["floors", "shaping", "foot"] : [],
-                )
-              : ["both"];
-
-    for (var q of parts)
-      jobs.push(
-        ["--base=" + base, "--seeds=" + s, "--part=" + q]
-          .concat(whole ? [] : ["--brief"])
-          .concat(update ? ["--update"] : [])
-          .concat(alone ? ["--nature"] : [])
-          .concat(process.argv.includes("--overlays") ? ["--overlays"] : [])
-          .concat(slow > 1 ? ["--slow=" + slow] : []),
-      );
-  });
-
-  var next = 0,
+  var playing = new Set(),
+    next = 0,
     bad = 0,
     shown = 0,
     out = jobs.map(() => null);
@@ -321,9 +323,11 @@ async function players() {
         ),
         text = "";
 
+      playing.add(child);
       child.stdout.on("data", (d) => (text += d));
       child.stderr.on("data", (d) => (text += d));
       child.on("close", function (code) {
+        playing.delete(child);
         out[i] = text;
         if (code !== 0) bad++;
         // in the seeds' order, as far as they have ended
@@ -333,6 +337,14 @@ async function players() {
       });
     });
   }
+
+  // stopped (a run cancelled), those it started stop at once, and with each
+  // its browser, which ends as its pipe does
+  for (var signal of ["SIGINT", "SIGTERM"])
+    process.once(signal, function () {
+      playing.forEach((child) => child.kill("SIGKILL"));
+      process.exit(1);
+    });
 
   // software GL takes a core a page and the server and the browsers' own
   // processes the rest: half the cores' worth of parts at a time, so a

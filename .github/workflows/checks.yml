@@ -3,7 +3,7 @@
 # packages may depend on each other, docs/restructure/PLAN.md - the formatting,
 # the packages' unit tests), the world's headless tests and the benchmarks,
 # printed for every run so that how fast they are stays measured, the 3D view's
-# tests in Chromium, the server's, and the game played, a job a seed.
+# tests in Chromium, the server's, and the game played, in jobs of its parts.
 #
 # A job's steps go one after another, the timed ones with the machine to
 # themselves; one that fails hides none of those after it.
@@ -49,6 +49,10 @@ jobs:
       - name: Deploy paths
         if: ${{ !cancelled() }}
         run: npm run test:deploys
+      # the play3d jobs below play each of its parts once
+      - name: Play3d's jobs
+        if: ${{ !cancelled() }}
+        run: npm run test:jobs -w city-sim
       # the map of the world made ahead is of the world as it is generated now
       - name: World map
         if: ${{ !cancelled() }}
@@ -130,19 +134,20 @@ jobs:
         run: npm run test:server
 
   # city-sim built as it is deployed, opened at its plain address and driven
-  # through its canvas (go3d VERIFY L6): the first seed in full, the others in
-  # brief, as test:play3d has them (apps/city-sim/tools/play3d.mjs)
+  # through its canvas (go3d VERIFY L6): the first seed in full, a job for so
+  # many of its parts, the others in brief (apps/city-sim/tools/play3d/parts.mjs)
   play3d:
-    name: play3d (seed ${{ matrix.seed }})
+    name: play3d ${{ matrix.play }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - seed: 9
-          - seed: 1
-            brief: --brief
-          - seed: 14
-            brief: --brief
+        play:
+          - --seeds=9 --part=play,floors
+          - --seeds=9 --part=nature
+          - --seeds=9 --part=tools
+          - --seeds=9 --part=farms,shaping,foot
+          - --seeds=1 --brief
+          - --seeds=14 --brief
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -157,4 +162,4 @@ jobs:
           npm install -g playwright
           playwright install --with-deps chromium
       - name: 3D play scenarios
-        run: npm run test:play3d -- --prod --seeds=${{ matrix.seed }} ${{ matrix.brief }}
+        run: npm run test:play3d -- --prod ${{ matrix.play }}
