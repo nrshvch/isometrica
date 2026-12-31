@@ -4,6 +4,8 @@
  * See apps/city-sim/.claude/skills/ui/SKILL.md (Where).
  */
 import Game from "../game";
+import { TICK, worldOptions } from "city-sim-rules";
+import { firstTown } from "city-sim-rules/start";
 import { createBridge } from "./bridge";
 import { store, keptTilt, keepTilt } from "./store";
 import { camera as cameraRecord } from "isometrica-view/view/contract";
@@ -74,14 +76,11 @@ function fromInitial(id) {
   //generated on Terragen's land to start on
   if (generator !== null && core !== null && nothingToComeBackTo(id))
     try {
-      return generator.default({
-        size: "town",
-        seed: Math.floor(first.next() * 4294967296),
-        near: startSpot(),
-        //where startSpot found the slopes in sight, not the flattest
-        //land for 900 tiles round
-        spread: START_SPREAD,
-      }).save;
+      return generator.default(
+        //the seed drawn first, then the spot: the other way round is another
+        //town
+        firstTown(Math.floor(first.next() * 4294967296), startSpot()),
+      ).save;
     } catch (e) {
       console.error("Could not generate a first city", e);
     }
@@ -96,9 +95,6 @@ function nothingToComeBackTo(id) {
 
   return !(id && store.has(id)) && !(active && store.has(active));
 }
-
-//how near its startSpot a new player's town is put, if it fits there
-var START_SPREAD = 40;
 
 //where a new city goes: low green land somewhere on Terragen's Earth
 //(isometrica land startSpot)
@@ -444,13 +440,10 @@ function load() {
     hold.warm();
     land.useTerragen();
 
-    var options = {
-      tick: Game.tick,
-      saves: Game.saves,
+    var options = Object.assign(worldOptions(), {
       api: Game.api,
-      catchUp: Game.catchUp,
       initialCity: modules[3] ? modules[3].default : undefined,
-    };
+    });
 
     core = new Core.Logic(options);
     client = hold.world(
@@ -599,7 +592,7 @@ export function showCaughtUp() {
       welcome: {
         away: caught.away,
         //game time, ms
-        went: caught.ticks * Game.tick,
+        went: caught.ticks * TICK,
         money: Math.round(caught.money),
         //away longer than the city goes on for meanwhile
         capped: caught.capped === true,

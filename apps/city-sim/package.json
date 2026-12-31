@@ -18,6 +18,7 @@
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource/chakra-petch": "^5.3.0",
+    "city-sim-rules": "file:../../packages/city-sim-rules",
     "engine": "file:../../packages/engine",
     "isometrica": "file:../../packages/isometrica",
     "isometrica-view": "file:../../packages/isometrica-view",

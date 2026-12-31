@@ -113,7 +113,7 @@ tile twice, exactly when it is on a ring with that node - in one of its
 blocks, its biconnected components (Hopcroft and Tarjan's, `ringsWith`).
 
 **Done.** The city-sim draws a border round the city's area, along the tiles'
-edges (`apps/city-sim/src/client/cityarea.js`, outlined by the view: `ui/hold.js`) - none round what
+edges (`packages/city-sim-rules/src/cityarea.js`, outlined by the view: `ui/hold.js`) - none round what
 stands apart from it. It is put away with the words over the world, but while
 something is being put down (`packages/isometrica-view/src/view/tools.js`, the play's
 `placing`). Then:

@@ -9,6 +9,7 @@ import Events from "shared/events";
 import Numeral from "numeral";
 import { camera as cameraRecord } from "isometrica-view/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";
+import { SIZES } from "city-sim-rules/start";
 import Game from "../../game";
 import { Container, HudButton, Icon, cx } from "../kit";
 import {
@@ -33,6 +34,14 @@ import {
   startGenerated,
   worldScreen,
 } from "../session";
+
+//the menu's words for the generated cities offered (city-sim-rules/start)
+var TOWNS = {
+  tiny: { label: "New tiny town", sub: "A few houses, a church, a shop" },
+  town: { label: "New random town", sub: "Small, along a road or two" },
+  city: { label: "New random city", sub: "Peepstown's size, built up" },
+  metropolis: { label: "New Peepsopolis", sub: "A megacity, all built up" },
+};
 
 function money(amount) {
   return "$" + Numeral(amount).format("0,0");
@@ -593,46 +602,21 @@ function Menu({ client, world, cityId, address, busy }) {
               startFresh();
             }}
           />
-          <Row
-            icon="dice"
-            label="New tiny town"
-            sub="A few houses, a church, a shop"
-            disabled={busy}
-            onClick={function () {
-              setOpen(false);
-              startGenerated("tiny");
-            }}
-          />
-          <Row
-            icon="dice"
-            label="New random town"
-            sub="Small, along a road or two"
-            disabled={busy}
-            onClick={function () {
-              setOpen(false);
-              startGenerated("town");
-            }}
-          />
-          <Row
-            icon="dice"
-            label="New random city"
-            sub="Peepstown's size, built up"
-            disabled={busy}
-            onClick={function () {
-              setOpen(false);
-              startGenerated("city");
-            }}
-          />
-          <Row
-            icon="dice"
-            label="New Peepsopolis"
-            sub="A megacity, all built up"
-            disabled={busy}
-            onClick={function () {
-              setOpen(false);
-              startGenerated("metropolis");
-            }}
-          />
+          {SIZES.map(function (size) {
+            return (
+              <Row
+                key={size}
+                icon="dice"
+                label={TOWNS[size].label}
+                sub={TOWNS[size].sub}
+                disabled={busy}
+                onClick={function () {
+                  setOpen(false);
+                  startGenerated(size);
+                }}
+              />
+            );
+          })}
           {cities.length > 0 && (
             <div className="label border-t-4 border-inset px-3 pt-3 pb-1">
               Your other cities

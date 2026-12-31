@@ -89,9 +89,10 @@ opened; a new release is found while the game is open, to be reloaded on.
 
 ### Its own
 
-`src/main.jsx` starts it, `src/game.js` says what it is, `src/ui` its
+`src/main.jsx` starts it, `src/game.js` says what it is (its rules, shared with its
+server, are `packages/city-sim-rules`), `src/ui` its
 screens (React, Tailwind, zustand) and `hold.js` how it holds isometrica's
-3D view, `src/client` the city's border, `worker/` its Worker and the saves,
+3D view, `worker/` its Worker and the saves,
 `public/sw.js` the Service Worker. The world is isometrica's.
 
 ### Its logo and icons

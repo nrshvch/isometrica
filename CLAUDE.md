@@ -15,7 +15,9 @@ Who may import whom (`npm run lint` fails otherwise):
 - `isometrica` - from `ground`, `terragen`, `world-sync` and `shared`: no
   engine, no three, nothing of `isometrica-view`.
 - `isometrica-view` - from `isometrica`, `engine` and what `isometrica` may.
-- `apps/city-sim`, `apps/lab` - from every package.
+- `city-sim-rules` - from `isometrica` and `shared`.
+- `apps/city-sim` - from every package; `apps/lab` - from every one but
+  `city-sim-rules`.
 - Each by its name, never by a path.
 - No package imports an app, no app another app.
 - Inside `isometrica-view`, the view contract (`packages/isometrica-view/docs/view.md`):
@@ -48,6 +50,9 @@ The packages:
   (`src/view3d`), what stands between a view and the world (`src/view`:
   picking, the player's tools, where the world runs, weather and wind as
   numbers), the map of the world, sound. No game and no screens either.
+- `packages/city-sim-rules/` - the city builder's rules, headless, for the
+  game and its server alike: the tick, going on while away, the choice of a
+  start, the city's area, a replacement's price. No screens (its `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
 - `apps/lab/` - pages to look at the packages and debug them without a game,
@@ -78,8 +83,8 @@ belongs:
   that orbits; 3D the only view since step 08) → the root skill `go3d`
   (`/go3d`; `/go3d status`), a program run a step at a time; its state is
   in `packages/isometrica-view/go3d/`.
-- The game's screens, saves, rules, deploy → `apps/city-sim/`. Never in
-  `packages/`.
+- The game's screens, saves, deploy → `apps/city-sim/`. Its rules →
+  `packages/city-sim-rules/`. Never in another package.
 
 The code is being cut into `apps/` and `packages/`, a branch a phase
 (`claude/packages`, `claude/packages-1` and on): the plan, the audit and the
@@ -143,8 +148,8 @@ Many files are 20-120 KB, a third of it comments.
   is of the world terragen gives (seconds; CI runs it).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
-- `npm run lint`, `npm test` (shared's, world-sync's, terragen's, the
-  ground's, the engine's, isometrica's and isometrica-view's unit tests), `npm run bench`.
+- `npm run lint`, `npm test` (the unit tests of every package, one after the
+  other), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

@@ -10,10 +10,12 @@ isometrica's: look there, and put such changes there.
 
 - `src/main.jsx` starts it; `src/start.js` first of all draws the random
   number a new player's start is seeded from (so a seeded test starts in
-  the same town in development and in a build). `src/game.js` - what the game is (tick length,
-  save keys `city-sim.v2.*`, the `/api` server).
-- `src/client/cityarea.js` - the city's area (its border, outlined by the
-  view).
+  the same town in development and in a build). `src/game.js` - what the page
+  is (the `/api` server, its address, what generates a city).
+- The rules its server needs too, and what a screen tells of them, are
+  `packages/city-sim-rules`: the tick, going on while away, the save key
+  (`city-sim.v2.*`), the towns offered and the first one, the city's area
+  (the border's), a replacement's price.
 - The world is Terragen's (isometrica `land/`, `session.js`
   useTerragen): a new player starts in a generated town at its startSpot.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,

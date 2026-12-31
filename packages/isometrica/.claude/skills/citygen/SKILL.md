@@ -25,7 +25,8 @@ All in `packages/isometrica/src/citygen/` unless a path says otherwise:
   kinds of building off `data/buildings`
 - `water.js` - pumps, towers; `balance.js` - jobs vs beds swaps; `names.js`;
   `save.js` - plan to save
-- `apps/city-sim/src/ui/world/Hud.jsx` menu rows; `apps/city-sim/src/ui/session.js`
+- `packages/city-sim-rules/src/start.js` the sizes offered, a new player's
+  first town; `apps/city-sim/src/ui/world/Hud.jsx` menu rows; `apps/city-sim/src/ui/session.js`
   `startGenerated` (seed + spot in sessionStorage over the reload, generated
   in `fromInitial`)
 - `packages/isometrica/tools/citytest.mjs` + `fixtures/cities/check.js` -

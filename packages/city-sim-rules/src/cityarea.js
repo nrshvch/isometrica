@@ -1,5 +1,5 @@
 /**
- * Where the city is, tile by tile, for its border (client/cityborder): the
+ * Where the city is, tile by tile, for its border (city-sim ui/hold): the
  * area round everything that is part of it - each of its buildings' tiles,
  * and its roads' where they join them, with what is within two tiles of it
  * (isometrica core/city/cityroads AREA), all of it together. And the same for

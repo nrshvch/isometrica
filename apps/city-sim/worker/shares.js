@@ -23,7 +23,7 @@ import Share, {
 } from "isometrica/core/share";
 import { STEP } from "isometrica/core/server";
 import { readRow, rowOf } from "isometrica/core/persistence/regions";
-import Game from "../src/game.js";
+import { worldOptions } from "city-sim-rules";
 
 var PATH =
   /^\/api\/worlds\/([0-9A-Za-z]{6}(?:[0-9A-Za-z]{6})?)\/shares\/(\d+|home)$/;
@@ -37,7 +37,7 @@ var ID = 1 << 20;
 var MOST = 4 << 20;
 
 //the world's options, as the page makes its own (src/ui/session.js)
-var OPTIONS = { tick: Game.tick, saves: Game.saves, catchUp: Game.catchUp };
+var OPTIONS = worldOptions();
 
 /**
  * @param request {Request}

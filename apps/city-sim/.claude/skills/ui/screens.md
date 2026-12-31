@@ -63,7 +63,7 @@ it away.
   (`Prompt.jsx`), $100,000 to start; the dice takes the camera to another
   spot for a town.
 
-## The border (`src/client/cityarea.js`, `ui/hold.js` border)
+## The border (`city-sim-rules/cityarea`, `ui/hold.js` border)
 
 One outline round the city's area along the tiles' edges (isometrica
 `core/city/cityroads` AREA), a highlight of the view's, drawn again when

@@ -2,21 +2,13 @@
  * The city builder: the city is the player's to found, build, lay roads in
  * and shape the ground under - and where the city the delivery game is
  * played in is built, to be handed over to it (ui/city export).
- * What the game is, for the world it is played in (ui/session).
+ * What the page is, for the world it is played in (ui/session) - what the
+ * game's server has to know too, its tick and the rest, is the rules'
+ * (packages/city-sim-rules).
  */
 export default {
   name: "builder",
-  //a tick of the clock is five minutes of game time: a day goes by in under
-  //five minutes of the real thing
-  tick: 300000,
-  //and the city goes on while the game is closed, or out of sight - up to a
-  //game day of it, made up for when it is back (isometrica core/logic
-  //catchUp)
-  catchUp: true,
-  //what its cities are saved under in localStorage - a new generation drops
-  //the saves of before
-  saves: "city-sim.v2",
-  //and where they are kept on the server, the game's own Worker
+  //where its cities are kept on the server, the game's own Worker
   //(worker/saves) - for the city to open anywhere by its address
   api: "/api",
   //where it is played for good: a city's address is this and its id, the

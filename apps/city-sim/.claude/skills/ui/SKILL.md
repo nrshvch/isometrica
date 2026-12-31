@@ -13,11 +13,12 @@ change those there, not here.
 
 ## Where
 
-- `src/main.jsx` starts it; `src/game.js` - what the game is: five minutes a
-  tick, saves under `city-sim.v2.*` in localStorage and on the server at
-  `/api`, catching up while away (catchUp).
-- `src/client/cityarea.js` - the city's area, outlined by the view as its
-  border (`hold.js` border).
+- `src/main.jsx` starts it; `src/game.js` - what the page is: the server at
+  `/api`, the game's address.
+- `packages/city-sim-rules` (its `CLAUDE.md`) - what its server needs too:
+  five minutes a tick, saves under `city-sim.v2.*` in localStorage, catching
+  up while away (catchUp); the towns offered; the city's area, outlined by
+  the view as its border (`hold.js` border); a replacement's price.
 - `src/ui/` - React + Tailwind (`app.css`), routes (`router.jsx`): `/<id>`
   the world, `/<id>/catalogue[/<code>]`, `/<id>/city`, `/<id>/replace/<tile>`.
   - `session.js` - puts the world together once (the core, where it runs,
@@ -62,7 +63,7 @@ change those there, not here.
   building looks at it (`ui/inspected.js`) and WorldHud's buttons act on
   it. "Elsewhere" moves the camera to another start spot (session `roll`).
   The city's border is 2D's (`hold.js` border, from 2D's
-  `client/cityborder`): an outline of `client/cityarea`'s area - white at
+  `client/cityborder`): an outline of `city-sim-rules/cityarea`'s area - white at
   0.55, 3 wide, dashed, on the ground under the roads - as it would be
   with what is being placed while a tool is up, amber round a part that
   would stand apart (APART), faint round what is detached (DETACHED). A

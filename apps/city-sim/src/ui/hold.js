@@ -4,7 +4,7 @@
  * the view (isometrica-view view3d) - and what the screens do with it that the
  * view contract leaves to each view; the player's tools (isometrica-view view/tools: placing
  * and roads, founding, looking at a building and its buttons, shaping
- * the ground), the city's border (2D's, client/cityarea), the tap that
+ * the ground), the city's border (2D's, city-sim-rules/cityarea), the tap that
  * puts the overlays away (isometrica-view view/hidden: the grid, the border,
  * the names), the N key and the
  * traffic (isometrica/traffic, stepped here, drawn by the view). Left
@@ -18,7 +18,12 @@ import Core from "isometrica/core/main";
 import { pick } from "isometrica-view/view/pick";
 import Tools from "isometrica-view/view/tools";
 import { startTraffic } from "isometrica/traffic/start";
-import { areaOf, areaOfTiles, footprints, tilesOf } from "../client/cityarea";
+import {
+  areaOf,
+  areaOfTiles,
+  footprints,
+  tilesOf,
+} from "city-sim-rules/cityarea";
 import { inspected } from "./inspected";
 import { warm } from "isometrica-view/view3d/remote";
 import { store, setDayNight } from "./store";

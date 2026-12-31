@@ -41,7 +41,7 @@ kind.
 not as one payment a month: much of a real town's money comes in a little at
 a time, the tax on every purchase made in it. A tick is a second of real
 time and five minutes of game time, so a game day goes by in under five real
-minutes (`packages/isometrica/src/core/config.js` `tickDelay`, `apps/city-sim/src/game.js`).
+minutes (`packages/isometrica/src/core/config.js` `tickDelay`, `packages/city-sim-rules/src/index.js`).
 
 **Open.** Taxes collected at the town hall, once a day or a month, a little
 like a farm is harvested. It would give a reason to come back, and a player
@@ -52,7 +52,7 @@ pay its upkeep with. But a city may have no town hall at all.
 
 **Done.** When the player comes back, the city catches up on the time it was
 away, once, in one go, up to a game day (`catchUp` in
-`packages/isometrica/src/core/logic.js`, switched on by `apps/city-sim/src/game.js`).
+`packages/isometrica/src/core/logic.js`, switched on by `packages/city-sim-rules/src/index.js`).
 
 - Only real time counts: the city gets as many ticks as seconds really went
   by, and no more than a game day's 288. A game day only comes back to a

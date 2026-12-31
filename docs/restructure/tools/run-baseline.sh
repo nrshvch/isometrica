@@ -12,6 +12,7 @@ c test-ground "npm test -w ground"
 c test-engine "npm test -w engine"
 c test-isometrica "npm test -w isometrica"
 c test-isometrica-view "npm test -w isometrica-view"
+c test-city-sim-rules "npm test -w city-sim-rules"
 c build-city-sim npm run build:city-sim
 c build-lab npm run build:lab
 c core npm run test:core

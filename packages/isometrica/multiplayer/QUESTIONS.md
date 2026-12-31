@@ -120,7 +120,7 @@ joins; how an offline world on a worker is one more instance (O2).
 
 A player cannot affect anything inside another city's borders (O4,
 decided), but a border exists only on screen: city-sim's client works out a
-city's area to draw it (`apps/city-sim/src/client/cityarea.js`, from the core's
+city's area to draw it (`packages/city-sim-rules/src/cityarea.js`, from the core's
 `CityRoads.AREA`); the core keeps none ("there are no borders",
 `core/city.js:298`; old saves' bought land, `data.area`, dropped at
 `:1450`). The owner's rules: what stands outside every city's borders is

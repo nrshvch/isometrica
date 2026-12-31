@@ -43,6 +43,11 @@ var MOVED = [
   ["packages/world-sync/schedule", "packages/shared/schedule"],
   ["packages/isometrica/fixtures/cities", "isometrica/lab/cities"],
   ["packages/isometrica/fixtures/trafficbed", "isometrica/lab/trafficbed"],
+  [
+    "packages/city-sim-rules/src/cityarea.js",
+    "apps/city-sim/src/client/cityarea.js",
+  ],
+  ["packages/city-sim-rules/src/index.js", "apps/city-sim/src/game.js"],
   ["apps/lab", "isometrica/lab"],
   ["apps/city-sim", "city-sim"],
   ["packages/isometrica", "isometrica"],

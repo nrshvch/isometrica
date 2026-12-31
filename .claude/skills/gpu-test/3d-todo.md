@@ -49,4 +49,4 @@ smoothed), 1.7 of its 1.9 million triangles. Without the shadow pass, 69.
 
 37-45 s on the X230 till the ground is there, against 18-23 s for a
 generated Peepsopolis given its place. Perhaps the search for where to put
-it (`startSpot`, `START_SPREAD` in `apps/city-sim/src/ui/session.js`): not checked.
+it (`startSpot`, `START_SPREAD` in `packages/city-sim-rules/src/start.js`): not checked.

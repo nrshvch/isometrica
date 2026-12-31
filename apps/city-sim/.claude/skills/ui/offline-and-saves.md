@@ -59,5 +59,5 @@ HUD keeping clear of the notch and home bar by `env(safe-area-inset-*)`.
     merely answered. The server never looks into a save: saves of any
     build, whole or put together from regions, are the same JSON.
 - Catching up: opened again or back in sight, the world plays out what it
-  missed, up to a game day (`src/game.js` catchUp, isometrica `Logic`), by
+  missed, up to a game day (city-sim-rules `catchUp`, isometrica `Logic`), by
   the shorter of the browser's and server's clocks.

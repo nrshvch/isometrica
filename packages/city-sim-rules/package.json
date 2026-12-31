@@ -1,0 +1,22 @@
+{
+  "name": "city-sim-rules",
+  "description": "The city builder's rules, for the game and its server alike: what its world is started with, how a city is started, where a city is, what a replacement costs - no screens",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./start": "./src/start.js",
+    "./cityarea": "./src/cityarea.js",
+    "./replacing": "./src/replacing.js"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "isometrica": "file:../isometrica",
+    "shared": "file:../shared"
+  },
+  "devDependencies": {
+    "vitest": "5.1.1"
+  }
+}

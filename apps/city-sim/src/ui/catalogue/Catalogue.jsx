@@ -6,9 +6,9 @@
 import { useMemo } from "react";
 import { useParams } from "react-router";
 import Data from "isometrica/data/buildings";
-import CoreConfig from "isometrica/core/config";
 import Replacement from "isometrica/core/replacement";
 import Rotation from "isometrica/core/rotation";
+import { clearingCost, replacementCost } from "city-sim-rules/replacing";
 import { Screen } from "../kit";
 import { build, getClient, goWorld, replace } from "../session";
 import { useGame } from "../store";
@@ -114,7 +114,7 @@ function lotOf(tile) {
 
   return {
     building: building,
-    clearing: sizeX * sizeY * CoreConfig.clearTileCost,
+    clearing: clearingCost(building),
     shown: buildings().filter(function (b) {
       return Replacement.fits(b.code, sizeX, sizeY);
     }),
@@ -153,13 +153,11 @@ function Replace() {
       className={GRID}
     >
       {lot.shown.map(function (b) {
-        var cost = (Data[b.code].constructionCost || {}).money || 0;
-
         return (
           <Card
             key={b.code}
             building={b}
-            price={formatMoney(cost + lot.clearing)}
+            price={formatMoney(replacementCost(lot.building, b.code))}
             clearing={formatMoney(lot.clearing)}
             here={+b.code === standing}
             onPick={function (code) {
