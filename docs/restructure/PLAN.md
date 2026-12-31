@@ -203,27 +203,28 @@ without three; `test:server` as far as it went before.
 
 ### 6. Tests by boundary
 
-Every package its own `npm test`, run alone. The gaps: `test:core`'s check
-that the core loads no view looks for a folder long gone; `test:server` hangs
-and `test:pan3d` is outside CI; the headless tests stand on the noise ground,
-not the game's.
+Every package its own `npm test`, run alone. Tests are added; the code they
+are of does not change.
 
-Found by the verifiers of phases 2 to 4: `test:3d` passes when `--scene` names
-no scene, and when a scene is gone from the list while its golden stays;
-`test:cities --size=` in citygen's `layouts.md` is swallowed by npm;
-terragen's tests miss a very small shift of the water's thresholds.
+- [x] `npm run test:alone`: each package's tests, the world's headless ones too,
+      with only what it may import and declares. In CI. The game and the lab
+      have none to run so: theirs are in a browser.
+- [x] The world and the server load no view, no three, no mesher: every import
+      followed to the last (`test:core`, `npm test -w server`).
+- [x] The test tools refuse a scene, a size, a name or a flag they do not know,
+      and `test:3d` a golden without its scene.
+- [x] The gaps the verifiers of phases 2 to 5 found by small breaks: world-sync,
+      `events`, reactive-property, `engine/three`, the rivers' edges, the rules'
+      area; the generators' seeds and what they make, by value.
 
-By the verifier of phase 5.1 and 5.2: 34 of 115 small breaks pass the tests of
-the parts moved. replica: too big a copy taken, a frame's length not held to
-what came, not-a-number rows; shares: the kept frames' bytes and times after
-a cut, the edge of `limit`; schedule and interest: every default, a run's
-time counted, a full grid of keys. events: a fired event's holes never swept.
-reactive-property: an array of properties, and the one replaced still followed
-(it is: `unsubscribe` takes nothing off). three: `grown`'s copies, a geometry
-disposed of, `ChunkLod`'s oldest first, `Orbit`'s wheel and mirror.
+Left:
 
-By the verifier of phase 5.3 and 5.4: no unit test holds the seeds of the
-generators `stacking`, `dsp`, `blocks` and `view/stands`: a changed one passes.
+- `test:server` hangs; `test:pan3d` is outside CI.
+- The headless tests stand on the noise ground, not the game's.
+- Two faults found, each a test marked `it.fails` till it is put right: an event
+  fired again by one of its listeners passes the next one over (`shared/events`);
+  a property given another to hold still follows the one it held before
+  (`engine/reactive-property`: `unsubscribe` takes nothing off).
 
 ### 7. Deploys
 
