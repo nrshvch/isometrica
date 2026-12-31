@@ -220,25 +220,39 @@ are of does not change.
       `npm run test:earth`, in CI; twelve cities, what comes of each by value.
 - [x] `test:server` tries what it means to and cannot hang; it runs the server
       itself, in CI. What is wrong with the server it tells as `known wrong`.
-- [x] `test:pan3d` holds counts and holes, and times against a yardstick, not in
-      ms; its brief form in CI. Nothing got slower since `7008b60`
+- [x] `test:pan3d` holds what is the same on any machine: what is meshed and
+      held with the camera at rest, holes in motion, the ground's time against
+      a yardstick; its brief form in CI. Nothing got slower since `7008b60`
       (`BASELINE.md`, After phase 6).
 - [x] What the first half left: every file of the world loads in node; the walk
       over imports follows a Worker's file and tells of an `import()` it cannot;
       an app with no row in `test:alone`; the cars and their atlas by value.
 
-Found, and left as it is (tests are added in this phase, nothing put right):
+Old faults, there before the restructuring and left for after it (the owner's
+word, Decided 6), each held as it is by a test unless it says otherwise:
 
 - The world: on the Earth 6 of 40 first towns, as the game draws them, and 2 of
   40 cities have roads side by side that do not meet, so that the traffic
-  cannot get everywhere (skill `citygen`, Not right yet; three held by
-  `test:earth`). On the noise none of 48.
+  cannot get everywhere, the same at `7008b60` (skill `citygen`, Not right yet;
+  three held by `test:earth`). On the noise none of 48.
 - The server, five things: `apps/server`'s skill, Known wrong. All but one are
   held by `test:server`.
 - Two more, each a test marked `it.fails` till it is put right: an event
   fired again by one of its listeners passes the next one over (`shared/events`);
   a property given another to hold still follows the one it held before
   (`engine/reactive-property`: `unsubscribe` takes nothing off).
+
+Left in the tests and notes:
+
+- Of 26 small breaks of the ground, the slopes and the generator the verifier
+  made, ten were caught by no test. Five are now (`core/slopes.test.js`: the
+  shore, a tile past the steepest, a road's surface by the sea, the way a ramp
+  is driven, who crews ground cleared over a share's edge). Five are not:
+  `grade` not trying the lower of two levels (`citygen/grade.js`); how much of
+  the land a levelling may drag, 380 for 400 (`citygen/ground.js` `MAX_DRAG`);
+  sites taken on land a step steeper (`roughFits`); how much a pump is drawn to
+  the water (`citygen/water.js`); and heights rounded down (`terragen/ground`),
+  which breaks nothing: they are whole.
 - `packages/isometrica/multiplayer/knowledge/gaps.md` names files as they lay at
   the commit it was read at (`city-sim/worker/shares.js` for one): by that
   program's own rules it moves them itself, all at once, when it catches up.
@@ -261,3 +275,6 @@ neither.
    view, rather than a line inside one. The traffic is no third: it stands on
    the core's roads, and the server is to run it.
 5. A branch a phase.
+6. (2026-12-31) The result is to be the same as before the restructuring, old
+   faults included: one that was there before is not put right now, a new one
+   is. The old ones known are listed under phase 6.

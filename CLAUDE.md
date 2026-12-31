@@ -216,13 +216,15 @@ Many files are 20-120 KB, a third of it comments.
   waits for what it asks or moves the page's clock, it never sleeps and looks;
   `apps/city-sim/tools/play3d.mjs`, `play3d/tools.mjs`).
 - `npm run test:pan3d` - the game panned and zoomed over the big world
-  (seed 9): chunks meshed and kept, stand-ins, blocks, triangles held to what
-  they were, bytes to a bound; the ground's work a frame on the page's thread
-  against a yardstick done beside it (ms are told, not held: they are the
-  machine's); then drags by the wall clock over unseen ground, no frame with a
-  hole (go3d step 10; `apps/city-sim/tools/pan3d.mjs`; four minutes;
-  `-- --brief` a minute and a half, what CI runs; `-- --prod`,
-  `-- --json=<file>`).
+  (seed 9). At rest, the camera put at stops till all has come: chunks meshed,
+  wanted, held and their triangles, the same on any machine, held to what they
+  were. In motion: hardly a hole in view, the ground's work on
+  the page's thread against a yardstick done beside it; ms, and what goes by the
+  worker's pace (stand-ins, blocks, what came from the kept), told alone. Then
+  drags of a set number of frames over unseen ground (go3d step 10;
+  `apps/city-sim/tools/pan3d.mjs`; `-- --brief` is what CI runs;
+  `-- --slow=4`, `--frame=500`, `--late=150` a worse machine, to try a change
+  of it on; `-- --prod`, `-- --json=<file>`).
 - Deploys: `.github/workflows/*.yml` to Cloudflare Workers; main → dev,
   `<app>/vX.Y.Z` tag → production (see README, Deploying).
 

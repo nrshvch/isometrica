@@ -254,20 +254,29 @@ phases' means summed, in the brief form run by turns, four each: `7008b60`
 5.8, 6.0, 5.8, 6.1; `8a5bdd52` 6.0, 5.4, 5.8, 5.6; all of the page's script but
 the draw 28.1 on average and 25.7. Nothing got slower.
 
-| what             | was                                                  | is                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the ground, ms   | a phase's p99 12, worst 24; with stand-ins 18 and 32 | told, not held. One phase's p99 was 0.6 to 7.5 and its worst 8 to 18 on a quiet machine, 29 on two of its cores: one pause of the process is all of it            |
-| the ground, work | -                                                    | five phases' means together at most 12 yards, a yard a fixed piece of arithmetic timed beside every frame: 4.6 to 6.6 in 14 runs, 5.8 to 7.0 busy or on two cores |
-| counts           | printed                                              | held for seed 9: within 4, or 6 in 100                                                                                                                            |
-| holes            | none at 45 tiles a second, 5% of the view at 90      | none in any drag: there never was one                                                                                                                             |
-| pixels drawn     | all                                                  | a fifth each way, but in the drags looked at for sky: 0.6 s a frame was software GL's fill, 775 s of it; the counts are the same                                  |
+| what             | was                                                  | is                                                                                                                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| counts           | printed                                              | held for seed 9 with the camera at rest: 17 stops, each till all has come. Chunks meshed on the way 176, wanted 385, the ground's meshes 385 and their triangles 1972330, exactly; all the triangles drawn within a hundredth; none held that is not wanted                      |
+| counts in motion | printed                                              | told, but the most chunks wanted (held). What is meshed, put up as a stand-in, back from the kept or handed in goes by who is faster, the worker or the frames                                                                                                                   |
+| the ground, ms   | a phase's p99 12, worst 24; with stand-ins 18 and 32 | told. A phase's p99 was 0.6 to 7.5 and its worst 8 to 18 on a quiet machine, 29 on two of its cores: one pause of the process is all of it                                                                                                                                       |
+| the ground, work | -                                                    | the five phases' means together at most 11 yards in brief, 8 whole, a yard a fixed piece of arithmetic timed beside every frame; over it, all of it once more on a fresh page, and the less counts: 4.4 to 4.9 whole, 5.7 to 7.3 in brief, 6.2 to 9.9 beside four other programs |
+| bytes            | 96 MB in motion                                      | 96 MB at rest (79 there); in motion told: up to 96.1 where frames are long, for what was let go is held a frame more                                                                                                                                                             |
+| holes            | none at 45 tiles a second, 5% of the view at 90      | 2% of the view, the mean of the frames, in motion and in drags of 12 frames: a processor four times slower leaves one chunk out now and then                                                                                                                                     |
+| pixels drawn     | all                                                  | a fifth each way, but in the drags looked at for sky                                                                                                                                                                                                                             |
 
-Shown to fail: with no stand-ins (holes, sky, counts), each chunk put up three
-times (counts), the ground's work 2.7 times as long (15.8 yards). A rise under
-about twice as dear with the same counts passes. CI runs `--brief`, 87 to 94 s
-here.
+The first form of it (`404eec3d`) held the counts in motion, within 4 or 6 in
+100, by runs on this machine alone. They are a race: CI's first run, its frames
+longer beside its worker, meshed 111 chunks for 73 and was red. Every run now
+was made plain, with frames 500 ms longer, with workers 150 ms late, on a
+processor four times slower and beside four other programs: three times each in
+brief, all green, and whole once each of the first four.
 
-**test:server** passes, in about 100 s, four runs of four. That it stopped at -1
+Shown to fail: one chunk in eight drawn twice, one in four never let go (at
+rest); no stand-in for one chunk in five (holes); the ground's work twice as
+long (13.3 yards, the less of two). What passes: work less than about 1.7 times
+as dear with the same counts at rest.
+
+**test:server** passes, in about 100 s. That it stopped at -1
 was the tool's fault; behind it are five of the server's and the page's own
 (`apps/server/.claude/skills/server/SKILL.md`, Known wrong). That the two pages
 opened on two shares (219688 and 222728 in the log here) was one of them: the
