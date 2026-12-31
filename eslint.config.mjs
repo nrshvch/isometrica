@@ -248,6 +248,7 @@ export default [
   // globalThis to ask it of
   {
     files: ["packages/isometrica/src/**"],
+    rules: { "no-undef": ["error", { typeof: true }] },
     languageOptions: {
       globals: Object.fromEntries(
         BROWSER_ONLY.map((name) => [name, "off"]).concat([
