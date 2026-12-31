@@ -129,7 +129,7 @@ Restored all at once as before, waiting for the roads.
 put together), down comes one taken apart (`#write`). The Worker never
 looks into a save, so nothing of it changed. With the world on the server
 (`?server=on`, shares.md) a share keeps its regions' rows itself, the same
-rows (`core/share` `keep`; city-sim's Durable Object, a row a region, only
+rows (`core/share` `keep`; `apps/server`'s Durable Object, a row a region, only
 those changed written).
 
 ## Measuring

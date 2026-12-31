@@ -1,7 +1,7 @@
 {
   "name": "isometrica-monorepo",
   "version": "0.2.1",
-  "description": "A game played in one isometric world: the world (isometrica), the world drawn and heard (isometrica-view), the land it stands on (terragen), the ground as it is shaped and dug (ground), what keeps it the same on many machines (world-sync), the engine it is drawn with, the city builder's rules (city-sim-rules), and the game - city-sim",
+  "description": "A game played in one isometric world: the world (isometrica), the world drawn and heard (isometrica-view), the land it stands on (terragen), the ground as it is shaped and dug (ground), what keeps it the same on many machines (world-sync), the engine it is drawn with, the city builder's rules (city-sim-rules), the game - city-sim - and the world's server",
   "license": "MIT",
   "private": true,
   "workspaces": [
@@ -20,6 +20,8 @@
     "test:cities": "npm run test:cities -w isometrica",
     "test:core": "npm run test:core -w isometrica",
     "test:shares": "npm run test:shares -w isometrica",
+    "dev:shares": "npm run dev:shares -w server",
+    "test:server": "npm run test:server -w server --",
     "multiplayer:status": "node packages/isometrica/tools/multiplayerstatus.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",

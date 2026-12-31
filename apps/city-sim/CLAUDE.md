@@ -37,12 +37,10 @@ isometrica's: look there, and put such changes there.
   - `icons/` - generated (see below), denied for reading.
 - `worker/` - the Cloudflare Worker: serves the build and `/api/cities/<id>`
   (`saves.js`, a Durable Object per city). Merging clashing saves is
-  isometrica's `core/persistence/citysync.js`. In wrangler's "shares"
-  environment only (never deployed): `world.js` + `shares.js`, the world on
-  the server, a Durable Object a share (`?server=on`).
+  isometrica's `core/persistence/citysync.js`. The world on a server
+  (`?server=on`, never deployed) is `apps/server`, which reads these saves.
 - `public/sw.js` (Service Worker, offline), `public/manifest.webmanifest`.
-- `tools/` - `servertest.mjs` (the world on the server, two pages),
-  `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
+- `tools/` - `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
   through its canvas and screens: `npm run test:play3d`, `-- --prod`
   against a production build), `pan3d.mjs` (`npm run test:pan3d`: the
   view's cost a frame while panning and zooming, against bounds),
@@ -62,8 +60,8 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 - `npm run build` - into `dist/`.
 - `npm run dev:worker` - built and served by the Worker with its saves,
   http://localhost:8787
-- `npm run dev:shares` - the same, with the world on the server
-  (`?server=on`); `npm run test:server` against it.
+- At the root, `npm run dev:shares` - the same, with the world on the server
+  (`?server=on`, `apps/server`); `npm run test:server` against it.
 - `npm run generate:logo`, `npm run generate:icons` - write checked-in files.
 - Deploy: `.github/workflows/city-sim.yml`.
 
@@ -71,7 +69,7 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 
 - `ui` - the screens and how isometrica-view's tools talk to them, the
   border, offline play and releases, the saves Worker,
-  the world on the server (server.md), icons and logo.
+  icons and logo.
 
 ## Docs
 

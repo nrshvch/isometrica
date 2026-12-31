@@ -6,8 +6,8 @@ server (server.md) - its regions saved a record a region (saves.md);
 clients subscribed to the shares their rings take in, each a copy playing
 a share's frames a little behind; a bulldozer that comes to a share's edge
 handed to the next. Nothing here knows where it runs: in one thread
-(`core/sharehub.js`, `npm run test:shares`) or a server a share (city-sim's
-Durable Object, its skill `ui`, server.md). Behind a flag: the game runs in
+(`core/sharehub.js`, `npm run test:shares`) or a server a share
+(`apps/server`'s Durable Object, its skill `server`). Behind a flag: the game runs in
 the page as before unless city-sim is asked `?server=on`.
 
 ## Where
@@ -112,8 +112,8 @@ share may keep a record of a neighbour's region for it).
 shares in one thread, two clients looking at different parts (one over
 the share's edge), commands from both, a frame lost and a share opened
 again on the way, wooded ground cleared over an edge - twice, the same.
-The Durable Object in the browser: city-sim's `tools/servertest.mjs`
-(its skill `ui`, server.md).
+The Durable Object in the browser: `npm run test:server`
+(`apps/server`, its skill `server`).
 
 ## Not yet
 

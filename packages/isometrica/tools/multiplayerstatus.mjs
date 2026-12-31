@@ -48,6 +48,7 @@ var MOVED = [
     "apps/city-sim/src/client/cityarea.js",
   ],
   ["packages/city-sim-rules/src/index.js", "apps/city-sim/src/game.js"],
+  ["apps/server/src", "apps/city-sim/worker"],
   ["apps/lab", "isometrica/lab"],
   ["apps/city-sim", "city-sim"],
   ["packages/isometrica", "isometrica"],

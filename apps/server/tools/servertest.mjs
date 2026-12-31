@@ -1,13 +1,13 @@
 /**
  * The world on the server, tried in the browser: two pages on ?server=on
- * against the Worker run locally (`npm run dev:shares`, wrangler dev --local:
- * worker/shares.js, a Durable Object a share), each a fresh profile on the
+ * against the server run locally (`npm run dev:shares`, wrangler dev --local:
+ * src/shares.js, a Durable Object a share; the game's page through it), each a fresh profile on the
  * same city - each builds a road, and sees the other's; once both have
  * gone, a third page finds both, kept by the share. Exits 1 if not.
  *
  *   node tools/servertest.mjs [http://localhost:8787]
  *
- * See apps/city-sim/.claude/skills/ui/server.md.
+ * See apps/server/.claude/skills/server.
  */
 /* global world3d */
 import { launch } from "isometrica/tools/world/page";

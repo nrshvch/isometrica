@@ -2,7 +2,7 @@
 # the recommended rules, and the ways the packages may depend on each other:
 # shared <- world-sync, engine, terragen <- ground <- isometrica <-
 # isometrica-view (from engine too) <- the apps; isometrica <-
-# city-sim-rules <- city-sim), the formatting
+# city-sim-rules <- city-sim, server), the formatting
 # (Prettier), and the packages' unit tests - and their benchmarks, printed for every
 # run so that how fast they are stays measured; the world's headless tests,
 # and the 3D view's in Chromium.

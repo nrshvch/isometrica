@@ -11,8 +11,8 @@
  * real time in steps (core/server); its regions are kept in its storage, a
  * row a region, only those changed written. A command over its edge is
  * done in the next share too; a bulldozer come up to its edge handed to
- * that share. Only in the "shares" environment (wrangler.jsonc).
- * See apps/city-sim/.claude/skills/ui/server.md.
+ * that share.
+ * See apps/server/.claude/skills/server.
  */
 import { DurableObject } from "cloudflare:workers";
 import Share, {
@@ -36,7 +36,7 @@ var ID = 1 << 20;
 //second; past it the share is opened again, and every page on it reloads
 var MOST = 4 << 20;
 
-//the world's options, as the page makes its own (src/ui/session.js)
+//the world's options, the same as the page's (city-sim src/ui/session.js)
 var OPTIONS = worldOptions();
 
 /**
@@ -76,7 +76,8 @@ function shareOf(env, world, key) {
   return env.WORLD_SHARES.get(env.WORLD_SHARES.idFromName(world + ":" + key));
 }
 
-//the city's latest save on the saves server (./saves.js), as JSON - or null
+//the city's latest save on the game's saves server (CITY_SAVES, bound to its
+//Worker: load() gives {type, data}), as JSON - or null
 async function savedCity(env, id) {
   if (!env.CITY_SAVES) return null;
 

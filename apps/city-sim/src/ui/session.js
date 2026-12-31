@@ -450,7 +450,7 @@ function load() {
       core,
       //the world on a worker, its copy here (isometrica-view view/host) - asked
       //for with ?worker=on; on the server, a share of it a Durable Object
-      //(worker/shares.js), with ?server=on; in the page otherwise
+      //(apps/server), with ?server=on; in the page otherwise
       inAddress("server")
         ? new Host.OnServer(core, options, Game.api + "/worlds")
         : inAddress("worker")

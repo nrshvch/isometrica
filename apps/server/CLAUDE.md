@@ -1,0 +1,35 @@
+# server - the world's server
+
+A city's world kept and moved on by a server, a Durable Object a share of it,
+for the pages that play in it (`?server=on`). On Cloudflare Workers, run
+locally only: **never deployed** - no workflow, no address; keep it so.
+
+- `src/index.js` - the Worker: `/api/worlds/*` here, all else handed to the
+  game's Worker. `src/shares.js` - `WorldShare`, a share's Durable Object.
+- `wrangler.jsonc` - its bindings: what it needs of the game (the saved city,
+  the page) is bound to the game's Worker, never imported.
+- `tools/servertest.mjs` - two pages and a node client against it.
+
+Imports `city-sim-rules` (the world's options), `isometrica`, `world-sync` and
+`shared`: no view, no three, nothing of an app (`npm run lint` fails
+otherwise). How a share of a world works is isometrica's (skill `buildings`,
+shares.md); what the server is to become is the multiplayer program's (root
+skill `multiplayer`).
+
+## Must hold
+
+- The names it keeps things under (`<city>:<share>`, `<city>:home`, `header`,
+  `region:<key>`, `first`) and its messages: a page and a stored share know
+  them.
+
+## Commands (the same at the root)
+
+- `npm run dev:shares` - the game built and both Workers run together,
+  http://localhost:8787, `/?server=on`.
+- `npm run test:server` against it: hangs after its first check, known
+  (`docs/restructure/BASELINE.md`), and not in CI.
+- `npx wrangler deploy --dry-run` here - its bundle, its size.
+
+## Skills (`.claude/skills/`)
+
+- `server` - a share's life, its messages, the bindings, trying it.

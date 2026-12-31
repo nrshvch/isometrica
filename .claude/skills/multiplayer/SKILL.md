@@ -125,7 +125,7 @@ claimed, not done.
    engine's own tests over an in-memory transport (once M1 makes them), the
    headless tests over the real protocol (`test:core`, `test:shares`, the
    multiplayer ones as they come), browsers where there are screens
-   (city-sim's `test:server` with `dev:shares`). Through `tail -n 40`.
+   (`npm run test:server` with `dev:shares`, `apps/server`). Through `tail -n 40`.
 8. **Write down.**
    - How it works → the skill of the package it is in (the engine's own,
      `packages/engine/.claude/skills/multiplayer/`, made once there is engine code;

@@ -1,0 +1,17 @@
+{
+  "name": "server",
+  "description": "The world's server: a city's world kept and moved on in shares, a Durable Object each, for the pages that play in it",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:shares": "npm run build --prefix ../city-sim && wrangler dev -c wrangler.jsonc -c ../city-sim/wrangler.jsonc --local",
+    "test:server": "node tools/servertest.mjs"
+  },
+  "dependencies": {
+    "city-sim-rules": "file:../../packages/city-sim-rules",
+    "isometrica": "file:../../packages/isometrica"
+  },
+  "devDependencies": {
+    "wrangler": "^4.151.0"
+  }
+}

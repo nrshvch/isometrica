@@ -19,7 +19,7 @@ c core npm run test:core
 c cities npm run test:cities
 c traffic npm run test:traffic
 c shares npm run test:shares
-c server "npm run test:server -w city-sim"
+c server "npm run test:server"
 c worldmap-check "npm run map:world -w isometrica-view -- --check"
 c multiplayer-status npm run multiplayer:status
 c 3d npm run test:3d

@@ -42,7 +42,7 @@ HUD keeping clear of the notch and home bar by `env(safe-area-inset-*)`.
   page is put away, and when back online; one that comes down is taken
   apart into regions. So the server's saves, and this Worker, are as they
   were (by region on the server is the world on the server, `?server=on`:
-  server.md). A save made on top of anything but the server's latest means
+  `apps/server`). A save made on top of anything but the server's latest means
   it was saved elsewhere: the player chooses which to keep; the same when
   opened. The address `/<id>` opens a city anywhere (an old `/#/<id>` is
   taken as `/<id>`); the id is 12 characters made up by the browser -

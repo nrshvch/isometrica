@@ -8,7 +8,7 @@ import Share, { byShare, plan, shareOfTile } from "./share";
  * handed to the next (world-sync/shares Owners: owned by exactly one at every
  * moment); clients subscribed share by share, sent a share's base and its
  * frames since, then every frame. What test:shares plays several shares and
- * clients on, with no server; city-sim's Durable Object does the same with
+ * clients on, with no server; apps/server's Durable Object does the same with
  * one share a server. See packages/isometrica/.claude/skills/buildings/shares.md.
  *
  * @param options {Object} the game's Logic options

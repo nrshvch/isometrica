@@ -13,7 +13,7 @@ until a phase of its own (`docs/restructure/PLAN.md`).
   with, the tick's length (`TICK`), whether the city goes on while the player
   is away, the key its cities are saved under. Imports nothing. The page
   (`apps/city-sim/src/ui/session.js`) adds the address of its server, the
-  server (`worker/shares.js`) nothing.
+  server (`apps/server/src/shares.js`) nothing.
 - `city-sim-rules/start` - the generated cities offered (`SIZES`, citygen's
   ids), a new player's first town (`firstTown`: its size, `START_SPREAD`).
   Imports nothing: the random it is seeded from is drawn by the page before

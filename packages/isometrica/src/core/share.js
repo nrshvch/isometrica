@@ -21,7 +21,7 @@ import {
  * come in from its last whole copy and the frames since (world-sync/shares
  * Feed). A bulldozer whose next tile is another share's is let go of there
  * (Works#release) and handed to that one (adopt). Nothing of where it runs:
- * the hub in a thread (core/sharehub) or a server's (city-sim's Durable
+ * the hub in a thread (core/sharehub) or a server's (apps/server's Durable
  * Object). See packages/isometrica/.claude/skills/buildings/shares.md.
  */
 

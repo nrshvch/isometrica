@@ -325,7 +325,7 @@ then `npx vite preview` in `city-sim`) - and know nothing of the game.
   shares, two clients subscribed by their rings, commands from both, a
   frame lost and a share opened again, ground cleared over an edge: every
   copy its share's world region by region to the byte, every bulldozer
-  owned by one share at every frame, the same twice. City-sim's
+  owned by one share at every frame, the same twice. `apps/server`'s
   `npm run test:server` tries the Durable Object run locally
   (`npm run dev:shares`) with two pages.
 - `npm run world:smoke -- <url>` - on a generated town (`--city=town` by
@@ -378,9 +378,8 @@ the skills now; here is what it came to.
 8. **Saving a region at a time** (skill `buildings`, saves.md): a town's
    save every 5 s 32 KB → 0.5 KB with nothing changed, what storage holds
    the world to the byte (`world:saves`).
-9. **Regions on the server** (skill `buildings`, shares.md; city-sim's
-   skill `ui`, server.md; `?server=on`, its own wrangler environment, not
-   deployed): a share of 16 by 16 regions a Durable Object, its regions'
+9. **Regions on the server** (skill `buildings`, shares.md; `apps/server`,
+   its skill `server`; `?server=on`, a Worker of its own, not deployed): a share of 16 by 16 regions a Durable Object, its regions'
    records in its storage; clients subscribed to the shares their coarse
    rings cover, a copy a share from its base and the frames since, played
    100 ms behind, a lost frame asking for the base again; commands over an
@@ -419,8 +418,8 @@ good.
 - **Cars as the server's agents**, handed over as the bulldozers are; a
   burning building's smoke as a source with its reach (What is what).
 - **The server as the game's**: saves through the shares rather than the
-  page, who may connect, a share asleep woken by an alarm (city-sim's
-  server.md, Not yet).
+  page, who may connect, a share asleep woken by an alarm (`apps/server`'s
+  skill, Not yet).
 
 **Once built**, how a part works is written in the skill of the package it is
 in (`<package>/.claude/skills/`), as the repository does it, and this design

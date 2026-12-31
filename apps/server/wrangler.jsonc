@@ -1,0 +1,31 @@
+// The world's server on Cloudflare Workers: src/, a Durable Object a share of a city's world.
+//
+// NEVER DEPLOYED: no workflow deploys it, and it has no address (workers_dev off, no routes). It is
+// run locally, with the game's Worker beside it - `npm run dev:shares` (wrangler dev, both configs).
+//
+// What it needs of the game it is given here, not imported: the game's Worker, "dev" of
+// apps/city-sim/wrangler.jsonc - for the page and /api/cities - and the Durable Objects that
+// Worker keeps the cities' saves in.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "shares",
+  "main": "./src/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "services": [{ "binding": "GAME", "service": "dev" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "WORLD_SHARES", "class_name": "WorldShare" },
+      {
+        "name": "CITY_SAVES",
+        "class_name": "CitySaves",
+        "script_name": "dev",
+      },
+    ],
+  },
+  // a Durable Object class is created once, by a migration; never edit one that has been deployed,
+  // add the next
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorldShare"] }],
+}

@@ -17,7 +17,8 @@ Who may import whom (`npm run lint` fails otherwise):
 - `isometrica-view` - from `isometrica`, `engine` and what `isometrica` may.
 - `city-sim-rules` - from `isometrica` and `shared`.
 - `apps/city-sim` - from every package; `apps/lab` - from every one but
-  `city-sim-rules`.
+  `city-sim-rules`; `apps/server` - from `city-sim-rules`, `isometrica`,
+  `world-sync` and `shared`.
 - Each by its name, never by a path.
 - No package imports an app, no app another app.
 - Inside `isometrica-view`, the view contract (`packages/isometrica-view/docs/view.md`):
@@ -55,6 +56,9 @@ The packages:
   start, the city's area, a replacement's price. No screens (its `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
+- `apps/server/` - the world's server on Cloudflare: a share of a city's
+  world a Durable Object (`?server=on`). Never deployed; what it needs of the
+  game is bound to it, not imported (its `CLAUDE.md`).
 - `apps/lab/` - pages to look at the packages and debug them without a game,
   and the tests that draw and drive those pages (`test:3d`, `test:contract`).
 
@@ -83,6 +87,8 @@ belongs:
   that orbits; 3D the only view since step 08) → the root skill `go3d`
   (`/go3d`; `/go3d status`), a program run a step at a time; its state is
   in `packages/isometrica-view/go3d/`.
+- The world on a server → `apps/server/` (how a share of it works →
+  `packages/isometrica/`, skill `buildings`).
 - The game's screens, saves, deploy → `apps/city-sim/`. Its rules →
   `packages/city-sim-rules/`. Never in another package.
 
@@ -146,6 +152,9 @@ Many files are 20-120 KB, a third of it comments.
   `npm run test:shares` - isometrica's headless tests.
 - `npm run map:world -w isometrica-view -- --check` - whether the map made ahead
   is of the world terragen gives (seconds; CI runs it).
+- `npm run dev:shares` - the game with its world on the server, locally
+  (`apps/server`); `npm run test:server` against it (hangs after its first
+  check, known; not in CI).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (the unit tests of every package, one after the

@@ -11,6 +11,7 @@
 //   city-sim-rules <- isometrica, shared
 //   city-sim    <- every package
 //   lab         <- every package but city-sim-rules
+//   server      <- city-sim-rules, isometrica, world-sync, shared
 //
 // - no package imports an app, no app another; and inside isometrica-view, the view contract (packages/isometrica-view/docs/view.md):
 // src/view imports no view (view3d, three) and nothing of the engine.
@@ -47,7 +48,11 @@ var ENGINE = "(^|/)engine(/|$)",
   RULES_BY_PATH = "^\\.\\.?/(.*/)?city-sim-rules(/|$)",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
-  APPS = CITY_SIM + "|" + LAB,
+  // its name, and its folder from another app's; a file of a package may be
+  // called so too, so a package is refused it by the way through apps/
+  SERVER = "^server(/|$)",
+  SERVER_BESIDE = "(^|/)\\.\\./(\\./)*server(/|$)",
+  APPS = [CITY_SIM, LAB, SERVER].join("|"),
   // the 3D view (packages/isometrica-view/src/view3d)
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
@@ -58,7 +63,7 @@ var ENGINE = "(^|/)engine(/|$)",
     "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)|^shared/(replica|shares|interest|schedule)(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps; isometrica <- city-sim-rules <- city-sim; each by its name (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps; isometrica <- city-sim-rules <- city-sim, server; each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import(), by a string or by a template
@@ -109,6 +114,7 @@ function boundary(files, forbidden, who) {
 var BOUND = [
     "apps/city-sim",
     "apps/lab",
+    "apps/server",
     "packages/city-sim-rules",
     "packages/engine",
     "packages/ground",
@@ -163,7 +169,7 @@ export default [
     rules: { "react/jsx-uses-vars": "error" },
   },
 
-  // web workers, the Service Worker, the Cloudflare Worker
+  // web workers, the Service Worker, the Cloudflare Workers
   {
     files: ["**/*.worker.js", "apps/lab/*/worker.js"],
     languageOptions: { globals: { ...globals.worker } },
@@ -174,6 +180,10 @@ export default [
   },
   {
     files: ["apps/city-sim/worker/**/*.js"],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
+    files: ["apps/server/src/**/*.js"],
     languageOptions: {
       globals: { ...globals.serviceworker, WebSocketPair: "readonly" },
     },
@@ -291,8 +301,13 @@ export default [
     [WORLD_SYNC, ENGINE, TERRAGEN, GROUND, ISOMETRICA_VIEW, THREE, APPS],
     "city-sim-rules",
   ),
-  boundary(["apps/city-sim/**"], [LAB], "city-sim"),
-  boundary(["apps/lab/**"], [CITY_SIM, RULES], "lab"),
+  boundary(["apps/city-sim/**"], [LAB, SERVER, SERVER_BESIDE], "city-sim"),
+  boundary(["apps/lab/**"], [CITY_SIM, SERVER, SERVER_BESIDE, RULES], "lab"),
+  boundary(
+    ["apps/server/**"],
+    [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB],
+    "server",
+  ),
   // the view contract and what is not the view's own: no view's code
   // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(

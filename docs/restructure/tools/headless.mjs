@@ -8,7 +8,9 @@ const at = (f) =>
     .replace(
       /^isometrica\/src\/(view|view3d|worldmap|audio)\//,
       "isometrica-view/src/$1/",
-    );
+    )
+    .replace("city-sim/worker/world.js", "server/src/index.js")
+    .replace("city-sim/worker/shares.js", "server/src/shares.js");
 const edges = graph.edges.map((e) => ({
     ...e,
     from: at(e.from),
@@ -66,7 +68,7 @@ function run(name, starts) {
     .map((f) => f + " " + JSON.stringify(globals[f]));
   console.log("  globals:\n    " + g.join("\n    "));
   const bad = [...seen.keys()].filter((f) =>
-    /view3d|engine\/three|lab\/|city-sim/.test(f),
+    /view3d|engine\/three|lab\/|city-sim\//.test(f),
   );
   if (bad.length)
     console.log(
@@ -107,5 +109,9 @@ run("ground", ["ground/src/index.js"]);
 run("ground/mesh", ["ground/src/drawn.js"]);
 run("view3d/world.worker", ["isometrica-view/src/view3d/world.worker.js"]);
 run("worldmap/map.worker", ["isometrica-view/src/worldmap/map.worker.js"]);
-for (const w of ["index", "world", "shares", "saves"])
+for (const w of ["index", "saves"])
   run("city-sim/worker/" + w, [`city-sim/worker/${w}.js`]);
+for (const w of ["index", "shares"]) run("server/" + w, [`server/src/${w}.js`]);
+if (files.some((f) => f.startsWith("city-sim-rules/")))
+  for (const w of ["index", "start", "cityarea", "replacing"])
+    run("city-sim-rules/" + w, [`city-sim-rules/src/${w}.js`]);

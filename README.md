@@ -27,6 +27,8 @@ A game played in one isometric world, in one repository: applications in
 - [`packages/city-sim-rules/`](packages/city-sim-rules) - the city builder's
   rules, for the game and its server alike. No screens.
 - [`apps/city-sim/`](apps/city-sim) - the city builder, at https://peeps.land.
+- [`apps/server/`](apps/server) - the world's server, for a city played by
+  many. Run locally only, not deployed.
 - [`apps/lab/`](apps/lab) - pages to look at the packages without a game.
 
 This branch is 3D only: the 2D game (and the delivery game, food-rider) are

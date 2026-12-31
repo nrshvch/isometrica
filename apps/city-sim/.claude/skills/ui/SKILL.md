@@ -1,6 +1,6 @@
 ---
 name: ui
-description: city-sim's own side - its React screens (HUD, bottom bar and card, catalogue and Replace, splash, welcome, city screen, debug panel, world map), how it holds isometrica-view's 3D view (hold.js) and how isometrica-view's tools talk to the screens (bridge, zustand store), its border, offline play (Service Worker, precache, updates, install), the saves Worker, the world on the server (a Durable Object a share, ?server=on), its icons and logo. Load before changing apps/city-sim/src, worker, public/sw.js or tools.
+description: city-sim's own side - its React screens (HUD, bottom bar and card, catalogue and Replace, splash, welcome, city screen, debug panel, world map), how it holds isometrica-view's 3D view (hold.js) and how isometrica-view's tools talk to the screens (bridge, zustand store), its border, offline play (Service Worker, precache, updates, install), the saves Worker, its icons and logo. Load before changing apps/city-sim/src, worker, public/sw.js or tools.
 ---
 
 # city-sim: screens, offline, saves
@@ -26,7 +26,7 @@ change those there, not here.
     `startGenerated` for generated cities. `?worker=on` runs the world on a
     worker (isometrica-view `view/host` OnWorker; isometrica's skill `buildings`,
     server.md), `?server=on` on the server, a share of it a Durable Object
-    (OnServer; server.md here), in the page otherwise.
+    (OnServer; `apps/server`, its skill `server`), in the page otherwise.
   - `bridge.js` + `store.js` - isometrica-view's tools tell the screens what to
     show through the `ui` they were handed (`ui.gameScreen().worldScreen()`: a
     hint, the buttons of what it is doing, a word asked for, the world given
@@ -93,8 +93,8 @@ change those there, not here.
   (40) tiles of it if it fits there (citygen `spread`); generated cities
   start near one too.
 - `worker/` - the Cloudflare Worker: the build, and `/api/cities/<id>`
-  (`saves.js`); in the "shares" environment `/api/worlds` too (`world.js`,
-  `shares.js`: server.md).
+  (`saves.js`). `apps/server` is bound to it for both: `CitySaves`' `load()`
+  is what it reads a city by.
 - `public/sw.js`, `public/manifest.webmanifest`; `tools/` (precache, icons,
   logo).
 
@@ -117,8 +117,8 @@ change those there, not here.
 
 - `npm run dev` (saves in the browser only), `npm run build`,
   `npm run dev:worker` (built, served by the Worker with saves,
-  http://localhost:8787), `npm run dev:shares` (the same with the world on
-  the server: `?server=on`; `npm run test:server` against it).
+  http://localhost:8787); at the root `npm run dev:shares` (the same with the
+  world on the server: `?server=on`; `npm run test:server` against it).
 - `?debug=on` or the menu's Debug panel; the HUD's map button.
 - Deploy: `.github/workflows/city-sim.yml` - `prod` (https://peeps.land)
   from a `city-sim/vX.Y.Z` tag, `dev` (https://dev.peeps.land) from main,
@@ -129,6 +129,4 @@ change those there, not here.
 - [screens.md](screens.md) - what each screen shows and does.
 - [offline-and-saves.md](offline-and-saves.md) - Service Worker, precache,
   updates, install, the saves API.
-- [server.md](server.md) - the world on the server: a Durable Object a
-  share, the directory, wrangler's "shares" environment, trying it.
 - [icons-and-logo.md](icons-and-logo.md) - drawing icons, painting the logo.
