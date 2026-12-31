@@ -1,10 +1,10 @@
 /**
  * Plays the music the way a game would: a place and time's three weathers
  * made in workers, started together, the weather fading one up.
- * See packages/isometrica/.claude/skills/sound/SKILL.md (Testing).
+ * See packages/isometrica-view/.claude/skills/sound/SKILL.md (Testing).
  */
 import * as Music from "isometrica/shared/gen/music";
-import { audio } from "isometrica/audio/wake";
+import { audio } from "isometrica-view/audio/wake";
 
 //made at this rate, whatever the browser plays at - Web Audio converts
 var RATE = 44100;

@@ -83,7 +83,7 @@ packages/shared/<lib>/
   corner.
 - `raybox` - a ray against axis-aligned boxes (six numbers each in a
   typed array): the first met and how far along, the face's axis; a tap
-  on what stands (isometrica `view/solids.js`).
+  on what stands (isometrica-view `view/solids.js`).
 - `strokes` - lines with a width as ribbons in typed arrays for a GL
   layer: two vertices a point, the way across lying in the line's surface
   (mitred, capped), that surface's normal, how far along (a dash), width

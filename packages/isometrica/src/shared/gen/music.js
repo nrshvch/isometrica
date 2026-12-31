@@ -2,7 +2,7 @@
  * Slow, smoky jazz made from numbers: a piece per place (town, city,
  * outside), day and night, each in three weathers of one tune and length.
  * generate("town/night/rain", rate), list().
- * See packages/isometrica/.claude/skills/sound/making.md (The music).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The music).
  */
 import {
   TAU,

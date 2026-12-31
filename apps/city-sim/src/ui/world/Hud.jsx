@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMatch } from "react-router";
 import Events from "shared/events";
 import Numeral from "numeral";
-import { camera as cameraRecord } from "isometrica/view/contract";
+import { camera as cameraRecord } from "isometrica-view/view/contract";
 import ResourceCode from "isometrica/core/resourcecode";
 import Game from "../../game";
 import { Container, HudButton, Icon, cx } from "../kit";

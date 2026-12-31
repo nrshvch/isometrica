@@ -1,6 +1,6 @@
 # Ground, light, overlays, streaming
 
-How it works: `packages/isometrica/docs/view.md`, the `rendering` skill, the heads
+How it works: `packages/isometrica-view/docs/view.md`, the `rendering` skill, the heads
 of `view3d/sky.js`, `ground.js`, `castmap.js`, `marks.js`.
 
 ## Ground

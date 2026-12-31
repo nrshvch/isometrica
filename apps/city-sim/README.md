@@ -60,8 +60,9 @@ What the player can do:
   days (W goes round its kinds). The city screen (a click on the money) has
   the budget, the people and the services.
 
-How the world does all of this is isometrica's - its skills in
-`packages/isometrica/.claude/skills/` (buildings, generators, citygen...). How this
+How the world does all of this is isometrica's and
+isometrica-view's - their skills in `packages/isometrica/.claude/skills/`
+(buildings, generators, citygen...) and `packages/isometrica-view/.claude/skills/`. How this
 game's own screens, saves and offline play work is its `ui` skill,
 `.claude/skills/ui`.
 

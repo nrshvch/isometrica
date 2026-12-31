@@ -304,7 +304,7 @@ function coldAt(x, y, warm, cold, h) {
  * How far north tile x, y is, 0..1: 0 in the warm, up to where the arctic
  * starts, 1 where the north is at its hardest (NORTH_HARDEST) and out from
  * there - at the sea, whatever the height: the north's light goes by it
- * (packages/isometrica/.claude/skills/rendering/weather.md, The north).
+ * (packages/isometrica-view/.claude/skills/rendering/weather.md, The north).
  *
  * @returns {number}
  */

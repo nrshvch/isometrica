@@ -4,7 +4,7 @@
 > under `client/` and `engine/engine/`, and the `world:*` measures and
 > `tools/world/` (Measuring), name that 2D code as it was - it lives on in
 > git history and the 2D branches. What is kept is the design: the core,
-> `shared/`, `src/traffic` and the 3D view (`docs/view.md`) build on it.
+> `shared/`, `src/traffic` and the 3D view (`packages/isometrica-view`) build on it.
 
 How isometrica's world - the ground, the trees, the roads and the buildings,
 the traffic, the smoke - is to be kept and simulated when it is far bigger
@@ -64,7 +64,7 @@ fixed steps of 50 ms, or as fast as a node tool likes (`npm run test:core`)
 Only `core/server.js` moves the world on and does commands; what it did -
 the steps, the commands as JSON, pauses, a digest after every tick - goes
 out as frames (`world-sync/replica`), which a copy plays (`core/mirror.js`).
-The client sends commands through a host (`view/host.js`) and reads the
+The client sends commands through a host (`packages/isometrica-view/src/view/host.js`) and reads the
 copy, a world of the same shape as before. In the page (the default) the
 copy is the server's own world; with city-sim's `?worker=on` the server runs
 on a Web Worker (`core/serve.js`), the page's world a copy playing its frames

@@ -2,13 +2,13 @@
  * The view contract's test page (npm run test:contract): a world (./world.js)
  * on its patch of flat ground, a slope and a cliff, the view (view3d) over
  * it, and window.__c for apps/lab/tools/contract.mjs to drive.
- * See packages/isometrica/docs/view.md (Tests).
+ * See packages/isometrica-view/docs/view.md (Tests).
  */
 import { open, kinds, GROUND } from "./world.js";
-import View3D from "isometrica/view3d/view3d";
-import Feed from "isometrica/view/feed";
-import { pick } from "isometrica/view/pick";
-import { conforms, camera, SHOWS, CHANGE } from "isometrica/view/contract";
+import View3D from "isometrica-view/view3d/view3d";
+import Feed from "isometrica-view/view/feed";
+import { pick } from "isometrica-view/view/pick";
+import { conforms, camera, SHOWS, CHANGE } from "isometrica-view/view/contract";
 import CityBuildings from "isometrica/core/city/citybuildings";
 
 // the patch: 24 tiles a side from 12 west and north of the world's middle;

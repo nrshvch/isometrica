@@ -4,7 +4,7 @@
  * fast it turns and how hard it pulls, live in the game (a car near the
  * camera, audio/motor.worklet), and as a drive for the lab.
  * Sound-design round 10's C (V11). See
- * packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 
 import { between, white, Biquad } from "./dsp.js";

@@ -1,13 +1,13 @@
 /**
  * The Doppler lab: an ear in the middle, a sound you drag round it - or have
- * drive by - heard through the game's own bent Voice (packages/isometrica/src/audio
+ * drive by - heard through the game's own bent Voice (packages/isometrica-view/src/audio
  * distance.js BEND), so what the game does to a car going by can be heard
  * and set against the real thing. Sound skill, in-game.md (Distance).
  */
 import { useEffect, useRef, useState } from "react";
 import * as Sounds from "isometrica/shared/gen/sounds";
-import { Voice, BEND } from "isometrica/audio/distance";
-import { wake, audio } from "isometrica/audio/wake";
+import { Voice, BEND } from "isometrica-view/audio/distance";
+import { wake, audio } from "isometrica-view/audio/wake";
 import { Article, Button, Choice, Field, Status } from "../ui/kit.jsx";
 
 //how many metres the field is across; how loud the sound is at 15 m, and

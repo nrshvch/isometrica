@@ -20,7 +20,7 @@ packages/isometrica/assets/previews
 packages/isometrica/climate.png
 
 # sound-design auditions (rendered by tools/audition.mjs)
-packages/isometrica/sound-design/rounds/*/out/
+packages/isometrica-view/sound-design/rounds/*/out/
 
 # terrain program measures (terrain/tools/measure.mjs)
 packages/isometrica/terrain/out/

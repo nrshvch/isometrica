@@ -15,7 +15,8 @@ saved.
 
 ## Where
 
-`packages/isometrica/src/` unless a path says otherwise:
+`packages/isometrica/src/` unless a path says otherwise (`view/`,
+`view3d/`: `packages/isometrica-view/src/`):
 
 - `core/city.js` - every change to a city: `clearTile` (demolish, clear
   ground), `tileDown`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
@@ -53,7 +54,7 @@ saved.
   commands, error words, a one-way road's flow), shared by 2D's buildman
   and `view/tools.js` (the tools over the view contract: the 3D view's);
   `view/selection.js` - a selection of footprints (2D's areaselector's
-  model). See docs/view.md, Tools.
+  model). See `packages/isometrica-view/docs/view.md`, Tools.
 - `client/buildman.js` - building views and their lifecycle on screen
   (`found`, `hold`, `demolitionOf`, `onDemolish`, `explode`, `fireUp`,
   `replace`, `showConstructionCost`). Hub: read in ranges.

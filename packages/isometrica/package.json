@@ -1,6 +1,6 @@
 {
   "name": "isometrica",
-  "description": "The world the game is played in: terrain, what stands where, roads, traffic, sound, and the generators its buildings, roads and vehicles are made of",
+  "description": "The world the game is played in, headless: terrain, what stands where, roads, traffic, and the generators its buildings, roads, vehicles and sounds are made of",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,29 +11,21 @@
     "./tools/world/page": "./tools/world/page.mjs"
   },
   "scripts": {
-    "test": "vitest run src/core src/view src/worldmap src/land",
+    "test": "vitest run src",
     "test:traffic": "node tools/traffictest.mjs",
-    "map:world": "node tools/worldmap.mjs",
     "map:climate": "node tools/climatemap.mjs",
     "test:core": "node tools/coretest.mjs",
     "test:shares": "node tools/sharetest.mjs",
     "test:cities": "node tools/citytest.mjs --seeds=12",
     "generate:sounds": "node tools/gensounds.js",
     "generate:music": "node tools/genmusic.js",
-    "terrain:measure": "node terrain/tools/measure.mjs",
-    "sound:audition": "node sound-design/tools/audition.mjs",
-    "sound:measure": "node sound-design/tools/measure.mjs",
-    "sound:live": "node sound-design/tools/live.mjs",
-    "sound:texture": "node sound-design/tools/texture.mjs"
+    "terrain:measure": "node terrain/tools/measure.mjs"
   },
   "dependencies": {
-    "engine": "file:../engine",
-    "gl-matrix": "2.2.0",
     "ground": "file:../ground",
     "shared": "file:../shared",
     "simplex-noise": "2.4.0",
     "terragen": "file:../terragen",
-    "three": "0.187.0",
     "world-sync": "file:../world-sync"
   },
   "devDependencies": {

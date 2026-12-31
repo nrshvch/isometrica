@@ -5,7 +5,7 @@
  * the order of its air from below, each a cell (Terrain.cellOf) with a floor
  * and a ceiling to read. A change is planned, looked over as a whole (check)
  * and only then done.
- * See packages/isometrica/docs/view.md (Floors).
+ * See packages/isometrica-view/docs/view.md (Floors).
  */
 import { Rows } from "shared/rows";
 import { DIG, FILL, middleOf, slab } from "ground";

@@ -69,7 +69,7 @@ pivot (its middle, on the ground) of every pose every way; names
 `gen/animals/<kind>/<pose>/<dir>`.
 
 - On 3D (go3d step 11): the records and the walking below are
-  `src/view/herds.js` (no view; `herds.test.js`), the models
+  `view/herds.js` (no view; `herds.test.js`), the models
   `view3d/animalmodels.js`, the drawing and the farms' pens
   `view3d/animals.js` (models.md, Animals); `houses.js` gives a house's
   pens as `pensOf(id)`. The bears are there too (step 12: `roam`, `tame`,
@@ -107,7 +107,7 @@ pivot (its middle, on the ground) of every pose every way; names
 
 ## Smoke (`shared/gen/smoke.js`)
 
-On 3D so far the dust alone (go3d step 12): `src/view/puffs.js` has 2D's
+On 3D so far the dust alone (go3d step 12): `view/puffs.js` has 2D's
 numbers and sums (KINDS), `view3d/felling.js` draws them as soft puffs turned to
 the eye (torn by a noise, lit and shaded as the ground under them);
 a new kind is a row there. The rest of this names 2D's files.

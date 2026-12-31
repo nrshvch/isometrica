@@ -1,6 +1,6 @@
 /**
  * What the game's screens show that is not React's own to know: set from
- * the world's side - isometrica's client, through the bridge (bridge.js), and
+ * the world's side - isometrica-view's tools, through the bridge (bridge.js), and
  * the game coming up (session.js) - and read by the screens.
  */
 import { createStore, useStore } from "zustand";

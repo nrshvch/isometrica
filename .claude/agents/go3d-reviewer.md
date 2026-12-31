@@ -19,7 +19,7 @@ one line each, without judging the step by it.
 The reference is the 2D game, deleted on this branch but whole on
 `origin/main`: its code by `git show origin/main:<path>` (the generators in
 `packages/isometrica/src/shared/gen/` are still here; the 2D view was
-`isometrica/src/client/`), and the pictures in `packages/isometrica/go3d/knowledge/`
+`isometrica/src/client/`), and the pictures in `packages/isometrica-view/go3d/knowledge/`
 and `steps/`. For each thing in scope, find how 2D did it (sizes,
 proportions, colours, joins, states, light, weather) and check 3D carries
 it: same feature, same meaning, adapted to a turning camera.
@@ -39,7 +39,7 @@ z-fighting, things floating or sunk; slopes where 2D was level; missing
 states or features 2D had; shadows wrong or missing; colours and light
 far from 2D's; popping between levels; anything that reads as a bug.
 
-Write `packages/isometrica/go3d/steps/<step>/REVIEW.md` (under 60 lines) and hand
+Write `packages/isometrica-view/go3d/steps/<step>/REVIEW.md` (under 60 lines) and hand
 back the same: a verdict - PASS (ready for the owner) or FAIL - then
 findings most serious first, each with the evidence (screenshot file
 beside the review, a number, a file:line) and what 2D did. Do not fix

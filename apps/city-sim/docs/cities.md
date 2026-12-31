@@ -21,7 +21,7 @@ Alaska was five families in 1968, on land bought with a grant
   city starts with (`City.quoteFounding` in `packages/isometrica/src/core/city.js`).
   Done asks for the city's name; the city is founded where the first of them
   goes up, and they are built in it (`found` in
-  `packages/isometrica/src/view/tools.js`). Cancelling the name goes back to
+  `packages/isometrica-view/src/view/tools.js`). Cancelling the name goes back to
   placing it.
 - The town hall comes later, once the town has grown into one: it wants a
   cobbled street and water (`packages/isometrica/src/data/civic.js`).
@@ -115,7 +115,7 @@ blocks, its biconnected components (Hopcroft and Tarjan's, `ringsWith`).
 **Done.** The city-sim draws a border round the city's area, along the tiles'
 edges (`apps/city-sim/src/client/cityarea.js`, outlined by the view: `ui/hold.js`) - none round what
 stands apart from it. It is put away with the words over the world, but while
-something is being put down (`packages/isometrica/src/view/tools.js`, the play's
+something is being put down (`packages/isometrica-view/src/view/tools.js`, the play's
 `placing`). Then:
 
 - the border is drawn as it would be with what is being put down - worked
@@ -128,7 +128,7 @@ something is being put down (`packages/isometrica/src/view/tools.js`, the play's
 
 And something that stands apart, tapped, has the area of all that hangs
 together with it drawn in amber while it is looked at
-(`packages/isometrica/src/view/tools.js`, the play's `inspecting`).
+(`packages/isometrica-view/src/view/tools.js`, the play's `inspecting`).
 
 The border is drawn whenever any of it is on screen, wherever the middle of
 the city is.

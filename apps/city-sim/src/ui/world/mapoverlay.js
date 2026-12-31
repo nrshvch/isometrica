@@ -69,7 +69,7 @@ function looking(g, x, y, yaw) {
 /**
  * @param v {{x, y, s, width, height}} the middle, tiles a CSS pixel, size
  * @param on {{cities, camera, clear}} cities: [{x, y, name}]; camera [x, y,
- *        yaw] (isometrica view/contract);
+ *        yaw] (isometrica-view view/contract);
  *        clear: how far down the figures of y keep out of the buttons' way
  */
 export function drawOverlay(canvas, v, on) {

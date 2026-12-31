@@ -1,22 +1,30 @@
 /**
  * What the models page shows: every model the go3d program has made as
- * one (step 11 on) - the street vehicles (packages/isometrica/src/view3d/carmodels.js) and the
- * buildings drawn as their generator's own (packages/isometrica/src/view3d/buildings.js
+ * one (step 11 on) - the street vehicles (packages/isometrica-view/src/view3d/carmodels.js) and the
+ * buildings drawn as their generator's own (packages/isometrica-view/src/view3d/buildings.js
  * MODELS) - each with its levels, the colours and looks it comes in.
  */
 import { TYPES, COLORS } from "isometrica/shared/gen/vehicles";
 import { BRANDS } from "isometrica/shared/gen/brands";
-import { NAMES, looksOf, modelsOf, atlas } from "isometrica/view3d/carmodels";
-import { plantModel } from "isometrica/view3d/plantmodels";
-import { alone } from "isometrica/view3d/treemesh";
+import {
+  NAMES,
+  looksOf,
+  modelsOf,
+  atlas,
+} from "isometrica-view/view3d/carmodels";
+import { plantModel } from "isometrica-view/view3d/plantmodels";
+import { alone } from "isometrica-view/view3d/treemesh";
 import TREES from "isometrica/data/trees";
 import Rocks from "isometrica/data/rocks";
-import { MODELS } from "isometrica/view3d/buildings";
-import { houseModels, lookModels } from "isometrica/view3d/models";
+import { MODELS } from "isometrica-view/view3d/buildings";
+import { houseModels, lookModels } from "isometrica-view/view3d/models";
 import { FOOTPRINTS, lookFor } from "isometrica/shared/gen/houses";
 import BuildingData from "isometrica/data/buildings";
 import { POSES } from "isometrica/shared/gen/animals";
-import { KINDS as ANIMALS, animalModel } from "isometrica/view3d/animalmodels";
+import {
+  KINDS as ANIMALS,
+  animalModel,
+} from "isometrica-view/view3d/animalmodels";
 
 /**
  * A footprint's looks to show: one a design and layout, [{name, look}] -

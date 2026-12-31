@@ -13,6 +13,7 @@
   "dependencies": {
     "engine": "file:../../packages/engine",
     "isometrica": "file:../../packages/isometrica",
+    "isometrica-view": "file:../../packages/isometrica-view",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shared": "file:../../packages/shared",

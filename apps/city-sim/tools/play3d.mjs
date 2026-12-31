@@ -48,7 +48,7 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   GL_REFUSAL = /GL_INVALID_|GL_OUT_OF_MEMORY|WebGL: |GL ERROR|CONTEXT_LOST/,
   // what the view opened at before it opened at 2D's size: 40 tiles off
   OPENED = H / (2 * Math.tan((20 * Math.PI) / 180) * 40),
-  // the sky and the fog (isometrica view3d SKY), and how near a pixel must
+  // the sky and the fog (isometrica-view view3d SKY), and how near a pixel must
   // be to it to be fog, per channel
   SKY = [0xae, 0xc8, 0xdc],
   NEAR_SKY = 6,

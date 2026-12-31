@@ -9,7 +9,7 @@
  * numbers were fitted to a real fire's statistics. Bigger, the crackle
  * grows - busier, bigger, lower cracks (timbers, not twigs) - and a deep
  * roar rises under it, moving with it and surging at a building's pace.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones: fire).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones: fire).
  */
 
 import { white, Biquad, ears, seamless, level, seeded, wander } from "./dsp.js";

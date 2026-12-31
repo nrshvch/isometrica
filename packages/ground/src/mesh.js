@@ -7,7 +7,7 @@
  *
  * A vertex's colour, as the ground's shader reads it: snow, a wood's floor,
  * dry land.
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { grow } from "shared/typed";
 import { ACROSS, ALONG, surface } from "shared/voxel";

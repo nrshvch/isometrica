@@ -1,7 +1,7 @@
 /**
  * The old town's church bell from above, rung or tolled; played now and
  * then, not looped.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 
 import {

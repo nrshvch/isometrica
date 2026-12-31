@@ -14,7 +14,7 @@
  * on one, is drawn here and left out of the skin; at its other lines, and
  * where a tunnel comes to one of its own, it takes the skin's own vertices. A
  * wall is drawn by the chunk of the first of its two tiles.
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { STEP, splitBC } from "./spans.js";
 import { carve } from "./carve.js";

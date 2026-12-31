@@ -2,7 +2,7 @@
  * How far into the rock a cliff's wall is carved where it stands on the line
  * over a grid point: the one rule of the rock's skin (mesh) - what is dug too -
  * and of the walls round tiles on corners of their own (ledge).
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { carvedAt, cornerAt } from "terragen/cliffs";
 import { STEP } from "./spans.js";

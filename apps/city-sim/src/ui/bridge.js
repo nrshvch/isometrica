@@ -1,5 +1,5 @@
 /**
- * What isometrica's tools see of the game's screens (view/tools `ui`):
+ * What isometrica-view's tools see of the game's screens (view/tools `ui`):
  * ui.gameScreen() and its worldScreen(), the way every game hands them over -
  * hints over the world, the buttons of an action going on, a word asked
  * for, the world given back. Here they go into the store (store.js), for the
@@ -223,12 +223,12 @@ function actionButtons(controls) {
 /**
  * The city builder's buttons when nothing else is going on: those it starts
  * on - to found a city where there is none, with whatever goes up first out
- * of the catalogue (isometrica view/tools), and the dice to look for
+ * of the catalogue (isometrica-view view/tools), and the dice to look for
  * somewhere else to found it (session.js roll) - and the
  * building tools
  * once there is: the city screen, the catalogue, a road and shaping the
  * ground. A road is picked - what it is laid in, which ways it goes
- * - as it is laid (isometrica view/tools build). Starting afresh, which
+ * - as it is laid (isometrica-view view/tools build). Starting afresh, which
  * leaves the city, is in the menu (world/Hud).
  */
 function idle(go, name) {

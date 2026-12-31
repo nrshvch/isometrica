@@ -2,25 +2,25 @@
  * How the game holds its view: the smallest start that runs the world and
  * draws it - the world's host and a clock moving it on a frame at a time,
  * the view (isometrica view3d) - and what the screens do with it that the
- * view contract leaves to each view; the player's tools (isometrica view/tools: placing
+ * view contract leaves to each view; the player's tools (isometrica-view view/tools: placing
  * and roads, founding, looking at a building and its buttons, shaping
  * the ground), the city's border (2D's, client/cityarea), the tap that
- * puts the overlays away (isometrica view/hidden: the grid, the border,
+ * puts the overlays away (isometrica-view view/hidden: the grid, the border,
  * the names), the N key and the
  * traffic (isometrica/traffic, stepped here, drawn by the view). Left
  * out for later phases: sound.
  * See apps/city-sim/.claude/skills/ui/SKILL.md (The view).
  */
-import Host from "isometrica/view/host";
-import View3D from "isometrica/view3d/view3d";
+import Host from "isometrica-view/view/host";
+import View3D from "isometrica-view/view3d/view3d";
 import Events from "shared/events";
 import Core from "isometrica/core/main";
-import { pick } from "isometrica/view/pick";
-import Tools from "isometrica/view/tools";
+import { pick } from "isometrica-view/view/pick";
+import Tools from "isometrica-view/view/tools";
 import { startTraffic } from "isometrica/traffic/start";
 import { areaOf, areaOfTiles, footprints, tilesOf } from "../client/cityarea";
 import { inspected } from "./inspected";
-import { warm } from "isometrica/view3d/remote";
+import { warm } from "isometrica-view/view3d/remote";
 import { store, setDayNight } from "./store";
 
 // the chunks' worker started as the game loads (session.js): its Earth
@@ -30,7 +30,7 @@ export { warm };
 var // the view's footprint, tiles (the traffic's regions round it)
   BOX = new Float64Array(4),
   // the city's border as 2D drew it (its client/cityborder; numbers in
-  // 2D's frame pixels, isometrica view/frame): a line 3 wide, dashed 4 on
+  // 2D's frame pixels, isometrica-view view/frame): a line 3 wide, dashed 4 on
   // and 4 off, 3 inside the area's edge, lying on the ground under roads
   // and buildings - the city's white; what is being put down that would
   // stand apart, or the part standing apart that is looked at, amber;
@@ -54,7 +54,7 @@ function lineOf(colour) {
  * The world as the screens read it (session.js getClient): the core, where
  * it runs, the player's city, the view once up.
  *
- * @param host {Object} where the world runs (isometrica view/host), or
+ * @param host {Object} where the world runs (isometrica-view view/host), or
  *        null for in the page
  * @param ui {Object} the game's screens (bridge.js), for the tools
  */
@@ -65,7 +65,7 @@ export function world(core, host, ui) {
     host: host || new Host.InThread(core),
     ui: ui,
     view: null,
-    // the tools, once the view is up (isometrica view/tools): what the
+    // the tools, once the view is up (isometrica-view view/tools): what the
     // screens' build, demolish... reach
     buildman: null,
     // the tile last clicked on the ground (view/pick), -1 none yet

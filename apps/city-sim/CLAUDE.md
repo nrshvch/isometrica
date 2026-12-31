@@ -19,13 +19,13 @@ isometrica's: look there, and put such changes there.
 - `src/ui/` - React + Tailwind (`app.css`), routes in `router.jsx` (`/<id>`,
   `/<id>/catalogue[/<code>]`, `/<id>/city`):
   - `session.js` puts the world together and opens the city in the address
-    (`startGenerated` for generated cities); it draws it by isometrica's
+    (`startGenerated` for generated cities); it draws it by isometrica-view's
     3D view through the view contract (`getView`, `onCamera`) - the only
     view, no switch in the address. `hold.js` - how the game holds its
     view: the world's host and clock, the view, the tools
-    (isometrica `view/tools`), the traffic, the border, and what the
+    (isometrica-view `view/tools`), the traffic, the border, and what the
     screens do with the view beyond the contract.
-  - `bridge.js` + `store.js` (zustand) - what isometrica's tools say
+  - `bridge.js` + `store.js` (zustand) - what isometrica-view's tools say
     through the `ui` they were handed, for the screens to read.
   - `world/` - `GameScreen.jsx`, `Hud.jsx` (top bar and menu, 26 KB),
     `WorldHud.jsx` (bottom buttons), `Splash.jsx`, `Welcome.jsx`,
@@ -67,7 +67,7 @@ it (`Hud.jsx`) and `session.js startGenerated`.
 
 ## Skills (`.claude/skills/`)
 
-- `ui` - the screens and how isometrica's tools talk to them, the
+- `ui` - the screens and how isometrica-view's tools talk to them, the
   border, offline play and releases, the saves Worker,
   the world on the server (server.md), icons and logo.
 

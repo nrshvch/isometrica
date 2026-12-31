@@ -25,9 +25,9 @@ import {
   SRGBColorSpace,
 } from "three";
 import { Stage, Orbit, InstancePool, geometryOf } from "engine/three";
-import { carMaterial } from "isometrica/view3d/cars";
-import { snowy } from "isometrica/view3d/trees";
-import { withDetail } from "isometrica/view3d/detail";
+import { carMaterial } from "isometrica-view/view3d/cars";
+import { snowy } from "isometrica-view/view3d/trees";
+import { withDetail } from "isometrica-view/view3d/detail";
 import { catalogue } from "./catalogue.js";
 
 var params = new URLSearchParams(location.search),
@@ -46,7 +46,7 @@ var params = new URLSearchParams(location.search),
     left: true,
   }),
   // the models stand in the world's own axes, under the stage's mirror
-  // (packages/isometrica/src/view3d/space.js): the same way round as in the game
+  // (packages/isometrica-view/src/view3d/space.js): the same way round as in the game
   scene = stage.scene,
   world = stage.world,
   list = catalogue(),

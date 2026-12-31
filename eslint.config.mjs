@@ -6,11 +6,12 @@
 //   engine      <- shared
 //   terragen    <- shared
 //   ground      <- terragen, shared
-//   isometrica  <- ground, terragen, world-sync, engine, shared
-//   city-sim    <- isometrica, ground, terragen, world-sync, engine, shared
-//   lab         <- isometrica, ground, terragen, world-sync, engine, shared
+//   isometrica  <- ground, terragen, world-sync, shared
+//   isometrica-view <- isometrica, engine, ground, terragen, world-sync, shared
+//   city-sim    <- every package
+//   lab         <- every package
 //
-// - no package imports an app, no app another; and inside isometrica, the view contract (packages/isometrica/docs/view.md):
+// - no package imports an app, no app another; and inside isometrica-view, the view contract (packages/isometrica-view/docs/view.md):
 // src/view imports no view (view3d, three) and nothing of the engine.
 // The packages are imported by their names, never by a path (two copies of one
 // would be two worlds); terragen and ground run where there is neither a
@@ -37,11 +38,14 @@ var ENGINE = "(^|/)engine(/|$)",
   // of a package's own files in its root, and wherever no file is so called
   GROUND_BESIDE = "(^|/)\\.\\./(\\./)*ground(/|$)",
   GROUND = "^ground(/|$)|" + GROUND_BESIDE,
-  ISOMETRICA = "(^|/)isometrica(/|$)",
+  // the world, and what draws and plays it
+  ISOMETRICA = "(^|/)isometrica(-view)?(/|$)",
+  ISOMETRICA_VIEW = "(^|/)isometrica-view(/|$)",
+  ISOMETRICA_BY_PATH = "^\\.\\.?/(.*/)?isometrica(-view)?(/|$)",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
   APPS = CITY_SIM + "|" + LAB,
-  // the 3D view (packages/isometrica/src/view3d)
+  // the 3D view (packages/isometrica-view/src/view3d)
   VIEW3D = "(^|/)view3d(/|$)",
   THREE = "^three(/|$)",
   // names that are gone: events is shared's, and the bare name node's own,
@@ -51,7 +55,7 @@ var ENGINE = "(^|/)engine(/|$)",
     "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)|^shared/(replica|shares|interest|schedule)(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- the apps, each by its name (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps, each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import()
@@ -63,6 +67,7 @@ function boundary(files, forbidden, who) {
       ENGINE_BY_PATH,
       TERRAGEN_BY_PATH,
       GROUND_BY_PATH,
+      ISOMETRICA_BY_PATH,
       GONE,
     ].join("|"),
     message = who + " may not import this. " + ORDER;
@@ -102,6 +107,7 @@ var BOUND = [
     "packages/engine",
     "packages/ground",
     "packages/isometrica",
+    "packages/isometrica-view",
     "packages/shared",
     "packages/terragen",
     "packages/world-sync",
@@ -176,7 +182,7 @@ export default [
       "packages/shared/**/*.{test,bench}.js",
       "packages/world-sync/**/*.{test,bench}.js",
       "packages/engine/perf/**/*.mjs",
-      "packages/isometrica/sound-design/rounds/**/*.mjs",
+      "packages/isometrica-view/sound-design/rounds/**/*.mjs",
       "packages/engine/**/*.test.js",
       "packages/ground/fixtures/*",
       "packages/terragen/pins/*",
@@ -185,7 +191,10 @@ export default [
   },
   // a global the code really has: core/namespace.js makes window.Isometrica
   {
-    files: ["packages/isometrica/src/**/*.js"],
+    files: [
+      "packages/isometrica/src/**/*.js",
+      "packages/isometrica-view/src/**/*.js",
+    ],
     languageOptions: {
       globals: { Isometrica: "readonly" },
     },
@@ -251,19 +260,29 @@ export default [
     ),
     ignores: ["packages/ground/src/**/*.{test,bench}.js"],
   },
-  boundary(["packages/isometrica/**"], [APPS], "isometrica"),
+  boundary(
+    ["packages/isometrica/**"],
+    [ISOMETRICA_VIEW, ENGINE, THREE, APPS],
+    "isometrica",
+  ),
   boundary(
     ["packages/isometrica/*.{js,mjs}"],
-    [APPS, GROUND_BESIDE],
+    [ISOMETRICA_VIEW, ENGINE, THREE, APPS, GROUND_BESIDE],
     "isometrica",
+  ),
+  boundary(["packages/isometrica-view/**"], [APPS], "isometrica-view"),
+  boundary(
+    ["packages/isometrica-view/*.{js,mjs}"],
+    [APPS, GROUND_BESIDE],
+    "isometrica-view",
   ),
   boundary(["apps/city-sim/**"], [LAB], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM], "lab"),
   // the view contract and what is not the view's own: no view's code
-  // (packages/isometrica/docs/view.md, Where things live)
+  // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(
-    ["packages/isometrica/src/view/**"],
+    ["packages/isometrica-view/src/view/**"],
     [ENGINE, THREE, VIEW3D, APPS],
-    "isometrica/src/view",
+    "isometrica-view/src/view",
   ),
 ];

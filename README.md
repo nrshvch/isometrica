@@ -20,15 +20,17 @@ A game played in one isometric world, in one repository: applications in
 - [`packages/ground/`](packages/ground) - the ground in three axes: what is
   shaped, dug and heaped in the land, and its mesh. Knows no world either.
 - [`packages/isometrica/`](packages/isometrica) - the world: terrain,
-  buildings, roads, traffic, sound, the generators its things are made of, and
-  its 3D view. No game of its own.
+  buildings, roads, traffic, the generators its things are made of. No game of
+  its own, nothing drawn: it runs on a server too.
+- [`packages/isometrica-view/`](packages/isometrica-view) - the world drawn and
+  heard: its 3D view, its map, its sound.
 - [`apps/city-sim/`](apps/city-sim) - the city builder, at https://peeps.land.
 - [`apps/lab/`](apps/lab) - pages to look at the packages without a game.
 
 This branch is 3D only: the 2D game (and the delivery game, food-rider) are
 kept in git history and on other branches.
 
-The game depends on isometrica and the engine by path
+The game depends on isometrica, isometrica-view and the engine by path
 (`"isometrica": "file:../../packages/isometrica"`) and owns everything else: its start
 up, its screens, its saves, its clock, its deploy. The root `package.json`
 only ties them together as npm workspaces, so one `npm install` installs

@@ -17,7 +17,8 @@ deleted with the 2D view (go3d step 08). The box models stay: go3d step
 Where this skill's pages name `client/...` files (`compoundbuilding`,
 `roadview`, `herds`, `smoke`, `siterenderer`...), they say how the 2D
 client used a generator's output: that code is deleted on this branch and
-kept in git history and the 2D branches; read it there.
+kept in git history and the 2D branches; read it there. `view/` and
+`view3d/` are `packages/isometrica-view/src/`'s.
 
 - `describe()` (`shared/gen/catalog.js`) says what a generator makes -
   every picture's name and size, and what else it works out (a car's

@@ -5,7 +5,7 @@
  * scatters over it (WIND; audio/soundman wilds), never coming round.
  * The north blows all the while and gusts often; the desert hardly
  * breathes, and now and then gusts: silence between.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 import {
   seeded,

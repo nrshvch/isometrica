@@ -14,7 +14,8 @@ middle of tile (x, y) is (x, y).
 
 ## Where
 
-`packages/isometrica/src/` unless a path says otherwise:
+`packages/isometrica/src/` unless a path says otherwise (`view/`,
+`view3d/`: `packages/isometrica-view/src/`):
 
 - `traffic/traffic.js` - Driver, junctions, routes (`Traffic.route`), lanes
   (planLanes, Driver#switchLane, crossingAhead, Traffic#mergeBlocker,
@@ -35,7 +36,7 @@ middle of tile (x, y) is (x, y).
   regions round the view's footprint, the core's roads in them, the body
   types without pictures; stepped by city-sim's `hold`, drawn by
   `view3d/cars.js` (an InstancePool a body type, its model
-  `view3d/carmodels.js`: generators skill, models.md; docs/view.md).
+  `view3d/carmodels.js`: generators skill, models.md; isometrica-view's docs/view.md).
 - Called out (cars.md): `core/responders.js` - the fire engines and police
   as the world's agents, records on its clock; `core/fire.js` - a fire to
   fight; `core/closures.js` - roads shut, state; `core/congestion.js` - how

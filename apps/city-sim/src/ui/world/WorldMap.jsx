@@ -1,16 +1,16 @@
 /**
  * The map of the world: a sheet of it over the game, all map but its frame
  * and a few buttons on it; dragged, pinched, wheeled; a tap puts the camera
- * there. Its ground is isometrica's (worldmap/), drawn on the GPU.
+ * there. Its ground is isometrica-view's (worldmap/), drawn on the GPU.
  * See apps/city-sim/.claude/skills/ui/screens.md (Other screens).
  */
 import { useEffect, useRef, useState } from "react";
-import { camera as cameraRecord } from "isometrica/view/contract";
+import { camera as cameraRecord } from "isometrica-view/view/contract";
 import Climate from "isometrica/core/climate";
-import { Changes } from "isometrica/worldmap/changes";
-import MapView from "isometrica/worldmap/gl";
-import { WORLD } from "isometrica/worldmap/sample";
-import { tiles } from "isometrica/worldmap/tiles";
+import { Changes } from "isometrica-view/worldmap/changes";
+import MapView from "isometrica-view/worldmap/gl";
+import { WORLD } from "isometrica-view/worldmap/sample";
+import { tiles } from "isometrica-view/worldmap/tiles";
 import { Icon, cx } from "../kit";
 import { setWorldMap } from "../store";
 import { getClient, getView } from "../session";

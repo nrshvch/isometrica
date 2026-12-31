@@ -12,15 +12,15 @@ Who may import whom (`npm run lint` fails otherwise):
 - `world-sync`, `engine`, `terragen` - from `shared`.
 - `ground` - from `terragen` (its `src/`: `terragen/cliffs` alone) and
   `shared`.
-- `isometrica` - from `ground`, `terragen`, `world-sync`, `engine` and
-  `shared`.
-- `apps/city-sim`, `apps/lab` - from `isometrica`, `ground`, `terragen`,
-  `world-sync`, `engine` and `shared`.
+- `isometrica` - from `ground`, `terragen`, `world-sync` and `shared`: no
+  engine, no three, nothing of `isometrica-view`.
+- `isometrica-view` - from `isometrica`, `engine` and what `isometrica` may.
+- `apps/city-sim`, `apps/lab` - from every package.
 - Each by its name, never by a path.
 - No package imports an app, no app another app.
-- Inside `isometrica`, the view contract (`packages/isometrica/docs/view.md`):
+- Inside `isometrica-view`, the view contract (`packages/isometrica-view/docs/view.md`):
   `src/view/` (the contract and what is not the view's own: pick, feed,
-  selection, orders, tools, host, traffic) imports no view (`view3d`,
+  selection, orders, tools, host) imports no view (`view3d`,
   three) and nothing of the engine.
 
 The packages:
@@ -40,10 +40,14 @@ The packages:
 - `packages/ground/` - the ground in three axes: its store (`ground`: what is
   shaped, dug and heaped) and its mesh (`ground/mesh`), apart, so that the
   core loads no mesher (its `CLAUDE.md`).
-- `packages/isometrica/` - the world: terrain, buildings, roads, traffic, weather
-  and wind as numbers, sound, the generators (the box models the
-  buildings, roads and vehicles are made of), city generation, the 3D view
-  (`src/view3d`). No game and no screens of its own.
+- `packages/isometrica/` - the world, headless: terrain, buildings, roads,
+  traffic, the generators (the box models the buildings, roads and vehicles
+  are made of, the sounds), city generation. Runs on a server. No game and no
+  screens of its own.
+- `packages/isometrica-view/` - the world drawn and heard: the 3D view
+  (`src/view3d`), what stands between a view and the world (`src/view`:
+  picking, the player's tools, where the world runs, weather and wind as
+  numbers), the map of the world, sound. No game and no screens either.
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
 - `apps/lab/` - pages to look at the packages and debug them without a game,
@@ -54,7 +58,7 @@ once you read or edit a file in that package, so knowledge stays where it
 belongs:
 
 - How the world works → `packages/isometrica/`. Never in the game's files. How it is
-  drawn → the 3D view (`packages/isometrica/src/view3d`, `packages/isometrica/docs/view.md`)
+  drawn → the 3D view (`packages/isometrica-view/src/view3d`, `packages/isometrica-view/docs/view.md`)
   and the go3d program below.
 - Engine performance → the root skill `engine-perf`: paused, what it
   measured (the 2D renderer) deleted; its history is in `packages/engine/perf/`.
@@ -64,7 +68,7 @@ belongs:
   stands), a program; its state is in `packages/isometrica/multiplayer/`.
 - How the game sounds → the root skill `sound-design` (`/sound-design`), a
   program run a round at a time (research, options, the owner picks); its
-  state is in `packages/isometrica/sound-design/`.
+  state is in `packages/isometrica-view/sound-design/`.
 - The world's terrain (continents, relief, slopes and cliffs, 3D ground)
   → the root skill `terrain` (`/terrain`; `/terrain status`), a program
   run a round at a time (research, options measured and reviewed by its
@@ -73,7 +77,7 @@ belongs:
 - The move to 3D (the world redrawn as low-poly on three.js with a camera
   that orbits; 3D the only view since step 08) → the root skill `go3d`
   (`/go3d`; `/go3d status`), a program run a step at a time; its state is
-  in `packages/isometrica/go3d/`.
+  in `packages/isometrica-view/go3d/`.
 - The game's screens, saves, rules, deploy → `apps/city-sim/`. Never in
   `packages/`.
 
@@ -89,7 +93,7 @@ first).
   loops over those arrays. Objects and classes are views of that data - a
   mesh, an instance - not where it lives. The pattern is
   `packages/isometrica/src/traffic/cars.js`: the cars as records by region, and
-  `src/view3d/cars.js` one instance pool drawing them.
+  `packages/isometrica-view/src/view3d/cars.js` one instance pool drawing them.
 - **Tools first, then the task.** When a task needs something generic, build
   that part as a library in `packages/shared/` - small, encapsulated, nothing of any
   package in it - and do the task as the integration of it. Look in `packages/shared/`
@@ -132,15 +136,15 @@ Many files are 20-120 KB, a third of it comments.
 - `npm install` - every workspace at once.
 - `npm run dev:city-sim`, `dev:isometrica` (the lab).
 - `npm run build` (the game; also `build:city-sim`), `build:lab`.
-  isometrica and the engine are imported from source.
+  The packages are imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
   `npm run test:shares` - isometrica's headless tests.
-- `npm run map:world -w isometrica -- --check` - whether the map made ahead
+- `npm run map:world -w isometrica-view -- --check` - whether the map made ahead
   is of the world terragen gives (seconds; CI runs it).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (shared's, world-sync's, terragen's, the
-  ground's, the engine's and isometrica's unit tests), `npm run bench`.
+  ground's, the engine's, isometrica's and isometrica-view's unit tests), `npm run bench`.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

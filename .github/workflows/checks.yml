@@ -1,6 +1,7 @@
 # Checks every push, on every branch, and every pull request: the lint (ESLint -
 # the recommended rules, and the ways the packages may depend on each other:
-# shared <- world-sync, engine, terragen <- ground <- isometrica <- the apps), the formatting
+# shared <- world-sync, engine, terragen <- ground <- isometrica <-
+# isometrica-view (from engine too) <- the apps), the formatting
 # (Prettier), and the packages' unit tests - and their benchmarks, printed for every
 # run so that how fast they are stays measured; the world's headless tests,
 # and the 3D view's in Chromium.
@@ -33,7 +34,7 @@ jobs:
         run: npm test
       # the map of the world made ahead is of the world as it is generated now
       - name: World map
-        run: npm run map:world -w isometrica -- --check
+        run: npm run map:world -w isometrica-view -- --check
       - name: Benchmarks
         run: npm run bench
       # the world's headless tests: each runs here in seconds

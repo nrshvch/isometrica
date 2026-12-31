@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as Sounds from "isometrica/shared/gen/sounds";
-import { wake, audio } from "isometrica/audio/wake";
+import { wake, audio } from "isometrica-view/audio/wake";
 import { Article, Button, Status } from "../ui/kit.jsx";
 
 var made = {};

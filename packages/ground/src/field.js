@@ -7,7 +7,7 @@
  * A layer of rock has its lower bound in it and not its upper one, and in the
  * tile's middle the lower bound is rounded down to a step: rock with anything
  * of it over the middle has a sample.
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { clamp } from "shared/scalar";
 import { shapeLevel } from "./shape.js";

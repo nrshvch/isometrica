@@ -7,7 +7,7 @@
  * and drawn where the contract puts it; a croft's house stands at the end
  * of its lot the core says it faces (core/replacement FACES) and every
  * stand-in's door is on that side of it.
- * See packages/isometrica/src/view3d/space.js.
+ * See packages/isometrica-view/src/view3d/space.js.
  */
 
 // in the page: what the checks read (the opening view, nothing moved)

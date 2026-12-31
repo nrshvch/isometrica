@@ -1,10 +1,10 @@
 /**
  * The ground near a place as numbers, out of the geometry the view draws -
  * whatever made it: a chunk at a time what apps/lab/tools keeps beside the
- * goldens. The cast triangles are the skin alone, no skirt (isometrica/view3d/ground
+ * goldens. The cast triangles are the skin alone, no skirt (isometrica-view/view3d/ground
  * unskirted: `userData.drawn` indices of it).
  */
-import { CHUNK, ACROSS } from "isometrica/view3d/chunkmesh";
+import { CHUNK, ACROSS } from "isometrica-view/view3d/chunkmesh";
 
 // the chunks counted are those this near the place, tiles; a place on the
 // ground is told apart to one part in FINE of a tile

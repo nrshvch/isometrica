@@ -5,7 +5,7 @@
  * far north's storm), calls (the
  * farms' animals), motors, horns (the cars'), siren (the police's).
  * generate(name, rate), list(); out as a Float32Array per channel, -1..1.
- * See packages/isometrica/.claude/skills/sound/making.md.
+ * See packages/isometrica-view/.claude/skills/sound/making.md.
  */
 
 import {

@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import * as Music from "isometrica/shared/gen/music";
-import { wake } from "isometrica/audio/wake";
+import { wake } from "isometrica-view/audio/wake";
 import { Article, Button, Choice, Status } from "../ui/kit.jsx";
 import { createPlayer } from "./player.js";
 

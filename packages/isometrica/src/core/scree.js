@@ -4,7 +4,7 @@
  * generator's own patches (terragen/cliffs), for a cliff of ours to look as
  * one of its. A tile's lean, kept beside its corners (Terrain#leanOf), so it
  * goes when the wall does and is made anew when the wall grows.
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import Terrain from "./terrain";
 import ErrorCode from "./errorcode";

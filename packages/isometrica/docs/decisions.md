@@ -82,7 +82,7 @@ own words are in `multiplayer/INTENT.md` (Decisions).
 
 ## The ground (2026-12-29)
 
-How it works is in `docs/view.md` (The ground in three axes).
+How it works is in `packages/isometrica-view/docs/view.md` (The ground in three axes).
 
 - One store in three axes for rock and air, floors and everything; every edit
   lives in it. The limits there were came from keeping heights only.

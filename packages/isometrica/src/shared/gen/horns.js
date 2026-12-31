@@ -2,7 +2,7 @@
  * The cars' horns, real: each kind its own, pressed four ways - a tap,
  * beep-beep, leaning on it in a jam, tap-tap-and-lean. One-shots, made
  * once and played where the car is. Sound-design round 11's A (V12) - the
- * horn the town's hum had. See packages/isometrica/.claude/skills/sound/making.md
+ * horn the town's hum had. See packages/isometrica-view/.claude/skills/sound/making.md
  * (The real ones).
  */
 

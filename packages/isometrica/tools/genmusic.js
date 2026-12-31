@@ -3,7 +3,7 @@
  *
  * Usage: node tools/genmusic.js [outDir] [rate] [name...]
  * outDir assets/previews/music unless given; name "town/night/rain", "town".
- * See packages/isometrica/.claude/skills/sound/SKILL.md (Testing).
+ * See packages/isometrica-view/.claude/skills/sound/SKILL.md (Testing).
  */
 
 var fs = require("fs");

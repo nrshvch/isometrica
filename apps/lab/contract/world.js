@@ -6,7 +6,7 @@
  */
 import Core from "isometrica/core/main";
 import Climate from "isometrica/core/climate";
-import Host from "isometrica/view/host";
+import Host from "isometrica-view/view/host";
 import BuildingData from "isometrica/data/buildings";
 import BuildingClassCode from "isometrica/data/classcode";
 

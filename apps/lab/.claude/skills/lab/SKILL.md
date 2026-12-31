@@ -32,13 +32,13 @@ them all from `/`:
   city (`3d/city.js`; `size`, `seed`, `x` 1, 4 or 16, `layout` merged,
   instanced or chunked, `chunk`, `cars`, `hour`, `cam=corner|near`);
   `?scene=detail` (step 02b): the same city with stand-in buildings of
-  detail (isometrica `src/view3d/standin.js`, the 3D view's) and trees, levels by
+  detail (isometrica-view `src/view3d/standin.js`, the 3D view's) and trees, levels by
   chunk (`3d/detail.js`: `parts`, `lod` 0-3 or keys 0-3 and `a`, `px`,
   `lodpx`, `trees`, `budget`; the readout shows the levels drawn);
   `node apps/lab/tools/measure.mjs` prints its table of counts (`--detail`
   step 02b's). `npm run test:3d` draws each scene in
   `tools/scenes.mjs` and compares it to `tools/goldens/`. The page's
-  Stage is `left` (engine/three `left.js`; isometrica `src/view3d/space.js`): a
+  Stage is `left` (engine/three `left.js`; isometrica-view `src/view3d/space.js`): a
   scene of the world adds under `stage.world` with an `Orbit` `left`, so
   it is the way round the game is (the box, three's own, and art round
   1's block stay in `stage.scene`).
@@ -51,7 +51,7 @@ them all from `/`:
   behind), `still=1`; `window.__show({...})` for
   `node apps/lab/tools/turntable.mjs` (a sheet a model: generators skill,
   models.md).
-- `/contract.html` - the view contract's test page (isometrica's `docs/view.md`), plain
+- `/contract.html` - the view contract's test page (isometrica-view's `docs/view.md`), plain
   JS: a world of its own (`contract/world.js`: the core and an in-page
   host, out at sea, a city of nobody at ten in the morning) on a patch of
   flat ground, a slope and a cliff, the 3D view over it, and `window.__c`

@@ -7,8 +7,8 @@ daylight and the colours are handed in. Imports `shared` and `terragen/cliffs`
 alone, takes no global of a browser or of node (`npm run lint` fails
 otherwise); its tests stand on terragen's Earth too.
 
-How it works: `packages/isometrica/docs/view.md` (The ground in three axes).
-Its API, rows and numbers: `packages/isometrica/go3d/steps/17-ground/LIBRARY.md`.
+How it works: `packages/isometrica-view/docs/view.md` (The ground in three axes).
+Its API, rows and numbers: `packages/isometrica-view/go3d/steps/17-ground/LIBRARY.md`.
 
 ## Entries (by the name only)
 
@@ -34,7 +34,7 @@ Its API, rows and numbers: `packages/isometrica/go3d/steps/17-ground/LIBRARY.md`
   `random.js`, `exact.js`, `frozen.json`.
 
 What uses it: isometrica's `core/{terrain,hollows,persistence/refusal}.js` and
-`view3d/fieldmesh.js`.
+isometrica-view's `view3d/fieldmesh.js`.
 
 ## What it promises
 
@@ -50,7 +50,7 @@ What uses it: isometrica's `core/{terrain,hollows,persistence/refusal}.js` and
 
 The core's use of it is tested in isometrica: `src/core/{shaped,random,dug}.test.js`
 (ground pulled by the core's rules: most of the scenes that were ever open),
-`src/view3d/cliffs.test.js`. A change here runs both, and `npm run test:3d`.
+`src/view3d/cliffs.test.js` in isometrica-view. A change here runs both, and `npm run test:3d`.
 
 ## Commands (here, or `-w ground`)
 

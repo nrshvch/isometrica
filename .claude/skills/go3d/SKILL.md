@@ -1,6 +1,6 @@
 ---
 name: go3d
-description: The 3D program - the world redrawn as real 3D low-poly on three.js, with a camera that orbits, in phases spread over many sessions; the only view since step 08 (the 2D view deleted on this branch). Use on /go3d; when asked how the 3D migration is going or what is left (status, read-only); or to continue it, run an art round, review it, or record the owner's verdict. State in packages/isometrica/go3d/.
+description: The 3D program - the world redrawn as real 3D low-poly on three.js, with a camera that orbits, in phases spread over many sessions; the only view since step 08 (the 2D view deleted on this branch). Use on /go3d; when asked how the 3D migration is going or what is left (status, read-only); or to continue it, run an art round, review it, or record the owner's verdict. State in packages/isometrica-view/go3d/.
 ---
 
 # The 3D program
@@ -11,7 +11,7 @@ sprite painters and the pixel machinery deleted. The world's rules, saves,
 sound and city-sim's screens do not change.
 
 This skill is the program. A run is one iteration: it continues from
-`packages/isometrica/go3d/STATE.md`, moves one step of `ROADMAP.md`, and ends by
+`packages/isometrica-view/go3d/STATE.md`, moves one step of `ROADMAP.md`, and ends by
 making this skill better (§8). You orchestrate; subagents do the steps.
 
 The code moves between runs. State and knowledge are a prior: each run reads
@@ -55,7 +55,7 @@ Why this is a redraw and not a rewrite (INVENTORY.md has the detail):
 
 The seam between kept and replaced is the **view contract** (phase 1): what
 the world and city-sim ask of a view - camera, picking, highlights,
-selectors, "this building changed" (`packages/isometrica/docs/view.md`). Since
+selectors, "this building changed" (`packages/isometrica-view/docs/view.md`). Since
 step 08 the 3D view is the only one behind it; city-sim plays it at `/`.
 
 Rules that hold in every phase:
@@ -89,7 +89,7 @@ Rules that hold in every phase:
   step's folder (`2D.md`) with paths and numbers. A difference from 2D is
   listed for the owner; neither a builder nor a reviewer accepts one.
   The reviewer checks the result against 2D's code, not its memory of it.
-  `packages/isometrica/go3d/LEDGER.md` lists every feature of 2D a player sees or
+  `packages/isometrica-view/go3d/LEDGER.md` lists every feature of 2D a player sees or
   hears with where it was and what 3D has (same, differs, missing,
   dropped as pixels' own): steps are planned from it, and a step that
   migrates a row updates the row in the same commit.
@@ -111,7 +111,7 @@ Rules that hold in every phase:
 
 ## 3. Verification
 
-`packages/isometrica/go3d/VERIFY.md` is the plan of tests: seven layers from unit
+`packages/isometrica-view/go3d/VERIFY.md` is the plan of tests: seven layers from unit
 tests to the owner's eyes, and which phase builds each. A step is done when
 its layer's tests exist and pass, not when the picture looks right once.
 
@@ -131,7 +131,7 @@ its layer's tests exist and pass, not when the picture looks right once.
    starts only when the gates before it in ROADMAP.md are met.
 3. **Claim** - STATE.md, In flight: `NN-slug - <branch> - <date>`, committed
    and pushed before any work.
-4. **Brief** - `packages/isometrica/go3d/steps/NN-slug/BRIEF.md` from `brief.md`: the
+4. **Brief** - `packages/isometrica-view/go3d/steps/NN-slug/BRIEF.md` from `brief.md`: the
    question, the files, what done means as tests, what not to touch.
 5. **Run** - a subagent does the step (§5) and writes `REPORT.md` there.
 6. **Check** - you run the checks yourself (`npm run lint`, `format:check`,
@@ -172,7 +172,7 @@ reports, not code.
   through `tail`. A step that needs the same five commands twice writes a
   script.
 - Big files are read by range. Knowledge notes in
-  `packages/isometrica/go3d/knowledge/` start with
+  `packages/isometrica-view/go3d/knowledge/` start with
   `<!-- as-of: <commit> | covers: <paths> -->`; nothing is researched twice.
   Notes and steps from before 2026-12-30 name the packages at the top of the
   repository (`isometrica/src`, now `packages/isometrica/src`), and the runners
@@ -185,17 +185,17 @@ The look is the owner's and cannot be tested. It is decided the way
 sound-design decides: **research, options in different directions, the owner
 picks, the pick is finished.**
 
-- A round is `packages/isometrica/go3d/rounds/NN-slug/`: `OPTIONS.md` (what each
+- A round is `packages/isometrica-view/go3d/rounds/NN-slug/`: `OPTIONS.md` (what each
   option is and what it costs) and a lab page showing the same scene in
   three or four directions, orbitable, day and night.
 - The verdict goes to STATE.md Decisions in the owner's words, and what it
-  settles to `packages/isometrica/go3d/STYLE.md` (texel density, palette, light,
+  settles to `packages/isometrica-view/go3d/STYLE.md` (texel density, palette, light,
   roofs, trees, water). Later steps build to STYLE.md, not to taste.
 - A round never blocks unrelated phases: ground, seam and tests go on.
 
 ## 7. Where things live
 
-Settled by step 04 (`packages/isometrica/docs/view.md`, Where things live; the
+Settled by step 04 (`packages/isometrica-view/docs/view.md`, Where things live; the
 import rules in the root CLAUDE.md and `eslint.config.mjs`).
 
 - `shared/mesh`, `shared/texel` - geometry in typed arrays (boxes, cuts,
@@ -204,14 +204,14 @@ import rules in the root CLAUDE.md and `eslint.config.mjs`).
 - `packages/engine/three/` - the generic three.js layer: renderer and frame pacing on
   the engine's loop, the orbit rig, chunk batches and instance pools fed
   from typed arrays, ray picking, counters for tests.
-- `packages/isometrica/src/view/` - the view contract and what both views share
+- `packages/isometrica-view/src/view/` - the view contract and what both views share
   (pick, the world's feed; kept halves of `client/` hubs as phases need
   them). No view in it.
-- `packages/isometrica/src/view3d/` - the world's 3D view behind the view contract;
+- `packages/isometrica-view/src/view3d/` - the world's 3D view behind the view contract;
   never imports `client/` or the 2D engine.
 - `apps/lab/3d/` - the lab pages and benches for it; `apps/lab/tools/` -
   `test:3d` with its goldens, `test:contract`, `turntable.mjs`, `measure.mjs`.
-- `packages/isometrica/go3d/` - this program's state.
+- `packages/isometrica-view/go3d/` - this program's state.
 
 - One working tree: while a step's agent runs, the orchestrator commits
   only the program's own files by path, and merges nothing. A change of

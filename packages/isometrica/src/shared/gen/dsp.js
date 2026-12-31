@@ -2,7 +2,7 @@
  * The plain pieces the sounds and the music are made with: seeded chance,
  * noises, filters, polyBLEP waves, clipping, reverb, ring (an FDN), panning,
  * seamless loops, loudness.
- * See packages/isometrica/.claude/skills/sound/SKILL.md (Where).
+ * See packages/isometrica-view/.claude/skills/sound/SKILL.md (Where).
  */
 import Random from "shared/random";
 import { clamp, mod } from "shared/scalar";

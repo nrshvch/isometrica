@@ -4,7 +4,7 @@
  * steep side stands off the lines over the grid points. Whole tiles and steps
  * in, whole numbers out: roots are rounded here, before anything is kept.
  * Null for a shape that is none (it may come from a player's page).
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { STEP, boundOf, middleOf } from "./spans.js";
 

@@ -2,7 +2,7 @@
  * The city heard from high above: the roar of the town, vehicles rising out
  * of it, all in the ring of the streets - no horns: the cars near the camera
  * sound their own (sound-design rounds 10, 11). Loops.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 
 import {

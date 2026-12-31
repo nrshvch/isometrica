@@ -193,7 +193,7 @@ export function city(stage, params, custom) {
     carsPer = +(params.get("cars") || 500),
     hour = +(params.get("hour") || 15),
     // the plan's x, y as the world's: left-handed, under the stage's
-    // mirror (packages/isometrica/src/view3d/space.js), the orbit's numbers the plan's too
+    // mirror (packages/isometrica-view/src/view3d/space.js), the orbit's numbers the plan's too
     scene = stage.world,
     t0 = performance.now(),
     plan = generate({ size: size, seed: seed, near: NEAR }).plan,

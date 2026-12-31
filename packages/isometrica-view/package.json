@@ -1,0 +1,30 @@
+{
+  "name": "isometrica-view",
+  "description": "The world drawn and heard: the 3D view, what stands between a view and the world, the map of the world, sound",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.js"
+  },
+  "scripts": {
+    "test": "vitest run src",
+    "map:world": "node tools/worldmap.mjs",
+    "sound:audition": "node sound-design/tools/audition.mjs",
+    "sound:measure": "node sound-design/tools/measure.mjs",
+    "sound:live": "node sound-design/tools/live.mjs",
+    "sound:texture": "node sound-design/tools/texture.mjs"
+  },
+  "dependencies": {
+    "engine": "file:../engine",
+    "gl-matrix": "2.2.0",
+    "ground": "file:../ground",
+    "isometrica": "file:../isometrica",
+    "shared": "file:../shared",
+    "terragen": "file:../terragen",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.3",
+    "vitest": "5.1.1"
+  }
+}

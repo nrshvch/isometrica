@@ -6,7 +6,7 @@
 import Game from "../game";
 import { createBridge } from "./bridge";
 import { store, keptTilt, keepTilt } from "./store";
-import { camera as cameraRecord } from "isometrica/view/contract";
+import { camera as cameraRecord } from "isometrica-view/view/contract";
 import { start as first } from "../start";
 import { mod } from "shared/scalar";
 
@@ -135,7 +135,7 @@ function kept() {
   return location.search;
 }
 
-/** The view the world is drawn by (isometrica view/contract), once up. */
+/** The view the world is drawn by (isometrica-view view/contract), once up. */
 export function getView() {
   return view;
 }
@@ -323,38 +323,38 @@ export function goReplace(tile) {
 /**
  * Puts code up in the place of the building on tile, back in the world: it
  * comes down as the bulldozers get to it, and code goes up on its ground
- * once they are done (isometrica view/tools replace).
+ * once they are done (isometrica-view view/tools replace).
  *
  * @param tile {number}
  * @param code {number|string} (isometrica data/buildingcode)
  */
 export function replace(tile, code) {
   go("");
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.replace(tile, code);
 }
 
 /**
  * Clears the building on tile away, as clearing its ground does - paid for
  * at once, fenced off and brought down by the bulldozers where it stands,
- * the ground left clear (isometrica view/tools demolish).
+ * the ground left clear (isometrica-view view/tools demolish).
  *
  * @param tile {number}
  */
 export function demolish(tile) {
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.demolish(tile);
 }
 
 /**
  * Blows up the building on tile, for nothing: torn into pieces thrown all
  * round in a fireball, heaps of rubble left where it stood till they are
- * cleared away (isometrica view/tools explode).
+ * cleared away (isometrica-view view/tools explode).
  *
  * @param tile {number}
  */
 export function explode(tile) {
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.explode(tile);
 }
 
@@ -368,19 +368,19 @@ export function explode(tile) {
  * @param tile {number}
  */
 export function fireUp(tile) {
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.fireUp(tile);
 }
 
 /**
  * Upgrades the block of flats or offices on tile to its next level: a
  * storey more goes up on it, paid for now, its people and jobs in it
- * meanwhile (isometrica view/tools upgrade, core/levels).
+ * meanwhile (isometrica-view view/tools upgrade, core/levels).
  *
  * @param tile {number}
  */
 export function upgrade(tile) {
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.upgrade(tile);
 }
 
@@ -392,7 +392,7 @@ export function upgrade(tile) {
  */
 export function build(code) {
   go("");
-  //isometrica view/tools (hold.js)
+  //isometrica-view view/tools (hold.js)
   if (client.buildman) client.buildman.build(code);
 }
 
@@ -425,7 +425,7 @@ function load() {
   return Promise.all([
     import("./hold"),
     import("isometrica/core/main"),
-    import("isometrica/view/host"),
+    import("isometrica-view/view/host"),
     Game.initialCity ? Game.initialCity() : null,
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
@@ -440,7 +440,7 @@ function load() {
     land = modules[6];
     //the world's ground Terragen's Earth, made once (a few seconds), before
     //anything of the world asks how high it is; the chunks' worker makes
-    //its own meanwhile (isometrica view3d/remote)
+    //its own meanwhile (isometrica-view view3d/remote)
     hold.warm();
     land.useTerragen();
 
@@ -455,7 +455,7 @@ function load() {
     core = new Core.Logic(options);
     client = hold.world(
       core,
-      //the world on a worker, its copy here (isometrica view/host) - asked
+      //the world on a worker, its copy here (isometrica-view view/host) - asked
       //for with ?worker=on; on the server, a share of it a Durable Object
       //(worker/shares.js), with ?server=on; in the page otherwise
       inAddress("server")
@@ -478,8 +478,8 @@ function inAddress(what) {
 }
 
 //the world drawn into the container by its view, kept the container's
-//size (isometrica view/contract attach); the camera moving told to the
-//screens, the pointer to the tools (isometrica view/tools)
+//size (isometrica-view view/contract attach); the camera moving told to the
+//screens, the pointer to the tools (isometrica-view view/tools)
 function attach(el) {
   view = hold.attach(client, el);
 

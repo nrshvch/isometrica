@@ -9,7 +9,7 @@ import path from "node:path";
 var SW = "sw.js",
   MARK = "var BUILT = null;",
   //the world map's finest files, megabytes: fetched as looked at, and
-  //offline the coarser ones show (isometrica worldmap/levels.js)
+  //offline the coarser ones show (isometrica-view worldmap/levels.js)
   FINE_MAP = /(^|\/)16-[^/]*\.worldmap$/;
 
 //every file under dir, by its path from there, with / between

@@ -1,6 +1,6 @@
 /**
  * The picture of a building as the view makes it (the view contract's
- * thumbnail, isometrica view3d/thumbnail) - in a square of sky, the card's, filled out as far as it goes.
+ * thumbnail, isometrica-view view3d/thumbnail) - in a square of sky, the card's, filled out as far as it goes.
  */
 import { useEffect, useState } from "react";
 import Data from "isometrica/data/buildings";

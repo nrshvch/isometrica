@@ -3,7 +3,7 @@
  *
  * Usage: node tools/gensounds.js [outDir] [rate] [name...]
  * outDir assets/previews/sounds unless given; name "thunder/2" or "thunder".
- * See packages/isometrica/.claude/skills/sound/SKILL.md (Testing).
+ * See packages/isometrica-view/.claude/skills/sound/SKILL.md (Testing).
  */
 
 var fs = require("fs");

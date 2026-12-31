@@ -11,9 +11,9 @@ where the camera is: far, quiet and dull from the sky, close and full
 zoomed all the way in.
 
 This skill is the program. A run is one round: it continues from
-`packages/isometrica/sound-design/STATE.md`, moves one thing one step, and ends by
+`packages/isometrica-view/sound-design/STATE.md`, moves one thing one step, and ends by
 making this skill better (§9). How the sound code works is the `sound`
-skill (`packages/isometrica/.claude/skills/sound/`) - read it before touching code;
+skill (`packages/isometrica-view/.claude/skills/sound/`) - read it before touching code;
 this one is the process.
 
 ## Invocation
@@ -56,14 +56,14 @@ this one is the process.
 2. **Research** (§3), unless `knowledge/` already covers it.
 3. **Options** - `rounds/NN-slug/options.mjs`, format in `round.md`. 2-4
    directions; each names the technique it replicates.
-4. **Audition** - `npm run sound:audition -w isometrica -- sound-design/rounds/NN-slug`
+4. **Audition** - `npm run sound:audition -w isometrica-view -- sound-design/rounds/NN-slug`
    renders every option dry-near and through the distance model (a loop:
    held far, swept in, held near; a one-shot: near and far; a scene - a
    bed and one-shots, scattered as the game will - a minute held far,
    swept in, held near, and its one-shots on their own) into
    `rounds/NN-slug/out/` and prints one table of measures.
    A sound that copies a real one (fire, rain, wind) is measured against a
-   recording of it (`npm run sound:texture -w isometrica -- ref.wav
+   recording of it (`npm run sound:texture -w isometrica-view -- ref.wav
 made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
    gate - it finds what is wrong (a bed with no peaks, slow swells, a
    crackle at a pitch), but V2 heard the closest by it (18.6) as a river
@@ -85,7 +85,7 @@ made.wav`): McDermott & Simoncelli's statistics. A diagnostic, not a
 ## 3. Learning
 
 Read `findings.md` (this folder) first - what the rounds have taught about
-making sounds, verdict by verdict. Grep `packages/isometrica/sound-design/knowledge/`
+making sounds, verdict by verdict. Grep `packages/isometrica-view/sound-design/knowledge/`
 next - nothing is researched twice.
 Then, for what is missing:
 
@@ -109,13 +109,13 @@ list; note what could not be read and read it when it can.
 
 Only what the owner picked, and as picked:
 
-- The generator into `src/shared/gen/` (its own file, or `sounds.js` for a
+- The generator into `packages/isometrica/src/shared/gen/` (its own file, or `sounds.js` for a
   small one), named in the list so `gensounds`, the lab and the game make it.
-- Into the game through `packages/isometrica/src/audio/soundman.js` and the distance model.
+- Into the game through `packages/isometrica-view/src/audio/soundman.js` and the distance model.
 - The lab's sounds page plays it; a bench plays it in place where there is
   one (fire, explosion...).
 - The `sound` skill updated (making.md, in-game.md) in the same commit, and
-  STYLE.md's table gets its row (`npm run sound:measure -w isometrica`).
+  STYLE.md's table gets its row (`npm run sound:measure -w isometrica-view`).
 - lint, format:check and the checks of the code touched; for the game's
   code, `sound:bench` was the check (the 2D fire bench headless; deleted
   with the 2D view in go3d step 08 - until the game plays sound on 3D
@@ -127,7 +127,7 @@ Only what the owner picked, and as picked:
 
 ## 5. The distance model
 
-The game's `packages/isometrica/src/audio/distance.js` is the model (V7: round 05's
+The game's `packages/isometrica-view/src/audio/distance.js` is the model (V7: round 05's
 B): gain and a low-pass, from `d` 0 (closest zoom) to 1 (the sky), no
 reverb (V3). `tools/distance.mjs` renders the same curve offline from it.
 Why each: `knowledge/spatial.md`. A change to the model is a round; once
@@ -174,7 +174,7 @@ Every run ends here.
 
 ## 10. Where things are
 
-`packages/isometrica/sound-design/`:
+`packages/isometrica-view/sound-design/`:
 
 - `STATE.md` - decisions, the next step, blocked hosts, the run log.
 - `STYLE.md` - the house style and the measured table.

@@ -11,6 +11,7 @@ c test-terragen "npm test -w terragen"
 c test-ground "npm test -w ground"
 c test-engine "npm test -w engine"
 c test-isometrica "npm test -w isometrica"
+c test-isometrica-view "npm test -w isometrica-view"
 c build-city-sim npm run build:city-sim
 c build-lab npm run build:lab
 c core npm run test:core
@@ -18,7 +19,7 @@ c cities npm run test:cities
 c traffic npm run test:traffic
 c shares npm run test:shares
 c server "npm run test:server -w city-sim"
-c worldmap-check "npm run map:world -w isometrica -- --check"
+c worldmap-check "npm run map:world -w isometrica-view -- --check"
 c multiplayer-status npm run multiplayer:status
 c 3d npm run test:3d
 c contract npm run test:contract

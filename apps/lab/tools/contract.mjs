@@ -5,7 +5,7 @@
  * their middles on flat ground, a slope and a cliff from every side, a
  * highlight set and cleared, a building built through the world's commands
  * reported to the view (view3d).
- * See packages/isometrica/docs/view.md (Tests).
+ * See packages/isometrica-view/docs/view.md (Tests).
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";

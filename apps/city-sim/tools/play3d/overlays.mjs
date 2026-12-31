@@ -5,7 +5,7 @@
  * pixels at two zooms; a tool's marks' border and fill; what is being
  * placed see-through (0.75, 0.35 where it cannot go up), its price over
  * it; the buildings round a selection faded; a water tower's reach; N.
- * Widths and dashes are 2D's frame pixels (isometrica view/frame.js): a
+ * Widths and dashes are 2D's frame pixels (isometrica-view view/frame.js): a
  * tile's edge 45.25 of them across, 35.78 along.
  */
 var FRAME_TILE = 32 * Math.SQRT2,

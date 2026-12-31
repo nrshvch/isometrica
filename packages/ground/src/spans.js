@@ -5,7 +5,7 @@
  * ones air, the heaped ones rock; an end that is null goes on to the top. What
  * a tile's middle says is so for the tile: spans whose middles touch are one,
  * its corners the furthest of theirs.
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 
 /** A step of the heights, tiles. */

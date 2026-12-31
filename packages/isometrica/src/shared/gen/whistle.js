@@ -6,7 +6,7 @@
  * band of noise (never a sine), gliding as the wind reaches it.
  * `whistle/0` and `squall/0-7` are A, three whistles near; `whistle/1` and
  * `squall/8-15` C, a dozen all round, most far. POLAR is how the game
- * scatters them. See packages/isometrica/.claude/skills/sound/making.md.
+ * scatters them. See packages/isometrica-view/.claude/skills/sound/making.md.
  */
 import {
   seeded,

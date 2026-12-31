@@ -6,7 +6,7 @@
  * of its tone's cycles, so it goes round without a seam; the same in both
  * ears, dry and still (the game pans it, and bends it as the car goes by
  * through the distance model: audio/soundman sirens, distance BEND).
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones: sirens).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones: sirens).
  */
 import { wander, Biquad, saw, soft, level } from "./dsp.js";
 

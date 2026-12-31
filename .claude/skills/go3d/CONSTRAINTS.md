@@ -366,7 +366,7 @@ recommending 0.8 for a cloud's middle too dark at noon), the owner,
 
 ## 2026-12-25, the owner's look at the light, overlays, models and nature
 
-Verbatim, in Russian; structured in English in `packages/isometrica/go3d/TODO.md`.
+Verbatim, in Russian; structured in English in `packages/isometrica-view/go3d/TODO.md`.
 
 > Итак, я потестировал, я посмотрел, мне понравился свет, тени от гор появлялись и падали. Единственное, в 12 часов дня, когда солнце стоит сверху, и ты смотришь на гору сверху с камеры, не всегда понятно, что она гора, потому что свет падает равномерно, тени конкретно нету, ты не особо замечаешь, что это вот какая-то гора.
 >
@@ -389,7 +389,7 @@ above are to-do for next sessions, not for that one.
 ## 2026-12-25, the owner on the list of features dropped with 2D
 
 Given the 20 rows of the LEDGER marked "dropped". Ideas to write down, not
-to build at once (`packages/isometrica/go3d/TODO.md`, 9-12). Turning by a drag from
+to build at once (`packages/isometrica-view/go3d/TODO.md`, 9-12). Turning by a drag from
 the edge, let go on 2026-12-22, is wanted back.
 
 > Все так. А 20 пунктов, там из интересного такие вещи. Например, у нас сейчас машины могут поворачиваться под любым углом, но они все еще поворачиваются с ступенями, хотя мы могли бы уже делать абсолютно плавный поворот. Ну, там куда-нибудь разворачиваются или делают поворот. Также они могли бы уже немножко потряхиваться, когда едут, то есть такую вибрацию создавать, особенно легковые маленькие. Это как идея.

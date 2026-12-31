@@ -56,7 +56,7 @@ the pick.
 A **live** round (the space, anything the game does as it plays) is a
 `space.js` of plain Web Audio exporting `MODELS`: name -> constructor
 `(ctx, out)` with `.voice(source)` and `voice.set(d, pan, at)`;
-`npm run sound:live -w isometrica -- <round>/space.js <dry.wav> <round>/out`
+`npm run sound:live -w isometrica-view -- <round>/space.js <dry.wav> <round>/out`
 renders it in headless Chromium through the camera's zoom tour.
 
 Dry and close: no reverb, no distance - the distance model adds them. A

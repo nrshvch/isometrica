@@ -1,7 +1,7 @@
 /**
  * A building blown up, heard from above the town: TNT, or demolition
  * charges; each knows `at`, when the building goes up into it.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 
 import {

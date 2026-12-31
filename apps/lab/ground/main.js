@@ -7,8 +7,8 @@
  * See apps/lab/.claude/skills/lab/SKILL.md.
  */
 import { useTerragen } from "isometrica/land/index";
-import { warm } from "isometrica/view3d/remote";
-import View3D from "isometrica/view3d/view3d";
+import { warm } from "isometrica-view/view3d/remote";
+import View3D from "isometrica-view/view3d/view3d";
 import { open } from "./world.js";
 import { SCENES } from "./scenes.js";
 import { numbers, triangles } from "./numbers.js";

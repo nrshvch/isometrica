@@ -5,7 +5,7 @@
  * real calls are: jitter, shimmer, a subharmonic at the moo's height, the
  * bleat's quaver. sound-design round 09's C (V10), as heard. Eight of each,
  * a quarter of them low (the mouth shut, to one close by).
- * See packages/isometrica/.claude/skills/sound/making.md (calls).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (calls).
  */
 import { seeded, seedOf, white, wander, Biquad, saw } from "./dsp.js";
 

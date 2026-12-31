@@ -89,7 +89,7 @@ for.
 ## Commands
 
 - **A cell, not a tile**: whatever says `tile` in the core is a cell - a tile,
-  or a floor of a hollow under it (`core/hollows.js`; `docs/view.md`, Floors).
+  or a floor of a hollow under it (`core/hollows.js`; isometrica-view's `docs/view.md`, Floors).
   Over 32 bits: no `|0`, `^`, `>>` on it, no adding `dy` - `Terrain.off`,
   `step`, `terrain.beside`; `Terrain.tileOf` for its place.
 - What the player does to the world goes through `Logic#command({type,

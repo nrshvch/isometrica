@@ -51,7 +51,7 @@ it away.
   next road starts the way the last was laid, till the page is left. Laid
   over a lesser road it upgrades it, over one of the same or more it is
   turned down.
-- Ground (isometrica `view/tools` shape, over `view/shaping`): tiles
+- Ground (isometrica-view `view/tools` shape, over `view/shaping`): tiles
   picked and pulled up or down by the ball over them, a tile alone by a
   corner's dot too, the ground round coming along as Smoothing is toggled;
   or cleared; priced over them,
@@ -97,7 +97,7 @@ with clearing included, its own kind among them for another look.
   few times a second; green easy on a phone, red too much (LIMITS).
 - `WorldMap.jsx` (the HUD's map button): the world from above, north up, a
   sheet over the dimmed game that is all map. Its ground and what is built
-  are isometrica's (`worldmap/`, its skill `worldmap`): Satellite, the
+  are isometrica-view's (`worldmap/`, its skill `worldmap`): Satellite, the
   ground as it is in the world, or Heights, a chart of them (kept in the
   browser). `mapoverlay.js` draws over it: the frame, a chart's black and
   white bar in round numbers of tiles, their figures on the map, the cities

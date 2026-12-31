@@ -58,7 +58,7 @@ under them. Then, in one commit:
 
 1. `npm run pins -w terragen` writes `pins.json` anew; a place no longer of
    its kind needs another block (`[bx, by]` in `pins.json`).
-2. `npm run map:world -w isometrica` - the map made ahead (minutes; CI
+2. `npm run map:world -w isometrica-view` - the map made ahead (minutes; CI
    checks it).
 3. What stands on seed 1's Earth: `packages/ground/fixtures`
    (`scenes.test.js`, `untouched.test.js`), isometrica's

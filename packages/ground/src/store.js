@@ -9,7 +9,7 @@
  *
  * A tile and a grid point go by the core's number, (y << 16) ^ x. A change is
  * planned, looked at (after) and only then done (apply).
- * See packages/isometrica/docs/view.md (The ground in three axes).
+ * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { Rows } from "shared/rows";
 import { shapeLevel } from "./shape.js";

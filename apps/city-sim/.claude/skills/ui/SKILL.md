@@ -22,10 +22,10 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   - `session.js` - puts the world together once (the core, where it runs,
     Terragen, `hold.js`, the city opened), draws it into `WorldCanvas`;
     `startGenerated` for generated cities. `?worker=on` runs the world on a
-    worker (isometrica `view/host` OnWorker; its skill `buildings`,
+    worker (isometrica-view `view/host` OnWorker; isometrica's skill `buildings`,
     server.md), `?server=on` on the server, a share of it a Durable Object
     (OnServer; server.md here), in the page otherwise.
-  - `bridge.js` + `store.js` - isometrica's tools tell the screens what to
+  - `bridge.js` + `store.js` - isometrica-view's tools tell the screens what to
     show through the `ui` they were handed (`ui.gameScreen().worldScreen()`: a
     hint, the buttons of what it is doing, a word asked for, the world given
     back); the bridge puts that into the zustand store the screens read.
@@ -54,7 +54,7 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
 - `hold.js` starts the world - the core, `view/host` (in the page,
   `?worker=on` or `?server=on`), a clock a frame, held while the page is
   hidden - and `window.world3d` for the tools and tests. The tools are
-  isometrica's `view/tools` as `world3d.buildman`, so session.js's build,
+  isometrica-view's `view/tools` as `world3d.buildman`, so session.js's build,
   demolish, replace... reach them: the catalogue's cards and the bar's
   Road place on the canvas (tap, drag the selection, pull a handle - the
   arrows and squares on the tiles round it - Done), the first one founds the city (the name asked), a tap on a
@@ -66,7 +66,7 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   with what is being placed while a tool is up, amber round a part that
   would stand apart (APART), faint round what is detached (DETACHED). A
   tap on nothing puts it, the grid, the cities' names and the words over
-  the buildings away until the next (isometrica `view/hidden.js`,
+  the buildings away until the next (isometrica-view `view/hidden.js`,
   `buildman.hidden`; a press on any screen brings them back: `attach`'s
   pointerdown). N switches the day's cycle (`keys`). The
   address keeps its query as the screens change (`kept`). Terrain is

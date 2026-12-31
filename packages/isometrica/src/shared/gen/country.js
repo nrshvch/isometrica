@@ -1,7 +1,7 @@
 /**
  * The country heard from above: woods by day and night, offshore in a breeze
  * or a gale. Loops.
- * See packages/isometrica/.claude/skills/sound/making.md (The real ones).
+ * See packages/isometrica-view/.claude/skills/sound/making.md (The real ones).
  */
 
 import {

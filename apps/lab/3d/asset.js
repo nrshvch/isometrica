@@ -1,7 +1,7 @@
 /**
  * One converted asset alone, orbitable - the seed of the asset viewer (go3d
  * step 09): ?scene=asset&code=<code>&level=0|1|2&look=<n>&stage=1|2 (a site
- * going up). The game's own models (packages/isometrica/src/view3d/models.js), material, detail
+ * going up). The game's own models (packages/isometrica-view/src/view3d/models.js), material, detail
  * and light; a patch of ground under it.
  */
 import {
@@ -13,9 +13,9 @@ import {
   PlaneGeometry,
 } from "three";
 import { Orbit, geometryOf } from "engine/three";
-import { MODELS } from "isometrica/view3d/buildings";
-import { houseModels } from "isometrica/view3d/models";
-import { withDetail } from "isometrica/view3d/detail";
+import { MODELS } from "isometrica-view/view3d/buildings";
+import { houseModels } from "isometrica-view/view3d/models";
+import { withDetail } from "isometrica-view/view3d/detail";
 
 /** The models of an asset by the page's parameters: [geometry, size]. */
 export function assetOf(params) {
@@ -32,7 +32,7 @@ export function assetOf(params) {
 
 export function asset(stage, params) {
   // the model in the world's own axes, under the stage's mirror
-  // (packages/isometrica/src/view3d/space.js): its sides as in the game
+  // (packages/isometrica-view/src/view3d/space.js): its sides as in the game
   var scene = stage.world,
     g = assetOf(params),
     b = g.bounds,

@@ -1,7 +1,7 @@
 # Findings - what the rounds taught about making sounds
 
 Read before a round's research: each line rests on a verdict (`V<n>` in
-`packages/isometrica/sound-design/LEDGER.md`) or a measure. Add to it in the retro
+`packages/isometrica-view/sound-design/LEDGER.md`) or a measure. Add to it in the retro
 (SKILL §9); prune what a later verdict overturns.
 
 ## Realism
