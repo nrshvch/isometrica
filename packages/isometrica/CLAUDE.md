@@ -7,9 +7,9 @@ it is `packages/isometrica-view`, and nothing here - sources, tests, fixtures,
 tools - imports that, the engine or three (`npm run lint` fails otherwise). No
 game and no screens: a game starts it and hands it a `ui` to talk to.
 Nothing here may know about a particular game. It is imported as
-`isometrica/<path under src>`, e.g. `isometrica/core/terrain`, and three of
+`isometrica/<path under src>`, e.g. `isometrica/core/terrain`, and four of
 its tools for others' own (`isometrica/tools/world/page`, `.../go3d/compare`,
-`.../coreloader`: `exports` in `package.json`).
+`.../coreloader`, `.../modulegraph`: `exports` in `package.json`).
 
 ## Where things are (`src/`)
 
@@ -97,8 +97,9 @@ The pages to look at all this without a game are an app of their own:
 ## Commands (here, or `-w isometrica` at the root)
 
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
-  `npm run test:shares` - headless tests (`test:core`: a town played in
-  node, twice the same, saved by region and put together the world to the
+  `npm run test:shares` - headless tests (`test:core`: nothing of
+  `src/` takes in a view, three or the ground's mesher, however far down; a
+  town played in node, twice the same, saved by region and put together the world to the
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge).

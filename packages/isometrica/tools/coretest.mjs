@@ -12,8 +12,9 @@
  * sites paced as a bench paces them with the heap of due
  * times kept small; then over the local server's protocol
  * (core/server, mirror, serve), in this thread and with the server on a
- * worker thread, the copy's save the server's. Exits 1 if the core reaches
- * for the client or a browser, does not go on, or comes out different.
+ * worker thread, the copy's save the server's. Exits 1 if anything of the
+ * world takes in a view, three or the ground's mesher (modulegraph.mjs), if
+ * the core reaches for a browser, does not go on, or comes out different.
  *
  *   node tools/coretest.mjs [--size=town] [--seed=3] [--hours=36]
  *
@@ -21,7 +22,13 @@
  */
 import { createHash } from "node:crypto";
 import { Worker } from "node:worker_threads";
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { loader } from "./coreloader.mjs";
+import { HEADLESS, graph, strangers } from "./modulegraph.mjs";
+
+var here = path.dirname(fileURLToPath(import.meta.url));
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -1344,16 +1351,30 @@ try {
     return Levels.levelled(d) && d.sizeX * d.sizeY === 1 && !d.deprecated;
   });
 
-  //the core and everything it takes in: nothing of the client
-  var client = Array.from(server.moduleGraph.idToModuleMap.keys()).filter(
-    function (id) {
-      return /\/src\/client\//.test(id);
-    },
-  );
+  //every file of the world and all they take in: no view, no engine, no three,
+  //not the ground's mesher
+  var sources = path.join(here, "../src"),
+    world = await graph(
+      server,
+      readdirSync(sources, { recursive: true })
+        .filter(function (file) {
+          return (
+            /\.js$/.test(file) &&
+            !/\.(test|bench)\.js$|(^|[\\/])fixtures[\\/]/.test(file)
+          );
+        })
+        .map(function (file) {
+          return path.join(sources, file);
+        }),
+    ),
+    strange = strangers(world, HEADLESS);
+
   check(
-    client.length === 0,
-    "the core loads nothing of the client" +
-      (client.length ? ": " + client.join(", ") : ""),
+    strange.length === 0 && world.size > 150,
+    "the world loads no view, no three and no mesher: " +
+      world.size +
+      " modules" +
+      (strange.length ? ", among them " + strange.join("; ") : ""),
   );
 
   var t0 = performance.now(),

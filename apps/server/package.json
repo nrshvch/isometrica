@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev:shares": "npm run build --prefix ../city-sim && wrangler dev -c wrangler.jsonc -c ../city-sim/wrangler.jsonc --local",
+    "test": "node tools/graphtest.mjs",
     "test:server": "node tools/servertest.mjs"
   },
   "dependencies": {
