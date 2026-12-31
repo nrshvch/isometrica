@@ -158,7 +158,12 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
 - `npm run lint`, `npm test` (the unit tests of every package, one after the
-  other), `npm run bench`.
+  other, and what `apps/server` is made of), `npm run bench`. The game and the
+  lab have no tests of their own there: theirs are driven in a browser, below.
+- `npm run test:alone` - the same tests and isometrica's headless ones, each
+  package in a folder with only what it may import and what its `package.json`
+  declares (`tools/alone.mjs`; `-- <name>` one; a minute; CI runs it): a new
+  package gets a row there.
 - `npm run test:3d` - the 3D lab's scenes drawn in headless Chromium (software
   GL) at 640x400 and compared to `apps/lab/tools/goldens/` (`-- --update`
   writes them, `-- --scene=<name>` runs one; scenes listed in

@@ -33,6 +33,9 @@ jobs:
         run: npm run format:check
       - name: Unit tests
         run: npm test
+      # each package's tests again with nothing there but what it may import
+      - name: Packages alone
+        run: npm run test:alone
       # the map of the world made ahead is of the world as it is generated now
       - name: World map
         run: npm run map:world -w isometrica-view -- --check
