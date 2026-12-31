@@ -3,6 +3,7 @@
  * choosing, no city, no pictures, counting what goes wrong.
  * See packages/isometrica/.claude/skills/traffic/SKILL.md (Testing).
  */
+import Random from "shared/random";
 import Traffic from "../../src/view/traffic/traffic.js";
 import Terrain from "../../src/core/terrain.js";
 import * as RoadRules from "../../src/core/roadrules.js";
@@ -40,21 +41,6 @@ var SPEED = 1.4,
 
 //the tiles of a way ahead, as a car looks at them (Bed#sees)
 var ahead = [];
-
-//a number 0..1 for each call, the same ones for the same seed
-function seeded(seed) {
-  var s = seed >>> 0 || 1;
-
-  return function () {
-    s = (s + 0x6d2b79f5) | 0;
-
-    var t = Math.imul(s ^ (s >>> 15), 1 | s);
-
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /* ------------------------------------------------------------------------
  * The roads
@@ -211,7 +197,7 @@ World.prototype.stops = function () {
 export function Bed(world, seed) {
   this.world = world;
   this.traffic = new Traffic(world.roadman);
-  this.random = seeded(seed || 1);
+  this.random = Random(seed >>> 0 || 1).next;
   this.now = 0;
   this.cars = [];
   this.nextId = 1;

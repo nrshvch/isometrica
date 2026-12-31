@@ -4,6 +4,7 @@
  * drawn as (the core's, or one picked by its tile), how many storeys a
  * stand-in stands, a storey's height. No view in it. See docs/view.md.
  */
+import Random from "shared/random";
 import { PARTS, lookFor } from "../shared/gen/houses";
 
 // how high they stand: the core's
@@ -29,19 +30,6 @@ export var MODELS = {
   4032: { footprint: "village-3x2" },
 };
 
-// numbers that look random, the same for the same seed (2D's
-// compoundbuilding seeded)
-function seeded(s) {
-  return function () {
-    s = (s + 0x6d2b79f5) | 0;
-
-    var t = Math.imul(s ^ (s >>> 15), 1 | s);
-
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 // by code, by cell
 var PICKED = new Map(),
   kept = 0;
@@ -66,7 +54,7 @@ export function lookOf(look, tile, code) {
     made = picked && picked.get(tile);
 
   if (made === undefined) {
-    made = lookFor(MODELS[code].footprint, seeded(hash(tile, code)));
+    made = lookFor(MODELS[code].footprint, Random(hash(tile, code)).next);
     if (kept++ > 4096) {
       PICKED.clear();
       kept = 1;
