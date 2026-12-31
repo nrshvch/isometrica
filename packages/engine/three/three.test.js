@@ -74,6 +74,43 @@ describe("Orbit", function () {
     expect(ahead.y).toBeCloseTo(-0.5);
   });
 
+  it("sees six times as far as it stands, and from a hundredth of it", function () {
+    var o = new Orbit({ distance: 200 }),
+      camera = new PerspectiveCamera();
+
+    o.apply(camera);
+    expect(camera.far).toBe(1200);
+    expect(camera.near).toBe(2);
+    o.zoom(5);
+    o.apply(camera);
+    expect(camera.far).toBe(30);
+    expect(camera.near).toBe(0.1);
+  });
+
+  it("keeps the yaw below a whole turn, and never under none", function () {
+    var o = new Orbit({ yaw: 350 });
+
+    o.turn(20, 0);
+    expect(o.yaw).toBe(10);
+    o.turn(-30, 0);
+    expect(o.yaw).toBe(340);
+    o.turn(20, 0);
+    expect(o.yaw).toBe(0);
+  });
+
+  it("looks at its point, off the middle of the scene, in either hand", function () {
+    [false, true].forEach(function (left) {
+      var o = new Orbit({ left: left, x: 30, y: 4, z: 50, yaw: 20 }),
+        camera = new PerspectiveCamera(40, 1, 0.1, 100),
+        at;
+
+      o.apply(camera);
+      at = seen(camera, 30, 4, left ? -50 : 50);
+      expect(at.x).toBeCloseTo(0);
+      expect(at.y).toBeCloseTo(0);
+    });
+  });
+
   it("pans along the ground as seen from the camera", function () {
     var o = new Orbit({ yaw: 0 });
 
@@ -81,6 +118,103 @@ describe("Orbit", function () {
     expect(o.z).toBeCloseTo(-1);
     o.pan(1, 0);
     expect(o.x).toBeCloseTo(1);
+  });
+});
+
+// an element as far as attach() needs one, and an event sent to it
+function element() {
+  var on = {};
+
+  return {
+    on: on,
+    captured: null,
+    setPointerCapture: function (id) {
+      this.captured = id;
+    },
+    addEventListener: function (name, f) {
+      on[name] = f;
+    },
+    removeEventListener: function (name, f) {
+      if (on[name] === f) delete on[name];
+    },
+    send: function (name, e) {
+      var stopped = false;
+
+      on[name](
+        Object.assign(
+          {
+            button: 0,
+            pointerId: 1,
+            preventDefault: function () {
+              stopped = true;
+            },
+          },
+          e,
+        ),
+      );
+
+      return stopped;
+    },
+  };
+}
+
+describe("Orbit attached", function () {
+  function attached(o) {
+    var t = { orbit: new Orbit(o), on: element(), moves: 0 };
+
+    t.stop = t.orbit.attach(t.on, function () {
+      t.moves++;
+    });
+
+    return t;
+  }
+
+  it("the wheel turned down goes further, up nearer, the page not scrolled", function () {
+    var t = attached({ distance: 100 });
+
+    expect(t.on.send("wheel", { deltaY: 100 })).toBe(true);
+    expect(t.orbit.distance).toBeCloseTo(100 * Math.exp(0.1));
+    t.on.send("wheel", { deltaY: -200 });
+    expect(t.orbit.distance).toBeCloseTo(100 * Math.exp(-0.1));
+    expect(t.moves).toBe(2);
+  });
+
+  it("a drag turns and tilts, by the way since the last move", function () {
+    var t = attached({ yaw: 90, tilt: 50 });
+
+    t.on.send("pointermove", { clientX: 5, clientY: 5 });
+    expect(t.moves).toBe(0);
+    t.on.send("pointerdown", { clientX: 0, clientY: 0, pointerId: 7 });
+    expect(t.on.captured).toBe(7);
+    t.on.send("pointermove", { clientX: 10, clientY: 0 });
+    expect(t.orbit.yaw).toBeCloseTo(87);
+    t.on.send("pointermove", { clientX: 10, clientY: 20 });
+    expect(t.orbit.yaw).toBeCloseTo(87);
+    expect(t.orbit.tilt).toBeCloseTo(54);
+    t.on.send("pointerup", {});
+    t.on.send("pointermove", { clientX: 90, clientY: 90 });
+    expect(t.moves).toBe(2);
+  });
+
+  it("a drag with the right button or shift pans: the ground goes with it", function () {
+    [{ button: 2 }, { shiftKey: true }].forEach(function (how) {
+      var t = attached({ distance: 600 });
+
+      t.on.send("pointerdown", Object.assign({ clientX: 0, clientY: 0 }, how));
+      t.on.send("pointermove", { clientX: 10, clientY: 0 });
+      expect(t.orbit.x).toBeCloseTo(-10);
+      t.on.send("pointermove", { clientX: 10, clientY: 10 });
+      expect(t.orbit.z).toBeCloseTo(-10);
+      expect(t.orbit.yaw).toBe(0);
+    });
+  });
+
+  it("let go of, it listens to nothing", function () {
+    var t = attached();
+
+    expect(Object.keys(t.on.on).length).toBe(5);
+    t.stop();
+    expect(Object.keys(t.on.on)).toEqual([]);
   });
 });
 
@@ -201,7 +335,48 @@ describe("InstancePool", function () {
   });
 });
 
+describe("InstancePool still", function () {
+  it("has bounds round where its instances are, for culling", function () {
+    var pool = new InstancePool(
+      new BoxGeometry(),
+      new MeshBasicMaterial(),
+      2,
+      { still: true },
+    );
+
+    pool.pose(0, 0, 0, 0, 0, 1, 1, 1);
+    pool.commit(1);
+    expect(pool.mesh.boundingSphere.center.x).toBeCloseTo(0);
+    pool.pose(1, 100, 0, 0, 0, 1, 1, 1);
+    pool.commit(2);
+    expect(pool.mesh.boundingSphere.center.x).toBeCloseTo(50);
+    expect(pool.mesh.boundingSphere.radius).toBeGreaterThan(50);
+  });
+});
+
 describe("InstancePool grown", function () {
+  it("is drawn as the old one was: its order, its shadows, seen or not", function () {
+    var distance = new MeshBasicMaterial(),
+      pool = new InstancePool(new BoxGeometry(), new MeshBasicMaterial(), 2, {
+        still: true,
+        receiveShadow: true,
+      }),
+      mesh;
+
+    pool.mesh.renderOrder = 7;
+    pool.mesh.visible = false;
+    pool.mesh.customDistanceMaterial = distance;
+    mesh = pool.grown(4).mesh;
+    expect(mesh.renderOrder).toBe(7);
+    expect(mesh.visible).toBe(false);
+    expect(mesh.customDistanceMaterial).toBe(distance);
+    expect(mesh.receiveShadow).toBe(true);
+    expect(mesh.castShadow).toBe(false);
+    expect(mesh.frustumCulled).toBe(true);
+    expect(mesh.instanceColor).toBe(null);
+  });
+
+
   it("takes the old pool's place with what it held, the old one gone", function () {
     var parent = new Group(),
       depth = new MeshBasicMaterial(),
@@ -261,6 +436,52 @@ describe("ChunkBatch", function () {
     ]);
     batch.remove("1,0");
     expect(batch.group.children.length).toBe(1);
+  });
+
+  it("lets go of the geometry it replaces, and of all when disposed", function () {
+    var batch = new ChunkBatch(new MeshBasicMaterial()),
+      gone = [];
+
+    function put(key, name) {
+      batch.set(key, triangle(), 0, 0, 0).geometry.addEventListener("dispose", function () {
+        gone.push(name);
+      });
+    }
+
+    put(1, "first");
+    put(1, "second");
+    expect(gone).toEqual(["first"]);
+    put(2, "other");
+    batch.dispose();
+    expect(gone).toEqual(["first", "second", "other"]);
+    expect(batch.group.children).toEqual([]);
+    expect(batch.meshes.size).toBe(0);
+  });
+
+  it("reads whole-number normals as shares of one, real ones as they are", function () {
+    var batch = new ChunkBatch(new MeshBasicMaterial()),
+      g = triangle();
+
+    expect(batch.set(1, g, 0, 0, 0).geometry.attributes.normal.normalized).toBe(false);
+    g.normals = new Int8Array([0, 127, 0, 0, 127, 0, 0, 127, 0]);
+
+    var normal = batch.set(1, g, 0, 0, 0).geometry.attributes.normal;
+
+    expect(normal.normalized).toBe(true);
+    expect(normal.getY(0)).toBe(1);
+  });
+
+  it("works its bounds out again only when told it reaches further", function () {
+    var batch = new ChunkBatch(new MeshBasicMaterial()),
+      g = triangle(),
+      geometry = batch.set(1, g, 0, 0, 0).geometry;
+
+    g.positions[6] = 10;
+    batch.touch(1, 2, 1, false);
+    expect(geometry.boundingBox.max.x).toBe(1);
+    batch.touch(1, 2, 1, true);
+    expect(geometry.boundingBox.max.x).toBe(10);
+    expect(geometry.boundingSphere.radius).toBeGreaterThan(5);
   });
 
   it("gives a chunk's marks to its shader, and no such to one without", function () {
@@ -397,6 +618,53 @@ describe("ChunkLod", function () {
     expect(t.lod.geometry[0]).toBe(null);
     t.lod.update(0, 0, 5);
     expect(t.log.filter((s) => s === "0:0").length).toBe(2);
+  });
+
+  it("drops of those not shown the one shown longest ago, and no more than it must", function () {
+    // one chunk, four levels of 1980 bytes: three fit
+    var log = [],
+      l = new ChunkLod({
+        material: new MeshBasicMaterial(),
+        limits: [10, 20, 30],
+        hysteresis: 0,
+        budget: 7000,
+        build: function (i, k) {
+          log.push(k);
+          return stub(99);
+        },
+      });
+
+    l.add(0, 0, 0, 0, 0, 0, 1, 1, 1);
+    l.update(-15, 0, 0);
+    l.update(-25, 0, 0);
+    l.update(-5, 0, 0);
+    // level 1 again, so that 2 is the one shown longest ago
+    l.update(-15, 0, 0);
+    expect(Array.from(l.built.subarray(0, 4))).toEqual([1, 1, 1, 0]);
+    l.update(-35, 0, 0);
+    expect(Array.from(l.built.subarray(0, 4))).toEqual([1, 1, 0, 1]);
+    expect(l.bytes).toBe(3 * 1980);
+    expect(log).toEqual([1, 2, 0, 3]);
+  });
+
+  it("lets go of the geometry of a level it drops", function () {
+    var t = lod(),
+      gone = 0;
+
+    t.lod.update(0, 0, 5);
+    t.lod.meshes.slice(0, 10).forEach(function (mesh) {
+      mesh.geometry.addEventListener("dispose", function () {
+        gone++;
+      });
+    });
+    t.lod.remove(3);
+    expect(gone).toBe(1);
+    t.lod.invalidate(4);
+    expect(gone).toBe(2);
+    t.lod.dispose();
+    expect(gone).toBe(10);
+    // (chunk 4's level built again went too)
+    expect(t.lod.bytes).toBe(0);
   });
 
   it("a chunk gone, or with nothing at its level, holds no geometry", function () {
@@ -595,6 +863,19 @@ describe("Lines", function () {
     // and empty again: nothing drawn
     l.set(reset(w));
     expect(l.mesh.visible).toBe(false);
+  });
+
+  it("an empty batch touches nothing it held", function () {
+    var l = new Lines(),
+      g;
+
+    l.set(batch(1));
+    g = l.mesh.geometry;
+    // (of another size, too)
+    l.set(strokes(512));
+    expect(l.mesh.visible).toBe(false);
+    expect(l.count).toBe(0);
+    expect(l.mesh.geometry).toBe(g);
   });
 
   it("is drawn over what stands in front of it only when asked to be", function () {
