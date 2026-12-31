@@ -222,6 +222,9 @@ reactive-property: an array of properties, and the one replaced still followed
 (it is: `unsubscribe` takes nothing off). three: `grown`'s copies, a geometry
 disposed of, `ChunkLod`'s oldest first, `Orbit`'s wheel and mirror.
 
+By the verifier of phase 5.3 and 5.4: no unit test holds the seeds of the
+generators `stacking`, `dsp`, `blocks` and `view/stands`: a changed one passes.
+
 ### 7. Deploys
 
 The game and the lab deployed only when they or a package they depend on

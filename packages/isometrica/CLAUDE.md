@@ -123,9 +123,6 @@ The pages to look at all this without a game are an app of their own:
 - `generators` - buildings, roads, vehicles, trees and stones out of boxes
   (what go3d converts to models), ground and climate, the farms' animals,
   smoke; `src/data` catalogue rows.
-- `modelling` - checklists for making anything the 3D view draws
-  (buildings, vehicles, animals, nature, ground, light, overlays): what
-  the reviews and the owner taught.
 
 ## Docs
 

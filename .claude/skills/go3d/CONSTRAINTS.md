@@ -383,7 +383,7 @@ Verbatim, in Russian; structured in English in `packages/isometrica-view/go3d/TO
 And on what was learnt: when the next building or cars are made, the rules
 gathered here are to be reused - checklists for models, houses, nature,
 trees, everything done in this session - kept as learnt knowledge for
-later sessions (now the `modelling` skill in `isometrica/`). The remarks
+later sessions (now the `modelling` skill in `isometrica-view/`). The remarks
 above are to-do for next sessions, not for that one.
 
 ## 2026-12-25, the owner on the list of features dropped with 2D

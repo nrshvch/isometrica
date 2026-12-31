@@ -12,7 +12,7 @@ call wrong at a glance reaches them.
 
 Read first: `.claude/skills/go3d/CONSTRAINTS.md` (the owner's words - the
 last section is what they rejected before), the checklists of
-`packages/isometrica/.claude/skills/modelling/` for what is in scope (what failed
+`packages/isometrica-view/.claude/skills/modelling/` for what is in scope (what failed
 before, and how it was seen), the step's `BRIEF.md` and `REPORT.md`. Review only the brief's scope; note what you see outside it in
 one line each, without judging the step by it.
 

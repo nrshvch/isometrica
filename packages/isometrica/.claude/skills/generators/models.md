@@ -1,6 +1,6 @@
 # From boxes to a 3D model
 
-What to check, and what failed before: the skill `modelling`.
+What to check, and what failed before: isometrica-view's skill `modelling`.
 
 A generator's boxes are the specification (what 2D painted); the 3D view
 makes a model of them, never draws the boxes as they are. Two rules, one

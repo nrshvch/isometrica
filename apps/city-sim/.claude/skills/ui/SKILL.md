@@ -1,14 +1,15 @@
 ---
 name: ui
-description: city-sim's own side - its React screens (HUD, bottom bar and card, catalogue and Replace, splash, welcome, city screen, debug panel, world map), how it holds isometrica's 3D view (hold.js) and how isometrica's tools talk to the screens (bridge, zustand store), its border, offline play (Service Worker, precache, updates, install), the saves Worker, the world on the server (a Durable Object a share, ?server=on), its icons and logo. Load before changing apps/city-sim/src, worker, public/sw.js or tools.
+description: city-sim's own side - its React screens (HUD, bottom bar and card, catalogue and Replace, splash, welcome, city screen, debug panel, world map), how it holds isometrica-view's 3D view (hold.js) and how isometrica-view's tools talk to the screens (bridge, zustand store), its border, offline play (Service Worker, precache, updates, install), the saves Worker, the world on the server (a Durable Object a share, ?server=on), its icons and logo. Load before changing apps/city-sim/src, worker, public/sw.js or tools.
 ---
 
 # city-sim: screens, offline, saves
 
-The world is isometrica's; city-sim holds its view (`src/ui/hold.js`) and
-puts its screens over the world. How buildings, roads, traffic or the
-view behave is isometrica's skills (buildings, generators, traffic...) and
-`docs/view.md` - change those there, not here.
+The world is isometrica's, its view isometrica-view's; city-sim holds the
+view (`src/ui/hold.js`) and puts its screens over the world. How buildings,
+roads or traffic behave is isometrica's skills (buildings, generators,
+traffic...), how they are drawn isometrica-view's and its `docs/view.md` -
+change those there, not here.
 
 ## Where
 
@@ -37,7 +38,7 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
     `buildings.js`), `city/` (`CityScreen.jsx`, `stats.js`).
   - `install.js`, `updates.js` - home screen, new releases.
   - `icons/` - generated, do not edit (denied for reading).
-- The view (isometrica `docs/view.md`, the view contract): isometrica's
+- The view (isometrica-view `docs/view.md`, the view contract): its
   `view3d`, the only one - opening `/` with no parameters plays it.
   `session.js` loads it with `hold.js` (dynamically imported, three.js
   with it, so the splash comes up first). `getView()` is it (camera reads

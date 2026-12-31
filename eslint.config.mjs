@@ -58,7 +58,8 @@ var ORDER =
   "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps, each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
-// for require() - CommonJS tools - and import()
+// for require() - CommonJS tools - and import(), by a string or by a template
+// literal with nothing put into it
 function boundary(files, forbidden, who) {
   var regex = [
       ...forbidden,
@@ -70,7 +71,8 @@ function boundary(files, forbidden, who) {
       ISOMETRICA_BY_PATH,
       GONE,
     ].join("|"),
-    message = who + " may not import this. " + ORDER;
+    message = who + " may not import this. " + ORDER,
+    value = (at) => "[" + at + "=/" + regex.replace(/\//g, "\\u002F") + "/]";
 
   return {
     files: files,
@@ -81,20 +83,19 @@ function boundary(files, forbidden, who) {
       ],
       "no-restricted-syntax": [
         "error",
-        {
-          selector:
-            "CallExpression[callee.name='require'] > Literal.arguments:first-child[value=/" +
-            regex.replace(/\//g, "\\u002F") +
-            "/]",
-          message: message,
-        },
-        {
-          selector:
-            "ImportExpression > Literal.source[value=/" +
-            regex.replace(/\//g, "\\u002F") +
-            "/]",
-          message: message,
-        },
+        ...[
+          "CallExpression[callee.name='require'] > .arguments:first-child",
+          "ImportExpression > .source",
+        ].flatMap((named) => [
+          { selector: named + value("value"), message: message },
+          {
+            selector:
+              named +
+              "[expressions.length=0] > TemplateElement" +
+              value("value.cooked"),
+            message: message,
+          },
+        ]),
       ],
     },
   };

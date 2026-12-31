@@ -1,7 +1,7 @@
 /**
  * How the game holds its view: the smallest start that runs the world and
  * draws it - the world's host and a clock moving it on a frame at a time,
- * the view (isometrica view3d) - and what the screens do with it that the
+ * the view (isometrica-view view3d) - and what the screens do with it that the
  * view contract leaves to each view; the player's tools (isometrica-view view/tools: placing
  * and roads, founding, looking at a building and its buttons, shaping
  * the ground), the city's border (2D's, client/cityarea), the tap that

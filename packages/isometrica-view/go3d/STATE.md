@@ -126,7 +126,7 @@ button (the command is there), shares on a server, floors over the ground
 Before it: 10e-handed, 10c-light, 10d-overlays, 11-models and
 12-nature have passed review, and the owner looked at them on 2026-12-25:
 liked as a whole, the remarks in `TODO.md`. What the steps taught is in
-the skill `modelling` (`packages/isometrica/.claude/skills/modelling`): a brief for
+the skill `modelling` (`packages/isometrica-view/.claude/skills/modelling`): a brief for
 anything drawn names its checklist.
 
 Notes left by the reviews: level 2's farm walls paler than level 1's;

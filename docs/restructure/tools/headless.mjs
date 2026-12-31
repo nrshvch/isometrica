@@ -1,8 +1,14 @@
 // node headless.mjs : what each headless entry pulls in (production edges, static+reexport+dynamic+worker), by directory; npm; browser globals ("!" at module top level, "f" in a function, "t" under typeof)
 import fs from "node:fs";
 const graph = JSON.parse(fs.readFileSync("graph.json"));
-// the same names before the move and after it
-const at = (f) => f.replace(/^(packages|apps)\//, "");
+// the same names before the moves and after them
+const at = (f) =>
+  f
+    .replace(/^(packages|apps)\//, "")
+    .replace(
+      /^isometrica\/src\/(view|view3d|worldmap|audio)\//,
+      "isometrica-view/src/$1/",
+    );
 const edges = graph.edges.map((e) => ({
     ...e,
     from: at(e.from),
@@ -18,7 +24,11 @@ const dir = (f) =>
   f.startsWith("shared/")
     ? f.split("/").slice(0, 2).join("/")
     : f.split("/").slice(0, -1).join("/");
+const known = new Set(files);
 function run(name, starts) {
+  const gone = starts.filter((s) => !known.has(s));
+  if (!starts.length || gone.length)
+    throw new Error(name + ": nothing at " + (gone.join() || "all"));
   const seen = new Map(starts.map((s) => [s, null])),
     q = [...starts],
     ext = {};
@@ -78,12 +88,13 @@ for (const c of [
   "serve",
 ])
   run("core/" + c, [`isometrica/src/core/${c}.js`]);
-run("view/host", ["isometrica/src/view/host.js"]);
-run("view/server.worker", ["isometrica/src/view/server.worker.js"]);
+run("view/host", ["isometrica-view/src/view/host.js"]);
+run("view/server.worker", ["isometrica-view/src/view/server.worker.js"]);
 run(
   "view all",
   [...new Set(files)].filter(
-    (f) => /^isometrica\/src\/view\/.*\.js$/.test(f) && !/\.test\./.test(f),
+    (f) =>
+      /^isometrica-view\/src\/view\/.*\.js$/.test(f) && !/\.test\./.test(f),
   ),
 );
 run("citygen", ["isometrica/src/citygen/index.js"]);
@@ -94,7 +105,7 @@ run("terragen/earth+ground", [
 ]);
 run("ground", ["ground/src/index.js"]);
 run("ground/mesh", ["ground/src/drawn.js"]);
-run("view3d/world.worker", ["isometrica/src/view3d/world.worker.js"]);
-run("worldmap/map.worker", ["isometrica/src/worldmap/map.worker.js"]);
+run("view3d/world.worker", ["isometrica-view/src/view3d/world.worker.js"]);
+run("worldmap/map.worker", ["isometrica-view/src/worldmap/map.worker.js"]);
 for (const w of ["index", "world", "shares", "saves"])
   run("city-sim/worker/" + w, [`city-sim/worker/${w}.js`]);

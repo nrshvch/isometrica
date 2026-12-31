@@ -124,10 +124,12 @@ written against 2D's camera and lighting, not yet on 3D: the sound skill),
   reworking how the game sounds go through the root `sound-design` program
   (state in `sound-design/`).
 - `worldmap` - the map of the world: its tiles, levels, files, shader.
+- `modelling` - checklists for making anything the 3D view draws
+  (buildings, vehicles, animals, nature, ground, light, overlays): what
+  the reviews and the owner taught.
 
 Of the world's (`packages/isometrica/.claude/skills`), for work here:
-`modelling` (checklists for anything drawn), `generators` (models.md: from
-boxes to a 3D model), `traffic`, `buildings` (server.md: `view/host`).
+`generators` (models.md: from boxes to a 3D model), `traffic`, `buildings` (server.md: `view/host`).
 
 ## Docs
 

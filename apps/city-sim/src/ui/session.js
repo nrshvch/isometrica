@@ -122,8 +122,8 @@ var core = null,
   waiting = [];
 
 //what the screens do with the view that the contract leaves to it
-//(hold.js, loaded with the world), and the view itself once up (isometrica
-//view3d, docs/view.md)
+//(hold.js, loaded with the world), and the view itself once up
+//(isometrica-view view3d, docs/view.md)
 var hold = null,
   view = null,
   //who hears the camera move (onCamera)
@@ -195,8 +195,8 @@ function keepCamera() {
     });
 }
 
-//2D's quarter turns and the yaw each is seen from (isometrica docs/view.md,
-//Camera: unturned from 225, then 135, 45, 315)
+//2D's quarter turns and the yaw each is seen from (isometrica-view
+//docs/view.md, Camera: unturned from 225, then 135, 45, 315)
 function turnsOf(yaw) {
   return mod(Math.round((225 - yaw) / 90), 4) | 0;
 }
@@ -362,8 +362,8 @@ export function explode(tile) {
  * Sets the building on tile on fire: it burns through most of a day, the
  * fire spreading from window to window, floor to floor, black smoke rolling
  * up off it over the city - then comes down, and what is left of it burns
- * on and smoulders, a burnt-out ruin till it is cleared (isometrica
- * view/tools fireUp).
+ * on and smoulders, a burnt-out ruin till it is cleared
+ * (isometrica-view view/tools fireUp).
  *
  * @param tile {number}
  */

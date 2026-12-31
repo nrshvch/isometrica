@@ -6,8 +6,9 @@ description: Checklists for making or converting anything the 3D view draws - bu
 # Modelling for the 3D view - what we learnt
 
 Each rule here was paid for with a failed review or a remark of the
-owner's. How the code works is in the `generators` skill
-([models.md](../generators/models.md)); this one is what to check.
+owner's. How the code works is in isometrica's `generators` skill
+(`packages/isometrica/.claude/skills/generators/models.md`); this one is
+what to check.
 
 - [buildings.md](buildings.md) - farms, houses, lots, sites, ruins
 - [vehicles-animals.md](vehicles-animals.md) - cars, buses, cows, bears
