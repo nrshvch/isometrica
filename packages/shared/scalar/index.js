@@ -32,4 +32,3 @@ export function smoothstep(a, b, x) {
 
   return t * t * (3 - 2 * t);
 }
-// a trial of the deploy paths

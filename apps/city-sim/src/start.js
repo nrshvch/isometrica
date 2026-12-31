@@ -6,4 +6,3 @@
 import Random from "shared/random";
 
 export var start = Random(Math.floor(Math.random() * 4294967296));
-// a trial of the deploy paths

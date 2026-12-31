@@ -29,4 +29,3 @@ export default function Home() {
     </main>
   );
 }
-// a trial of the deploy paths
