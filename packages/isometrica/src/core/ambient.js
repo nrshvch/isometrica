@@ -8,6 +8,7 @@ import Woods from "./woods";
 import BuildingService from "./buildings";
 import Terrain from "./terrain";
 import Events from "shared/events";
+import { clamp, smoothstep } from "shared/scalar";
 import namespace from "./namespace.js";
 import Climate from "./climate";
 
@@ -123,15 +124,6 @@ function hash(x, y, salt) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function smoothstep(lo, hi, v) {
-  var t = clamp01((v - lo) / (hi - lo));
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * How thick stones lie around x, y, from 0 to 1: now and then a field of
  * them, packed tight in the middle and thinning out far around it, and here
@@ -145,7 +137,7 @@ function rockField(x, y) {
 
   //squared, so that it thins out slowly towards the edge and fast only in
   //the middle
-  field = Math.pow(clamp01((field - 0.35) / 0.55), 2) * FIELD_ROCKS;
+  field = Math.pow(clamp((field - 0.35) / 0.55, 0, 1), 2) * FIELD_ROCKS;
   group = smoothstep(0.72, 1, group) * GROUP_ROCKS;
 
   return 1 - (1 - field) * (1 - group);

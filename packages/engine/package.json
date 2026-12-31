@@ -11,10 +11,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "shared": "file:../shared",
     "three": "0.187.0"
   },
   "devDependencies": {
-    "shared": "file:../shared",
     "vitest": "5.1.1"
   }
 }

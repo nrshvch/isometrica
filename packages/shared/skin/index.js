@@ -14,13 +14,14 @@
  * right-handed axes), count, triangles: 2 * sides * rings}. Every other
  * ring is turned half a side.
  */
+import { mod } from "../scalar/index.js";
 
 // the rays: round, and from one pole to the other
 var ROUND = 28,
   DOWN = 15;
 
 function around(j) {
-  return ((j % ROUND) + ROUND) % ROUND;
+  return mod(j, ROUND);
 }
 
 /**

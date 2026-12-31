@@ -11,6 +11,7 @@ import { MATERIALS } from "../shared/gen/isobox";
 import { partBoxes, housesOf, houseBoxes, frameOf } from "../shared/gen/houses";
 import { moved, clip, ruined } from "../shared/gen/isobox";
 import { linear as toLinear } from "./sky";
+import { mod } from "shared/scalar";
 import { model, seen, tinted, clusters, hulls, pressed } from "shared/boxmodel";
 
 // units a tile (isobox TILE); a texture cell's texels a side
@@ -70,7 +71,7 @@ export function cellOf(material, side) {
 function sheen(u, v, side) {
   if (side !== "side") return 0.04;
 
-  var s = (((u + v) % 9) + 9) % 9,
+  var s = mod(u + v, 9),
     k = 0.04 + (0.12 * v) / 12;
 
   return s < 1 ? k + 0.2 : s < 2 ? k + 0.09 : k;

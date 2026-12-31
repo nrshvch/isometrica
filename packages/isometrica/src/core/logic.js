@@ -1,5 +1,6 @@
 import Events from "shared/events";
 import { toss } from "shared/random";
+import { mod } from "shared/scalar";
 import Terrain from "./terrain";
 import Buildings from "./buildings";
 import VTime from "./vtime";
@@ -122,7 +123,7 @@ Logic.prototype.name = function () {
   var n = this.named + 1,
     every = this.nameEvery;
 
-  n += (((this.nameAt - n) % every) + every) % every;
+  n += mod(this.nameAt - n, every);
 
   return (this.named = n);
 };

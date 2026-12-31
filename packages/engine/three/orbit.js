@@ -9,6 +9,7 @@
  * See .claude/skills/go3d/SKILL.md, section 7.
  */
 import { Vector3 } from "three";
+import { mod } from "shared/scalar";
 import { mirror } from "./left";
 
 var RAD = Math.PI / 180;
@@ -39,7 +40,7 @@ export default function Orbit(o) {
 
 /** Turns by dyaw and tilts by dtilt degrees, the tilt kept in its caps. */
 Orbit.prototype.turn = function (dyaw, dtilt) {
-  this.yaw = (((this.yaw + dyaw) % 360) + 360) % 360;
+  this.yaw = mod(this.yaw + dyaw, 360);
   this.tilt = Math.min(this.maxTilt, Math.max(this.minTilt, this.tilt + dtilt));
 };
 

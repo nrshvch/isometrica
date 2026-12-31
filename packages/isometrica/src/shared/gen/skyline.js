@@ -23,6 +23,7 @@ import {
   scale,
   ring,
 } from "./dsp.js";
+import { clamp, smooth } from "shared/scalar";
 
 //how fast sound goes, metres a second - for the pitch of what goes by
 var SOUND = 343;
@@ -88,10 +89,6 @@ var OCTAVES = [
 //the further off
 var LOUD = { vehicle: 0.35, brakes: 0.45 };
 
-function clamp(x, a, b) {
-  return x < a ? a : x > b ? b : x;
-}
-
 //how much of the top is left of something r metres off - taken by the air,
 //and by the buildings in the way
 function airAt(r) {
@@ -100,9 +97,7 @@ function airAt(r) {
 
 //smoothly up from nothing at the start, and back down to it at the end
 function fade(u, edge) {
-  var s = clamp(Math.min(u, 1 - u) / edge, 0, 1);
-
-  return s * s * (3 - 2 * s);
+  return smooth(Math.min(u, 1 - u) / edge);
 }
 
 /* ------------------------------------------------------------------------

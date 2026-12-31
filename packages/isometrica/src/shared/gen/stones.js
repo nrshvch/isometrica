@@ -3,6 +3,7 @@
  * building leaves; a tile's worth to a picture, pivot 32, 24.
  * See packages/isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
+import { mod } from "shared/scalar";
 
 //the picture: a tile's worth, and where the middle of the tile is on it - so
 //that a point x, y along the tile (0..32) and z up stands at OX + x - y,
@@ -333,11 +334,7 @@ function wrapped(x, y, s, cells) {
     sy = fy * fy * (3 - 2 * fy);
 
   function at(i, j) {
-    return hash(
-      (((x0 + i) % cells) + cells) % cells,
-      (((y0 + j) % cells) + cells) % cells,
-      s,
-    );
+    return hash(mod(x0 + i, cells), mod(y0 + j, cells), s);
   }
 
   var a = at(0, 0),

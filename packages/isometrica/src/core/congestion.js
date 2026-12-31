@@ -7,6 +7,7 @@
  * world knows it (once the cars are all the world's agents), that is what
  * counts instead (measured). Skill traffic, cars.md (Called out).
  */
+import { mod } from "shared/scalar";
 
 var HOUR = 3600000,
   DAY = 24 * HOUR;
@@ -93,7 +94,7 @@ Congestion.prototype.pace = function (tile, now) {
   }
 
   var busy = this._busy.get(city._id),
-    hour = (((now % DAY) + DAY) % DAY) / HOUR;
+    hour = mod(now, DAY) / HOUR;
 
   if (busy === undefined) this._busy.set(city._id, (busy = busyOf(city)));
 

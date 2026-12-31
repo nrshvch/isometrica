@@ -3,6 +3,7 @@
  * the hand-drawn trees' codes.
  * See packages/isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
+import { mod } from "shared/scalar";
 import BuildingCode from "./buildingcode";
 
 //over the parks' codes (data/parks)
@@ -134,7 +135,7 @@ function variants(layer) {
  * @param turns {number}
  */
 function turned(path, turns) {
-  turns = ((turns % 4) + 4) % 4;
+  turns = mod(turns, 4);
 
   if (turns === 0 || !TURNING.test(path)) return path;
 

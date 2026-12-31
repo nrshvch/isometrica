@@ -4,6 +4,7 @@
  * seamless loops, loudness.
  * See packages/isometrica/.claude/skills/sound/SKILL.md (Where).
  */
+import { clamp, mod } from "shared/scalar";
 
 export var TAU = Math.PI * 2;
 
@@ -104,7 +105,7 @@ export function wander(rnd, length, every) {
   for (var i = 0; i < n; i++) points.push(rnd());
 
   return function (t) {
-    var u = (((t / length) % 1) + 1) % 1,
+    var u = mod(t / length, 1),
       x = u * n,
       i = Math.floor(x),
       f = x - i,
@@ -350,7 +351,7 @@ export function lay(ch, sound, at, pan, gain, loop) {
     left = ch[0],
     right = ch[1];
 
-  if (loop) at = ((at % n) + n) % n;
+  if (loop) at = mod(at, n);
 
   for (i = 0, j = at; i < sound.length; i++, j++) {
     if (j >= n) {
@@ -547,10 +548,6 @@ export function ring(ch, rate, seconds, bright, size) {
 /* ------------------------------------------------------------------------
  * Somewhere off - for what stands out of a loop that goes on all the time
  * --------------------------------------------------------------------- */
-
-function clamp(x, a, b) {
-  return x < a ? a : x > b ? b : x;
-}
 
 //a curve through evenly spaced points, u 0..1, smooth all the way through
 //them (Catmull-Rom's)

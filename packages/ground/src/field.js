@@ -9,6 +9,7 @@
  * of it over the middle has a sample.
  * See packages/isometrica/docs/view.md (The ground in three axes).
  */
+import { clamp } from "shared/scalar";
 import { shapeLevel } from "./shape.js";
 import { STEP, middleOf } from "./spans.js";
 
@@ -78,7 +79,10 @@ export function fill(ground, x0, y0, w, h, stands) {
   }
   for (k = 0, q = 0; k < gh; k++)
     for (i = 0; i < gw; i++, q++)
-      G[q] = ground.heightAt(clamp(x0 - 1 + i), clamp(y0 - 1 + k));
+      G[q] = ground.heightAt(
+        clamp(x0 - 1 + i, 0, LAST),
+        clamp(y0 - 1 + k, 0, LAST),
+      );
 
   for (k = 0, c = 0; k < nz; k++)
     for (i = 0; i < nx; i++, c++) {
@@ -212,10 +216,6 @@ export function fill(ground, x0, y0, w, h, stands) {
     beds: beds,
     dug: dug,
   };
-}
-
-function clamp(v) {
-  return v < 0 ? 0 : v > LAST ? LAST : v;
 }
 
 /**

@@ -13,6 +13,7 @@
  * high that its top corner is never off the top of the picture, the
  * picture as much taller as the slope falls away under that.
  */
+import { mod, smooth } from "shared/scalar";
 export var MAX = 3;
 
 export var GENTLE = [
@@ -116,7 +117,7 @@ export var ROCK_AT = 2.2;
 export function rockOf(s, jitter) {
   var t = (s - ROCK_AT) / 0.5 + 0.5 + 0.5 * (jitter - 0.5);
 
-  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  return smooth(t);
 }
 
 /* --- Walls ------------------------------------------------------------ */
@@ -193,7 +194,7 @@ export function wallPieces(tl, tr, bl, br) {
       db: b1 - b0,
       hl: t0 - b0,
       bl: b0,
-      v: ((b0 % 2) + 2) % 2,
+      v: mod(b0, 2),
     });
   }
 

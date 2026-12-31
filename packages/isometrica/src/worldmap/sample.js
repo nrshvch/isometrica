@@ -5,6 +5,7 @@
  * that makes a world's map ahead (tools/worldmap.mjs), the map's worker,
  * the page. See packages/isometrica/.claude/skills/worldmap/SKILL.md.
  */
+import { clamp } from "shared/scalar";
 import Climate from "../core/climate";
 import Woods from "../core/woods";
 import { rockOf } from "../shared/gen/slopes";
@@ -100,8 +101,16 @@ function woodOf(x, y, h, step) {
   for (var k = 0; k < side * side; k++)
     if (
       Woods.treeAt(
-        clamp(x + Math.floor((((k % side) + 0.5) / side - 0.5) * step)),
-        clamp(y + Math.floor(((((k / side) | 0) + 0.5) / side - 0.5) * step)),
+        clamp(
+          x + Math.floor((((k % side) + 0.5) / side - 0.5) * step),
+          0,
+          WORLD - 1,
+        ),
+        clamp(
+          y + Math.floor(((((k / side) | 0) + 0.5) / side - 0.5) * step),
+          0,
+          WORLD - 1,
+        ),
         h,
         h,
       ) !== null
@@ -109,10 +118,6 @@ function woodOf(x, y, h, step) {
       n++;
 
   return Math.round((n / side / side) * 4) / 4;
-}
-
-function clamp(v) {
-  return v < 0 ? 0 : v > WORLD - 1 ? WORLD - 1 : v;
 }
 
 /**
@@ -139,7 +144,11 @@ export function Sampling(height, x0, y0, step, size) {
 }
 
 Sampling.prototype.at = function (origin, i) {
-  return clamp(origin + ((i - APRON) * this.step + (this.step >> 1)));
+  return clamp(
+    origin + ((i - APRON) * this.step + (this.step >> 1)),
+    0,
+    WORLD - 1,
+  );
 };
 
 Sampling.prototype.row = function (j) {
@@ -174,8 +183,11 @@ Sampling.prototype.run = function (until) {
 
       if (h > 0) {
         var gx =
-            (up ? row[i + this.reach] : this.height(clamp(x + REACH), y)) - h,
-          gy = (up ? up[i] : this.height(x, clamp(y + REACH))) - h;
+            (up
+              ? row[i + this.reach]
+              : this.height(clamp(x + REACH, 0, WORLD - 1), y)) - h,
+          gy =
+            (up ? up[i] : this.height(x, clamp(y + REACH, 0, WORLD - 1))) - h;
 
         steep =
           Math.sqrt(gx * gx + gy * gy) /

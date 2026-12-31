@@ -9,6 +9,7 @@
  * (world.worker.js), the page shows it (shade.js), the shaders read it
  * (sky.js skyRelieved).
  */
+import { smooth, smoothstep } from "shared/scalar";
 import { sweep } from "shared/sunshade";
 
 // texels a side (a tile each, its middle the texel's); a height's unit in
@@ -189,9 +190,8 @@ function sheet(bytes, x, y, z) {
       w = (1 - dx) * (1 - dz),
       e = (top - y - SLOPE * (dx + dz) - ROOM) / SOFT;
 
-    e = Math.max(0, Math.min(1, e));
     plain += w * t;
-    w *= 1 - e * e * (3 - 2 * e);
+    w *= 1 - smooth(e);
     sum += w * t;
     all += w;
   }
@@ -231,10 +231,7 @@ export function fieldNear(bytes, x, y, z, dir) {
     if (k > 0) {
       if (top - before > JUMP) walled = true;
       if (walled) {
-        var e = (top - y - rise * d - NEAR[0]) / (NEAR[1] - NEAR[0]);
-
-        e = Math.max(0, Math.min(1, e));
-        most = Math.max(most, e * e * (3 - 2 * e));
+        most = Math.max(most, smoothstep(NEAR[0], NEAR[1], top - y - rise * d));
       }
     }
     before = top;
@@ -271,9 +268,7 @@ export function fieldLight(bytes, x, y, z, dir, edges) {
 
 /** How much of the light is left to a point `over` tiles under the shadow's top (edges: ON_GROUND or ON_THINGS). */
 export function shadeOf(over, edges) {
-  var k = Math.max(0, Math.min(1, (over - edges[0]) / (edges[1] - edges[0])));
-
-  return 1 - k * k * (3 - 2 * k);
+  return 1 - smoothstep(edges[0], edges[1], over);
 }
 
 /**

@@ -4,6 +4,7 @@
  * materials, interiors and seams, ruins; a tile is 32 units each way.
  * See packages/isometrica/.claude/skills/generators/boxes.md (isobox).
  */
+import { mod } from "shared/scalar";
 
 var TILE = 32,
   TILE_W = 64,
@@ -792,10 +793,6 @@ function hash(i, j, k) {
   h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
 
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
-}
-
-function mod(v, n) {
-  return ((v % n) + n) % n;
 }
 
 //how much lighter (above 0) or darker a colour is made

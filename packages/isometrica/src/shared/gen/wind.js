@@ -18,10 +18,7 @@ import {
   level,
   scale,
 } from "./dsp.js";
-
-function clamp(x) {
-  return x < 0 ? 0 : x > 1 ? 1 : x;
-}
+import { clamp } from "shared/scalar";
 
 //a real wind's octaves, Hz and dB (McDermott & Simoncelli's "Wind
 //whistling", measured: sound-design/knowledge/wind.md) - and its edges:
@@ -117,6 +114,8 @@ export function steady(rnd, b) {
   return function (t) {
     return clamp(
       b.mean + b.depth * (2 * slow(t) - 1) + 0.3 * b.depth * (2 * quick(t) - 1),
+      0,
+      1,
     );
   };
 }
@@ -139,7 +138,11 @@ export function gusting(rnd, seconds, top) {
         ? (1 - Math.cos((Math.PI * t) / up)) / 2
         : (1 + Math.cos((Math.PI * (t - up)) / (seconds - up))) / 2;
 
-    return clamp(top * s * (0.8 + 0.2 * swell(t)) * (0.88 + 0.24 * flutter(t)));
+    return clamp(
+      top * s * (0.8 + 0.2 * swell(t)) * (0.88 + 0.24 * flutter(t)),
+      0,
+      1,
+    );
   };
 }
 
@@ -178,7 +181,7 @@ export function blow(rnd, rate, n, W, floor, seconds) {
         b = bands[k];
         b.now = b.loud * (0.75 + 0.5 * b.moves(t)) * Math.pow(s, b.tilt);
       }
-      top.set("lowpass", EDGES[1] * (0.6 + 0.8 * clamp(s)), 0.707);
+      top.set("lowpass", EDGES[1] * (0.6 + 0.8 * clamp(s, 0, 1)), 0.707);
     }
 
     var x = source(),

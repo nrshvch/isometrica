@@ -20,16 +20,8 @@ import {
   scale,
   rms,
 } from "./dsp.js";
+import { smooth } from "shared/scalar";
 import { steady, gusting, blow } from "./wind.js";
-
-function clamp(x) {
-  return x < 0 ? 0 : x > 1 ? 1 : x;
-}
-
-function smooth(x) {
-  x = clamp(x);
-  return x * x * (3 - 2 * x);
-}
 
 //the wind's speed from its strength W 0..1, m/s: a storm's 6 to a
 //katabatic's 34 (120 km/h)

@@ -6,6 +6,7 @@
  * painted colour, the fog and the clouds' shadows in its shader.
  * go3d/knowledge/threejs.md (The ground and the light).
  */
+import { mod, smooth } from "shared/scalar";
 import { CUT_VERTEX, cutFragment, THING } from "./cutaway";
 import Weather from "../view/weather";
 import Wind from "../view/wind";
@@ -143,12 +144,6 @@ function lum(c) {
   return (c[0] + c[1] + c[2]) / 3;
 }
 
-function smooth(k) {
-  k = Math.max(0, Math.min(1, k));
-
-  return k * k * (3 - 2 * k);
-}
-
 /**
  * 2D's sun(h, north): the sky's light, the sun's, and the way to the sun
  * in the 3D world ([x, up, z]: 2D's y is z) - a face looking along n is
@@ -214,7 +209,7 @@ export function daylight(h, north) {
 
 /** Whether hour h is the night's: the sun down (2D's lighting night). */
 export function isNight(h) {
-  h = ((h % 24) + 24) % 24;
+  h = mod(h, 24);
 
   return h < SUNRISE || h >= SUNSET;
 }
@@ -519,7 +514,7 @@ Sky.prototype.step = function (now, wall, scale) {
 };
 
 function wrap(v) {
-  return ((v % WRAP) + WRAP) % WRAP;
+  return mod(v, WRAP);
 }
 
 function f(v) {

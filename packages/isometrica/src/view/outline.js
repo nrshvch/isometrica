@@ -9,15 +9,12 @@
  */
 import Terrain from "../core/terrain";
 import { trace, inward } from "shared/outline";
+import { clamp } from "shared/scalar";
 import { heightAt } from "./relief";
 
 var C = [0, 0, 0, 0],
   IN = [0, 0],
   EPS = 1e-6;
-
-function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
 
 /** How high the view draws the sea over height 0, steps (view3d
  * chunkmesh SHORE_WATER): what lies on the water lies this high. */
@@ -106,7 +103,7 @@ export function rings(terrain, tiles, inset, underwater, lots) {
 
         var px = o.x[at] + IN[0] * inset,
           py = o.y[at] + IN[1] * inset,
-          h = heightAt(C, clamp01(px - tx), clamp01(py - ty));
+          h = heightAt(C, clamp(px - tx, 0, 1), clamp(py - ty, 0, 1));
 
         // a point the line is at already (the last edge's end) once
         if (

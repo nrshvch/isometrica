@@ -35,6 +35,8 @@ packages/shared/<lib>/
 
 - `detmath` - sin, cos, exp, log, log2, pow, atan, atan2, tanh, hypot out
   of + - * / and sqrt: the same numbers in every engine (Terragen's world).
+- `scalar` - clamp, mod (never below 0), smooth, smoothstep: the few sums on
+  one number, their bits pinned (terragen's world is made with them).
 - `hash` - Hash: a 64-bit hash fed a piece at a time (u32, f64, str, the
   bytes of a typed array); the same pieces, the same digest.
 - `events` - the emitter the world fires: `Events.on`, `once`, `off`, `fire` on

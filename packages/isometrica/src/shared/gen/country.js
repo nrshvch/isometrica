@@ -25,16 +25,7 @@ import {
   put,
   again,
 } from "./dsp.js";
-
-function clamp(x, a, b) {
-  return x < a ? a : x > b ? b : x;
-}
-
-function smooth(x) {
-  x = clamp(x, 0, 1);
-
-  return x * x * (3 - 2 * x);
-}
+import { smooth } from "shared/scalar";
 
 /* ------------------------------------------------------------------------
  * What goes on all the time

@@ -8,6 +8,7 @@ import { createBridge } from "./bridge";
 import { store, keptTilt, keepTilt } from "./store";
 import { camera as cameraRecord } from "isometrica/view/contract";
 import { start as first } from "../start";
+import { mod } from "shared/scalar";
 
 //the id of a new city to start from the initial city, rather than from
 //nothing - kept over the page going up again on it (startFreshCity)
@@ -197,11 +198,11 @@ function keepCamera() {
 //2D's quarter turns and the yaw each is seen from (isometrica docs/view.md,
 //Camera: unturned from 225, then 135, 45, 315)
 function turnsOf(yaw) {
-  return (((Math.round((225 - yaw) / 90) % 4) + 4) % 4) | 0;
+  return mod(Math.round((225 - yaw) / 90), 4) | 0;
 }
 
 function yawOf(turns) {
-  return (((225 - 90 * turns) % 360) + 360) % 360;
+  return mod(225 - 90 * turns, 360);
 }
 
 //The camera where the save says the player left off (2D's cityman

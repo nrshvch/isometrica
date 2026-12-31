@@ -4,6 +4,7 @@
  * See packages/isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
 import Simplex from "simplex-noise";
+import { clamp, smoothstep } from "shared/scalar";
 import Trees from "../data/trees";
 import Climate from "./climate";
 
@@ -214,10 +215,6 @@ function hash(x, y, salt) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function clamp01(v) {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
 /**
  * Which wood the tile at x, y is in, as an index into WOODS: where two shade
  * into each other, now one and now the other.
@@ -259,19 +256,16 @@ function woodAt(x, y, low) {
   return w;
 }
 
-function smoothstep(lo, hi, v) {
-  var t = clamp01((v - lo) / (hi - lo));
-  return t * t * (3 - 2 * t);
-}
-
 /**
  * Whether a tree grows on the tile at x, y of the wood w - it stands
  * thicker in places, and in a glade none do; and where the climate has it,
  * only so many of them (FLORA density).
  */
 function grows(x, y, w, density) {
-  var thick = clamp01(
+  var thick = clamp(
     0.8 + 0.7 * simplex.noise2D(x / GLADE + 71.9, y / GLADE - 301.3),
+    0,
+    1,
   );
 
   return hash(x, y, 22) < WOODS[w].density * thick * density;

@@ -3,6 +3,7 @@
  * picked by a hash of when it is (Weather.at). For now only a clear sky.
  * See packages/isometrica/.claude/skills/rendering/weather.md.
  */
+import { smooth } from "shared/scalar";
 
 var HOUR = 3600000;
 
@@ -68,12 +69,6 @@ function kindOf(n) {
   while (k < ORDER.length - 1 && r >= ODDS[k]) r -= ODDS[k++];
 
   return ORDER[k];
-}
-
-function smooth(k) {
-  k = Math.max(0, Math.min(1, k));
-
-  return k * k * (3 - 2 * k);
 }
 
 //what of it there is at hour h of the game's time - from its beginning -

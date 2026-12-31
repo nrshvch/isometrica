@@ -19,6 +19,7 @@ import {
   Vector3,
 } from "three";
 import { Stage, Orbit } from "engine/three";
+import { mod } from "shared/scalar";
 import Terrain from "../core/terrain";
 import Feed from "../view/feed";
 import { wide as gridWide, ink as gridInk } from "../view/grid";
@@ -447,7 +448,7 @@ function dayClock(self) {
 }
 
 function hourOf(ms) {
-  return (((ms % DAY_MS) + DAY_MS) % DAY_MS) / 3600000;
+  return mod(ms, DAY_MS) / 3600000;
 }
 
 // the light where the view looks (sky.js: 2D's, by how far north), and
@@ -1010,7 +1011,7 @@ View3D.prototype.setCamera = function (c) {
       Math.abs(y - w.y) < 1e-6;
 
   if (!there) w.put(x, y, c.cell);
-  if (c.yaw !== undefined) o.yaw = ((c.yaw % 360) + 360) % 360;
+  if (c.yaw !== undefined) o.yaw = mod(c.yaw, 360);
   if (c.tilt !== undefined) o.turn(0, c.tilt - o.tilt);
   if (c.scale !== undefined && c.scale > 0)
     o.zoom(this.height / (2 * Math.tan((FOV / 2) * RAD) * c.scale));

@@ -5,6 +5,7 @@
  */
 import * as Looks from "./looks.js";
 import SimplexNoise from "simplex-noise";
+import { mod, smoothstep } from "shared/scalar";
 import {
   GENTLE,
   STEEP,
@@ -847,12 +848,6 @@ function ramp(stops, t) {
   return stops[stops.length - 1][1].slice();
 }
 
-function smoothstep(a, b, x) {
-  var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-
-  return t * t * (3 - 2 * t);
-}
-
 //water: palette's blues under a gentle swell, ripples running level across
 //the screen - along u + v - broken up into short lines of light, and the
 //odd trough of shade; as the frames go round (s.t), the ripples run on a
@@ -1047,8 +1042,8 @@ function worley(points, n, u, v) {
     for (var di = -1; di <= 1; di++) {
       var a = ci + di,
         b = cj + dj,
-        wa = ((a % n) + n) % n,
-        wb = ((b % n) + n) % n,
+        wa = mod(a, n),
+        wb = mod(b, n),
         k = (wb * n + wa) * 3,
         du = points[k] + (a - wa) / n - u,
         dv = points[k + 1] + (b - wb) / n - v,

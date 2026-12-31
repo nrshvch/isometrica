@@ -6,6 +6,7 @@
  * into a wash. The view draws it by these (view3d/ground.js, in its
  * shader). See packages/isometrica/docs/view.md (Tools).
  */
+import { smoothstep } from "shared/scalar";
 
 /** The line's width at the nearest zoom, CSS pixels: the one constant. */
 export var GRID_PX = 3;
@@ -47,12 +48,7 @@ export function pixels(scaleMax, scale) {
 
 /** How much of the grid is left at scale, 0..1: fading out far off. */
 export function shown(scale) {
-  var k = Math.max(
-    0,
-    Math.min(1, (1 / scale - 1 / GRID_NEAR) / (1 / GRID_FAR - 1 / GRID_NEAR)),
-  );
-
-  return 1 - k * k * (3 - 2 * k);
+  return 1 - smoothstep(1 / GRID_NEAR, 1 / GRID_FAR, 1 / scale);
 }
 
 /**

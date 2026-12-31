@@ -23,6 +23,7 @@ import { CALLS } from "../shared/gen/calls.js";
 import { MOTORS, Gearbox } from "../shared/gen/motors.js";
 import { carhornWay } from "../shared/gen/horns.js";
 import MOTOR_WORKLET from "./motor.worklet.js?worker&url";
+import { clamp, smooth } from "shared/scalar";
 import MusicPlayer from "./music";
 import { far, further, gainAt, Voice, BEND } from "./distance";
 import { sleep, wake } from "./wake";
@@ -261,16 +262,6 @@ var STORE = { music: "isometrica.music", sounds: "isometrica.sounds" },
   vec3 = glMatrix.vec3,
   at = new Float32Array(3),
   onScreen = new Float32Array(3);
-
-function clamp(x) {
-  return x < 0 ? 0 : x > 1 ? 1 : x;
-}
-
-function smooth(k) {
-  k = clamp(k);
-
-  return k * k * (3 - 2 * k);
-}
 
 //how much of the cars - or what else goes by `gone` - is heard as far off
 //as d: all of it zoomed all the way in, none from d `gone` out
@@ -912,7 +903,7 @@ Soundman.prototype.places = function (weather) {
     day = this.daylight(),
     rough = smooth((weather.wind - 0.9) / 1.2),
     //rain and storm drown the birds out a bit
-    wet = 1 - 0.6 * clamp(weather.rain),
+    wet = 1 - 0.6 * clamp(weather.rain, 0, 1),
     //the town on screen has the country quieter under its hum
     hush = 1 - TOWN_HUSH * smooth(land.city / 0.3),
     when = {
@@ -927,7 +918,7 @@ Soundman.prototype.places = function (weather) {
   PLACES.forEach(function (p) {
     //one into the next by power, so it does not dip in between
     var share = Math.sqrt(land[p.by]),
-      gain = share * Math.sqrt(clamp(when[p.when]));
+      gain = share * Math.sqrt(clamp(when[p.when], 0, 1));
 
     if (p.by === "wild") gain *= hush;
     if (p.wet) gain *= wet;
@@ -1067,7 +1058,7 @@ Soundman.prototype.skyline = function () {
     [SKYLINE.rush, rush],
     [SKYLINE.night, 1 - day],
   ].forEach(function (w) {
-    self.loop(w[0], gain * Math.sqrt(clamp(w[1])), self.dull);
+    self.loop(w[0], gain * Math.sqrt(clamp(w[1], 0, 1)), self.dull);
   });
 };
 
@@ -1182,7 +1173,7 @@ Soundman.prototype.animals = function (wall) {
       gain:
         ANIMALS_LOUD *
         between(c.gain) *
-        (1 - 0.45 * clamp(Math.sqrt(p.x * p.x + p.y * p.y))),
+        (1 - 0.45 * clamp(Math.sqrt(p.x * p.x + p.y * p.y), 0, 1)),
       pan: p.x * 0.8,
       rate: Math.pow(2, ((2 * Math.random() - 1) * CALLS.pitch) / 12),
       far: true,
@@ -1362,7 +1353,7 @@ Soundman.prototype.blasts = function (wall) {
     this.lastBlast = wall;
     this.play(buf, {
       gain: BLAST_LOUD * (1 - 0.6 * smooth((off - 0.6) / (BLAST_OFF - 0.6))),
-      pan: clamp((onScreen[0] + 1) / 2) * 1.2 - 0.6,
+      pan: clamp((onScreen[0] + 1) / 2, 0, 1) * 1.2 - 0.6,
       //into it as far as it is late, at most to its boom
       offset: Math.min(lead, Math.max(0, lead - till)),
       far: true,
@@ -1790,7 +1781,7 @@ Soundman.prototype.honk = function (d, p, wall, friendly) {
   if (!this.pitch.has(d)) this.pitch.set(d, 0.97 + Math.random() * 0.07);
 
   this.play(buf, {
-    gain: (friendly ? 0.8 : 1) * (1 - 0.45 * clamp(off)),
+    gain: (friendly ? 0.8 : 1) * (1 - 0.45 * clamp(off, 0, 1)),
     pan: p.x * 0.8,
     rate: this.pitch.get(d),
     far: true,
@@ -1855,7 +1846,7 @@ Soundman.prototype.motors = function (wall, d) {
     now = ctx.currentTime;
 
   this.running.forEach(function (c, driver) {
-    c.fade = clamp(c.fade + ((c.wanted ? 1 : -1) * dt) / MOTOR_FADE);
+    c.fade = clamp(c.fade + ((c.wanted ? 1 : -1) * dt) / MOTOR_FADE, 0, 1);
     if (c.fade <= 0 && !c.wanted) {
       self.motorOff(driver, c);
       return;
@@ -1917,7 +1908,7 @@ function speedOf(driver) {
 //how loud from where on screen: quieter off the middle, gone off the edge
 function onScreenGain(p) {
   return (
-    (1 - 0.45 * clamp(Math.hypot(p.x, p.y))) *
+    (1 - 0.45 * clamp(Math.hypot(p.x, p.y), 0, 1)) *
     (1 - smooth((Math.abs(p.x) - 0.95) / 0.25))
   );
 }

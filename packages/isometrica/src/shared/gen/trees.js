@@ -3,6 +3,7 @@
  * four sides each, and falling for the bulldozer (FALLS).
  * See packages/isometrica/.claude/skills/generators/ground.md (Woods, trees, stones).
  */
+import { clamp } from "shared/scalar";
 import * as Looks from "./looks.js";
 
 var W = 80,
@@ -82,10 +83,6 @@ function normalize(v) {
 
 function dot(a, b) {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function clamp(v, lo, hi) {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 //0..1, the same for the same numbers

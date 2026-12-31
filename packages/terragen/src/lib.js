@@ -4,6 +4,9 @@
  * libraries with tests and benches (skill `terrain` §5).
  */
 import D from "shared/detmath";
+import { smoothstep } from "shared/scalar";
+
+export { smoothstep };
 
 export var WORLD = 65536;
 
@@ -217,12 +220,6 @@ export function blur(macro, ch, r) {
         ch[y * n + x] = s / c;
       }
   }
-}
-
-export function smoothstep(a, b, x) {
-  var t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-
-  return t * t * (3 - 2 * t);
 }
 
 //the ground over a macro map's base (steps, <= 0 sea), belt (massif,

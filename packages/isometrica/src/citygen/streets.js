@@ -3,6 +3,7 @@
  * grid first for Peepsopolis), boulevards, roundabouts, the square.
  * See packages/isometrica/.claude/skills/citygen/layouts.md (city, Peepsopolis) and engine.md (roads).
  */
+import { clamp } from "shared/scalar";
 import { ROAD, WATER, KEPT, SIDES } from "./plan";
 
 //largest block (short x long side, between streets) by reach
@@ -19,10 +20,6 @@ export function districtOf(reach) {
     if (reach < DISTRICTS[i].upTo) return DISTRICTS[i];
 
   return DISTRICTS[DISTRICTS.length - 1];
-}
-
-function clamp(v, lo, hi) {
-  return v < lo ? lo : v > hi ? hi : v;
 }
 
 function cutAt(random, extent, cuttingLong, d) {
