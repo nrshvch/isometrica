@@ -97,7 +97,7 @@ describe("the world's axes in three's space", function () {
     expect(Math.abs(y[0])).toBeLessThan(1e-6);
   });
 
-  // traffic keeps right (view/traffic rightOf: (dy, -dx)): on the screen
+  // traffic keeps right (traffic/traffic rightOf: (dy, -dx)): on the screen
   // (y down) the right of going (sx, sy) is (-sy, sx)
   it("shows the right of a heading on its right", function () {
     [225, 135, 45, 315, 10].forEach(function (yaw) {

@@ -23,7 +23,7 @@ kept in git history and the 2D branches; read it there.
   every picture's name and size, and what else it works out (a car's
   pivot, where its smoke comes out, which slopes have a shore) - without
   painting. The 3D view reads it today for the cars' sizes
-  (`view/traffic/start.js`), and `view3d/standin.js` the catalogue rows.
+  (`traffic/start.js`), and `view3d/standin.js` the catalogue rows.
 - Painted unlit, on 2D: colours, which way each pixel faces and how high it
   stands ("deferred"), and what shines at night ("night")
   (`shared/gen/looks.js` DEFERRED, NIGHT; `isobox` setMode).

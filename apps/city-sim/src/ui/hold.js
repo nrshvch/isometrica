@@ -7,7 +7,7 @@
  * the ground), the city's border (2D's, client/cityarea), the tap that
  * puts the overlays away (isometrica view/hidden: the grid, the border,
  * the names), the N key and the
- * traffic (isometrica view/traffic, stepped here, drawn by the view). Left
+ * traffic (isometrica/traffic, stepped here, drawn by the view). Left
  * out for later phases: sound.
  * See apps/city-sim/.claude/skills/ui/SKILL.md (The view).
  */
@@ -17,7 +17,7 @@ import Events from "shared/events";
 import Core from "isometrica/core/main";
 import { pick } from "isometrica/view/pick";
 import Tools from "isometrica/view/tools";
-import { startTraffic } from "isometrica/view/traffic/start";
+import { startTraffic } from "isometrica/traffic/start";
 import { areaOf, areaOfTiles, footprints, tilesOf } from "../client/cityarea";
 import { inspected } from "./inspected";
 import { warm } from "isometrica/view3d/remote";
@@ -70,7 +70,7 @@ export function world(core, host, ui) {
     buildman: null,
     // the tile last clicked on the ground (view/pick), -1 none yet
     picked: -1,
-    // the cars (isometrica view/traffic/cars), once the view is up
+    // the cars (isometrica/traffic/cars), once the view is up
     traffic: null,
     // what a city made floated over it (session.js floatIncome)
     income: function (city, amount) {

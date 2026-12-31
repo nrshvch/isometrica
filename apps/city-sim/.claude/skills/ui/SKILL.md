@@ -71,7 +71,7 @@ view behave is isometrica's skills (buildings, generators, traffic...) and
   pointerdown). N switches the day's cycle (`keys`). The
   address keeps its query as the screens change (`kept`). Terrain is
   `view/tools` shape (`world3d.terrainman.enter`); the cars are
-  isometrica's `view/traffic` started in `attach` and stepped in `start`'s
+  isometrica's `src/traffic` started in `attach` and stepped in `start`'s
   frame, drawn by the view; words over the city are the view's (`say`,
   `label`): costs and errors, income (`world3d.income`, session's
   floatIncome), the names of cities not the player's. Left out until later

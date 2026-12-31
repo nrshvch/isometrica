@@ -1,7 +1,7 @@
 /**
  * The traffic's regions for a view that has no tilesman of its own (the 3D
  * view): chunks of a quadtree in tiles, levelled by the rings round a box of
- * tiles a view says it wants (View#footprint) - what view/traffic/cars asks
+ * tiles a view says it wants (View#footprint) - what traffic/cars asks
  * of client/tilesman on 2D (regionOf, levelOf, listen, list, version).
  * Skill traffic, agents.md (Regions and tiers).
  */

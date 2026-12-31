@@ -1,5 +1,5 @@
 /**
- * The traffic on 3D: every car whose region is in view (view/traffic/cars,
+ * The traffic on 3D: every car whose region is in view (traffic/cars,
  * the records 2D drew too) as its own body type's model (carmodels.js: one
  * lofted body, its glass, lamps and livery a texture on it, wheels and
  * what else has depth as geometry), every one at the one scale the
@@ -22,7 +22,7 @@ import {
   UnsignedByteType,
 } from "three";
 import { InstancePool, geometryOf } from "engine/three";
-import { groundHeight } from "../view/traffic/cars";
+import { groundHeight } from "../traffic/cars";
 import { COLORS } from "../shared/gen/vehicles";
 import { BRANDS } from "../shared/gen/brands";
 import { STEP } from "./ground";

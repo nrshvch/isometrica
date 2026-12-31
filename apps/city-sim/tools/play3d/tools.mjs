@@ -1671,7 +1671,7 @@ export async function tools(o) {
   }
 
   // 5, the cars: one of the traffic's sent to the new road's end drives
-  // onto it (the traffic's own records, view/traffic; its stand-in there)
+  // onto it (the traffic's own records, isometrica/traffic; its stand-in there)
   if (laid !== null) {
     var drove = await p(async function (q) {
       var w = window.world3d,

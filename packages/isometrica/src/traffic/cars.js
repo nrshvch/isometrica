@@ -2,16 +2,16 @@
  * The cars as records - CarAgent and the traffic system that steps them by
  * region and tier, keeps them and puts them out - on the core's roads; the
  * part the view reads (view3d/cars). A host hands in
- * `root`: core, the regions (view/traffic/regions),
+ * `root`: core, the regions (traffic/regions),
  * roadman, look, generated. Skill traffic, agents.md.
  */
-import Core from "../../core/main";
+import Core from "../core/main";
 import Traffic from "./traffic";
-import * as RoadRules from "../../core/roadrules";
-import VTime from "../../core/vtime";
-import CoreConfig from "../../core/config";
-import BuildingClassCode from "../../data/classcode";
-import BuildingData from "../../data/buildings";
+import * as RoadRules from "../core/roadrules";
+import VTime from "../core/vtime";
+import CoreConfig from "../core/config";
+import BuildingClassCode from "../data/classcode";
+import BuildingData from "../data/buildings";
 import CoreRoads from "./coreroads";
 import { NEAR, VIEW, COARSE as COARSE_LEVEL } from "world-sync/interest";
 import { COARSE, DORMANT, FULL, Scheduler } from "world-sync/schedule";
@@ -25,7 +25,7 @@ import {
   readRow,
   regionOf as savedRegionOf,
   rowOf,
-} from "../../core/persistence/regions";
+} from "../core/persistence/regions";
 import { GridIndex } from "shared/spatial";
 
 var Terrain = Core.Terrain;
@@ -56,7 +56,7 @@ export var HAZARD = 2;
 //out, not at all beyond - and its game object is only its view, there while
 //it is in view (CarAgent, Carman track; skill traffic, agents.md).
 //
-//How they drive is view/traffic/traffic's: each keeps to the right hand side of the
+//How they drive is traffic/traffic's: each keeps to the right hand side of the
 //road, in its lane, and keeps its distance from what is in front of it; they
 //take turns at the junctions, queue - and jam - and go round a bus at its
 //stop one at a time.
@@ -437,7 +437,7 @@ function straightOn(roadman, tile, din) {
   return null;
 }
 
-//the roads the traffic drives on: the core's (view/traffic/coreroads), or the
+//the roads the traffic drives on: the core's (traffic/coreroads), or the
 //loaded ones before there is any traffic
 function roadsOf(root) {
   return root.carman && root.carman.roads ? root.carman.roads : root.roadman;
@@ -619,7 +619,7 @@ CarAgent.prototype.leaving = false;
 CarAgent.prototype.fading = 0;
 
 CarAgent.prototype.man = null;
-//how it drives the roads, among everything else on them (view/traffic/traffic)
+//how it drives the roads, among everything else on them (traffic/traffic)
 CarAgent.prototype.driver = null;
 //what it drives at when it is not in a hurry
 CarAgent.prototype.baseSpeed = SPEED;
@@ -628,7 +628,7 @@ CarAgent.prototype.looks = null;
 CarAgent.prototype.heading = null;
 //whether its picture is the one from straight above
 CarAgent.prototype.fromAbove = false;
-//which way it is about to turn: -1 left, 1 right, 0 neither (view/traffic/traffic
+//which way it is about to turn: -1 left, 1 right, 0 neither (traffic/traffic
 //Driver signal)
 CarAgent.prototype.signal = 0;
 //lost - its way gone, wandering about with its hazard lights going - since
@@ -640,7 +640,7 @@ CarAgent.prototype.offRoad = false;
 CarAgent.prototype.sinceCheck = 0;
 //since it last saw whether it is better off in the other lane, ms
 CarAgent.prototype.sinceLane = 0;
-//whether it is on the brakes (view/traffic/traffic Driver braking)
+//whether it is on the brakes (traffic/traffic Driver braking)
 CarAgent.prototype.braking = false;
 CarAgent.prototype.traffic = COMMUTER;
 //out for a drive in the small hours rather than on its way home for the night
@@ -2318,7 +2318,7 @@ function Cars(root) {
     return root.tilesman.regionOf(x, y);
   });
   //everything on the roads, these and whatever else drives them
-  //(view/traffic/traffic)
+  //(traffic/traffic)
   this.traffic = new Traffic(this.roads);
   //whether keeping the traffic waits for a moment to spare (saveSoon)
   this.saving = false;
@@ -3296,7 +3296,7 @@ Cars.prototype.countLight = function () {
 
 /**
  * The body types, as the generator described them at build time
- * (the 2D build's gfx/generated/vehicles.json; on 3D view/traffic/start's,
+ * (the 2D build's gfx/generated/vehicles.json; on 3D traffic/start's,
  * without pictures). No car goes out without
  * them.
  */

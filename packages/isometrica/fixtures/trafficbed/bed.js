@@ -4,7 +4,7 @@
  * See packages/isometrica/.claude/skills/traffic/SKILL.md (Testing).
  */
 import Random from "shared/random";
-import Traffic from "../../src/view/traffic/traffic.js";
+import Traffic from "../../src/traffic/traffic.js";
 import Terrain from "../../src/core/terrain.js";
 import * as RoadRules from "../../src/core/roadrules.js";
 import Closures from "../../src/core/closures.js";

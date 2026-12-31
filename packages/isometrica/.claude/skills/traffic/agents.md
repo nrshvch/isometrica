@@ -8,9 +8,9 @@ the tiers (skill `world-sync` there), `shared/typed` Store and
 `tools/traffictest.mjs` do not go through any of this - they drive `Traffic`
 and `Driver` themselves, and must give the same output to the byte.
 
-## The records (`view/traffic/cars.js`)
+## The records (`traffic/cars.js`)
 
-- `CarAgent` - a car: its `Driver` (`view/traffic/traffic.js`) and what it is out
+- `CarAgent` - a car: its `Driver` (`traffic/traffic.js`) and what it is out
   for (purpose, route choice, lost, breakdowns, bus rounds, leaving). Kept as
   objects, not columns: the driver's way (waypoints, junctions granted,
   overtaking) and the agent's errand are lists and links that every part of
@@ -60,14 +60,14 @@ and `Driver` themselves, and must give the same output to the byte.
   (indicators, brake lights) only while it has one. On 3D no views: the
   view reads every car whose region is in view (`regions.made`) into one
   InstancePool a frame (`view3d/cars.js`).
-- Regions on 3D (`view/traffic/regions.js`): the same rings as tilesman's,
+- Regions on 3D (`traffic/regions.js`): the same rings as tilesman's,
   24 tiles a region, round the view's `footprint`; `Cars#frame` is the
   system's tick there (the clock, full and coarse tiers, reconciling,
   keeping), called by city-sim's `hold` each frame.
 
 ## Roads and how many
 
-- The traffic drives on the core's roads (`view/traffic/coreroads.js`): every
+- The traffic drives on the core's roads (`traffic/coreroads.js`): every
   finished road in the world, loaded or not, as `traffic.js` reads a road
   (`data` the core model, `typeCode` its ramp or flat, `surface()`), so a car
   out of sight drives on and nothing is taken off for a chunk let go of.

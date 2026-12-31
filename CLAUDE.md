@@ -88,7 +88,7 @@ first).
   typed arrays (one array per field, indexed by entity), and write the hot
   loops over those arrays. Objects and classes are views of that data - a
   mesh, an instance - not where it lives. The pattern is
-  `packages/isometrica/src/view/traffic/cars.js`: the cars as records by region, and
+  `packages/isometrica/src/traffic/cars.js`: the cars as records by region, and
   `src/view3d/cars.js` one instance pool drawing them.
 - **Tools first, then the task.** When a task needs something generic, build
   that part as a library in `packages/shared/` - small, encapsulated, nothing of any

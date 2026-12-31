@@ -60,8 +60,8 @@ Kept code, not the view's (`src/view/`):
 - `pick(view, core.terrain, sx, sy, out) -> tile`: Picking, below.
 - `new Feed(core)`: The world to a view, below.
 - `Selection`, `orders`, `shaping`, `Tools`, `host`: Tools, below.
-- `traffic/`: the cars' records, stepped by region and tier (The world to a
-  view, below).
+- The traffic is the world's (`src/traffic/`): the cars' records, stepped by
+  region and tier (The world to a view, below).
 
 ### Camera
 
@@ -338,7 +338,7 @@ camera and the pointer go per frame.** So:
 - No general emitter in `view3d`. Moving things are records the world
   keeps (the cars' by region and tier, herds', `core.works`, responders')
   and the view walks their arrays.
-- The cars (step 07): `view/traffic/` - `traffic.js` (Driver),
+- The cars (step 07): `src/traffic/` - `traffic.js` (Driver),
   `coreroads.js`, `cars.js` (CarAgent and the system: records by region
   and tier, kept, put out), `regions.js` (the regions round a view's
   `footprint`), `start.js` (the traffic for the view: the core's roads,
@@ -353,7 +353,7 @@ camera and the pointer go per frame.** So:
 ### Streaming
 
 `footprint(out)` is the tile box the view wants loaded. Kept code turns it
-into regions (`world-sync/interest`, `view/traffic/regions`); which level of
+into regions (`world-sync/interest`, `traffic/regions`); which level of
 detail a chunk shows is the view's alone (`ChunkLod` by distance). The box
 is the chunks of 48 tiles the frustum covers out to full fog, which is
 tied to the camera: radial from the eye, clear to 1.25 orbit distances,
@@ -513,7 +513,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
 
 - `src/view/` - the contract and the kept code over it: no view in it
   (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06;
-  `shaping`, `traffic/` from step 07; `worth`, `weather`, `wind`).
+  `shaping` from step 07; `worth`, `weather`, `wind`).
   Imports `core`, `data`, `terragen`, `ground`, `world-sync`, `shared` -
   never `view3d/`, the engine, three (`eslint.config.mjs`).
 - `src/view3d/` - the view: `view3d.js` (the contract on one
@@ -537,7 +537,7 @@ side)` (where one gets to over that side, the nearest in height, -1 for
   faded round a selection), `cutaway.js` (the world cut open),
   `fieldmesh.js` (a chunk with walls or
   anything dug), `input.js` (gestures), `cars.js` (the
-  traffic's cars), `words.js` (words over the city). Imports `src/view`, `core`, `data`, `terragen`,
+  traffic's cars), `words.js` (words over the city). Imports `src/view`, `src/traffic`, `core`, `data`, `terragen`,
   `shared`, `engine/three`, three. It does not run the world's clock: the
   game does (city-sim `ui/hold.js`).
 - `shared/tileray` - the cast, generic.

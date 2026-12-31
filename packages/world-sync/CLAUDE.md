@@ -32,7 +32,7 @@ How each works, and the rules they keep: skill `world-sync`
   worker, a socket.
 
 What uses it: isometrica's `core/{server,mirror,share,sharehub,shareclient}.js`
-and `core/persistence/regions.js`, and its traffic (`view/traffic/`), by region
+and `core/persistence/regions.js`, and its traffic (`src/traffic/`), by region
 and tier.
 
 What is to come - a transport's interface, the authority, entities - is the

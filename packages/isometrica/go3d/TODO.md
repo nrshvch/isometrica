@@ -101,7 +101,7 @@ this is the same, structured, for later sessions. Nothing here is built.
 - Note: the angle drawn is the driver's own heading (`view3d/cars.js`, yaw
   from `driver.hx, hy`), unrounded, but its path is a line of straight pieces
   and the heading jumps to the next piece's at each point
-  (`view/traffic/traffic.js` `aim`). Ease the angle drawn in the view and
+  (`traffic/traffic.js` `aim`). Ease the angle drawn in the view and
   leave the driving's rules alone: they round the heading to four ways.
   The shake is the view's too, none while standing.
 

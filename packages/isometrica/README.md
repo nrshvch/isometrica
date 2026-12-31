@@ -9,8 +9,10 @@ screens: a game starts it up and puts its own over it.
 - `src/core` - the world itself: terrain, the climate (`climate.js`, see the
   generators skill), buildings and roads, cities, the clock, saves.
 - `src/view` - the view contract and what is kept over it: picking, the
-  player's tools, where the world runs, the traffic (`traffic/`), the
-  weather and wind as numbers (see `docs/view.md`).
+  player's tools, where the world runs, the weather and wind as numbers (see
+  `docs/view.md`).
+- `src/traffic` - the traffic on the roads: how it drives, and every car as a
+  record (see the traffic skill).
 - `src/view3d` - the 3D view on three.js (the go3d program; the 2D view
   was deleted in its step 08 and lives on in git history).
 - `src/audio` - what the game plays when (see the sound skill).

@@ -4,7 +4,7 @@
 > under `client/` and `engine/engine/`, and the `world:*` measures and
 > `tools/world/` (Measuring), name that 2D code as it was - it lives on in
 > git history and the 2D branches. What is kept is the design: the core,
-> `shared/`, `view/traffic` and the 3D view (`docs/view.md`) build on it.
+> `shared/`, `src/traffic` and the 3D view (`docs/view.md`) build on it.
 
 How isometrica's world - the ground, the trees, the roads and the buildings,
 the traffic, the smoke - is to be kept and simulated when it is far bigger
@@ -32,7 +32,7 @@ in, destroyed on it going, `client/buildman.js:299`, `:311`) and `envman`
 
 **The cars are agents by region** (step 3; skill `traffic`, agents.md).
 Each is a record kept by its chunk, stepped by one traffic system on the
-core's roads (`view/traffic/coreroads.js`) - every frame in the view and near
+core's roads (`traffic/coreroads.js`) - every frame in the view and near
 rings, a few times a second within a budget in a coarse ring three to four
 chunks further out, not at all beyond, where it sleeps and is brought up to
 date as it wakes. Its game object is only its view, made in the view ring.

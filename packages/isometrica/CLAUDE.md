@@ -82,13 +82,14 @@ ground, pulling it up and down), `plane.js` (the plane that is done on, cliffs' 
 `handles.js` (a selection's handles, each on its tile's plane), `tools.js` (the player's tools over the contract),
 `worth.js` (what a building is worth, in words, for the screens),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
-clock: skill `rendering`), `traffic/` (`traffic.js` driving, 91 KB;
-`cars.js` the records by region and tier, 100 KB; `coreroads.js`;
-`regions.js`, `start.js` the traffic started round the view; skill
-`traffic`), `host.js` + `server.worker.js` (where the world runs: in the
+clock: skill `rendering`), `host.js` + `server.worker.js` (where the world runs: in the
 page, on a worker - city-sim's `?worker=on` - or a share on a server,
 `?server=on`). No view in it: imports neither `view3d/`, three nor the
 engine.
+
+`traffic/` - the traffic (skill `traffic`), headless: `traffic.js` driving,
+91 KB; `cars.js` the records by region and tier, 100 KB; `coreroads.js`;
+`regions.js`, `start.js` the traffic started round a view. It imports no view.
 
 `land/` - what a game's world stands on: Terragen's Earth (`packages/terragen`),
 made once, as the core's ground (`useTerragen`), and a spot for a new city (`startSpot`).

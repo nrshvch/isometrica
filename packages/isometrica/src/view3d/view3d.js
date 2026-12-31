@@ -882,8 +882,8 @@ function waves(self, now) {
 // moved since the chunks were last asked for: not all there yet; and
 // what stands on them, while chunks wait for their level
 /**
- * The traffic's records to draw (view/traffic/cars, started by the game:
- * view/traffic/start), or null: a 3D view's own, beyond the contract.
+ * The traffic's records to draw (traffic/cars, started by the game:
+ * traffic/start), or null: a 3D view's own, beyond the contract.
  */
 View3D.prototype.drive = function (traffic) {
   this.traffic = traffic;

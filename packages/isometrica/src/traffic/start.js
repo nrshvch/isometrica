@@ -7,7 +7,7 @@
  */
 import Cars from "./cars";
 import Regions from "./regions";
-import { describe } from "../../shared/gen/vehicles.js";
+import { describe } from "../shared/gen/vehicles.js";
 
 // tiles a region is across (2D's chunks are 12 or 24: client/config)
 export var REGION = 24;
