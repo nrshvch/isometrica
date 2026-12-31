@@ -709,8 +709,8 @@ function grown(a, n) {
   return b;
 }
 
-// room for nv more vertices and ni more indices
-function room(w, nv, ni) {
+/** Room made in a writer for nv more vertices and ni more indices. */
+export function room(w, nv, ni) {
   if ((w.v + nv) * 3 > w.positions.length) {
     w.positions = grown(w.positions, (w.v + nv) * 3);
     w.normals = grown(w.normals, (w.v + nv) * 3);

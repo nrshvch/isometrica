@@ -17,6 +17,7 @@
  * bySize, largest; clusters and hulls of many
  * small boxes (the round things a generator builds of columns).
  */
+import { room, writer } from "../mesh/index.js";
 
 // how near two numbers must be to be one (model units); the least area a
 // face piece keeps
@@ -25,36 +26,6 @@ var EPS = 1e-4,
 
 // detail: u and v stored in eighths of a unit
 export var DETAIL_SCALE = 8;
-
-// a growing output: positions, normals, colours, details, indices
-function out(nv, ni) {
-  return {
-    positions: new Float32Array(nv * 3),
-    normals: new Int8Array(nv * 3),
-    colors: new Uint8Array(nv * 3),
-    details: new Int16Array(nv * 4),
-    indices: new Uint32Array(ni),
-    v: 0,
-    t: 0,
-  };
-}
-
-function grown(a, n) {
-  var b = new a.constructor(Math.max(n, a.length * 2));
-
-  b.set(a);
-  return b;
-}
-
-function room(w, nv, ni) {
-  if ((w.v + nv) * 3 > w.positions.length) {
-    w.positions = grown(w.positions, (w.v + nv) * 3);
-    w.normals = grown(w.normals, (w.v + nv) * 3);
-    w.colors = grown(w.colors, (w.v + nv) * 3);
-    w.details = grown(w.details, (w.v + nv) * 4);
-  }
-  if (w.t + ni > w.indices.length) w.indices = grown(w.indices, w.t + ni);
-}
 
 /** A box's solid as planes [nx, ny, nz, d] (keep n.p <= d) into out. */
 function planesOf(o, i, list) {
@@ -521,7 +492,7 @@ export function model(o) {
     sliver = o.sliver || 0,
     least = o.least || 0,
     fine = o.fine || 0,
-    w = out(n * 24, n * 36),
+    w = writer(n * 24, n * 36),
     solids = new Array(n),
     counts = new Int32Array(n),
     r = 1,
