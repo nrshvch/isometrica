@@ -21,6 +21,7 @@
     "test:cities": "npm run test:cities -w isometrica --",
     "test:core": "npm run test:core -w isometrica --",
     "test:shares": "npm run test:shares -w isometrica --",
+    "test:earth": "npm run test:earth -w isometrica",
     "dev:shares": "npm run dev:shares -w server",
     "test:server": "npm run test:server -w server --",
     "multiplayer:status": "node packages/isometrica/tools/multiplayerstatus.mjs",

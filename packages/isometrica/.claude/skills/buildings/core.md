@@ -12,7 +12,9 @@ paces them with the heap of due times kept small, fires answered by the
 world's own fire engines and police (put out in time; a kind that keeps off
 the roads sent too) the same both times - and fails if
 anything of `client/`, or `window`, `document`, `localStorage`, is reached
-for.
+for, by any file of `src/`. `-- --earth`: towns on Terragen's Earth, each save
+held by its hash. `--hours` is 30 or more: the commands go on till 320 s, a tick a
+second, and what they start takes its time.
 
 ## One clock
 

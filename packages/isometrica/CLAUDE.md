@@ -88,7 +88,8 @@ into sprites - their next use is to be converted to 3D models, go3d step
 
 What the headless tests play on, also shown by the lab
 (`isometrica/fixtures/<path>`): `trafficbed/` (the traffic testbed's world,
-its scenarios), `cities/check.js` (`test:cities`'s check). And `pins.js`: how
+its scenarios), `cities/check.js` (`test:cities`'s check), `earth.js` (places on the Earth
+players stand on: `test:earth`). And `pins.js`: how
 the tests hold what is made of `Math.sin` the same on every machine.
 
 The pages to look at all this without a game are an app of their own:
@@ -98,11 +99,17 @@ The pages to look at all this without a game are an app of their own:
 
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
   `npm run test:shares` - headless tests (`test:core`: nothing of
-  `src/` takes in a view, three or the ground's mesher, however far down; a
+  `src/` takes in a view, three or the ground's mesher, however far down, and
+  every file of it loads in node; a
   town played in node, twice the same, saved by region and put together the world to the
   byte, and over the local server's protocol, on a worker thread too;
   `test:shares`: the town in shares, two clients' copies the shares' to
-  the byte, bulldozers handed over an edge).
+  the byte, bulldozers handed over an edge). They stand on the core's own
+  noise.
+- `npm run test:earth` - the same four on Terragen's Earth, the ground players
+  stand on (`-- --earth` of each): twelve cities in places of different kinds,
+  some played, driven and shared, what comes of each held by value
+  (`fixtures/earth.js`, which says how that is put right when it was meant).
 - `npm run test` - the unit tests (Vitest): `src/core`'s, `src/land`'s, and
   what the generators make, held by value (`src/shared/gen/pins.test.js`,
   `seeds.test.js`: a seed or a table's row changed is red there, and how it is

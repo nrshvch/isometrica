@@ -13,10 +13,15 @@
  * times kept small; then over the local server's protocol
  * (core/server, mirror, serve), in this thread and with the server on a
  * worker thread, the copy's save the server's. Exits 1 if anything of the
- * world takes in a view, three or the ground's mesher (modulegraph.mjs), if
- * the core reaches for a browser, does not go on, or comes out different.
+ * world takes in a view, three or the ground's mesher (modulegraph.mjs) or
+ * does not load in node, if the core reaches for a browser, does not go on, or comes out different.
  *
  *   node tools/coretest.mjs [--size=town] [--seed=3] [--hours=36]
+ *   node tools/coretest.mjs --earth [--hours=36]
+ *
+ * --earth: the towns of fixtures/earth.js that say what is `played` on them,
+ * on the ground players stand on, each held to it (of 36 hours). Under 30
+ * hours the plan is not over (planOf): refused.
  *
  * See packages/isometrica/.claude/skills/buildings/core.md, saves.md.
  */
@@ -25,7 +30,7 @@ import { Worker } from "node:worker_threads";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { takes, whole } from "./args.mjs";
+import { refuse, takes, whole } from "./args.mjs";
 import { loader } from "./coreloader.mjs";
 import { HEADLESS, graph, strangers } from "./modulegraph.mjs";
 
@@ -40,11 +45,16 @@ var flag = function (name, dflt) {
   },
   size = flag("size", "town"),
   seed = +flag("seed", 3),
-  hours = +flag("hours", 36);
+  hours = +flag("hours", 36),
+  earth = process.argv.includes("--earth");
 
-takes(["--size=", "--seed=", "--hours="]);
+takes(["--size=", "--seed=", "--hours=", "--earth"]);
+if (earth && (flag("size") || flag("seed")))
+  refuse("--earth has its own sizes and seeds");
 whole("seed", seed, 0);
-whole("hours", hours, 1);
+//the plan's last command goes at 320 s, a tick of 5 minutes a second, and
+//takes its time
+whole("hours", hours, 30);
 
 //a frame, ms of the world's clock; and the game time a tick is worth
 var FRAME = 100,
@@ -922,8 +932,8 @@ function responds(Logic, M, save) {
   out.health = Math.round(b.health);
 
   //the police there meanwhile, across the road; a game hour on, both gone,
-  //the engine back in
-  run(world, 120, function () {
+  //the engine back in (a long street with no turning takes it a while)
+  run(world, 240, function () {
     shut = Math.max(shut, world.closures.size());
     return R.count() === 0;
   });
@@ -1246,7 +1256,9 @@ async function served(mods, save, threaded) {
       return Promise.resolve(saveOf(world));
     };
   } else {
-    var worker = new Worker(new URL("./coreworker.mjs", import.meta.url)),
+    var worker = new Worker(new URL("./coreworker.mjs", import.meta.url), {
+        workerData: { earth: earth },
+      }),
       checked = null;
 
     await new Promise(function (resolve, reject) {
@@ -1339,7 +1351,6 @@ try {
     Logic = (await server.ssrLoadModule("/src/core/logic.js")).default,
     Replacement = (await server.ssrLoadModule("/src/core/replacement.js"))
       .default,
-    out = Gen.default({ size: size, seed: seed, near: [31979, 27187] }),
     Data = (await server.ssrLoadModule("/src/data/buildings.js")).default,
     Levels = (await server.ssrLoadModule("/src/core/levels.js")).default,
     ErrorCode = (await server.ssrLoadModule("/src/core/errorcode.js")).default,
@@ -1359,18 +1370,15 @@ try {
   //every file of the world and all they take in: no view, no engine, no three,
   //not the ground's mesher
   var sources = path.join(here, "../src"),
+    files = readdirSync(sources, { recursive: true }).filter(function (file) {
+      return (
+        /\.js$/.test(file) &&
+        !/\.(test|bench)\.js$|(^|[\\/])fixtures[\\/]/.test(file)
+      );
+    }),
     world = await graph(
       server,
-      readdirSync(sources, { recursive: true })
-        .filter(function (file) {
-          return (
-            /\.js$/.test(file) &&
-            !/\.(test|bench)\.js$|(^|[\\/])fixtures[\\/]/.test(file)
-          );
-        })
-        .map(function (file) {
-          return path.join(sources, file);
-        }),
+      files.map((file) => path.join(sources, file)),
     ),
     strange = strangers(world, HEADLESS);
 
@@ -1382,263 +1390,305 @@ try {
       (strange.length ? ", among them " + strange.join("; ") : ""),
   );
 
-  var t0 = performance.now(),
-    a = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
-    took = performance.now() - t0,
-    b = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
-    hash = function (s) {
-      return createHash("sha256").update(s).digest("hex").slice(0, 16);
-    };
+  //and each of them loads here, whether anything below asks for it or not:
+  //none reaches for a browser as it does (a city's save is no code)
+  var broken = [];
 
-  console.log(
-    size +
-      " seed " +
-      seed +
-      ": " +
-      a.buildings +
-      " buildings, " +
-      a.gameHours +
-      " game hours in " +
-      Math.round(took) +
-      " ms; sent " +
-      a.sent.join(", "),
-  );
-  check(a.gameHours >= hours, "the game's time went on " + a.gameHours + " h");
+  for (var file of files)
+    if (file !== path.join("data", "initialcity.js"))
+      await server
+        .ssrLoadModule("/src/" + file.split(path.sep).join("/"))
+        .catch((e) => broken.push(file + ": " + e.message));
   check(
-    a.demolished && a.dozers === 0 && a.waiting === 0,
-    "the demolition and the clearing got done (bulldozers " +
-      a.dozers +
-      ", tiles waiting " +
-      a.waiting +
-      ")",
-  );
-  check(
-    a.built && a.going === 0,
-    "what was put up stands, and nothing is going up still (" +
-      a.going +
-      " going)",
-  );
-  check(
-    ["window", "document", "localStorage"].every(function (n) {
-      return !(n in globalThis);
-    }),
-    "no browser globals made on the way",
-  );
-  check(
-    a.save === b.save,
-    "the same twice: save " +
-      hash(a.save) +
-      " / " +
-      hash(b.save) +
-      " (" +
-      a.save.length +
-      " bytes)",
+    broken.length === 0,
+    "every file of the world loads with no browser: " +
+      files.length +
+      (broken.length ? ", but " + broken.join("; ") : ""),
   );
 
-  check(
-    a.off === 0,
-    "saved by region every 5 ticks (" +
-      a.saves +
-      " saves): what storage holds, put together, the world to the byte " +
-      (a.checked - a.off) +
-      " of " +
-      a.checked +
-      " times; " +
-      Math.round(a.written / 1024) +
-      " KB and " +
-      a.rows +
-      " rows written in all (" +
-      Math.round(a.written / a.saves) +
-      " bytes a save), where whole saves would have been " +
-      Math.round(a.whole / 1024) +
-      " KB",
-  );
+  if (!earth)
+    await townOf(
+      size + " seed " + seed,
+      Gen.default({ size: size, seed: seed, near: [31979, 27187] }),
+      null,
+    );
+  else {
+    var Earth = await server.ssrLoadModule("/fixtures/earth.js");
 
-  var regions = byRegion(Logic, a.storage, a.savedAt, a.save);
-
-  check(
-    regions.same && regions.rows === 2,
-    "opened again from its " +
-      regions.regions +
-      " regions: the same world to the byte; saved again, " +
-      regions.rows +
-      " rows written (the header and the directory, " +
-      regions.bytes +
-      " bytes)",
-  );
-  check(
-    regions.moved && regions.movedSame && regions.unchanged,
-    "a save of one row, as before: opened, moved over by region, the same " +
-      "to the byte, not a change for the server",
-  );
-
-  var again = reopen(Logic, a.save, 120000),
-    saved = {},
-    kept = 0,
-    all = 0;
-
-  JSON.parse(a.save).city.buildings.forEach(function (row) {
-    saved[row.tile] = row.id;
-  });
-  for (var tile in saved) {
-    all++;
-    if (again.names[tile] === saved[tile]) kept++;
+    for (var [name, place] of Object.entries(Earth.PLACES))
+      if (place.played !== undefined)
+        await townOf(name, Earth.cityOn(place), function (hash) {
+          return hours === 36 ? Earth.pinned(place, "played", hash) : "";
+        });
   }
-  check(
-    again.ticks === 120 && kept === all && again.named >= a.named,
-    "opened again two minutes on: " +
-      again.ticks +
-      " ticks caught up, " +
-      kept +
-      " of " +
-      all +
-      " names kept, none given twice",
-  );
 
-  var site = waitsOverReload(
-    Logic,
-    Replacement,
-    JSON.parse(JSON.stringify(out.save)),
-  );
+  //a generated town put through all of it; was: why what it came to is not
+  //what it was, or ""
+  async function townOf(name, out, was) {
+    var t0 = performance.now(),
+      a = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
+      took = performance.now() - t0,
+      b = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
+      hash = function (s) {
+        return createHash("sha256").update(s).digest("hex").slice(0, 16);
+      };
 
-  check(
-    site.waited && site.still && site.built,
-    "a site waiting for its ground, saved and opened again: still waiting (" +
-      site.waited +
-      "/" +
-      site.still +
-      "), up " +
-      site.seconds +
-      " s on once its ground was cleared",
-  );
+    console.log(
+      name +
+        ": " +
+        a.buildings +
+        " buildings, " +
+        a.gameHours +
+        " game hours in " +
+        Math.round(took) +
+        " ms; sent " +
+        a.sent.join(", "),
+    );
+    check(
+      a.gameHours >= hours,
+      "the game's time went on " + a.gameHours + " h",
+    );
+    check(
+      a.demolished && a.dozers === 0 && a.waiting === 0,
+      "the demolition and the clearing got done (bulldozers " +
+        a.dozers +
+        ", tiles waiting " +
+        a.waiting +
+        ")",
+    );
+    check(
+      a.built && a.going === 0,
+      "what was put up stands, and nothing is going up still (" +
+        a.going +
+        " going)",
+    );
+    check(
+      ["window", "document", "localStorage"].every(function (n) {
+        return !(n in globalThis);
+      }),
+      "no browser globals made on the way",
+    );
+    check(
+      a.save === b.save,
+      "the same twice: save " +
+        hash(a.save) +
+        " / " +
+        hash(b.save) +
+        " (" +
+        a.save.length +
+        " bytes)",
+    );
+    if (was !== null) {
+      var other = was(hash(a.save));
 
-  check(
-    a.upgraded,
-    "a block of flats or offices upgraded two levels on the way (" +
-      a.sent
-        .filter(function (s) {
-          return s.indexOf("upgrade") === 0;
-        })
-        .join(", ") +
-      ")",
-  );
+      check(other === "", "what it was before" + (other ? ": " + other : ""));
+    }
 
-  var up = upgradesOverReload(
-    Logic,
-    Replacement,
-    Levels,
-    ErrorCode,
-    JSON.parse(JSON.stringify(out.save)),
-  );
+    check(
+      a.off === 0,
+      "saved by region every 5 ticks (" +
+        a.saves +
+        " saves): what storage holds, put together, the world to the byte " +
+        (a.checked - a.off) +
+        " of " +
+        a.checked +
+        " times; " +
+        Math.round(a.written / 1024) +
+        " KB and " +
+        a.rows +
+        " rows written in all (" +
+        Math.round(a.written / a.saves) +
+        " bytes a save), where whole saves would have been " +
+        Math.round(a.whole / 1024) +
+        " KB",
+    );
 
-  check(
-    up.found &&
-      up.paid &&
-      up.refused &&
-      up.meanwhile &&
-      up.still &&
-      up.up &&
-      up.next,
-    "a " +
-      up.name +
-      " (level " +
-      up.level +
-      ") upgraded: half its price paid, turned down while going on, " +
-      "as it was meanwhile, saved halfway and opened again still going, " +
-      "a level up " +
-      up.seconds +
-      " s on (beds " +
-      up.beds +
-      ", jobs " +
-      up.jobs +
-      "), the next twice the price (" +
-      [up.found, up.paid, up.refused, up.meanwhile, up.still, up.up, up.next]
-        .map(Number)
-        .join("") +
-      ")",
-  );
+    var regions = byRegion(Logic, a.storage, a.savedAt, a.save);
 
-  var fires = responds(
-    Logic,
-    {
-      Building: Building,
-      BuildingState: BuildingState,
-      ErrorCode: ErrorCode,
-      Fire: Fire,
-      Kinds: Kinds,
-    },
-    JSON.parse(JSON.stringify(out.save)),
-  );
-  var firesOk = [
-    fires.station,
-    fires.found,
-    fires.inTime,
-    fires.shut,
-    fires.back,
-    fires.late,
-    fires.kept,
-    fires.over,
-    fires.beyond,
-    fires.heli,
-  ];
+    check(
+      regions.same && regions.rows === 2,
+      "opened again from its " +
+        regions.regions +
+        " regions: the same world to the byte; saved again, " +
+        regions.rows +
+        " rows written (the header and the directory, " +
+        regions.bytes +
+        " bytes)",
+    );
+    check(
+      regions.moved && regions.movedSame && regions.unchanged,
+      "a save of one row, as before: opened, moved over by region, the same " +
+        "to the byte, not a change for the server",
+    );
 
-  check(
-    firesOk.every(Boolean),
-    "fires answered by the world's own agents: put out in time by the " +
-      "station's engine (health " +
-      fires.health +
-      "), the road shut meanwhile, all back in after; a wreck too late, " +
-      "saved mid-call and opened again, all gone once it burnt out; none " +
-      "beyond its reach; one put out by a helicopter (" +
-      firesOk.map(Number).join("") +
-      ")",
-  );
+    var again = reopen(Logic, a.save, 120000),
+      saved = {},
+      kept = 0,
+      all = 0;
 
-  var levels = floors(
+    JSON.parse(a.save).city.buildings.forEach(function (row) {
+      saved[row.tile] = row.id;
+    });
+    for (var tile in saved) {
+      all++;
+      if (again.names[tile] === saved[tile]) kept++;
+    }
+    check(
+      again.ticks === 120 && kept === all && again.named >= a.named,
+      "opened again two minutes on: " +
+        again.ticks +
+        " ticks caught up, " +
+        kept +
+        " of " +
+        all +
+        " names kept, none given twice",
+    );
+
+    var site = waitsOverReload(
       Logic,
-      (await server.ssrLoadModule("/src/core/terrain.js")).default,
-      await server.ssrLoadModule("/src/core/roadrules.js"),
-      (await server.ssrLoadModule("/src/core/roadgraph.js")).default,
+      Replacement,
+      JSON.parse(JSON.stringify(out.save)),
+    );
+
+    check(
+      site.waited && site.still && site.built,
+      "a site waiting for its ground, saved and opened again: still waiting (" +
+        site.waited +
+        "/" +
+        site.still +
+        "), up " +
+        site.seconds +
+        " s on once its ground was cleared",
+    );
+
+    check(
+      a.upgraded,
+      "a block of flats or offices upgraded two levels on the way (" +
+        a.sent
+          .filter(function (s) {
+            return s.indexOf("upgrade") === 0;
+          })
+          .join(", ") +
+        ")",
+    );
+
+    var up = upgradesOverReload(
+      Logic,
+      Replacement,
+      Levels,
       ErrorCode,
       JSON.parse(JSON.stringify(out.save)),
-    ),
-    wrong = Object.keys(levels).filter(function (k) {
-      return levels[k] !== true;
-    });
+    );
 
-  check(
-    wrong.length === 0,
-    "a tunnel dug through a hill, a road in it and one over it, a house in " +
-      "a cave and one over that, driven through and over, saved by region " +
-      "and opened again, brought down and filled" +
-      (wrong.length > 0 ? " - not: " + wrong.join(", ") : ""),
-  );
+    check(
+      up.found &&
+        up.paid &&
+        up.refused &&
+        up.meanwhile &&
+        up.still &&
+        up.up &&
+        up.next,
+      "a " +
+        up.name +
+        " (level " +
+        up.level +
+        ") upgraded: half its price paid, turned down while going on, " +
+        "as it was meanwhile, saved halfway and opened again still going, " +
+        "a level up " +
+        up.seconds +
+        " s on (beds " +
+        up.beds +
+        ", jobs " +
+        up.jobs +
+        "), the next twice the price (" +
+        [up.found, up.paid, up.refused, up.meanwhile, up.still, up.up, up.next]
+          .map(Number)
+          .join("") +
+        ")",
+    );
 
-  var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));
+    var fires = responds(
+      Logic,
+      {
+        Building: Building,
+        BuildingState: BuildingState,
+        ErrorCode: ErrorCode,
+        Fire: Fire,
+        Kinds: Kinds,
+      },
+      JSON.parse(JSON.stringify(out.save)),
+    );
+    var firesOk = [
+      fires.station,
+      fires.found,
+      fires.inTime,
+      fires.shut,
+      fires.back,
+      fires.late,
+      fires.kept,
+      fires.over,
+      fires.beyond,
+      fires.heli,
+    ];
 
-  check(
-    paced.left === 0 && paced.most <= 2 * paced.sites + 64,
-    "sites paced as a bench paces them: " +
-      paced.sites +
-      " up in " +
-      paced.frames +
-      " frames, the heap of due times at most " +
-      paced.most +
-      " entries",
-  );
+    check(
+      firesOk.every(Boolean),
+      "fires answered by the world's own agents: put out in time by the " +
+        "station's engine (health " +
+        fires.health +
+        "), the road shut meanwhile, all back in after; a wreck too late, " +
+        "saved mid-call and opened again, all gone once it burnt out; none " +
+        "beyond its reach; one put out by a helicopter (" +
+        firesOk.map(Number).join("") +
+        ")",
+    );
 
-  var mods = {
-    Logic: Logic,
-    Replacement: Replacement,
-    Server: (await server.ssrLoadModule("/src/core/server.js")).default,
-    Mirror: (await server.ssrLoadModule("/src/core/mirror.js")).default,
-  };
+    var levels = floors(
+        Logic,
+        (await server.ssrLoadModule("/src/core/terrain.js")).default,
+        await server.ssrLoadModule("/src/core/roadrules.js"),
+        (await server.ssrLoadModule("/src/core/roadgraph.js")).default,
+        ErrorCode,
+        JSON.parse(JSON.stringify(out.save)),
+      ),
+      wrong = Object.keys(levels).filter(function (k) {
+        return levels[k] !== true;
+      });
 
-  reportServed("in this thread", await served(mods, out.save, false));
-  reportServed(
-    "the server on a worker thread",
-    await served(mods, out.save, true),
-  );
+    check(
+      wrong.length === 0,
+      "a tunnel dug through a hill, a road in it and one over it, a house in " +
+        "a cave and one over that, driven through and over, saved by region " +
+        "and opened again, brought down and filled" +
+        (wrong.length > 0 ? " - not: " + wrong.join(", ") : ""),
+    );
+
+    var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));
+
+    check(
+      paced.left === 0 && paced.most <= 2 * paced.sites + 64,
+      "sites paced as a bench paces them: " +
+        paced.sites +
+        " up in " +
+        paced.frames +
+        " frames, the heap of due times at most " +
+        paced.most +
+        " entries",
+    );
+
+    var mods = {
+      Logic: Logic,
+      Replacement: Replacement,
+      Server: (await server.ssrLoadModule("/src/core/server.js")).default,
+      Mirror: (await server.ssrLoadModule("/src/core/mirror.js")).default,
+    };
+
+    reportServed("in this thread", await served(mods, out.save, false));
+    reportServed(
+      "the server on a worker thread",
+      await served(mods, out.save, true),
+    );
+  }
 } catch (e) {
   console.error(e);
   failures++;

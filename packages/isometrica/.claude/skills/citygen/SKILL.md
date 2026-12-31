@@ -52,12 +52,25 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
 - Only offered buildings (`catalogue.js` skips hidden/deprecated).
 - Nothing crosses the y 32767/32768 seam (see engine.md).
 
+## Not right yet
+
+On the Earth players stand on, some roads side by side do not meet and the
+traffic cannot get everywhere: 6 of 40 first towns drawn as the game draws
+them, 2 of 40 cities, on the core's noise none of 48. `grade` levels the ground
+under a pair that does not meet, and `Ground#level` refuses: it drags every
+neighbour to within one step, which on ground steeper than that (the noise has
+none) moves too much, and by a shore would make land of sea. `grade` stops at
+the first round that levels nothing. Three are held as they are by
+`test:earth` (`known` in `fixtures/earth.js`).
+
 ## Testing
 
 - `npm run test:cities` (root or isometrica): 12 seeds x every size, real core.
   Flags, after `--`: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
   `--map` letters: `#` asphalt `%` cobble `:` gravel, arrows one-way, `~`
-  water, `+` kept; buildings by kind (`check.js LETTERS`), anchor in caps.
+  water, `+` kept; `--earth`: the cities of `fixtures/earth.js` on Terragen's
+  Earth (`npm run test:earth` runs it), each save held by its hash - a change
+  meant to change cities puts the new ones in; buildings by kind (`check.js LETTERS`), anchor in caps.
 - In-game: city-sim menu "New tiny town", "New random town/city", "New
   Peepsopolis".
 

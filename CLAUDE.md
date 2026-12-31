@@ -149,7 +149,11 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run build` (the game; also `build:city-sim`), `build:lab`.
   The packages are imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
-  `npm run test:shares` - isometrica's headless tests.
+  `npm run test:shares` - isometrica's headless tests, on the core's noise.
+- `npm run test:earth` - the same on Terragen's Earth, seed 1, the ground
+  players stand on: cities, towns played, driven and shared at places of
+  different kinds, held by value (`packages/isometrica/fixtures/earth.js`;
+  about two minutes).
 - `npm run map:world -w isometrica-view -- --check` - whether the map made ahead
   is of the world terragen gives (seconds; CI runs it).
 - `npm run dev:shares` - the game with its world on the server, locally

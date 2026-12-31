@@ -106,6 +106,8 @@ saved.
   saved by region and put together the world to the byte, and over the
   protocol (in this thread, and on a worker thread). `npm run test:shares`
   cuts it into shares, two clients subscribed, bulldozers over an edge.
+  `npm run test:earth`: these on the ground players stand on
+  (`fixtures/earth.js`), what comes of each town held by value.
 - In the game: city-sim, tap a building - Upgrade (flats, offices), Replace,
   Demolish, Blow up, Fire up.
 

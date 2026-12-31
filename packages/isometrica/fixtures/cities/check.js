@@ -274,8 +274,8 @@ function memory() {
   };
 }
 
-//opens the save as the game does and asks every building what it lacks
-export function open(save) {
+//the world a save is of, opened as the game does
+export function worldOf(save) {
   globalThis.localStorage = globalThis.localStorage || memory();
   globalThis.addEventListener = globalThis.addEventListener || function () {};
   globalThis.removeEventListener =
@@ -291,7 +291,12 @@ export function open(save) {
   world.persistence.open(null, save);
   world.persistence.halt();
 
-  var city = world.cities.getCities()[0],
+  return world;
+}
+
+//opens the save and asks every building what it lacks
+export function open(save) {
+  var city = worldOf(save).cities.getCities()[0],
     wants = {},
     beds = 0,
     jobs = 0;

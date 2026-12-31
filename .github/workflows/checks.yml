@@ -50,6 +50,9 @@ jobs:
         run: npm run test:traffic
       - name: Shares tests
         run: npm run test:shares
+      # and the same on the ground players stand on (Terragen's Earth, seed 1)
+      - name: Tests on the Earth
+        run: npm run test:earth
       # the 3D lab's golden pictures, in Chromium on the CPU (SwiftShader);
       # (tools/world/page.mjs finds Playwright's global install)
       - name: 3D tests

@@ -42,3 +42,17 @@ export function whole(name, value, least) {
   if (!Number.isInteger(value) || value < least)
     refuse("--" + name + " is a whole number from " + least);
 }
+
+/** Refuses words, --name=x,y said as "x,y", unless it is a tile of the world. */
+export function spot(name, words) {
+  var at = words.split(",").map(Number);
+
+  if (
+    at.length !== 2 ||
+    words.split(",").includes("") ||
+    !at.every((v) => Number.isInteger(v) && v >= 0 && v < 65536)
+  )
+    refuse("--" + name + " is a tile: x,y, whole numbers from 0 to 65535");
+
+  return at;
+}

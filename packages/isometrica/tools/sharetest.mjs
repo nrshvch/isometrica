@@ -13,11 +13,16 @@
  * twice. Exits 1 if not.
  *
  *   node tools/sharetest.mjs [--seconds=150] [--seed=3]
+ *   node tools/sharetest.mjs --earth
+ *
+ * --earth: the towns of fixtures/earth.js that say what is `shared` of them,
+ * on the ground players stand on - the shares' too, as no server has it yet
+ * (docs/restructure/PLAN.md) - each held to it.
  *
  * See packages/isometrica/.claude/skills/buildings/shares.md.
  */
 import { createHash } from "node:crypto";
-import { takes, whole } from "./args.mjs";
+import { refuse, takes, whole } from "./args.mjs";
 import { loader } from "./coreloader.mjs";
 
 var flag = function (name, dflt) {
@@ -28,15 +33,20 @@ var flag = function (name, dflt) {
     return a ? a.split("=")[1] : dflt;
   },
   seconds = +flag("seconds", 150),
-  seed = +flag("seed", 3);
+  seed = +flag("seed", 3),
+  earth = process.argv.includes("--earth");
 
-takes(["--seconds=", "--seed="]);
+takes(["--seconds=", "--seed=", "--earth"]);
+if (earth && process.argv.length > 3)
+  refuse("--earth has its own seeds, for 150 seconds");
 whole("seconds", seconds, 1);
 whole("seed", seed, 0);
 
 //a frame of real time, ms; the game time a tick is worth
 var FRAME = 50,
-  TICK = 300000;
+  TICK = 300000,
+  //data/buildingcode
+  ROAD = 4;
 
 var failures = 0;
 
@@ -60,7 +70,7 @@ var Gen = (await load("/src/citygen/index.js")).default,
   ShareHub = (await load("/src/core/sharehub.js")).default,
   ShareClient = (await load("/src/core/shareclient.js")).default,
   Regions = await load("/src/core/persistence/regions.js"),
-  TerrainType = (await load("/src/core/terraintype.js")).default,
+  ErrorCode = (await load("/src/core/errorcode.js")).default,
   Interest = await load("world-sync/interest"),
   Shares = await load("world-sync/shares");
 
@@ -70,17 +80,16 @@ var shareOfTile = ShareMod.shareOfTile,
 
 //the town, opened once in a world of its own and saved: the world the
 //shares are cut from (a save of today's shape, names and all)
-function townSave(real) {
-  var out = Gen({ size: "town", seed: seed, near: [31979, 27187] }),
-    world = new Logic({
-      tick: TICK,
-      saves: "sharetest",
-      storage: memory(),
-      initialCity: null,
-      now: function () {
-        return real;
-      },
-    });
+function townSave(real, out) {
+  var world = new Logic({
+    tick: TICK,
+    saves: "sharetest",
+    storage: memory(),
+    initialCity: null,
+    now: function () {
+      return real;
+    },
+  });
 
   world.driveBy();
   world.start();
@@ -123,28 +132,16 @@ function memory() {
   };
 }
 
-//tiles x0..x1 on a row of ys, all land with nothing on them - and, wooded,
-//with trees or stones on every one (what clearing takes away)
-function rowAt(world, x0, x1, ys, wooded) {
+//a tile on column x, the first of ys, a road can be built on: dry, nothing
+//on it, not too steep
+function roadAt(world, x, ys) {
   for (var k = 0; k < ys.length; k++) {
-    var y = ys[k],
-      tiles = [];
+    var t = T.convertToIndex(x, ys[k]);
 
-    for (var x = x0; x <= x1; x++) {
-      var t = T.convertToIndex(x, y);
-
-      if (
-        world.terrain.getTerrainType(x, y) === TerrainType.water ||
-        world.buildingService.get(t) !== null ||
-        (wooded && !world.envService.hasScenery(t))
-      )
-        break;
-      tiles.push(t);
-    }
-    if (tiles.length === x1 - x0 + 1) return tiles;
+    if (world.buildingService.test(ROAD, t, 0) === ErrorCode.NONE) return t;
   }
 
-  return null;
+  throw new Error("nowhere for a road on column " + x);
 }
 
 //the tiles of a patch w by h from x, y with trees or stones and nothing
@@ -170,13 +167,13 @@ function patch(world, x, y, w, h) {
  * The whole run: what came of it, as text to compare twice, and the checks'
  * numbers.
  */
-function run() {
+function run(made) {
   var real = Date.UTC(2026, 0, 1),
     elapsed = 0,
     now = function () {
       return real + elapsed;
     },
-    town = townSave(real),
+    town = townSave(real, made),
     world = town.world;
 
   T = world.terrain.constructor;
@@ -238,10 +235,10 @@ function run() {
     //looks at at first
     west = shareOfTile(T.convertToIndex(edge - 1, edgeY)),
     farX = x0 + 2 * SIZE + 40,
-    farTile = rowAt(world, farX, farX, ys)[0],
+    farTile = roadAt(world, farX, ys),
     far = shareOfTile(farTile),
     //a road a tile beyond A's view
-    roadA = rowAt(world, hx + 22, hx + 22, ys.slice(0, 30))[0];
+    roadA = roadAt(world, hx + 22, ys.slice(0, 30));
 
   var hub = new ShareHub(
     { tick: TICK, saves: "sharetest", catchUp: true },
@@ -336,9 +333,9 @@ function run() {
 
   var plan = [
       [3, B, { type: "clear", tiles: across }],
-      [4, A, { type: "build", code: 4, tile: roadA, rotation: 0 }],
+      [4, A, { type: "build", code: ROAD, tile: roadA, rotation: 0 }],
       [6, B, { type: "clear", tiles: wide }],
-      [9, A, { type: "build", code: 4, tile: farTile, rotation: 0 }],
+      [9, A, { type: "build", code: ROAD, tile: farTile, rotation: 0 }],
     ],
     frames = Math.round((seconds * 1000) / FRAME),
     worst = { doubled: 0, wrong: 0, lost: 0 },
@@ -501,14 +498,17 @@ function summary(r) {
   return "?";
 }
 
-try {
+//a generated town in shares, twice, and checked; was: why what it came to is
+//not what it was, or ""
+function shared(name, made, was) {
   var t0 = performance.now(),
-    a = run(),
+    a = run(made),
     took = performance.now() - t0,
-    b = run();
+    b = run(made);
 
   console.log(
-    a.shares +
+    name +
+      a.shares +
       " shares open (" +
       a.subscribed.join("; ") +
       "), " +
@@ -583,6 +583,25 @@ try {
     JSON.stringify(a) === JSON.stringify(b),
     "the same twice: the shares' records " + a.state + " / " + b.state,
   );
+  if (was !== null) {
+    var other = was(a.state);
+
+    check(other === "", "what it was before" + (other ? ": " + other : ""));
+  }
+}
+
+try {
+  if (!earth)
+    shared("", Gen({ size: "town", seed: seed, near: [31979, 27187] }), null);
+  else {
+    var Earth = await load("/fixtures/earth.js");
+
+    for (let [name, place] of Object.entries(Earth.PLACES))
+      if (place.shared !== undefined)
+        shared(name + ": ", Earth.cityOn(place), function (state) {
+          return Earth.pinned(place, "shared", state);
+        });
+  }
 } catch (e) {
   console.error(e);
   failures++;

@@ -85,7 +85,9 @@ middle of tile (x, y) is (x, y).
 - `npm run test:traffic` - `tools/traffictest.mjs` (`[name ...]`,
   `--seed=N`, `--seeds=N`, `--verbose`) runs every scenario headless in a
   second or two and says which hold; exits 1 if any does not. CI runs it on
-  every push.
+  every push. `-- --earth`: the "city" scenario on the roads of generated
+  cities as they lie on Terragen's Earth, ramps and all (`fixtures/trafficbed/ofcity.js`;
+  `npm run test:earth`), how many got there held.
 - `/traffic.html` in the lab (`npm run dev -w lab`): any scenario from
   above, going (`traffic.html#city`); put cars on, follow one to see its way,
   what it keeps its distance from and why it stands; draw roads; "check" runs

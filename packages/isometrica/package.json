@@ -19,6 +19,7 @@
     "test:core": "node tools/coretest.mjs",
     "test:shares": "node tools/sharetest.mjs",
     "test:cities": "node tools/citytest.mjs --seeds=12",
+    "test:earth": "node tools/citytest.mjs --earth && node tools/coretest.mjs --earth && node tools/traffictest.mjs --earth && node tools/sharetest.mjs --earth",
     "generate:sounds": "node tools/gensounds.js",
     "generate:music": "node tools/genmusic.js",
     "terrain:measure": "node terrain/tools/measure.mjs"

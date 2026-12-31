@@ -112,6 +112,7 @@ share may keep a record of a neighbour's region for it).
 shares in one thread, two clients looking at different parts (one over
 the share's edge), commands from both, a frame lost and a share opened
 again on the way, wooded ground cleared over an edge - twice, the same.
+`-- --earth`: on Terragen's Earth, the shares and the copies alike.
 The Durable Object in the browser: `npm run test:server`
 (`apps/server`, its skill `server`).
 
