@@ -100,3 +100,4 @@ describe("the bits", function () {
     ).toBe("38b43243");
   });
 });
+// a trial of the deploy paths

@@ -2093,3 +2093,4 @@ async function run() {
   // the relief's shadow on a cliff's walls (play3d/walls.mjs)
   await cliffs({ page, check, settle, town, seed });
 }
+// a trial of the deploy paths
