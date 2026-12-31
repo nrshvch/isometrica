@@ -3,7 +3,6 @@
  */
 import Events from "shared/events";
 import Namespace from "./namespace.js";
-import Enumeration from "../shared/enumeration";
 import Terrain from "./terrain";
 
 var Core = Namespace("Isometrica.Core");
@@ -24,12 +23,19 @@ var events = {
   tileMessage: 1,
 };
 
+// a type's name, for the console; null for none
+function nameOf(type) {
+  for (var name in MessageType) if (MessageType[name] === type) return name;
+
+  return null;
+}
+
 function MessagingService() {}
 
 MessagingService.events = events;
 
 MessagingService.prototype.sendMessage = function (type, text) {
-  console.log(Enumeration.parse(MessageType, type), text);
+  console.log(nameOf(type), text);
 
   Events.fire(this, events.message, {
     type: type,
@@ -40,7 +46,7 @@ MessagingService.prototype.sendMessage = function (type, text) {
 MessagingService.prototype.sendTileMessage = function (tile, type, text) {
   console.log(
     "x: " + Terrain.extractX(tile) + "; y: " + Terrain.extractY(tile),
-    Enumeration.parse(MessageType, type),
+    nameOf(type),
     text,
   );
 

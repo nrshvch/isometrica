@@ -26,9 +26,8 @@ var ENGINE = "(^|/)engine(/|$)",
   ENGINE_BY_PATH = "^\\.\\.?/(.*/)?engine(/|$)",
   WORLD_SYNC = "(^|/)world-sync(/|$)",
   WORLD_SYNC_BY_PATH = "^\\.\\.?/(.*/)?world-sync(/|$)",
-  // but isometrica's own folder of the name, src/shared
-  SHARED_BY_PATH =
-    "^\\.\\.?/(.*/)?shared/(?!(gen|enumeration|seeded-simplex)(/|\\.|$))",
+  // but isometrica's own folder of the name, src/shared/gen
+  SHARED_BY_PATH = "^\\.\\.?/(.*/)?shared/(?!gen(/|$))",
   TERRAGEN = "(^|/)terragen(/|$)",
   TERRAGEN_BY_PATH = "^\\.\\.?/(.*/)?terragen(/|$)",
   // the package's insides, its folder from two folders down or more, and

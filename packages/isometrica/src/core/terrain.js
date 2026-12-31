@@ -4,7 +4,7 @@ import namespace from "./namespace.js";
 import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "shared/events";
-import Simplex from "../shared/seeded-simplex";
+import Simplex from "./seeded-simplex";
 import { shapeLevel } from "ground/shape";
 import { cornerAt } from "terragen/cliffs";
 import Climate from "./climate";
