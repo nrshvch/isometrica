@@ -10,9 +10,9 @@ locally only: **never deployed** - no workflow, no address; keep it so.
   the page) is bound to the game's Worker, never imported.
 - `tools/servertest.mjs` - two pages and a node client against it.
 
-Imports `city-sim-rules` (the world's options), `isometrica`, `world-sync` and
-`shared`: no view, no three, nothing of an app (`npm run lint` fails
-otherwise). How a share of a world works is isometrica's (skill `buildings`,
+Its `src` imports `city-sim-rules` (the world's options), `isometrica`,
+`world-sync`, `shared` and `cloudflare:workers` alone: no view, no three,
+nothing of an app or of node (`npm run lint` fails otherwise). How a share of a world works is isometrica's (skill `buildings`,
 shares.md); what the server is to become is the multiplayer program's (root
 skill `multiplayer`).
 

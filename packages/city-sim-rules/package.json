@@ -13,8 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "isometrica": "file:../isometrica",
-    "shared": "file:../shared"
+    "isometrica": "file:../isometrica"
   },
   "devDependencies": {
     "vitest": "5.1.1"

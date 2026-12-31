@@ -107,7 +107,7 @@ Found, for the multiplayer program, not work here:
 - `view/walker.js` has a place, a floor and the pushing against a wall: the
   movement of a player's record, not the record - no id, heading or time.
 - Nobody's rights are checked: whoever has a city's id commands it.
-- `city-sim/worker/shares.js` repeats what `core/sharehub.js` does.
+- `apps/server/src/shares.js` repeats what `core/sharehub.js` does.
 
 ## Phases
 

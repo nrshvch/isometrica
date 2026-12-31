@@ -51,8 +51,28 @@ describe("the city's area", function () {
     ]);
   });
 
+  it("a footprint longer one way than the other", function () {
+    expect(footprints([at(X, Y)], 3, 1)).toEqual([
+      at(X, Y),
+      at(X + 1, Y),
+      at(X + 2, Y),
+    ]);
+    expect(footprints([at(X, Y)], 1, 3)).toEqual([
+      at(X, Y),
+      at(X, Y + 1),
+      at(X, Y + 2),
+    ]);
+  });
+
   it("two tiles round a road's tile", function () {
     expect(sorted(tilesOf(areaOfTiles([at(X, Y)])))).toEqual(round(1, 1));
+  });
+
+  it("on the ground, whatever floor it is on", function () {
+    var tunnel = Terrain.cellOf(at(X, Y), 3);
+
+    expect(Terrain.tileOf(tunnel)).toBe(at(X, Y));
+    expect(sorted(tilesOf(areaOfTiles([tunnel])))).toEqual(round(1, 1));
   });
 
   it("two round a building, all together, added to what there was", function () {

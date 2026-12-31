@@ -236,6 +236,11 @@ export default [
       ),
     },
   },
+  // (terragen's lib asks globalThis for node's environment, if there is one)
+  {
+    files: ["packages/ground/src/**", "packages/city-sim-rules/src/**"],
+    languageOptions: { globals: { globalThis: "off" } },
+  },
 
   boundary(
     ["packages/shared/**"],
@@ -301,6 +306,15 @@ export default [
     [WORLD_SYNC, ENGINE, TERRAGEN, GROUND, ISOMETRICA_VIEW, THREE, APPS],
     "city-sim-rules",
   ),
+  // (its tests take vitest and citygen)
+  {
+    ...boundary(
+      ["packages/city-sim-rules/src/**"],
+      ["^(?!\\./|shared/|isometrica/)", "/\\.\\.(/|$)"],
+      "city-sim-rules/src",
+    ),
+    ignores: ["packages/city-sim-rules/src/**/*.{test,bench}.js"],
+  },
   boundary(["apps/city-sim/**"], [LAB, SERVER, SERVER_BESIDE], "city-sim"),
   boundary(["apps/lab/**"], [CITY_SIM, SERVER, SERVER_BESIDE, RULES], "lab"),
   boundary(
@@ -308,6 +322,18 @@ export default [
     [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB],
     "server",
   ),
+  // (its tools take node, vite and Playwright)
+  {
+    ...boundary(
+      ["apps/server/src/**"],
+      [
+        "^(?!\\./|(shared|world-sync|isometrica)/|city-sim-rules(/|$)|cloudflare:workers$)",
+        "/\\.\\.(/|$)",
+      ],
+      "server/src",
+    ),
+    ignores: ["apps/server/src/**/*.{test,bench}.js"],
+  },
   // the view contract and what is not the view's own: no view's code
   // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(

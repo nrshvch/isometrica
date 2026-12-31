@@ -134,7 +134,7 @@ their profile and their city and rename both.
 
 Done when:
 
-- In browsers (in the spirit of city-sim's `test:server`): two players found
+- In browsers (in the spirit of the server's `test:server`): two players found
   cities; a place too close to another city is refused with a reason; two
   picking the same place at once - one gets it; renames are seen by the other;
   the profile screen shows the player's name and city, both editable; a

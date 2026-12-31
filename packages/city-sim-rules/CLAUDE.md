@@ -1,9 +1,9 @@
 # city-sim-rules - the city builder's rules
 
 What the game decides and its server has to decide the same, or a screen has
-to tell the same as the world does: numbers and ids, headless. Imports
-`isometrica` and `shared` alone, takes no global of a browser or of node
-(`npm run lint` fails otherwise). No words, no screens, no saving to a place.
+to tell the same as the world does: numbers and ids, headless. Its `src` may
+import `isometrica` and `shared` alone, and takes no global of a browser or of
+node, by `globalThis` neither (`npm run lint` fails otherwise). No words, no screens, no saving to a place.
 Small on purpose: the economy (prices, taxes, people, jobs) is isometrica's
 until a phase of its own (`docs/restructure/PLAN.md`).
 
