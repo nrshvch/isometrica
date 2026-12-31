@@ -51,12 +51,9 @@ describe("reactiveProperty", function () {
     var p = reactiveProperty(9),
       got = [];
 
-    p.onChange(
-      function (c, v) {
-        got.push(v);
-      },
-      true,
-    );
+    p.onChange(function (c, v) {
+      got.push(v);
+    }, true);
     expect(got).toEqual([9]);
   });
 

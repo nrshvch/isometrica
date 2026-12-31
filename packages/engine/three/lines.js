@@ -119,10 +119,7 @@ function ribbon(shader, uniforms) {
   shader.uniforms.pull = uniforms.pull;
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", "#include <common>\n" + VERTEX_PARS)
-    .replace(
-      "#include <begin_vertex>",
-      RIBBON + "\n  vec3 transformed = spot;",
-    )
+    .replace("#include <begin_vertex>", RIBBON + "\n  vec3 transformed = spot;")
     .replace(
       "#include <project_vertex>",
       "#include <project_vertex>\n  gl_Position = projectionMatrix * at;",
@@ -210,7 +207,10 @@ function attribute(geometry, name, array, size, normalized) {
   var a = geometry.attributes[name];
 
   if (a === undefined || a.array.length !== array.length) {
-    geometry.setAttribute(name, new BufferAttribute(array.slice(), size, normalized));
+    geometry.setAttribute(
+      name,
+      new BufferAttribute(array.slice(), size, normalized),
+    );
     return;
   }
   a.array.set(array);

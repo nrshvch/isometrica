@@ -81,7 +81,16 @@ InstancePool.prototype.write = function (n, poses, sizes) {
     var p = i * 4,
       q = i * 3;
 
-    this.pose(i, poses[p], poses[p + 1], poses[p + 2], poses[p + 3], sizes[q], sizes[q + 1], sizes[q + 2]);
+    this.pose(
+      i,
+      poses[p],
+      poses[p + 1],
+      poses[p + 2],
+      poses[p + 3],
+      sizes[q],
+      sizes[q + 1],
+      sizes[q + 2],
+    );
   }
   this.commit(n);
 };
@@ -131,9 +140,13 @@ InstancePool.prototype.grown = function (capacity) {
     }),
     mesh = pool.mesh;
 
-  pool.matrices.set(this.matrices.subarray(0, Math.min(this.capacity, capacity) * 16));
+  pool.matrices.set(
+    this.matrices.subarray(0, Math.min(this.capacity, capacity) * 16),
+  );
   if (this.colours)
-    pool.colours.set(this.colours.subarray(0, Math.min(this.capacity, capacity) * 3));
+    pool.colours.set(
+      this.colours.subarray(0, Math.min(this.capacity, capacity) * 3),
+    );
   pool.count = mesh.count = Math.min(this.count, capacity);
   mesh.visible = old.visible;
   mesh.customDepthMaterial = old.customDepthMaterial;

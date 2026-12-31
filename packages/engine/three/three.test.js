@@ -257,8 +257,18 @@ describe("Left", function () {
 
     o.apply(camera);
 
-    var x = seen(camera, at.set(1, 0, 0).applyMatrix4(root.matrixWorld).x, 0, at.z),
-      z = seen(camera, at.set(0, 0, 1).applyMatrix4(root.matrixWorld).x, 0, at.z);
+    var x = seen(
+        camera,
+        at.set(1, 0, 0).applyMatrix4(root.matrixWorld).x,
+        0,
+        at.z,
+      ),
+      z = seen(
+        camera,
+        at.set(0, 0, 1).applyMatrix4(root.matrixWorld).x,
+        0,
+        at.z,
+      );
 
     expect(x.x).toBeGreaterThan(0.01);
     expect(x.y).toBeGreaterThan(0.01);
@@ -317,12 +327,10 @@ describe("InstancePool", function () {
   });
 
   it("uploads only the instance committed", function () {
-    var pool = new InstancePool(
-      new BoxGeometry(),
-      new MeshBasicMaterial(),
-      8,
-      { colours: true, still: true },
-    );
+    var pool = new InstancePool(new BoxGeometry(), new MeshBasicMaterial(), 8, {
+      colours: true,
+      still: true,
+    });
 
     pool.commit(8, 5, 1);
     expect(pool.mesh.instanceMatrix.updateRanges).toEqual([
@@ -337,12 +345,9 @@ describe("InstancePool", function () {
 
 describe("InstancePool still", function () {
   it("has bounds round where its instances are, for culling", function () {
-    var pool = new InstancePool(
-      new BoxGeometry(),
-      new MeshBasicMaterial(),
-      2,
-      { still: true },
-    );
+    var pool = new InstancePool(new BoxGeometry(), new MeshBasicMaterial(), 2, {
+      still: true,
+    });
 
     pool.pose(0, 0, 0, 0, 0, 1, 1, 1);
     pool.commit(1);
@@ -375,7 +380,6 @@ describe("InstancePool grown", function () {
     expect(mesh.frustumCulled).toBe(true);
     expect(mesh.instanceColor).toBe(null);
   });
-
 
   it("takes the old pool's place with what it held, the old one gone", function () {
     var parent = new Group(),
@@ -443,9 +447,11 @@ describe("ChunkBatch", function () {
       gone = [];
 
     function put(key, name) {
-      batch.set(key, triangle(), 0, 0, 0).geometry.addEventListener("dispose", function () {
-        gone.push(name);
-      });
+      batch
+        .set(key, triangle(), 0, 0, 0)
+        .geometry.addEventListener("dispose", function () {
+          gone.push(name);
+        });
     }
 
     put(1, "first");
@@ -462,7 +468,9 @@ describe("ChunkBatch", function () {
     var batch = new ChunkBatch(new MeshBasicMaterial()),
       g = triangle();
 
-    expect(batch.set(1, g, 0, 0, 0).geometry.attributes.normal.normalized).toBe(false);
+    expect(batch.set(1, g, 0, 0, 0).geometry.attributes.normal.normalized).toBe(
+      false,
+    );
     g.normals = new Int8Array([0, 127, 0, 0, 127, 0, 0, 127, 0]);
 
     var normal = batch.set(1, g, 0, 0, 0).geometry.attributes.normal;
@@ -529,7 +537,8 @@ function lod(o) {
       ),
     );
 
-  for (var i = 0; i < 10; i++) l.add(i * 10, 0, 0, i * 10, 0, 0, i * 10 + 10, 1, 10);
+  for (var i = 0; i < 10; i++)
+    l.add(i * 10, 0, 0, i * 10, 0, 0, i * 10 + 10, 1, 10);
 
   return { lod: l, log: log };
 }
@@ -822,9 +831,9 @@ describe("Lines", function () {
     expect(l.mesh.geometry.attributes.position.count).toBe(w.cap);
     expect(l.mesh.geometry.attributes.tint.normalized).toBe(true);
     // the width and the dash go with every vertex
-    expect(Array.from(l.mesh.geometry.attributes.params.array.slice(1, 4))).toEqual([
-      0.5, 1, 2,
-    ]);
+    expect(
+      Array.from(l.mesh.geometry.attributes.params.array.slice(1, 4)),
+    ).toEqual([0.5, 1, 2]);
   });
 
   it("copies the batch: emptied and filled again, the mesh is as it was", function () {
@@ -833,13 +842,15 @@ describe("Lines", function () {
 
     l.set(w);
 
-    var held = Array.from(l.mesh.geometry.attributes.position.array.slice(0, 9));
+    var held = Array.from(
+      l.mesh.geometry.attributes.position.array.slice(0, 9),
+    );
 
     reset(w);
     stroke(w, [9, 9, 9, 8, 8, 8], 2, false, null, STYLE);
-    expect(Array.from(l.mesh.geometry.attributes.position.array.slice(0, 9))).toEqual(
-      held,
-    );
+    expect(
+      Array.from(l.mesh.geometry.attributes.position.array.slice(0, 9)),
+    ).toEqual(held);
   });
 
   it("keeps its buffers while the batch has the same room, new ones when it grew", function () {
@@ -880,9 +891,9 @@ describe("Lines", function () {
 
   it("is drawn over what stands in front of it only when asked to be", function () {
     expect(new Lines().material.depthTest).toBe(true);
-    expect(new Lines({ depthTest: false, renderOrder: 7 }).material.depthTest).toBe(
-      false,
-    );
+    expect(
+      new Lines({ depthTest: false, renderOrder: 7 }).material.depthTest,
+    ).toBe(false);
     expect(new Lines({ renderOrder: 7 }).mesh.renderOrder).toBe(7);
     expect(new Lines().material.depthWrite).toBe(false);
   });
@@ -904,25 +915,29 @@ describe("Lines", function () {
     expect(plain.mesh.geometry.attributes.normal).toBeUndefined();
     expect(l.material.isMeshLambertMaterial).toBe(true);
     expect(l.mesh.receiveShadow).toBe(true);
-    expect(Array.from(l.mesh.geometry.attributes.normal.array.slice(0, 3))).toEqual([
-      0, 1, 0,
-    ]);
+    expect(
+      Array.from(l.mesh.geometry.attributes.normal.array.slice(0, 3)),
+    ).toEqual([0, 1, 0]);
     // the ribbon and the dash are in three's own shader, and the chunks a
     // patch chained after this one looks for still are
     l.material.onBeforeCompile(shader);
     expect(shader.uniforms.viewport.value).toBe(l.viewport);
     expect(shader.vertexShader).toContain("vec3 transformed = spot;");
-    expect(shader.vertexShader).toContain("gl_Position = projectionMatrix * at;");
+    expect(shader.vertexShader).toContain(
+      "gl_Position = projectionMatrix * at;",
+    );
     expect(shader.fragmentShader).toContain("vDash.z > 0.0");
     expect(shader.fragmentShader).toContain("normal = normalize( vNormal );");
     ["#include <common>", "#include <fog_vertex>"].forEach(function (chunk) {
       expect(shader.vertexShader).toContain(chunk);
     });
-    ["#include <common>", "#include <lights_fragment_end>", "#include <fog_fragment>"].forEach(
-      function (chunk) {
-        expect(shader.fragmentShader).toContain(chunk);
-      },
-    );
+    [
+      "#include <common>",
+      "#include <lights_fragment_end>",
+      "#include <fog_fragment>",
+    ].forEach(function (chunk) {
+      expect(shader.fragmentShader).toContain(chunk);
+    });
   });
 
   it("a width in scene units is that many pixels at the depth it lies at; under one it stays one, fainter", function () {

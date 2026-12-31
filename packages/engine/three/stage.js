@@ -23,7 +23,8 @@ export function bufferBytes(root) {
   root.traverse(function (o) {
     if (!o.isMesh) return;
     if (o.isInstancedMesh)
-      total += attributeBytes(o.instanceMatrix) + attributeBytes(o.instanceColor);
+      total +=
+        attributeBytes(o.instanceMatrix) + attributeBytes(o.instanceColor);
     if (seen.has(o.geometry)) return;
     seen.add(o.geometry);
     for (var name in o.geometry.attributes)

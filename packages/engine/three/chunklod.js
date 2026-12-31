@@ -133,7 +133,8 @@ ChunkLod.prototype.grow = function (n) {
  * x0..x1, y0..y1, z0..z1 in world units. Returns its index.
  */
 ChunkLod.prototype.add = function (x, y, z, x0, y0, z0, x1, y1, z1) {
-  if (this.free.length > 0) return this.reuse(this.free.pop(), x, y, z, x0, y0, z0, x1, y1, z1);
+  if (this.free.length > 0)
+    return this.reuse(this.free.pop(), x, y, z, x0, y0, z0, x1, y1, z1);
   if (this.count === this.capacity) this.grow(this.capacity * 2);
 
   var i = this.count++,
@@ -341,7 +342,8 @@ ChunkLod.prototype.invalidate = function (i) {
 ChunkLod.prototype.stats = function () {
   var at = new Array(this.levels).fill(0);
 
-  for (var i = 0; i < this.count; i++) if (this.shown[i] >= 0) at[this.shown[i]]++;
+  for (var i = 0; i < this.count; i++)
+    if (this.shown[i] >= 0) at[this.shown[i]]++;
 
   return {
     at: at,

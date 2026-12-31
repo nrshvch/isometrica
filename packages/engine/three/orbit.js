@@ -46,7 +46,10 @@ Orbit.prototype.turn = function (dyaw, dtilt) {
 
 /** To `distance`, kept between the least and the most. */
 Orbit.prototype.zoom = function (distance) {
-  this.distance = Math.min(this.maxDistance, Math.max(this.minDistance, distance));
+  this.distance = Math.min(
+    this.maxDistance,
+    Math.max(this.minDistance, distance),
+  );
 };
 
 /** Moves the point looked at by (right, ahead) as seen from the camera. */
@@ -93,7 +96,11 @@ Orbit.prototype.apply = function (camera) {
   this.eye(EYE);
   camera.position.set(EYE[0], EYE[1], EYE[2]);
   // the camera's own up, not the world's: straight down it is still defined
-  camera.up.set(-Math.sin(y) * Math.sin(t), Math.cos(t), -Math.cos(y) * Math.sin(t));
+  camera.up.set(
+    -Math.sin(y) * Math.sin(t),
+    Math.cos(t),
+    -Math.cos(y) * Math.sin(t),
+  );
   AT.set(this.x, this.y, this.z);
   // a left-handed scene's numbers to three's (left.js), the one mapping
   if (left) {
