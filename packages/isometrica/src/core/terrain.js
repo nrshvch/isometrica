@@ -284,6 +284,8 @@ function Terrain(world, base) {
   this.clearing = Object.create(null);
   //the caves and tunnels under it: more floors over a tile (cellOf)
   this.hollows = new Hollows(Terrain, this.store);
+  //anyBare: how many more asks go tile by tile before the names are counted
+  this.bareAsks = 0;
 }
 
 Terrain.REGROWS = REGROWS;
@@ -1078,6 +1080,60 @@ Terrain.prototype.bareFor = function (tile) {
   var t = now(this) - since;
 
   return t < REGROWS ? Math.max(0, t) : -1;
+};
+
+//past how many bare tiles anyBare asks tile by tile, and for how many asks
+var BARE_NAMES = 4096,
+  BARE_ASKS = 64;
+
+/**
+ * Whether any tile of x0..x1, y0..y1 lies bare or lately did (bareSince).
+ * Past row 32767 a tile is no index of an object but a name, a string made at
+ * every ask: there the names kept are gone through instead, while they are
+ * few.
+ */
+// @hot a chunk's tiles looked over as it comes into view
+Terrain.prototype.anyBare = function (x0, y0, x1, y1) {
+  var bare = this.bareSince,
+    names = y1 > 32767,
+    x,
+    y,
+    row,
+    top;
+
+  if (names && this.bareAsks > 0) {
+    this.bareAsks--;
+    names = false;
+  }
+  top = names ? 32767 : y1;
+  for (y = y0; y <= top; y++) {
+    row = y << 16;
+    for (x = x0; x <= x1; x++) if (bare[row ^ x] !== undefined) return true;
+  }
+  if (!names) return false;
+
+  var n = 0;
+
+  for (var k in bare) {
+    var t = +k;
+
+    n++;
+    x = t & 0xffff;
+    y = t >>> 16;
+    if (
+      t < 0 &&
+      x >= x0 &&
+      x <= x1 &&
+      y >= y0 &&
+      y <= y1 &&
+      ((y << 16) ^ x) === t &&
+      bare[k] !== undefined
+    )
+      return true;
+  }
+  if (n > BARE_NAMES) this.bareAsks = BARE_ASKS;
+
+  return false;
 };
 
 /**

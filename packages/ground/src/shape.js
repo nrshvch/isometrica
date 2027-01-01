@@ -74,14 +74,6 @@ export function shapeTile(h, max = MAX, reach = max) {
   return own.map((v) => Math.min(hi, Math.max(lo, v)));
 }
 
-//the corners beside a corner
-var BESIDE = [
-  [1, 2],
-  [0, 3],
-  [0, 3],
-  [1, 2],
-];
-
 /**
  * The game's: all of the break a wall, and the corners across it each level
  * with the one beside it on the tile's own side - the tile along the break
@@ -179,7 +171,7 @@ export function shapeLevelInto(h, max, out) {
     var v = own[i];
 
     if (h[i] !== v) {
-      //the corners beside it (BESIDE) that the tile keeps
+      //the two corners beside it, those of them the tile keeps
       var p = i === 0 || i === 3 ? 1 : 0,
         q = i === 0 || i === 3 ? 2 : 3,
         hasP = h[p] === own[p],

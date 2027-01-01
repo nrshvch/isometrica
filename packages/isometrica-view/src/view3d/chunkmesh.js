@@ -310,21 +310,137 @@ function topAt(k, u, v) {
   return v >= u ? a + v * (c - a) + u * (d - c) : a + u * (b - a) + v * (d - b);
 }
 
+// skirted's own: the tops on the chunk's edge by grid point, a top for each
+// height there (four at most: the tiles round a point) under the point and
+// height as one number, and the arrays being filled with where the next
+// vertex and index go
+var EDGE = CHUNK + 1,
+  edgeTop = new Int32Array(EDGE * EDGE * 4),
+  edgeKey = new Float64Array(EDGE * EDGE * 4),
+  hung = {
+    g: null,
+    positions: null,
+    normals: null,
+    colors: null,
+    indices: null,
+    v: 0,
+    t: 0,
+  };
+
+// the top at grid point x, z that stands `high` steps: its vertex, or -1
+// @hot a chunk's ground meshed: every vertex of its skirt
+function edgeAt(x, z, high) {
+  var s = (z * EDGE + x) * 4,
+    key = (z * SIDE + x) * 4096 + high;
+
+  for (var r = 0; r < 4 && edgeTop[s + r] >= 0; r++)
+    if (edgeKey[s + r] === key) return edgeTop[s + r];
+
+  return -1;
+}
+
+// whether the top of the tile whose corners start at k is two planes
+function twisted(k) {
+  return corners[k] + corners[k + 3] !== corners[k + 1] + corners[k + 2];
+}
+
+// under the edge of tile i, j from its corner a to its corner b; far: the
+// edge is the tile's far one (u or v 1)
+// @hot a chunk's ground meshed: every tile on its edge
+function hang(i, j, a, b, far) {
+  var H = hung,
+    g = H.g,
+    positions = H.positions,
+    normals = H.normals,
+    colors = H.colors,
+    indices = H.indices,
+    v = H.v,
+    t = H.t,
+    k = ((j + 1) * SIDE + i + 1) * 4,
+    along = b - a === 1,
+    back = far ? 1 - BACK : BACK,
+    // where the line BACK inside crosses the top's diagonal
+    split =
+      Math.abs(corners[k] - corners[k + 3]) >
+        Math.abs(corners[k + 1] - corners[k + 2]) !==
+      far
+        ? 1 - BACK
+        : BACK,
+    count = twisted(k) ? 3 : 2,
+    first = v;
+
+  for (var q = 0; q < count * 2; q++) {
+    var m = q % count,
+      f = m === 0 ? 0 : m === count - 1 ? 1 : split,
+      tu = along ? f : back,
+      tv = along ? back : f,
+      near = f < 0.5 ? a : b,
+      from = edgeAt(i + (near & 1), j + (near >> 1), corners[k + near]),
+      p = v * 3;
+
+    positions[p] = i + tu;
+    positions[p + 1] = topAt(k, tu, tv) * STEP;
+    if (q >= count) positions[p + 1] -= SKIRT;
+    positions[p + 2] = j + tv;
+    if (from < 0) normals[p + 1] = 32767;
+    else
+      for (var c = 0; c < 3; c++) {
+        normals[p + c] = g.normals[from * 3 + c];
+        colors[p + c] = g.colors[from * 3 + c];
+      }
+    v++;
+  }
+  // facing out: the north and east edges' run the other way round
+  for (m = 0; m < count - 1; m++) {
+    var o = first + m,
+      turn = along === far;
+
+    indices[t++] = o;
+    indices[t++] = turn ? o + count : o + 1;
+    indices[t++] = turn ? o + 1 : o + count;
+    indices[t++] = o + 1;
+    indices[t++] = turn ? o + count : o + count + 1;
+    indices[t++] = turn ? o + count + 1 : o + count;
+  }
+  H.v = v;
+  H.t = t;
+}
+
 // g, the chunk gathered last (w by h tiles), with a skirt hung under its
 // edge: beside a chunk that is still its stand-in (roughOf) the two edges
 // stand apart, and whichever is the higher closes the slit with its own
 // skirt. It hangs SKIRT down from the tops themselves, BACK inside the
 // edge - behind a cliff's wall on the edge and under the ground, never in
 // a wall's plane - lit and coloured as the edge's tops. 4 vertices an
-// edge tile, 6 where its top is two planes.
+// edge tile, 6 where its top is two planes. Its arrays made once, as long
+// as they come out.
 function skirted(g, w, h) {
-  var n = 2 * (w + h),
-    v = g.vertices,
+  var v = g.vertices,
     t = g.triangles * 3,
-    positions = new Float32Array((v + n * 6) * 3),
-    normals = new Int16Array((v + n * 6) * 3),
-    colors = new Uint8Array((v + n * 6) * 3),
-    indices = new Uint32Array(t + n * 12);
+    more = 0,
+    i,
+    j;
+
+  // how many of the edge's tiles (a corner's counted for both its edges)
+  // have a top of two planes: 2 vertices and 6 indices more each
+  for (i = 0; i < w; i++) {
+    if (twisted((SIDE + i + 1) * 4)) more++;
+    if (twisted((h * SIDE + i + 1) * 4)) more++;
+  }
+  for (j = 0; j < h; j++) {
+    if (twisted(((j + 1) * SIDE + 1) * 4)) more++;
+    if (twisted(((j + 1) * SIDE + w) * 4)) more++;
+  }
+
+  var n = 2 * (w + h),
+    vertices = v + n * 4 + more * 2,
+    count = t + n * 6 + more * 6,
+    positions = new Float32Array(vertices * 3),
+    normals = new Int16Array(vertices * 3),
+    colors = new Uint8Array(vertices * 3),
+    indices =
+      vertices <= 65535 ? new Uint16Array(count) : new Uint32Array(count),
+    H = hung;
 
   positions.set(g.positions);
   normals.set(g.normals);
@@ -332,88 +448,46 @@ function skirted(g, w, h) {
   indices.set(g.indices);
 
   // the tops on the edge, by where they are: z, x and height
-  var edge = new Map();
-
+  edgeTop.fill(-1);
   for (var e = 0; e < g.tops; e++) {
     var ex = g.positions[e * 3],
       ez = g.positions[e * 3 + 2];
 
-    if (ex === 0 || ex === w || ez === 0 || ez === h)
-      edge.set((ez * SIDE + ex) * 4096 + g.positions[e * 3 + 1] / STEP, e);
-  }
+    if (ex === 0 || ex === w || ez === 0 || ez === h) {
+      var at = (ez * SIDE + ex) * 4096 + g.positions[e * 3 + 1] / STEP,
+        s = (ez * EDGE + ex) * 4,
+        r = 0;
 
-  // under the edge of tile i, j from its corner a to its corner b; far:
-  // the edge is the tile's far one (u or v 1)
-  function hang(i, j, a, b, far) {
-    var k = ((j + 1) * SIDE + i + 1) * 4,
-      along = b - a === 1,
-      back = far ? 1 - BACK : BACK,
-      twist = corners[k] + corners[k + 3] !== corners[k + 1] + corners[k + 2],
-      // where the line BACK inside crosses the top's diagonal
-      split =
-        Math.abs(corners[k] - corners[k + 3]) >
-          Math.abs(corners[k + 1] - corners[k + 2]) !==
-        far
-          ? 1 - BACK
-          : BACK,
-      count = twist ? 3 : 2,
-      first = v;
-
-    for (var q = 0; q < count * 2; q++) {
-      var m = q % count,
-        f = m === 0 ? 0 : m === count - 1 ? 1 : split,
-        tu = along ? f : back,
-        tv = along ? back : f,
-        near = f < 0.5 ? a : b,
-        from = edge.get(
-          ((j + (near >> 1)) * SIDE + i + (near & 1)) * 4096 +
-            corners[k + near],
-        ),
-        p = v * 3;
-
-      positions[p] = i + tu;
-      positions[p + 1] = topAt(k, tu, tv) * STEP;
-      if (q >= count) positions[p + 1] -= SKIRT;
-      positions[p + 2] = j + tv;
-      if (from === undefined) normals[p + 1] = 32767;
-      else
-        for (var c = 0; c < 3; c++) {
-          normals[p + c] = g.normals[from * 3 + c];
-          colors[p + c] = g.colors[from * 3 + c];
-        }
-      v++;
-    }
-    // facing out: the north and east edges' run the other way round
-    for (m = 0; m < count - 1; m++) {
-      var o = first + m,
-        turn = along === far;
-
-      indices[t++] = o;
-      indices[t++] = turn ? o + count : o + 1;
-      indices[t++] = turn ? o + 1 : o + count;
-      indices[t++] = o + 1;
-      indices[t++] = turn ? o + count : o + count + 1;
-      indices[t++] = turn ? o + count + 1 : o + count;
+      while (r < 3 && edgeTop[s + r] >= 0 && edgeKey[s + r] !== at) r++;
+      edgeTop[s + r] = e;
+      edgeKey[s + r] = at;
     }
   }
 
-  for (var i = 0; i < w; i++) {
+  H.g = g;
+  H.positions = positions;
+  H.normals = normals;
+  H.colors = colors;
+  H.indices = indices;
+  H.v = v;
+  H.t = t;
+  for (i = 0; i < w; i++) {
     hang(i, 0, 0, 1, false);
     hang(i, h - 1, 2, 3, true);
   }
-  for (var j = 0; j < h; j++) {
+  for (j = 0; j < h; j++) {
     hang(0, j, 0, 2, false);
     hang(w - 1, j, 1, 3, true);
   }
+  v = H.v;
+  t = H.t;
+  H.g = H.positions = H.normals = H.colors = H.indices = null;
 
   return {
-    positions: positions.slice(0, v * 3),
-    normals: normals.slice(0, v * 3),
-    colors: colors.slice(0, v * 3),
-    indices:
-      v <= 65535
-        ? new Uint16Array(indices.subarray(0, t))
-        : indices.slice(0, t),
+    positions: positions,
+    normals: normals,
+    colors: colors,
+    indices: indices,
     vertices: v,
     triangles: t / 3,
     tops: g.tops,
@@ -525,6 +599,92 @@ function roughAt(terrain, x, y) {
   return h;
 }
 
+// roughOf's own: the stand-in being made, and where its next vertex and
+// index go; its tiles' texels, read by who asked before the next is made
+var rough = {
+    positions: null,
+    normals: null,
+    colors: null,
+    indices: null,
+    v: 0,
+    t: 0,
+  },
+  roughTexels = new Uint8Array(TEXELS * TEXELS * 4);
+
+// the stand-in's vertex at lattice point i, j, drop under it; bi, bj: set
+// BACK inside the edge, the sheet's height there (and what a cell's twist
+// may add: its top is two planes)
+// @hot a stand-in made: every vertex of it
+function roughPut(i, j, drop, bi, bj) {
+  var R = rough,
+    positions = R.positions,
+    normals = R.normals,
+    colors = R.colors,
+    v = R.v,
+    q = j * LATTICE + i,
+    // the slope across the points either side, or the one there is
+    w = i > 0 ? 1 : 0,
+    e = i < CELLS ? 1 : 0,
+    u = j > 0 ? LATTICE : 0,
+    d = j < CELLS ? LATTICE : 0,
+    nx = ((heights[q - w] - heights[q + e]) * STEP) / (w + e),
+    nz = ((heights[q - u] - heights[q + d]) * STEP * LATTICE) / (u + d),
+    ny = CELL,
+    l = 32767 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+
+  var high = heights[q];
+
+  if (bi || bj) {
+    var inner = heights[q + bi + bj * LATTICE],
+      most = 0;
+
+    // the cells either side along the edge, and the one in from it
+    for (var c = -1; c < 1; c++) {
+      var ci = bi ? (bi > 0 ? i : i - 1) : i + c,
+        cj = bj ? (bj > 0 ? j : j - 1) : j + c;
+
+      if (ci < 0 || cj < 0 || ci >= CELLS || cj >= CELLS) continue;
+
+      var k = cj * LATTICE + ci;
+
+      most = Math.max(
+        most,
+        Math.abs(
+          heights[k] +
+            heights[k + LATTICE + 1] -
+            heights[k + 1] -
+            heights[k + LATTICE],
+        ),
+      );
+    }
+    high += ((inner - high + most) * BACK) / CELL;
+  }
+  positions[v * 3] = i * CELL + bi * BACK;
+  positions[v * 3 + 1] = high * STEP - drop;
+  positions[v * 3 + 2] = j * CELL + bj * BACK;
+  normals[v * 3] = nx * l;
+  normals[v * 3 + 1] = ny * l;
+  normals[v * 3 + 2] = nz * l;
+  colors[v * 3] = snows[q];
+  colors[v * 3 + 2] = dries[q] & 1 ? 255 : 0;
+  R.v = v + 1;
+}
+
+// @hot a stand-in made: every cell of it and of its skirt
+function roughQuad(a, b, c, d) {
+  var R = rough,
+    indices = R.indices,
+    t = R.t;
+
+  indices[t] = a;
+  indices[t + 1] = b;
+  indices[t + 2] = c;
+  indices[t + 3] = a;
+  indices[t + 4] = c;
+  indices[t + 5] = d;
+  R.t = t + 6;
+}
+
 /**
  * Chunk key's stand-in, for the frames before its ground comes
  * (remote.js): the Earth's height unshaped (core/terrain getRoughHeight:
@@ -532,8 +692,9 @@ function roughAt(terrain, x, y) {
  * CELL-th grid point, the climate's ground, snow and ice there by that
  * height, rock where the sheet is steep, as a smooth sheet with a skirt hung from its edge
  * (the ground beside it, real or not, stands a step off), the sea over
- * it, and its own tiles' texels. chunkOf's shape; a tenth of its cost
- * where the blocks are there, a hundredth where they are not.
+ * it, and its own tiles' texels (the same array every time: read before the
+ * next stand-in is made). chunkOf's shape; a tenth of its cost where the
+ * blocks are there, a hundredth where they are not.
  */
 export function roughOf(core, key) {
   var terrain = core.terrain,
@@ -572,85 +733,27 @@ export function roughOf(core, key) {
     normals = new Int16Array(count * 3),
     colors = new Uint8Array(count * 3),
     indices = new Uint16Array((CELLS * CELLS + 4 * CELLS) * 6),
-    v = 0,
-    t = 0;
+    R = rough;
 
-  // drop under it; bi, bj: set BACK inside the edge, the sheet's height
-  // there (and what a cell's twist may add: its top is two planes)
-  function put(i, j, drop, bi, bj) {
-    var q = j * LATTICE + i,
-      // the slope across the points either side, or the one there is
-      w = i > 0 ? 1 : 0,
-      e = i < CELLS ? 1 : 0,
-      u = j > 0 ? LATTICE : 0,
-      d = j < CELLS ? LATTICE : 0,
-      nx = ((heights[q - w] - heights[q + e]) * STEP) / (w + e),
-      nz = ((heights[q - u] - heights[q + d]) * STEP * LATTICE) / (u + d),
-      ny = CELL,
-      l = 32767 / Math.sqrt(nx * nx + ny * ny + nz * nz);
-
-    var high = heights[q];
-
-    if (bi || bj) {
-      var inner = heights[q + bi + bj * LATTICE],
-        most = 0;
-
-      // the cells either side along the edge, and the one in from it
-      for (var c = -1; c < 1; c++) {
-        var ci = bi ? (bi > 0 ? i : i - 1) : i + c,
-          cj = bj ? (bj > 0 ? j : j - 1) : j + c;
-
-        if (ci < 0 || cj < 0 || ci >= CELLS || cj >= CELLS) continue;
-
-        var k = cj * LATTICE + ci;
-
-        most = Math.max(
-          most,
-          Math.abs(
-            heights[k] +
-              heights[k + LATTICE + 1] -
-              heights[k + 1] -
-              heights[k + LATTICE],
-          ),
-        );
-      }
-      high += ((inner - high + most) * BACK) / CELL;
-    }
-    positions[v * 3] = i * CELL + (bi || 0) * BACK;
-    positions[v * 3 + 1] = high * STEP - drop;
-    positions[v * 3 + 2] = j * CELL + (bj || 0) * BACK;
-    normals[v * 3] = nx * l;
-    normals[v * 3 + 1] = ny * l;
-    normals[v * 3 + 2] = nz * l;
-    colors[v * 3] = snows[q];
-    colors[v * 3 + 2] = dries[q] & 1 ? 255 : 0;
-
-    return v++;
-  }
-
-  function quad(a, b, c, d) {
-    indices[t++] = a;
-    indices[t++] = b;
-    indices[t++] = c;
-    indices[t++] = a;
-    indices[t++] = c;
-    indices[t++] = d;
-  }
-
-  for (j = 0; j < n; j++) for (i = 0; i < n; i++) put(i, j, 0);
+  R.positions = positions;
+  R.normals = normals;
+  R.colors = colors;
+  R.indices = indices;
+  R.v = R.t = 0;
+  for (j = 0; j < n; j++) for (i = 0; i < n; i++) roughPut(i, j, 0, 0, 0);
   for (j = 0; j < CELLS; j++)
     for (i = 0; i < CELLS; i++)
-      quad(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1);
+      roughQuad(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1);
   // the skirt: BACK inside each edge as the ground's (skirted), from the
   // sheet down, facing out
   for (var side = 0; side < 4; side++) {
     var bi = side === 2 ? 1 : side === 3 ? -1 : 0,
       bj = side === 0 ? 1 : side === 1 ? -1 : 0,
-      from = v;
+      from = R.v;
 
     for (var drop = 0; drop < 2; drop++)
       for (i = 0; i < n; i++)
-        put(
+        roughPut(
           side === 2 ? 0 : side === 3 ? CELLS : i,
           side === 0 ? 0 : side === 1 ? CELLS : i,
           drop * SKIRT,
@@ -661,10 +764,11 @@ export function roughOf(core, key) {
       var a = from + i,
         b = a + 1;
 
-      if (side === 0 || side === 3) quad(a, b, b + n, a + n);
-      else quad(b, a, a + n, b + n);
+      if (side === 0 || side === 3) roughQuad(a, b, b + n, a + n);
+      else roughQuad(b, a, a + n, b + n);
     }
   }
+  R.positions = R.normals = R.colors = R.indices = null;
 
   // the sea over the cells with a point at its level or under
   var out = waterWriter,
@@ -704,7 +808,7 @@ export function roughOf(core, key) {
     }
 
   // its own tiles' texels: the margin's are the chunks' beside it to say
-  var texels = new Uint8Array(TEXELS * TEXELS * 4);
+  var texels = roughTexels;
 
   for (j = 1; j <= CHUNK; j++)
     for (i = 1; i <= CHUNK; i++) {
@@ -784,10 +888,10 @@ export function roughOf(core, key) {
  * the rock's rule): such a chunk is the page's own to mesh; any other
  * comes out the same from the world untouched (the chunks' worker).
  */
+// @hot a chunk's tiles looked over as it comes into view
 export function touched(core, key) {
   var terrain = core.terrain,
     shaped = terrain.isShaped(),
-    bareSince = terrain.bareSince,
     ambient = core.envService,
     buildings = core.buildingService,
     cx = key % ACROSS,
@@ -800,6 +904,8 @@ export function touched(core, key) {
     y;
 
   if (terrain.store.isDug(x0, y0, x1, y1)) return true;
+  // earth lying bare (its tiles asked together: core/terrain anyBare)
+  if (terrain.anyBare(x0, y0, x1, y1)) return true;
 
   for (y = y0; y <= y1; y++) {
     var row = Terrain.convertToIndex(0, y);
@@ -810,8 +916,7 @@ export function touched(core, key) {
       if (
         (shaped &&
           (terrain.shapedHeight(t) !== undefined ||
-            terrain.ownCorners(t) !== null)) ||
-        bareSince[t] !== undefined ||
+            terrain.ownInto(t, CORNERS))) ||
         buildings.get(t) !== null ||
         ambient.used(t)
       )
