@@ -238,7 +238,10 @@ toggles and the green and red), `view/tools.js` (the placing flow, roads,
 founding, inspecting, demolish, blow up, fire, upgrade, replace, shaping
 the ground), `view/shaping.js` (clear, pull: quotes, commands,
 refusals, the rings round the picked ground), `view/host.js` (where the
-world runs: in the page, on a worker, a share on a server).
+world runs: in the page, on a worker, a share on a server). Whose a building is,
+what an order would come to, the words over it and a tower's reach they ask of the
+game, by the `play` the tools are handed (`view/tools.js`; city-sim-rules
+`play.js`): neither the view nor the world knows.
 Through the contract only, plus what a view may offer: `Input.dragStart`
 answering true to keep a drag from the camera (a selection held: the
 camera still, but moved on under the drag at the canvas's edge, 2D's
