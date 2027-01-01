@@ -39,23 +39,24 @@ Surface.ground = function (terrain, tile) {
  * A surface's shape: 0 for flat, the ramp it is, 1..4, or -1 for none a road
  * can have.
  */
+// @hot every tick, a car: the shape of every road it looks along
 Surface.shapeOf = function (surface) {
-  var low = Math.min.apply(null, surface);
+  var n = surface.length,
+    low = Infinity,
+    flat = true,
+    k;
 
-  if (
-    surface.every(function (h) {
-      return h === low;
-    })
-  )
-    return 0;
+  for (k = 0; k < n; k++) low = Math.min(low, surface[k]);
+  for (k = 0; k < n && flat; k++) flat = surface[k] === low;
+  if (flat) return 0;
 
-  for (var r = 1; r <= 4; r++)
-    if (
-      RAMP_TOPS[r].every(function (up, k) {
-        return surface[k] === low + up;
-      })
-    )
-      return r;
+  for (var r = 1; r <= 4; r++) {
+    var tops = RAMP_TOPS[r],
+      ramp = true;
+
+    for (k = 0; k < 4 && ramp; k++) ramp = surface[k] === low + tops[k];
+    if (ramp) return r;
+  }
 
   return -1;
 };

@@ -12,19 +12,14 @@ import Terrain from "./terrain";
 //gravel's twice that... (client/roadview)
 export var PAVED = 100000;
 
-//the heights along each side of a surface, -x, -y, +x, +y, each from its
-//end nearer A
-function edge(surface, side) {
-  switch (side) {
-    case 0:
-      return [surface[0], surface[2]];
-    case 1:
-      return [surface[0], surface[1]];
-    case 2:
-      return [surface[1], surface[3]];
-    default:
-      return [surface[2], surface[3]];
-  }
+//the corners at the ends of each side of a surface, -x, -y, +x, +y, the one
+//nearer A first: what the heights along a side are read by
+function nearOf(side) {
+  return side === 0 || side === 1 ? 0 : side === 2 ? 1 : 2;
+}
+
+function farOf(side) {
+  return side === 0 ? 2 : side === 1 ? 1 : 3;
 }
 
 /**
@@ -35,13 +30,15 @@ function edge(surface, side) {
  *
  * @param b {number[]|null} null for no road there
  */
+// @hot every tick, a car: every road tile it looks along
 export function meets(a, side, b) {
   if (b === null) return false;
 
-  var ours = edge(a, side),
-    theirs = edge(b, (side + 2) % 4);
+  var other = (side + 2) % 4,
+    near = a[nearOf(side)],
+    far = a[farOf(side)];
 
-  return ours[0] === ours[1] && ours[0] === theirs[0] && ours[1] === theirs[1];
+  return near === far && near === b[nearOf(other)] && far === b[farOf(other)];
 }
 
 /**
@@ -122,22 +119,39 @@ export var DIRECTIONS = [
   [0, -1, -Terrain.dy],
 ];
 
+//going the other way along each: BACK[i] of DIRECTIONS[i]
+export var BACK = [DIRECTIONS[1], DIRECTIONS[0], DIRECTIONS[3], DIRECTIONS[2]];
+
 //which side of a tile, -x, -y, +x, +y, each way out of it goes through
 export var SIDE_OF = { "-1,0": 0, "0,-1": 1, "1,0": 2, "0,1": 3 };
+
+// @hot every tick, a car: SIDE_OF of a way out, with no key made
+function sideOf(dir) {
+  var dx = dir[0],
+    dy = dir[1];
+
+  if (dy === 0) return dx === -1 ? 0 : dx === 1 ? 2 : undefined;
+  if (dx === 0) return dy === -1 ? 1 : dy === 1 ? 3 : undefined;
+
+  return undefined;
+}
+
+//a road's axes from the road itself (roadAxes), null for none
+function axesOf(road) {
+  var shape = road !== null ? road.typeCode % PAVED : 90000;
+
+  if (shape === 1 || shape === 3) return 2;
+  else if (shape === 2 || shape === 4) return 1;
+
+  return 3;
+}
 
 /**
  * Which ways a road on this tile can be driven: along x, along y or both. A
  * ramp only runs up and down its slope.
  */
 export function roadAxes(roadman, tile) {
-  var road = roadman.getRoad(tile),
-    shape = road !== null ? road.typeCode % PAVED : 90000;
-
-  if (shape === 1 || shape === 3)
-    return 2; //along y
-  else if (shape === 2 || shape === 4) return 1; //along x
-
-  return 3;
+  return axesOf(roadman.getRoad(tile));
 }
 
 /**
@@ -145,10 +159,11 @@ export function roadAxes(roadman, tile) {
  * floor its own leads onto (core/terrain beside) - -1 for rock. A roadman
  * with no floors has no beside.
  */
+// @hot every tick, a car: the tile a way out of one leads onto
 export function nextTo(roadman, from, dir) {
   return roadman.beside === undefined
     ? from + dir[2]
-    : roadman.beside(from, SIDE_OF[dir[0] + "," + dir[1]]);
+    : roadman.beside(from, sideOf(dir));
 }
 
 /**
@@ -187,8 +202,11 @@ export function back(dir) {
   return [-dir[0], -dir[1], -dir[2]];
 }
 
+// @hot every tick, a car: whether it can drive from a tile out a way
 export function canDrive(roadman, from, dir) {
-  var to = nextTo(roadman, from, dir),
+  var side = sideOf(dir),
+    to =
+      roadman.beside === undefined ? from + dir[2] : roadman.beside(from, side),
     axis = dir[0] !== 0 ? 1 : 2,
     a = roadman.getRoad(from),
     b = roadman.getRoad(to);
@@ -196,14 +214,14 @@ export function canDrive(roadman, from, dir) {
   return (
     a !== null &&
     b !== null &&
-    (roadAxes(roadman, from) & axis) !== 0 &&
-    (roadAxes(roadman, to) & axis) !== 0 &&
+    (axesOf(a) & axis) !== 0 &&
+    (axesOf(b) & axis) !== 0 &&
     //only where the two roads meet level - never over a step, nor off the
     //side of a ramp (client/road)
-    meets(a.surface(), SIDE_OF[dir[0] + "," + dir[1]], b.surface()) &&
+    meets(a.surface(), side, b.surface()) &&
     //and never against the way a one-way road goes
-    goes(a, SIDE_OF[dir[0] + "," + dir[1]]) &&
-    goes(b, SIDE_OF[dir[0] + "," + dir[1]])
+    goes(a, side) &&
+    goes(b, side)
   );
 }
 
@@ -227,7 +245,7 @@ export function joins(roadman, tile) {
 
     if (
       canDrive(roadman, tile, d) ||
-      canDrive(roadman, nextTo(roadman, tile, d), back(d))
+      canDrive(roadman, nextTo(roadman, tile, d), BACK[i])
     )
       n++;
   }
