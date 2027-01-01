@@ -1359,6 +1359,23 @@ export async function tools(o) {
       cards.frames + " frames, " + cards.ms + " ms",
     );
 
+    // what a card says it costs to keep: a water tower's, and none of a shop's
+    var keep = await p(function () {
+      return ["Water tower · 1x1", "Corner shop · 1x1"].map(function (name) {
+        var card = Array.from(document.querySelectorAll("button"))
+          .filter((b) => b.querySelector("h3")?.textContent === name)
+          .map((b) => b.textContent)[0];
+
+        return /Upkeep(\$[\d,]+\/tick)?/.exec(card || "no card")?.[0] ?? "-";
+      });
+    });
+
+    check(
+      "a card says what it costs to keep, where it costs anything",
+      keep.join() === "Upkeep$50/tick,-",
+      keep.join(),
+    );
+
     var names = await page.locator("button h3").allTextContents();
 
     for (var c = 0; c < names.length; c++) {

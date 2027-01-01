@@ -222,6 +222,25 @@ describe("what everything costs, brings in and holds", function () {
     });
   });
 
+  // (nothing where there is nothing: no key of it either, the card lists them)
+  it("the catalogue says nothing of what makes and costs nothing", function () {
+    var money = (n) => (n ? { money: n } : {});
+
+    codes.forEach(function (code) {
+      expect(Prices.madeBy(code)).toEqual(money(is[code].made));
+      expect(Prices.keepOf(code)).toEqual(money(is[code].upkeep));
+      expect(Prices.costOf(code)).toEqual(money(is[code].cost));
+    });
+  });
+
+  it("no level is to be had over the top one, nor of what has none", function () {
+    codes.forEach((code) =>
+      expect([10, 11].map((level) => Economy.upgradeCost(code, level))).toEqual(
+        [-1, -1],
+      ),
+    );
+  });
+
   it("is what it was, of every code", function () {
     expect(
       Object.fromEntries(

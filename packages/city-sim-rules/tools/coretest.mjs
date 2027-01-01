@@ -1273,8 +1273,16 @@ async function served(mods, save, threaded) {
       }),
       checked = null;
 
-    await new Promise(function (resolve, reject) {
-      worker.on("error", reject);
+    //whatever goes wrong there, whenever it does: said, and a failure - or
+    //its answer is waited for and never comes
+    worker.on("error", function (e) {
+      console.error(e);
+      console.log(
+        "FAIL the server on a worker thread went wrong: " + e.message,
+      );
+      process.exit(1);
+    });
+    await new Promise(function (resolve) {
       worker.on("message", function (m) {
         if (m.type === "ready") resolve();
         else if (m.type === "frame") played(m.bytes);

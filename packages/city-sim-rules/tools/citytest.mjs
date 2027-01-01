@@ -8,10 +8,12 @@
  *   node tools/citytest.mjs --earth [--map]
  *
  * --earth: the cities of isometrica's fixtures/earth.js instead, on the ground players
- * stand on, each held to what it was.
+ * stand on, each held to what it was, and a tick of it on the game's economy
+ * (fixtures/townpins.js BOOKS): who lives and works there, taxes, trade, upkeep.
  *
  * See packages/isometrica/.claude/skills/citygen.
  */
+import { fileURLToPath } from "node:url";
 import { oneOf, refuse, spot, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
 import { rulesIn } from "./rules.mjs";
@@ -44,13 +46,24 @@ var server = await loader();
 
 var failures = 0;
 
+//a fixture of this package's, beside the world (rules.mjs)
+function mine(name) {
+  return server.ssrLoadModule(
+    "/@fs" +
+      fileURLToPath(new URL("../fixtures/" + name + ".js", import.meta.url)),
+  );
+}
+
 try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
     Check = await server.ssrLoadModule("/fixtures/cities/check.js"),
     //the game's economy: what a city opened in the game goes without
     rules = await rulesIn(server);
 
-  var Earth = earth && (await server.ssrLoadModule("/fixtures/earth.js"));
+  var Earth = earth && (await server.ssrLoadModule("/fixtures/earth.js")),
+    //what the game's economy makes of each of them, held too
+    Towns = earth && (await mine("towns")),
+    BOOKS = earth && (await mine("townpins")).BOOKS;
 
   var all = earth ? [] : sizes ? sizes.split(",") : Object.keys(Gen.SIZES),
     runs = [];
@@ -91,6 +104,23 @@ try {
       if (changed) {
         report.ok = false;
         report.problems.push(changed);
+      }
+
+      var world = Check.worldOf(out.save, rules);
+
+      world.tick();
+
+      var books = Towns.booksOf(world.cities.getCities()[0]).line;
+
+      if (books !== BOOKS[run.name]) {
+        report.ok = false;
+        report.problems.push(
+          "a tick of it is " +
+            books +
+            ", was " +
+            BOOKS[run.name] +
+            " (city-sim-rules fixtures/townpins.js)",
+        );
       }
     }
 

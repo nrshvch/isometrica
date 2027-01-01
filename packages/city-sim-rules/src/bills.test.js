@@ -25,6 +25,8 @@ var OAK = 0,
   OFFICE = 1130, // two tiles, makes money
   FARM = 4012, // two tiles, $4500
   BIG = 4022, // four tiles, $12000
+  OLDTOWN = 7012, // ten jobs, $80, no street nor water wanted
+  CHURCH = 9112,
   SPOT = Terrain.convertToIndex(48 * 600, 48 * 700),
   { NONE, NOT_ENOUGH_RES, BEING_CLEARED, NOTHING_TO_CLEAR } = ErrorCode;
 
@@ -385,6 +387,51 @@ it("a business is paid for the storeys it has while another goes up", function (
   expect(office.upgrading()).toBe(true);
   expect(city.getBuildingIncome(office)).toBe(made);
   expect(moneyOf(city) - had).toBeCloseTo(city.getBudget().net, 6);
+});
+
+// (only a save of before there were data/civic's has one)
+it("the first town hall's keep is the hall's, and off what is left", function () {
+  var { world, city } = start(),
+    at = (x, y) => Terrain.off(SPOT, x, y),
+    home = stand(city, FARM, at(0, 1));
+
+  for (var x = 0; x < 8; x++) stand(city, ROAD, at(x, 0));
+  stand(city, HALL, at(2, 1));
+  stand(city, CHURCH, at(4, 1));
+  city.population.load({ residents: { [home.tile]: 5 }, joining: 0 });
+  world.advance(SECOND);
+
+  expect(city.getBudget()).toEqual({
+    taxes: 100,
+    commerce: 0,
+    income: 100,
+    water: 0,
+    cityHall: 40,
+    other: 25,
+    upkeep: 65,
+    net: 35,
+  });
+});
+
+it("what the city is said to make and cost is a tick's, however often it is asked", function () {
+  var { world, city } = start(),
+    at = (x, y) => Terrain.off(SPOT, x, y),
+    home = stand(city, FARM, at(0, 1)),
+    stats = city.statsService;
+
+  for (var x = 0; x < 8; x++) stand(city, ROAD, at(x, 0));
+  stand(city, OLDTOWN, at(2, 1));
+  stand(city, PUMP, at(4, 1));
+  city.population.load({ residents: { [home.tile]: 5 }, joining: 0 });
+  for (var i = 0; i < 3; i++) {
+    world.advance(SECOND);
+    expect([
+      stats.getCityResourceProduce(),
+      stats.getCityResourceProduce(),
+      stats.getCityResourceDemand(),
+      stats.getCityResourceDemand(),
+    ]).toEqual([{ money: 40 }, { money: 40 }, { money: 200 }, { money: 200 }]);
+  }
 });
 
 describe("the treasury out of a save", function () {

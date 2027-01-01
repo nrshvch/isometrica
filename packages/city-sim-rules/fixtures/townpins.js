@@ -95,3 +95,32 @@ export var FRAMES = {
   save: "7c6a62aa005b5827",
   shares: "1 shares, 5bc3099f0891e43e",
 };
+
+//a tick of each city of isometrica's fixtures/earth.js, opened as it is
+//generated (tools/citytest.mjs --earth)
+export var BOOKS = {
+  "first town, hills":
+    "$170237; people 631 of 631; joining 0.000; work 544 of 544; taxes 16045; trade 4489; upkeep 200/0/97; net 20237; without nothing",
+  "first town, level":
+    "$171499; people 747 of 747; joining 0.000; work 616 of 616; taxes 15770; trade 6156; upkeep 150/0/277; net 21499; without nothing",
+  "first town, scarp":
+    "$176757; people 964 of 964; joining 0.000; work 624 of 624; taxes 21500; trade 5620; upkeep 200/0/163; net 26757; without nothing",
+  "first town, roads apart":
+    "$163055; people 472 of 472; joining 0.000; work 394 of 394; taxes 10055; trade 3197; upkeep 100/0/97; net 13055; without nothing",
+  "town, coast":
+    "$170539; people 672 of 672; joining 0.000; work 587 of 587; taxes 15080; trade 5806; upkeep 200/0/147; net 20539; without nothing",
+  "town, savannah":
+    "$170639; people 677 of 677; joining 0.000; work 587 of 587; taxes 15180; trade 5806; upkeep 200/0/147; net 20639; without nothing",
+  "tiny, arctic coast":
+    "$50545; people 25 of 25; joining 0.000; work 18 of 18; taxes 500; trade 120; upkeep 50/0/25; net 545; without nothing",
+  "tiny, massif":
+    "$50545; people 25 of 25; joining 0.000; work 18 of 18; taxes 500; trade 120; upkeep 50/0/25; net 545; without nothing",
+  "city, start":
+    "$585604; people 2876 of 2876; joining 0.000; work 2838 of 2838; taxes 65300; trade 21879; upkeep 500/0/1075; net 85604; without nothing",
+  "city, polar coast":
+    "$560509; people 2252 of 2252; joining 0.000; work 2204 of 2204; taxes 45730; trade 16348; upkeep 500/0/1069; net 60509; without nothing",
+  "city, roads apart":
+    "$573633; people 2779 of 2779; joining 0.000; work 2730 of 2730; taxes 54065; trade 20951; upkeep 500/0/883; net 73633; without nothing",
+  "metropolis, plain":
+    "$2341405; people 14014 of 14014; joining 0.000; work 13976 of 13976; taxes 246355; trade 104922; upkeep 1700/0/8172; net 341405; without nothing",
+};

@@ -62,6 +62,8 @@ says what to write there.
 - `bills.test.js` - what is charged and refused round those: nothing counted
   twice, exactly enough money and a dollar less, trees in the way, ground
   pulled and hollows, a treasury out of a save of any age.
+- `test:cities -- --earth` - a tick of each city of `test:earth`'s, what its
+  people pay and its trade and keep come to (`townpins.js` BOOKS).
 - `people.test.js` - people out of a save of any age, leaving a town nobody
   likes (none is, in the game), marked for the next save; the laboratory.
 - `player.test.js` - a player who does whatever comes to hand, 40 minutes of it

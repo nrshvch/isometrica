@@ -10,6 +10,7 @@ import { describe } from "./worth";
 var ROAD = 4,
   PUMP = 11,
   FLATS = 430,
+  OFFICE = 1130,
   SHOP = 3011,
   FARM = 4012,
   CROFT = 4013,
@@ -159,5 +160,73 @@ it("a card, and the words over a building, whatever it is short of", function ()
       null,
       "name 3-storey block with a yard, classCode 3, parts 4, standing 4, health 100, capacity 52, level 2, levels 10, storeys 3, upgradeCost 36000",
     ],
+  });
+});
+
+// what of a card goes by its level, its site and its fire
+it("a card of a block higher or lower than it went up, a site and a fire", function () {
+  var world = newWorld(),
+    city = founded(world, SPOT),
+    farm = stand(city, FARM, at(0, 1)),
+    shop = stand(city, SHOP, at(9, 1)),
+    flats = stand(city, FLATS, at(1, 1)),
+    office = stand(city, OFFICE, at(4, 1)),
+    is = {};
+
+  function note(name, b) {
+    var c = describe(city, b);
+
+    is[name] =
+      [c.progress, c.fire, c.health, c.income].join(" ") +
+      "; " +
+      [c.capacity, c.workers + "/" + c.jobs].join(" ") +
+      "; " +
+      [c.name, c.level, c.storeys, c.upgradeCost].join(" ");
+  }
+
+  for (var x = 0; x < 12; x++) stand(city, ROAD, at(x, 0));
+  stand(city, PUMP, at(7, 1));
+  // (five at work in it: what it makes is no round number)
+  city.population.load({ residents: { [farm.tile]: 5 }, joining: -9 });
+  world.advance(1000);
+  expect(city.getBuildingIncome(shop)).toBe(37.5);
+  note("a shop, a few of its people there", shop);
+  [1, 2, 4, 10].forEach(function (level) {
+    flats.level = office.level = level;
+    city.population.load({
+      residents: { [farm.tile]: 5, [flats.tile]: 20 },
+      joining: -9,
+    });
+    world.advance(1000);
+    note("flats, level " + level, flats);
+    note("offices, level " + level, office);
+  });
+  world.command({ type: "build", code: FARM, tile: at(11, 1), rotation: 0 });
+  for (var i = 0; i < 12; i++) world.advance(1000);
+  note("a site, 12 s on", world.buildings.get(at(11, 1)));
+  farm.health = 50;
+  farm.ignite(world.time.now);
+  for (i = 0; i < 2; i++) world.advance(1000);
+  note("a house on fire, two ticks on", farm);
+  farm.burn(Infinity);
+  note("burnt out", farm);
+
+  // (how far up, its fire, its health, its income; who it holds; what it is,
+  // its level, its storeys, its next level's price)
+  expect(is).toEqual({
+    "a house on fire, two ticks on": " burning 49 0; 5 0/0; Farmstead 0 0 -1",
+    "a shop, a few of its people there": "  100 38; 0 5/16; Corner shop 0 0 -1",
+    "a site, 12 s on": "0.3  100 0; 5 0/0; Farmstead 0 0 -1",
+    "burnt out": " ruin 0 0; 5 0/0; Farmstead 0 0 -1",
+    "flats, level 1": "  100 150; 35 0/0; 2-storey block with a yard 1 2 36000",
+    "flats, level 10":
+      "  100 230; 191 0/0; 11-storey block with a yard 10 11 -1",
+    "flats, level 2": "  100 170; 52 0/0; 3-storey block with a yard 2 3 36000",
+    "flats, level 4":
+      "  100 200; 87 0/0; 5-storey block with a yard 4 5 144000",
+    "offices, level 1": "  100 64; 0 9/29; 2-storey office tower 1 2 15500",
+    "offices, level 10": "  100 63; 0 9/161; 11-storey office tower 10 11 -1",
+    "offices, level 2": "  100 63; 0 9/44; 3-storey office tower 2 3 15500",
+    "offices, level 4": "  100 63; 0 9/73; 5-storey office tower 4 5 62000",
   });
 });

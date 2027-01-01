@@ -19,6 +19,7 @@ import {
 var ROAD = 4,
   SHOP = 3312, // twenty jobs, by a lane
   FARM = 4012, // five beds, no jobs needed
+  TOWN = 4112, // eight, for who has work
   SPOT = Terrain.convertToIndex(48 * 600, 48 * 700),
   // (further down the map a tile is a number below nothing: SPOT is)
   at = (x, y) => Terrain.off(SPOT, x, y);
@@ -114,6 +115,18 @@ describe("people out of a save", function () {
     });
   });
 
+  // (asked before anything else has counted it: no tick since)
+  it("have the room their houses have at once", function () {
+    var { world, city, homes } = street(4);
+
+    live(city, homes, [1, 2, 3, 4]);
+
+    var people = cityOf(opened(saved(world))).population;
+
+    expect(people.getCapacity()).toBe(20);
+    expect(people.getPopulation()).toBe(10);
+  });
+
   it("are at work at once", function () {
     var { city, homes } = street(4),
       shop = stand(city, SHOP, at(8, 1));
@@ -170,6 +183,51 @@ describe("a town nobody likes", function () {
     ]);
     expect(who(city)).toEqual(homes.map((b, i) => [1, 0][i - 38] ?? 5));
   });
+
+  // (the newest of its houses, and not the city's: one a tick goes, as from
+  // any house with no room, and none for what the town is like)
+  it("keeps who lives cut off from it", function () {
+    var { world, city, homes } = street(40),
+      apart = stand(city, FARM, at(150, 1)),
+      left = [];
+
+    live(city, homes.concat(apart), homes.map(() => 5).concat(5));
+    foul(world, city);
+    for (var i = 0; i < 4; i++) {
+      world.advance(SECOND);
+      left.push(
+        city.population.getResidents(apart) +
+          " of " +
+          city.population.getPopulation(),
+      );
+    }
+    expect(left).toEqual(["4 of 199", "3 of 197", "2 of 196", "1 of 194"]);
+  });
+
+  // whoever has no room goes before the hundredth of the rest is counted
+  it("is left by those with no room in it first", function () {
+    var { world, city, homes } = street(8),
+      full = stand(city, TOWN, at(17, 1)),
+      left = [];
+
+    stand(city, ROAD, at(17, 0));
+    live(city, homes.concat(full), homes.map(() => 5).concat(8));
+    foul(world, city);
+    for (var i = 0; i < 4; i++) {
+      world.advance(SECOND);
+      left.push(
+        city.population.getResidents(full) +
+          " " +
+          city.population.getJoining().toFixed(6),
+      );
+    }
+    expect(left).toEqual([
+      "7 -0.376000",
+      "6 -0.744000",
+      "4 -0.104000",
+      "3 -0.448000",
+    ]);
+  });
 });
 
 it("a house somebody moved into, or out of, is in the next save by region", function () {
@@ -191,7 +249,9 @@ it("a house somebody moved into, or out of, is in the next save by region", func
   world.persistence.save();
   expect(rows).toEqual([]);
 
-  while (city.population.getResidents(far) < 5) world.advance(SECOND);
+  for (x = 0; x < 200 && city.population.getResidents(far) < 5; x++)
+    world.advance(SECOND);
+  expect(city.population.getResidents(far)).toBe(5);
   world.persistence.save();
   expect(rows.length).toBe(1);
 });
@@ -229,5 +289,39 @@ describe("the laboratory", function () {
       2: 1,
       3: 0,
     });
+  });
+
+  // each way the same today, a level dearer and longer than the one before
+  it("takes as long and as much as its level, whichever way it goes", function () {
+    for (var direction = 0; direction < 4; direction++) {
+      var { world, city } = street(1),
+        going = city.lab.getResearchData()[direction],
+        is = [];
+
+      city.resources.subMoney(moneyOf(city));
+      for (var level = 1; level < 4; level++) {
+        going.state = null;
+        city.lab.research(direction);
+
+        var cost = -moneyOf(city),
+          at4 = null,
+          ticks = 0;
+
+        city.resources.addMoney(cost);
+        for (; ticks < 60 && going.level < level; ticks++) {
+          if (ticks === 4) at4 = city.lab.getResearchProgress(direction);
+          // (who lives there pays meanwhile)
+          world.advance(SECOND);
+        }
+        city.resources.subMoney(moneyOf(city));
+        is.push([cost, ticks, at4]);
+      }
+      // (what it took; how many seconds; how far it was after four)
+      expect(is).toEqual([
+        [1000, 10, 4 / 10],
+        [2000, 20, 4 / 20],
+        [3000, 30, 4 / 30],
+      ]);
+    }
   });
 });

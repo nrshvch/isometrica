@@ -97,12 +97,14 @@ export function* lots(world, from, apart) {
   var x0 = Terrain.extractX(from),
     y0 = Terrain.extractY(from);
 
-  for (var y = 0; ; y += apart)
+  for (var y = 0; y < 6000; y += apart)
     for (var x = 0; x < 600; x += apart) {
       var tile = Terrain.convertToIndex(x0 + x, y0 + y);
 
       if (isLot(world, tile, 3)) yield tile;
     }
+
+  throw new Error("no more lots: nothing can go up");
 }
 
 function isLot(world, tile, size) {
