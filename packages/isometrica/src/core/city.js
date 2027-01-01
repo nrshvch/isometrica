@@ -9,7 +9,6 @@ import Resource from "./resourcecode";
 import BuildingCode from "../data/buildingcode";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
-import * as Blast from "./blast";
 import * as Clearing from "./clearing";
 import * as Shaping from "./shaping";
 import * as Sites from "./sites";
@@ -140,6 +139,41 @@ City.prototype.missing = function (building) {
 };
 
 /**
+ * How many people a house of it has room for, as it stands: none till it is
+ * finished, none being demolished - and nobody moves into one that is not part
+ * of the city, or has no street to it or no water in it.
+ *
+ * @param building {Building}
+ * @returns {number}
+ */
+City.prototype.bedsOf = function (building) {
+  return inUse(this, building) ? building.bedsAtLevel() : 0;
+};
+
+/**
+ * How many people a building of it can employ: none, like a house full of
+ * nobody, until it is built and has everything it needs.
+ *
+ * @param building {Building}
+ * @returns {number}
+ */
+City.prototype.jobsOf = function (building) {
+  return building.data.jobs && inUse(this, building)
+    ? building.jobsAtLevel()
+    : 0;
+};
+
+//whether anybody can live or work in it. (What it goes without is asked of the
+//city it is of, which is the first, whoever asks: CityService#of)
+function inUse(self, building) {
+  return (
+    building.getState() === BuildingState.ready &&
+    !building.demolishing &&
+    self.world.cities.of(building).missing(building) === null
+  );
+}
+
+/**
  * What a building did for the treasury on the last tick (the rules' income).
  *
  * @param building {Building}
@@ -168,7 +202,7 @@ City.prototype.getHousingSlots = function () {
     r = 0,
     i;
 
-  for (i = 0; i < buildings.length; i++) r += buildings[i].citizenCapacity();
+  for (i = 0; i < buildings.length; i++) r += this.bedsOf(buildings[i]);
 
   return r;
 };
@@ -262,15 +296,6 @@ City.prototype.clearTile = function (tile) {
   tiles.cost = cost;
 
   return tiles;
-};
-
-/**
- * A tile of a building being demolished is down (core/clearing tileDown).
- *
- * @param tile {number}
- */
-City.prototype.tileDown = function (tile) {
-  Clearing.tileDown(this.world, tile);
 };
 
 /**
@@ -378,7 +403,7 @@ City.prototype.replace = function (tile, code, rotation, look) {
     };
 
   this.resourcesService.sub(this.rules.costOf(code));
-  this.buildingService.replaceLater(code, quote.tile, rotation, look);
+  this.world.sites.replaceLater(code, quote.tile, rotation, look, this._id);
 
   return {
     error: ErrorCode.NONE,
@@ -386,35 +411,6 @@ City.prototype.replace = function (tile, code, rotation, look) {
     cost: quote.cost,
     tiles: tiles,
   };
-};
-
-/**
- * Blows up what stands on tile, for nothing (core/blast explode): what is left
- * lying is the city's.
- *
- * @param tile {number} any tile of what stands there
- * @param [yard] {function(number): boolean} whether a tile is only a yard of
- *        what stands on it, as whoever draws it knows
- * @returns {{error: number, tile: number, tiles: number[], hit: Object[],
- *          trees: Object[]}}
- */
-City.prototype.explode = function (tile, yard) {
-  return Blast.explode(this.world, tile, yard, this._id);
-};
-
-/** A building come down by itself (core/blast collapse), its rubble the city's. */
-City.prototype.collapse = function (building) {
-  Blast.collapse(this.world, building, this._id);
-};
-
-/**
- * Sets what stands on tile on fire, for nothing (core/blast fireUp).
- *
- * @param tile {number} any tile of what stands there
- * @returns {number} ErrorCode
- */
-City.prototype.fireUp = function (tile) {
-  return Blast.fireUp(this.world, tile);
 };
 
 /**
@@ -775,7 +771,7 @@ City.prototype.load = function (data) {
   this.buildingService.load(data.buildings || []);
   //and what was to go up where something was coming down for it, on ground
   //that is clear by now
-  this.buildingService.loadReplacing(data.replacing);
+  this.world.sites.loadReplacing(data.replacing, this._id);
 
   //last, so that nothing the restoring did can show up on the bill
   if (data.resources !== undefined) this.resourcesService.load(data.resources);

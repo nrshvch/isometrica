@@ -142,7 +142,7 @@ describe("a world on rules of its own", function () {
   });
 
   // a house, one going up, one the bulldozers are at, one on fire, one falling
-  // down: whoever put them there, no city did
+  // down: whoever put them there, no city did, and it comes down all the same
   it("ticks a building of no city and asks no rules of it, given any or not", function () {
     [undefined, FREE].forEach(function (given) {
       var asked = 0,
@@ -162,7 +162,7 @@ describe("a world on rules of its own", function () {
 
       going.demolishing = true;
       fire.ignite(world.time.now);
-      wreck.health = 1;
+      wreck.health = 0;
       world.advance(200 * 1000);
 
       expect(world.cities.getCities()).toEqual([]);
@@ -170,7 +170,7 @@ describe("a world on rules of its own", function () {
       expect(site.getProgress()).toBe(1);
       expect(going.getState()).toBe(BuildingState.ready);
       expect(fire.getState()).toBe(BuildingState.ruin);
-      expect(world.buildings.get(wreck.tile)).toBe(wreck);
+      expect(world.buildings.get(wreck.tile).look.pile).toBeGreaterThan(0);
       expect(asked).toBe(0);
     });
   });

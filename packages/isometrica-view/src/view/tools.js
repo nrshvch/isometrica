@@ -304,14 +304,14 @@ Tools.prototype.income = function (tile, amount) {
 // whether there is anything to show for a building clicked: not for a
 // tree or a road, nor before it has a city (2D serviceman hasInfo) - but a
 // water tower's reach always
-function shows(building) {
+function shows(core, building) {
   var c = building.data.classCode;
 
   return (
     CityWater.radius(building) > 0 ||
     (c !== BuildingClassCode.tree &&
       c !== BuildingClassCode.road &&
-      building.getCity() !== null)
+      core.cities.of(building) !== null)
   );
 }
 
@@ -333,15 +333,18 @@ Tools.prototype.click = function (sx, sy) {
   // the ground's tile
   var looking = this.looked !== null,
     core = this.world.core,
+    told = function (b) {
+      return shows(core, b);
+    },
     b =
       castSolids(
         core,
         RAY,
         HIT[3] === NOTHING ? Infinity : HIT[2],
-        shows,
+        told,
         cutOf(this.world),
       ) || (tile === -1 ? null : core.buildingService.get(tile)),
-    shown = b !== null && shows(b);
+    shown = b !== null && told(b);
 
   this.inspect(shown && b !== this.looked ? b : null);
   this.hidden.tap(shown, looking, false);
@@ -527,7 +530,7 @@ Tools.prototype.fireUp = function (tile) {
 Tools.prototype.upgrade = function (tile) {
   var self = this,
     b = this.world.core.buildingService.get(tile),
-    city = b !== null ? b.getCity() : null;
+    city = b !== null ? this.world.core.cities.of(b) : null;
 
   if (!city) {
     say(this, tile, Orders.errorText[ErrorCode.CANT_UPGRADE]);

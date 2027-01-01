@@ -314,8 +314,8 @@ export function open(save, rules) {
         (b.tile & 0xffff) + "," + (b.tile >>> 16) + ":" + b.buildingCode,
       );
 
-    beds += b.citizenCapacity();
-    jobs += b.jobs();
+    beds += city.bedsOf(b);
+    jobs += city.jobsOf(b);
   });
 
   return {

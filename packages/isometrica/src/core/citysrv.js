@@ -19,6 +19,11 @@ function addCity(self, city) {
     self._citiesByName[city.name()] = city;
     self._citiesByTile[city.tile()] = city;
     self._citiesById[city.id()] = city;
+    //what stands pays and is paid for from the first city on
+    if (self._cities.length === 1)
+      self.root.buildings.ticked = function (building) {
+        city.rules.tick(building, city);
+      };
   } else throw "City with id: " + city.id() + " already exists";
 }
 
@@ -82,6 +87,16 @@ CityService.prototype.restoreCity = function (data) {
 
 CityService.prototype.getCity = function (id) {
   return this._citiesById[id];
+};
+
+/**
+ * The city a building is of: the first, wherever it stands and whoever put it up
+ * - there are no borders to say otherwise - or null before one is founded.
+ *
+ * @returns {City|null}
+ */
+CityService.prototype.of = function () {
+  return this._cities.length > 0 ? this._cities[0] : null;
 };
 
 /**

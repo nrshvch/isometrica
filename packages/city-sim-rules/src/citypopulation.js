@@ -259,7 +259,7 @@ function survey(self) {
   for (i = 0; i < buildings.length; i++) {
     //a house cut off from the city has none - nobody moves in without a
     //road to it, or water in it
-    beds = buildings[i].citizenCapacity();
+    beds = self.city.bedsOf(buildings[i]);
 
     if (beds === 0) continue;
 

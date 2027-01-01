@@ -116,8 +116,6 @@ it("is cleared, and another put up in the place of one", function () {
   world.sites.replaceLater(OFFICE, at(0, 0), 0, null, NOBODY);
   expect(world.sites.replacing(NOBODY).length).toBe(1);
   expect(world.sites.replacing(NOBODY + 1)).toEqual([]);
-  // (the bulldozers ask a city yet for a tile to be down: core/works reach)
-  [at(0, 0), at(0, 1)].forEach((t) => Clearing.tileDown(world, t));
   wait(world, 30);
   expect(world.buildings.get(at(0, 1)).buildingCode).toBe(OFFICE);
   expect(settled).toEqual([NOBODY + " " + OFFICE]);
@@ -186,4 +184,59 @@ it("is left as it is by a plan of nothing, or one refused", function () {
   Shaping.moveGround(world, refused);
   Shaping.moveHollows(world, refused);
   expect([told, world.named]).toEqual([0, named + 2]);
+});
+
+// nobody to ask the sites, to send the bulldozers on or to bring down what falls
+it("goes on by itself: a site up, a building down, a ruin fallen", function () {
+  var { world, at, settled } = bare(),
+    office = (x) => world.sites.restore({ code: OFFICE, tile: at(x, 0) }),
+    site = world.sites.putUp({ code: FARM, tile: at(0, 0) }),
+    old = office(3),
+    left = [],
+    ruins = [6, 9, 12, 15].map(office),
+    somebodys = world.sites.putUp({ code: FARM, tile: at(-5, 0) }, NOBODY),
+    ticked = [];
+
+  clear(world, old.tile);
+  world.sites.replaceLater(FARM, old.tile, 0);
+  ruins.forEach((b) => b.ignite(world.time.now));
+  world.buildings.ticked = (b) => ticked.push(b);
+  for (var i = 0; i < 700; i++) {
+    ticked.length = 0;
+    world.advance(1000);
+  }
+  expect(site.getState()).toBe(BuildingState.ready);
+  expect(world.buildings.get(at(3, 0)).buildingCode).toBe(FARM);
+  ruins.forEach(function (b) {
+    if (world.buildings.get(b.tile) === b) left.push(b.tile);
+  });
+  // (some stand on, gutted: core/burning)
+  expect(left.length).toBeLessThan(4);
+  expect(settled[0]).toBe("null " + FARM);
+  expect(settled.length).toBe(1 + (4 - left.length) * 2);
+  // (who was asked for by somebody waits for them to ask)
+  expect(somebodys.clearing()).toBe(true);
+  // each told of once a tick
+  expect(new Set(ticked).size).toBe(ticked.length);
+  expect(ticked).toContain(site);
+});
+
+// (the game's part of a tick comes with each, so that what falls later in the
+// list changes nothing for who came before it)
+it("tells the game of a building before the next has its tick", function () {
+  var { world, at } = bare(),
+    [first, second] = [0, 3].map((x) =>
+      world.sites.restore({ code: FARM, tile: at(x, 0) }, NOBODY),
+    ),
+    seen = [];
+
+  second.ignite(world.time.now - 7 * 3600 * 1000);
+  world.buildings.ticked = (b) =>
+    seen.push([b.tile, second.getState() === BuildingState.ruin]);
+  world.tick();
+  expect(seen).toEqual([
+    [first.tile, false],
+    [second.tile, true],
+  ]);
+  expect(second.owner).toBe(NOBODY);
 });

@@ -4,7 +4,8 @@
  * clear, and the rubble of one come down - for nothing, whoever asks. What it
  * costs and who may is asked before (core/city). What goes up later, or by
  * itself, is told of (settled), with the owner it was asked for: a number the
- * world never looks into. See packages/isometrica/.claude/skills/buildings/going-up.md.
+ * world never looks into, null for nobody. Somebody's goes up as they ask for it
+ * (settle), nobody's every tick. See packages/isometrica/.claude/skills/buildings/going-up.md.
  */
 import Events from "shared/events";
 import BuildingCode from "../data/buildingcode";
@@ -40,7 +41,7 @@ function Sites(world) {
   //each
   this._replacing = [];
   //what went up waiting for its ground to be cleared first, the bulldozers
-  //out to it (putUp): {building, tiles, owner} each
+  //out to it (putUp): {building, tiles} each
   this._clearing = [];
 }
 
@@ -299,6 +300,7 @@ Sites.prototype.putUp = function (site, owner) {
     building = new Building(),
     waiting = null;
 
+  building.owner = ownerOf(owner);
   if (site.look) building.look = site.look;
   building.init(world, site.code, site.tile, site.rotation);
   //a road laid as it was planned (client/road plan)
@@ -311,7 +313,6 @@ Sites.prototype.putUp = function (site, owner) {
     waiting = {
       building: building,
       tiles: footprint(site.code, site.tile, site.rotation),
-      owner: owner,
     };
 
     waiting.tiles.forEach(function (t) {
@@ -350,6 +351,7 @@ Sites.prototype.restore = function (row, owner) {
 
   //its name, kept (saves from before buildings kept theirs: a new one)
   if (row.id > 0) building.id = row.id;
+  building.owner = ownerOf(owner);
 
   //one still going up when it was saved goes on from there - anything else
   //was up long ago
@@ -409,7 +411,6 @@ Sites.prototype.restore = function (row, owner) {
       this._clearing.push({
         building: building,
         tiles: footprint(code, row.tile, building.rotation),
-        owner: owner,
       });
   }
 
@@ -462,6 +463,18 @@ Sites.prototype.row = function (building) {
   };
 };
 
+//nobody, however it was said
+function ownerOf(owner) {
+  return owner === undefined ? null : owner;
+}
+
+function tell(self, building) {
+  Events.fire(self, events.settled, {
+    building: building,
+    owner: building.owner,
+  });
+}
+
 //what something left lying was, for it to be drawn as that come down: as many
 //storeys high as it was upgraded to (core/levels)
 function asItStood(building) {
@@ -479,13 +492,16 @@ function asItStood(building) {
 
 //something left lying on tile, looking as look says: any kind of rubble
 function leave(self, tile, look, owner) {
-  var building = self.restore({
-    code: variantIn(self.world, BuildingCode.rubble, tile),
-    tile: tile,
-    look: look,
-  });
+  var building = self.restore(
+    {
+      code: variantIn(self.world, BuildingCode.rubble, tile),
+      tile: tile,
+      look: look,
+    },
+    owner,
+  );
 
-  Events.fire(self, events.settled, { building: building, owner: owner });
+  tell(self, building);
 
   return building;
 }
@@ -563,12 +579,12 @@ Sites.prototype.replaceLater = function (code, tile, rotation, look, owner) {
     rotation: rotation | 0,
     look: look || undefined,
     tiles: footprint(code, tile, rotation),
-    owner: owner,
+    owner: ownerOf(owner),
   };
 
   this._replacing.push(r);
   this.world.buildingService.reserve(r.tiles);
-  this.settle(owner);
+  this.settle(r.owner);
 };
 
 /**
@@ -604,7 +620,7 @@ Sites.prototype.loadReplacing = function (list, owner) {
         tile: r.tile,
         rotation: r.rotation | 0,
         look: r.look,
-        owner: owner,
+        owner: ownerOf(owner),
       };
 
     if (BuildingData[code] === undefined) return;
@@ -634,7 +650,7 @@ Sites.prototype.loadReplacing = function (list, owner) {
  * Asked for an owner's own every tick, and when a tile is done with
  * (Terrain clearingEnded): the order is the owner's to say.
  *
- * @param owner {number}
+ * @param owner {number|null}
  */
 Sites.prototype.settle = function (owner) {
   var self = this,
@@ -645,7 +661,7 @@ Sites.prototype.settle = function (owner) {
     self._clearing = self._clearing.filter(function (site) {
       var b = site.building;
 
-      if (site.owner !== owner) return true;
+      if (b.owner !== owner) return true;
 
       //gone meanwhile, or being demolished: not to go up
       if (held.get(b.tile) !== b || !b.clearing() || b.demolishing)
@@ -687,13 +703,13 @@ Sites.prototype.settle = function (owner) {
 function goUp(self, r) {
   var building = new Building();
 
+  building.owner = r.owner;
   building.init(self.world, r.code, r.tile, r.rotation, 0);
   if (r.look !== undefined && r.look !== null) building.look = r.look;
   building.expense = 0;
 
   self.world.buildings.build(building);
-
-  Events.fire(self, events.settled, { building: building, owner: r.owner });
+  tell(self, building);
 }
 
 export default Sites;

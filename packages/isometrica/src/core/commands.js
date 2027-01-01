@@ -4,6 +4,7 @@
  * from anywhere, a worker or a server later, and played again the same.
  * See packages/isometrica/.claude/skills/buildings/core.md (Commands).
  */
+import * as Blast from "./blast";
 
 //the city a command is for: the one it names, or the world's first
 function cityOf(world, command) {
@@ -81,11 +82,13 @@ var run = {
   },
 
   /**
-   * {type: "explode", tile, yards} - blown up (City#explode); yards, the
-   * tiles that are only yards as whoever draws them knows, or none.
+   * {type: "explode", tile, yards} - blown up, for nothing (core/blast
+   * explode), what is left lying the city's; yards, the tiles that are only
+   * yards as whoever draws them knows, or none.
    */
   explode: function (world, c) {
-    var yards = null;
+    var city = cityOf(world, c),
+      yards = null;
 
     if (Array.isArray(c.yards)) {
       yards = Object.create(null);
@@ -94,19 +97,21 @@ var run = {
       });
     }
 
-    return cityOf(world, c).explode(
+    return Blast.explode(
+      city.world,
       c.tile,
       yards === null
         ? undefined
         : function (t) {
             return yards[t] === true;
           },
+      city.id(),
     );
   },
 
-  /** {type: "fire", tile} - set on fire (City#fireUp). */
+  /** {type: "fire", tile} - set on fire (core/blast fireUp). */
   fire: function (world, c) {
-    return cityOf(world, c).fireUp(c.tile);
+    return Blast.fireUp(cityOf(world, c).world, c.tile);
   },
 
   /**

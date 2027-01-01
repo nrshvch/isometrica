@@ -56,12 +56,18 @@ CityBuildings.prototype.init = function () {
   var world = this.city.world,
     sites = world.sites;
 
-  //what goes up later than it was asked for, or is left lying (core/sites)
+  //what goes up later than it was asked for, or is left lying (core/sites) -
+  //nobody's, the first city's
   Events.on(
     sites,
     sites.events.settled,
     function (sender, args, self) {
-      if (args.owner === self.city.id()) take(self, args.building);
+      if (
+        args.owner === null
+          ? world.cities.of(args.building) === self.city
+          : args.owner === self.city.id()
+      )
+        take(self, args.building);
     },
     this,
   );
@@ -343,24 +349,10 @@ CityBuildings.prototype.load = function (list) {
 };
 
 /**
- * Has code go up in the city on tile once its ground is clear (core/sites
- * replaceLater), paid for already.
- */
-CityBuildings.prototype.replaceLater = function (code, tile, rotation, look) {
-  this.city.world.sites.replaceLater(
-    code,
-    tile,
-    rotation,
-    look,
-    this.city.id(),
-  );
-};
-
-/**
  * What is waiting to go up, as it goes into a save - or undefined for
  * nothing. The ground being cleared is not kept (core/terrain clearing): a
  * save has it clear, and what waited for it goes up as it is loaded
- * (loadReplacing).
+ * (core/sites loadReplacing).
  *
  * @returns {Object[]|undefined}
  */
@@ -372,13 +364,6 @@ CityBuildings.prototype.saveReplacing = function () {
   return waiting.map(function (r) {
     return { code: r.code, tile: r.tile, rotation: r.rotation, look: r.look };
   });
-};
-
-/**
- * @param [list] {Object[]} as saveReplacing left it
- */
-CityBuildings.prototype.loadReplacing = function (list) {
-  this.city.world.sites.loadReplacing(list, this.city.id());
 };
 
 CityBuildings.prototype.getBuildings = function () {

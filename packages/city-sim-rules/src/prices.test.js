@@ -129,7 +129,7 @@ describe("what everything costs, brings in and holds", function () {
       row.clearing = city.quoteClear([b.tile]).cost;
       if (Replacement.replaceable(b))
         row.replaced = city.quoteReplace(b.tile, code, 0).cost;
-      row.beds = b.citizenCapacity() || undefined;
+      row.beds = city.bedsOf(b) || undefined;
 
       var gone = paid(city, () =>
         world.command({ type: "clear", tiles: [b.tile] }),
@@ -148,13 +148,13 @@ describe("what everything costs, brings in and holds", function () {
       expect(now.city.missing(b)).toBe(null);
       row.made = b.producing.money || undefined;
       row.upkeep = b.demanding.money || undefined;
-      row.beds = b.citizenCapacity() || undefined;
-      row.jobs = b.jobs() || undefined;
+      row.beds = now.city.bedsOf(b) || undefined;
+      row.jobs = now.city.jobsOf(b) || undefined;
       // (two move in or out a tick: by the head)
       row.tax = isHouse(code)
         ? now.city.population.getTaxes(b) / now.city.population.getResidents(b)
         : undefined;
-      expect(now.city.jobs.getWorkers(b)).toBe(b.jobs());
+      expect(now.city.jobs.getWorkers(b)).toBe(now.city.jobsOf(b));
       expect(now.city.getBuildingIncome(b)).toBe(
         (b.producing.money || 0) -
           (b.demanding.money || 0) +
@@ -168,11 +168,11 @@ describe("what everything costs, brings in and holds", function () {
       city = rich(world),
       lot = lots(world, SPOT, 4);
 
+    // (near enough to nothing, they have no beds: as they are)
+    city.bedsOf = (b) => b.bedsAtLevel();
     codes.filter(isHouse).forEach(function (code) {
       var b = stand(city, code, lot.next().value);
 
-      // (near enough to nothing, it has no beds: as they are)
-      b.citizenCapacity = b.bedsAtLevel;
       world.time.now += 1;
       is[code].jobless = city.population.isShortOfJobs(b) ? undefined : true;
     });

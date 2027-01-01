@@ -60,7 +60,11 @@ export function wantOf(city, model) {
   var missing = city.missing(model);
 
   if (city.roadService.cutOff(model) !== null) return CUT_OFF;
-  if (missing === null && model.jobs() > 0 && city.jobs.getWorkers(model) === 0)
+  if (
+    missing === null &&
+    city.jobsOf(model) > 0 &&
+    city.jobs.getWorkers(model) === 0
+  )
     return NO_WORKERS;
   if (missing === null && city.population.isShortOfJobs(model)) return NO_JOBS;
 

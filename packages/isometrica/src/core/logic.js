@@ -238,6 +238,8 @@ Logic.prototype.tick = function () {
   var started = this.timed !== null ? performance.now() : 0;
 
   Events.fire(this, events.tick, this, null);
+  //what somebody put up, they settle in their own place in it
+  this.sites.settle(null);
 
   if (this.timed !== null)
     this.timed(performance.now() - started, this.catchingUp);

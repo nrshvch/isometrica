@@ -1602,7 +1602,7 @@ export function drawnPoints() {
       b !== null &&
       b.data.classCode !== 1 &&
       b.data.classCode !== 2 &&
-      b.getCity() !== null &&
+      w.core.cities.of(b) !== null &&
       b.getState() === 2
     );
   }

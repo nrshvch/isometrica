@@ -8,6 +8,7 @@
 import BuildingState from "./buildingstate";
 import Events from "shared/events";
 import VTime from "./vtime";
+import { collapse } from "./blast";
 import Burning from "./burning";
 /**
  * @type {BuildingClassCode}
@@ -51,6 +52,10 @@ Building.prototype.look = null;
 //when it was set on fire, of the game's time (ignite) - kept in the save -
 //or null for one that never was
 Building.prototype.fire = null;
+
+//whose it is, by a number the world gives back and never asks about - null for
+//nobody's (core/sites). Not saved: who opens the save says it
+Building.prototype.owner = null;
 
 //how sound it is, 0..100 (getHealth): knocked about by a blast next to it
 //(core/blast, damage) - kept in the save - and down once there is none
@@ -266,8 +271,8 @@ function chance(self, salt) {
  * Whether, so little health left, it comes down by itself or catches fire
  * this tick - more likely the less health it has, and none of it over
  * HAZARD: with none, it stands COLLAPSES hours or so; with next to none it
- * catches fire in CATCHES or so. Coming down, the city brings it down
- * (City#collapse); on fire, it burns (ignite). Being demolished, neither:
+ * catches fire in CATCHES or so. Coming down, what is left of it is nobody's
+ * (core/blast collapse); on fire, it burns (ignite). Being demolished, neither:
  * the bulldozers bring it down, a tile at a time.
  *
  * @param hours {number} how long a tick is, hours
@@ -284,12 +289,11 @@ function hazards(self, hours) {
     return false;
 
   var k = 1 - health / HAZARD,
-    city = self.getCity(),
-    collapse = health <= 0 ? 1 / COLLAPSES : (k * k * k) / (COLLAPSES * 6),
+    falls = health <= 0 ? 1 / COLLAPSES : (k * k * k) / (COLLAPSES * 6),
     fire = (k * k) / CATCHES;
 
-  if (city !== null && chance(self, 1) < 1 - Math.exp(-collapse * hours)) {
-    city.collapse(self);
+  if (chance(self, 1) < 1 - Math.exp(-falls * hours)) {
+    collapse(self.world, self, null);
     return true;
   }
 
@@ -301,8 +305,7 @@ function hazards(self, hours) {
 
 /**
  * Whether, gutted by fire to its frame of concrete, it comes down now - as
- * a building of it may some hours after (core/burning collapsesAt): the
- * city brings it down (City#collapse) - unless the bulldozers are bringing
+ * a building of it may some hours after (core/burning collapsesAt) - unless the bulldozers are bringing
  * it down already (demolishing).
  *
  * @returns {boolean} whether it came down
@@ -310,12 +313,11 @@ function hazards(self, hours) {
 function fallsLater(self) {
   if (self._state !== BuildingState.ruin || self.demolishing) return false;
 
-  var at = Burning.collapsesAt(self),
-    city = self.getCity();
+  var at = Burning.collapsesAt(self);
 
-  if (at === null || city === null || self.world.time.now < at) return false;
+  if (at === null || self.world.time.now < at) return false;
 
-  city.collapse(self);
+  collapse(self.world, self, null);
 
   return true;
 }
@@ -492,37 +494,6 @@ Building.prototype.jobsAtLevel = function () {
   return Levels.scaled(this.data, this.level, this.data.jobs || 0);
 };
 
-Building.prototype.citizenCapacity = function () {
-  var data = BuildingData[this.buildingCode];
-
-  if (this._state !== BuildingState.ready || this.demolishing) return 0;
-
-  //nobody moves into a house that is not part of the city, or has no street
-  //to it or no water in it
-  var city = this.getCity();
-
-  if (city !== null && city.missing(this) !== null) return 0;
-
-  return data.citizenCapacity ? this.bedsAtLevel() : 0;
-};
-
-/**
- * @returns {number} how many people it can employ - none, like a house full of
- *                   nobody, until it is built and has everything it needs
- */
-Building.prototype.jobs = function () {
-  var data = BuildingData[this.buildingCode];
-
-  if (!data.jobs || this._state !== BuildingState.ready || this.demolishing)
-    return 0;
-
-  var city = this.getCity();
-
-  if (city !== null && city.missing(this) !== null) return 0;
-
-  return this.jobsAtLevel();
-};
-
 function onDispose(self, args, tickSubscriptionId) {
   Events.off(self.world, self.world.events.tick, tickSubscriptionId);
 
@@ -568,9 +539,11 @@ function onTick(sender, args, self) {
   if (hazards(self, VTime.millisecondsPerTick / HOUR)) return;
   if (fallsLater(self)) return;
 
-  //of no city, it pays nobody and nobody pays for it: no rules are asked, and
-  //the world may have none
-  if (self.getCity() !== null) self.world.rules.tick(self);
+  //what a tick of it is to the game played, whoever is next on the list
+  //(Buildings ticked)
+  var ticked = self.world.buildings.ticked;
+
+  if (ticked !== null) ticked(self);
 }
 
 function onStateChange(sender, args, self) {

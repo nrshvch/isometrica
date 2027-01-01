@@ -17,13 +17,14 @@ import { keepOf, madeBy } from "./prices";
 import Resources from "./resources";
 
 /**
- * A tick of a building, once the world is done with it (core/building
- * onTick): what it makes paid in, what it costs to run taken, and both kept on
+ * A tick of a building, once the world is done with it (core/buildings
+ * ticked): what it makes paid in, what it costs to run taken, and both kept on
  * it (producing, demanding). Hot: every building, every tick.
  *
  * @param building {Building}
+ * @param city {City} whose treasury it is
  */
-export function tick(building) {
+export function tick(building, city) {
   //coming down: nothing made, nothing wanted
   if (building.demolishing) {
     Resources.clear(building.producing);
@@ -31,18 +32,14 @@ export function tick(building) {
     return;
   }
 
-  produce(building);
-  demand(building);
+  produce(building, city);
+  demand(building, city);
 }
 
-function produce(building) {
+function produce(building, city) {
   Resources.clear(building.producing);
 
   var data = BuildingData[building.buildingCode];
-  var city = building.getCity();
-
-  //before a city is founded there is no treasury to pay into
-  if (city === null) return;
 
   //a shop with no street to it or no water in it takes nothing over the counter
   if (city.missing(building) !== null) return;
@@ -64,12 +61,8 @@ function produce(building) {
   }
 }
 
-function demand(building) {
+function demand(building, city) {
   Resources.clear(building.demanding);
-
-  var city = building.getCity();
-
-  if (city === null) return;
 
   //a town nobody has moved into yet runs up no bills - the player gets to
   //look around before the clock starts ticking

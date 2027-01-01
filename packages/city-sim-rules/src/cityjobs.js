@@ -52,7 +52,7 @@ CityJobs.prototype.getWorkers = function (building) {
  * @returns {number} 0..1
  */
 CityJobs.prototype.getStaffing = function (building) {
-  var jobs = building.jobs();
+  var jobs = this.city.jobsOf(building);
 
   if (jobs === 0) return building.data.jobs ? 0 : 1;
 
@@ -82,7 +82,7 @@ function allocate(self) {
 
   //the city's buildings are kept in the order they went up
   for (i = 0; i < buildings.length; i++) {
-    jobs = buildings[i].jobs();
+    jobs = self.city.jobsOf(buildings[i]);
 
     if (jobs === 0) continue;
 

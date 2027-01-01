@@ -1,3 +1,4 @@
+import { tileDown } from "./clearing";
 import Terrain from "./terrain";
 import TerrainType from "./terraintype";
 import { NumMap, Store } from "shared/typed";
@@ -149,8 +150,8 @@ Works.BLADE = BLADE;
 Works.DUE_EVERY = DUE_EVERY;
 
 /**
- * Clears tiles - clear(tile) clearing each in the world (core/city
- * clearTile), saying which tiles it cleared - and has the bulldozers out to
+ * Clears tiles - clear(tile) clearing each in the world
+ * (core/clearing), saying which tiles it cleared - and has the bulldozers out to
  * them.
  *
  * @param tiles {number[]}
@@ -569,10 +570,7 @@ function reach(self, tile, heading) {
   self.waiting.delete(key(tile));
   if (self.view !== null) self.view.reaching(tile, heading);
 
-  var b = self.world.buildingService.get(tile),
-    city = b !== null && b.demolishing ? b.getCity() : null;
-
-  if (city !== null) city.tileDown(tile);
+  tileDown(self.world, tile);
   self.world.terrain.endClearing(tile);
   if (self.view !== null) self.view.reached(tile);
 }

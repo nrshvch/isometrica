@@ -77,7 +77,7 @@
   stands there comes down - the view in sight says how long it takes
   (`buildman` knockDown, a demolition's fall), else `KNOCK_MS` for a tile of
   a building, nothing for the rest; its blade getting there, the tile is
-  done: `city.tileDown` for a building being demolished, `terrain.endClearing`
+  done: `clearing.js` tileDown for a building being demolished, `terrain.endClearing`
   - nobody needs to be looking.
 - The works' clock is the world's (core.md): `Logic#advance` moves it on
   (`Works#tick`, which also brings any bulldozer not stepped for a second up
@@ -133,7 +133,7 @@ reload it goes on from as far along as it was.
   money gone; none while one goes on, or while it is not standing finished.
 - A level up holds a storey's worth more of what its kind holds at its own
   height - people, jobs (`Levels.scaled`; `Building#bedsAtLevel`,
-  `jobsAtLevel`, which `citizenCapacity` and `jobs` go by) and, of the game's,
+  `jobsAtLevel`, which `City#bedsOf` and `#jobsOf` go by) and, of the game's,
   the money it makes (`Levels.share`).
 - Saved: `level` on its row once above the one it went up at, and
   `upgrade` (how far along) while one goes on - its region made again every

@@ -180,7 +180,7 @@ export function found(host, tile, name, done) {
  */
 export function target(core, tile) {
   var building = core.buildingService.get(tile),
-    city = building !== null ? building.getCity() : null;
+    city = building !== null ? core.cities.of(building) : null;
 
   if (!city || building === null || !Replacement.replaceable(building))
     return { building: null, city: null, error: ErrorCode.NOTHING_TO_CLEAR };

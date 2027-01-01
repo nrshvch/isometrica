@@ -244,18 +244,6 @@ Construction.prototype.getProgress = function () {
 };
 
 /**
- * The city it is part of: the world's, wherever it stands - there are no
- * borders to say otherwise - or null before one is founded.
- *
- * @returns {City|null}
- */
-Construction.prototype.getCity = function () {
-  var cities = this.world.cities.getCities();
-
-  return cities.length > 0 ? cities[0] : null;
-};
-
-/**
  *
  * @returns {TileIterator}
  */

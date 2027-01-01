@@ -18,7 +18,7 @@ digest and a screen read the same.
 | `costOf(code, look)`                                           | resources to put it up; a variant's by its own code, a road's by `look.material`                                                              | `citybuildings` (test, quote, build, pave), `City` replace; the view, what floats up over one with no `expense` (`view/tools.js`) |
 | `upgradeCost(code, level)`                                     | money to the next level, -1 for none                                                                                                          | `City#quoteUpgrade`                                                                                                               |
 | `open(city)`                                                   | the services below, made, listening to nothing: `City` calls `init`, stats first, then its own water and roads, population, its own buildings | `City`                                                                                                                            |
-| `tick(building)`                                               | nothing: pays and charges for a tick of it, `producing` and `demanding` on it written. Every building of a city every tick: hot               | `building.js` onTick, once burnt, fallen and the like are seen to                                                                 |
+| `tick(building, city)`                                         | nothing: pays and charges for a tick of it, `producing` and `demanding` on it written. Every building of a city every tick: hot               | `Buildings#ticked` (set as the first city comes), once burnt, fallen and the like are seen to                                     |
 | `income(city, building)`, `budget(city)`                       | the last tick's money, of a building and of all                                                                                               | `City#getBuildingIncome`, `#getBudget`, for the screens                                                                           |
 | `want(city, building)`                                         | what it goes without, a word of the game's, or null                                                                                           | the view, over the building (`view/labels.js`); the cities' check (`fixtures/cities/check.js`)                                    |
 | `wordFor(want)`                                                | that in words                                                                                                                                 | the view (`view/labels.js`)                                                                                                       |
@@ -54,6 +54,7 @@ What `open` gives, and what of each the world calls:
 - Nothing here imports them, nor has a price, a tax or a keep of its own
   (`npm run lint`; `core/rules.test.js`).
 - How many a building holds (`citizenCapacity`, `jobs`, `needsJobs` of its
-  data, `bedsAtLevel`, `jobsAtLevel`, `City#missing`) is the world's: citygen
-  balances by it, the traffic goes by it.
+  data, `bedsAtLevel`, `jobsAtLevel`) is the world's: citygen balances by it. How
+  many it holds as it is, going without nothing, the city's (`City#bedsOf`,
+  `#jobsOf`, `#missing`).
 - What the city builder's come to is held by value in `city-sim-rules`.

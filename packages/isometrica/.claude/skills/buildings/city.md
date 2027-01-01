@@ -7,7 +7,8 @@ A town is founded with whatever goes up first (`City.quoteFounding`,
 goes up out of what the city starts with. Before that, a roll of the dice
 takes the camera to another spot with room for a town hall
 (`client/cityman.js` roll). It puts up a town hall once grown into a town.
-It has no borders: all land is the city's (`Construction#getCity`).
+It has no borders: all land is the city's (`CityService#of`: the
+first, of a building wherever it stands).
 
 ## Area and road network (`core/city/cityroads.js`)
 
@@ -39,7 +40,7 @@ It has no borders: all land is the city's (`Construction#getCity`).
   skill, light.md). A road a building wants (`data/buildings` requires) must be
   right alongside, no tile between - and may need to be cobble or asphalt
   rather than gravel; off them a town house holds nobody
-  (`Building#citizenCapacity`).
+  (`City#bedsOf`).
 - A game draws the border itself (city-sim does), told what is being put
   down (its play's `placing`) and looked at (`inspecting`); outlines come
   from `client/components/tileareaborderrenderer.js`. The city's name hangs
@@ -50,7 +51,7 @@ It has no borders: all land is the city's (`Construction#getCity`).
 - People and jobs are the game's, asked of the rules (rules.md; how the city
   builder's come, leave and work: `packages/city-sim-rules`, skill `economy`).
   The world's is the room there is: a house's beds and a business' jobs by its
-  level (`Building#citizenCapacity`, `jobs`), none while it is going up, cut off
+  level (`City#bedsOf`, `#jobsOf`), none while it is going up, cut off
   or without the road or water it wants.
 - `core/city/citywater.js`: a tower waters everything within its radius
   (its building data, also shown while placing). Coverage only, nothing

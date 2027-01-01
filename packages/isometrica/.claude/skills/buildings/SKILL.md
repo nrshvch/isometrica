@@ -26,7 +26,10 @@ saved.
   `core/sites.js` (`world.sites`) - a building put up (`putUp`), out of a save
   and as its row (`restore`, `row`), in another's place once the ground is clear
   (`replaceLater`, `settle`), a road paved, rubble left. What goes up later or
-  is left lying it tells of (`settled`), by the owner it was asked for;
+  is left lying it tells of (`settled`), by the owner it was asked for - a number
+  on the building (`owner`, null for nobody; not saved) the world only gives
+  back: somebody's goes up as they ask for it, nobody's at a tick. What falls by
+  itself is nobody's, whoever put it up;
   `core/blast.js` - blown up, hit, fallen by itself, set on fire (`explode`,
   `blast`, `falls`, `collapse`, `fireUp`).
 - `core/city.js` - every change to a city, quoted and asked for, priced and
@@ -38,7 +41,8 @@ saved.
   bill), `cityroads.js` (area, network, cut off), `citywater.js`.
 - `core/building.js` - one building: `fire`, `health`, `down`, `yards`,
   `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
-  `damage`, `hazards`, `fallsLater`. `core/burning.js` - what it burns down
+  `damage`, `hazards`, `fallsLater`. What a tick of one is to the game played is
+  one slot, `Buildings#ticked`, called within its tick. `core/burning.js` - what it burns down
   to. `core/construction.js` - going up, `awaitClearing`.
   `core/replacement.js` - what may go up in its place and turned which way.
   `core/levels.js` - a block of flats or offices a level, a storey, higher

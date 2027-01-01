@@ -486,7 +486,7 @@ describe("two cities in one world", function () {
         rows = {},
         b = stand(second, BIG, at(31, 0));
 
-      t.out.push(said(b.getCity().id()));
+      t.out.push(said(t.world.cities.of(b).id()));
       b.health = 0;
       stand(second, FARM, at(36, 0));
       for (var x = 30; x < 42; x++) stand(second, ROAD, at(x, -1));

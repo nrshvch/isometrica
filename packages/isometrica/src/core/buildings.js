@@ -45,12 +45,12 @@ var events = {
   buildingUpdated: 1,
   buildingRemoved: 2,
   buildingStateChange: 3,
-  //a building about to come down by itself, and come down (City#collapse)
+  //a building about to come down by itself, and come down (core/blast collapse)
   buildingCollapse: 4,
   buildingCollapsed: 5,
   //a building to be demolished, its tiles still standing being cleared
-  //(City#clearTile): {building, tiles} - for whoever shows it to send the
-  //bulldozers to them, and tell the city as each is down (core/clearing)
+  //(core/clearing carryOut): {building, tiles} - for whoever shows it to send
+  //the bulldozers to them
   buildingDemolish: 6,
 };
 
@@ -284,6 +284,9 @@ function Buildings(world) {
   this.dueAt = Heap(64);
   //the one live entry of each in it: when, by the name (schedule)
   this.queued = NumMap(64);
+  //the game's: told of every building each tick, as the world is done with that
+  //one and before it comes to the next - or null, for none
+  this.ticked = null;
 }
 
 Buildings.events = events;

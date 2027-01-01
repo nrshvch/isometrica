@@ -1095,8 +1095,7 @@ function helpers(table) {
             b.data.sizeY > 2 ||
             b.data.classCode === 1 ||
             b.data.classCode === 2 ||
-            !b.getCity ||
-            !b.getCity()
+            !core().cities.of(b)
           )
             continue;
 
