@@ -61,7 +61,7 @@ whole("top", top, 1);
 
 // the most a frame may allocate on the page's thread, bytes, the phase's mean
 // (--brief, seed 9): what it was when last measured and half as much again
-var BUDGET = {};
+var BUDGET = { rest: 77000, "pan slow": 95000, turn: 73000 };
 
 var config = {
     root: root,

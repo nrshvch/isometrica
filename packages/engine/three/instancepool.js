@@ -17,6 +17,8 @@ import {
 // from a plain mesh to an instanced one or to one with colours, every frame.
 // A pool has one of these two instead, by whether it has a colour each, and
 // the programs stay put (a pool's customDepthMaterial set after is its own).
+// For a material cut out by alphaTest three makes its own a variant a
+// material, which a custom one is not given: such a pool sets its own.
 var DEPTH = [null, null];
 
 function depthOf(colours) {

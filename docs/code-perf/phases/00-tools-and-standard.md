@@ -14,5 +14,6 @@ What the later phases stand on:
 - The one freeze found by measuring, fixed: a farm's pens asked of a house
   painted anew (`a2b4b9f`).
 
-Left for phase 10: `BUDGET` in `alloc3d.mjs` is empty, so `--check` holds
-nothing yet.
+`BUDGET` in `alloc3d.mjs` holds rest, pan slow and turn at what they
+measured on 2027-01-01 and half as much again (`-- --brief --check`); it is
+not in CI yet (phase 10).
