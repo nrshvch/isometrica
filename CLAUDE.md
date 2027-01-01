@@ -72,6 +72,11 @@ belongs:
 - How the world works → `packages/isometrica/`. Never in the game's files. How it is
   drawn → the 3D view (`packages/isometrica-view/src/view3d`, `packages/isometrica-view/docs/view.md`)
   and the go3d program below.
+- How code is written to spare memory and the processor - the standard
+  (nothing allocated in hot code, typed arrays, results written where the
+  caller says), its audit and its phases → the root skill `code-perf`
+  (`/code-perf`; `/code-perf status`), a program run a phase at a time; its
+  state is in `docs/code-perf/`.
 - Engine performance → the root skill `engine-perf`: paused, what it
   measured (the 2D renderer) deleted; its history is in `packages/engine/perf/`.
 - Multiplayer (the generic, transport-agnostic part, `world-sync`; isometrica's
@@ -108,6 +113,12 @@ first).
   mesh, an instance - not where it lives. The pattern is
   `packages/isometrica/src/traffic/cars.js`: the cars as records by region, and
   `packages/isometrica-view/src/view3d/cars.js` one instance pool drawing them.
+- **Hot code allocates nothing.** What runs every frame, every tick or once
+  for each of many is marked `@hot` in its comment and makes no object,
+  array, function or string: its memory is made once and grown, its results
+  go where the caller says. Lint holds it (`hot/no-alloc`); an allocation
+  that is meant says why (`// alloc: <why>`, `// cold: <why>`). The standard,
+  the three kinds of code and why: the root skill `code-perf`, `standard.md`.
 - **Tools first, then the task.** When a task needs something generic, build
   that part as a library in `packages/shared/` - small, encapsulated, nothing of any
   package in it - and do the task as the integration of it. Look in `packages/shared/`
@@ -168,6 +179,15 @@ Many files are 20-120 KB, a third of it comments.
   100 s; what is wrong with the server today it says as `known wrong`).
 - `npm run multiplayer:status` - where the multiplayer program stands,
   and its work on branches not merged yet.
+- `npm run test:alloc3d` - what the game allocates a frame on the page's
+  thread, by who allocated, and its collections: at rest, panned, turned,
+  zoomed, frames of 16 ms by a held clock (`apps/city-sim/tools/alloc3d.mjs`;
+  `-- --brief`, `--phase=<name>`, `--stacks=<n>`, `--check`; skill
+  `code-perf`). `npm run test:same3d` - the game's pictures at six stops of
+  the camera, of two trees, held to the same bytes (`-- --out=<dir>` on one,
+  `-- --against=<dir>` on the other): a change that is to draw nothing
+  differently. `npm run code-perf:scan` - the constructs that allocate,
+  counted by area. `npm run test:lint-rules` - the lint rule's own tests.
 - `npm run lint`, `npm test` (the unit tests of every package, one after the
   other, and what `apps/server` is made of), `npm run bench`. The game and the
   lab have no tests of their own there: theirs are driven in a browser, below.

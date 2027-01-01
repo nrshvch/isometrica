@@ -175,7 +175,7 @@ export default [
   js.configs.recommended,
 
   // a function marked @hot allocates nothing (tools/eslint/hot.mjs, the root
-  // skill `allocation`)
+  // skill `code-perf`)
   {
     files: ["**/*.{js,mjs,jsx}"],
     plugins: { hot: hot },

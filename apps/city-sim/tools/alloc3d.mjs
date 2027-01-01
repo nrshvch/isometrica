@@ -1,5 +1,5 @@
 /**
- * npm run test:alloc3d - what the game allocates a frame (skill `allocation`):
+ * npm run test:alloc3d - what the game allocates a frame (skill `code-perf`):
  * the game served and driven in headless Chromium (software GL), V8's
  * sampling heap profiler on the page's thread, its collections traced.
  *

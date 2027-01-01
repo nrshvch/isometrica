@@ -43,7 +43,9 @@ isometrica's: look there, and put such changes there.
 - `tools/` - `play3d.mjs` + `play3d/tools.mjs` (the game at its plain address played
   through its canvas and screens: `npm run test:play3d`, `-- --prod`
   against a production build; its parts and CI's jobs of them:
-  `play3d/parts.mjs`, `jobs.mjs`), `pan3d.mjs` (`npm run test:pan3d`: the
+  `play3d/parts.mjs`, `jobs.mjs`), `alloc3d.mjs` (`npm run test:alloc3d`: what a frame allocates, by who) and
+  `same3d.mjs` (`npm run test:same3d`: two trees' pictures the same bytes) -
+  the root skill `code-perf`'s, `pan3d.mjs` (`npm run test:pan3d`: the
   view's cost a frame while panning and zooming, what it holds at rest),
   `handed.mjs` (which way round the game shows the world, measured),
   play3d's golden and pictures in `play3d/{goldens,out}`,

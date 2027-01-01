@@ -2,7 +2,7 @@
  * The repository's own lint rule, `hot/no-alloc`: a function marked `@hot` in
  * the comment above it (it runs every frame, tick, car, chunk) allocates
  * nothing, and calls none of its own module's functions that are not so
- * marked. How the code is to be written and why: the root skill `allocation`.
+ * marked. How the code is to be written and why: the root skill `code-perf`.
  *
  *   // @hot every frame, a car
  *   function pose(pool, i, x, y, z) { ... }
@@ -109,8 +109,8 @@ var noAlloc = {
     schema: [],
     messages: {
       alloc:
-        "{{what}} in a function marked @hot: it allocates every time it runs. Keep the memory outside and reuse it, or say `// alloc: <why>` above (skill allocation).",
-      call: "`{{name}}` is called from a function marked @hot and is not marked so itself. Mark it once it allocates nothing, or say `// cold: <why>` above the call (skill allocation).",
+        "{{what}} in a function marked @hot: it allocates every time it runs. Keep the memory outside and reuse it, or say `// alloc: <why>` above (skill code-perf).",
+      call: "`{{name}}` is called from a function marked @hot and is not marked so itself. Mark it once it allocates nothing, or say `// cold: <why>` above the call (skill code-perf).",
       stray:
         "@hot marks the function right under its comment; there is none here.",
     },

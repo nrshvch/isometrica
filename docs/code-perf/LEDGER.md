@@ -1,0 +1,25 @@
+# The ledger: what was measured, and what each change did to it
+
+`npm run test:alloc3d -- --brief`, seed 9, Chromium (software GL), bytes a
+frame on the page's thread, the phase's mean; c = young collections in the
+phase. A row a change that moved a number. The raw outputs are not kept:
+run it again at the commit.
+
+| at        | what                                                                                        |        rest |   pan slow |     pan near |      turn |         zoom |      pan far |
+| --------- | ------------------------------------------------------------------------------------------- | ----------: | ---------: | -----------: | --------: | -----------: | -----------: |
+| `1c7bdae` | before (not warmed)                                                                         | 345,952 c40 |    486,737 |      686,188 |   551,557 |    1,921,155 |    1,100,915 |
+| `a2b4b9f` | a farm's pens kept (not warmed)                                                             |     112,502 |            |              |           |              |              |
+| `692faf5` | the tool warms a phase up: the numbers from here on                                         |   80,790 c0 | 102,540 c1 | 250,620 c134 | 88,701 c1 | 605,457 c362 | 637,768 c210 |
+| `6a8362d` | pools' depth programs put, one upload range, the frame's closure                            |   65,762 c1 |            |              |           |              |              |
+| phase 03  | `seenAt` by a typed scratch, the camera's timer re-armed, buildings' and felling's closures |             |  93,722 c0 |              |           |              |              |
+
+What else was learnt:
+
+- Of a frame at rest, about 19 KB is three.js's own and about 4.5 KB the
+  held clock's (`addTimer`, `_callFirstTimer`: Playwright's, not the game's).
+- 600 frames of warm-up give the same profile as 6000 (80.8 against 82.8 KB).
+- `test:same3d` gives the same bytes on one tree run after run, cold or
+  warm, once the page's clock stands still while it loads and three.js's
+  ids have a stream of chance of their own; before either, it did not.
+- `a2b4b9f`, `6a8362d` and phase 03's commit each draw the same bytes as
+  `1c7bdae` at all six stops.
