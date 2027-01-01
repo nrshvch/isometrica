@@ -995,7 +995,13 @@ function apply(self, key, data, rough) {
   mesh.onAfterRender = whole;
 
   if (self.spans.size > SPANS) self.spans.clear();
-  self.spans.set(key, [box.min.y, box.max.y]);
+
+  var span = self.spans.get(key);
+
+  if (span !== undefined) {
+    span[0] = box.min.y;
+    span[1] = box.max.y;
+  } else self.spans.set(key, [box.min.y, box.max.y]); // alloc: once a chunk
   if (data.water !== null)
     self.water.set(key, data.water, cx * CHUNK, 0, cy * CHUNK);
   else self.water.remove(key);
@@ -1037,6 +1043,7 @@ function push(self, key, d) {
 }
 
 // the wanted list sorted nearest first (insertion sort: a few hundred)
+// @hot every frame the camera moved
 function sort(self) {
   var w = self.wanted,
     o = self.order;
@@ -1060,6 +1067,7 @@ function sort(self) {
  * eye along the ground (nothing nearer than that is fogged out, whatever
  * its height) and inside camera's frustum. tx, ty the point looked at.
  */
+// @hot every frame the camera moved
 Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
   var state = this.state,
     c0x = Math.max(0, Math.floor((ex - reach) / CHUNK)),
@@ -1076,9 +1084,11 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
     wasCount = this.count;
 
   if (was.length < wasCount)
-    was = this.was = new Int32Array(this.wanted.length);
-  was.set(this.wanted.subarray(0, wasCount));
-  for (i = 0; i < wasCount; i++) state[was[i]] &= ~WANTED;
+    was = this.was = new Int32Array(this.wanted.length); // alloc: grown
+  for (i = 0; i < wasCount; i++) {
+    was[i] = this.wanted[i];
+    state[was[i]] &= ~WANTED;
+  }
   this.count = 0;
   this.aheadCount = 0;
 
@@ -1374,26 +1384,31 @@ function stale(self, x, y) {
 // the grass grows back by the clock, nobody tells of it: the earth drawn
 // looked over, a chunk with a tile no longer as drawn stale (2D's Regrowth)
 function regrown(self) {
-  self.earth.forEach(function (drawn, tile) {
-    var x = tile & 0xffff,
-      y = tile >>> 16,
-      s = self.state[((y / CHUNK) | 0) * ACROSS + ((x / CHUNK) | 0)];
+  self.earth.forEach(regrowth, self);
+}
 
-    if (!(s & MESHED)) self.earth.delete(tile);
-    else if (
-      earthOf(
-        self.core.terrain,
-        tile,
-        x,
-        y,
-        Climate.groundAt(x, y) === "grass",
-      ) !== drawn
-    ) {
-      // (what it is meshed as says it again)
-      self.earth.delete(tile);
-      stale(self, x, y);
-    }
-  });
+// a tile drawn as earth looked at (this: the Ground)
+// @hot every tile drawn as earth, every couple of seconds
+function regrowth(drawn, tile) {
+  var self = this,
+    x = tile & 0xffff,
+    y = tile >>> 16,
+    s = self.state[((y / CHUNK) | 0) * ACROSS + ((x / CHUNK) | 0)];
+
+  if (!(s & MESHED)) self.earth.delete(tile);
+  else if (
+    earthOf(
+      self.core.terrain,
+      tile,
+      x,
+      y,
+      Climate.groundAt(x, y) === "grass",
+    ) !== drawn
+  ) {
+    // (what it is meshed as says it again)
+    self.earth.delete(tile);
+    stale(self, x, y);
+  }
 }
 
 /**

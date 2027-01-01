@@ -473,8 +473,28 @@ Trees.prototype.show = function (i, k) {
   this.cut(i, c);
 };
 
+// the indices of c's cells that show level `at`, their lot m of its cells,
+// into index from t on: where the next go
+// @hot a near chunk's cells changing level
+function lot(c, index, at, m, t) {
+  var n = SPLIT * SPLIT,
+    all = c.all,
+    cells = c.cells;
+
+  for (var j = 0; j < n; j++) {
+    if (c.at[j] !== at) continue;
+
+    var from = cells[m * n + j],
+      to = cells[m * n + j + 1];
+
+    for (var q = from; q < to; q++) index[t++] = all[q];
+  }
+  return t;
+}
+
 // which level each cell of near chunk i shows from the eye: its indices
 // put together of them; whether any changed
+// @hot every near chunk, every frame
 Trees.prototype.cut = function (i, c) {
   var size = CHUNK / SPLIT,
     n = SPLIT * SPLIT,
@@ -503,27 +523,15 @@ Trees.prototype.cut = function (i, c) {
 
   var g = c.mesh.geometry,
     index = g.index,
-    t = 0;
-
-  function lot(at, m) {
-    for (var j = 0; j < n; j++) {
-      if (c.at[j] !== at) continue;
-
-      var from = c.cells[m * n + j],
-        to = c.cells[m * n + j + 1];
-
-      index.array.set(c.all.subarray(from, to), t);
-      t += to - from;
-    }
-  }
+    t;
 
   // the second level's, the first's, then what casts for the second: the
   // first casts itself, so what is drawn and what casts are a run each
-  lot(1, 1);
+  t = lot(c, index.array, 1, 1, 0);
   c.from = t;
-  lot(0, 0);
+  t = lot(c, index.array, 0, 0, t);
   c.shown = t;
-  lot(1, 2);
+  t = lot(c, index.array, 1, 2, t);
   c.casts = t - c.from;
   index.needsUpdate = true;
   ranged(c.mesh, c);
@@ -564,19 +572,27 @@ function slotOf(self, key) {
   return i;
 }
 
-/** The chunks the ground wants taken on, those it let go of let go. */
-Trees.prototype.follow = function (ground) {
-  var self = this;
+// follow's: the ground followed, and a slot of a chunk it no longer wants
+// let go (this: the Trees)
+var followed = null;
 
-  this.slots.forEach(function (i, key) {
-    if (!ground.isWanted(key)) {
-      self.lod.remove(i);
-      self.slots.delete(key);
-      self.stale.delete(i);
-      for (var k = 0; k <= self.limits.length; k++)
-        self.cells.delete(i * 4 + k);
-    }
-  });
+// @hot every chunk held, every frame the camera moved
+function unwanted(i, key) {
+  if (!followed.isWanted(key)) {
+    this.lod.remove(i);
+    this.slots.delete(key);
+    this.stale.delete(i);
+    for (var k = 0; k <= this.limits.length; k++) this.cells.delete(i * 4 + k);
+  }
+}
+
+/** The chunks the ground wants taken on, those it let go of let go. */
+// @hot every frame the camera moved
+Trees.prototype.follow = function (ground) {
+  followed = ground;
+  // alloc: none (a Map's own forEach, what it calls made once)
+  this.slots.forEach(unwanted, this);
+  followed = null;
   for (var n = 0; n < ground.count; n++) {
     var key = ground.wanted[n],
       i = this.slots.get(key);
@@ -589,6 +605,7 @@ Trees.prototype.follow = function (ground) {
 // asked of the worker ahead, for the eye at x, z: the trees of the chunks
 // a turn of the camera would bring into sight (ground.js ahead), at the
 // level they would show
+// @hot every frame
 function ahead(self, x, y, z) {
   var far = self.remote,
     ground = self.ground;
@@ -662,10 +679,34 @@ function casts(key, x, z) {
   return dx * dx + dz * dz < CAST * CAST;
 }
 
+// update's, made once (this: the Trees): a changed chunk's slot made anew,
+// a near chunk's cells cut by the eye (whether any was: cutAny), a further
+// chunk casting or not by it
+function renew(i) {
+  this.lod.invalidate(i);
+}
+
+var cutAny = false;
+
+// @hot every level of every chunk held, every frame
+function recut(c, e) {
+  if (e % 4 === 0 && this.lod.shown[e / 4] === 0 && c.mesh !== null)
+    if (this.cut(e / 4, c)) cutAny = true;
+}
+
+// @hot every chunk held, every frame
+function shadowed(i, key) {
+  var lod = this.lod;
+
+  if (lod.shown[i] > 1)
+    lod.meshes[i].castShadow = casts(key, this.eye[0], this.eye[2]);
+}
+
 /**
  * Levels for the eye at (x, z), y over the ground looked at, changed chunks
  * rebuilt: whether drawn changed.
  */
+// @hot every frame
 Trees.prototype.update = function (x, y, z) {
   var changed = false,
     lod = this.lod;
@@ -676,35 +717,35 @@ Trees.prototype.update = function (x, y, z) {
   this.eye[2] = z;
   if (this.stale.size > 0) {
     this.must = true;
-    this.stale.forEach(function (i) {
-      lod.invalidate(i);
-    });
+    // alloc: none (a Set's own forEach, what it calls made once; as below)
+    this.stale.forEach(renew, this);
     this.must = false;
     this.stale.clear();
     changed = true;
   }
   if (lod.update(x, y, z) > 0) changed = true;
-  this.cells.forEach(function (c, e) {
-    if (e % 4 === 0 && lod.shown[e / 4] === 0 && c.mesh !== null)
-      if (this.cut(e / 4, c)) changed = true;
-  }, this);
-  this.slots.forEach(function (i, key) {
-    if (lod.shown[i] > 1) lod.meshes[i].castShadow = casts(key, x, z);
-  });
+  cutAny = false;
+  this.cells.forEach(recut, this); // alloc: none
+  if (cutAny) changed = true;
+  this.slots.forEach(shadowed, this); // alloc: none
   if (this.remote !== null) ahead(this, x, y, z);
 
   return changed;
 };
 
+// total's (this: the Trees)
+var counted = 0;
+
+function count(i) {
+  if (this.lod.shown[i] >= 0) counted += this.counts[i];
+}
+
 /** Trees in the chunks shown now. */
 Trees.prototype.total = function () {
-  var t = 0,
-    self = this;
+  counted = 0;
+  this.slots.forEach(count, this);
 
-  this.slots.forEach(function (i) {
-    if (self.lod.shown[i] >= 0) t += self.counts[i];
-  });
-  return t;
+  return counted;
 };
 
 Trees.prototype.dispose = function () {

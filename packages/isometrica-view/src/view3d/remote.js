@@ -51,6 +51,11 @@ function Remote() {
   // an ask waits with the frame it was last wanted in: one nobody asked
   // for again is dropped (pump); its message is made as it goes out
   this.frame = 0;
+  // pump's, made once: an ask waiting is kept if it was asked in this frame
+  this.asked = 0;
+  this.keep = function (id, asked) {
+    return asked === self.asked;
+  };
   this.jobs = new Jobs(
     function (w, id) {
       var key = Math.floor(id / 8);
@@ -125,6 +130,7 @@ export function warm() {
 
 // the blocks of Terragen's ground chunk key stands on that the page has
 // not got, into NEED as bx, by pairs
+// @hot every chunk asked after, every frame
 function need(key) {
   var ground = Terrain.ground(),
     cx = (key % ACROSS) * CHUNK,
@@ -148,6 +154,7 @@ Remote.prototype.grounded = function (key) {
 };
 
 /** What was kept of chunk key (GROUND, TREES + a level), or undefined. */
+// @hot every chunk wanted, every frame
 Remote.prototype.get = function (kind, key) {
   return (kind === GROUND ? this.kept : this.keptTrees).get(idOf(kind, key));
 };
@@ -157,6 +164,7 @@ Remote.prototype.get = function (kind, key) {
  * the worker unless it is kept, waiting or in flight already. BLOCKS: only
  * the ground under it, where the page lacks any.
  */
+// @hot every chunk still to come, every frame
 Remote.prototype.ask = function (kind, key, urgency) {
   var id = idOf(kind, key);
 
@@ -174,12 +182,10 @@ Remote.prototype.ask = function (kind, key, urgency) {
  * A frame's asks are in: what waits from before and was not asked again is
  * forgotten, and what there is room for goes out.
  */
+// @hot every frame
 Remote.prototype.pump = function () {
-  var frame = this.frame++;
-
-  this.jobs.prune(function (id, asked) {
-    return asked === frame;
-  });
+  this.asked = this.frame++;
+  this.jobs.prune(this.keep);
   this.jobs.pump();
 };
 
