@@ -887,7 +887,7 @@ Terrain.prototype.planMoves = function (tiles, moves, held) {
  *
  * @param plan {Object} as Terrain#planLevel returned it
  * @param [keep] {Object} tile -> true for every tile whatever stands on is to
- *        stay standing (City#terraform)
+ *        stay standing (core/shaping)
  */
 Terrain.prototype.modify = function (plan, keep) {
   var tiles = plan.tiles,

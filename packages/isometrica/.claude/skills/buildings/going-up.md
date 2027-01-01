@@ -189,7 +189,7 @@ reload it goes on from as far along as it was.
 - Roads join, and cars cross, only where they meet level all along the edge.
   A road up on concrete is drawn among the buildings, not under them
   (`roadview.js` SINK).
-- Raising and lowering land (`core/city.js` terraform; `Terrain#planLevel`,
+- Raising and lowering land (`core/shaping.js`; `Terrain#planLevel`,
   `#planMoves`): the tiles moved, those round them only once an edge is over
   `MAX_SLOPE` - the generator's own rule - and a wall is no rope; `sharp`,
   the tiles alone, whatever the grid points shared with others say: such a

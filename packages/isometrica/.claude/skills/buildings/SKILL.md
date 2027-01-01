@@ -20,7 +20,9 @@ saved.
 
 - What is done to the world, for nothing and asking no city nor rules (lint):
   `core/clearing.js` - ground cleared, a building demolished, a tile of it
-  down (`planOf`, `carryOut`, `survey`, `tileDown`).
+  down (`planOf`, `carryOut`, `survey`, `tileDown`); `core/shaping.js` - the
+  ground raised, lowered and pulled (`planGround`, `moveGround`), the rock dug
+  and put back (`planDig`, `planFill`, `planShift`, `moveHollows`).
 - `core/city.js` - every change to a city, asked for, priced and paid, and
   then done as above: `clearTile`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
   `terraform`, `quoteFounding`. Hub: read in ranges.

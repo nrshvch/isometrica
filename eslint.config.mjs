@@ -366,7 +366,7 @@ export default [
   // what is done to the world is done for nothing: whose it is and what it costs
   // is the city's to ask
   {
-    files: ["packages/isometrica/src/core/clearing.js"],
+    files: ["packages/isometrica/src/core/{clearing,shaping}.js"],
     rules: {
       "no-restricted-properties": [
         "error",

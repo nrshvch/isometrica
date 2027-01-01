@@ -335,7 +335,7 @@ Building.prototype.restoreFire = function (at) {
 };
 //what it stands on (core/surface): a road's own, a building's flat at the
 //highest corner under it as it went up - kept as the ground is shaped under
-//it (City#terraform), and in the save. Null for a tree
+//it (core/shaping), and in the save. Null for a tree
 Building.prototype.surface = null;
 //a demolition under way (City#clearTile): paid for, fenced off, the building
 //coming down a tile at a time as the bulldozers get to it - nobody in it,
