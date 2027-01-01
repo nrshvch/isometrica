@@ -25,7 +25,8 @@
 ## Clearing ground
 
 - Ground cleared (a `clear` command, `core/commands.js`, sent by
-  `client/clearworks.js` clear; `core/city.js` clearTile)
+  `client/clearworks.js` clear; `core/city.js` clearTile pays,
+  `core/clearing.js` does it)
   is gone from the world as soon as it is paid for; what stood on it in
   sight - trees, stones, a planted tree, a road - stays standing
   (`client/envman.js`, `buildman.js` hold; roads keep joining, `roadman.js`
@@ -112,7 +113,7 @@ awaitClearing; bulldozers sent there too, `Works#sweep`). Nothing of
 it is drawn but how far along it is, which runs on by its time but stops at
 a tenth till the bulldozers are done. Put up by Replace, its ground is
 cleared already. Demolished or replaced while it waits, it is called off for
-nothing, its ground cleared all the same (`city.js` demolitionOf). After a
+nothing, its ground cleared all the same (`clearing.js` demolitionOf). After a
 reload it goes on from as far along as it was.
 
 ## Upgrades

@@ -987,7 +987,7 @@ function clock(self) {
 /**
  * Has the ground of a tile bare earth, the grass to grow back over it (as
  * #clear has it) - whatever stands there left standing: a tile of a
- * building being demolished, down (City#tileDown).
+ * building being demolished, down (core/clearing tileDown).
  *
  * @param tile {number}
  */

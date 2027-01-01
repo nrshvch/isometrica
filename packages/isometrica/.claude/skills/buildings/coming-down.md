@@ -6,10 +6,10 @@ in rubble or a ruin that stands till it is cleared away.
 
 ## Demolition
 
-- `core/city.js` clearTile demolishes a building whole, whichever tile was
+- `core/clearing.js` demolishes a building whole (`City#clearTile`), whichever tile was
   picked, paid by the tile once. The world keeps it while it comes down:
   `building.demolishing` (out of service, nobody in it) and which tiles are
-  down (`city.js` tileDown); gone with its last tile. Its tiles are the
+  down (`clearing.js` tileDown); gone with its last tile. Its tiles are the
   bulldozers' (`core/works`, going-up.md Clearing ground): a tile comes down
   as one comes up to it and is down once its blade gets there, the rubble
   pushed away - in sight or not, and on after a reload where it was (the

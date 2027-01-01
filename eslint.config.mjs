@@ -57,6 +57,8 @@ var ENGINE = "(^|/)engine(/|$)",
   // (src/core/rules.test.js holds that it has no number of it either)
   ECONOMY =
     "(^|/)(rules|worth|gatherreq|research(direction|state)|marketsrv|city(population|jobs|resources|stats)|laboratory)(\\.js)?$",
+  // the city, which is the game's and on its way out (docs/restructure/CITY.md)
+  CITY = "(^|/)city(srv|buildings|roads|water|tilesparams)?(\\.js)?$",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
   // its name, and its folder from another app's; a file of a package may be
@@ -345,6 +347,37 @@ export default [
     [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, GROUND_BESIDE],
     "isometrica",
   ),
+  // the world is there without a city: what makes one, what saves it and its
+  // tests alone take it in
+  {
+    ...boundary(
+      ["packages/isometrica/src/**"],
+      [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, CITY],
+      "the world (isometrica/src but its city)",
+    ),
+    ignores: [
+      "packages/isometrica/src/core/city{,srv}.js",
+      "packages/isometrica/src/core/city/**",
+      "packages/isometrica/src/core/{logic,main}.js",
+      "packages/isometrica/src/core/persistence/citypersistence.js",
+      "packages/isometrica/src/**/*.test.js",
+    ],
+  },
+  // what is done to the world is done for nothing: whose it is and what it costs
+  // is the city's to ask
+  {
+    files: ["packages/isometrica/src/core/clearing.js"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...["cities", "getCity", "rules"].map((property) => ({
+          property: property,
+          message:
+            "The world's deeds ask no city and no rules (docs/restructure/CITY.md).",
+        })),
+      ],
+    },
+  },
   boundary(["packages/isometrica-view/**"], [RULES, APPS], "isometrica-view"),
   boundary(
     ["packages/isometrica-view/*.{js,mjs}"],

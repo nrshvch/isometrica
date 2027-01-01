@@ -50,7 +50,7 @@ var events = {
   buildingCollapsed: 5,
   //a building to be demolished, its tiles still standing being cleared
   //(City#clearTile): {building, tiles} - for whoever shows it to send the
-  //bulldozers to them, and tell the city as each is down (City#tileDown)
+  //bulldozers to them, and tell the city as each is down (core/clearing)
   buildingDemolish: 6,
 };
 

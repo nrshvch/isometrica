@@ -9,6 +9,7 @@ import Resource from "./resourcecode";
 import BuildingCode from "../data/buildingcode";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
+import * as Clearing from "./clearing";
 import Terrain from "./terrain";
 import ErrorCode from "./errorcode";
 import TerrainType from "./terraintype";
@@ -210,66 +211,6 @@ City.prototype.onTick = function (sender, args, meta) {
   Events.fire(self, self.events.update, self);
 };
 
-//whether what stands is a building that is demolished - brought down a
-//tile at a time, the world keeping it till its last tile is down - rather
-//than cleared away at once: anything but a tree or a road
-function demolished(building) {
-  return (
-    building !== null &&
-    building.data.classCode !== BuildingClassCode.tree &&
-    building.data.classCode !== BuildingClassCode.road
-  );
-}
-
-//what of a building demolishing it would clear (demolished): its tiles still
-//standing that are not being cleared already - and what it comes to, one
-//clearTile for every tile of it, but nothing for one being demolished,
-//paid for already. Nothing of one up yet, its ground still being cleared
-//for it to go up (Construction awaitClearing): nothing to bring down, so
-//called off there and then, for nothing (demolish) - its tiles still being
-//cleared, cleared all the same
-function demolitionOf(self, building) {
-  var terrain = self.world.terrain,
-    waiting =
-      building.clearing !== undefined && building.clearing()
-        ? building.tiles().filter(function (t) {
-            return terrain.beingCleared(t);
-          })
-        : [];
-
-  if (waiting.length > 0) return { tiles: waiting, cost: 0, calledOff: true };
-
-  return {
-    tiles: building.tilesLeft().filter(function (t) {
-      return !terrain.beingCleared(t);
-    }),
-    cost: building.demolishing
-      ? 0
-      : building.tiles().length * self.rules.prices.clearTile,
-  };
-}
-
-/**
- * The tiles clearing the tile clears: every tile of whatever stands on it -
- * a building comes down whole - or the tile, for a tree or stones the world
- * put there; none, for bare ground, which has nothing to clear away.
- */
-function clearedBy(self, tile) {
-  var building = self.world.buildingService.get(tile),
-    out = [];
-
-  if (building === null)
-    return self.world.envService.hasScenery(tile) ? [tile] : out;
-
-  //anything standing is the city's to clear - there are no borders - and a
-  //tree or a rock is part of the world, so it can go anywhere
-  var iter = building.occupiedTiles();
-
-  while (!iter.done) out.push(iter.next());
-
-  return out;
-}
-
 /**
  * What clearing these tiles would come to - one clearTile for every
  * tile it clears, every tile of a building on any of them - without
@@ -281,51 +222,13 @@ function clearedBy(self, tile) {
  *          being cleared from before (Terrain#beingCleared)
  */
 City.prototype.quoteClear = function (tiles) {
-  var cleared = Object.create(null),
-    count = 0,
-    busy = false,
-    i;
-
-  var buildings = [],
-    paid = 0,
-    more = false;
-
-  for (i = 0; i < tiles.length; i++) {
-    var building = this.world.buildingService.get(tiles[i]);
-
-    //a building, demolished: what of it is left to clear, once
-    if (demolished(building)) {
-      if (buildings.indexOf(building) !== -1) continue;
-      buildings.push(building);
-
-      var d = demolitionOf(this, building);
-
-      if (d.tiles.length === 0) busy = true;
-      else {
-        paid += d.cost;
-        more = true;
-      }
-      continue;
-    }
-
-    clearedBy(this, tiles[i]).forEach(function (tile) {
-      if (cleared[tile] === true) return;
-
-      cleared[tile] = true;
-      count++;
-    });
-
-    if (this.world.terrain.beingCleared(tiles[i])) busy = true;
-  }
-
-  var cost = count * this.rules.prices.clearTile + paid;
+  var asked = Clearing.survey(this.world, tiles),
+    cost = asked.takes * this.rules.prices.clearTile;
 
   return {
     error:
-      count === 0 && !more
-        ? busy
-          ? ErrorCode.BEING_CLEARED
-          : ErrorCode.NOTHING_TO_CLEAR
+      asked.error !== ErrorCode.NONE
+        ? asked.error
         : this.resourcesService.hasEnoughResource(Resource.money, cost)
           ? ErrorCode.NONE
           : ErrorCode.NOT_ENOUGH_RES,
@@ -335,29 +238,20 @@ City.prototype.quoteClear = function (tiles) {
 };
 
 /**
- * Clears a tile, and pays one clearTile for it - a tree, a road, stones
- * the world put there, gone there and then. A building standing on it is
- * demolished instead: paid for once, one clearTile for every tile of it,
- * and kept, being demolished (Building demolishing), till its last tile is
- * down (#tileDown) - asked again, after a reload say, it is only its tiles
- * still standing sent for again, for nothing (buildingDemolish). The tiles
- * cleared are being cleared from then on (Terrain#beingCleared) - nothing
- * built on them, nor the ground moved under them - until a bulldozer gets
- * there (core/works).
+ * Clears a tile (core/clearing), and pays one clearTile for it - a tree, a
+ * road, stones the world put there. A building standing on it is demolished
+ * instead: paid for once, one clearTile for every tile of it - asked again,
+ * after a reload say, it is only its tiles still standing sent for again, for
+ * nothing.
  *
  * @param tile {number}
  * @returns {number[]} the tiles cleared - none where there was nothing to
  *          clear, or not the money to - with what it came to, cost
  */
 City.prototype.clearTile = function (tile) {
-  var building = this.world.buildingService.get(tile);
-
-  if (demolished(building)) return demolish(this, building);
-
-  var tiles = clearedBy(this, tile),
-    terrain = this.world.terrain,
-    cost = tiles.length * this.rules.prices.clearTile,
-    i;
+  var plan = Clearing.planOf(this.world, tile),
+    tiles = plan.tiles,
+    cost = plan.takes * this.rules.prices.clearTile;
 
   if (
     tiles.length === 0 ||
@@ -365,91 +259,23 @@ City.prototype.clearTile = function (tile) {
   )
     return [];
 
-  //being cleared before any of it goes, till a bulldozer gets there
-  for (i = 0; i < tiles.length; i++) terrain.startClearing(tiles[i]);
-  for (i = 0; i < tiles.length; i++) terrain.clear(tiles[i]);
-
-  this.resourcesModule.subResource(Resource.money, cost);
+  //a demolition before anybody is told of it, ground once it is clear
+  if (plan.first) this.resourcesModule.subResource(Resource.money, cost);
+  Clearing.carryOut(this.world, plan);
+  if (plan.building === null)
+    this.resourcesModule.subResource(Resource.money, cost);
   tiles.cost = cost;
 
   return tiles;
 };
 
 /**
- * Demolishes a building (#clearTile): its tiles still standing being cleared
- * - paid for the first time it is asked, every tile of it - and whoever shows
- * it told to send the bulldozers to them (buildingDemolish), the building
- * kept till they have brought it down, a tile at a time (#tileDown).
- */
-function demolish(self, building) {
-  var d = demolitionOf(self, building),
-    terrain = self.world.terrain,
-    service = self.world.buildingService,
-    tiles = d.tiles;
-
-  if (
-    tiles.length === 0 ||
-    !self.resourcesService.hasEnoughResource(Resource.money, d.cost)
-  )
-    return [];
-
-  //nothing of it up yet: gone at once, the bulldozers clearing its ground
-  //going on with it (demolitionOf)
-  if (d.calledOff) {
-    building.tiles().forEach(function (t) {
-      terrain.clear(t);
-    });
-    tiles.cost = 0;
-    return tiles;
-  }
-
-  var first = !building.demolishing;
-
-  if (first) {
-    building.demolishing = true;
-    building.down = building.down || [];
-    self.resourcesModule.subResource(Resource.money, d.cost);
-  }
-
-  tiles.forEach(function (t) {
-    terrain.startClearing(t);
-  });
-  Events.fire(service, service.events.buildingDemolish, {
-    building: building,
-    tiles: tiles,
-  });
-  //out of service from now on
-  if (first)
-    Events.fire(building, building.events.stateChange, building.getState());
-  tiles.cost = d.cost;
-
-  return tiles;
-}
-
-/**
- * A tile of a building being demolished is down, its rubble pushed away
- * (core/works): the ground there bare - and the building gone once
- * its last tile is.
+ * A tile of a building being demolished is down (core/clearing tileDown).
  *
  * @param tile {number}
  */
 City.prototype.tileDown = function (tile) {
-  var building = this.world.buildingService.get(tile),
-    terrain = this.world.terrain;
-
-  if (building === null || !building.demolishing || building.isDown(tile))
-    return;
-
-  building.down.push(tile);
-  //a tile of it down: its region is saved again (Logic#touch)
-  if (this.world.touch) this.world.touch(building.tile);
-  terrain.bare(tile);
-
-  if (building.tilesLeft().length === 0)
-    building.tiles().forEach(function (t) {
-      terrain.clear(t);
-    });
-  else Events.fire(building, building.events.stateChange, building.getState());
+  Clearing.tileDown(this.world, tile);
 };
 
 /**
@@ -502,14 +328,14 @@ City.prototype.quoteReplace = function (tile, code, rotation) {
     money;
 
   //demolished, paid for already; being brought down, nothing more to send
-  var d = demolitionOf(this, building);
+  var d = Clearing.demolitionOf(this.world, building);
 
   if (d.tiles.length === 0) {
     r.error = ErrorCode.BEING_CLEARED;
     return r;
   }
 
-  r.clearing = d.cost;
+  r.clearing = d.takes * this.rules.prices.clearTile;
   money = (cost[Resource.money] || 0) + r.clearing;
   r.cost = money;
 

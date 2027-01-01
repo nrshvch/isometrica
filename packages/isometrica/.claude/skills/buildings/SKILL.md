@@ -18,8 +18,11 @@ saved.
 `packages/isometrica/src/` unless a path says otherwise (`view/`,
 `view3d/`: `packages/isometrica-view/src/`):
 
-- `core/city.js` - every change to a city: `clearTile` (demolish, clear
-  ground), `tileDown`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
+- What is done to the world, for nothing and asking no city nor rules (lint):
+  `core/clearing.js` - ground cleared, a building demolished, a tile of it
+  down (`planOf`, `carryOut`, `survey`, `tileDown`).
+- `core/city.js` - every change to a city, asked for, priced and paid, and
+  then done as above: `clearTile`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
   `terraform`, `quoteFounding`. Hub: read in ranges.
 - The economy - prices, money, people, jobs - is the game's, asked of
   `world.rules` (`Logic` options rules; rules.md).

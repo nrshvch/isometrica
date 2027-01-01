@@ -81,7 +81,7 @@ came, not taken apart; `#put` throws, for a share or a worker.
   `Building`'s saved fields (`look`, `fire`, `health`, `down`, `yards`,
   `level`,
   `demolishing`, `surface`) are setters that mark it, whoever sets
-  them (`City#tileDown` pushes to `down`, so marks it itself).
+  them (`clearing.js` tileDown pushes to `down`, so marks it itself).
 - The rules' population (`touch`) - people moving in or out of a house.
 
 Made again every save without a mark (`CityRegions#live`): a region with a

@@ -17,9 +17,12 @@ its tools for others' own (`isometrica/tools/args`, `isometrica/tools/world/page
 `core/` - the world's state and rules, headless - nothing of a view nor
 a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 
-- `city.js` + `city/` (buildings, roads, water):
-  a city and every change made to it - build, clear, explode, replace. Hub,
-  read in ranges.
+- What is done to the world, for nothing, asking no city and no rules (lint):
+  `clearing.js` (ground cleared, a building brought down).
+- `city.js` + `city/` (buildings, roads, water): a city and every change made
+  to it - build, clear, explode, replace: may it, what it costs, paid, done. The
+  game's, on its way out (`docs/restructure/CITY.md`): nothing else of `src/`
+  takes it in but what makes and saves one (lint).
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
 - The economy - prices, money, people, jobs - is no file here: the game's,
