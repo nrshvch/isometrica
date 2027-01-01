@@ -426,7 +426,7 @@ Buildings.prototype.test = function (code, tile, rotation) {
 
 /**
  * Keeps tiles for whatever is to go up on them once what stood there is
- * cleared away (core/city/citybuildings replacing): nothing else is built
+ * cleared away (core/sites replaceLater): nothing else is built
  * on them meanwhile, nor the ground under them moved - not even on the
  * ones the bulldozers are done with while they are still at the rest.
  *

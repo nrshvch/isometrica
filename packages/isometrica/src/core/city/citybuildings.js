@@ -3,19 +3,12 @@
  */
 import Events from "shared/events";
 import BuildingCode from "../../data/buildingcode";
-import BuildingData from "../../data/buildings";
-import BuildingClassCode from "../../data/classcode";
 import ErrorCode from "../errorcode";
 import Resource from "../resourcecode";
-import Building from "../building";
-import BuildingState from "../buildingstate";
-import Levels from "../levels";
+import * as Sites from "../sites";
 import Terrain from "../terrain";
-import TileIterator from "../tileiterator";
-
 import namespace from "../namespace.js";
-import Rotation from "../rotation";
-import * as RoadRules from "../roadrules";
+
 var CityService = namespace("Isometrica.Core.CityService");
 CityService.Buildings = CityBuildings;
 
@@ -26,12 +19,6 @@ CityService.Buildings = CityBuildings;
 function CityBuildings(city) {
   this._buildings = [];
   this.city = this._city = city;
-  //what is to go up where something else is coming down for it, once the
-  //ground is clear (replaceLater): {code, tile, rotation, look, tiles} each
-  this._replacing = [];
-  //what went up waiting for its ground to be cleared first, the bulldozers
-  //out to it (buildBuilding): {building, tiles} each
-  this._clearing = [];
 }
 
 /**
@@ -66,16 +53,26 @@ CityBuildings.prototype.init = function () {
     this,
   );
 
-  //what goes up in the place of what came down, as soon as the last of it
-  //is gone (replaceLater) - or, should nobody say so, once the ground is
-  //clear by the clock (core/terrain beingCleared)
-  var world = this.city.world;
+  var world = this.city.world,
+    sites = world.sites;
 
+  //what goes up later than it was asked for, or is left lying (core/sites)
+  Events.on(
+    sites,
+    sites.events.settled,
+    function (sender, args, self) {
+      if (args.owner === self.city.id()) take(self, args.building);
+    },
+    this,
+  );
+
+  //what waits for its ground goes up as soon as the last of it is clear - or,
+  //should nobody say so, once it is by the clock (core/terrain beingCleared)
   Events.on(
     world.terrain,
     Terrain.events.clearingEnded,
     function (sender, tile, self) {
-      settle(self);
+      sites.settle(self.city.id());
     },
     this,
   );
@@ -83,108 +80,19 @@ CityBuildings.prototype.init = function () {
     world,
     world.events.tick,
     function (sender, args, self) {
-      settle(self);
+      sites.settle(self.city.id());
     },
     this,
   );
 };
 
-/**
- * What a building of a type goes up as: any of its variants, picked by
- * chance (see variants in data/buildings) - and a building that is no type
- * is itself.
- *
- * @param code {number}
- * @param [chance] {number} 0..1: Math.random's for a client picking it
- * @returns {number} the code of the building that goes up
- */
-function variantOf(code, chance) {
-  var variants = BuildingData[code] && BuildingData[code].variants;
+//what stands is the city's from now on
+function take(self, building) {
+  self._buildings.push(building);
 
-  if (variants === undefined) return code;
+  if (building.buildingCode === BuildingCode.cityHall) self.cityHall = building;
 
-  //picked by whoever is to send it, where nothing is said (client/buildman)
-  if (chance === undefined) chance = Math.random();
-
-  return variants[Math.floor(chance * variants.length)];
-}
-
-/**
- * The variant that goes up on tile in a world, by the world's chance there
- * and then (Logic#chance): the same played again.
- *
- * @param world {Logic}
- * @param code {number}
- * @param tile {number}
- * @returns {number}
- */
-function variantIn(world, code, tile) {
-  return variantOf(code, world.chance(tile, 0, world.clock, VARIANT));
-}
-
-//what a variant's chance is told apart by (Logic#chance salt)
-var VARIANT = 3;
-
-CityBuildings.variantIn = variantIn;
-
-CityBuildings.variantOf = variantOf;
-
-/**
- * The road on tile that a road laid in look's material would be an upgrade
- * of - gravel to cobbles or asphalt, cobbles to asphalt (core/roadrules
- * MATERIALS) - or null. A road laid over one like that takes its place for
- * the price of a road, rather than being turned down for the tile being
- * taken: what is there is dug up and laid again where it is (upgrade).
- *
- * @param code {number} what is being put down
- * @param [look] {Object} what it would look like (client/buildman)
- * @returns {Building|null}
- */
-function upgradeOf(self, code, tile, look) {
-  var material = look ? look.material : undefined,
-    there;
-
-  if (
-    BuildingData[code].classCode !== BuildingClassCode.road ||
-    RoadRules.MATERIALS.indexOf(material) === -1
-  )
-    return null;
-
-  there = self.city.world.buildings.get(tile);
-
-  if (
-    there === null ||
-    BuildingData[there.buildingCode].classCode !== BuildingClassCode.road
-  )
-    return null;
-
-  return RoadRules.MATERIALS.indexOf(material) >
-    RoadRules.MATERIALS.indexOf(RoadRules.materialOf(there))
-    ? there
-    : null;
-}
-
-/**
- * Lays road again in what look says, the way it lies: its material, the way it
- * goes if it is laid one way, and its bus stop, if it has one, kept. It is
- * dug up and laid the way a new road is, through its works from the start
- * (client/roadworks) - closed meanwhile, off the network and nothing driving
- * on it, the way a new one is till it is finished. What it cost is billed,
- * and whoever draws it told (Building stateChange).
- */
-function upgrade(self, road, look, cost) {
-  var next = { material: look.material };
-
-  if (look.way !== undefined) next.way = look.way;
-  if (road.look && road.look.stop) next.stop = true;
-
-  road.look = next;
-  //shown over it as a new road's price is (client/buildman)
-  road.expense = cost[Resource.money] || 0;
-
-  self.city.resources.sub(cost);
-
-  road.rebuild();
+  Events.fire(self, events.new, building);
 }
 
 /**
@@ -205,91 +113,61 @@ CityBuildings.prototype.buildBuilding = function (
   look,
   surface,
 ) {
-  var city = this.city;
-  var root = this.city.root;
+  var city = this.city,
+    world = city.world;
 
   //the catalogue hands codes over as the strings they are in the markup, and
   //"3" is not BuildingCode.cityHall however much it looks like it
-  code = variantIn(root, parseInt(code, 10), tile);
+  code = Sites.variantIn(world, parseInt(code, 10), tile);
 
-  //a road laid over a lesser one: that one laid again where it lies
-  var road = upgradeOf(this, code, tile, look),
+  //a road laid over a lesser one: that one laid again where it lies, for the
+  //price of a road, rather than turned down for the tile being taken
+  var road = Sites.lesserRoad(world, code, tile, look),
     errorCode =
       road !== null
         ? upgradeTest(this, code, look)
         : buildTest(this, code, tile, rotate, look),
-    cost = city.rules.costOf(code, look);
+    cost = city.rules.costOf(code, look),
+    money = cost[Resource.money] || 0;
 
-  if (road !== null && errorCode === ErrorCode.NONE) {
-    upgrade(this, road, look, cost);
-    return;
-  }
-
-  if (errorCode === ErrorCode.NONE) {
-    var data = BuildingData[code];
-
-    //the trees and rocks the site stands on are cleared by the build itself,
-    //and the clearing goes on the bill - counted before, while they are
-    //still there. Not for the city hall: it comes with the city, and
-    //founding one is free
-    var clearing =
-      code === BuildingCode.cityHall
-        ? 0
-        : clearingCost(city.world, code, tile, rotate);
-
-    var building = new Building(),
-      site = null;
-    if (look) building.look = look;
-    building.init(city.world, code, tile, rotate);
-    //a road laid as it was planned (client/road plan)
-    if (Array.isArray(surface)) building.surface = surface.slice();
-
-    //its ground cleared first - bare, or whatever was on it, trees,
-    //stones, rubble - by the bulldozers, before it goes up (awaitClearing):
-    //being cleared from before what was on it goes, for whoever shows it
-    //going to show it there till then. Not a road, which is dug out by its
-    //own works (client/roadworks), nor what goes up at once
-    if (
-      data.classCode !== BuildingClassCode.road &&
-      building.getState() === BuildingState.underConstruction
-    ) {
-      site = {
-        building: building,
-        tiles: footprint(code, tile, rotate),
-      };
-
-      site.tiles.forEach(function (t) {
-        city.world.terrain.startClearing(t);
-      });
-      building.awaitClearing();
-      this._clearing.push(site);
-    }
-
-    //what the player pays for it, set before the build is announced so
-    //that whoever shows it over the site has it in hand
-    building.expense = (cost[Resource.money] || 0) + clearing;
-
-    root.buildings.build(building);
-
-    //the bulldozers out to the ground it waits for (core/works)
-    if (site !== null) city.world.works.sweep(site.tiles);
-
-    city.resources.sub(cost);
-
-    if (clearing > 0) city.resources.subResource(Resource.money, clearing);
-
-    this._buildings.push(building);
-
-    if (code === BuildingCode.cityHall) this.cityHall = building;
-
-    Events.fire(this, events.new, building);
-  } else {
-    root.messagingService.sendTileMessage(
+  if (errorCode !== ErrorCode.NONE) {
+    world.messagingService.sendTileMessage(
       tile,
       Isometrica.Core.MessageType.tileError,
       errorCode,
     );
+    return;
   }
+
+  if (road !== null) {
+    city.resources.sub(cost);
+    Sites.pave(road, look, money);
+    return;
+  }
+
+  //the trees and rocks the site stands on are cleared by the build itself,
+  //and the clearing goes on the bill - counted before, while they are
+  //still there. Not for the city hall: it comes with the city, and
+  //founding one is free
+  var clearing =
+    code === BuildingCode.cityHall
+      ? 0
+      : clearingCost(world, code, tile, rotate);
+
+  var building = world.sites.putUp(
+    code,
+    tile,
+    rotate,
+    look,
+    surface,
+    money + clearing,
+    city.id(),
+  );
+
+  //paid for once everybody has heard of it, and the city's only then
+  city.resources.sub(cost);
+  if (clearing > 0) city.resources.subResource(Resource.money, clearing);
+  take(this, building);
 };
 
 /**
@@ -302,7 +180,7 @@ CityBuildings.prototype.buildBuilding = function (
  * building the build would turn down is left out, save one turned down for
  * want of money only - its price is still worth knowing.
  *
- * A road laid over a lesser one is quoted at a road's price (upgradeOf) -
+ * A road laid over a lesser one is quoted at a road's price (lesserRoad) -
  * and a road at what it is laid in costs (the rules' costOf).
  *
  * @param code {number}
@@ -318,16 +196,16 @@ CityBuildings.prototype.quoteSelection = function (
   rotation,
   looks,
 ) {
-  var self = this;
+  var world = this.city.world;
 
   return quote(
     {
-      world: this.city.world,
+      world: world,
       resources: this.city.resources.getResources(),
       available: this.city.laboratoryService.getAvailableBuildings(),
       cityHall: this.cityHall !== null,
       upgrade: function (code, tile, look) {
-        return upgradeOf(self, code, tile, look) !== null;
+        return Sites.lesserRoad(world, code, tile, look) !== null;
       },
     },
     code,
@@ -433,57 +311,10 @@ function quote(context, code, anchors, rotation, looks) {
   return r;
 }
 
-CityBuildings.prototype.buildRoad = function (code, tile0, tile1) {
-  code = parseInt(code, 10);
-
-  var city = this.city;
-  var root = city.root;
-  var iter = new TileIterator(tile0, tile1);
-  var bs = [];
-  while (!iter.done) {
-    var tile = TileIterator.next(iter);
-    var errorCode = buildTest(this, code, tile);
-
-    if (errorCode !== ErrorCode.NONE) {
-      root.messagingService.sendTileMessage(
-        tile,
-        Isometrica.Core.MessageType.tileError,
-        errorCode,
-      );
-      continue;
-    }
-
-    var building = new Building();
-    building.init(root, code, tile);
-
-    root.buildings.build(building);
-
-    city.resources.sub(city.rules.costOf(code));
-
-    this._buildings.push(building);
-
-    bs.push(building);
-  }
-
-  for (var i in bs) Events.fire(this, events.new, bs[i]);
-};
-
 /**
- * Puts a building back where a save says it stood: no build test and no bill,
- * standing finished from the start - or, if it was still going up, going on
- * from as far along as it was. What the build test looks at was the player's
- * business back when they built it, and they paid for it then.
+ * Puts a building of the city's back where a save says it stood, unpaid
+ * (core/sites restore).
  *
- * @param code {number}
- * @param tile {number}
- * @param [rotation] {number}
- * @param [progress] {number} 0..1, for one saved while going up
- * @param [look] {Object} what it looks like, for one put together out of
- *        parts - as whoever drew it first picked it (client/compoundbuilding)
- * @param [surface] {number[]} what it stands on (core/surface) - as it went
- *        up, unless kept
- * @param [demolition] {{down: number[]}} for one being demolished, the tiles
- *        of it down already (Building demolishing, down)
  * @returns {Building}
  */
 CityBuildings.prototype.restore = function (
@@ -497,81 +328,20 @@ CityBuildings.prototype.restore = function (
   more,
   demolition,
 ) {
-  //saves written before the codes were made numbers carry them as strings
-  code = parseInt(code, 10);
-
-  var building = new Building();
-
-  //its name, kept (saves from before buildings kept theirs: a new one)
-  if (more && more.id > 0) building.id = more.id;
-
-  //one still going up when it was saved goes on from there - anything else
-  //was up long ago
-  building.init(
-    this.city.world,
+  var building = this.city.world.sites.restore(
     code,
     tile,
     rotation,
-    typeof progress === "number" ? progress : true,
+    progress,
+    look,
+    surface,
+    fire,
+    more,
+    demolition,
+    this.city.id(),
   );
 
-  if (look !== undefined) building.look = look;
-  if (Array.isArray(surface)) building.surface = surface.slice();
-  //on fire, or burnt down, since then (core/building ignite)
-  if (typeof fire === "number") building.restoreFire(fire);
-  //upgraded (core/levels): as far as it had come, and one going on picks up
-  //where it was left
-  if (more && typeof more.level === "number")
-    building.level = Math.max(
-      building.level,
-      Math.min(Levels.MAX, Math.floor(more.level)),
-    );
-  //knocked about
-  if (more && typeof more.health === "number") building.health = more.health;
-  //parts of it down, and which tiles are only its yard
-  if (more && Array.isArray(more.down)) building.down = more.down.slice();
-  if (more && Array.isArray(more.yards)) building.yards = more.yards.slice();
-  //being demolished, and the tiles of it down by then - with any a blast
-  //took
-  if (demolition && typeof demolition === "object") {
-    building.demolishing = true;
-    building.down = (building.down || []).concat(
-      (Array.isArray(demolition.down) ? demolition.down : []).filter(
-        function (t) {
-          return !building.isDown(t);
-        },
-      ),
-    );
-  }
-
-  this.city.root.buildings.build(building);
-
-  if (
-    more &&
-    typeof more.upgrade === "number" &&
-    building.getState() === BuildingState.ready &&
-    !building.demolishing &&
-    building.level < Levels.MAX
-  )
-    building.upgrade(more.upgrade);
-
-  //waiting for its ground still (buildBuilding): it goes on waiting, and
-  //goes up once its tiles are cleared - the bulldozers back at them with
-  //the works' save (Works#load); with none, at the next tick (settle)
-  if (more && more.clearing === true) {
-    building.awaitClearing();
-    if (building.clearing())
-      this._clearing.push({
-        building: building,
-        tiles: footprint(code, tile, building.rotation),
-      });
-  }
-
-  this._buildings.push(building);
-
-  if (code === BuildingCode.cityHall) this.cityHall = building;
-
-  Events.fire(this, events.new, building);
+  take(this, building);
 
   return building;
 };
@@ -580,58 +350,7 @@ CityBuildings.prototype.restore = function (
  * @returns {Object[]} what stands in the city, as it goes into a save
  */
 CityBuildings.prototype.save = function () {
-  var r = [];
-
-  for (var i = 0; i < this._buildings.length; i++)
-    r.push(this.row(this._buildings[i]));
-
-  return r;
-};
-
-/**
- * A building as it goes into a save (#save; a region's, core/persistence
- * regions).
- *
- * @param building {Building}
- * @returns {Object}
- */
-CityBuildings.prototype.row = function (building) {
-  return {
-    id: building.id,
-    code: building.buildingCode,
-    tile: building.tile,
-    rotation: building.rotation || 0,
-    //how far along it is, for one still going up
-    progress:
-      building.getState() === BuildingState.underConstruction
-        ? building.getProgress()
-        : undefined,
-    //what it looks like, for one put together out of parts picked for it
-    //- and for a road, what it is laid in and, one-way, the way it goes
-    look: building.look,
-    //what it stands on (core/surface)
-    surface: building.surface || undefined,
-    //when it was set on fire, if it was
-    fire: building.fire !== null ? building.fire : undefined,
-    //how sound it is, knocked about by a blast
-    health: building.health < 100 ? building.health : undefined,
-    //parts of it down, and which tiles are only its yard
-    down: building.down !== null ? building.down : undefined,
-    yards: building.yards !== null ? building.yards : undefined,
-    //being demolished, and how far down it has come
-    demolition: building.demolishing
-      ? { down: (building.down || []).slice() }
-      : undefined,
-    //waiting for its ground to be cleared before it goes up (buildBuilding)
-    clearing: building.clearing() ? true : undefined,
-    //upgraded past the level it was put up at (core/levels), and how far
-    //along an upgrade going on is
-    level:
-      building.level > Levels.baseOf(building.data)
-        ? building.level
-        : undefined,
-    upgrade: building.upgrading() ? building.upgradeProgress() : undefined,
-  };
+  return this._buildings.map(this.city.world.sites.row);
 };
 
 /**
@@ -653,132 +372,17 @@ CityBuildings.prototype.load = function (list) {
 };
 
 /**
- * Leaves a heap of rubble lying on tile (data/buildings rubble): of any kind
- * of it, of pile - the one the heaps a building left are all of, which run
- * on into each other and into no other pile's (client/rubble) - unpaid,
- * there till it is cleared away or built over, and saved as anything
- * standing is, its pile with it (look) - and what it is the rubble of, to
- * be drawn as that come down (client/buildingview rubble of), and whether it
- * was burnt out first.
- *
- * @param tile {number}
- * @param pile {number} the pile it is a heap of
- * @param [of] {Building} what it is the rubble of
- * @param [burnt] {boolean} whether that was burnt out when it came down
- * @returns {Building}
- */
-CityBuildings.prototype.leaveRubble = function (tile, pile, of, burnt) {
-  var look = { pile: pile };
-
-  //what it is the rubble of, to be drawn as that come down - burnt, if it
-  //was burnt out when it came down
-  if (of) {
-    look.of = {
-      code: of.buildingCode,
-      tile: of.tile,
-      rotation: of.rotation || 0,
-      look: of.look || undefined,
-      //as many storeys high as it was upgraded to (core/levels)
-      level: of.level > Levels.baseOf(of.data) ? of.level : undefined,
-    };
-    if (burnt) look.of.burnt = true;
-  }
-
-  return this.restore(
-    variantIn(this.city.world, BuildingCode.rubble, tile),
-    tile,
-    0,
-    true,
-    look,
-  );
-};
-
-/**
- * Leaves a tree knocked down lying on tile, the way it fell, till it is
- * cleared away (client/buildingview fallen): a tree the world grew there,
- * or one planted - which it was, how it was turned, and which way it fell.
- *
- * @param tile {number}
- * @param tree {{code: number, rotation: number, world: boolean, way:
- *        string}} way "x+", "x-", "y+" or "y-" (client/view headings)
- */
-CityBuildings.prototype.leaveFallen = function (tile, tree) {
-  return this.restore(
-    variantIn(this.city.world, BuildingCode.rubble, tile),
-    tile,
-    0,
-    true,
-    {
-      fallen: tree,
-    },
-  );
-};
-
-/**
- * Leaves what was a yard of building on tile - its car park, its playground,
- * its garden, a park - wrecked, and nothing on it put up again (client/
- * buildingview wreck): what it was kept for it to be drawn, wrecked, the
- * way the rubble is (data/buildings rubble), but none of the heaps of it.
- *
- * @param tile {number}
- * @param building {Building} what it was a yard of, as it stood
- */
-CityBuildings.prototype.leaveWreck = function (tile, building) {
-  return this.restore(
-    variantIn(this.city.world, BuildingCode.rubble, tile),
-    tile,
-    0,
-    true,
-    {
-      wreck: {
-        code: building.buildingCode,
-        tile: building.tile,
-        rotation: building.rotation || 0,
-        look: building.look || undefined,
-        level:
-          building.level > Levels.baseOf(building.data)
-            ? building.level
-            : undefined,
-      },
-    },
-  );
-};
-
-/**
- * Has code go up on tile, turned rotation times, looking as look says, once
- * the ground under it is clear - what stood there being cleared away for it
- * (City#replace): its tiles kept for it meanwhile (core/buildings reserve),
- * and it paid for already. It goes up as a building site, there and then,
- * as soon as the last of its tiles is clear (settle).
- *
- * @param code {number} a building - not a type
- * @param tile {number} its corner with the least x and y
- * @param rotation {number} quarter turns, 0..3
- * @param [look] {Object|null} for one put together out of parts
+ * Has code go up in the city on tile once its ground is clear (core/sites
+ * replaceLater), paid for already.
  */
 CityBuildings.prototype.replaceLater = function (code, tile, rotation, look) {
-  var r = {
-    code: code,
-    tile: tile,
-    rotation: rotation | 0,
-    look: look || undefined,
-    tiles: footprint(code, tile, rotation),
-  };
-
-  this._replacing.push(r);
-  this.city.world.buildingService.reserve(r.tiles);
-  settle(this);
-};
-
-/**
- * What is to go up where something is coming down for it, still waiting
- * for its ground (replaceLater).
- *
- * @returns {{code: number, tile: number, rotation: number, look: Object,
- *          tiles: number[]}[]}
- */
-CityBuildings.prototype.replacing = function () {
-  return this._replacing.slice();
+  this.city.world.sites.replaceLater(
+    code,
+    tile,
+    rotation,
+    look,
+    this.city.id(),
+  );
 };
 
 /**
@@ -790,152 +394,20 @@ CityBuildings.prototype.replacing = function () {
  * @returns {Object[]|undefined}
  */
 CityBuildings.prototype.saveReplacing = function () {
-  if (this._replacing.length === 0) return undefined;
+  var waiting = this.city.world.sites.replacing(this.city.id());
 
-  return this._replacing.map(function (r) {
+  if (waiting.length === 0) return undefined;
+
+  return waiting.map(function (r) {
     return { code: r.code, tile: r.tile, rotation: r.rotation, look: r.look };
   });
 };
 
 /**
- * What a save says was waiting to go up where something was coming down
- * for it: up now, a building site from the start, on ground that is clear
- * by now - or nothing, for ground something else stands on.
- *
  * @param [list] {Object[]} as saveReplacing left it
  */
 CityBuildings.prototype.loadReplacing = function (list) {
-  var self = this,
-    test = this.city.world.buildingService;
-
-  (list || []).forEach(function (r) {
-    var code = parseInt(r.code, 10),
-      w = {
-        code: code,
-        tile: r.tile,
-        rotation: r.rotation | 0,
-        look: r.look,
-      };
-
-    if (BuildingData[code] === undefined) return;
-
-    if (test.test(code, r.tile, r.rotation) === ErrorCode.NONE) goUp(self, w);
-    //what it was waiting for is coming down still, as far as it had come -
-    //and it waits on for it
-    else if (
-      (w.tiles = footprint(code, r.tile, w.rotation)).every(function (t) {
-        var b = test.get(t);
-
-        return b === null || b.demolishing;
-      })
-    ) {
-      self._replacing.push(w);
-      test.reserve(w.tiles);
-    }
-  });
-};
-
-/**
- * Lets go of whatever was waiting to go up (replaceLater) - for a bench
- * starting its ground over.
- */
-CityBuildings.prototype.dropReplacing = function () {
-  var held = this.city.world.buildingService;
-
-  this._replacing.forEach(function (r) {
-    held.release(r.tiles);
-  });
-  this._replacing = [];
-};
-
-//the tiles code stands on from tile, turned rotation times
-function footprint(code, tile, rotation) {
-  var data = BuildingData[code],
-    iter = new TileIterator(
-      tile,
-      tile +
-        (Rotation.sizeX(data, rotation) - 1) +
-        (Rotation.sizeY(data, rotation) - 1) * Terrain.dy,
-    ),
-    r = [];
-
-  while (!iter.done) r.push(TileIterator.next(iter));
-
-  return r;
-}
-
-/**
- * Whatever was waiting for its ground (replaceLater) goes up, a building
- * site, on ground that is clear now: none of its tiles being cleared still,
- * nothing standing on any - the building it is to replace down to its last
- * tile. And a building waiting for its ground to be cleared before it goes
- * up (buildBuilding) goes up once it all is - one cleared away meanwhile let
- * go of.
- */
-function settle(self) {
-  var terrain = self.city.world.terrain,
-    held = self.city.world.buildingService;
-
-  if (self._clearing.length > 0)
-    self._clearing = self._clearing.filter(function (site) {
-      var b = site.building;
-
-      //gone meanwhile, or being demolished: not to go up
-      if (held.get(b.tile) !== b || !b.clearing() || b.demolishing)
-        return false;
-
-      if (
-        site.tiles.some(function (t) {
-          return terrain.beingCleared(t);
-        })
-      )
-        return true;
-
-      b.cleared();
-      return false;
-    });
-
-  if (self._replacing.length === 0) return;
-
-  self._replacing.slice().forEach(function (r) {
-    if (
-      r.tiles.some(function (tile) {
-        return terrain.beingCleared(tile) || held.get(tile) !== null;
-      })
-    )
-      return;
-
-    self._replacing.splice(self._replacing.indexOf(r), 1);
-    held.release(r.tiles);
-    goUp(self, r);
-  });
-}
-
-/**
- * Puts up what was waiting for its ground (replaceLater), a building site
- * from the start: paid for when it was asked for (City#replace), so with
- * nothing to show over it for what it cost.
- */
-function goUp(self, r) {
-  var building = new Building();
-
-  building.init(self.city.world, r.code, r.tile, r.rotation, 0);
-  if (r.look !== undefined && r.look !== null) building.look = r.look;
-  building.expense = 0;
-
-  self.city.root.buildings.build(building);
-
-  self._buildings.push(building);
-
-  if (r.code === BuildingCode.cityHall) self.cityHall = building;
-
-  Events.fire(self, events.new, building);
-
-  return building;
-}
-
-CityBuildings.prototype.destroyBuilding = function () {
-  throw "Not implemented";
+  this.city.world.sites.loadReplacing(list, this.city.id());
 };
 
 CityBuildings.prototype.getBuildings = function () {
@@ -949,20 +421,9 @@ CityBuildings.prototype.getBuildings = function () {
  * @returns {number}
  */
 function clearingCost(world, code, tile, rotation) {
-  var data = BuildingData[code],
-    sizeX = Rotation.sizeX(data, rotation),
-    sizeY = Rotation.sizeY(data, rotation),
-    iter = new TileIterator(
-      tile,
-      tile + (sizeX - 1) + (sizeY - 1) * Terrain.dy,
-    ),
-    cleared = 0;
-
-  while (!iter.done) {
-    if (world.envService.hasScenery(TileIterator.next(iter))) cleared++;
-  }
-
-  return cleared * world.rules.prices.clearTile;
+  return (
+    Sites.sceneryOn(world, code, tile, rotation) * world.rules.prices.clearTile
+  );
 }
 
 function onBuildingRemoved(sender, building, self) {

@@ -19,7 +19,7 @@ import BuildingState from "isometrica/core/buildingstate";
 import Resource from "isometrica/core/resourcecode";
 import BuildingClassCode from "isometrica/data/classcode";
 import BuildingData from "isometrica/data/buildings";
-import CityBuildings from "isometrica/core/city/citybuildings";
+import { variantOf } from "isometrica/core/sites";
 import ErrorCode from "isometrica/core/errorcode";
 import Replacement from "isometrica/core/replacement";
 import Rotation from "isometrica/core/rotation";
@@ -571,7 +571,7 @@ Tools.prototype.replace = function (tile, code) {
     type: "replace",
     city: t.city.id(),
     tile: t.building.tile,
-    code: CityBuildings.variantOf(parseInt(code, 10)),
+    code: variantOf(parseInt(code, 10)),
     rotation: rotation,
   });
 
@@ -645,7 +645,7 @@ Tools.prototype.build = function (code, options) {
   function variantAt(tile) {
     var s = slot(tile);
 
-    if (variants[s] === undefined) variants[s] = CityBuildings.variantOf(code);
+    if (variants[s] === undefined) variants[s] = variantOf(code);
 
     return variants[s];
   }

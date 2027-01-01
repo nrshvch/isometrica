@@ -9,6 +9,7 @@ import Config from "./config";
 import TileParamsMan from "./world/tileparamsmanager";
 import MessagingService from "./msgsrv";
 import CityService from "./citysrv";
+import Sites from "./sites";
 import CityPersistence from "./persistence/citypersistence";
 import CityStore from "./persistence/citystore";
 import CitySync from "./persistence/citysync";
@@ -72,6 +73,8 @@ function Logic(options) {
     this.constructionService =
     this.buildings =
       new Buildings(this);
+  //what goes up, and what is left lying (core/sites)
+  this.sites = new Sites(this);
   this.envService = new EnvService(this);
   this.tileParams = new TileParamsMan(this);
   this.cities = new CityService(this);

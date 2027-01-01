@@ -101,7 +101,7 @@ Construction.prototype.init = function (world, code, tile, rot, done) {
 
 /**
  * Has it built over again from the start, where it stands - a road paved over
- * in something else (core/city/citybuildings upgrade) goes through its works
+ * in something else (core/sites pave) goes through its works
  * the way a new one does.
  */
 Construction.prototype.rebuild = function () {
@@ -111,7 +111,7 @@ Construction.prototype.rebuild = function () {
 
 /**
  * Has it wait for its ground to be cleared before it goes up - the
- * bulldozers out to it (core/city/citybuildings buildBuilding, Works
+ * bulldozers out to it (core/sites putUp, Works
  * sweep): how far along it is goes on by its time from the
  * start, as it would anyway, but no further than CLEAR_SHARE till its
  * ground is cleared (cleared) - and it goes up the rest of the way from

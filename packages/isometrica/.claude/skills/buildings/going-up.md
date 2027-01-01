@@ -108,7 +108,7 @@
 ## A building waits for its ground
 
 A building put up is not put up till its ground is cleared, bare or not
-(`core/city/citybuildings.js` buildBuilding, `core/construction.js`
+(`core/sites.js` putUp, `core/construction.js`
 awaitClearing; bulldozers sent there too, `Works#sweep`). Nothing of
 it is drawn but how far along it is, which runs on by its time but stops at
 a tenth till the bulldozers are done. Put up by Replace, its ground is

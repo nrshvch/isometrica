@@ -1020,8 +1020,8 @@ Terrain.prototype.restartClearing = function () {
 };
 
 //what was on a tile is gone now (startClearing) - and whoever waits for
-//the ground to build on it again told (clearingEnded: core/city/
-//citybuildings replacing)
+//the ground to build on it again told (clearingEnded:
+//core/sites settle)
 Terrain.prototype.endClearing = function (tile) {
   if (this.clearing[tile] === undefined) return;
 

@@ -195,7 +195,7 @@ Works.prototype.clear = function (tiles, clear, beyond, crewed) {
 
 /**
  * Has the bulldozers out to the tiles a building is to go up on
- * (core/city/citybuildings buildBuilding): every one of them swept, bare or
+ * (core/sites putUp): every one of them swept, bare or
  * not, before it goes up.
  *
  * @param tiles {number[]}

@@ -63,7 +63,7 @@ second, and what they start takes its time.
   world's seed, a tile, a record's name and a time - the same played again,
   in any order. Used for a building's hazards (`building.js`: tile, name,
   game time; salts 1 collapse, 2 fire), a variant picked in the world
-  (`CityBuildings.variantIn`, salt 3: buildBuilding, replace, rubble) and a
+  (`core/sites` variantIn, salt 3: buildBuilding, replace, rubble) and a
   rubble pile (`city.js` bringDown, salt 4).
 - The seed (`Logic#seed`) is saved with the city (`seed`); a save without
   one, and a new city, take it from the save's id (FNV-1a,
@@ -113,6 +113,6 @@ done)` (sends and lets out the dust of what had no view), `vkaria.look`
   the lab's bench. What it asks of the world without changing it (quotes,
   `blast`, `falls`) it reads off the world (on a worker, the page's copy).
 - A site waiting for its ground has the bulldozers sent by the core
-  (`citybuildings` buildBuilding sweeps; before step 7 buildman did, so in
+  (`sites.js` putUp sweeps; before step 7 buildman did, so in
   node nobody did). Its row says so (`clearing`), so opened again it still
   waits (`restore`); before, the bulldozers brought back let its tiles go.

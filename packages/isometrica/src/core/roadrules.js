@@ -84,7 +84,7 @@ export function paceOf(data) {
 //what a road can be laid in, from the least of a road to the most: a
 //building that wants a road of one of them (data/buildings requires) is
 //served by that or anything after it - and a road an upgrade of another
-//(core/city/citybuildings) is laid in one after the other's
+//(core/sites lesserRoad) is laid in one after the other's
 export var MATERIALS = ["gravel", "cobble", "asphalt"];
 
 /**

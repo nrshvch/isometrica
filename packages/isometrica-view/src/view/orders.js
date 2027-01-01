@@ -62,7 +62,7 @@ export function founding(core) {
  * What each building of a selection would cost and whether it can go up:
  * founding a city (City.quoteFounding) or in the player's.
  *
- * @param [looks] {Object[]} a road's, per tile (citybuildings upgradeOf)
+ * @param [looks] {Object[]} a road's, per tile (core/sites lesserRoad)
  */
 export function quoteOf(core, code, tiles, rotation, looks) {
   if (founding(core))

@@ -11,11 +11,11 @@ import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
 import * as Clearing from "./clearing";
 import * as Shaping from "./shaping";
+import * as Sites from "./sites";
 import Terrain from "./terrain";
 import ErrorCode from "./errorcode";
 import Rotation from "./rotation";
 import BuildingState from "./buildingstate";
-import Levels from "./levels";
 
 var Core = namespace("Isometrica.Core");
 
@@ -292,48 +292,17 @@ City.prototype.tileDown = function (tile) {
  *          afford it (NOT_ENOUGH_RES)
  */
 City.prototype.quoteReplace = function (tile, code, rotation) {
-  var building = this.world.buildingService.get(tile),
-    data = BuildingData[parseInt(code, 10)],
-    r = { error: ErrorCode.NONE, tile: tile, cost: 0, clearing: 0 };
-
-  if (
-    building === null ||
-    building.data.classCode === BuildingClassCode.tree ||
-    building.data.classCode === BuildingClassCode.road
-  ) {
-    r.error = ErrorCode.NOTHING_TO_CLEAR;
-    return r;
-  }
-
-  r.tile = building.tile;
-
-  if (data === undefined || data.classCode === BuildingClassCode.road) {
-    r.error = ErrorCode.BUILDING_NOT_AVAIL;
-    return r;
-  }
-
-  if (
-    Rotation.sizeX(data, rotation) !==
-      Rotation.sizeX(building.data, building.rotation) ||
-    Rotation.sizeY(data, rotation) !==
-      Rotation.sizeY(building.data, building.rotation)
-  ) {
-    r.error = ErrorCode.WRONG_FOOTPRINT;
-    return r;
-  }
-
-  var cost = this.rules.costOf(parseInt(code, 10)),
+  var kind = parseInt(code, 10),
+    planned = Sites.planReplace(this.world, tile, kind, rotation),
+    r = { error: planned.error, tile: planned.tile, cost: 0, clearing: 0 },
+    cost,
     money;
 
-  //demolished, paid for already; being brought down, nothing more to send
-  var d = Clearing.demolitionOf(this.world, building);
+  if (r.error !== ErrorCode.NONE) return r;
 
-  if (d.tiles.length === 0) {
-    r.error = ErrorCode.BEING_CLEARED;
-    return r;
-  }
-
-  r.clearing = d.takes * this.rules.prices.clearTile;
+  cost = this.rules.costOf(kind);
+  //demolished, paid for already
+  r.clearing = planned.takes * this.rules.prices.clearTile;
   money = (cost[Resource.money] || 0) + r.clearing;
   r.cost = money;
 
@@ -341,17 +310,14 @@ City.prototype.quoteReplace = function (tile, code, rotation) {
     r.error = ErrorCode.BUILDING_NOT_AVAIL;
   //one town hall to a city - unless it is the town hall going
   else if (
-    parseInt(code, 10) === BuildingCode.cityHall &&
+    kind === BuildingCode.cityHall &&
     this.buildingService.cityHall !== null &&
-    this.buildingService.cityHall !== building
+    this.buildingService.cityHall !== planned.building
   )
     r.error = ErrorCode.CITY_HALL_ALREADY_BUILT;
   else if (
-    tooHigh(
-      this.world.terrain,
-      building,
-      Levels.heightOf(data, Levels.baseOf(data), rotation),
-    )
+    Sites.headroom(this.world, planned.building, kind, rotation) !==
+    ErrorCode.NONE
   )
     r.error = ErrorCode.NO_HEADROOM;
   else if (
@@ -377,7 +343,7 @@ function withoutMoney(cost) {
  * cleared away (#clearTile) - fenced off, coming down as the bulldozers get
  * to it, in the game (client/clearworks, client/demolition) - and code
  * going up on its ground, a building site, as soon as the last of it is
- * gone (CityBuildings#replaceLater), its ground kept for it meanwhile. All
+ * gone (core/sites replaceLater), its ground kept for it meanwhile. All
  * of it paid for there and then - the clearing and code alike - so that
  * what was asked for goes up whatever the money does meanwhile, and goes
  * up from a save too (CityBuildings#saveReplacing).
@@ -391,7 +357,7 @@ function withoutMoney(cost) {
  *          as #quoteReplace, and the tiles cleared - none, for an error
  */
 City.prototype.replace = function (tile, code, rotation, look) {
-  code = CityBuildings.variantIn(this.world, parseInt(code, 10), tile);
+  code = Sites.variantIn(this.world, parseInt(code, 10), tile);
 
   var quote = this.quoteReplace(tile, code, rotation),
     tiles;
@@ -669,8 +635,8 @@ function bringDown(self, building, yard) {
 
   tiles.forEach(function (t, i) {
     if (yards[i]) {
-      if (wrecks) self.buildingService.leaveWreck(t, building);
-    } else self.buildingService.leaveRubble(t, pile, building, burnt);
+      if (wrecks) self.world.sites.leaveWreck(t, building, self.id());
+    } else self.world.sites.leaveRubble(t, pile, building, burnt, self.id());
   });
 
   return tiles;
@@ -755,12 +721,16 @@ City.prototype.explode = function (tile, yard) {
     if (t.world) self.world.terrain.fell(t.tile);
     else if (b !== null) self.world.terrain.clearTile(t.tile);
 
-    self.buildingService.leaveFallen(t.tile, {
-      code: t.code,
-      rotation: t.rotation,
-      world: t.world,
-      way: t.way,
-    });
+    self.world.sites.leaveFallen(
+      t.tile,
+      {
+        code: t.code,
+        rotation: t.rotation,
+        world: t.world,
+        way: t.way,
+      },
+      self.id(),
+    );
   });
 
   return {
@@ -947,20 +917,6 @@ City.prototype.fireUp = function (tile) {
   return ErrorCode.NONE;
 };
 
-//whether something `high` steps high, where a building of a hollow stands,
-//would not fit under its ceiling
-function tooHigh(terrain, building, high) {
-  if (!Terrain.isUnder(building.tile)) return false;
-
-  var top = Math.max.apply(null, building.surface) + high;
-
-  return building.tiles().some(function (t) {
-    var c = terrain.ceilingOf(t);
-
-    return c !== null && Math.min.apply(null, c) < top;
-  });
-}
-
 /**
  * What upgrading the building on tile would come to (core/levels): what it
  * costs and the level it goes up to - or why it cannot be: it has no levels,
@@ -974,35 +930,15 @@ function tooHigh(terrain, building, high) {
  *          would go up to
  */
 City.prototype.quoteUpgrade = function (tile) {
-  var building = this.world.buildingService.get(tile),
-    r = { error: ErrorCode.NONE, cost: 0, level: 0 };
+  var planned = Sites.planUpgrade(this.world, tile),
+    building = planned.building,
+    r = { error: planned.error, cost: 0, level: planned.level };
 
-  if (building === null || !Levels.levelled(building.data))
-    r.error = ErrorCode.CANT_UPGRADE;
-  else if (building.level >= Levels.MAX) r.error = ErrorCode.TOP_LEVEL;
-  else if (
-    building.getState() !== BuildingState.ready ||
-    building.demolishing ||
-    building.upgrading()
-  )
-    r.error = ErrorCode.CANT_UPGRADE;
-  else {
-    r.cost = this.rules.upgradeCost(building.buildingCode, building.level);
-    r.level = building.level + 1;
-    if (
-      tooHigh(
-        this.world.terrain,
-        building,
-        Levels.heightOf(building.data, r.level, building.rotation),
-      )
-    ) {
-      r.cost = 0;
-      r.error = ErrorCode.NO_HEADROOM;
-      return r;
-    }
-    if (!this.resourcesService.hasEnoughResource(Resource.money, r.cost))
-      r.error = ErrorCode.NOT_ENOUGH_RES;
-  }
+  if (r.error !== ErrorCode.NONE) return r;
+
+  r.cost = this.rules.upgradeCost(building.buildingCode, building.level);
+  if (!this.resourcesService.hasEnoughResource(Resource.money, r.cost))
+    r.error = ErrorCode.NOT_ENOUGH_RES;
 
   return r;
 };

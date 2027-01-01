@@ -308,8 +308,8 @@ function stageOf(b) {
   return b.getProgress() < 0.5 ? 1 : 2;
 }
 
-// the rubble on tile of a converted building (its look.of: core/city
-// citybuildings leaveRubble) as that building's own boxes come down, the
+// the rubble on tile of a converted building (its look.of: core/sites
+// leaveRubble) as that building's own boxes come down, the
 // part on this tile (models rubbleModel); false where it was no such one
 function fell(w, b, tile, cx, cy, base) {
   var of = b.look ? b.look.of : undefined,

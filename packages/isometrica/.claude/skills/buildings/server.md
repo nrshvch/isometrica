@@ -102,7 +102,7 @@ same results at the same moments as before.
 
 - Nothing changes the world but the server: anything the client used to
   write to it is a command (`look`: a block's parts picked, a bus stop) or
-  done in the core (a site's bulldozers: `citybuildings` buildBuilding
+  done in the core (a site's bulldozers: `sites.js` putUp
   sweeps). A write to the world outside a command makes the copy differ -
   the digest says so (`Mirror#diverged`, a warning in the console).
 - A command is plain JSON; its result is the world's own object in the

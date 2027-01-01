@@ -9,7 +9,7 @@ import View3D from "isometrica-view/view3d/view3d";
 import Feed from "isometrica-view/view/feed";
 import { pick } from "isometrica-view/view/pick";
 import { conforms, camera, SHOWS, CHANGE } from "isometrica-view/view/contract";
-import CityBuildings from "isometrica/core/city/citybuildings";
+import { variantOf } from "isometrica/core/sites";
 
 // the patch: 24 tiles a side from 12 west and north of the world's middle;
 // flat for 8 tiles along x, a slope of a step a tile for 8, then a cliff
@@ -114,7 +114,7 @@ open().then(function (world) {
     // commands (core/commands)
     build: function (dx, dy) {
       var tile = world.tile(dx, dy),
-        code = CityBuildings.variantOf(+kinds()[0].value);
+        code = variantOf(+kinds()[0].value);
 
       world.host.command({
         type: "build",
