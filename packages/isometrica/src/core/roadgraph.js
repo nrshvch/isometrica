@@ -43,8 +43,9 @@ GraphRoad.prototype.isStop = function () {
  */
 function RoadGraph(core) {
   this.core = core;
-  //tile -> GraphRoad, made again when the model on the tile is another
-  this._roads = new Map();
+  //a road's model -> its GraphRoad: by the model, not the tile - a tile far
+  //down the world is no small integer, and as a key is boxed at every look
+  this._roads = new WeakMap();
 }
 
 //the road model on tile, or null
@@ -59,12 +60,12 @@ function modelOf(self, tile) {
     : null;
 }
 
-function wrap(self, tile, model) {
-  var road = self._roads.get(tile);
+function wrap(self, model) {
+  var road = self._roads.get(model);
 
-  if (road === undefined || road.data !== model) {
+  if (road === undefined) {
     road = new GraphRoad(self, model);
-    self._roads.set(tile, road);
+    self._roads.set(model, road);
   }
 
   return road;
@@ -73,6 +74,7 @@ function wrap(self, tile, model) {
 /**
  * The finished road on tile, which a car can drive - or null.
  */
+// @hot every tick, a car, a few times: the road under it and ahead
 RoadGraph.prototype.getRoad = function (tile) {
   var model = modelOf(this, tile);
 
@@ -80,7 +82,7 @@ RoadGraph.prototype.getRoad = function (tile) {
   if (model.getState && model.getState() === BuildingState.underConstruction)
     return null;
 
-  return wrap(this, tile, model);
+  return wrap(this, model);
 };
 
 /**
@@ -89,7 +91,7 @@ RoadGraph.prototype.getRoad = function (tile) {
 RoadGraph.prototype.anyRoad = function (tile) {
   var model = modelOf(this, tile);
 
-  return model === null ? null : wrap(this, tile, model);
+  return model === null ? null : wrap(this, model);
 };
 
 /** The cell a road on tile leads onto over side (core/terrain beside). */

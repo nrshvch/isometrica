@@ -1093,13 +1093,24 @@ Driver.prototype.jammedAt = function () {
  * The tile it is on, from where it is - not from its way, which may have
  * gone from under it.
  */
+// @hot every tick, a car
 Driver.prototype.here = function () {
-  return this.cellAt(this.x, this.y);
+  return RoadRules.cellOn(
+    this.traffic.roadman,
+    this.tile(),
+    Math.round(this.x),
+    Math.round(this.y),
+  );
 };
 
 /** The road tile at x, y, near it, on the floor it is on. */
 Driver.prototype.cellAt = function (x, y) {
-  return RoadRules.cellAt(this.traffic.roadman, this.tile(), x, y);
+  return RoadRules.cellOn(
+    this.traffic.roadman,
+    this.tile(),
+    Math.round(x),
+    Math.round(y),
+  );
 };
 
 /**
@@ -3025,9 +3036,17 @@ function index(self, d) {
   var last = -1,
     k;
 
+  var roadman = d.traffic.roadman,
+    from = d.tile();
+
   for (k = -1; k <= 1; k++) {
     var o = (k * d.length) / 2,
-      t = d.cellAt(d.x + d.hx * o, d.y + d.hy * o);
+      t = RoadRules.cellOn(
+        roadman,
+        from,
+        Math.round(d.x + d.hx * o),
+        Math.round(d.y + d.hy * o),
+      );
 
     if (t === last) continue;
     last = t;
@@ -3137,11 +3156,11 @@ Traffic.prototype.tilesAlong = function (driver) {
     if (s[4] > far) break;
 
     for (k = 0; k <= 2; k++) {
-      t = RoadRules.cellAt(
+      t = RoadRules.cellOn(
         roadman,
         from,
-        s[0] + ((s[2] - s[0]) * k) / 2,
-        s[1] + ((s[3] - s[1]) * k) / 2,
+        Math.round(s[0] + ((s[2] - s[0]) * k) / 2),
+        Math.round(s[1] + ((s[3] - s[1]) * k) / 2),
       );
       for (j = 0; j < n && out[j] !== t; j++);
       if (j < n) continue;

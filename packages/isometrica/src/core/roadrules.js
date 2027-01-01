@@ -171,7 +171,16 @@ export function nextTo(roadman, from, dir) {
  * `from`: the floor that is gone over to there (nextTo), a tile or a few off.
  */
 export function cellAt(roadman, from, x, y) {
-  var ground = Terrain.convertToIndex(Math.round(x), Math.round(y));
+  return cellOn(roadman, from, Math.round(x), Math.round(y));
+}
+
+/**
+ * The same for a tile's own x, y, whole: what asks every tick rounds them
+ * itself and asks this, as a fraction handed to a function is boxed.
+ */
+// @hot every tick, a car, a few times: the road tile it is on
+export function cellOn(roadman, from, x, y) {
+  var ground = Terrain.convertToIndex(x, y);
 
   if (!roadman.floors || !roadman.floors() || from === -1) return ground;
   if (Terrain.tileOf(from) === ground) return from;
