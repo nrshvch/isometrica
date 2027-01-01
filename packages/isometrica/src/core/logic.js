@@ -18,13 +18,12 @@ import Closures from "./closures";
 import Congestion from "./congestion";
 import Responders from "./responders";
 import Commands from "./commands";
-import Rules from "./rules";
 import namespace from "./namespace.js";
 
 namespace("Isometrica.Core").Logic = Logic;
 
 /**
- * @param [options] {{tick: number, saves: string, api: string,
+ * @param options {{tick: number, saves: string, api: string,
  *        catchUp: boolean, seed: number, storage: Storage,
  *        now: function(): number, rules: Object}} what the game played in
  *        the world wants
@@ -35,18 +34,23 @@ namespace("Isometrica.Core").Logic = Logic;
  *        while the game is away (#catchUp); the seed its chance comes from
  *        till a save brings its own (#chance), and the real clock, for how
  *        long it was away (Date.now unless said); and its economy, what
- *        things cost and who lives on what (core/rules, the city builder's
- *        unless said)
+ *        things cost and who lives on what: no world goes without (skill
+ *        buildings, rules.md)
  */
 function Logic(options) {
   options = options || {};
+  //no economy of the world's own to fall back on: it would be another game
+  if (!options.rules)
+    throw new Error(
+      "A world is given no rules: what things cost and who lives on what are the game's (Logic options rules)",
+    );
 
   VTime.setTickLength(options.tick);
 
   this.world = this;
   //the game's economy: every question of prices, money, people and jobs the
-  //world has goes to it (core/rules)
-  this.rules = options.rules || Rules;
+  //world has goes to it (skill buildings, rules.md)
+  this.rules = options.rules;
   this.catchesUp = options.catchUp === true;
   if (typeof options.now === "function") this.realNow = options.now;
 

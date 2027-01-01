@@ -24,7 +24,6 @@ import "./errorcode";
 import "./logic";
 import "./msgsrv";
 import "./resourcecode";
-import "./rules";
 import "./depositcode";
 import "./servicecode";
 import "./resources";

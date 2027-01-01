@@ -118,8 +118,7 @@ InThread.prototype.check = function () {
  * @param options {Object} what the world was made with (Logic options):
  *        the worker's is made the same, but for its rules
  * @param worker {Worker} the game's own, on core/serve with the game's rules:
- *        they cannot be posted to it, and it refuses to open without them
- *        where the page has some
+ *        they cannot be posted to it, and it opens no world without them
  */
 export function OnWorker(world, options, worker) {
   var self = this;
@@ -183,13 +182,12 @@ OnWorker.prototype.open = function () {
   delete options.api;
   delete options.now;
   delete options.initialCity;
-  //and what cannot be posted: the worker has the rules of its own, and is
-  //told that it has to (isometrica core/serve)
+  //and what cannot be posted: the worker has the rules of its own
+  //(isometrica core/serve)
   delete options.rules;
   this.worker.postMessage({
     type: "open",
     options: options,
-    ruled: this.options.rules !== undefined,
     opened: persistence.opened,
     view: persistence.view(),
   });

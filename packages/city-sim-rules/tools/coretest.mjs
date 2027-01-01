@@ -1292,7 +1292,6 @@ async function served(mods, save, threaded) {
     worker.postMessage({
       type: "open",
       options: { tick: TICK, saves: "coretest", catchUp: true },
-      ruled: true,
       opened: copy.persistence.opened,
     });
     send = function (c) {

@@ -18,7 +18,7 @@ var NOWHERE = {
  * The world on a worker: a server (core/server) on a world of its own,
  * opened the way the page opened its copy, moved on by real time and told
  * what the player does; its frames, and its saves, posted to the page
- * (client/host OnWorker). Messages in: open {options, ruled, opened, view}, command
+ * (client/host OnWorker). Messages in: open {options, opened, view}, command
  * {id, text}, pause, resume, view {view}, check {id}, run {ms} (a tool's
  * own time, with timer off). Out: frame {bytes} (transferred), save
  * {batch}, check {id, version, save}. See
@@ -27,9 +27,8 @@ var NOWHERE = {
  * @param post {function(Object, Array=)} postMessage
  * @param [timer] {boolean} whether it moves on by the real clock (true), or
  *        only as run says
- * @param [rules] {Object} the game's economy (core/rules), which no message
- *        can bring: functions are not posted. None, where the page's world has
- *        rules of its own (open's ruled), is refused: it would be another game
+ * @param rules {Object} the game's economy (Logic options rules), which no
+ *        message can bring: functions are not posted. Given none, no world opens
  * @returns {function(Object)} what is given every message
  */
 export default function serve(post, timer, rules) {
@@ -58,11 +57,6 @@ export default function serve(post, timer, rules) {
   function open(m) {
     var opened = m.opened,
       now = null;
-
-    if (m.ruled === true && rules === undefined)
-      throw new Error(
-        "The page's world has rules of its own and its worker was given none (core/serve)",
-      );
 
     world = new Logic(
       Object.assign({}, m.options, {

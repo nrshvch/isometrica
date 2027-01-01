@@ -184,7 +184,6 @@ describe("the frames a town goes out in, to the byte", function () {
     send({
       type: "open",
       options: worldOptions(),
-      ruled: true,
       opened: copy.persistence.opened,
     });
     expect(served(send, frames, copy)).toBe(FRAMES.served);

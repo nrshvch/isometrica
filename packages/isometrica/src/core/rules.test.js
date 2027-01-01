@@ -177,8 +177,18 @@ function played(tile, house) {
 describe("a world on rules of its own", function () {
   var made = generate({ size: "tiny", seed: 3, near: [31979, 27187] }).save;
 
-  it("goes by the game's where none are given", function () {
-    expect(new Logic({ storage: null }).rules).toBe(Rules);
+  // none of its own to fall back on: that would be another game
+  it("is not made without them", function () {
+    expect(() => new Logic({ storage: null })).toThrow("given no rules");
+    expect(() => new Logic()).toThrow("given no rules");
+    expect(() => wholeSave("rules0000001", made, options(), AT)).toThrow(
+      "given no rules",
+    );
+    expect(() =>
+      new ShareHub(options(), () => AT).open(
+        open(FREE, made).persistence.snapshot(),
+      ),
+    ).toThrow("given no rules");
   });
 
   it("asks them nothing but what core/rules has", function () {
@@ -369,22 +379,20 @@ describe("a world on rules of its own", function () {
     expect(asked).toBe(1);
   });
 
-  // a page on rules its worker was not built with: another game, if it went on
-  it("is not opened on a worker that was given none, where the page has some", function () {
-    var open = {
-      type: "open",
-      options: { tick: TICK, saves: "rulestest", catchUp: true },
-      ruled: true,
-      opened: { id: "rules0000001", data: made, saved: false, now: AT },
-    };
+  // (the page hears of it: what its worker throws is the worker's error)
+  it("is not opened on a worker that was given none", function () {
+    var told = [];
 
-    expect(() => serve(function () {}, false)(open)).toThrow(
-      "its worker was given none",
-    );
-
-    var receive = serve(function () {}, false, FREE);
-
-    receive(open);
-    receive({ type: "close" });
+    expect(() =>
+      serve(
+        (m) => told.push(m),
+        false,
+      )({
+        type: "open",
+        options: { tick: TICK, saves: "rulestest", catchUp: true },
+        opened: { id: "rules0000001", data: made, saved: false, now: AT },
+      }),
+    ).toThrow("given no rules");
+    expect(told).toEqual([]);
   });
 });
