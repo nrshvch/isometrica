@@ -1,6 +1,6 @@
 # The economy into city-sim-rules: the plan
 
-Proposed 2026-12-31, not begun: it waits for the owner's word. Paths are under
+Design B, by the owner's word of 2027-01-01, under way. Paths are under
 `packages/isometrica/src/`. Must hold: saves, digests, frames, generated cities
 and every pin the same; old faults stay; isometrica never imports the rules.
 
