@@ -86,6 +86,7 @@ export default function Stage(options) {
     },
 
     // draws the scene now; call it when something changed
+    // @hot every frame
     render: function () {
       renderer.info.reset();
       for (var i = 0; i < stage.passes.length; i++)

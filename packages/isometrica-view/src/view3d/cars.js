@@ -158,9 +158,11 @@ Vehicles.prototype.setLevel = function (k) {
   return true;
 };
 
+// @hot every frame, a car
 function kindOf(self, name) {
   var kind = self.kinds.get(name);
 
+  // alloc: a type's first car
   if (kind === undefined) {
     kind = {
       name: name,
@@ -207,10 +209,12 @@ function grow(self, kind, capacity) {
 // it not white under the emblem - the texture's own white)
 var PAINT = new Map();
 
+// @hot every frame, a car
 function colourOf(car) {
   var key = car.color,
     c = PAINT.get(key);
 
+  // alloc: a colour's first car
   if (c === undefined) {
     var rgb = COLORS[key] ||
       (BRANDS[key] && BRANDS[key].main) || [200, 200, 204];
@@ -225,6 +229,7 @@ function colourOf(car) {
 
 // instance i of pool: at (x, y, z), turned yaw about y, its nose pitched up
 // by pitch, sized - the matrix InstancePool.pose writes, pitched
+// @hot every frame, a car
 function pose(pool, i, x, y, z, yaw, pitch, sx, sy, sz) {
   var m = pool.matrices,
     o = i * 16,
@@ -254,6 +259,7 @@ function pose(pool, i, x, y, z, yaw, pitch, sx, sy, sz) {
 /**
  * The cars of `traffic` whose regions are in view into their pools, if any
  * moved by MOVED_PX at scale (CSS px a tile): true when it was written.
+ * @hot every frame, every car
  */
 Vehicles.prototype.update = function (traffic, scale) {
   var agents = traffic.agents,
@@ -271,6 +277,7 @@ Vehicles.prototype.update = function (traffic, scale) {
       d = car.driver;
 
     if (car.asleep || d === null || !made.has(region[car.slot])) continue;
+    // alloc: more cars than ever before, doubled
     if (n * 3 >= drawn.length) {
       this.drawn = new Float32Array(drawn.length * 2);
       this.places = new Float32Array(drawn.length * 2);
@@ -311,6 +318,7 @@ Vehicles.prototype.update = function (traffic, scale) {
       at = n * 3,
       k = kind.n++;
 
+    // cold: more of a type than ever before, doubled
     if (k >= kind.pool.capacity) grow(this, kind, kind.pool.capacity * 2);
     drawn[at] = dr.x;
     drawn[at + 1] = dr.y;

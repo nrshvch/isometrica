@@ -173,6 +173,7 @@ var FRUSTUM = new Frustum(),
 // byte a pen slot into self.shown: a pen's box against the frustum in the
 // world's own axes (space.js), not an animal at a time. True when any
 // pen came into sight or left it.
+// @hot every frame, a pen
 function sight(self, camera) {
   var herds = self.herds,
     boxes = herds.boxes,
@@ -180,6 +181,7 @@ function sight(self, camera) {
     changed = false,
     seen = 0;
 
+  // alloc: more pens than ever before, doubled
   if (n > self.shown.length) {
     var grown = new Uint8Array(n * 2);
 
@@ -217,6 +219,7 @@ function sight(self, camera) {
 }
 
 // whether any animal of range p is in sight (FRUSTUM)
+// @hot every frame, a wild one
 function inSight(herds, p) {
   var a = herds.animals,
     cols = a.cols,
@@ -427,6 +430,7 @@ function farmsNear(self, x, y) {
  * MOVED_PX at scale (CSS px a tile) or changed its pose: true when
  * something was drawn anew. Only the pens in the camera's sight are drawn
  * (sight), in the shadow pass too; all are stepped.
+ * @hot every frame, every animal
  */
 Animals.prototype.update = function (now, x, y, distance, scale, camera) {
   if (distance > FAR) {
@@ -440,6 +444,7 @@ Animals.prototype.update = function (now, x, y, distance, scale, camera) {
 
   this.near = true;
   this.group.visible = true;
+  // cold: now and then
   if (now - this.read >= EVERY) {
     this.read = now;
     farmsNear(this, Math.round(x), Math.round(y));
@@ -453,6 +458,7 @@ Animals.prototype.update = function (now, x, y, distance, scale, camera) {
     herds.step(Math.min(now - this.stepped, STEP_MOST));
   this.stepped = now;
   if (n === 0 && this.count === 0) return changed;
+  // alloc: more animals than ever before
   if (n * 4 > this.drawn.length) {
     this.drawn = new Float32Array(n * 8);
     changed = true;
@@ -491,9 +497,13 @@ Animals.prototype.update = function (now, x, y, distance, scale, camera) {
     var kind = c.kind[s],
       pose = herds.poseOf(s),
       p = POOL[kind],
-      of = pools[p] || grow(this, p, CAPACITY),
-      k = of.n++;
+      of = pools[p],
+      k;
 
+    // cold: a herd's first animal
+    if (of === null) of = grow(this, p, CAPACITY);
+    k = of.n++;
+    // cold: more of a herd than ever before, doubled
     if (k >= of.pool.capacity) of = grow(this, p, of.pool.capacity * 2);
     of.posed.array[k] = pose + 4 * COAT[kind];
     // the middle of tile x, y is x + 0.5, y + 0.5 of the scene; a heading

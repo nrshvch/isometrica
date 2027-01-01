@@ -8,8 +8,36 @@ import {
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedMesh,
+  MeshDepthMaterial,
   StaticDrawUsage,
 } from "three";
+
+// The shadow pass's material for a pool, as three's own is made: three has
+// one for every mesh, and looks its program up anew each time the pass goes
+// from a plain mesh to an instanced one or to one with colours, every frame.
+// A pool has one of these two instead, by whether it has a colour each, and
+// the programs stay put (a pool's customDepthMaterial set after is its own).
+var DEPTH = [null, null];
+
+function depthOf(colours) {
+  var k = colours ? 1 : 0;
+
+  if (DEPTH[k] === null) DEPTH[k] = new MeshDepthMaterial();
+  return DEPTH[k];
+}
+
+// the one range of an attribute to go up, in the object kept for it: three's
+// addUpdateRange makes one a call
+// @hot every frame, a pool
+function range(attribute, kept, start, count) {
+  var ranges = attribute.updateRanges;
+
+  kept.start = start;
+  kept.count = count;
+  ranges.length = 0;
+  ranges.push(kept);
+  attribute.needsUpdate = true;
+}
 
 /**
  * @param {import("three").BufferGeometry} geometry
@@ -38,7 +66,12 @@ export default function InstancePool(geometry, material, capacity, options) {
     );
   }
 
+  mesh.customDepthMaterial = depthOf(!!o.colours);
+
   this.mesh = mesh;
+  // what of its matrices and colours goes up next (commit)
+  this.matrixRange = { start: 0, count: 0 };
+  this.colourRange = { start: 0, count: 0 };
   this.capacity = capacity;
   this.still = !!o.still;
   this.matrices = mesh.instanceMatrix.array;
@@ -46,7 +79,10 @@ export default function InstancePool(geometry, material, capacity, options) {
   this.count = 0;
 }
 
-/** Instance i at (x, y, z), turned yaw radians about y, sized sx, sy, sz. */
+/**
+ * Instance i at (x, y, z), turned yaw radians about y, sized sx, sy, sz.
+ * @hot an instance
+ */
 InstancePool.prototype.pose = function (i, x, y, z, yaw, sx, sy, sz) {
   var m = this.matrices,
     o = i * 16,
@@ -95,6 +131,7 @@ InstancePool.prototype.write = function (n, poses, sizes) {
   this.commit(n);
 };
 
+// @hot an instance
 InstancePool.prototype.colour = function (i, r, g, b) {
   this.colours[i * 3] = r;
   this.colours[i * 3 + 1] = g;
@@ -104,22 +141,17 @@ InstancePool.prototype.colour = function (i, r, g, b) {
 /**
  * n instances drawn; matrices first..first+count-1 go up (all n unless
  * said: one changed instance is commit(n, i, 1)).
+ * @hot every frame, a pool
  */
 InstancePool.prototype.commit = function (n, first, count) {
   var mesh = this.mesh,
-    matrix = mesh.instanceMatrix,
     from = first === undefined ? 0 : first,
     many = count === undefined ? n : count;
 
   this.count = mesh.count = n;
-  matrix.clearUpdateRanges();
-  matrix.addUpdateRange(from * 16, many * 16);
-  matrix.needsUpdate = true;
-  if (mesh.instanceColor) {
-    mesh.instanceColor.clearUpdateRanges();
-    mesh.instanceColor.addUpdateRange(from * 3, many * 3);
-    mesh.instanceColor.needsUpdate = true;
-  }
+  range(mesh.instanceMatrix, this.matrixRange, from * 16, many * 16);
+  if (mesh.instanceColor)
+    range(mesh.instanceColor, this.colourRange, from * 3, many * 3);
   if (this.still) mesh.computeBoundingSphere();
 };
 

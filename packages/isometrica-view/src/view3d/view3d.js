@@ -292,6 +292,7 @@ function groundAt(self, x, y) {
 }
 
 // whether tile i, j's ground is worked out
+// @hot every frame
 function known(self, i, j) {
   var made = Terrain.ground();
 
@@ -303,6 +304,7 @@ function known(self, i, j) {
 }
 
 // the height at u, v on the tile x, y is on, tiles
+// @hot every frame
 function topAt(self, x, y) {
   var i = Math.floor(x),
     j = Math.floor(y);
@@ -318,6 +320,7 @@ function topAt(self, x, y) {
 // height, or what stands between it and the eye there - a brow just walked
 // over - so what is looked at is what is seen, and off a cliff one comes
 // down as the ground at its foot comes in sight
+// @hot every frame the camera moves
 function seenAt(self, x, y) {
   var o = self.orbit,
     top = topAt(self, x, y),
@@ -352,6 +355,7 @@ function seenAt(self, x, y) {
 // caught up with over a moment (frame), Infinity: at once; at a wall that
 // faces the eye (near: how much nearer the eye one came) one is on its face,
 // to be walked over (pan)
+// @hot every frame the camera moves
 function look(self, went, near) {
   var o = self.orbit,
     w = self.walker,
@@ -403,6 +407,7 @@ function look(self, went, near) {
 }
 
 // the camera, the fog and the far plane put where the orbit says, now
+// @hot every frame
 function sync(self) {
   var o = self.orbit,
     camera = self.camera,
@@ -429,6 +434,7 @@ function sync(self) {
 // the world's clock (core/vtime), the game's ms, going on between its
 // ticks by the page's as 2D's did (client/lighting clock): the running
 // day's light and shadows move every frame, never a tick at a time
+// @hot every frame
 function dayClock(self) {
   var time = self.core.time,
     wall = performance.now();
@@ -447,12 +453,14 @@ function dayClock(self) {
   );
 }
 
+// @hot every frame
 function hourOf(ms) {
   return mod(ms, DAY_MS) / 3600000;
 }
 
 // the light where the view looks (sky.js: 2D's, by how far north), and
 // the sun over the point looked at, its shadow box r round it
+// @hot every frame the day goes by or the camera moves
 function shine(self, o, r) {
   var sun = self.sun,
     sky = self.sky,
@@ -638,16 +646,15 @@ View3D.prototype.attach = function (el) {
     chunks = this.ground.batch.meshes,
     dug = this.ground.dug;
 
-  this.stage.passes.push(function (renderer, scene) {
-    var any = false;
-
-    // (a ground chunk with walls is on the map's layer: ground.js apply)
-    chunks.forEach(function (mesh) {
-      if (mesh.layers.isEnabled(CAST_LAYER)) any = true;
-    });
-    if (dug.size > 0) any = true;
-    cast.render(renderer, scene, any);
-  });
+  this.stage.passes.push(
+    // @hot every frame drawn
+    function (renderer, scene) {
+      // (a ground chunk with walls is on the map's layer: ground.js apply)
+      WALLED = false;
+      chunks.forEach(walled);
+      cast.render(renderer, scene, WALLED || dug.size > 0);
+    },
+  );
   // the sky's light, the same on every face (2D's ambient)
   this.ambient = new AmbientLight(0xffffff, 1);
   this.lit = null;
@@ -721,7 +728,22 @@ View3D.prototype.detach = function () {
   this.stage = this.canvas = null;
 };
 
-/** A frame: the world's changes read, chunks streamed, drawn if needed. */
+// whether any ground chunk is on the cast map's layer: asked of each (the
+// cast map's pass, every frame), the answer here
+var WALLED = false;
+
+// @hot every frame drawn, a ground chunk
+function walled(mesh) {
+  if (mesh.layers.isEnabled(CAST_LAYER)) WALLED = true;
+}
+
+// a camera told nothing new: looked at again where it is (setCamera)
+var AS_IT_IS = {};
+
+/**
+ * A frame: the world's changes read, chunks streamed, drawn if needed.
+ * @hot every frame
+ */
 View3D.prototype.frame = function () {
   this.raf = requestAnimationFrame(this._frame);
 
@@ -732,7 +754,7 @@ View3D.prototype.frame = function () {
   // the ground under the point looked at came: the camera onto it
   var arrived = far !== null && far.arrived;
 
-  if (this.rough && arrived) this.setCamera({});
+  if (this.rough && arrived) this.setCamera(AS_IT_IS);
   else if (arrived && this.cutaway.open !== null && this.cutaway.rough)
     grounded(this);
   if (far !== null) far.arrived = false;
@@ -828,6 +850,7 @@ View3D.prototype.frame = function () {
   this.dirty = false;
   this.moved = false;
   // the shaders for a look into the ground made ready ahead of it
+  // cold: once
   if (this.ground.dug.size > 0) ready(this);
   if (moved && this.input !== null && typeof this.input.camera === "function")
     this.input.camera();
@@ -843,6 +866,7 @@ function ready(self) {
 }
 
 // the height looked at nearer to the one it is to be at (look)
+// @hot every frame
 function caughtUp(self, now) {
   var dt = Math.min(100, now - self.liftAt);
 
@@ -855,6 +879,7 @@ function caughtUp(self, now) {
 }
 
 // the ground changed under who is looked at: their floor may be gone
+// @hot every frame the ground changes or comes
 function grounded(self) {
   var w = self.walker,
     was = self.orbit.y;
@@ -865,6 +890,7 @@ function grounded(self) {
 }
 
 // the sea's ripples on by a frame while the world's clock goes: whether it is seen
+// @hot every frame
 function waves(self, now) {
   var clock = self.core.clock || 0,
     dt = Math.min(0.1, (now - self.waterAt) / 1000),
@@ -970,10 +996,12 @@ View3D.prototype.progress = function () {
   return this.moved ? Math.min(p, 0.99) : p;
 };
 
+// @hot every frame
 View3D.prototype.getCamera = function (out) {
   var o = this.orbit;
 
-  out = out || {};
+  // alloc: for a caller with none of its own to fill
+  if (!out) out = {};
   out.x = o.x;
   out.y = o.z;
   out.h = o.y / STEP;
@@ -998,6 +1026,7 @@ View3D.prototype.caps = function () {
   };
 };
 
+// @hot every frame the camera is moved
 View3D.prototype.setCamera = function (c) {
   var o = this.orbit;
 
