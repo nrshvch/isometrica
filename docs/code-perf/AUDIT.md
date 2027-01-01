@@ -113,25 +113,40 @@ Each is a class, with the place it was first seen.
    (`topAt`, `toSegment`, `heightAt`) called with fractions and giving one
    back: 12 bytes each way when not put inline. A few KB a frame each; worth
    it only where measured.
-8. **Nothing holds the line.** Lint kept who may import whom and nothing of
-   how a function is written; no test said what a frame allocates. Each
-   refactor could - and did - bring a closure or a literal back.
-
-9. **A tile's number is not a small integer in Chrome.** A tile is
-   `(y << 16) ^ x` (`Terrain.convertToIndex`): for y of 16384 and more - three
-   quarters of the world - it is past the 31 bits Chrome keeps a whole
-   number in without the heap, so it is 12 bytes wherever it is handed to a
-   function not put inline, kept in an object's field or asked of a Map or
-   Set. Node keeps 32 bits: a headless measurement does not see it. Found by
-   phase 02; what it costs, and whether a tile is to be numbered some other
-   way inside a region, is not measured yet (phase 05's to ask; the number
-   is in every save and message, so it is the owner's to decide).
-10. **One stream of chance for everything.** The traffic draws from
+8. **A class's fields set late.** `CarAgent` had fields added after its
+   constructor, over defaults on the prototype: its shape was many, and every
+   fraction read from or written to it was boxed - 17 KB a frame for 106
+   cars, gone by setting every field in the constructor in one order (rule
+   9). Way points are still made as two different literals
+   (`traffic.js`), and `Driver.step` falls out of compiled code for it.
+   The same is to be looked for wherever an object is made in two places.
+9. **A tile's number is not a small integer in Chrome, and as an object's
+   key it is a string.** A tile is `(y << 16) ^ x`
+   (`Terrain.convertToIndex`): for y of 16384 and more - three quarters of
+   the world - it is past the 31 bits Chrome keeps a whole number in without
+   the heap, so it is 12 bytes wherever it is handed to a function not put
+   inline, kept in a field or asked of a Map or Set; past row 32767 it is
+   negative, and as an object's key (`buildings.byTile`, `terrain.bareSince`,
+   `buildings.held`) a string of 28 bytes a look. Node keeps 32 bits: a
+   headless measurement sees neither. Measured: `chunkmesh.touched` asks
+   four things of each of a chunk's tiles by the tile's number - 200 KB a
+   frame panned far, the largest single thing left over new ground.
+   `byTile` as a Map was tried and put back: the string went, the boxed
+   number stayed, nothing moved. What moves it is not to hand the number
+   over at all: a chunk asked once (`anyBare` is the model), or x and y.
+10. **A tile numbered some other way** is the question behind 9: the number
+    is in every save and message, so it is the owner's to decide, and
+    phase 05's to ask with what it costs in the tick.
+11. **One stream of chance for everything.** The traffic draws from
     `Math.random` (21 places in `traffic/cars.js`), and so does three.js for
     every object's id: a mesh more or less made moves every car after it.
     Harmless to a player; it is why `test:same3d` gives three a stream of its
     own, and a thing to put right where the world's chance is seeded (the
     core's one clock and seeded chance: skill `buildings`).
+
+12. **Nothing holds the line.** Lint kept who may import whom and nothing of
+    how a function is written; no test said what a frame allocates. Each
+    refactor could - and did - bring a closure or a literal back.
 
 ## What follows
 

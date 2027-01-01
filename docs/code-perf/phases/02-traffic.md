@@ -29,4 +29,24 @@ building a tick. Mark `@hot` what runs a car a frame.
 **Done when.** At rest the traffic is under 5 KB a frame, or what is left is
 named in the ledger with why.
 
-**State.** In hand since 2027-01-01 (an agent on a worktree): see STATE.md.
+**State.** The first pass is in (2027-01-01, nine commits from `4d6ef10`'s
+pick on): `test:traffic --seeds=4 --verbose` and the digests of every car of
+four towns the same bytes as before. Headless, 106 cars: 189,305 -> 22,696
+bytes a frame, 1.70 -> 0.49 ms. In the game at rest the traffic is about 8 KB
+a frame of 51 (was 25 of 81).
+
+**Left.**
+
+- Way points are made as two literal shapes (`traffic.js`: with and without
+  `li`, `lo`), and `Driver.step` falls out of compiled code for it (139
+  times in 12,000 frames), boxing its numbers till compiled again: 7 KB a
+  frame headless. One shape; it is the way's data model.
+- `Driver.scan`, `onWay`, `Driver.junctionAhead`, `Driver.here` 0.5-2.8 KB
+  each in the game: the tile's number boxed (audit, 9).
+- `core/buildings.js` `Buildings#get` behind `modelOf`: 1-1.5 KB (phase 05's
+  file).
+- A route planned (`pickDestination`, `route`, `tileWaypoints`, `planLanes`,
+  `neighbours`): 3 KB a frame for 106 cars, a route at a time.
+- `Traffic#grant`'s holder record, one a car a junction tile: a free list
+  fed by `release`.
+- `world-sync/interest` `settle` 0.9 KB a frame (phase 08's).

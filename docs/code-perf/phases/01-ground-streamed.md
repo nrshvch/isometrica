@@ -32,5 +32,32 @@ again to pass.
 functions above are gone from the first screen of `test:alloc3d`; what is
 left is named in the ledger with why.
 
-**State.** In hand since 2027-01-01 (this program's first session, an agent
-on a worktree): see STATE.md.
+**State.** The first pass is in (2027-01-01, ten commits from `e2c1308`'s
+pick on): results by hash the same as before, old code against new, for a
+chunk's ground, its stand-in, its trees at four levels, the Earth's heights
+and all 58 plant models. Over new ground: pan near 251 -> 204 KB a frame
+(134 -> 57 collections), zoom 605 -> 470 (362 -> 285), pan far 638 -> 617
+(210 -> 129).
+
+**Left, by what it costs now** (bytes a frame, pan near / zoom / pan far):
+
+- `chunkmesh.touched` 27,000 / 50,000 / 200,000: a chunk's every tile asked
+  of `terrain.shapedHeight`, `ownInto`, `buildings.get`, `ambient.used` by
+  its number, which Chrome boxes (audit, 9). Ask the chunk once of each, as
+  `terrain.anyBare` does: the buildings by their regions
+  (`Buildings#inRegion`), the shaped and the used by their own lists. Same
+  answer, a fraction of the work.
+- `woodAt`, `kindAt` (`core/woods.js`), `rockField`, `rockAt`, `slopeRocks`
+  (`core/ambient.js`), `heat` (`core/climate.js`) 18,000-90,000 each: fractions
+  boxed through `simplex.noise2D` and between them (rule 11: a typed
+  scratch, or the noise asked for a row of tiles at once).
+- `Terrain.tileCorners` and `gridCorners` 8,000-22,000: still an array for a
+  caller that hands none; find the callers (`view3d/roads.js`, the pick).
+- `terrain.bareSince`, an object by tile: `anyBare` lists its names. A Map
+  is a save's shape (`core/persistence/regions.js`): with phase 05.
+- `packages/ground/src/mesh.js` (`place`, `into`, `cornersOf`, `surface`) and
+  `field.js`: the mesher of chunks with walls, 0.3-0.6 MB a walled chunk in
+  arrays and a closure a vertex. Its triangles are hashed
+  (`goldens/ground.json`): a rewrite to be done against that hash.
+- `plantmodels.js`: 1.9 MB a plant's model first made (phase 06's).
+- `shared/lru` `get` (a Map's delete and set), `shared/jobs` `ask`.
