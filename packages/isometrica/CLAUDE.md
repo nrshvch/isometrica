@@ -20,7 +20,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - What is done to the world, for nothing, asking no city and no rules (lint):
   `clearing.js` (ground cleared, a building brought down), `shaping.js` (the
   ground moved, rock dug and put back), `sites.js` (`world.sites`: put up, in
-  another's place, out of a save; rubble).
+  another's place, out of a save; rubble), `blast.js` (blown up, hit, fallen, set
+  on fire).
 - `city.js` + `city/` (buildings, roads, water): a city and every change made
   to it - build, clear, explode, replace: may it, what it costs, paid, done. The
   game's, on its way out (`docs/restructure/CITY.md`): nothing else of `src/`

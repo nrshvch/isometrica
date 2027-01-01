@@ -53,18 +53,18 @@ Building.prototype.look = null;
 Building.prototype.fire = null;
 
 //how sound it is, 0..100 (getHealth): knocked about by a blast next to it
-//(City#explode, damage) - kept in the save - and down once there is none
+//(core/blast, damage) - kept in the save - and down once there is none
 //of it left
 Building.prototype.health = 100;
 
 //the tiles of it that are down - a part of the building come down, a heap
 //of rubble there now; a yard wrecked - knocked down by a blast next to it
-//(City#explode, knock), the rest of it standing; kept in the save - or
+//(core/blast, knock), the rest of it standing; kept in the save - or
 //null for none
 Building.prototype.down = null;
 
 //the tiles of it that are only its yard - a car park, a playground, a
-//garden - as whoever draws it has said (City#explode); kept in the save -
+//garden - as whoever draws it has said (core/blast); kept in the save -
 //or null, not known
 Building.prototype.yards = null;
 
@@ -340,7 +340,7 @@ Building.prototype.surface = null;
 //a demolition under way (City#clearTile): paid for, fenced off, the building
 //coming down a tile at a time as the bulldozers get to it - nobody in it,
 //nothing made or wanted of it - its tiles down already as down has them
-//(City#tileDown), the ground bare there. Kept in the save: after a reload it
+//(core/clearing tileDown), the ground bare there. Kept in the save: after a reload it
 //stands as far down as it had come, fenced off still, till the bulldozers
 //are sent to the rest of it - which is paid for already
 Building.prototype.demolishing = false;

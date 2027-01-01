@@ -1,0 +1,174 @@
+/**
+ * A world with no city in it and no rules: whatever a city has done to its
+ * ground and buildings can be done to it, for nothing (core/blast, clearing,
+ * shaping, sites). What comes of each with a city that pays is held by value in
+ * city-sim-rules' deeds.test.js.
+ */
+import { expect, it } from "vitest";
+import Events from "shared/events";
+import * as Blast from "./blast";
+import BuildingState from "./buildingstate";
+import * as Clearing from "./clearing";
+import ErrorCode from "./errorcode";
+import Logic from "./logic";
+import * as Shaping from "./shaping";
+import * as Sites from "./sites";
+import Terrain from "./terrain";
+
+var ROAD = 4,
+  OFFICE = 1130,
+  FARM = 4012,
+  NOBODY = 7,
+  { NONE, NOTHING_TO_CLEAR, WRONG_FOOTPRINT } = ErrorCode;
+
+// level ground, a hill on x 20 to 30
+function bare() {
+  var world = new Logic({ storage: null, now: () => 0, initialCity: null }),
+    at = (x, y) => Terrain.convertToIndex(48 * 600 + x, 48 * 700 + y),
+    plan = { points: {}, tiles: [] },
+    settled = [];
+
+  world.driveBy();
+  world.start();
+  for (var x = -10; x <= 40; x++)
+    for (var y = -10; y <= 20; y++) {
+      plan.points[at(x, y)] = x >= 20 && x <= 30 && y >= 0 && y <= 10 ? 40 : 8;
+      plan.tiles.push(at(x, y));
+    }
+  world.terrain.modify(plan);
+  Events.on(world.sites, Sites.default.events.settled, function (sender, args) {
+    settled.push(args.owner + " " + args.building.buildingCode);
+  });
+
+  return { world, at, settled };
+}
+
+// a second at a time, nobody asking the sites but here
+function wait(world, seconds) {
+  for (var i = 0; i < seconds; i++) {
+    world.advance(1000);
+    world.sites.settle(NOBODY);
+  }
+}
+
+function clear(world, tile) {
+  return world.works.clear([tile], function (t) {
+    var plan = Clearing.planOf(world, t);
+
+    Clearing.carryOut(world, plan);
+
+    return plan.tiles;
+  });
+}
+
+it("is built on, a road paved, a storey put on", function () {
+  var { world, at } = bare(),
+    code = Sites.variantIn(world, FARM, at(0, 0)),
+    farm = world.sites.putUp(code, at(0, 0), 0, null, null, 0, NOBODY),
+    road = world.sites.putUp(
+      ROAD,
+      at(5, 0),
+      0,
+      { material: "gravel" },
+      null,
+      0,
+    ),
+    office = world.sites.restore(OFFICE, at(8, 0), 0, true);
+
+  expect(world.works.count()).toBe(1);
+  expect(Sites.planUpgrade(world, at(8, 1))).toMatchObject({
+    error: NONE,
+    level: 3,
+  });
+  office.upgrade();
+  wait(world, 200);
+  expect([farm, road].map((b) => b.getState())).toEqual([
+    BuildingState.ready,
+    BuildingState.ready,
+  ]);
+  expect(office.level).toBe(3);
+  expect(Sites.lesserRoad(world, ROAD, at(5, 0), { material: "cobble" })).toBe(
+    road,
+  );
+  Sites.pave(road, { material: "cobble" }, 0);
+  expect(road.getProgress()).toBe(0);
+  expect(world.sites.row(farm)).toMatchObject({ code: FARM, tile: at(0, 0) });
+});
+
+it("is cleared, and another put up in the place of one", function () {
+  var { world, at, settled } = bare();
+
+  world.sites.restore(FARM, at(0, 0), 0, true);
+  world.sites.restore(ROAD, at(5, 0), 0, true);
+  expect(clear(world, at(5, 0))).toEqual([at(5, 0)]);
+  expect(clear(world, at(9, 9))).toEqual([]);
+  expect(Clearing.survey(world, [at(9, 9)]).error).toBe(NOTHING_TO_CLEAR);
+  expect(Clearing.survey(world, [at(0, 0), at(0, 1)])).toEqual({
+    error: NONE,
+    takes: 2,
+  });
+  expect(Sites.planReplace(world, at(0, 1), OFFICE, 1).error).toBe(
+    WRONG_FOOTPRINT,
+  );
+  expect(Sites.planReplace(world, at(0, 1), OFFICE, 0)).toMatchObject({
+    error: NONE,
+    tile: at(0, 0),
+    takes: 2,
+  });
+  clear(world, at(0, 0));
+  world.sites.replaceLater(OFFICE, at(0, 0), 0, null, NOBODY);
+  expect(world.sites.replacing(NOBODY).length).toBe(1);
+  expect(world.sites.replacing(NOBODY + 1)).toEqual([]);
+  // (the bulldozers ask a city yet for a tile to be down: core/works reach)
+  [at(0, 0), at(0, 1)].forEach((t) => Clearing.tileDown(world, t));
+  wait(world, 30);
+  expect(world.buildings.get(at(0, 1)).buildingCode).toBe(OFFICE);
+  expect(settled).toEqual([NOBODY + " " + OFFICE]);
+});
+
+it("is shaped, dug and filled", function () {
+  var { world, at } = bare(),
+    raised = Shaping.planGround(world, [at(0, 0)], 1),
+    pull = [{ by: 2 }],
+    pulled = Shaping.planGround(world, [at(6, 6)], 0, pull),
+    cell = () => world.terrain.hollows.under(at(25, 5))[0].cell;
+
+  expect(raised).toMatchObject({
+    error: NONE,
+    takes: { land: 9, water: 0, clear: 0 },
+  });
+  expect(pulled.takes.land).toBe(18);
+  Shaping.moveGround(world, raised);
+  Shaping.moveGround(world, pulled, pull);
+  expect(world.terrain.tileCorners(at(0, 0), [])).toEqual([9, 9, 9, 9]);
+  expect(world.terrain.tileCorners(at(6, 6), [])).toEqual([10, 10, 10, 10]);
+
+  Shaping.moveHollows(world, Shaping.planDig(world, [[at(25, 5), 8]]));
+  Shaping.moveHollows(world, Shaping.planShift(world, [cell()], 1));
+  expect(world.terrain.tileCorners(cell(), [])).toEqual([9, 9, 9, 9]);
+  Shaping.moveHollows(world, Shaping.planFill(world, [cell()]));
+  expect(world.terrain.hollows.under(at(25, 5))).toEqual([]);
+});
+
+it("is blown up, set on fire, and a building in it falls", function () {
+  var { world, at, settled } = bare(),
+    stand = (x) => world.sites.restore(FARM, at(x, 0), 0, true);
+
+  stand(0);
+  stand(2);
+  stand(10);
+
+  var fallen = stand(15),
+    r = Blast.explode(world, at(0, 1), undefined, NOBODY);
+
+  expect(r).toMatchObject({ error: NONE, tile: at(0, 0) });
+  expect(r.hit.map((h) => [h.tile, h.whole])).toEqual([[at(2, 0), true]]);
+  // (nobody's police: there is no city to have any)
+  expect(world.responders.save().calls).toEqual([]);
+  expect(Blast.fireUp(world, at(10, 0))).toBe(NONE);
+  Blast.collapse(world, fallen, NOBODY);
+  expect(settled.length).toBe(6);
+  settled.forEach((s) => expect(s).toMatch(/^7 690[1-4]$/));
+  wait(world, 100);
+  expect(world.buildings.get(at(10, 0)).getState()).toBe(BuildingState.ruin);
+});

@@ -97,6 +97,15 @@ save is (R2, R3, R9).
 - Names (`Logic#name`): a building's first, then the bulldozers sent to it. No question may take one. Chance has no order (seed,
   tile, name, clock, salt): keep the salts 1-4, 7, 11+.
 - Which refusal comes first when several hold: room after "not available" and the hall but before money, in `quoteReplace`.
+- The sites are the world's, one list, but each city settles its own in its place in the tick and as a tile is done with
+  (`sites.settle(owner)`): of two cities the first's go up first, whoever asked first (pinned). The owner is an argument yet:
+  rubble is whose the blast was, not whose the house was, so `Building` carrying it (step 3) must not give it to the rubble of a
+  blast. Of what falls by itself it is the first city's.
+- What goes up is told of by the world (`settled`) only where nobody has it in hand: rubble, what goes up in another's place. A
+  building put up or out of a save is handed to who asked, who pays and takes it on.
+- Left asking a city, for step 3: `building.js` (`hazards`, `fallsLater`) and `works.js` (`reach`), so that with no city nothing
+  falls and no demolition ends. `core/rules.test.js` holds the first of it (a wreck of no city stands): it changes there, meant.
+  `Responders#blast` takes the owner and looks the city up; for none nobody is called.
 - The world needs its buildings in a list, not an object by name: in a share names go up by 65,536 and pass 2^32, where an
   object's keys lose their order.
 - Prices are whole numbers, so a bill may be summed in another order; `sub` of nothing in a city with no money written is not (rules.md).
@@ -117,7 +126,10 @@ save is (R2, R3, R9).
        given and bulldozers out, and the money gone, whenever anybody is told of anything (`deeds.test.js`); the save's rows
        byte by byte, an old save's too; pace by hour, bus stops, which roads are a city's; what was made while away; two cities
        in one world as it is today (`kept.test.js`).
-2. [ ] Inside isometrica, the deeds cut out of `City` and `CityBuildings`, a file a commit; `City` asks and pays.
+2. [x] Inside isometrica, the deeds cut out of `City` and `CityBuildings`, a file a commit; `City` asks and pays.
+       `core/clearing.js`, `shaping.js`, `sites.js`, `blast.js`: each a plan (what is in the way, how much there is to pay for)
+       and the doing of it, for nothing. Lint keeps the city out of the rest of `src/`, and cities and rules out of those four;
+       `core/deeds.test.js` does it all in a world with no city.
 3. [ ] The seams, with the city behind them still in isometrica: networks, tick, rows, section, commands, `owner`. `getCity`,
        `citizenCapacity`, `jobs` leave `Building`.
 4. [ ] `make` in place of `rules`; `city-sim-rules/world`; `Logic` makes no cities, `world.cities` hung on it by the game for

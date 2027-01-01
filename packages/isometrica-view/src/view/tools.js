@@ -468,7 +468,7 @@ function act(self, tile, make, keep) {
   }
   var command = make(t);
 
-  //being demolished: the bulldozers' alone (core/city explode)
+  //being demolished: the bulldozers' alone (core/blast)
   if (command === null) {
     say(self, tile, Orders.errorText[ErrorCode.BEING_CLEARED]);
     return ErrorCode.BEING_CLEARED;

@@ -36,7 +36,7 @@ buildingData[BuildingCode.tree] = {
 };
 
 //the heaps of rubble a building blown up leaves on every tile of the
-//building itself (core/city explode, client/explosion) - of the same debris
+//building itself (core/blast, client/explosion) - of the same debris
 //a building coming down leaves for the bulldozers, but running on into the
 //heaps on the tiles next to it as one pile, lying on the ground as it
 //slopes (shared/gen/stones pile, client/rubble); and, the same kind, the

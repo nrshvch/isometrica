@@ -195,7 +195,7 @@ export function alone(g, lies) {
   return out;
 }
 
-/** What tree lies on tile, knocked down by a blast (core/city): or null. */
+/** What tree lies on tile, knocked down by a blast (core/blast): or null. */
 export function fallenOn(b) {
   return b !== null && b.look && b.look.fallen ? b.look.fallen : null;
 }

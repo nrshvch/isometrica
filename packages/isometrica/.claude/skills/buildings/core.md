@@ -64,7 +64,7 @@ second, and what they start takes its time.
   in any order. Used for a building's hazards (`building.js`: tile, name,
   game time; salts 1 collapse, 2 fire), a variant picked in the world
   (`core/sites` variantIn, salt 3: buildBuilding, replace, rubble) and a
-  rubble pile (`city.js` bringDown, salt 4).
+  rubble pile (`blast.js` bringDown, salt 4).
 - The seed (`Logic#seed`) is saved with the city (`seed`); a save without
   one, and a new city, take it from the save's id (FNV-1a,
   `citypersistence.js` seedOf), so it is the same every time it is opened.
@@ -111,7 +111,7 @@ second, and what they start takes its time.
 done)` (sends and lets out the dust of what had no view), `vkaria.look`
   (compoundbuilding, carman), city-sim's `terrainman` (clear, terraform),
   the lab's bench. What it asks of the world without changing it (quotes,
-  `blast`, `falls`) it reads off the world (on a worker, the page's copy).
+  `core/blast` blast, falls) it reads off the world (on a worker, the page's copy).
 - A site waiting for its ground has the bulldozers sent by the core
   (`sites.js` putUp sweeps; before step 7 buildman did, so in
   node nobody did). Its row says so (`clearing`), so opened again it still

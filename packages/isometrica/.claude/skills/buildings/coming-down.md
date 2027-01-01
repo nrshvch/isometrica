@@ -46,7 +46,7 @@ in rubble or a ruin that stands till it is cleared away.
 
 ## Blown up and blast damage
 
-- `core/city.js` explode: the building is gone from the world at once -
+- `core/blast.js` explode: the building is gone from the world at once -
   rubble on every tile of the building itself (`data/buildings` rubble),
   its yard wrecked, not rubble. Which tiles are only yard is the client's
   to say (`client/yards.js`; saved on the building as `yards`). Errors:
@@ -81,7 +81,7 @@ in rubble or a ruin that stands till it is cleared away.
 
 ## Fire
 
-- `core/city.js` fireUp sets a finished building on fire, for nothing (not
+- `core/blast.js` fireUp sets a finished building on fire, for nothing (not
   a tree, road, one going up, burning, burnt, or being demolished);
   `building.js` ignite keeps when (`fire`, saved), nobody in it, it makes
   and costs nothing (BuildingState burning). It goes by game time from

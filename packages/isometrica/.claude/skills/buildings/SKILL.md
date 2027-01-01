@@ -26,15 +26,16 @@ saved.
   `core/sites.js` (`world.sites`) - a building put up (`putUp`), out of a save
   and as its row (`restore`, `row`), in another's place once the ground is clear
   (`replaceLater`, `settle`), a road paved, rubble left. What goes up later or
-  is left lying it tells of (`settled`), by the owner it was asked for.
-- `core/city.js` - every change to a city, asked for, priced and paid, and
-  then done as above: `clearTile`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
-  `terraform`, `quoteFounding`. Hub: read in ranges.
+  is left lying it tells of (`settled`), by the owner it was asked for;
+  `core/blast.js` - blown up, hit, fallen by itself, set on fire (`explode`,
+  `blast`, `falls`, `hit`, `collapse`, `fireUp`).
+- `core/city.js` - every change to a city, quoted and asked for, priced and
+  paid, and then done as above: `clearTile`, `replace`, `upgrade`, `terraform`,
+  `dig`, `explode`, `quoteFounding`.
 - The economy - prices, money, people, jobs - is the game's, asked of
   `world.rules` (`Logic` options rules; rules.md).
 - `core/city/` - `citybuildings.js` (what stands in it, buildBuilding, its
-  bill),
-  `cityroads.js` (area, network, cut off), `citywater.js`.
+  bill), `cityroads.js` (area, network, cut off), `citywater.js`.
 - `core/building.js` - one building: `fire`, `health`, `down`, `yards`,
   `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
   `damage`, `hazards`, `fallsLater`. `core/burning.js` - what it burns down

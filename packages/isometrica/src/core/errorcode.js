@@ -21,13 +21,13 @@ var ErrorCode = {
   //on ground still being cleared (core/terrain beingCleared)
   BEING_CLEARED: 14,
   //a building put up in another's place that does not cover its ground,
-  //however it is turned (core/city quoteReplace)
+  //however it is turned (core/sites planReplace)
   WRONG_FOOTPRINT: 15,
   //set on fire, what is not standing finished - going up, on fire already,
-  //burnt down (core/city fireUp)
+  //burnt down (core/blast fireUp)
   CANT_BURN: 16,
   //upgraded, what has no levels, or is not standing finished, or is being
-  //upgraded already (core/city quoteUpgrade)
+  //upgraded already (core/sites planUpgrade)
   CANT_UPGRADE: 17,
   //upgraded, a block at the top level already (core/levels MAX)
   TOP_LEVEL: 18,

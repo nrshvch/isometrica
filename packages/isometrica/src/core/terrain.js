@@ -958,7 +958,7 @@ Terrain.prototype.clear = function (tile) {
 };
 
 /**
- * A tile whose tree is knocked down (City#explode): the tree the world grew
+ * A tile whose tree is knocked down (core/blast): the tree the world grew
  * there gone for good, as cleared - but the ground under it the grass it
  * was, not the bare earth a bulldozer leaves.
  *

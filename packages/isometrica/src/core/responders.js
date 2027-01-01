@@ -240,14 +240,17 @@ Responders.prototype.catchUp = function (ms) {
 };
 
 /**
- * A building blown up (core/city explode): the police and a fire engine
- * called to it.
+ * A building blown up (core/blast explode): the police and a fire engine
+ * called to it, those of the city that blew it up - nobody, for none.
  *
  * @param tile {number} its corner
  * @param tiles {number[]} what of it went up
+ * @param owner {number} the city's name
  */
-Responders.prototype.blast = function (tile, tiles, city) {
-  if (!owned(this, tile) || this.calls.has(tile)) return;
+Responders.prototype.blast = function (tile, tiles, owner) {
+  var city = cityNamed(this, owner);
+
+  if (city === null || !owned(this, tile) || this.calls.has(tile)) return;
 
   var call = new Call(
     BLAST,
