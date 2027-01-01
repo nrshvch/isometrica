@@ -82,7 +82,7 @@ export function founded(world, tile) {
 
 /** One of code standing finished on tile, put there for nothing. */
 export function stand(city, code, tile, look) {
-  return city.buildingService.restore(code, tile, 0, true, look);
+  return city.buildingService.restore({ code: code, tile: tile, look: look });
 }
 
 export function moneyOf(city) {

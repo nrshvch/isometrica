@@ -23,7 +23,7 @@ it("what went up floats what it cost, and nothing if it cost nothing", function 
 
   var buildings = world.buildings,
     city = world.cities.getCities()[0],
-    b = city.buildings.restore(4012, tile, 0, true),
+    b = city.buildings.restore({ code: 4012, tile: tile }),
     say = function (expense) {
       b.expense = expense;
       tools.words.length = 0;

@@ -885,7 +885,11 @@ function responds(Logic, M, save) {
             var t = ((Y(r) + dy) << 16) ^ (X(r) + dx);
 
             if (world.buildingService.test(9322, t, rot) === 0)
-              station = city.buildings.restore(9322, t, rot, true);
+              station = city.buildings.restore({
+                code: 9322,
+                tile: t,
+                rotation: rot,
+              });
           }
 
       return station !== null;

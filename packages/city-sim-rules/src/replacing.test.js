@@ -29,17 +29,16 @@ function city() {
 }
 
 // one of code standing, n lots along
-function stand(c, n, code, rotation, progress, more) {
-  return c.buildingService.restore(
-    code,
-    Terrain.convertToIndex(X + 20 + (n % 60) * 8, Y + 20 + ((n / 60) | 0) * 8),
-    rotation,
-    progress,
-    undefined,
-    undefined,
-    undefined,
-    more,
-  );
+function stand(c, n, code, rotation, progress) {
+  return c.buildingService.restore({
+    code: code,
+    tile: Terrain.convertToIndex(
+      X + 20 + (n % 60) * 8,
+      Y + 20 + ((n / 60) | 0) * 8,
+    ),
+    rotation: rotation,
+    progress: progress,
+  });
 }
 
 describe("a replacement's price", function () {

@@ -64,16 +64,13 @@ function clear(world, tile) {
 it("is built on, a road paved, a storey put on", function () {
   var { world, at } = bare(),
     code = Sites.variantIn(world, FARM, at(0, 0)),
-    farm = world.sites.putUp(code, at(0, 0), 0, null, null, 0, NOBODY),
-    road = world.sites.putUp(
-      ROAD,
-      at(5, 0),
-      0,
-      { material: "gravel" },
-      null,
-      0,
-    ),
-    office = world.sites.restore(OFFICE, at(8, 0), 0, true);
+    farm = world.sites.putUp({ code: code, tile: at(0, 0) }, NOBODY),
+    road = world.sites.putUp({
+      code: ROAD,
+      tile: at(5, 0),
+      look: { material: "gravel" },
+    }),
+    office = world.sites.restore({ code: OFFICE, tile: at(8, 0) });
 
   expect(world.works.count()).toBe(1);
   expect(Sites.planUpgrade(world, at(8, 1))).toMatchObject({
@@ -98,8 +95,8 @@ it("is built on, a road paved, a storey put on", function () {
 it("is cleared, and another put up in the place of one", function () {
   var { world, at, settled } = bare();
 
-  world.sites.restore(FARM, at(0, 0), 0, true);
-  world.sites.restore(ROAD, at(5, 0), 0, true);
+  world.sites.restore({ code: FARM, tile: at(0, 0) });
+  world.sites.restore({ code: ROAD, tile: at(5, 0) });
   expect(clear(world, at(5, 0))).toEqual([at(5, 0)]);
   expect(clear(world, at(9, 9))).toEqual([]);
   expect(Clearing.survey(world, [at(9, 9)]).error).toBe(NOTHING_TO_CLEAR);
@@ -152,7 +149,7 @@ it("is shaped, dug and filled", function () {
 
 it("is blown up, set on fire, and a building in it falls", function () {
   var { world, at, settled } = bare(),
-    stand = (x) => world.sites.restore(FARM, at(x, 0), 0, true);
+    stand = (x) => world.sites.restore({ code: FARM, tile: at(x, 0) });
 
   stand(0);
   stand(2);
@@ -171,4 +168,22 @@ it("is blown up, set on fire, and a building in it falls", function () {
   settled.forEach((s) => expect(s).toMatch(/^7 690[1-4]$/));
   wait(world, 100);
   expect(world.buildings.get(at(10, 0)).getState()).toBe(BuildingState.ruin);
+});
+
+it("is left as it is by a plan of nothing, or one refused", function () {
+  var { world, at } = bare(),
+    b = world.buildings,
+    told = 0,
+    named = world.named,
+    refused = { error: ErrorCode.TILE_TAKEN, plan: { points: {}, tiles: [] } };
+
+  world.sites.restore({ code: FARM, tile: at(0, 0) });
+  clear(world, at(0, 0));
+  Events.on(b, b.events.buildingDemolish, () => told++);
+  Events.on(world.terrain, Terrain.events.gridUpdate, () => told++);
+  // (being brought down: nothing more of it to clear)
+  Clearing.carryOut(world, Clearing.planOf(world, at(0, 1)));
+  Shaping.moveGround(world, refused);
+  Shaping.moveHollows(world, refused);
+  expect([told, world.named]).toEqual([0, named + 2]);
 });

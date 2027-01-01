@@ -7,10 +7,15 @@ import Events from "shared/events";
 import BuildingClassCode from "../data/classcode";
 import ErrorCode from "./errorcode";
 
-//whether what stands is a building that is demolished - brought down a
-//tile at a time, the world keeping it till its last tile is down - rather
-//than cleared away at once: anything but a tree or a road
-function demolished(building) {
+/**
+ * Whether what stands on a tile is a building: anything but a tree - rubble is
+ * one - or a road, which are cleared away at once. A building is demolished,
+ * a tile at a time, and blown up, and burns.
+ *
+ * @param building {Building|null}
+ * @returns {boolean}
+ */
+export function isBuilding(building) {
   return (
     building !== null &&
     building.data.classCode !== BuildingClassCode.tree &&
@@ -89,7 +94,7 @@ export function planOf(world, tile) {
   var building = world.buildingService.get(tile),
     tiles;
 
-  if (demolished(building)) return demolitionOf(world, building);
+  if (isBuilding(building)) return demolitionOf(world, building);
 
   tiles = clearedBy(world, tile);
 
@@ -123,7 +128,7 @@ export function survey(world, tiles) {
     var building = world.buildingService.get(picked);
 
     //a building, demolished: what of it is left to clear, once
-    if (demolished(building)) {
+    if (isBuilding(building)) {
       if (buildings.indexOf(building) !== -1) return;
       buildings.push(building);
 
@@ -166,7 +171,7 @@ export function survey(world, tiles) {
  * its last tile is down (#tileDown). The tiles cleared are being cleared from
  * then on (Terrain#beingCleared) - nothing built on them, nor the ground moved
  * under them - until a bulldozer gets there (core/works, which whoever asks
- * sends).
+ * sends). A plan with no tiles is nothing to do, and nobody is told.
  */
 export function carryOut(world, plan) {
   var terrain = world.terrain,
@@ -174,6 +179,8 @@ export function carryOut(world, plan) {
     building = plan.building,
     tiles = plan.tiles,
     i;
+
+  if (tiles.length === 0) return;
 
   //nothing of it up yet: gone at once, the bulldozers clearing its ground
   //going on with it (demolitionOf)

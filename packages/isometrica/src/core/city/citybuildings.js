@@ -155,12 +155,14 @@ CityBuildings.prototype.buildBuilding = function (
       : clearingCost(world, code, tile, rotate);
 
   var building = world.sites.putUp(
-    code,
-    tile,
-    rotate,
-    look,
-    surface,
-    money + clearing,
+    {
+      code: code,
+      tile: tile,
+      rotation: rotate,
+      look: look,
+      surface: surface,
+      expense: money + clearing,
+    },
     city.id(),
   );
 
@@ -315,31 +317,11 @@ function quote(context, code, anchors, rotation, looks) {
  * Puts a building of the city's back where a save says it stood, unpaid
  * (core/sites restore).
  *
+ * @param row {Object} as a save has it
  * @returns {Building}
  */
-CityBuildings.prototype.restore = function (
-  code,
-  tile,
-  rotation,
-  progress,
-  look,
-  surface,
-  fire,
-  more,
-  demolition,
-) {
-  var building = this.city.world.sites.restore(
-    code,
-    tile,
-    rotation,
-    progress,
-    look,
-    surface,
-    fire,
-    more,
-    demolition,
-    this.city.id(),
-  );
+CityBuildings.prototype.restore = function (row) {
+  var building = this.city.world.sites.restore(row, this.city.id());
 
   take(this, building);
 
@@ -357,18 +339,7 @@ CityBuildings.prototype.save = function () {
  * @param list {Object[]}
  */
 CityBuildings.prototype.load = function (list) {
-  for (var i = 0; i < list.length; i++)
-    this.restore(
-      list[i].code,
-      list[i].tile,
-      list[i].rotation,
-      list[i].progress,
-      list[i].look,
-      list[i].surface,
-      list[i].fire,
-      list[i],
-      list[i].demolition,
-    );
+  for (var i = 0; i < list.length; i++) this.restore(list[i]);
 };
 
 /**

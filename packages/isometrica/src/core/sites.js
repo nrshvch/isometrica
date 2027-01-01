@@ -12,7 +12,7 @@ import BuildingData from "../data/buildings";
 import BuildingClassCode from "../data/classcode";
 import Building from "./building";
 import BuildingState from "./buildingstate";
-import { demolitionOf } from "./clearing";
+import { demolitionOf, isBuilding } from "./clearing";
 import ErrorCode from "./errorcode";
 import Levels from "./levels";
 import * as RoadRules from "./roadrules";
@@ -209,11 +209,7 @@ export function planReplace(world, tile, code, rotation) {
   var building = world.buildingService.get(tile),
     data = BuildingData[code];
 
-  if (
-    building === null ||
-    building.data.classCode === BuildingClassCode.tree ||
-    building.data.classCode === BuildingClassCode.road
-  )
+  if (!isBuilding(building))
     return { error: ErrorCode.NOTHING_TO_CLEAR, tile: tile };
 
   tile = building.tile;
@@ -289,58 +285,48 @@ export function planUpgrade(world, tile) {
  * its own works, nor what goes up at once. Whether it can stand there is asked
  * before (Buildings#test).
  *
- * @param code {number} a building, not a type (variantIn)
- * @param tile {number}
- * @param [rotation] {number} quarter turns, 0..3 - see core/rotation
- * @param [look] {Object} for a building put together out of parts, what it
- *        looks like - one is picked for it otherwise
- * @param [surface] {number[]} for a road, the surface it is laid with
- *        (core/surface) - the one it has on its own otherwise
- * @param expense {number} what it cost, for whoever shows that over the site
- * @param owner {number} whose the site is
+ * @param site {{code: number, tile: number, rotation: number, look: Object,
+ *        surface: number[], expense: number}} code a building, not a type
+ *        (variantIn); rotation quarter turns, 0..3 (core/rotation); look for a
+ *        building put together out of parts - one is picked for it otherwise;
+ *        surface for a road, the one it is laid with (core/surface) - its own
+ *        otherwise; expense what it cost, for whoever shows that over it
+ * @param [owner] {number} whose the site is
  * @returns {Building}
  */
-Sites.prototype.putUp = function (
-  code,
-  tile,
-  rotation,
-  look,
-  surface,
-  expense,
-  owner,
-) {
+Sites.prototype.putUp = function (site, owner) {
   var world = this.world,
     building = new Building(),
-    site = null;
+    waiting = null;
 
-  if (look) building.look = look;
-  building.init(world, code, tile, rotation);
+  if (site.look) building.look = site.look;
+  building.init(world, site.code, site.tile, site.rotation);
   //a road laid as it was planned (client/road plan)
-  if (Array.isArray(surface)) building.surface = surface.slice();
+  if (Array.isArray(site.surface)) building.surface = site.surface.slice();
 
   if (
     building.data.classCode !== BuildingClassCode.road &&
     building.getState() === BuildingState.underConstruction
   ) {
-    site = {
+    waiting = {
       building: building,
-      tiles: footprint(code, tile, rotation),
+      tiles: footprint(site.code, site.tile, site.rotation),
       owner: owner,
     };
 
-    site.tiles.forEach(function (t) {
+    waiting.tiles.forEach(function (t) {
       world.terrain.startClearing(t);
     });
     building.awaitClearing();
-    this._clearing.push(site);
+    this._clearing.push(waiting);
   }
 
-  building.expense = expense;
+  building.expense = site.expense;
 
   world.buildings.build(building);
 
   //the bulldozers out to the ground it waits for (core/works)
-  if (site !== null) world.works.sweep(site.tiles);
+  if (waiting !== null) world.works.sweep(waiting.tiles);
 
   return building;
 };
@@ -351,65 +337,46 @@ Sites.prototype.putUp = function (
  * along as it was. What the build test looks at was the player's
  * business back when they built it.
  *
- * @param code {number}
- * @param tile {number}
- * @param [rotation] {number}
- * @param [progress] {number} 0..1, for one saved while going up
- * @param [look] {Object} what it looks like, for one put together out of
- *        parts - as whoever drew it first picked it (client/compoundbuilding)
- * @param [surface] {number[]} what it stands on (core/surface) - as it went
- *        up, unless kept
- * @param [demolition] {{down: number[]}} for one being demolished, the tiles
- *        of it down already (Building demolishing, down)
- * @param [owner] {number} whose a site waiting for its ground is
+ * @param row {Object} as #row made it - its code and tile, and of the rest
+ *        whatever there is: a save of before has less of it
+ * @param [owner] {number} whose it is
  * @returns {Building}
  */
-Sites.prototype.restore = function (
-  code,
-  tile,
-  rotation,
-  progress,
-  look,
-  surface,
-  fire,
-  more,
-  demolition,
-  owner,
-) {
+Sites.prototype.restore = function (row, owner) {
   //saves written before the codes were made numbers carry them as strings
-  code = parseInt(code, 10);
-
-  var building = new Building();
+  var code = parseInt(row.code, 10),
+    demolition = row.demolition,
+    building = new Building();
 
   //its name, kept (saves from before buildings kept theirs: a new one)
-  if (more && more.id > 0) building.id = more.id;
+  if (row.id > 0) building.id = row.id;
 
   //one still going up when it was saved goes on from there - anything else
   //was up long ago
   building.init(
     this.world,
     code,
-    tile,
-    rotation,
-    typeof progress === "number" ? progress : true,
+    row.tile,
+    row.rotation,
+    typeof row.progress === "number" ? row.progress : true,
   );
 
-  if (look !== undefined) building.look = look;
-  if (Array.isArray(surface)) building.surface = surface.slice();
+  if (row.look !== undefined) building.look = row.look;
+  if (Array.isArray(row.surface)) building.surface = row.surface.slice();
   //on fire, or burnt down, since then (core/building ignite)
-  if (typeof fire === "number") building.restoreFire(fire);
+  if (typeof row.fire === "number") building.restoreFire(row.fire);
   //upgraded (core/levels): as far as it had come, and one going on picks up
   //where it was left
-  if (more && typeof more.level === "number")
+  if (typeof row.level === "number")
     building.level = Math.max(
       building.level,
-      Math.min(Levels.MAX, Math.floor(more.level)),
+      Math.min(Levels.MAX, Math.floor(row.level)),
     );
   //knocked about
-  if (more && typeof more.health === "number") building.health = more.health;
+  if (typeof row.health === "number") building.health = row.health;
   //parts of it down, and which tiles are only its yard
-  if (more && Array.isArray(more.down)) building.down = more.down.slice();
-  if (more && Array.isArray(more.yards)) building.yards = more.yards.slice();
+  if (Array.isArray(row.down)) building.down = row.down.slice();
+  if (Array.isArray(row.yards)) building.yards = row.yards.slice();
   //being demolished, and the tiles of it down by then - with any a blast
   //took
   if (demolition && typeof demolition === "object") {
@@ -426,23 +393,22 @@ Sites.prototype.restore = function (
   this.world.buildings.build(building);
 
   if (
-    more &&
-    typeof more.upgrade === "number" &&
+    typeof row.upgrade === "number" &&
     building.getState() === BuildingState.ready &&
     !building.demolishing &&
     building.level < Levels.MAX
   )
-    building.upgrade(more.upgrade);
+    building.upgrade(row.upgrade);
 
   //waiting for its ground still (putUp): it goes on waiting, and
   //goes up once its tiles are cleared - the bulldozers back at them with
   //the works' save (Works#load); with none, at the next tick (settle)
-  if (more && more.clearing === true) {
+  if (row.clearing === true) {
     building.awaitClearing();
     if (building.clearing())
       this._clearing.push({
         building: building,
-        tiles: footprint(code, tile, building.rotation),
+        tiles: footprint(code, row.tile, building.rotation),
         owner: owner,
       });
   }
@@ -496,15 +462,28 @@ Sites.prototype.row = function (building) {
   };
 };
 
+//what something left lying was, for it to be drawn as that come down: as many
+//storeys high as it was upgraded to (core/levels)
+function asItStood(building) {
+  return {
+    code: building.buildingCode,
+    tile: building.tile,
+    rotation: building.rotation || 0,
+    look: building.look || undefined,
+    level:
+      building.level > Levels.baseOf(building.data)
+        ? building.level
+        : undefined,
+  };
+}
+
 //something left lying on tile, looking as look says: any kind of rubble
 function leave(self, tile, look, owner) {
-  var building = self.restore(
-    variantIn(self.world, BuildingCode.rubble, tile),
-    tile,
-    0,
-    true,
-    look,
-  );
+  var building = self.restore({
+    code: variantIn(self.world, BuildingCode.rubble, tile),
+    tile: tile,
+    look: look,
+  });
 
   Events.fire(self, events.settled, { building: building, owner: owner });
 
@@ -521,27 +500,18 @@ function leave(self, tile, look, owner) {
  * was burnt out first.
  *
  * @param tile {number}
- * @param pile {number} the pile it is a heap of
- * @param [of] {Building} what it is the rubble of
- * @param [burnt] {boolean} whether that was burnt out when it came down
- * @param owner {number} whose it is, as of #leaveFallen and #leaveWreck
+ * @param heap {{pile: number, of: Building, burnt: boolean}} the pile it is a
+ *        heap of; what it is the rubble of, if it is known, and whether that
+ *        was burnt out when it came down
+ * @param [owner] {number} whose it is, as of #leaveFallen and #leaveWreck
  * @returns {Building}
  */
-Sites.prototype.leaveRubble = function (tile, pile, of, burnt, owner) {
-  var look = { pile: pile };
+Sites.prototype.leaveRubble = function (tile, heap, owner) {
+  var look = { pile: heap.pile };
 
-  //what it is the rubble of, to be drawn as that come down - burnt, if it
-  //was burnt out when it came down
-  if (of) {
-    look.of = {
-      code: of.buildingCode,
-      tile: of.tile,
-      rotation: of.rotation || 0,
-      look: of.look || undefined,
-      //as many storeys high as it was upgraded to (core/levels)
-      level: of.level > Levels.baseOf(of.data) ? of.level : undefined,
-    };
-    if (burnt) look.of.burnt = true;
+  if (heap.of) {
+    look.of = asItStood(heap.of);
+    if (heap.burnt) look.of.burnt = true;
   }
 
   return leave(this, tile, look, owner);
@@ -557,14 +527,7 @@ Sites.prototype.leaveRubble = function (tile, pile, of, burnt, owner) {
  *        string}} way "x+", "x-", "y+" or "y-" (client/view headings)
  */
 Sites.prototype.leaveFallen = function (tile, tree, owner) {
-  return leave(
-    this,
-    tile,
-    {
-      fallen: tree,
-    },
-    owner,
-  );
+  return leave(this, tile, { fallen: tree }, owner);
 };
 
 /**
@@ -577,23 +540,7 @@ Sites.prototype.leaveFallen = function (tile, tree, owner) {
  * @param building {Building} what it was a yard of, as it stood
  */
 Sites.prototype.leaveWreck = function (tile, building, owner) {
-  return leave(
-    this,
-    tile,
-    {
-      wreck: {
-        code: building.buildingCode,
-        tile: building.tile,
-        rotation: building.rotation || 0,
-        look: building.look || undefined,
-        level:
-          building.level > Levels.baseOf(building.data)
-            ? building.level
-            : undefined,
-      },
-    },
-    owner,
-  );
+  return leave(this, tile, { wreck: asItStood(building) }, owner);
 };
 
 /**

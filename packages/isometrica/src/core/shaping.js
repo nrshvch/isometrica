@@ -241,13 +241,16 @@ function screed(world, plan, moves) {
  * what stays standing on its surface where it stood.
  *
  * @param world {Logic}
- * @param planned {{plan: Object, planted: number[], kept: Building[]}}
+ * @param planned {{error: number, plan: Object, planted: number[],
+ *        kept: Building[]}} one with no error: refused, nothing moves
  * @param [moves] {Object[]} as it was planned with
  */
 export function moveGround(world, planned, moves) {
   var terrain = world.terrain,
     keep = Object.create(null),
     i;
+
+  if (planned.error !== ErrorCode.NONE) return;
 
   //cleared by hand, since the ground only clears the tiles it never did
   //before
@@ -348,8 +351,9 @@ export function planShift(world, cells, direction) {
  * Digs, fills or shifts as planned (planDig, planFill, planShift).
  *
  * @param world {Logic}
- * @param planned {{plan: Object}}
+ * @param planned {{error: number, plan: Object}} one with no error: refused,
+ *        nothing moves
  */
 export function moveHollows(world, planned) {
-  world.terrain.reshape(planned.plan);
+  if (planned.error === ErrorCode.NONE) world.terrain.reshape(planned.plan);
 }

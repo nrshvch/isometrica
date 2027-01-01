@@ -7,6 +7,7 @@ import Events from "shared/events";
 import BuildingCode from "../data/buildingcode";
 import BuildingClassCode from "../data/classcode";
 import BuildingState from "./buildingstate";
+import { isBuilding } from "./clearing";
 import ErrorCode from "./errorcode";
 import Terrain from "./terrain";
 
@@ -115,12 +116,10 @@ export function blast(world, tiles, except, yard) {
       //nor a building being demolished: the bulldozers bring that down, a
       //tile at a time (demolish)
       if (
-        b === null ||
+        !isBuilding(b) ||
         b === except ||
         b.demolishing ||
-        seen.indexOf(b) >= 0 ||
-        b.data.classCode === BuildingClassCode.tree ||
-        b.data.classCode === BuildingClassCode.road
+        seen.indexOf(b) >= 0
       )
         continue;
 
@@ -262,7 +261,12 @@ function bringDown(world, building, yard, owner) {
   tiles.forEach(function (t, i) {
     if (yards[i]) {
       if (wrecks) world.sites.leaveWreck(t, building, owner);
-    } else world.sites.leaveRubble(t, pile, building, burnt, owner);
+    } else
+      world.sites.leaveRubble(
+        t,
+        { pile: pile, of: building, burnt: burnt },
+        owner,
+      );
   });
 
   return tiles;
@@ -299,11 +303,7 @@ function bringDown(world, building, yard, owner) {
 export function explode(world, tile, yard, owner) {
   var building = world.buildingService.get(tile);
 
-  if (
-    building === null ||
-    building.data.classCode === BuildingClassCode.tree ||
-    building.data.classCode === BuildingClassCode.road
-  )
+  if (!isBuilding(building))
     return {
       error: ErrorCode.NOTHING_TO_CLEAR,
       tile: tile,
@@ -532,12 +532,7 @@ export function collapse(world, building, owner) {
 export function fireUp(world, tile) {
   var building = world.buildingService.get(tile);
 
-  if (
-    building === null ||
-    building.data.classCode === BuildingClassCode.tree ||
-    building.data.classCode === BuildingClassCode.road
-  )
-    return ErrorCode.NOTHING_TO_CLEAR;
+  if (!isBuilding(building)) return ErrorCode.NOTHING_TO_CLEAR;
 
   if (building.getState() !== BuildingState.ready || building.demolishing)
     return ErrorCode.CANT_BURN;
