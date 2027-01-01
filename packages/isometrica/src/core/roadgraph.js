@@ -49,6 +49,7 @@ function RoadGraph(core) {
 }
 
 //the road model on tile, or null
+// @hot every tick, a car, a few times
 function modelOf(self, tile) {
   var model = self.core.buildingService.get(tile);
 
@@ -60,9 +61,11 @@ function modelOf(self, tile) {
     : null;
 }
 
+// @hot every tick, a car, a few times: a model's view, kept
 function wrap(self, model) {
   var road = self._roads.get(model);
 
+  // alloc: the first time a road is asked for
   if (road === undefined) {
     road = new GraphRoad(self, model);
     self._roads.set(model, road);

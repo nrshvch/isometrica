@@ -14,10 +14,12 @@ export var PAVED = 100000;
 
 //the corners at the ends of each side of a surface, -x, -y, +x, +y, the one
 //nearer A first: what the heights along a side are read by
+// @hot every tick, a car: a side's first corner
 function nearOf(side) {
   return side === 0 || side === 1 ? 0 : side === 2 ? 1 : 2;
 }
 
+// @hot every tick, a car: a side's other corner
 function farOf(side) {
   return side === 0 ? 2 : side === 1 ? 1 : 3;
 }
@@ -45,6 +47,7 @@ export function meets(a, side, b) {
  * The way a one-way road's traffic goes, from its core model - 0..3 for -x,
  * -y, +x, +y - or -1 for a road driven both ways.
  */
+// @hot every tick, a car: which way a one-way road goes
 export function wayOf(data) {
   var way = data && data.look ? data.look.way : undefined;
 
@@ -58,6 +61,7 @@ export function wayOf(data) {
  *
  * @param road {{data: Object}}
  */
+// @hot every tick, a car: not against a one-way road
 export function goes(road, side) {
   var way = wayOf(road.data);
 
@@ -137,6 +141,7 @@ function sideOf(dir) {
 }
 
 //a road's axes from the road itself (roadAxes), null for none
+// @hot every tick, a car: along x, along y or both
 function axesOf(road) {
   var shape = road !== null ? road.typeCode % PAVED : 90000;
 
@@ -197,6 +202,7 @@ export function cellOn(roadman, from, x, y) {
   return to === -1 ? Terrain.off(from, dx, dy) : to;
 }
 
+// @hot every tick, a car on a world with floors: some tiles off, by the roads
 function over(roadman, tile, dx, dy) {
   var side = dx < 0 ? 0 : dy < 0 ? 1 : dx > 0 ? 2 : 3;
 

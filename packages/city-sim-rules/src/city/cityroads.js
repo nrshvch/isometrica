@@ -119,6 +119,7 @@ CityRoads.prototype.init = function () {
  */
 // @hot every tick, a building: whether a street of the city's is beside it
 CityRoads.prototype.reaches = function (building, least) {
+  // cold: worked out anew only once a road or a building of the city's changed
   update(this);
 
   var world = this.city.world,

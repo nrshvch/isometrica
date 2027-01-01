@@ -94,6 +94,7 @@ function rightOf(d) {
   return [d[1], -d[0]];
 }
 
+// @hot every tick, a car: two ways the same
 function same(a, b) {
   return a !== null && b !== null && a[0] === b[0] && a[1] === b[1];
 }
@@ -701,6 +702,7 @@ function kerb(tile, d) {
 }
 
 //the four ways in and out of a tile, by number: +x, -x, +y, -y
+// @hot every tick, a car coming up to a junction
 function dirIndex(d) {
   return d[0] === 1 ? 0 : d[0] === -1 ? 1 : d[1] === 1 ? 2 : 3;
 }
@@ -743,6 +745,7 @@ var LINE_TILE = Terrain.convertToIndex(100, 100);
 //tile: in by way a (DIRS) in lane li, out by way b in lane lo
 var lines = new Map();
 
+// @hot every tick, a car waiting at a junction
 function lineOf(a, b, li, lo) {
   li = li || 1;
   lo = lo || 1;
@@ -750,6 +753,7 @@ function lineOf(a, b, li, lo) {
   var key = a * 16 + b * 4 + (li < 0 ? 2 : 0) + (lo < 0 ? 1 : 0),
     line = lines.get(key);
 
+  // alloc: a way through a junction, the first time: kept for good
   if (line === undefined) {
     var din = DIRS[a],
       dout = DIRS[b],
@@ -826,6 +830,7 @@ function lastNear(p, q) {
 }
 
 //a way through by number, its lanes and all: 0..63
+// @hot every tick, a car waiting at a junction
 function moveKey(m) {
   return (
     m.i * 16 + m.o * 4 + ((m.li || 1) < 0 ? 2 : 0) + ((m.lo || 1) < 0 ? 1 : 0)
@@ -835,10 +840,12 @@ function moveKey(m) {
 var pairs = new Map();
 
 //{cross, clear} for way m against way n (see above)
+// @hot every tick, a car waiting at a junction
 function pairOf(m, n) {
   var key = moveKey(m) * 64 + moveKey(n),
     pair = pairs.get(key);
 
+  // alloc: two ways through a junction, the first time: kept for good
   if (pair === undefined) {
     var lm = lineOf(m.i, m.o, m.li, m.lo),
       ln = lineOf(n.i, n.o, n.li, n.lo),
@@ -853,6 +860,7 @@ function pairOf(m, n) {
   return pair;
 }
 
+// @hot every tick, a car waiting at a junction
 function crosses(m, n) {
   return pairOf(m, n).cross;
 }
@@ -863,6 +871,7 @@ function crosses(m, n) {
  * where they do with the whole of it - so a car does not wait for one that
  * crosses its way to be off the junction, only out of its way.
  */
+// @hot every tick, a car waiting at a junction
 function inWay(h, m, tile) {
   var pair = pairOf(h, m);
 
@@ -878,6 +887,7 @@ function inWay(h, m, tile) {
 
 //how far along a line through a tile the point nearest x, y is - less than
 //0 short of where it comes into it
+// @hot every tick, a car waiting at a junction
 function alongLine(line, x, y) {
   var best = Infinity,
     found = 0,
@@ -1104,6 +1114,7 @@ Driver.prototype.here = function () {
 };
 
 /** The road tile at x, y, near it, on the floor it is on. */
+// @hot every tick, a car: the road tile near it
 Driver.prototype.cellAt = function (x, y) {
   return RoadRules.cellOn(
     this.traffic.roadman,
@@ -1166,6 +1177,7 @@ Driver.prototype.divert = function (at, next) {
 };
 
 //the tile it was last on the way through
+// @hot every tick, a car: the tile it was last on
 Driver.prototype.tile = function () {
   return this.wps.length === 0
     ? -1
@@ -1182,6 +1194,7 @@ Driver.prototype.last = function () {
 };
 
 //points the way it goes along the bit of its way it is on
+// @hot a car, each point of its way it gets to
 Driver.prototype.aim = function () {
   var wps = this.wps,
     to = wps[this.target],
@@ -1376,6 +1389,7 @@ Driver.prototype.scan = function () {
 };
 
 //whether other is behind self, going the same way
+// @hot every tick, a car: another it looks at
 function behind(self, other) {
   return (
     self.hx * other.hx + self.hy * other.hy > 0.7 &&
@@ -1384,6 +1398,7 @@ function behind(self, other) {
 }
 
 //whether other is in front of self, going the same way
+// @hot every tick, a car: another it looks at
 function inFront(self, other) {
   return (
     self.hx * other.hx + self.hy * other.hy > 0.7 &&
@@ -1466,6 +1481,7 @@ function crossingAhead(self) {
 //whether self, waiting to come over into the lane `other` is in, is behind
 //it - or level with it and last of the two - while `other` waits to come over
 //into self's
+// @hot every tick, a car waiting to change lane
 function swapsWith(self, other, m) {
   var mg = other.merging;
 
@@ -1591,6 +1607,7 @@ Driver.prototype.keepLane = function () {
 
 //whether self, in the lane `other` is coming over into, lets it in: it is
 //ahead of self - or level with it, and first of the two
+// @hot every tick, a car: another coming over into its lane
 function letIn(self, other, mg) {
   if (self.hx * mg.hx + self.hy * mg.hy < 0.7) return false;
 
@@ -1751,6 +1768,7 @@ function onward(traffic, tile, din) {
 var JUNCTION = { n: 0, tiles: [], moves: [], stop: -1, out: -1, open: false };
 
 //one more junction tile, and the way through it a point of its way is on
+// @hot every tick, a car coming up to a junction
 function junctionTile(p) {
   var j = JUNCTION,
     n = j.n++,
@@ -1841,6 +1859,7 @@ Driver.prototype.junctionAhead = function () {
 };
 
 //JUNCTION as the one junction a point of its way is on, it on it already
+// @hot every tick, a car coming up to a junction
 function junctionAt(p) {
   var j = JUNCTION;
 
@@ -1964,6 +1983,8 @@ Driver.prototype.step = function (dt) {
       //waiting on one level with it that wants its lane as it wants that
       //one's: the one behind puts it off a tile and drives on, so the other
       //has room
+      // cold: a way made anew, only with two waiting for each other's lanes or
+      // one that has waited long for room
       if (blocker !== null && swapsWith(this, blocker, m) && this.putOffMerge())
         blocker = null;
       //waited long enough for room: it stays in its lane instead
@@ -2079,6 +2100,7 @@ Driver.prototype.move = function () {
 
     //nothing was joined on, so this is where its way ends
     if (this.target === wps.length - 1) {
+      // cold: the end of its way, once a journey
       this.arrive();
       return;
     }
@@ -2099,6 +2121,7 @@ Driver.prototype.move = function () {
 };
 
 //how many tiles are left of its way, counted no further than most
+// @hot a car, each point of its way it gets to
 function tilesLeft(self, most) {
   var wps = self.wps,
     n = 0,
@@ -2332,6 +2355,7 @@ Traffic.prototype.loopOf = function (tile) {
 
 //how many others let into the junctions ahead go out of the last of them
 //the way self will, in the same lane, and are not out of it yet
+// @hot every tick, a car asking for a junction
 function goingOut(self, junction) {
   var last = junction.n - 1,
     m = junction.moves[last],
@@ -2350,6 +2374,7 @@ function goingOut(self, junction) {
 
 //whether other is driving on away from self, the way it goes, quick enough
 //and with nothing in front of it to stop it - not about to stand there
+// @hot every tick, a car asking for a junction
 function drivingAway(self, other) {
   return (
     other.v > AWAY &&
@@ -2361,6 +2386,7 @@ function drivingAway(self, other) {
 
 //whether other, in front of self, is in no hurry: driving on slower than
 //self would - a lorry, a car on its last legs - not just held up itself
+// @hot every tick, a car behind another
 function slowAhead(self, other) {
   return (
     other.v > 0.05 &&
@@ -2397,6 +2423,7 @@ function passPoint(self, hx, hy, lx, ly, along, side) {
  * past it is clear to pull back in to, all on a straight bit of road with
  * no junction on it, short enough to get past in.
  */
+// @hot every tick, a car behind what it may go round
 Driver.prototype.overtake = function (other, leadAt) {
   var traffic = this.traffic,
     //something driving on, not standing: it is past it only once it has
@@ -2508,6 +2535,7 @@ Driver.prototype.overtake = function (other, leadAt) {
   //how far along it goes over into the other lane, and back
   var swing = Math.min(0.45, back / 2 - 0.05);
 
+  // alloc: the way round it, once it does go round
   var path = [
     { tile: this.tile(), x: this.x, y: this.y, din: [hx, hy], dout: [hx, hy] },
     passPoint(this, hx, hy, lx, ly, swing, 1),
@@ -2718,6 +2746,7 @@ Driver.prototype.pullOver = function () {
   this.v = v;
 };
 
+// @hot a car, once it is past what it went round
 Driver.prototype.endOvertake = function () {
   if (this.overtaking !== null && this.overtaking.passer === this)
     this.overtaking.passer = null;
@@ -2900,6 +2929,7 @@ TileIndex.prototype.add = function (tile, d) {
     j;
 
   if (slot === -1) {
+    // cold: more tiles with cars on them than ever before
     if ((this.used + 1) * 2 > this.size) growIndex(this);
 
     var mask = this.size - 1,
@@ -3217,9 +3247,11 @@ Traffic.prototype.isJunction = function (tile) {
 //in again every time, none of it kept
 var MINES = [];
 
+// @hot every tick, a car at a junction
 function junctionOf(self, tile) {
   var j = self.junctions.get(tile);
 
+  // alloc: a junction tile's first time, kept for good
   if (j === undefined) {
     j = { holders: [], waiting: [] };
     self.junctions.set(tile, j);
@@ -3316,6 +3348,7 @@ Traffic.prototype.request = function (driver, junction, ready) {
   return ok;
 };
 
+// @hot every tick, a car in a junction or let into one
 Traffic.prototype.grant = function (driver, junction) {
   driver.asked = -1;
 
@@ -3330,6 +3363,7 @@ Traffic.prototype.grant = function (driver, junction) {
       if (waiting[k].d !== driver) waiting[n++] = waiting[k];
     waiting.length = n;
 
+    // alloc: its hold on a junction tile, once each time it is let into one
     if (driver.grants.indexOf(tile) === -1) {
       driver.grants.push(tile);
       j.holders.push({
@@ -3343,6 +3377,7 @@ Traffic.prototype.grant = function (driver, junction) {
   }
 };
 
+// @hot a car, each junction tile it is past
 Traffic.prototype.release = function (driver, tile) {
   var j = this.junctions.get(tile),
     grants = driver.grants,
