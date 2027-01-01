@@ -10,8 +10,10 @@ the last commit of the one before, to be merged as one chain:
 - `BASELINE.md` - every check and build and what it gave: what each phase
   must give again. `tools/` made both.
 
-Status: **phases 0 to 7 done; phase 8, the economy, under way** (`ECONOMY.md`; the
-owner's word, 2027-01-01).
+Status: **phases 0 to 8 done** (8, the economy: `ECONOMY.md`). Next, by the owner's
+word of 2027-01-01, a phase of its own on `claude/packages-9`: the city out of
+the world, which knows no rules and is there for games to be built in
+(`CITY.md`, a plan; the owner is yet to pick its design).
 
 ## The target
 
