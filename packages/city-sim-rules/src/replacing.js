@@ -1,7 +1,7 @@
 /**
  * What putting one building up in the place of another costs, told before it
  * is asked for: every tile of what stands there cleared away, and the new one
- * built. What is charged is isometrica's (core/city quoteReplace), the same
+ * built. What is charged is the city's (src/city/city.js quoteReplace), the same
  * sum but where nothing is left to pay for clearing: see replacing.test.js.
  */
 import Rotation from "isometrica/core/rotation";

@@ -88,15 +88,15 @@ multiplayer, transport-agnostic; isometrica builds its world on it.
 - **A city's totals are each share's own** (money, research, people):
   shares.md, Not yet. With many cities a share holds parts of several, and a
   city near an edge is in several shares.
-- **City numbers count per `Logic`** (`core/citysrv.js:49` nameCity). Shares
+- **City numbers count per `Logic`** (`city-sim-rules/src/city/citysrv.js:110` nameCity). Shares
   are separate `Logic`s, so two cities founded in two shares get the same
   number (world.md, Found on the way: "two players' cities would count from
   the same 0").
 - **No directory of cities.** Nothing lists a world's cities (where, what
   name, whose) without opening their shares - wanted for a map, for picking a
   place, for a profile.
-- **Founding checks nothing.** `found {tile, name}` (`core/commands.js:145`)
-  → `City.establish` (`core/city.js:1526`): no distance to other cities, no
+- **Founding checks nothing.** `found {tile, name}` (`city-sim-rules/src/city/citycommands.js:148`)
+  → `City.establish` (`city-sim-rules/src/city/city.js:838`): no distance to other cities, no
   "is this place free".
 - **The page draws one share's world.** The next share's ground is the
   noise's, not what was done there (shares.md, Not yet; world.md, Still to
@@ -148,22 +148,22 @@ count`, `who` a counter of sockets in the Durable Object
   cityOf → `getCities()[0]`).
 - **Buildings carry an owner** (`Building` owner, a number the world never reads; the
   game goes by the first city: `CityService#of`), roads too. The ground
-  does not: "anything standing is the city's to clear - there are no borders"
-  (`core/city.js:298`). Trees, cleared and shaped ground are nobody's.
+  does not: whoever clears may clear anything standing, there are no borders
+  (`city-sim-rules/src/city/city.js:250` quoteClear). Trees, cleared and shaped ground are nobody's.
 - **Borders are only drawn.** The owner's rule - nothing inside another
   city's borders (INTENT.md, O4) - needs borders the server keeps. Today
   city-sim's client works out a city's area to draw its line
-  (`city-sim/src/client/cityarea.js`, `cityborder.js`), from the core's
+  (`city-sim-rules/src/cityarea.js`, drawn by `city-sim/src/ui/hold.js`), from the rules'
   `CityRoads.AREA` (tiles within reach of a building,
-  `core/city/cityroads.js:28`); the core keeps none, and old saves' bought
-  land (`data.area`) is dropped on load (`core/city.js:1450`). QUESTIONS R10.
-- **A centre that moves exists already.** `City#center` (`core/city.js:1337`)
+  `city-sim-rules/src/city/cityroads.js:26`); nobody keeps any, and old saves' bought
+  land (`data.area`) is dropped on load (`city-sim-rules/src/city/city.js:761`). QUESTIONS R10.
+- **A centre that moves exists already.** `City#center` (`city-sim-rules/src/city/city.js:648`)
   is the town hall if one stands, else the middle of what is linked to the
   city by road (`roadService.linked`), else of all it has built, else where
   it was founded - so the owner's migrating centre (INTENT.md, O3) has a
-  start. The founding tile (`City#tile`, `:1322`) never moves, and the
-  cities are looked up by it (`core/citysrv.js`, `_citiesByTile`). "Linked"
-  against "standing apart" is the core's (`cityroads.js`); city-sim draws
+  start. The founding tile (`City#tile`, `:633`) never moves, and the
+  cities are looked up by it (`city-sim-rules/src/city/citysrv.js`, `_citiesByTile`). "Linked"
+  against "standing apart" is the rules' (`cityroads.js`); city-sim draws
   both (`cityarea.js`).
 - **The game's rules for this exist on paper only**: city-sim's
   `docs/multiplayer.md` (one player one city, played or abandoned, joining

@@ -58,6 +58,15 @@ var MOVED = [
     "packages/city-sim-rules/src/laboratory.js",
     "packages/isometrica/src/core/city/laboratory.js",
   ],
+  [
+    "packages/city-sim-rules/src/city/city.js",
+    "packages/isometrica/src/core/city.js",
+  ],
+  [
+    "packages/city-sim-rules/src/city/citysrv.js",
+    "packages/isometrica/src/core/citysrv.js",
+  ],
+  ["packages/city-sim-rules/src/city", "packages/isometrica/src/core/city"],
   ["packages/isometrica-view/src/view", "packages/isometrica/src/view"],
   ["packages/isometrica-view/src/view3d", "packages/isometrica/src/view3d"],
   ["packages/isometrica-view/src/worldmap", "packages/isometrica/src/worldmap"],

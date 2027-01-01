@@ -154,7 +154,10 @@ save is (R2, R3, R9).
 
 Still of a city in the world, by design B: the save's word `city` and its fields (`regions.js` headerOf, splittable, assemble), a
 share's `header.city.tile`, the names in `persistence/`, `plan`'s four command words in `share.js`, catalogue facts
-(`townHall`, `requires`, `waterRadius`, `servicecode.js`, two error codes), `initialcity`, `citygen`.
+(`townHall`, `requires`, `waterRadius`, `jobs`, `citizenCapacity`, `servicecode.js`, two error codes), `initialcity` and
+`options.initialCity`, `persistence.cityId`, `caughtUp.money`, the traffic's `cityTiles`, `cityRoads` and `citySet`, the `city`
+field of the view's commands, `citygen`. And a world with no game cannot be saved till `persistence.keep` is called with a
+section: left as it is.
 
 A verifier compares: every pin unedited; `test:earth`, `core`, `cities`, `shares`, `traffic`, `server`; saves and frames of both
 builds byte by byte, old saves in new code and back; play3d by check name; first load and bundles; the tick's ms; and breaks on

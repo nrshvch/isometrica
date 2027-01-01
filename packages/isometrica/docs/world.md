@@ -185,11 +185,11 @@ The engine's three kinds, in isometrica:
 What goes over everything now, and what each becomes:
 
 - Every building is subscribed to the core's tick on its own
-  (`core/building.js:373`), and asks its city whether it is missing anything
-  every tick (`city.missing`, `:391`, `:408`): the regions awake are ticked,
+  (`core/building.js:391`), and the game asks its city whether it is missing
+  anything every tick (`city.missing`, `city-sim-rules/src/books.js:45`): the regions awake are ticked,
   and what a building adds is kept as a rate and summed up the tree.
 - The road network is worked out again for the whole city whenever anything
-  in it changed (`core/city/cityroads.js:518`): a graph a region, kept up as
+  in it changed (`city-sim-rules/src/city/cityroads.js:575`): a graph a region, kept up as
   the region changes.
 - The sound goes through every building in the world for every survey
   (`client/audio/soundman.js:542`): the regions in the near ring, through the

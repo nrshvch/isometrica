@@ -1,5 +1,5 @@
 /**
- * The game's economy, as its cities ask for it (isometrica CityService): prices,
+ * The game's economy, as its cities ask for it (city/citysrv.js CityService): prices,
  * the treasury, people, jobs, what a building makes and costs. Given to those of
  * every world of the game (world.js). All of the world's
  * core comes with it, so not out of index.js: a page's first load has none.

@@ -304,3 +304,44 @@ it("has its fires answered by the network there is, by its owner", function () {
     false,
   ]);
 });
+
+// (what comes down or catches fire in its tick does so before the game hears of
+// that tick: it is not paid for as it stood)
+it("has a building burn and fall before the game is told of its tick", function () {
+  var { world, at } = bare(),
+    put = (x, more) =>
+      world.sites.restore(
+        Object.assign({ code: OFFICE, tile: at(x, 0) }, more),
+      ),
+    wrecks = [0, 3, 6, 9].map((x) => put(x, { health: 0 })),
+    weak = [12, 15, 18].map((x) => put(x, { health: 5 })),
+    burnt = [-3, -6, -9].map((x) => put(x)),
+    stands = (b) => world.buildings.get(b.tile) === b,
+    fell = new Set(),
+    caught = new Set(),
+    told = new Map();
+
+  burnt.forEach((b) => b.ignite(world.time.now));
+  world.buildings.ticked = (b) => told.set(b, b.getState());
+  for (var i = 0; i < 900; i++) {
+    var there = wrecks.concat(weak, burnt).filter(stands),
+      whole = weak.filter((b) => b.getState() === BuildingState.ready);
+
+    told.clear();
+    world.tick();
+    for (var b of there)
+      if (!stands(b)) {
+        fell.add(b);
+        expect(told.has(b)).toBe(false);
+      }
+    for (b of whole)
+      if (b.getState() === BuildingState.burning) {
+        caught.add(b);
+        expect(told.get(b)).toBe(BuildingState.burning);
+      }
+  }
+  // (each way of it was seen)
+  expect(wrecks.some((b) => fell.has(b))).toBe(true);
+  expect(burnt.some((b) => fell.has(b))).toBe(true);
+  expect(caught.size).toBeGreaterThan(0);
+});

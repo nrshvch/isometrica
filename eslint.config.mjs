@@ -350,7 +350,10 @@ export default [
   // the world and its view ask nobody whose it is and what it costs: that is the
   // game's, which adds what it has to say (Logic; view/tools play). (The saves' list of them is of cities: citystore)
   {
-    files: ["packages/isometrica{,-view}/src/**"],
+    files: [
+      "packages/isometrica{,-view}/src/**",
+      "packages/isometrica/fixtures/**",
+    ],
     ignores: ["packages/isometrica/src/core/persistence/citystore.js"],
     rules: {
       "no-restricted-properties": [
