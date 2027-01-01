@@ -16,8 +16,8 @@
  * BUDGET by --check. Over new ground the worker's pace decides: told alone.
  *
  *   node tools/alloc3d.mjs [--brief] [--prod] [--seed=9] [--top=25]
- *                          [--phase=<name>] [--stacks=<n>] [--json=<file>]
- *                          [--check]
+ *                          [--phase=<name>] [--stacks=<n>] [--libs]
+ *                          [--warm=<frames>] [--json=<file>] [--check]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -34,6 +34,8 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   only = flag("phase", ""),
   // --stacks=<n>: the ways there too, so many functions deep
   STACK = Number(flag("stacks", "0")),
+  // --libs: three's and React's functions in the ways too
+  LIBS = process.argv.includes("--libs"),
   json = flag("json", ""),
   prod = process.argv.includes("--prod"),
   brief = process.argv.includes("--brief"),
@@ -45,10 +47,14 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   EVERY = 1024,
   // a frame by the page's clock, ms: its requestAnimationFrame's own step
   FRAME = 16,
+  // frames at rest, undrawn, before a phase is measured
+  WARM = Number(flag("warm", "600")),
   failed = 0;
 
 takes(
-  "--brief,--prod,--check,--seed=,--top=,--phase=,--stacks=,--json=".split(","),
+  "--brief,--prod,--check,--libs,--seed=,--top=,--phase=,--stacks=,--warm=,--json=".split(
+    ",",
+  ),
 );
 whole("seed", seed, 0);
 whole("top", top, 1);
@@ -110,6 +116,13 @@ function probe() {
     await frame();
   };
 
+  // nothing drawn, or drawn again: frames that warm the code up cost no GL
+  var render = v.stage.render;
+
+  window.__draws = function (on) {
+    v.stage.render = on ? render : function () {};
+  };
+
   // the camera of frame i of n from c0, before the clock is moved on
   window.__move = function (i, n, c0, src) {
     v.setCamera(new Function("i", "n", "c0", src)(i, n, c0));
@@ -149,7 +162,7 @@ function sums(profile) {
   (function walk(node, own, chain) {
     var p = place(node.callFrame),
       mine = p.own ? p.name : own,
-      way = p.own ? chain.concat(p.name) : chain;
+      way = p.own || LIBS ? chain.concat(p.name) : chain;
 
     if (node.selfSize > 0) {
       total += node.selfSize;
@@ -190,15 +203,30 @@ function collections(events) {
   return { minor: minor, major: major, ms: ms, worst: worst };
 }
 
-var out = [];
+var out = [],
+  page;
+
+// n frames of a phase on the held clock, the camera moved before each
+async function play(ph, start, n) {
+  for (var i = 0; i < n; i++) {
+    if (ph[2] !== "")
+      await page.evaluate(
+        (a) => window.__move(a[0], a[1], a[2], a[3]),
+        [i, n, start, ph[2]],
+      );
+    await page.clock.runFor(FRAME);
+  }
+}
 
 try {
   var context = await browser.newContext({
       viewport: { width: W, height: H },
       deviceScaleFactor: DOTS,
     }),
-    page = await context.newPage(),
-    cdp = await context.newCDPSession(page);
+    cdp;
+
+  page = await context.newPage();
+  cdp = await context.newCDPSession(page);
 
   page.on("pageerror", function (e) {
     errors.push(e.message);
@@ -261,6 +289,15 @@ try {
     await page.evaluate((c) => window.world3d.view.setCamera(c), start);
     await page.evaluate("window.__settle()");
     await page.clock.pauseAt((await page.evaluate("Date.now()")) + 500);
+    // the phase played through once undrawn, and a while at rest: what a
+    // frame allocates once V8 has its code optimised, not the numbers it
+    // boxes before that
+    await page.evaluate("window.__draws(false)");
+    await play(ph, start, ph[1]);
+    await play(["", 0, ""], start, WARM);
+    await page.evaluate((c) => window.world3d.view.setCamera(c), start);
+    await page.evaluate("window.__draws(true)");
+    await play(["", 0, ""], start, 2);
     await browser.startTracing(page, {
       categories: ["devtools.timeline", "v8"],
     });
@@ -272,14 +309,7 @@ try {
 
     var t0 = Date.now();
 
-    for (var i = 0; i < ph[1]; i++) {
-      if (ph[2] !== "")
-        await page.evaluate(
-          (a) => window.__move(a[0], a[1], a[2], a[3]),
-          [i, ph[1], start, ph[2]],
-        );
-      await page.clock.runFor(FRAME);
-    }
+    await play(ph, start, ph[1]);
 
     var ms = Date.now() - t0,
       profile = (await cdp.send("HeapProfiler.stopSampling")).profile,
