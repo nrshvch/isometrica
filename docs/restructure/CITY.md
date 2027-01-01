@@ -111,11 +111,12 @@ save is (R2, R3, R9).
 
 ## Steps, each green by itself
 
-1. [ ] Pins, no code moved. Already held: who is told first (`order.test.js`), bills, two towns and 40 minutes of a player by
-       value, frames on worker and shares, 12 Earth cities, the saves' hashes. Missing: every command's whole answer and every
-       quote, by value, where several refusals hold; a blast by distance, a building fallen by itself; names given and the
-       bulldozers' after each command; the save's rows byte by byte, an old save's too; pace by hour, bus stops and paved roads;
-       what was made while away; two cities in one world as it is today (a building's city is the first).
+1. [x] Pins, no code moved. Held before: who is told first (`order.test.js`), bills, two towns and 40 minutes of a player by
+       value, frames on worker and shares, 12 Earth cities, the saves' hashes. Now, in `city-sim-rules`: every command's whole
+       answer and every quote, by value, where several refusals hold; a blast by distance, a building fallen by itself; names
+       given and bulldozers out, and the money gone, whenever anybody is told of anything (`deeds.test.js`); the save's rows
+       byte by byte, an old save's too; pace by hour, bus stops, which roads are a city's; what was made while away; two cities
+       in one world as it is today (`kept.test.js`).
 2. [ ] Inside isometrica, the deeds cut out of `City` and `CityBuildings`, a file a commit; `City` asks and pays.
 3. [ ] The seams, with the city behind them still in isometrica: networks, tick, rows, section, commands, `owner`. `getCity`,
        `citizenCapacity`, `jobs` leave `Building`.

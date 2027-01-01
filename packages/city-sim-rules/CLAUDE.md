@@ -52,7 +52,7 @@ What prices, taxes, people and jobs come to, held by value, asked of a city as
 the player and the world ask it and never read from where it is kept, so that
 the economy's code can change and the tests stand.
 The worlds they play are in `fixtures/` (`play.js`, `towns.js`, `player.js`), the values in
-`fixtures/prices.js` and `townpins.js`: changed and meant to be, the failed test
+`fixtures/prices.js` and its `*pins.js`: changed and meant to be, the failed test
 says what to write there.
 
 - `prices.test.js` - what every code costs, clears, makes, holds, is upgraded
@@ -72,6 +72,12 @@ says what to write there.
 - `economy.test.js` - it has all a world asks of its rules, and nothing else.
 - `worth.test.js` - a building's card and the word over it, whatever it goes
   without.
+- `deeds.test.js` (`fixtures/deeds.js`, `deedpins.js`) - every command's whole
+  answer and every quote's, one thing in the way after another, and who is told
+  of what meanwhile, with the money gone by then and the names given: what holds
+  the city while it is cut out of the world (`docs/restructure/CITY.md`).
+- `kept.test.js` (`keptpins.js`) - a save's rows, an old save's too, what was made
+  while away, the roads' pace by the hour, bus stops, two cities in one world.
 - `order.test.js` - who of a city is told of a tick, or of a building gone,
   before whom: that is how the game goes, and nothing else holds it.
 
