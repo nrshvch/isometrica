@@ -4,27 +4,11 @@
  */
 import BuildingClassCode from "./classcode";
 
-//what each of them that work in it brings in
-var MONEY_PER_JOB = 7;
-
-//how many work in a block and what it costs by how many tiles it covers -
-//[jobs, cost] - however high it goes up and whatever is round it: the
-//blocks on the same ground are the same offices laid out another way, and
-//the more ground, the more jobs on every tile of it, for a little more a
-//job. Upgraded, a storey's worth more for every storey (core/levels)
-//
-//   tiles  jobs    cost   money   payback
-//                         /tile
-//     2     44    31000    154      101
-//     3     70    50000    163      102
-//     4     96    69000    168      103
-//     6    150   108000    175      103
-var BY_TILES = {
-  2: [44, 31000],
-  3: [70, 50000],
-  4: [96, 69000],
-  6: [150, 108000],
-};
+//how many work in a block by how many tiles it covers, however high it goes up
+//and whatever is round it: the blocks on the same ground are the same offices
+//laid out another way, and the more ground, the more jobs on every tile of it.
+//Upgraded, a storey's worth more for every storey (core/levels)
+var BY_TILES = { 2: 44, 3: 70, 4: 96, 6: 150 };
 
 //cells: how many sections side by side; yards: what is in front of them, as
 //many rows of it as rows says, and beside them, as many tiles of it as sides
@@ -131,8 +115,7 @@ function buildings() {
 
   BLOCKS.forEach(function (block) {
     var sides = block.sides || 0,
-      numbers = BY_TILES[(block.cells + sides) * (1 + block.rows)],
-      jobs = numbers[0],
+      jobs = BY_TILES[(block.cells + sides) * (1 + block.rows)],
       data;
 
     data = out[code(block)] = {
@@ -140,21 +123,13 @@ function buildings() {
       sizeY: 1 + block.rows,
       buildingCode: code(block),
       classCode: BuildingClassCode.commerce,
-      producing: {
-        money: jobs * MONEY_PER_JOB,
-      },
-      //it only makes its money with them in
       jobs: jobs,
-      demanding: {},
       //a cobbled street at least, and the mains
       requires: {
         road: "cobble",
         water: true,
       },
       constructionTime: 60000 + block.storeys * 30000,
-      constructionCost: {
-        money: numbers[1],
-      },
       name: block.storeys + "-storey " + block.name,
       //the top tier of commerce, with the farmers' markets (data/shops)
       tier: 3,

@@ -5,9 +5,9 @@
  * Time: 18:41
  * To change this template use File | Settings | File Templates.
  */
+import { costOf } from "./prices";
 import Resources from "./resources";
 import Events from "shared/events";
-import BuildingData from "isometrica/data/buildings";
 import VTime from "isometrica/core/vtime";
 
 var resourceBuffer1 = {};
@@ -121,14 +121,17 @@ function calculateMaintenanceCost(cityStats) {
 
   for (var i = 0; i < l; i++) {
     var building = buildings[i];
-    var data = BuildingData[building.buildingCode];
 
     var maintenanceCostN = calculateBuildingMaintenanceTickCostPercent(
       cityStats.city,
       building,
       now,
     );
-    Resources.mul(resourceBuffer1, data.constructionCost, maintenanceCostN);
+    Resources.mul(
+      resourceBuffer1,
+      costOf(building.buildingCode),
+      maintenanceCostN,
+    );
     Resources.add(
       cityStats.maintenanceCost,
       cityStats.maintenanceCost,

@@ -9,33 +9,13 @@ import Events from "shared/events";
 import Resource from "isometrica/core/resourcecode";
 import { needsJobs } from "isometrica/data/houses";
 import TileParamsMan from "isometrica/core/world/tileparamsmanager";
+import { taxOf } from "./prices";
 
 var MAX_PARAM_VAL = TileParamsMan.MAX_PARAM_VAL;
-
-//What one citizen pays per tick. Houses earn nothing by standing there - it is
-//the people in them who pay - so this is what a house is bought for: at around
-//750 to 1800 money a head to build, one earns itself back in 40 to 90 ticks
-//once it fills up (an apartment block, dense as it is, takes 150).
-var TAX_MONEY = 20;
-CityPopulation.TAX_MONEY = TAX_MONEY;
 
 //what the houses that are the city's go under, where the parts cut off from
 //it go under what they are cut off with (CityRoads#cutOff)
 var CITY = "city";
-
-/**
- * What one resident of this house pays per tick. People in a house of their
- * own are worth more to the treasury a head than people in a block of flats,
- * so what a city earns depends on what it puts them up in, not only on how
- * many of them there are.
- *
- * @param data {Object} building data
- * @returns {number} money per tick, per head
- */
-function taxPerResident(data) {
-  return data.taxPerResident !== undefined ? data.taxPerResident : TAX_MONEY;
-}
-CityPopulation.taxPerResident = taxPerResident;
 
 /**
  * @param city {City}
@@ -197,7 +177,7 @@ CityPopulation.prototype.getTaxes = function (building) {
 
   if (n === 0 || this.city.roadService.cutOff(building) !== null) return 0;
 
-  return n * taxPerResident(building.data);
+  return n * taxOf(building.buildingCode);
 };
 
 /**

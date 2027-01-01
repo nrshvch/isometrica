@@ -731,7 +731,7 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
     tile = block.tile,
     data = block.data,
     level = block.level,
-    price = data.constructionCost.money,
+    price = RULES.costOf(block.buildingCode).money,
     time = Levels.timeOf(data),
     beds = block.bedsAtLevel(),
     jobs = block.jobsAtLevel(),

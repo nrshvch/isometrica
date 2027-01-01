@@ -6,6 +6,7 @@ import Replacement from "isometrica/core/replacement";
 import Terrain from "isometrica/core/terrain";
 import rules from "./economy";
 import { worldOptions } from "./index";
+import { costOf } from "./prices";
 import { clearingCost, replacementCost } from "./replacing";
 
 var X = 48 * 600,
@@ -81,7 +82,7 @@ describe("a replacement's price", function () {
       to = codes.find(function (code) {
         return (
           +code !== 4012 &&
-          Data[code].constructionCost.money > 0 &&
+          costOf(code).money > 0 &&
           Replacement.turnFor(c.world, code, house) === 0 &&
           c.quoteReplace(house.tile, code, 0).error === ErrorCode.NONE
         );

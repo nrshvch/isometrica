@@ -41,38 +41,23 @@ var files = ["src", "fixtures", "tools"]
       .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""),
   }));
 
-describe("the economy's numbers in the world", function () {
-  // each number by the files it is written in and read by, no other
-  it("are read by nothing of it", function () {
-    var NUMBERS = {
-        constructionCost: /^src\/data\/|^src\/core\/levels$/,
-        taxPerResident: /^src\/data\//,
-        "producing:|demanding:": /^src\/data\//,
-        // (made empty by a building, the rules' to fill; a pump's out of a tower's)
-        "\\.producing|\\.demanding":
-          /^src\/core\/building$|^src\/data\/buildings$/,
-        "clearTileCost|digTileCost|terraformTileCost|terraformWaterFactor":
-          /^src\/core\/config$/,
-        "costShare|gravel: 0\\.5": /^src\/core\/roadrules$/,
-        "Levels\\.costOf|function costOf": /^src\/core\/levels$/,
-      },
-      off = [];
+// (lint keeps the game's economy from being imported here; this, from being
+// written here again)
+it("the world has no price, tax or keep of its own", function () {
+  var off = new Set();
 
-    Object.keys(NUMBERS).forEach(function (words) {
-      var seen = 0;
-
-      files.forEach(function (file) {
-        if (!new RegExp(words).test(file.text)) return;
-        seen++;
-        // (a tool that plays the game's own town may look at its price)
-        if (/^tools\//.test(file.name)) return;
-        if (!NUMBERS[words].test(file.name)) off.push(file.name + ": " + words);
-      });
-      expect(seen, words).toBeGreaterThan(0);
-    });
-
-    expect(off).toEqual([]);
+  files.forEach(function (file) {
+    for (var [word] of file.text.matchAll(
+      /\b\w*(price|cost|tax|upkeep|money)\w*: *[1-9]|\bconstructionCost\b|(?<!\.)\b(producing|demanding)\b/gi,
+    ))
+      if (!/\.test$/.test(file.name)) off.add(file.name + " " + word);
   });
+
+  // (what a generated city starts with goes by its size: citygen's SIZES)
+  expect(
+    Array.from(off).filter((o) => !/^src\/citygen\/index money/.test(o)),
+  ).toEqual([]);
+  expect(off.size).toBeGreaterThan(0);
 });
 
 var AT = Date.UTC(2026, 0, 1),

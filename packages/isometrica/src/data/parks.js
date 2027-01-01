@@ -8,12 +8,12 @@ import BuildingClassCode from "./classcode";
 var BASE = 5000;
 
 var PARKS = [
-  { footprint: "1x1", name: "pocket park", cost: 3000, upkeep: 10 },
-  { footprint: "1x2", name: "park", cost: 6000, upkeep: 20 },
-  { footprint: "1x3", name: "long park", cost: 9000, upkeep: 30 },
-  { footprint: "2x2", name: "town park", cost: 12000, upkeep: 40 },
-  { footprint: "2x3", name: "city park", cost: 18000, upkeep: 60 },
-  { footprint: "3x3", name: "central park", cost: 27000, upkeep: 90 },
+  { footprint: "1x1", name: "pocket park" },
+  { footprint: "1x2", name: "park" },
+  { footprint: "1x3", name: "long park" },
+  { footprint: "2x2", name: "town park" },
+  { footprint: "2x3", name: "city park" },
+  { footprint: "3x3", name: "central park" },
 ];
 
 function code(park) {
@@ -36,14 +36,7 @@ function buildings() {
       sizeY: size[1],
       buildingCode: code(park),
       classCode: BuildingClassCode.municipal,
-      producing: {},
-      demanding: {
-        money: park.upkeep,
-      },
       constructionTime: 20000 + 10000 * size[0] * size[1],
-      constructionCost: {
-        money: park.cost,
-      },
       name: park.name,
       //drawn out of parts, see client/compoundbuilding
       compound: {

@@ -1,6 +1,6 @@
 /**
- * Houses in the catalogue, one to a kind and footprint; what one holds and
- * costs goes by its tier and tiles (BY_TILES).
+ * Houses in the catalogue, one to a kind and footprint; what one holds
+ * goes by its tier and tiles (BY_TILES).
  * See packages/isometrica/.claude/skills/generators/buildings.md (Tiers and footprints).
  */
 import BuildingClassCode from "./classcode";
@@ -149,31 +149,28 @@ var HOUSES = [
 //them together
 var TIERS = { village: 1, city: 2, town: 2, villa: 3 };
 
-//what a house of each tier holds, costs and takes to build by how many
-//tiles it covers - [heads, cost, time] - and what each head of it pays
+//what a house of each tier holds and takes to build by how many tiles it
+//covers: [heads, time]
 var BY_TILES = {
   1: {
-    tax: 20,
-    1: [2, 1800, 30000],
-    2: [5, 4500, 40000],
-    3: [8, 8000, 45000],
-    4: [11, 12000, 55000],
-    6: [17, 20000, 65000],
+    1: [2, 30000],
+    2: [5, 40000],
+    3: [8, 45000],
+    4: [11, 55000],
+    6: [17, 65000],
   },
   2: {
-    tax: 25,
-    2: [8, 13000, 45000],
-    3: [13, 22000, 55000],
-    4: [18, 31000, 70000],
-    6: [28, 50000, 85000],
+    2: [8, 45000],
+    3: [13, 55000],
+    4: [18, 70000],
+    6: [28, 85000],
   },
   3: {
-    tax: 75,
-    2: [5, 30000, 80000],
-    3: [8, 50000, 95000],
-    4: [11, 70000, 100000],
-    6: [17, 112000, 130000],
-    9: [26, 175000, 150000],
+    2: [5, 80000],
+    3: [8, 95000],
+    4: [11, 100000],
+    6: [17, 130000],
+    9: [26, 150000],
   },
 };
 
@@ -212,19 +209,13 @@ function buildings() {
         sizeY: size[1],
         buildingCode: code(house),
         classCode: BuildingClassCode.house,
-        producing: {},
-        demanding: {},
         //a village's house needs nothing of the town but to stand with it,
         //as everything does (core/city/cityroads) - its fields in its
         //footprint, a well of its own; a house in town a cobbled street at
         //least, and the mains
         requires: village ? undefined : { road: "cobble", water: true },
         citizenCapacity: numbers[0],
-        taxPerResident: tier.tax,
-        constructionTime: numbers[2],
-        constructionCost: {
-          money: numbers[1],
-        },
+        constructionTime: numbers[1],
         name: house.name,
         tier: TIERS[house.kind],
         //drawn out of parts, see client/compoundbuilding

@@ -13,6 +13,7 @@ import Terrain from "isometrica/core/terrain";
 import TerrainType from "isometrica/core/terraintype";
 import TileIterator from "isometrica/core/tileiterator";
 import GatherReq from "./gatherreq";
+import { keepOf, madeBy } from "./prices";
 import Resources from "./resources";
 
 /**
@@ -56,7 +57,7 @@ function produce(building) {
     //it - and a storey's worth more for every storey it has been upgraded
     Resources.mul(
       building.producing,
-      data.producing,
+      madeBy(building.buildingCode),
       city.jobs.getStaffing(building) * Levels.share(data, building.level),
     );
     city.resources.add(building.producing);
@@ -66,7 +67,6 @@ function produce(building) {
 function demand(building) {
   Resources.clear(building.demanding);
 
-  var data = BuildingData[building.buildingCode];
   var city = building.getCity();
 
   if (city === null) return;
@@ -79,7 +79,11 @@ function demand(building) {
   if (city.roadService.cutOff(building) !== null) return;
 
   if (building.getState() === BuildingState.ready) {
-    Resources.add(building.demanding, building.demanding, data.demanding);
+    Resources.add(
+      building.demanding,
+      building.demanding,
+      keepOf(building.buildingCode),
+    );
 
     city.resources.sub(building.demanding);
   }

@@ -8,6 +8,7 @@
 import ServiceCode from "isometrica/core/servicecode";
 import BuildingState from "isometrica/core/buildingstate";
 import Levels from "isometrica/core/levels";
+import { upgradeCost } from "./prices";
 
 var text = {};
 text[ServiceCode.road] = "no road";
@@ -147,6 +148,8 @@ export function describe(city, building) {
     levels: levelled ? Levels.MAX : 0,
     storeys: levelled ? Levels.storeysAt(building.level) : 0,
     upgrade: upgrade,
-    upgradeCost: levelled ? Levels.costOf(data, building.level) : -1,
+    upgradeCost: levelled
+      ? upgradeCost(building.buildingCode, building.level)
+      : -1,
   };
 }

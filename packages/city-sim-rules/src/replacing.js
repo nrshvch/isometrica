@@ -4,8 +4,8 @@
  * built. What is charged is isometrica's (core/city quoteReplace), the same
  * sum but where nothing is left to pay for clearing: see replacing.test.js.
  */
-import CoreConfig from "isometrica/core/config";
 import Rotation from "isometrica/core/rotation";
+import { GROUND } from "./numbers";
 import { costOf } from "./prices";
 
 /**
@@ -16,7 +16,7 @@ export function clearingCost(building) {
   return (
     Rotation.sizeX(building.data, building.rotation) *
     Rotation.sizeY(building.data, building.rotation) *
-    CoreConfig.clearTileCost
+    GROUND.clearTile
   );
 }
 

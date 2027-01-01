@@ -8,9 +8,7 @@
  */
 import BuildingClassCode from "isometrica/data/classcode";
 import BuildingData from "isometrica/data/buildings";
-import Config from "isometrica/core/config";
-import Levels from "isometrica/core/levels";
-import * as RoadRules from "isometrica/core/roadrules";
+import { materialOf } from "isometrica/core/roadrules";
 import { budget, income, tick } from "./books";
 import { wantOf, wordFor } from "./card";
 import CityJobs from "./cityjobs";
@@ -18,47 +16,28 @@ import CityPopulation from "./citypopulation";
 import CityResources from "./cityresources";
 import CityStats from "./citystats";
 import Laboratory from "./laboratory";
-
-//what the ground costs, a tile (core/config)
-var prices = {
-  clearTile: Config.clearTileCost,
-  digTile: Config.digTileCost,
-  terraformTile: Config.terraformTileCost,
-  //times more, to raise the bottom of the sea
-  terraformWater: Config.terraformWaterFactor,
-};
+import { GROUND, ROADS } from "./numbers";
+import * as Prices from "./prices";
 
 /**
  * What putting code down costs: what the catalogue says - for a road, the
- * share of it what it is laid in costs (core/roadrules costShare).
+ * share of it what it is laid in costs (numbers.js ROADS).
  *
  * @param code {number}
  * @param [look] {Object} what it would look like - for a road, {material}
  * @returns {Object} resources: not the asker's to change
  */
 function costOf(code, look) {
-  var data = BuildingData[code],
-    cost = data.constructionCost || {},
+  var cost = Prices.costOf(code),
     out = {},
     share;
 
-  if (data.classCode !== BuildingClassCode.road) return cost;
+  if (BuildingData[code].classCode !== BuildingClassCode.road) return cost;
 
-  share = RoadRules.costShare(look);
+  share = ROADS[materialOf({ look: look })];
   for (var key in cost) out[key] = Math.round(cost[key] * share);
 
   return out;
-}
-
-/**
- * What the upgrade of code from a level to the next costs (core/levels).
- *
- * @param code {number}
- * @param level {number} the one it is at
- * @returns {number} money, -1 for none
- */
-function upgradeCost(code, level) {
-  return Levels.costOf(BuildingData[code], level);
 }
 
 /**
@@ -81,14 +60,15 @@ function open(city) {
 export default {
   //what a city is founded with: resources
   start: CityResources.START,
-  prices: prices,
+  //what the ground costs, a tile
+  prices: GROUND,
   costOf: costOf,
-  upgradeCost: upgradeCost,
+  upgradeCost: Prices.upgradeCost,
   open: open,
   tick: tick,
   income: income,
   budget: budget,
-  //what a building goes without, a word of the game's, or null (core/worth)
+  //what a building goes without, a word of the game's, or null (card.js)
   want: wantOf,
   //and that in words, for over it
   wordFor: wordFor,

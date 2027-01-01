@@ -2,8 +2,7 @@
  * A building's level, and what an upgrade to the next one is: a block of
  * flats or offices (data/flats, data/offices) has a level, a storey more each
  * - level 1 two storeys high, up to MAX at MAX + 1 - and what it holds, its
- * people, jobs and the money it makes, goes with its storeys. Nothing else
- * has a level (0). See packages/isometrica/.claude/skills/buildings/going-up.md
+ * people and jobs, goes with its storeys. Nothing else has a level (0). See packages/isometrica/.claude/skills/buildings/going-up.md
  * (Upgrades).
  */
 
@@ -11,11 +10,6 @@ import Rotation from "./rotation";
 
 //the highest level, MAX + 1 storeys
 export var MAX = 10;
-
-//what the first upgrade costs of what the building cost to put up, and how
-//many times the one before each upgrade after it costs
-export var FIRST = 0.5,
-  GROWS = 2;
 
 //how long an upgrade takes, of the building's own constructionTime
 export var TIME = 0.5;
@@ -119,7 +113,7 @@ export function heightOf(data, level, rotation) {
 
 /**
  * What it holds at a level, of what its kind holds as it is put up - its
- * people, its jobs, the money it makes - a storey's worth more for every
+ * people, its jobs - a storey's worth more for every
  * storey more, rounded.
  *
  * @param data {Object}
@@ -162,25 +156,6 @@ export function nameAt(data, level) {
 }
 
 /**
- * What the upgrade from a level to the next costs: FIRST of its price the
- * first time, GROWS times the one before each time after - or -1 for no
- * upgrade, at MAX or for what has no level. The world asks its rules
- * (core/rules upgradeCost).
- *
- * @param data {Object}
- * @param level {number} the one it is at
- * @returns {number} money
- */
-export function costOf(data, level) {
-  if (!levelled(data) || level >= MAX) return -1;
-
-  var price = (data.constructionCost && data.constructionCost.money) || 0,
-    done = Math.max(0, level - baseOf(data));
-
-  return Math.round(price * FIRST * Math.pow(GROWS, done));
-}
-
-/**
  * How long an upgrade takes on the world's clock, ms.
  *
  * @param data {Object}
@@ -200,6 +175,5 @@ export default {
   scaled: scaled,
   share: share,
   nameAt: nameAt,
-  costOf: costOf,
   timeOf: timeOf,
 };

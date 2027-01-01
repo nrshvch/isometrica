@@ -29,13 +29,7 @@ buildingData[BuildingCode.tree] = {
   sizeY: 1,
   buildingCode: BuildingCode.tree,
   classCode: BuildingClassCode.tree,
-  producing: {},
-  demanding: {},
   constructionTime: 0,
-  //a sapling costs a little less than felling a grown tree (Config.clearTileCost)
-  constructionCost: {
-    money: 200,
-  },
   name: "tree",
   //painted, see data/trees
   variants: Trees.variants(RenderLayer.buildingsLayer),
@@ -61,10 +55,7 @@ buildingData[BuildingCode.rubble] = {
   sizeY: 1,
   buildingCode: BuildingCode.rubble,
   classCode: BuildingClassCode.tree,
-  producing: {},
-  demanding: {},
   constructionTime: 0,
-  constructionCost: {},
   name: "rubble",
   //one kind of it, under the four codes there were kinds of it once
   variants: [1, 2, 3, 4].map(function (k) {
@@ -100,17 +91,9 @@ buildingData[BuildingCode.road] = {
   sizeY: 1,
   buildingCode: BuildingCode.road,
   classCode: BuildingClassCode.road,
-  producing: {},
-  //nothing to keep up: a lane out to a farm costs what it costs to lay and
-  //no more, so a town can reach out into the country
-  demanding: {},
   //dug out, then a bed of crushed stone rolled in, then the asphalt
   //(client/roadworks) - nothing drives on it till then
   constructionTime: 40000,
-  //asphalt's too, the others a share of it
-  constructionCost: {
-    money: 1000,
-  },
   name: "road",
   //drawn as client/roadview draws it (shared/gen/roads)
   sprites: [],
@@ -134,45 +117,27 @@ buildingData[BuildingCode.cityHall] = {
   sizeY: 1,
   buildingCode: BuildingCode.cityHall,
   classCode: BuildingClassCode.municipal,
-  producing: {},
-  //the city pays for its own offices - a flat sum, which the taxes of a
-  //single trailer
-  //just cover: the first house keeps the town afloat, the second one
-  //starts earning (nothing is due while the town stands empty)...
-  demanding: {
-    money: 40,
-  },
   //a few clerks, so that the first proper house in town has somebody
   //working before there is a shop to work in
   jobs: 4,
   constructionTime: 30000,
-  //it comes with the city, so there is nobody to bill for it
-  constructionCost: {},
   name: "town hall",
   //never drawn: no city has one put up any more - a city is founded with
   //its first house (core/city), and puts up a town hall of data/civic's -
-  //kept for its upkeep, in the saves of before that have one
+  //kept for the saves of before that have one
   sprites: [],
 };
 
-//The one thing that turns money into something the houses need. It waters
-//the ground around it - see core/city/citywater - so where it goes matters
-//as much as whether the city can afford to run it.
+//What the houses in town need. It waters the ground around it - see
+//core/city/citywater - so where it goes matters.
 buildingData[BuildingCode.waterTower] = {
   sizeX: 1,
   sizeY: 1,
   buildingCode: BuildingCode.waterTower,
   classCode: BuildingClassCode.municipal,
-  producing: {},
-  demanding: {
-    money: 50,
-  },
   //how far it waters, in tiles
   waterRadius: 6,
   constructionTime: 100000,
-  constructionCost: {
-    money: 2500,
-  },
   name: "water tower",
   //drawn out of parts, see shared/gen/utilities and client/compoundbuilding
   compound: {
@@ -184,22 +149,15 @@ buildingData[BuildingCode.waterTower] = {
 };
 
 //The pump station: what a town grown past its water towers waters itself
-//with - three times as far as a tower, at four times its upkeep.
+//with - three times as far as a tower.
 buildingData[BuildingCode.waterPump] = {
   sizeX: 2,
   sizeY: 2,
   buildingCode: BuildingCode.waterPump,
   classCode: BuildingClassCode.municipal,
-  producing: {},
-  demanding: {
-    money: 4 * buildingData[BuildingCode.waterTower].demanding.money,
-  },
   //how far it waters, in tiles
   waterRadius: 3 * buildingData[BuildingCode.waterTower].waterRadius,
   constructionTime: 160000,
-  constructionCost: {
-    money: 12000,
-  },
   name: "pump station",
   //drawn out of parts, see shared/gen/utilities and client/compoundbuilding
   compound: {

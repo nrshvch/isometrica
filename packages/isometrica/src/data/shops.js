@@ -1,6 +1,6 @@
 /**
- * Shops in the catalogue, one to a tier and footprint; what one employs,
- * makes and costs goes by its tier and tiles (BY_TILES).
+ * Shops in the catalogue, one to a tier and footprint; what one employs
+ * goes by its tier and tiles (BY_TILES).
  * See packages/isometrica/.claude/skills/generators/buildings.md (Tiers and footprints).
  */
 import BuildingClassCode from "./classcode";
@@ -148,27 +148,27 @@ var SHOPS = [
   },
 ];
 
-//what a shop of each tier employs, makes, costs and takes to build by how
-//many tiles it covers: [jobs, money, cost, time]
+//what a shop of each tier employs and takes to build by how many tiles it
+//covers: [jobs, time]
 var BY_TILES = {
   1: {
-    1: [16, 120, 9000, 40000],
-    2: [34, 260, 19000, 55000],
-    3: [52, 400, 30000, 65000],
-    4: [72, 550, 42000, 70000],
-    6: [112, 860, 66000, 85000],
+    1: [16, 40000],
+    2: [34, 55000],
+    3: [52, 65000],
+    4: [72, 70000],
+    6: [112, 85000],
   },
   2: {
-    2: [56, 410, 38000, 85000],
-    3: [86, 630, 59000, 100000],
-    4: [118, 860, 81000, 110000],
-    6: [182, 1320, 126000, 140000],
+    2: [56, 85000],
+    3: [86, 100000],
+    4: [118, 110000],
+    6: [182, 140000],
   },
   3: {
-    2: [20, 280, 12000, 60000],
-    3: [31, 435, 18500, 70000],
-    4: [42, 595, 25500, 80000],
-    6: [66, 915, 40000, 100000],
+    2: [20, 60000],
+    3: [31, 70000],
+    4: [42, 80000],
+    6: [66, 100000],
   },
 };
 
@@ -209,21 +209,13 @@ function buildings() {
       sizeY: size[1],
       buildingCode: code(shop),
       classCode: BuildingClassCode.commerce,
-      producing: {
-        money: numbers[1],
-      },
-      //it only makes its money with them in
       jobs: numbers[0],
-      demanding: {},
       //a cobbled street at least, and the mains
       requires: {
         road: "cobble",
         water: true,
       },
-      constructionTime: numbers[3],
-      constructionCost: {
-        money: numbers[2],
-      },
+      constructionTime: numbers[1],
       name: shop.name,
       tier: shop.tier,
       //drawn out of parts, see client/compoundbuilding
