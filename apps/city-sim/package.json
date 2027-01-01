@@ -12,6 +12,7 @@
     "test:jobs": "node tools/play3d/jobs.mjs",
     "test:pan3d": "node tools/pan3d.mjs",
     "test:alloc3d": "node tools/alloc3d.mjs",
+    "test:same3d": "node tools/same3d.mjs",
     "generate:logo": "node tools/genlogo.js",
     "generate:icons": "node tools/genicons.js"
   },
