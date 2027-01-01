@@ -807,6 +807,7 @@ function valleyDist(W, o, x, y, wet) {
 
   var V = valleyField(W, x, y, wet);
 
+  // alloc: with no routed water only (the terrain program's earlier rounds)
   return {
     d1: smoothstep(V.wide, V.wide * 9, Math.abs(V.vn)),
     d2: smoothstep(V.w2, V.w2 * 9, Math.abs(V.vn2)),

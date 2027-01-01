@@ -17,8 +17,9 @@ Its API, rows and numbers: `packages/isometrica-view/go3d/steps/17-ground/LIBRAR
   (`index.test.js`), so the core and a server have none
   (isometrica's `test:core`, the server's `npm test`).
 - `ground/mesh` (`drawn.js`) - `meshOf`, `daylight` (a mesh's `day`).
-- `ground/shape` - a tile's own corners out of the map's: `shapeLevel`, for the
-  core; the rest of it for the terrain program's tools.
+- `ground/shape` - a tile's own corners out of the map's: `shapeLevel`, and
+  `shapeLevelInto` (into the caller's array, nothing made) for the core; the
+  rest of it for the terrain program's tools.
 - `ground/fixtures/<name>` - for isometrica's tests of the same ground.
 
 ## Map (`src/`)
