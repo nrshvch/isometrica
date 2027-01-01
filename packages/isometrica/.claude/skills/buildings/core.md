@@ -33,7 +33,7 @@ second, and what they start takes its time.
   and the stale entries dropped once as many as the live (`compact`), so a
   bench setting a site's time every frame does not grow it);
   a tile being cleared (`core/terrain.js` startClearing, CLEARING_MOST);
-  research (`core/city/laboratory.js`); the bulldozers (`Works#tick`, moved
+  research (the rules' `lab.due`); the bulldozers (`Works#tick`, moved
   on by `advance` - `works.clock` is their count of it, kept apart only so a
   save opened again can bring them on alone); the fire engines and police
   out (`Responders#tick`, its own `clock` the same way; caught up with

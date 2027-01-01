@@ -10,7 +10,7 @@
 //   isometrica-view <- isometrica, engine, ground, terragen, world-sync, shared
 //   city-sim-rules <- isometrica, shared
 //   city-sim    <- every package
-//   lab         <- every package
+//   lab         <- every package; of city-sim-rules, its economy
 //   server      <- city-sim-rules, isometrica, world-sync, shared
 //
 // - no package imports an app, no app another; and inside isometrica-view, the view contract (packages/isometrica-view/docs/view.md):
@@ -46,10 +46,15 @@ var ENGINE = "(^|/)engine(/|$)",
   ISOMETRICA_BY_PATH = "^\\.\\.?/(.*/)?isometrica(-view)?(/|$)",
   RULES = "(^|/)city-sim-rules(/|$)",
   RULES_BY_PATH = "^\\.\\.?/(.*/)?city-sim-rules(/|$)",
-  // the game's economy, in the world till it moves (docs/restructure/ECONOMY.md):
-  // the world's rules are asked, or city-sim-rules
+  // its entries: what the economy is made of is its own, asked for by /economy
+  RULES_INSIDE =
+    "^city-sim-rules/(?!(cityarea|economy|prices|replacing|start|worth|tools/rules)$)",
+  // a world is made with the economy, and nothing else of the game is the lab's
+  RULES_BUT_ECONOMY = "^city-sim-rules(?!/economy$)",
+  // the economy's files, which were the world's: not its again, under any path
+  // (src/core/rules.test.js holds that it has no number of it either)
   ECONOMY =
-    "^isometrica/core/(rules|worth|gatherreq|research\\w+|city/(citypopulation|cityjobs|cityresources|citystats|laboratory))$",
+    "(^|/)(rules|worth|gatherreq|research(direction|state)|marketsrv|city(population|jobs|resources|stats)|laboratory)(\\.js)?$",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
   // its name, and its folder from another app's; a file of a package may be
@@ -82,6 +87,7 @@ function boundary(files, forbidden, who) {
       GROUND_BY_PATH,
       ISOMETRICA_BY_PATH,
       RULES_BY_PATH,
+      RULES_INSIDE,
       GONE,
     ].join("|"),
     message = who + " may not import this. " + ORDER,
@@ -329,22 +335,18 @@ export default [
   },
   boundary(
     ["packages/isometrica/**"],
-    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, APPS],
+    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS],
     "isometrica",
   ),
   boundary(
     ["packages/isometrica/*.{js,mjs}"],
-    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, APPS, GROUND_BESIDE],
+    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, GROUND_BESIDE],
     "isometrica",
   ),
-  boundary(
-    ["packages/isometrica-view/**"],
-    [RULES, APPS, ECONOMY],
-    "isometrica-view",
-  ),
+  boundary(["packages/isometrica-view/**"], [RULES, APPS], "isometrica-view"),
   boundary(
     ["packages/isometrica-view/*.{js,mjs}"],
-    [RULES, APPS, ECONOMY, GROUND_BESIDE],
+    [RULES, APPS, GROUND_BESIDE],
     "isometrica-view",
   ),
   boundary(
@@ -361,15 +363,15 @@ export default [
     ),
     ignores: ["packages/city-sim-rules/src/**/*.{test,bench}.js"],
   },
+  boundary(["apps/city-sim/**"], [LAB, SERVER, SERVER_BESIDE], "city-sim"),
   boundary(
-    ["apps/city-sim/**"],
-    [LAB, SERVER, SERVER_BESIDE, ECONOMY],
-    "city-sim",
+    ["apps/lab/**"],
+    [CITY_SIM, SERVER, SERVER_BESIDE, RULES_BUT_ECONOMY],
+    "lab",
   ),
-  boundary(["apps/lab/**"], [CITY_SIM, SERVER, SERVER_BESIDE, ECONOMY], "lab"),
   boundary(
     ["apps/server/**"],
-    [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB, ECONOMY],
+    [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB],
     "server",
   ),
   // (its tools take node, vite and Playwright)
@@ -379,7 +381,6 @@ export default [
       [
         "^(?!\\./|(shared|world-sync|isometrica)/|city-sim-rules(/|$)|cloudflare:workers$)",
         "/\\.\\.(/|$)",
-        ECONOMY,
       ],
       "server/src",
     ),
@@ -389,7 +390,7 @@ export default [
   // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(
     ["packages/isometrica-view/src/view/**"],
-    [ENGINE, THREE, VIEW3D, RULES, APPS, ECONOMY],
+    [ENGINE, THREE, VIEW3D, RULES, APPS],
     "isometrica-view/src/view",
   ),
 ];

@@ -1,8 +1,8 @@
 /**
  * An economy that asks nothing of anybody: all of it the world needs to be given
- * (core/rules) and no more, everything free, nobody living anywhere. A world goes
- * on it as on the game's, so whatever the world asks besides fails a test
- * (core/rules.test.js).
+ * (Logic options rules) and no more, everything free, nobody living anywhere. A
+ * world goes on it as on the game's, so whatever the world asks besides fails a
+ * test (core/rules.test.js).
  */
 import BuildingData from "../src/data/buildings";
 

@@ -26,7 +26,7 @@ Alaska was five families in 1968, on land bought with a grant
 - The town hall comes later, once the town has grown into one: it wants a
   cobbled street and water (`packages/isometrica/src/data/civic.js`).
 - A city starts with $100,000 (`CityResources.START` in
-  `packages/isometrica/src/core/city/cityresources.js`): the founders' savings, enough
+  `packages/city-sim-rules/src/cityresources.js`): the founders' savings, enough
   for a village and the start of a town. The numbers are to be tuned.
 
 ## Growing by what it needs
@@ -177,7 +177,7 @@ square.
 
 **Done.** People live in houses: each house keeps how many live in it, and
 the save has them by the tile each house stands on
-(`packages/isometrica/src/core/city/citypopulation.js`). A save from before, with only
+(`packages/city-sim-rules/src/citypopulation.js`). A save from before, with only
 a head count, has them put up oldest house first when it is opened, and
 nobody is lost.
 
@@ -302,7 +302,7 @@ How one is made, in order (`citygen/index.js`):
    in the place of a lot, the rest of it a park.
 6. **The jobs** (`balance.js`): the game has everybody in the city work in
    it, the jobs going to the beds of the oldest houses first and the people
-   to the oldest businesses (`packages/isometrica/src/core/city/cityjobs.js`,
+   to the oldest businesses (`packages/city-sim-rules/src/cityjobs.js`,
    `citypopulation.js`): fewer jobs than the people who need one and the last
    houses say "no jobs", more than there are people and the last businesses
    "no workers". So lots along the streets are turned, on the same footprint,

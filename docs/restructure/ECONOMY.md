@@ -1,7 +1,9 @@
 # The economy into city-sim-rules: the plan
 
-Design B, by the owner's word of 2027-01-01, under way. Paths are under
-`packages/isometrica/src/`. Must hold: saves, digests, frames, generated cities
+Design B, by the owner's word of 2027-01-01, done: how it goes now is in
+`packages/city-sim-rules/.claude/skills/economy`, what the world asks of it in
+isometrica's skill `buildings`, rules.md. The paths here are as they were before,
+under `packages/isometrica/src/`. Must hold: saves, digests, frames, generated cities
 and every pin the same; old faults stay; isometrica never imports the rules.
 
 ## Whose is what
@@ -66,9 +68,20 @@ buildings): `open` does no `init`.
        alone, and its pins held. The lab may import `city-sim-rules`.
        What isometrica plays by itself: `core/rules.test.js`, a town on free rules
        played, mirrored, saved, on a worker and in shares.
-5. The numbers move.
-6. The services, `worth.js`, `produce` and `demand` move.
-7. The default goes; lint, `CLAUDE.md`s, skills.
+5. [x] The numbers move: `city-sim-rules/src/numbers.js`, a row a code, written out
+       of what the running code said and the same of all 159 (a variant goes by
+       its type's). Gone from the class data, `core/config`, `levels`, `roadrules`.
+6. [x] The services, `worth.js` (`card.js`), `produce` and `demand` (`books.js`),
+       `core/resources.js` and the market, which nothing asks. `needsJobs` stays the
+       world's (`data/houses`): citygen asks it too.
+7. [x] The default goes: `Logic` throws without rules, in the page and on a worker
+       alike, so that the page need not tell its worker to have some. Done first,
+       then 6, then 5: while isometrica had a default it could not be without the code,
+       nor the code, there, without the numbers. Lint keeps the economy's files out of
+       isometrica, `core/rules.test.js` its numbers; what it is made of is asked for
+       by city-sim-rules' entries alone. Before any of it, the pins a verifier of step
+       4 found missing; `test:earth` holds a tick of each of its cities too
+       (`townpins.js` BOOKS): till then a price could change and leave it green.
 
 A verifier compares: `BASELINE.md`'s hashes, every Earth pin unedited,
 `test:core`'s save hashes, old saves in new code and back, play3d by check

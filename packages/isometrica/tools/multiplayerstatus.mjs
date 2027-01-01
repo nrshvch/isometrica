@@ -30,6 +30,34 @@ var MOVED = [
     "packages/isometrica/src/core/worth.js",
     "packages/isometrica/src/view/worth.js",
   ],
+  [
+    "packages/city-sim-rules/src/card.js",
+    "packages/isometrica/src/core/worth.js",
+  ],
+  [
+    "packages/city-sim-rules/src/books.js",
+    "packages/isometrica/src/core/rules.js",
+  ],
+  [
+    "packages/city-sim-rules/src/citypopulation.js",
+    "packages/isometrica/src/core/city/citypopulation.js",
+  ],
+  [
+    "packages/city-sim-rules/src/cityjobs.js",
+    "packages/isometrica/src/core/city/cityjobs.js",
+  ],
+  [
+    "packages/city-sim-rules/src/cityresources.js",
+    "packages/isometrica/src/core/city/cityresources.js",
+  ],
+  [
+    "packages/city-sim-rules/src/citystats.js",
+    "packages/isometrica/src/core/city/citystats.js",
+  ],
+  [
+    "packages/city-sim-rules/src/laboratory.js",
+    "packages/isometrica/src/core/city/laboratory.js",
+  ],
   ["packages/isometrica-view/src/view", "packages/isometrica/src/view"],
   ["packages/isometrica-view/src/view3d", "packages/isometrica/src/view3d"],
   ["packages/isometrica-view/src/worldmap", "packages/isometrica/src/worldmap"],

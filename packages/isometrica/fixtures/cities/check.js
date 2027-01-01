@@ -76,7 +76,7 @@ export function map(plan) {
   return rows.join("\n");
 }
 
-//rules: the economy the city is opened on (core/rules), whose wants it tells
+//rules: the economy the city is opened on (Logic options rules), whose wants it tells
 export function check(out, rules) {
   var plan = out.plan,
     problems = [],

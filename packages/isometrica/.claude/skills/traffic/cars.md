@@ -135,12 +135,12 @@ stops near each other. A stop is a road with a shelter on each pavement
 new player starts on has a few stops; a city with none is given a few as it
 is opened, on straight streets with something built along them.
 
-## Roads: speed and cost (`core/roadrules.js`)
+## Roads: speed (`core/roadrules.js`) and cost
 
 - Speed is the road's (paceOf, Driver#pace): asphalt its own, cobbles a
   tenth slower, gravel a tenth slower again.
 - A tile of asphalt costs $1,000 to lay, cobbles 70% of that, gravel half
-  (costShare, CityBuildings costOf) - quoted and charged alike - and nothing
+  (the rules' `costOf`; city-sim-rules `numbers.js` ROADS) - quoted and charged alike - and nothing
   to keep, so a town can reach its farms with lanes. Clicked, a road is ground
   like any other.
 

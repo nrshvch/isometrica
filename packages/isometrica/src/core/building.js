@@ -30,8 +30,7 @@ var events = {
 function Building() {
   Construction.constructor(this);
 
-  //what it made and cost on the last tick: the rules' to write (core/rules
-  //tick)
+  //what it made and cost on the last tick: the rules' to write (their tick)
   this.producing = {};
   this.demanding = {};
 }

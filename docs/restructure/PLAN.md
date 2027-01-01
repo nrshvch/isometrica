@@ -48,7 +48,7 @@ Who may import whom (lint; everything not listed is refused):
 | city-sim-rules               | isometrica, shared                             |
 | apps/server                  | city-sim-rules, isometrica, world-sync, shared |
 | apps/city-sim                | every package                                  |
-| apps/lab                     | every package                                  |
+| apps/lab                     | every package; of city-sim-rules, its economy  |
 
 No package imports an app, no app another app. The generators
 (`shared/gen`) are numbers without three, and the traffic needs the vehicles'
@@ -84,7 +84,7 @@ Where the server's code goes:
 | now                                                          | then            |
 | ------------------------------------------------------------ | --------------- |
 | `core/{server,mirror,share,sharehub,shareclient,serve}.js`   | isometrica      |
-| `view/host.js`, `view/server.worker.js`                      | isometrica-view |
+| `view/host.js`                                               | isometrica-view |
 | `city-sim/worker/{world,shares}.js`, wrangler's env `shares` | `apps/server`   |
 | `city-sim/worker/{index,saves}.js`                           | `apps/city-sim` |
 
@@ -93,7 +93,7 @@ while the player is away, the city's area, the choice of a start. Screens:
 `src/ui`, prompts, how money is written. The economy (prices, taxes, people,
 jobs: `core/city*`, `core/config.js`, `data/`) is isometrica's today and tied
 into building and ground: taking it out changes code, a phase of its own
-after phase 6, into `city-sim-rules`.
+after phase 6, into `city-sim-rules` (done: phase 8, `ECONOMY.md`).
 
 Found, for the multiplayer program, not work here:
 

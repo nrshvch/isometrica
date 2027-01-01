@@ -82,7 +82,7 @@ came, not taken apart; `#put` throws, for a share or a worker.
   `level`,
   `demolishing`, `surface`) are setters that mark it, whoever sets
   them (`City#tileDown` pushes to `down`, so marks it itself).
-- `CityPopulation` - people moving in or out of a house.
+- The rules' population (`touch`) - people moving in or out of a house.
 
 Made again every save without a mark (`CityRegions#live`): a region with a
 building going up or being upgraded (its `progress`, `upgrade` go with the

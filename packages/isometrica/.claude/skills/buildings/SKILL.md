@@ -1,6 +1,6 @@
 ---
 name: buildings
-description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, the economy's rules, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, view/host, in the page or on a worker) and in shares on servers (core/share, sharehub, shareclient, test:shares). Load before changing core/city*, core/building*, core/logic, core/commands, core/rules, core/construction, core/server, core/mirror, core/share*, core/persistence, view/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
+description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, the economy's rules, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, view/host, in the page or on a worker) and in shares on servers (core/share, sharehub, shareclient, test:shares). Load before changing core/city*, core/building*, core/logic, core/commands, what the world asks of its rules, core/construction, core/server, core/mirror, core/share*, core/persistence, view/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
 ---
 
 # Buildings and the city
@@ -21,11 +21,10 @@ saved.
 - `core/city.js` - every change to a city: `clearTile` (demolish, clear
   ground), `tileDown`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
   `terraform`, `quoteFounding`. Hub: read in ranges.
-- `core/rules.js` - the economy as the world asks for it (`world.rules`):
-  prices, money, people, jobs; rules.md.
+- The economy - prices, money, people, jobs - is the game's, asked of
+  `world.rules` (`Logic` options rules; rules.md).
 - `core/city/` - `citybuildings.js` (buildBuilding, save rows),
-  `cityroads.js` (area, network, cut off), `citypopulation.js`,
-  `cityjobs.js`, `citywater.js`, `citystats.js`.
+  `cityroads.js` (area, network, cut off), `citywater.js`.
 - `core/building.js` - one building: `fire`, `health`, `down`, `yards`,
   `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
   `damage`, `hazards`, `fallsLater`. `core/burning.js` - what it burns down
@@ -69,8 +68,8 @@ saved.
 - Painting they use: `shared/gen/sites.js`, `foundations.js`, `stones.js`
   (rubble, pile), `smoke.js` (dust, debris), `trees.js` (FALLS),
   `vehicles.js` (bulldozer, excavator, lorry), `isobox.js` (setRuin).
-- Words over the world: `view/tools.js` (inspecting), `view/labels.js`,
-  `core/worth.js`.
+- Words over the world: `view/tools.js` (inspecting), `view/labels.js`; what
+  they are, the rules'.
 
 ## Must hold
 

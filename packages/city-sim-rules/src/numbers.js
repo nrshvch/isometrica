@@ -124,7 +124,7 @@ export var BUILDINGS = {
   //houses, by their tier and tiles: they earn nothing by standing there, it is the
   //people in them who pay - more a head in a house of their own than in a block of
   //flats. At around 750 to 1800 money a head one earns itself back in 40 to 90
-  //ticks once it fills up. A village's
+  //ticks once it fills up (a block, dense as it is, takes 150). A village's
   4011: { cost: 1800, tax: 20 }, //village house 1x1
   4012: { cost: 4500, tax: 20 }, //farmstead 1x2
   4013: { cost: 8000, tax: 20 }, //croft 1x3

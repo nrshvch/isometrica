@@ -47,17 +47,11 @@ It has no borders: all land is the city's (`Construction#getCity`).
 
 ## People, jobs, water
 
-(The people and the jobs are the game's, reached through the rules: rules.md.)
-
-- `core/city/citypopulation.js`: each house keeps how many live in it (saved
-  by its tile; an old save with a head count only fills oldest first). The
-  city grows into the room its houses have - beds, while they have a road,
-  water, and (for houses whose people work in town) jobs - oldest first,
-  more a tick the more room, only while it is pleasant enough (Ecology).
-  Over capacity, one a tick moves out. A part cut off loses one a tick till
-  empty; joined up again it is the city's with whoever is left.
-- `core/city/cityjobs.js`: jobs are a count, not a reach - any citizen works
-  anywhere; the oldest businesses fill first, so empty shops show.
+- People and jobs are the game's, asked of the rules (rules.md; how the city
+  builder's come, leave and work: `packages/city-sim-rules`, skill `economy`).
+  The world's is the room there is: a house's beds and a business' jobs by its
+  level (`Building#citizenCapacity`, `jobs`), none while it is going up, cut off
+  or without the road or water it wants.
 - `core/city/citywater.js`: a tower waters everything within its radius
   (its building data, also shown while placing). Coverage only, nothing
   banked. A building counts by the tile it was put down on.
@@ -65,7 +59,7 @@ It has no borders: all land is the city's (`Construction#getCity`).
 ## Services on screen
 
 `client/serviceman.js`: a red word over what goes without, "no road" before
-"no water" (the least road wanted on its card, `core/worth.js` describe);
+"no water" (the least road wanted on its card, city-sim-rules `card.js`);
 a tower's reach outlined when tapped, and following one being placed; a
 tapped building outlined and what it is worth handed to the game's screens
 (its play's `inspecting`). Labels live and die with the building views. A

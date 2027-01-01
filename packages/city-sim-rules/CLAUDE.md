@@ -4,8 +4,9 @@ What the game decides and its server has to decide the same, or a screen has
 to tell the same as the world does: numbers and ids, headless. Its `src` may
 import `isometrica` and `shared` alone, and takes no global of a browser or of
 node, by `globalThis` neither (`npm run lint` fails otherwise). No words, no screens, no saving to a place.
-The economy (prices, taxes, people, jobs) is on its way here, asked for by
-`/economy` already (`docs/restructure/ECONOMY.md`).
+The economy (prices, taxes, people, jobs) is the most of it: the skill
+`economy` here says how it goes and where each part is. What it is made of is
+imported by nobody else: by the entries below alone (lint).
 
 ## Entries (by the name only, `src/`)
 
@@ -27,13 +28,13 @@ The economy (prices, taxes, people, jobs) is on its way here, asked for by
   was cleared, and a building coming down already. There the card tells more
   than is taken.
 - `city-sim-rules/economy` - the economy, as `Logic` takes it (`rules`;
-  isometrica's skill `buildings`, rules.md): given to every world of the game,
-  the page's, its worker's (`apps/city-sim/src/server.worker.js`) and the
-  server's. The whole core comes with it. Isometrica's own default still, handed
-  on, till it moves here (`docs/restructure/ECONOMY.md`, steps 5 and 6).
-- `city-sim-rules/prices`, `/worth` - what of it the screens tell with no world
-  loaded yet: a building's numbers by its code, for the catalogue; what one is
-  worth, for its card.
+  isometrica's skill `buildings`, rules.md), without which no world opens: given
+  to every world of the game, the page's, its worker's
+  (`apps/city-sim/src/server.worker.js`) and the server's. The whole core comes
+  with it.
+- `city-sim-rules/prices`, `/worth` (`card.js`) - what of it the screens tell
+  with no world loaded yet: a building's numbers by its code, for the
+  catalogue; what one is worth, for its card.
 
 An entry each, so that who needs one loads no more: a page's first load has no
 core in it, and the server's bundle no citygen.
@@ -49,7 +50,7 @@ core in it, and the server's bundle no citygen.
 
 What prices, taxes, people and jobs come to, held by value, asked of a city as
 the player and the world ask it and never read from where it is kept, so that
-the economy's code can move and the tests stand (`docs/restructure/ECONOMY.md`).
+the economy's code can change and the tests stand.
 The worlds they play are in `fixtures/` (`play.js`, `towns.js`, `player.js`), the values in
 `fixtures/prices.js` and `townpins.js`: changed and meant to be, the failed test
 says what to write there.
@@ -68,6 +69,7 @@ says what to write there.
   likes (none is, in the game), marked for the next save; the laboratory.
 - `player.test.js` - a player who does whatever comes to hand, 40 minutes of it
   hashed: what none of the others thought of.
+- `economy.test.js` - it has all a world asks of its rules, and nothing else.
 - `worth.test.js` - a building's card and the word over it, whatever it goes
   without.
 - `order.test.js` - who of a city is told of a tick, or of a building gone,

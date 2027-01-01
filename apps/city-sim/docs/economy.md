@@ -3,7 +3,7 @@
 ## Roads
 
 **Done.** A road costs what it is laid in: of asphalt's $1,000, gravel half
-and cobbles 0.7 of it (`costShare` in `packages/isometrica/src/core/roadrules.js`).
+and cobbles 0.7 of it (`ROADS` in `packages/city-sim-rules/src/numbers.js`, with every other price).
 Spreading out costs road, and nothing more.
 
 **Done.** Roads cost nothing to keep.

@@ -48,7 +48,7 @@ middle of tile (x, y) is (x, y).
   every one, loaded or not.
 - `client/pathfinding/` - routes over the road graph.
 - `core/roadrules.js` - the rules alone, no pictures, no world: where two
-  roads join, which way a one-way road goes, paceOf, costShare, serves. Used
+  roads join, which way a one-way road goes, paceOf, serves. Used
   by `client/road.js` and `core/surface.js` too, and so the testbed loads
   `traffic.js` with nothing of the game round it.
 - `client/road.js` (wayOf, goes, isStop, materialAt), `client/roadman.js`

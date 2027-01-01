@@ -85,7 +85,7 @@ City.events = events;
 
 City.prototype._name = "";
 City.prototype.world = null;
-//the game's economy, its world's (core/rules)
+//the game's economy, its world's (Logic options rules)
 City.prototype.rules = null;
 City.prototype._tile = -1;
 
@@ -133,7 +133,7 @@ City.prototype.missing = function (building) {
 };
 
 /**
- * What a building did for the treasury on the last tick (core/rules income).
+ * What a building did for the treasury on the last tick (the rules' income).
  *
  * @param building {Building}
  * @returns {number} money per tick, negative when it costs more than it brings
@@ -143,7 +143,7 @@ City.prototype.getBuildingIncome = function (building) {
 };
 
 /**
- * Where the city's money came from and went on the last tick (core/rules
+ * Where the city's money came from and went on the last tick (the rules'
  * budget).
  */
 City.prototype.getBudget = function () {
@@ -152,7 +152,7 @@ City.prototype.getBudget = function () {
 
 /**
  * How many people all the houses have room for, jobs or no jobs - unlike
- * CityPopulation#getCapacity, which only counts the beds there is work for.
+ * the population's getCapacity, which may count only those there is work for.
  *
  * @returns {number}
  */
@@ -212,7 +212,7 @@ function demolished(building) {
 
 //what of a building demolishing it would clear (demolished): its tiles still
 //standing that are not being cleared already - and what it comes to, one
-//clearTileCost for every tile of it, but nothing for one being demolished,
+//clearTile for every tile of it, but nothing for one being demolished,
 //paid for already. Nothing of one up yet, its ground still being cleared
 //for it to go up (Construction awaitClearing): nothing to bring down, so
 //called off there and then, for nothing (demolish) - its tiles still being
@@ -260,7 +260,7 @@ function clearedBy(self, tile) {
 }
 
 /**
- * What clearing these tiles would come to - one clearTileCost for every
+ * What clearing these tiles would come to - one clearTile for every
  * tile it clears, every tile of a building on any of them - without
  * clearing any of them.
  *
@@ -324,9 +324,9 @@ City.prototype.quoteClear = function (tiles) {
 };
 
 /**
- * Clears a tile, and pays one clearTileCost for it - a tree, a road, stones
+ * Clears a tile, and pays one clearTile for it - a tree, a road, stones
  * the world put there, gone there and then. A building standing on it is
- * demolished instead: paid for once, one clearTileCost for every tile of it,
+ * demolished instead: paid for once, one clearTile for every tile of it,
  * and kept, being demolished (Building demolishing), till its last tile is
  * down (#tileDown) - asked again, after a reload say, it is only its tiles
  * still standing sent for again, for nothing (buildingDemolish). The tiles
@@ -1198,7 +1198,7 @@ City.prototype.upgrade = function (tile) {
  * the city only foots the bill.
  *
  * Every tile the ground moves under is a tile modified, whether it was picked
- * or only dragged along: each costs terraformTileCost - ten times that for
+ * or only dragged along: each costs terraformTile - ten times that for
  * water being raised - plus clearing whatever tree or rock was on it, the
  * ones the player put there included. A building or a road on any of them
  * stays standing where its surface still fits the ground (core/surface), on

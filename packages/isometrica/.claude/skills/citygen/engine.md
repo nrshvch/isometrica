@@ -51,7 +51,7 @@ cityroads`, radius 2); dead ends past the last house are fine.
   pump upkeep 4x for 9x area). Source must be linked (within reach of the
   town) and finished.
 - Jobs go to the oldest businesses, beds of houses that need jobs get jobs
-  oldest first (`cityjobs`, `citypopulation survey`). Warning only when a
+  oldest first (city-sim-rules `cityjobs`, `citypopulation` survey). Warning only when a
   building gets none: `noWorkers` if population < cumulative jobs, `noJobs` if
   job-needing beds > jobs. `balance.js` keeps `needBeds <= jobs <= needBeds +
 0.8 * villageBeds`.

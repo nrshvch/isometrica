@@ -2,13 +2,11 @@
 
 What things cost, who lives and works where and the treasury are the game's.
 The world asks them of one object, `Logic` options `rules` (`world.rules`,
-`city.rules`), by the calls below and no others: `fixtures/freerules.js` is
-the least a world goes on, everything free, and `core/rules.test.js` plays one
-on it. Without the option `Logic` throws, in the page and on a worker alike. The
-city builder's are `core/rules.js`, the only file of the world that may import what they are made of (the same test):
-`core/city/{citypopulation,cityjobs,cityresources,citystats,laboratory}`,
-`worth`, `gatherreq`, `research*` - on their way to `city-sim-rules`
-(`docs/restructure/ECONOMY.md`). What is made of them is the world's still:
+`city.rules`), by the calls below and no others, and has none of its own: without
+the option `Logic` throws, in the page and on a worker alike. The city builder's
+are `packages/city-sim-rules` (`/economy`; how they go: its skill `economy`);
+`fixtures/freerules.js` is the least a world goes on, everything free, and
+`core/rules.test.js` plays one on it. What is made of them is the world's still:
 `City` reads its services by the names it always had, so a save, a digest and
 a screen read the same.
 
@@ -49,8 +47,9 @@ What `open` gives, and what of each the world calls:
   opens no world, and the page's console says so.
 - A page, its worker and its server each have them from
   `city-sim-rules/economy`; the view asks `world.rules`, the screens with no
-  world yet `city-sim-rules/prices` and `/worth` (`npm run lint`: no import of
-  the files above outside this package and that).
+  world yet `city-sim-rules/prices` and `/worth`.
+- Nothing here imports them, nor has a price, a tax or a keep of its own
+  (`npm run lint`; `core/rules.test.js`).
 - How many a building holds (`citizenCapacity`, `jobs`, `needsJobs` of its
   data, `bedsAtLevel`, `jobsAtLevel`, `City#missing`) is the world's: citygen
   balances by it, the traffic goes by it.

@@ -12,7 +12,7 @@ var Core = Namespace("Isometrica.Core");
  * cost they could not earn back and a bar of missing icons. They are gone
  * until something makes them.
  *
- * What is left is money, and the people, who are counted by CityPopulation
+ * What is left is money, and the people, who are counted by the population
  * rather than here - a city is not a pile of citizens it can spend.
  *
  * What lies in the ground - stone, iron, oil - is the map's business, not the

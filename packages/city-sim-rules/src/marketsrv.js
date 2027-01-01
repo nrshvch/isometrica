@@ -1,5 +1,7 @@
 /**
  * Created by denis on 8/27/14.
+ *
+ * A market, resources for money: nothing in the game asks for it.
  */
 import Resources from "./resources";
 import Resource from "isometrica/core/resourcecode";

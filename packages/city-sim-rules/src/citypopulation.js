@@ -1,6 +1,6 @@
 /**
  * Who lives where: each house's count, growing into the room houses have.
- * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
+ * See packages/city-sim-rules/.claude/skills/economy (A tick).
  */
 import Events from "shared/events";
 /**

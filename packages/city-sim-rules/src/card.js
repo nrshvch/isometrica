@@ -2,8 +2,8 @@
  * What a building is worth to its city, as the player is told it: what it
  * goes without, in a word (wantOf), and, while it is looked
  * at, all of it - for the game played to show on its own screens
- * (describe). It draws nothing, so a game's screens can show it without
- * loading a view.
+ * (describe). It draws nothing, and takes in little of the world: a page's first
+ * load has it, and no core. (`core/` below is isometrica's.)
  */
 import ServiceCode from "isometrica/core/servicecode";
 import BuildingState from "isometrica/core/buildingstate";

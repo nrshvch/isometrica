@@ -48,7 +48,7 @@ reshuffle the others. Same seed + spot = same city; keep it that way (no
 - Every road pair side by side meets level (`grade.js`), and the road graph is
   strongly connected for traffic, one-ways included (`check.js drivable`).
 - Opened in the real core, no building is `cutOff`, `road` or `water`
-  (`client/worth wantOf`). Aim for no `noWorkers`/`noJobs` either.
+  (the rules' `want`). Aim for no `noWorkers`/`noJobs` either.
 - Only offered buildings (`catalogue.js` skips hidden/deprecated).
 - Nothing crosses the y 32767/32768 seam (see engine.md).
 

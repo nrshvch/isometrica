@@ -20,8 +20,9 @@ on every card.
 - What a building holds or employs, makes and costs goes by its tier and how
   many tiles it covers, nothing else (BY_TILES): footprints of the same size
   are the same building laid out another way; more tiles, a little more for
-  each. The tables are at the top of `data/houses.js` and `data/shops.js`,
-  in `data/oldtown.js`. For example houses: village 2 tiles 5 heads $4,500,
+  each. What it holds is at the top of `data/houses.js` and `data/shops.js`,
+  in `data/oldtown.js`; what it costs and makes is the game's (city-sim-rules
+  `numbers.js`). For example houses: village 2 tiles 5 heads $4,500,
   3 tiles 8 for $8,000, 6 tiles 17 for $20,000; town 2 tiles 8 for $13,000;
   villa 2 tiles 5 for $30,000. Shops: small 1 tile 16 jobs $9,000; stores 2
   tiles 56 jobs $38,000; markets 2 tiles 20 jobs $12,000. Old town: lane 1x2

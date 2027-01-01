@@ -1,6 +1,6 @@
 /**
  * Who works where: jobs are a count, the oldest businesses filling first.
- * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
+ * See packages/city-sim-rules/.claude/skills/economy (A tick).
  */
 
 /**

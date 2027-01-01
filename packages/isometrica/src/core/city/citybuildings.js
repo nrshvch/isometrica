@@ -303,7 +303,7 @@ CityBuildings.prototype.buildBuilding = function (
  * want of money only - its price is still worth knowing.
  *
  * A road laid over a lesser one is quoted at a road's price (upgradeOf) -
- * and a road at what it is laid in costs (core/rules costOf).
+ * and a road at what it is laid in costs (the rules' costOf).
  *
  * @param code {number}
  * @param anchors {number[]} the tile each building would stand on

@@ -17,16 +17,14 @@ its tools for others' own (`isometrica/tools/args`, `isometrica/tools/world/page
 `core/` - the world's state and rules, headless - nothing of a view nor
 a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 
-- `city.js` + `city/` (buildings, roads, population, jobs, water, stats):
+- `city.js` + `city/` (buildings, roads, water):
   a city and every change made to it - build, clear, explode, replace. Hub,
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
-- `rules.js` - the economy as the world asks for it (`Logic` options `rules`;
-  skill `buildings`, rules.md): prices, money, people, jobs. The world asks
-  nothing of them another way, and takes in nothing they are made of.
-- `worth.js` - what a building goes without and what it is worth, in words,
-  for the screens.
+- The economy - prices, money, people, jobs - is no file here: the game's,
+  handed to `Logic` (options `rules`; skill `buildings`, rules.md), which throws
+  without. The city builder's is `packages/city-sim-rules`.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
   every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),
@@ -133,14 +131,14 @@ The pages to look at all this without a game are an app of their own:
 
 - `buildings` - buildings and roads going up and coming down (sites,
   clearing, roadworks, demolition, blasts, fire, ruins), and the city: area,
-  road network, people, jobs, water; the core's clock, chance, names and
+  road network, water, what it asks of the economy; the core's clock, chance, names and
   commands (core.md); the world as a local server (server.md); saves a
   region at a time (saves.md); the world in shares on servers (shares.md).
 - `citygen` - city generation: `src/citygen`, its check (`fixtures/cities`),
   `test:cities`.
 - `traffic` - how the traffic drives: Driver, junctions, lanes, routes,
   roundabouts, buses, how many cars and why; the cars by region and tier;
-  road speeds and costs; the testbed and `test:traffic`.
+  road speeds; the testbed and `test:traffic`.
 - `generators` - buildings, roads, vehicles, trees and stones out of boxes
   (what go3d converts to models), ground and climate, the farms' animals,
   smoke; `src/data` catalogue rows.
