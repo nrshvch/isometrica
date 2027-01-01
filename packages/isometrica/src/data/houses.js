@@ -186,6 +186,17 @@ function code(house) {
 }
 
 /**
+ * Whether the people of this house need work in the city to move in: all but
+ * a village's, who live off the land.
+ *
+ * @param data {Object} data/buildings
+ * @returns {boolean}
+ */
+export function needsJobs(data) {
+  return data.needsJobs !== false;
+}
+
+/**
  * Every house there is, as data/buildings has its buildings, by code.
  */
 function buildings() {

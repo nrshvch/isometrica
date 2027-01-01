@@ -1,7 +1,7 @@
 /**
- * The seam between the world and the game's economy (core/rules): who may know
- * what it is made of, and that the world goes on any other just as well. What
- * the game's comes to is held in city-sim-rules.
+ * The seam between the world and the economy of the game played in it (Logic
+ * options rules; skill buildings, rules.md): the world has none of its own, and
+ * goes on any. What the city builder's comes to is held in city-sim-rules.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +12,6 @@ import FREE from "../../fixtures/freerules";
 import ErrorCode from "./errorcode";
 import Logic from "./logic";
 import Mirror from "./mirror";
-import Rules from "./rules";
 import Server from "./server";
 import ShareClient from "./shareclient";
 import ShareHub from "./sharehub";
@@ -20,21 +19,7 @@ import Terrain from "./terrain";
 import serve from "./serve";
 import { wholeSave } from "./share";
 
-var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."),
-  // the economy's own files (docs/restructure/ECONOMY.md), and what of the
-  // world may take them in
-  GAME = [
-    "src/core/city/citypopulation",
-    "src/core/city/cityjobs",
-    "src/core/city/cityresources",
-    "src/core/city/citystats",
-    "src/core/city/laboratory",
-    "src/core/gatherreq",
-    "src/core/researchdirection",
-    "src/core/researchstate",
-    "src/core/worth",
-  ],
-  DOOR = "src/core/rules";
+var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 var files = ["src", "fixtures", "tools"]
   .flatMap((dir) =>
@@ -56,48 +41,12 @@ var files = ["src", "fixtures", "tools"]
       .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""),
   }));
 
-describe("what the economy is made of", function () {
-  it("is taken in by the rules alone", function () {
-    var by = [];
-
-    files.forEach(function (file) {
-      var asked = file.text.matchAll(
-        /(?:\bfrom|\bimport|\bimport\(|ssrLoadModule\()\s*["'`]([^"'`]+)["'`]/g,
-      );
-
-      for (var [, name] of asked) {
-        var what = name
-          .replace(/^\/src\//, "./src/")
-          .replace(/^isometrica\//, "./src/");
-
-        what = path.posix
-          .join(
-            /^\.\/src\//.test(what) ? "" : path.posix.dirname(file.name),
-            what,
-          )
-          .replace(/\.js$/, "");
-        if (GAME.includes(what) && !GAME.includes(file.name))
-          by.push(file.name + " <- " + what);
-      }
-    });
-
-    expect(by.sort()).toEqual([
-      "src/core/rules <- src/core/city/cityjobs",
-      "src/core/rules <- src/core/city/citypopulation",
-      "src/core/rules <- src/core/city/cityresources",
-      "src/core/rules <- src/core/city/citystats",
-      "src/core/rules <- src/core/city/laboratory",
-      "src/core/rules <- src/core/gatherreq",
-      "src/core/rules <- src/core/worth",
-    ]);
-  });
-
+describe("the economy's numbers in the world", function () {
   // each number by the files it is written in and read by, no other
-  it("its numbers are read by the rules alone", function () {
+  it("are read by nothing of it", function () {
     var NUMBERS = {
         constructionCost: /^src\/data\/|^src\/core\/levels$/,
         taxPerResident: /^src\/data\//,
-        "data\\.producing|data\\.demanding": /^$/,
         "producing:|demanding:": /^src\/data\//,
         // (made empty by a building, the rules' to fill; a pump's out of a tower's)
         "\\.producing|\\.demanding":
@@ -106,7 +55,6 @@ describe("what the economy is made of", function () {
           /^src\/core\/config$/,
         "costShare|gravel: 0\\.5": /^src\/core\/roadrules$/,
         "Levels\\.costOf|function costOf": /^src\/core\/levels$/,
-        "TAX_MONEY|researchLevel|researchDirection": /^$/,
       },
       off = [];
 
@@ -118,7 +66,6 @@ describe("what the economy is made of", function () {
         seen++;
         // (a tool that plays the game's own town may look at its price)
         if (/^tools\//.test(file.name)) return;
-        if (file.name === DOOR || GAME.includes(file.name)) return;
         if (!NUMBERS[words].test(file.name)) off.push(file.name + ": " + words);
       });
       expect(seen, words).toBeGreaterThan(0);
@@ -191,18 +138,15 @@ describe("a world on rules of its own", function () {
     ).toThrow("given no rules");
   });
 
-  it("asks them nothing but what core/rules has", function () {
-    expect(Object.keys(FREE).sort()).toEqual(Object.keys(Rules).sort());
-
+  // (the city builder's are no more and no less: city-sim-rules' economy.test.js)
+  it("asks them nothing but what fixtures/freerules has", function () {
     var world = open(FREE, made),
       city = world.cities.getCities()[0],
       standing = city.buildings
         .getBuildings()
-        .filter((b) => b.data.citizenCapacity > 0),
-      cans = Object.keys(FREE.open());
+        .filter((b) => b.data.citizenCapacity > 0);
 
     expect(city.rules).toBe(FREE);
-    expect(cans.sort()).toEqual(Object.keys(Rules.open(city)).sort());
 
     var server = new Server(world),
       copy = open(FREE, made),

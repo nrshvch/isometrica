@@ -1,4 +1,4 @@
-import ResourceCode from "./resourcecode";
+import ResourceCode from "isometrica/core/resourcecode";
 
 /**
  * @export Resources

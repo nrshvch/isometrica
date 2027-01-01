@@ -6,12 +6,9 @@ import Events from "shared/events";
 /**
  * @type {TileParam}
  */
-import Resource from "../resourcecode";
-import TileParamsMan from "../world/tileparamsmanager";
-
-import namespace from "../namespace.js";
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Population = CityPopulation;
+import Resource from "isometrica/core/resourcecode";
+import { needsJobs } from "isometrica/data/houses";
+import TileParamsMan from "isometrica/core/world/tileparamsmanager";
 
 var MAX_PARAM_VAL = TileParamsMan.MAX_PARAM_VAL;
 
@@ -70,18 +67,6 @@ CityPopulation.prototype.init = function () {
   //a house pulled down takes its people with it
   Events.on(buildings, buildings.events.buildingRemoved, onRemoved, this);
 };
-
-/**
- * Whether the people of this house need work in the city to move in. Only a
- * trailer or a tiny house is cheap enough to live in without a job.
- *
- * @param data {Object} building data
- * @returns {boolean}
- */
-function needsJobs(data) {
-  return data.needsJobs !== false;
-}
-CityPopulation.needsJobs = needsJobs;
 
 /**
  * @returns {number} how many the city's houses have room for: every bed in

@@ -1,8 +1,8 @@
 /**
  * Created by denis on 8/27/14.
  */
-import Resources from "../resources";
-import Resource from "../resourcecode";
+import Resources from "./resources";
+import Resource from "isometrica/core/resourcecode";
 
 function price() {
   return 100;

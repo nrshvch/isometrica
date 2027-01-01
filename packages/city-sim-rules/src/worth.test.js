@@ -5,7 +5,7 @@
 import { expect, it } from "vitest";
 import Terrain from "isometrica/core/terrain";
 import { founded, newWorld, stand } from "../fixtures/play";
-import { describe } from "./worth";
+import { describe } from "./card";
 
 var ROAD = 4,
   PUMP = 11,

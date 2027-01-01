@@ -5,14 +5,10 @@
  * Time: 18:41
  * To change this template use File | Settings | File Templates.
  */
-import Resources from "../resources";
+import Resources from "./resources";
 import Events from "shared/events";
-import BuildingData from "../../data/buildings";
-import VTime from "../vtime";
-import namespace from "../namespace.js";
-
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Stats = CityStats;
+import BuildingData from "isometrica/data/buildings";
+import VTime from "isometrica/core/vtime";
 
 var resourceBuffer1 = {};
 

@@ -1,13 +1,9 @@
 //TODO время изучения и прогресс должны хранится в таком формате, чтобы можно было бзе проблем начать изучать из сэйвгэйма
 
 import Events from "shared/events";
-import ResearchState from "../researchstate";
-import Direction from "../researchdirection";
-import BuildingData from "../../data/buildings";
-import namespace from "../namespace.js";
-
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Laboratory = Lab;
+import ResearchState from "./researchstate";
+import Direction from "./researchdirection";
+import BuildingData from "isometrica/data/buildings";
 
 var DirectionData = {};
 DirectionData[Direction.municipal] = {

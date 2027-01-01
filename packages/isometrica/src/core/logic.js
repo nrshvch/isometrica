@@ -7,7 +7,6 @@ import VTime from "./vtime";
 import EnvService from "./ambient";
 import Config from "./config";
 import TileParamsMan from "./world/tileparamsmanager";
-import MarketService from "./world/marketsrv";
 import MessagingService from "./msgsrv";
 import CityService from "./citysrv";
 import CityPersistence from "./persistence/citypersistence";
@@ -81,7 +80,6 @@ function Logic(options) {
       new Buildings(this);
   this.envService = new EnvService(this);
   this.tileParams = new TileParamsMan(this);
-  this.marketService = new MarketService(this);
   this.cities = new CityService(this);
   //the bulldozers out, clearing and bringing down (core/works)
   this.works = new Works(this);
@@ -195,7 +193,6 @@ Logic.prototype.start = function () {
   this.time.start();
   this.buildingService.init();
   this.envService.init();
-  this.marketService.init();
   this.cities.init();
 };
 

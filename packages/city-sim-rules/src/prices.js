@@ -6,7 +6,8 @@
  * worth.js is.
  */
 import Data from "isometrica/data/buildings";
-import CityPopulation from "isometrica/core/city/citypopulation";
+import { needsJobs as needsJobsOf } from "isometrica/data/houses";
+import CityPopulation from "./citypopulation";
 
 /** @returns {Object} resources to put it up: a road, in asphalt */
 export function costOf(code) {
@@ -30,5 +31,5 @@ export function taxOf(code) {
 
 /** @returns {boolean} whether who lives in it has to have work to move in */
 export function needsJobs(code) {
-  return CityPopulation.needsJobs(Data[code]);
+  return needsJobsOf(Data[code]);
 }

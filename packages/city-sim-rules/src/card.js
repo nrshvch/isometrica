@@ -5,9 +5,9 @@
  * (describe). It draws nothing, so a game's screens can show it without
  * loading a view.
  */
-import ServiceCode from "./servicecode";
-import BuildingState from "./buildingstate";
-import Levels from "./levels";
+import ServiceCode from "isometrica/core/servicecode";
+import BuildingState from "isometrica/core/buildingstate";
+import Levels from "isometrica/core/levels";
 
 var text = {};
 text[ServiceCode.road] = "no road";

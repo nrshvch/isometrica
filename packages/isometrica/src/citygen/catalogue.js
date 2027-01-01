@@ -4,6 +4,7 @@
  */
 import BuildingData from "../data/buildings";
 import BuildingCode from "../data/buildingcode";
+import { needsJobs } from "../data/houses";
 
 var kinds = null;
 
@@ -82,7 +83,7 @@ export function info(code) {
     kind: data.compound ? kindOf(data) : null,
     beds: data.citizenCapacity || 0,
     jobs: data.jobs || 0,
-    needsJobs: !!data.citizenCapacity && data.needsJobs !== false,
+    needsJobs: !!data.citizenCapacity && needsJobs(data),
     water: requires.water === true,
     road: typeof requires.road === "string" ? requires.road : null,
     sizeX: data.sizeX,

@@ -1,12 +1,8 @@
 /**
  * Created by User on 20.08.2014.
  */
-import Resources from "../resources";
-import Resource from "../resourcecode";
-
-import namespace from "../namespace.js";
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Resource = CityResources;
+import Resources from "./resources";
+import Resource from "isometrica/core/resourcecode";
 
 /**
  * @param city {City}

@@ -2,10 +2,6 @@
  * Who works where: jobs are a count, the oldest businesses filling first.
  * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
  */
-import namespace from "../namespace.js";
-
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Jobs = CityJobs;
 
 /**
  * @param city {City}
