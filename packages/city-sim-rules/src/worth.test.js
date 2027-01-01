@@ -230,3 +230,28 @@ it("a card of a block higher or lower than it went up, a site and a fire", funct
     "offices, level 4": "  100 63; 0 9/73; 5-storey office tower 4 5 62000",
   });
 });
+
+// (the page's "3/5": what is left of one a blast, or the bulldozers, were at)
+it("a card of a building partly down: its parts, and those still standing", function () {
+  var flats = stand(founded(newWorld(), SPOT), FLATS, at(1, 1)),
+    [first, second, third, yard] = flats.tiles(),
+    parts = () => {
+      var { parts, standing } = describe(null, flats);
+
+      return standing + "/" + parts;
+    },
+    is = [parts()];
+
+  flats.knock([first]);
+  is.push(parts());
+  flats.knock([first, second]);
+  is.push(parts());
+  // (a yard is no part of it, wrecked or not)
+  flats.yards = [yard];
+  is.push(parts());
+  flats.knock([yard]);
+  is.push(parts());
+  flats.knock([third]);
+  is.push(parts());
+  expect(is).toEqual(["4/4", "3/4", "2/4", "1/3", "1/3", "0/3"]);
+});

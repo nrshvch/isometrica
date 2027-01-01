@@ -3,7 +3,7 @@
  * value (fixtures/prices): asked of a city as the player and the world ask it,
  * never read from where the numbers are kept.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Data from "isometrica/data/buildings";
 import City from "isometrica/core/city";
 import ErrorCode from "isometrica/core/errorcode";
@@ -16,6 +16,7 @@ import { MAINTENANCE, OTHER, PRICES } from "../fixtures/prices";
 
 var ROAD = 4,
   PUMP = 11,
+  RUBBLE = 31,
   FLATS = 640,
   MATERIALS = [undefined, "gravel", "cobble", "asphalt"],
   SPOT = Terrain.convertToIndex(48 * 600, 48 * 700),
@@ -369,4 +370,51 @@ it("maintenance by a building's age", function () {
     };
 
   expect([0, 10, 11, 35, 60, 61, 200].map(of)).toEqual(MAINTENANCE);
+});
+
+// as it is (an old fault: what one costs is not cleared for the next): rubble,
+// which costs nothing, is told the keep of what went up before it
+it("maintenance of a building with no price is the one's before it", function () {
+  var world = newWorld(),
+    city = founded(world, SPOT),
+    year = 365 * 300000,
+    told = () => city.statsService.getCityBuildingMaintenanceCost().money,
+    b = stand(city, 4222, SPOT);
+
+  expect(Economy.costOf(RUBBLE)).toEqual({});
+  b.createdAt -= 200 * year;
+  expect(told()).toBe(MAINTENANCE[6]);
+  stand(city, RUBBLE, Terrain.off(SPOT, 9, 9));
+  expect(told()).toBe(2 * MAINTENANCE[6]);
+});
+
+// (a save may have any word for it)
+it("a road of no material there is costs what asphalt does", function () {
+  var city = rich(newWorld()),
+    tile = lots(city.world, SPOT, 4).next().value,
+    cost = (look) =>
+      city.buildingService.quoteSelection(ROAD, [tile], 0, [look])[0].cost;
+
+  [{ material: "mud" }, { material: null }, {}].forEach(function (look) {
+    expect(Economy.costOf(ROAD, look)).toEqual({ money: 1000 });
+    expect(cost(look)).toBe(cost({ material: "asphalt" }));
+  });
+});
+
+it("a building without a price is found out as the prices load", async function () {
+  vi.resetModules();
+
+  var { default: data } = await import("isometrica/data/buildings");
+
+  expect(data).not.toBe(Data);
+  data[99999] = Object.assign({}, data[ROAD]);
+  await expect(import("./prices")).rejects.toThrow(
+    "No price for building 99999",
+  );
+  // a variant goes by its type's
+  vi.resetModules();
+  data = (await import("isometrica/data/buildings")).default;
+  data[99999] = Object.assign({}, data[ROAD], { variantOf: ROAD });
+  expect((await import("./prices")).costOf(99999)).toEqual({ money: 1000 });
+  vi.resetModules();
 });

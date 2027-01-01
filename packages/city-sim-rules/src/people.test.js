@@ -115,6 +115,31 @@ describe("people out of a save", function () {
     });
   });
 
+  it("come whole, and none where the save has less than one", function () {
+    var { city, homes } = street(5);
+
+    live(city, homes, [2.9, 0.9, -3, "no", 7.5]);
+    expect(homes.map((b) => city.population.getResidents(b))).toEqual([
+      2, 0, 0, 0, 5,
+    ]);
+    expect(city.population.getPopulation()).toBe(7);
+    expect(Object.values(city.population.save().residents)).toEqual([5, 2]);
+  });
+
+  it("come with nobody on the way where the save has no number of them", function () {
+    var { world, city, homes } = street(1),
+      residents = { [homes[0].tile]: 2 };
+
+    [undefined, NaN, Infinity].forEach(function (joining) {
+      city.population.load({ residents: residents, joining: 0.5 });
+      city.population.load({ residents: residents, joining: joining });
+      expect(city.population.getJoining()).toBe(0);
+    });
+    // (and they go on coming)
+    for (var i = 0; i < 20; i++) world.advance(SECOND);
+    expect(who(city)).toEqual([5]);
+  });
+
   // (asked before anything else has counted it: no tick since)
   it("have the room their houses have at once", function () {
     var { world, city, homes } = street(4);
@@ -289,6 +314,14 @@ describe("the laboratory", function () {
       2: 1,
       3: 0,
     });
+  });
+
+  it("out of a save knows nothing of a way there is none of", function () {
+    var { world } = street(1),
+      data = saved(world);
+
+    data.city.research = { 7: 3, mining: 1, 2: 1 };
+    expect(cityOf(opened(data)).lab.save()).toEqual({ 0: 0, 1: 0, 2: 1, 3: 0 });
   });
 
   // each way the same today, a level dearer and longer than the one before

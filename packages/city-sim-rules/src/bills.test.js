@@ -434,6 +434,37 @@ it("what the city is said to make and cost is a tick's, however often it is aske
   }
 });
 
+// (City#toJSON tells them so, and a building is asked its own)
+it("nothing made or charged yet is nothing written, and nought once there was", function () {
+  var { world, city } = start(),
+    at = (x, y) => Terrain.off(SPOT, x, y),
+    home = stand(city, FARM, at(0, 1)),
+    stats = city.statsService,
+    shop,
+    told = () => [
+      stats.getCityResourceProduce(),
+      stats.getCityResourceDemand(),
+      shop.producing,
+      home.producing,
+      home.demanding,
+    ];
+
+  for (var x = 0; x < 8; x++) stand(city, ROAD, at(x, 0));
+  shop = stand(city, OLDTOWN, at(2, 1));
+  world.advance(SECOND);
+  // (nobody at work in it: that is a nought already, of its own)
+  expect(told()).toEqual([{}, {}, { money: 0 }, {}, {}]);
+
+  city.population.load({ residents: { [home.tile]: 5 }, joining: 0 });
+  world.advance(SECOND);
+  expect(told()).toEqual([{ money: 40 }, {}, { money: 40 }, {}, {}]);
+
+  // (shut: the bulldozers are at it)
+  shop.demolishing = true;
+  world.advance(SECOND);
+  expect(told()).toEqual([{ money: 0 }, {}, { money: 0 }, {}, {}]);
+});
+
 describe("the treasury out of a save", function () {
   // a town saved, its resources so, and opened again
   function kept(resources) {
@@ -463,6 +494,34 @@ describe("the treasury out of a save", function () {
     expect(
       city.buildings.quoteSelection(FARM, [Terrain.off(SPOT, 1, 1)], 0)[0],
     ).toMatchObject({ error: NOT_ENOUGH_RES });
+  });
+
+  // (nothing paid in writes nothing down; a dollar does)
+  it("with no money in it has none written till some comes or goes", function () {
+    var city = kept({}),
+      books = () => city.resources.save();
+
+    city.resources.add({});
+    city.resources.add({ money: 0 });
+    city.resources.sub({});
+    city.resources.sub({ money: 0 });
+    city.world.advance(SECOND);
+    expect(books()).toEqual({});
+    // not enough for what costs nothing, either way it is asked
+    expect(city.resources.hasEnoughResource("money", 0)).toBe(false);
+    expect(city.resources.hasEnough({ money: 0 })).toBe(false);
+    expect(city.resources.hasEnough({})).toBe(true);
+
+    city.resources.addMoney(5);
+    expect(books()).toEqual({ money: 5 });
+    expect(city.resources.hasEnoughResource("money", 5)).toBe(true);
+
+    city = kept({});
+    city.resources.subMoney(5);
+    expect(books()).toEqual({ money: -5 });
+    // nought is written down once there was any
+    city.resources.add({ money: 5 });
+    expect(books()).toEqual({ money: 0 });
   });
 
   it("of before it was kept is what a city is founded with", function () {
