@@ -599,6 +599,8 @@ function groundHeight(root, x, y, from) {
  * in view. Skill traffic, agents.md.
  */
 function CarAgent(man) {
+  //every field its own from the start, in one order: one shape for all, or
+  //a step's reads and writes of them go the slow way, a number boxed each
   this.man = man;
   this.driver = null;
   //its view while its region is in view (Carman show), or null
@@ -612,84 +614,79 @@ function CarAgent(man) {
   this.lamps = Math.random();
   this.opacity = 1;
   this.dither = false;
+  //on its way off the roads for the day, and how much longer it is there for
+  //once it is parked, ms (leave)
+  this.leaving = false;
+  this.fading = 0;
+  //what it drives at when it is not in a hurry
+  this.baseSpeed = SPEED;
+  //its pictures, one for each way it drives: {"x+": sprite, ...}
+  this.looks = null;
+  this.heading = null;
+  //whether its picture is the one from straight above
+  this.fromAbove = false;
+  //which way it is about to turn: -1 left, 1 right, 0 neither (traffic/traffic
+  //Driver signal)
+  this.signal = 0;
+  //lost - its way gone, wandering about with its hazard lights going - since
+  //how long, ms; off the road altogether, on its way back to one; and how
+  //long since its way was last looked over, ms
+  this.lost = false;
+  this.lostFor = 0;
+  this.offRoad = false;
+  this.sinceCheck = 0;
+  //since it last saw whether it is better off in the other lane, ms
+  this.sinceLane = 0;
+  //whether it is on the brakes (traffic/traffic Driver braking)
+  this.braking = false;
+  this.traffic = COMMUTER;
+  //out for a drive in the small hours rather than on its way home for the night
+  this.nightRider = false;
+  this.type = null;
+  this.color = null;
+  //a bus's stops, in the order it calls at them, and which it is going to
+  this.stops = null;
+  this.stop = 0;
+  //how long it has stood at the stop it is at, ms
+  this.dwelt = 0;
+  //how long it has waited in traffic without moving, ms
+  this.waited = 0;
+  //since it last looked for another way out of a jam, ms
+  this.sinceDetour = 0;
+  //real time left before it drives on again when it has broken down, ms; none
+  //when it is running
+  this.stalled = 0;
+  //how far it has driven since it last broke down, in tiles
+  this.driven = 0;
+  //since the last puff of smoke out of it, ms
+  this.sinceSmoke = 0;
+  //which flash of its lamp is showing, and how long it has been, ms
+  this.lamp = 0;
+  this.sinceLamp = 0;
+  //a view of one of the world's police cars or fire engines
+  //(client/responders): the record's name, or -1 for a car of the traffic's
+  //own; the road its way goes to (headFor) and the record's way it last
+  //followed; its fire station and space there, -1 for none; how much of its
+  //own pace it goes at, to keep up with the record (band); its siren going;
+  //at the end of its way, standing by; standing across the road; and its
+  //record gone, to go where its way ends and be gone there (finish)
+  this.responder = -1;
+  this.goal = -1;
+  this.followed = null;
+  this.station = -1;
+  this.spot = -1;
+  this.band = 1;
+  this.calling = false;
+  this.onScene = false;
+  this.across = false;
+  this.finished = false;
+  //pulled over for a siren (makeWay): how much longer it stands at the
+  //kerb, ms
+  this.yielding = 0;
+  //the roads it has seen shut (core/closures) and remembers, by tile: when
+  //it saw each, of the traffic's clock - null for none
+  this.seenShut = null;
 }
-
-//on its way off the roads for the day, and how much longer it is there for
-//once it is parked, ms (leave)
-CarAgent.prototype.leaving = false;
-CarAgent.prototype.fading = 0;
-
-CarAgent.prototype.man = null;
-//how it drives the roads, among everything else on them (traffic/traffic)
-CarAgent.prototype.driver = null;
-//what it drives at when it is not in a hurry
-CarAgent.prototype.baseSpeed = SPEED;
-//its pictures, one for each way it drives: {"x+": sprite, ...}
-CarAgent.prototype.looks = null;
-CarAgent.prototype.heading = null;
-//whether its picture is the one from straight above
-CarAgent.prototype.fromAbove = false;
-//which way it is about to turn: -1 left, 1 right, 0 neither (traffic/traffic
-//Driver signal)
-CarAgent.prototype.signal = 0;
-//lost - its way gone, wandering about with its hazard lights going - since
-//how long, ms; off the road altogether, on its way back to one; and how
-//long since its way was last looked over, ms
-CarAgent.prototype.lost = false;
-CarAgent.prototype.lostFor = 0;
-CarAgent.prototype.offRoad = false;
-CarAgent.prototype.sinceCheck = 0;
-//since it last saw whether it is better off in the other lane, ms
-CarAgent.prototype.sinceLane = 0;
-//whether it is on the brakes (traffic/traffic Driver braking)
-CarAgent.prototype.braking = false;
-CarAgent.prototype.traffic = COMMUTER;
-//out for a drive in the small hours rather than on its way home for the night
-CarAgent.prototype.nightRider = false;
-CarAgent.prototype.type = null;
-CarAgent.prototype.color = null;
-//a bus's stops, in the order it calls at them, and which it is going to
-CarAgent.prototype.stops = null;
-CarAgent.prototype.stop = 0;
-//how long it has stood at the stop it is at, ms
-CarAgent.prototype.dwelt = 0;
-//how long it has waited in traffic without moving, ms
-CarAgent.prototype.waited = 0;
-//since it last looked for another way out of a jam, ms
-CarAgent.prototype.sinceDetour = 0;
-//real time left before it drives on again when it has broken down, ms; none
-//when it is running
-CarAgent.prototype.stalled = 0;
-//how far it has driven since it last broke down, in tiles
-CarAgent.prototype.driven = 0;
-//since the last puff of smoke out of it, ms
-CarAgent.prototype.sinceSmoke = 0;
-//which flash of its lamp is showing, and how long it has been, ms
-CarAgent.prototype.lamp = 0;
-CarAgent.prototype.sinceLamp = 0;
-//a view of one of the world's police cars or fire engines
-//(client/responders): the record's name, or -1 for a car of the traffic's
-//own; the road its way goes to (headFor) and the record's way it last
-//followed; its fire station and space there, -1 for none; how much of its
-//own pace it goes at, to keep up with the record (band); its siren going;
-//at the end of its way, standing by; standing across the road; and its
-//record gone, to go where its way ends and be gone there (finish)
-CarAgent.prototype.responder = -1;
-CarAgent.prototype.goal = -1;
-CarAgent.prototype.followed = null;
-CarAgent.prototype.station = -1;
-CarAgent.prototype.spot = -1;
-CarAgent.prototype.band = 1;
-CarAgent.prototype.calling = false;
-CarAgent.prototype.onScene = false;
-CarAgent.prototype.across = false;
-CarAgent.prototype.finished = false;
-//pulled over for a siren (makeWay): how much longer it stands at the
-//kerb, ms
-CarAgent.prototype.yielding = 0;
-//the roads it has seen shut (core/closures) and remembers, by tile: when
-//it saw each, of the traffic's clock - null for none
-CarAgent.prototype.seenShut = null;
 
 /**
  * The Driver for it, made as it is first put on the roads, and the same one
@@ -1292,6 +1289,7 @@ CarAgent.prototype.keepsUp = function (dt) {
 
 //whether the next few tiles of its way are still there and can still be
 //driven the way it goes - not made one way against it
+// @hot a few times a second, a car: its way looked over
 function wayOpen(self) {
   var roadman = self.man.roads,
     driver = self.driver,
@@ -1305,11 +1303,15 @@ function wayOpen(self) {
     if (t === last) continue;
     if (roadman.getRoad(t) === null) return false;
 
-    var dir = Traffic.DIRECTIONS.find(function (d) {
-      return RoadRules.nextTo(roadman, last, d) === t;
-    });
+    //the way out of the last tile that leads onto this one, if any does
+    for (var k = 0; k < DIRECTIONS.length; k++)
+      if (RoadRules.nextTo(roadman, last, DIRECTIONS[k]) === t) break;
 
-    if (dir && !Traffic.canDrive(roadman, last, dir)) return false;
+    if (
+      k < DIRECTIONS.length &&
+      !Traffic.canDrive(roadman, last, DIRECTIONS[k])
+    )
+      return false;
 
     last = t;
     n++;
@@ -1320,7 +1322,13 @@ function wayOpen(self) {
 
 //the tiles of a way ahead, the one it is on first, as closures look at
 //them (shutAhead) - one array for all
-var aheadTiles = [];
+var aheadTiles = [],
+  //the traffic's clock as a car forgets the roads it saw shut long ago
+  forgetAt = 0;
+
+function forget(at, tile, seen) {
+  if (forgetAt - at > SHUT_KEPT) seen.delete(tile);
+}
 
 /**
  * Whether a road shut (core/closures) is in the next few tiles of its way
@@ -1336,10 +1344,10 @@ function shutAhead(self) {
     tiles = aheadTiles;
 
   //what it saw long enough ago forgotten
-  if (seen !== null)
-    seen.forEach(function (at, tile) {
-      if (clock - at > SHUT_KEPT) seen.delete(tile);
-    });
+  if (seen !== null && seen.size > 0) {
+    forgetAt = clock;
+    seen.forEach(forget);
+  }
 
   if (!closures || closures.size() === 0) return false;
 
