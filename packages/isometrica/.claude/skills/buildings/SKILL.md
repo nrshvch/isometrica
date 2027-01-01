@@ -38,7 +38,9 @@ saved.
 - The economy - prices, money, people, jobs - is the game's, asked of
   `world.rules` (`Logic` options rules; rules.md).
 - `core/city/` - `citybuildings.js` (what stands in it, buildBuilding, its
-  bill), `cityroads.js` (area, network, cut off), `citywater.js`.
+  bill), `cityroads.js` (area, network, cut off), `citywater.js`,
+  `citycommands.js`. `core/citysrv.js` - the cities, and what they add to the world
+  (commands, network, digest row, the save's section, a building's tick).
 - `core/building.js` - one building: `fire`, `health`, `down`, `yards`,
   `demolishing`, `ignite` / `burn` (BURNS, REMAINS, SMOULDERS),
   `damage`, `hazards`, `fallsLater`. What a tick of one is to the game played is
@@ -59,8 +61,8 @@ saved.
   `REGROWS`, `bareFor`), `core/persistence/` (saves, by region:
   saves.md).
 - `core/logic.js` (the clock: `advance`, ticks, `catchUp`, `away`; `chance`,
-  `name`, `command`), `core/commands.js` (what the player does, as plain
-  objects).
+  `name`, `command`), `core/commands.js` (what is done to it by a word, as plain
+  objects: the game adds its own).
 - `core/server.js`, `core/mirror.js`, `core/serve.js`, `view/host.js` (and
   the game's worker, `apps/city-sim/src/server.worker.js`) - the world as a local server: commands in,
   frames out, a copy the client reads (server.md).

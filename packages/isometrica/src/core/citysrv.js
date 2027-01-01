@@ -2,6 +2,7 @@
  * Created by denis on 9/17/14.
  */
 import City from "./city";
+import commands from "./city/citycommands";
 import namespace from "./namespace.js";
 import Events from "shared/events";
 
@@ -20,6 +21,8 @@ function addCity(self, city) {
     self._citiesByTile[city.tile()] = city;
     self._citiesById[city.id()] = city;
     self.root.networks.push(city.roads.network());
+    self.root.digests.push(digestOf(city));
+    self.root.persistence.keep(sectionOf(city));
     //what stands pays and is paid for from the first city on
     if (self._cities.length === 1)
       self.root.buildings.ticked = function (building) {
@@ -28,6 +31,42 @@ function addCity(self, city) {
   } else throw "City with id: " + city.id() + " already exists";
 }
 
+//what a copy of the world is checked by, of a city (core/server digest)
+function digestOf(city) {
+  return function (table, row) {
+    table.set(row, 0, city.id());
+    table.set(row, 1, city.resources.getResources().money || 0);
+    table.set(row, 2, city.populationService.getPopulation());
+    table.set(row, 3, city.buildingService.getBuildings().length);
+  };
+}
+
+//what of a save is a city's (core/persistence/citypersistence keep)
+function sectionOf(city) {
+  return {
+    head: function () {
+      return city.saveHead();
+    },
+    whole: function () {
+      return city.save();
+    },
+    numberOf: function (building) {
+      return city.populationService.getResidents(building);
+    },
+    made: function () {
+      return city.resources.getResources().money || 0;
+    },
+  };
+}
+
+/**
+ * The cities of a world: made in it, it is played by what they add to it - its
+ * commands, and a city's network, its row of the digest, its part of the save and
+ * what a tick of a building is to it.
+ *
+ * @param root {Logic}
+ * @constructor
+ */
 function CityService(root) {
   this.root = root;
   this._cities = [];
@@ -38,11 +77,16 @@ function CityService(root) {
   this._named = 0;
 
   this.onNewCity = Events.event(events.cityNew);
+
+  var self = this;
+
+  root.commands.add(commands);
+  root.persistence.opens = function (data) {
+    self.restoreCity(data);
+  };
 }
 
 CityService.events = events;
-
-CityService.prototype.init = function () {};
 
 /**
  * A city's name, for good: the one it had (a save), or the next - from 0,

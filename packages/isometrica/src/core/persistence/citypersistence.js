@@ -7,7 +7,6 @@ import Events from "shared/events";
 import CityStore from "./citystore";
 import { CityRegions } from "./regions";
 import { VERSION, refusal } from "./refusal";
-import CityService from "../citysrv";
 import Config from "../config";
 import InitialCity from "../../data/initialcity";
 import namespace from "../namespace.js";
@@ -18,13 +17,8 @@ Core.CityPersistence = CityPersistence;
 //a tick is a second of game time, and a save is a few hundred bytes
 var SAVE_EVERY_TICKS = 5;
 
-function onNewCity(sender, city, self) {
-  //one city per save - the rest of the game assumes as much
-  if (self._city === null) self._city = city;
-}
-
 function onTick(sender, args, self) {
-  if (self._city === null) return;
+  if (self._section === null) return;
 
   //what the world makes up for at once is saved once it has (catchUp)
   if (self.world.catchingUp) return;
@@ -52,12 +46,16 @@ function CityPersistence(world, store, sync, initial) {
   this._sync = sync || null;
   this._initial = initial === undefined ? InitialCity : initial;
   this._id = null;
-  this._city = null;
+  //what of the save is the game's (#keep), or null for nothing to save
+  this._section = null;
+  //how the game puts that back out of a save (its city: function(Object)), the
+  //game's to say - or null, for a world with no game
+  this.opens = null;
   //how the player was looking at the city - the client's, kept as it is
   //(see #view)
   this._view = null;
   this._ticks = 0;
-  this._subscriptions = null;
+  this._watching = null;
   this._onUnload = null;
   this._onHide = null;
   //what the city did while the game was closed, made up for when it was
@@ -117,6 +115,23 @@ CityPersistence.prototype.store = function () {
 };
 
 /**
+ * What of a save is the game's, from now on: the "city" of it, one a save - so
+ * whoever comes first, once the saving is on (#watch), and no other. There is
+ * nothing to save till then.
+ *
+ * @param section {{head: function(): Object, whole: function(): Object,
+ *        numberOf: function(Building): number, made: function(): number}} head
+ *        its part of a save by region, whole of a save in one; numberOf what it
+ *        keeps of a building beside its row - who lives in it -, by the region
+ *        it stands in, 0 for nothing; made the money it has, for what was made
+ *        while it was away
+ */
+CityPersistence.prototype.keep = function (section) {
+  if (this._watching !== null && this._section === null)
+    this._section = section;
+};
+
+/**
  * Gets the city the url asks for - or, asking for none, the one played last -
  * from the server, when it has a newer save of it than there is here. Before
  * #open, which opens what is here.
@@ -154,7 +169,7 @@ CityPersistence.prototype.open = function (requestedId, fromInitial) {
 
   //a save of a build before step 8, one row: by region from now on - the
   //same save, so nothing for the server (CityStore#writeRegions)
-  if (opened.saved && this._city !== null && !store.byRegion(opened.id))
+  if (opened.saved && this._section !== null && !store.byRegion(opened.id))
     this.save(true);
 
   return this._id;
@@ -265,7 +280,7 @@ CityPersistence.prototype.put = function (opened) {
 
   //a city of the player's goes on from when it was last saved, as far as
   //the world goes on while it is away (Logic#catchUp)
-  if (saved && data !== null && this._city !== null)
+  if (saved && data !== null && this._section !== null)
     this.caughtUp = catchUp(this, data, opened.now);
 
   if (this._sync !== null) this._sync.start(this._id);
@@ -281,11 +296,11 @@ CityPersistence.prototype.put = function (opened) {
  * @returns {boolean} whether it went to storage
  */
 CityPersistence.prototype.save = function (same) {
-  var city = this._city;
+  var section = this._section;
 
-  if (city === null || this._id === null) return false;
+  if (section === null || this._id === null) return false;
 
-  var batch = this.regions.save(this.world, city, this.header());
+  var batch = this.regions.save(this.world, section, this.header());
 
   //a world on a worker hands its save to the page, which has the storage
   //(core/serve, #writeBatch)
@@ -341,9 +356,9 @@ CityPersistence.prototype.writeBatch = function (batch, same) {
  * @returns {Object|null} null until there is a city
  */
 CityPersistence.prototype.header = function () {
-  var city = this._city;
+  var section = this._section;
 
-  if (city === null || this._id === null) return null;
+  if (section === null || this._id === null) return null;
 
   var data = {
     version: VERSION,
@@ -352,7 +367,7 @@ CityPersistence.prototype.header = function () {
     time: this.world.time.now,
     seed: this.world.seed,
     named: this.world.named,
-    city: city.saveHead(),
+    city: section.head(),
     works: this.world.works ? true : null,
     //the fire engines and police out, and what they were called to
     //(core/responders) - few, kept whole
@@ -371,9 +386,9 @@ CityPersistence.prototype.header = function () {
  * @returns {Object|null} null until there is a city
  */
 CityPersistence.prototype.snapshot = function () {
-  var city = this._city;
+  var section = this._section;
 
-  if (city === null || this._id === null) return null;
+  if (section === null || this._id === null) return null;
 
   var data = {
     version: VERSION,
@@ -386,7 +401,7 @@ CityPersistence.prototype.snapshot = function () {
     named: this.world.named,
     //the ground is the world's, whoever paid for shaping it
     terrain: this.world.terrain.save(),
-    city: city.save(),
+    city: section.whole(),
     //the bulldozers out, and the ground waiting for them (core/works)
     works: this.world.works ? this.world.works.save() : null,
     //the fire engines and police out, and what they were called to
@@ -403,15 +418,12 @@ CityPersistence.prototype.snapshot = function () {
  * Starts saving. Called by #open, and safe to call twice.
  */
 CityPersistence.prototype.watch = function () {
-  if (this._subscriptions !== null) return;
+  if (this._watching !== null) return;
 
   var world = this.world,
     self = this;
 
-  this._subscriptions = [
-    Events.on(world.cities, CityService.events.cityNew, onNewCity, this),
-    Events.on(world, world.events.tick, onTick, this),
-  ];
+  this._watching = Events.on(world, world.events.tick, onTick, this);
 
   //a closed tab is still the player leaving off where they left off
   this._onUnload = function () {
@@ -460,14 +472,9 @@ CityPersistence.prototype.halt = function () {
 
   if (this._sync !== null) this._sync.stop();
 
-  if (this._subscriptions !== null) {
-    Events.off(
-      world.cities,
-      CityService.events.cityNew,
-      this._subscriptions[0],
-    );
-    Events.off(world, world.events.tick, this._subscriptions[1]);
-    this._subscriptions = null;
+  if (this._watching !== null) {
+    Events.off(world, world.events.tick, this._watching);
+    this._watching = null;
   }
 
   if (this._onUnload !== null && typeof window !== "undefined") {
@@ -477,7 +484,7 @@ CityPersistence.prototype.halt = function () {
     this._onHide = null;
   }
 
-  this._city = null;
+  this._section = null;
   this._id = null;
   this._ticks = 0;
 };
@@ -540,8 +547,7 @@ CityPersistence.prototype.remove = function (id) {
 function catchUp(self, data, now) {
   var away = now - (isFinite(data.savedAt) ? data.savedAt : now),
     server = self._sync !== null ? self._sync.awayFor(self._id) : null,
-    resources = self._city.resources.getResources(),
-    before = resources.money || 0,
+    before = self._section.made(),
     ticks;
 
   if (server !== null) away = Math.min(away, server);
@@ -555,7 +561,7 @@ function catchUp(self, data, now) {
 
   return {
     ticks: ticks,
-    money: (self._city.resources.getResources().money || 0) - before,
+    money: self._section.made() - before,
     away: away,
     //away longer than the world goes on for meanwhile (Logic#catchUp)
     capped: ticks < Math.floor(away / Config.tickDelay),
@@ -585,8 +591,11 @@ function restore(self, data, now) {
   if (data.terrain !== undefined && data.terrain !== null)
     self.world.terrain.load(data.terrain);
 
-  if (data.city !== undefined && data.city !== null)
-    self.world.cities.restoreCity(data.city);
+  if (data.city !== undefined && data.city !== null) {
+    if (self.opens === null)
+      throw new Error("No game is played in this world to open its city");
+    self.opens(data.city);
+  }
 
   //the bulldozers back at it, as far on as they would have got meanwhile
   //- or sent to whatever a save from before they were kept left half down

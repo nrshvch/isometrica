@@ -22,8 +22,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   ground moved, rock dug and put back), `sites.js` (`world.sites`: put up, in
   another's place, out of a save; rubble), `blast.js` (blown up, hit, fallen, set
   on fire).
-- `city.js` + `city/` (buildings, roads, water): a city and every change made
-  to it - build, clear, explode, replace: may it, what it costs, paid, done. The
+- `city.js` + `city/` (buildings, roads, water, its commands): a city and every
+  change made to it - build, clear, explode, replace: may it, what it costs, paid, done. The
   game's, on its way out (`docs/restructure/CITY.md`): nothing else of `src/`
   takes it in but what makes and saves one (lint).
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
@@ -49,8 +49,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - `namespace.js` - `namespace("Isometrica.X")`: the old global `Isometrica`,
   which the core and the data hang their parts on.
 - `logic.js` (the world's clock - `advance`, ticks, catching up - seeded
-  chance, names that last), `commands.js` (what the player does, as plain
-  objects: `Logic#command`), `vtime.js` (the game's time of day),
+  chance, names that last), `commands.js` (what is done to it by a word, as
+  plain objects: `Logic#command`; three its own, the rest the game's to add), `vtime.js` (the game's time of day),
   `persistence/` (saves: by region - `regions.js` - in localStorage, a
   whole save for the server sync; skill `buildings`, saves.md).
 - The world as a local server (skill `buildings`, server.md): `server.js`

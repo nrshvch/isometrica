@@ -94,16 +94,18 @@ second, and what they start takes its time.
   or a floor of a hollow under it (`core/hollows.js`; isometrica-view's `docs/view.md`, Floors).
   Over 32 bits: no `|0`, `^`, `>>` on it, no adding `dy` - `Terrain.off`,
   `step`, `terrain.beside`; `Terrain.tileOf` for its place.
-- What the player does to the world goes through `Logic#command({type,
-...})` (`core/commands.js`): `build` (code, tile, rotation, look,
+- What is done to the world by a word goes through `Logic#command({type,
+...})`, a set of its own (`core/commands.js`). Three are the world's: `look`
+  (tile, look: a block's parts picked, a bus stop), `release`, `adopt`
+  (shares.md). The rest the game adds (`Logic#commands` add); a word nobody added
+  throws, on a worker too. The city's (`core/city/citycommands.js`): `build` (code, tile, rotation, look,
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),
   `upgrade` (tile: a block a level up, going-up.md),
   `terraform` (tiles, direction), `dig` (blocks: [tile, floor's height],
-  taller: cells), `fill` (cells), `found` (tile, name), `look` (tile, look:
-  a block's parts picked, a bus stop); `city` names the city, the first
-  otherwise. Plain JSON, sent as such through the host (`view/host.js`,
+  taller: cells), `fill` (cells), `found` (tile, name); `city` names the city,
+  the first otherwise. Plain JSON, sent as such through the host (`view/host.js`,
   server.md), done in the page there and then, on a worker a frame later.
 - The client sends them with `host.command(c, done)`: `buildman` (build,
   replace, demolish, explode, fireUp, upgrade, founding),

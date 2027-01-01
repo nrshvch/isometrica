@@ -24,7 +24,7 @@
 
 ## Clearing ground
 
-- Ground cleared (a `clear` command, `core/commands.js`, sent by
+- Ground cleared (a `clear` command, `core/city/citycommands.js`, sent by
   `client/clearworks.js` clear; `core/city.js` clearTile pays,
   `core/clearing.js` does it)
   is gone from the world as soon as it is paid for; what stood on it in

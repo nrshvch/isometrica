@@ -37,6 +37,12 @@ its row as JSON. Nothing at all: no record.
 The kinds of record are numbers in `regions.js`; one given up (13, the hollows
 with their floors and ceilings) is never used again.
 
+What of it is the game's is one section (`CityPersistence#keep`; given by
+`CityService`, the first city's): its part of the header and of a whole save (the
+`city`), a number of each building (who lives in it), the money made while away;
+`opens` puts it back. A world with no game has neither: it saves nothing, and a
+save with a city throws.
+
 The header: the save's version, id, `savedAt`, the game's time, `seed`,
 `named`, the city's own (name, tile, money, research, who is on the way in,
 what waits to replace what), the view; `form: "regions"`, `size: 24`.

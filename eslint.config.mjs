@@ -58,7 +58,7 @@ var ENGINE = "(^|/)engine(/|$)",
   ECONOMY =
     "(^|/)(rules|worth|gatherreq|research(direction|state)|marketsrv|city(population|jobs|resources|stats)|laboratory)(\\.js)?$",
   // the city, which is the game's and on its way out (docs/restructure/CITY.md)
-  CITY = "(^|/)city(srv|buildings|roads|water|tilesparams)?(\\.js)?$",
+  CITY = "(^|/)city(srv|buildings|commands|roads|water|tilesparams)?(\\.js)?$",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
   // its name, and its folder from another app's; a file of a package may be
@@ -347,8 +347,8 @@ export default [
     [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, GROUND_BESIDE],
     "isometrica",
   ),
-  // the world is there without a city: what makes one, what saves it and its
-  // tests alone take it in
+  // the world is there without a city: what makes one and its tests alone take
+  // it in
   {
     ...boundary(
       ["packages/isometrica/src/**"],
@@ -359,7 +359,6 @@ export default [
       "packages/isometrica/src/core/city{,srv}.js",
       "packages/isometrica/src/core/city/**",
       "packages/isometrica/src/core/{logic,main}.js",
-      "packages/isometrica/src/core/persistence/citypersistence.js",
       "packages/isometrica/src/**/*.test.js",
     ],
   },

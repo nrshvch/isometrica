@@ -667,13 +667,13 @@ CityRegions.prototype.forget = function (key) {
  * The header and the regions changed since the last save, as rows to write.
  *
  * @param world {Logic}
- * @param city {City}
+ * @param section {Object} what of it is the game's (CityPersistence#keep)
  * @param data {Object} the save's header fields (CityPersistence#header)
  * @returns {{header: Object, rows: Array[], keys: number[]|null}} rows
  *          [key, row text | null]; keys - every region with a record, when
  *          they came or went
  */
-CityRegions.prototype.save = function (world, city, data) {
+CityRegions.prototype.save = function (world, section, data) {
   var records = this.records,
     live = this.live,
     works = world.works ? world.works.save() : { dozers: [], waiting: [] },
@@ -702,7 +702,7 @@ CityRegions.prototype.save = function (world, city, data) {
 
   records.collect(
     function (key) {
-      var p = gather(world, city, key, worked.get(key));
+      var p = gather(world, section, key, worked.get(key));
 
       if (p.going) live.add(key);
 
@@ -727,7 +727,7 @@ CityRegions.prototype.save = function (world, city, data) {
  * A region's parts as they stand in the world (and whether anything in it
  * changes with the time alone: going).
  */
-function gather(world, city, key, works) {
+function gather(world, section, key, works) {
   var p = empty(),
     terrain = world.terrain,
     cleared = terrain.clearedTiles,
@@ -762,7 +762,6 @@ function gather(world, city, key, works) {
   });
 
   var list = world.buildingService.inRegion(key),
-    population = city.populationService,
     b,
     n;
 
@@ -777,7 +776,7 @@ function gather(world, city, key, works) {
       //going up, or upgraded: how far along it is goes with the clock
       if (v.progress !== undefined || v.upgrade !== undefined) p.going = true;
       p.buildings.push(v);
-      n = population.getResidents(b);
+      n = section.numberOf(b);
       if (n > 0) p.residents.push([b.tile, n]);
     }
     p.residents.sort(firstByTile);

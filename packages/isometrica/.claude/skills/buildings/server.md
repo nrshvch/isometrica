@@ -36,8 +36,8 @@ Records, in the order things were done: `STEPS` [n, ms] - n steps of
 away] - `Logic#resume(away)`; `COMMAND` [id] + the command's JSON; `DIGEST`
 rows (row 0 the world: clock, last name, game time, buildings, bulldozers,
 tiles waiting, the ground's edits and the names in it as two hashes -
-`Terrain#digest`; a row a city: id, money, people, buildings) - the rows
-changed, after any tick. The first frame is a snapshot (from -1) with all
+`Terrain#digest`; then the game's own, `Logic#digests`: a row a city: id, money,
+people, buildings) - the rows changed, after any tick. The first frame is a snapshot (from -1) with all
 of them. A copy is the same world because it is opened the same way and
 does the same things in the same order: the world is deterministic (one
 clock, seeded chance, names that last: core.md), so what goes over is what

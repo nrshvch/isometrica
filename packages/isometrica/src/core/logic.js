@@ -79,7 +79,11 @@ function Logic(options) {
   this.tileParams = new TileParamsMan(this);
   //its road networks, as the game played in it has them (core/networks)
   this.networks = [];
-  this.cities = new CityService(this);
+  //and what a copy of it is checked by, besides the world's own (core/server
+  //digest): function(table, row) each, writing the row it is given
+  this.digests = [];
+  //what can be done to it by a word, the game's added (core/commands)
+  this.commands = new Commands(this);
   //the bulldozers out, clearing and bringing down (core/works)
   this.works = new Works(this);
   //roads shut for a while (core/closures), how busy they are where the
@@ -99,6 +103,7 @@ function Logic(options) {
     options.api ? new CitySync(options.api, store) : null,
     options.initialCity,
   );
+  this.cities = new CityService(this);
 }
 
 var events =
@@ -192,7 +197,6 @@ Logic.prototype.start = function () {
   this.time.start();
   this.buildingService.init();
   this.envService.init();
-  this.cities.init();
 };
 
 /**
@@ -390,15 +394,15 @@ Logic.prototype.catchUp = function (ms) {
 };
 
 /**
- * Does what the player does to the world, given as a plain object - build,
- * clear, replace, blast, set on fire, shape the ground, found a city
- * (core/commands): the one way in, for it to be sent from anywhere later.
+ * Does what is done to the world by a word, given as a plain object
+ * (core/commands): the one way in, for it to be sent from anywhere. Most are the
+ * game's played in it; one nobody added throws.
  *
  * @param command {{type: string}}
  * @returns {*} what it came to, by its type
  */
 Logic.prototype.command = function (command) {
-  return Commands.run(this, command);
+  return this.commands.run(command);
 };
 
 export default Logic;
