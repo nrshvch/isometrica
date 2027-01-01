@@ -164,7 +164,8 @@ export function nameAt(data, level) {
 /**
  * What the upgrade from a level to the next costs: FIRST of its price the
  * first time, GROWS times the one before each time after - or -1 for no
- * upgrade, at MAX or for what has no level.
+ * upgrade, at MAX or for what has no level. The world asks its rules
+ * (core/rules upgradeCost).
  *
  * @param data {Object}
  * @param level {number} the one it is at

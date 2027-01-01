@@ -1,6 +1,6 @@
 ---
 name: buildings
-description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, view/host, in the page or on a worker) and in shares on servers (core/share, sharehub, shareclient, test:shares). Load before changing core/city*, core/building*, core/logic, core/commands, core/construction, core/server, core/mirror, core/share*, core/persistence, view/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
+description: Buildings and roads going up and coming down - sites, clearing and bulldozers, roadworks, surfaces, demolition, blasts and health, fire, ruins, rubble, replace - and the city they make (area, road network, people, jobs, water, the economy's rules, saves by region); the core's one clock, seeded chance, names that last and commands, and test:core; the world as a local server (core/server, mirror, serve, view/host, in the page or on a worker) and in shares on servers (core/share, sharehub, shareclient, test:shares). Load before changing core/city*, core/building*, core/logic, core/commands, core/rules, core/construction, core/server, core/mirror, core/share*, core/persistence, view/host, client/buildman, demolition, explosion, fires, clearworks or roadworks.
 ---
 
 # Buildings and the city
@@ -21,6 +21,8 @@ saved.
 - `core/city.js` - every change to a city: `clearTile` (demolish, clear
   ground), `tileDown`, `replace`, `blast` / `explode` / `hit`, `fireUp`,
   `terraform`, `quoteFounding`. Hub: read in ranges.
+- `core/rules.js` - the economy as the world asks for it (`world.rules`):
+  prices, money, people, jobs; rules.md.
 - `core/city/` - `citybuildings.js` (buildBuilding, save rows),
   `cityroads.js` (area, network, cut off), `citypopulation.js`,
   `cityjobs.js`, `citywater.js`, `citystats.js`.
@@ -127,6 +129,8 @@ saved.
   subscribed by their rings, a little behind; `test:shares`.
 - [city.md](city.md) - founding, area and network, people, jobs, water,
   services, catching up, the clock, saves.
+- [rules.md](rules.md) - the economy, as the world asks for it: every call and
+  who asks, what a world goes on with.
 - [saves.md](saves.md) - a save a region at a time: the header and the
   regions' records, what marks a region changed, the rows, the cars, an
   older save moved over, the server's whole save.

@@ -22,6 +22,9 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   read in ranges.
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
+- `rules.js` - the economy as the world asks for it (`Logic` options `rules`;
+  skill `buildings`, rules.md): prices, money, people, jobs. The world asks
+  nothing of them another way, and takes in nothing they are made of.
 - `worth.js` - what a building goes without and what it is worth, in words,
   for the screens.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
@@ -88,7 +91,8 @@ into sprites - their next use is to be converted to 3D models, go3d step
 ## fixtures/
 
 What the headless tests play on, also shown by the lab
-(`isometrica/fixtures/<path>`): `trafficbed/` (the traffic testbed's world,
+(`isometrica/fixtures/<path>`): `freerules.js` (an economy that asks nothing,
+for a world without a game), `trafficbed/` (the traffic testbed's world,
 its scenarios), `cities/check.js` (`test:cities`'s check), `earth.js` (places on the Earth
 players stand on: `test:earth`). And `pins.js`: how
 the tests hold what is made of `Math.sin` the same on every machine.

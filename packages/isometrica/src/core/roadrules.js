@@ -103,7 +103,8 @@ var COST = { gravel: 0.5, cobble: 0.7, asphalt: 1 };
 
 /**
  * What a road costs to lay, a share of what asphalt does - for one laid in
- * look's material, or asphalt for one with none.
+ * look's material, or asphalt for one with none. Asked by the rules alone
+ * (core/rules costOf).
  *
  * @param [look] {Object} what it is laid in, {material}
  */

@@ -27,9 +27,11 @@ var NOWHERE = {
  * @param post {function(Object, Array=)} postMessage
  * @param [timer] {boolean} whether it moves on by the real clock (true), or
  *        only as run says
+ * @param [rules] {Object} the game's economy (core/rules), which no message
+ *        can bring: functions are not posted
  * @returns {function(Object)} what is given every message
  */
-export default function serve(post, timer) {
+export default function serve(post, timer, rules) {
   var world = null,
     server = null,
     last = 0,
@@ -61,6 +63,7 @@ export default function serve(post, timer) {
         //nothing kept here: saves go to the page (#saver)
         storage: NOWHERE,
         api: null,
+        rules: rules,
         //as it was when the page opened its copy, while this one is opened
         now: function () {
           return now !== null ? now : Date.now();

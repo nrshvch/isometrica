@@ -13,7 +13,6 @@ import Server from "isometrica/core/server";
 import ShareHub from "isometrica/core/sharehub";
 import Terrain from "isometrica/core/terrain";
 import serve from "isometrica/core/serve";
-import { wantOf } from "isometrica/core/worth";
 import {
   COAST,
   away,
@@ -34,14 +33,14 @@ function story(world, plan, seconds) {
     all = [];
 
   function each(city, second, done) {
-    var b = booksOf(city, wantOf);
+    var b = booksOf(city);
 
     all.push(b.all);
     if (done.length) is.push(second + " " + done.join(", "));
     if (second % 30 === 0) is.push(second + " " + b.line);
   }
   function say(what) {
-    var b = booksOf(world.cities.getCities()[0], wantOf);
+    var b = booksOf(world.cities.getCities()[0]);
 
     all.push(b.all);
     is.push(what + " " + b.line);

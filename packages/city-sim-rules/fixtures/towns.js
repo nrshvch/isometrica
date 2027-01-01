@@ -30,16 +30,14 @@ export function emptied(place) {
 /**
  * The city as its economy has it, now: {line: what a person reads of it, all:
  * every house's people and every business's too}.
- *
- * @param [wantOf] {function(City, Building)} what a building goes without
  */
-export function booksOf(city, wantOf) {
+export function booksOf(city) {
   var wants = {},
     each = [],
     budget = city.getBudget();
 
   city.buildings.getBuildings().forEach(function (b) {
-    var want = wantOf(city, b),
+    var want = city.rules.want(city, b),
       row = [
         b.id,
         city.population.getResidents(b),

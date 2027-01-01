@@ -1,5 +1,3 @@
-import Config from "./config";
-
 /**
  * What the player does to the world, as plain objects - {type, ...} - and
  * the one place they are done (Logic#command): so that they can be sent
@@ -52,7 +50,7 @@ var run = {
           cost +=
             tiles.cost !== undefined
               ? tiles.cost
-              : tiles.length * Config.clearTileCost;
+              : tiles.length * world.rules.prices.clearTile;
 
           return tiles;
         },

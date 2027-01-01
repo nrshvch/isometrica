@@ -18,6 +18,7 @@ import Closures from "./closures";
 import Congestion from "./congestion";
 import Responders from "./responders";
 import Commands from "./commands";
+import Rules from "./rules";
 import namespace from "./namespace.js";
 
 namespace("Isometrica.Core").Logic = Logic;
@@ -25,14 +26,17 @@ namespace("Isometrica.Core").Logic = Logic;
 /**
  * @param [options] {{tick: number, saves: string, api: string,
  *        catchUp: boolean, seed: number, storage: Storage,
- *        now: function(): number}} what the game played in the world wants
+ *        now: function(): number, rules: Object}} what the game played in
+ *        the world wants
  *        of it: how much game time a tick of it is worth, ms
  *        (VTime.setTickLength), what its cities are saved under (CityStore;
  *        in storage, localStorage unless said), where on its server they are
  *        kept as well, if it has one (CitySync), and whether its city goes on
  *        while the game is away (#catchUp); the seed its chance comes from
  *        till a save brings its own (#chance), and the real clock, for how
- *        long it was away (Date.now unless said)
+ *        long it was away (Date.now unless said); and its economy, what
+ *        things cost and who lives on what (core/rules, the city builder's
+ *        unless said)
  */
 function Logic(options) {
   options = options || {};
@@ -40,6 +44,9 @@ function Logic(options) {
   VTime.setTickLength(options.tick);
 
   this.world = this;
+  //the game's economy: every question of prices, money, people and jobs the
+  //world has goes to it (core/rules)
+  this.rules = options.rules || Rules;
   this.catchesUp = options.catchUp === true;
   if (typeof options.now === "function") this.realNow = options.now;
 

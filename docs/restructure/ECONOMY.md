@@ -8,11 +8,12 @@ and every pin the same; old faults stay; isometrica never imports the rules.
 
 - The game's, whole files: `core/city/{citypopulation,cityjobs,cityresources,citystats,laboratory}.js`,
   `core/worth.js`, `core/research*.js`, `core/gatherreq.js`.
-- The game's, inside the world's files: the prices in `core/config.js`; income,
-  budget, money checks in `core/city.js`; `produce`, `demand` in
-  `core/building.js`; `costOf` in `core/levels.js` and `citybuildings.js`;
-  `costShare` in `core/roadrules.js`; in the class data `constructionCost`,
-  `producing`, `demanding`, `taxPerResident`.
+- The game's, gathered in `core/rules.js` by step 2: what a building makes and
+  costs a tick, income, budget, `costOf`.
+- The game's, its numbers inside the world's files still, read by the rules
+  alone (`core/rules.test.js`): the prices in `core/config.js`; `costOf` in
+  `core/levels.js`; `costShare` in `core/roadrules.js`; in the class data
+  `constructionCost`, `producing`, `demanding`, `taxPerResident`.
 - The world's: buildings, roads, area, water, construction, saves, shares, and
   how many a building holds (`citizenCapacity`, `jobs`, `needsJobs`): citygen
   balances by it, traffic goes by it. Who lives and works there is the game's.
@@ -41,8 +42,13 @@ buildings): `open` does no `init`.
        two Earth towns tick by tick; hashes of the frames, on the worker and in
        shares; the listeners' order. In `city-sim-rules` (its `CLAUDE.md`), asked of
        a city, so that they stand while the code moves; the frames in `test:earth` too.
-2. The seam, the code of today behind it as the default.
-3. The app's worker entry; the view asks `world.rules`.
+2. [x] The seam, the code of today behind it as the default: `core/rules.js`,
+       each call and who asks it in isometrica's skill `buildings`, rules.md. Of the
+       world nothing else takes in the files above; outside it there are left
+       the view (`view/labels.js`: `worth`; `view/tools.js`: `constructionCost`), the
+       game (`ui/catalogue/buildings.js`, `ui/world/WorldHud.jsx`) and
+       `city-sim-rules/replacing`.
+3. The app's worker entry (`core/serve` takes the rules by its third argument); the view asks `world.rules`.
 4. The test tools take the rules; isometrica keeps one town played on rules
    that charge nothing.
 5. The numbers move.

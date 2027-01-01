@@ -6,7 +6,6 @@ import { ROAD, LOT, WATER, KEPT } from "../../src/citygen/plan";
 import { info } from "../../src/citygen/catalogue";
 import * as RoadRules from "../../src/core/roadrules";
 import Logic from "../../src/core/logic";
-import { wantOf } from "../../src/core/worth";
 
 var WAYS = ["<", "^", ">", "v"];
 
@@ -302,7 +301,7 @@ export function open(save) {
     jobs = 0;
 
   city.buildingService.getBuildings().forEach(function (b) {
-    var want = wantOf(city, b);
+    var want = city.rules.want(city, b);
 
     if (want !== null)
       (wants[want] || (wants[want] = [])).push(

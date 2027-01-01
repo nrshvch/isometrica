@@ -1,12 +1,7 @@
 import namespace from "./namespace.js";
 import Events from "shared/events";
-import Laboratory from "./city/laboratory";
-import CityStats from "./city/citystats";
 import CityBuildings from "./city/citybuildings";
-import CityResources from "./city/cityresources";
 import CityTilesParams from "./city/citytilesparams";
-import CityPopulation from "./city/citypopulation";
-import CityJobs from "./city/cityjobs";
 import CityWater from "./city/citywater";
 import CityRoads from "./city/cityroads";
 import ServiceCode from "./servicecode";
@@ -14,7 +9,6 @@ import Resource from "./resourcecode";
 import BuildingCode from "../data/buildingcode";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
-import Config from "./config";
 import Terrain from "./terrain";
 import ErrorCode from "./errorcode";
 import TerrainType from "./terraintype";
@@ -53,25 +47,31 @@ function City(world, tile, id) {
   this.rename = Events.event(events.rename);
 
   this.root = this.world = world;
+  this.rules = world.rules;
   this._id = world.cities.nameCity(id);
   this._tile = tile;
   //founded when, game time (VTime#now: saved, unlike Logic#clock); a save
   //puts its own back (#load)
   this.timeEstablished = world.time ? world.time.now : 0;
 
+  //what is the game's of it: made here, started below
+  var open = this.rules.open(this);
+
   this.tilesParams = this.tileParamsService = new CityTilesParams(this);
   this.resourcesModule =
     this.resources =
     this.resourcesService =
-      new CityResources(this);
-  this.statsService = new CityStats(this);
-  this.populationService = this.population = new CityPopulation(this);
-  this.jobs = this.jobsService = new CityJobs(this);
-  this.lab = this.laboratoryService = new Laboratory(this);
+      open.resources;
+  this.statsService = open.stats;
+  this.populationService = this.population = open.population;
+  this.jobs = this.jobsService = open.jobs;
+  this.lab = this.laboratoryService = open.lab;
   this.buildings = this.buildingService = new CityBuildings(this);
   this.water = this.waterService = new CityWater(this);
   this.roads = this.roadService = new CityRoads(this);
 
+  //in this order: it is who of them is told of a tick first (and of a
+  //building gone), which is how the game goes
   this.statsService.init();
   this.waterService.init();
   this.roadService.init();
@@ -85,6 +85,8 @@ City.events = events;
 
 City.prototype._name = "";
 City.prototype.world = null;
+//the game's economy, its world's (core/rules)
+City.prototype.rules = null;
 City.prototype._tile = -1;
 
 /**
@@ -131,70 +133,21 @@ City.prototype.missing = function (building) {
 };
 
 /**
- * What a building did for the treasury on the last tick: what it made, less
- * what it cost to run, plus the taxes of whoever lives in it.
+ * What a building did for the treasury on the last tick (core/rules income).
  *
  * @param building {Building}
  * @returns {number} money per tick, negative when it costs more than it brings
  */
 City.prototype.getBuildingIncome = function (building) {
-  return (
-    (building.producing[Resource.money] || 0) -
-    (building.demanding[Resource.money] || 0) +
-    this.populationService.getTaxes(building)
-  );
+  return this.rules.income(this, building);
 };
 
 /**
- * Where the city's money came from and went on the last tick, the way the
- * buildings were paid and billed for it (see Building): the taxes of the
- * people in the houses, what the businesses took over the counter, and the
- * upkeep of the water towers, the city hall and the rest - the roads cost
- * nothing to keep.
- *
- * @returns {{taxes: number, commerce: number, income: number, water: number,
- *          cityHall: number, other: number, upkeep: number, net: number}}
- *          money per tick, upkeep as what is paid
+ * Where the city's money came from and went on the last tick (core/rules
+ * budget).
  */
 City.prototype.getBudget = function () {
-  var buildings = this.buildingService.getBuildings(),
-    r = {
-      taxes: this.populationService.getTaxIncomeAmount(),
-      commerce: 0,
-      water: 0,
-      cityHall: 0,
-      other: 0,
-    },
-    building,
-    data,
-    paid,
-    i;
-
-  for (i = 0; i < buildings.length; i++) {
-    building = buildings[i];
-    data = building.data;
-
-    r.commerce += building.producing[Resource.money] || 0;
-
-    paid = building.demanding[Resource.money] || 0;
-
-    if (paid === 0) continue;
-
-    if (data.waterRadius) {
-      //whatever waters the town: a water tower, a pump station
-      r.water += paid;
-    } else if (building.buildingCode === BuildingCode.cityHall) {
-      r.cityHall += paid;
-    } else {
-      r.other += paid;
-    }
-  }
-
-  r.income = r.taxes + r.commerce;
-  r.upkeep = r.water + r.cityHall + r.other;
-  r.net = r.income - r.upkeep;
-
-  return r;
+  return this.rules.budget(this);
 };
 
 /**
@@ -281,7 +234,7 @@ function demolitionOf(self, building) {
     }),
     cost: building.demolishing
       ? 0
-      : building.tiles().length * Config.clearTileCost,
+      : building.tiles().length * self.rules.prices.clearTile,
   };
 }
 
@@ -354,11 +307,11 @@ City.prototype.quoteClear = function (tiles) {
     if (this.world.terrain.beingCleared(tiles[i])) busy = true;
   }
 
-  var cost = count * Config.clearTileCost + paid;
+  var cost = count * this.rules.prices.clearTile + paid;
 
   return {
     error:
-      cost === 0 && !more
+      count === 0 && !more
         ? busy
           ? ErrorCode.BEING_CLEARED
           : ErrorCode.NOTHING_TO_CLEAR
@@ -392,7 +345,7 @@ City.prototype.clearTile = function (tile) {
 
   var tiles = clearedBy(this, tile),
     terrain = this.world.terrain,
-    cost = tiles.length * Config.clearTileCost,
+    cost = tiles.length * this.rules.prices.clearTile,
     i;
 
   if (
@@ -534,7 +487,7 @@ City.prototype.quoteReplace = function (tile, code, rotation) {
     return r;
   }
 
-  var cost = CityBuildings.costOf(parseInt(code, 10)),
+  var cost = this.rules.costOf(parseInt(code, 10)),
     money;
 
   //demolished, paid for already; being brought down, nothing more to send
@@ -626,7 +579,7 @@ City.prototype.replace = function (tile, code, rotation, look) {
       tiles: [],
     };
 
-  this.resourcesService.sub(CityBuildings.costOf(code));
+  this.resourcesService.sub(this.rules.costOf(code));
   this.buildingService.replaceLater(code, quote.tile, rotation, look);
 
   return {
@@ -1199,7 +1152,7 @@ City.prototype.quoteUpgrade = function (tile) {
   )
     r.error = ErrorCode.CANT_UPGRADE;
   else {
-    r.cost = Levels.costOf(building.data, building.level);
+    r.cost = this.rules.upgradeCost(building.buildingCode, building.level);
     r.level = building.level + 1;
     if (
       tooHigh(
@@ -1405,7 +1358,7 @@ City.prototype.quoteDig = function (blocks, taller) {
   return quoteReshape(
     this,
     this.world.terrain.hollows.dig(blocks, taller),
-    Config.digTileCost,
+    this.rules.prices.digTile,
     blocks.length > 0 ? blocks[0][0] : taller ? taller[0] : -1,
   );
 };
@@ -1420,7 +1373,7 @@ City.prototype.quoteFill = function (cells) {
   return quoteReshape(
     this,
     this.world.terrain.hollows.fill(cells),
-    Config.digTileCost,
+    this.rules.prices.digTile,
     cells[0],
   );
 };
@@ -1513,7 +1466,7 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
     return quoteReshape(
       this,
       this.world.terrain.hollows.shift(tiles, direction),
-      Config.terraformTileCost,
+      this.rules.prices.terraformTile,
       tiles[0],
     );
 
@@ -1612,21 +1565,21 @@ City.prototype.quoteTerraform = function (tiles, direction, moves) {
         continue;
       } else {
         planted.push(building.tile);
-        cost += Config.clearTileCost;
+        cost += this.rules.prices.clearTile;
       }
     }
 
     //what the tile is and what grows there are looked up before the
     //ground moves
     cost +=
-      Config.terraformTileCost *
+      this.rules.prices.terraformTile *
       ((moves ? rises(before, after, tile) : direction > 0) &&
       terrain.getTerrainType(tile) === TerrainType.water
-        ? Config.terraformWaterFactor
+        ? this.rules.prices.terraformWater
         : 1) *
       (moves ? stepsOf(before, after, tile) : 1);
 
-    if (world.envService.hasScenery(tile)) cost += Config.clearTileCost;
+    if (world.envService.hasScenery(tile)) cost += this.rules.prices.clearTile;
   }
 
   if (blocked.length > 0)
@@ -1862,7 +1815,7 @@ City.quoteFounding = function (world, code, anchors, rotation) {
   return CityBuildings.quote(
     {
       world: world,
-      resources: CityResources.START,
+      resources: world.rules.start,
       available: null,
       cityHall: false,
     },

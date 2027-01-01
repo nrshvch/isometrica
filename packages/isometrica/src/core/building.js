@@ -6,7 +6,6 @@
  * To change this template use File | Settings | File Templates.
  */
 import BuildingState from "./buildingstate";
-import Resources from "./resources";
 import Events from "shared/events";
 import VTime from "./vtime";
 import Burning from "./burning";
@@ -15,23 +14,12 @@ import Burning from "./burning";
  */
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
-import TileIterator from "./tileiterator";
 /**
  * @type {TileIteratorRadial}
  */
 import TileIteratorRadial from "./tileiteratorradial";
-/**
- * @type {TerrainType}
- */
-import TerrainType from "./terraintype";
-/**
- * @type {GatherReq}
- */
-import GatherReq from "./gatherreq";
-import Terrain from "./terrain";
 
 import Construction from "./construction";
-import Rotation from "./rotation";
 import Surface from "./surface";
 import Levels from "./levels";
 
@@ -42,6 +30,8 @@ var events = {
 function Building() {
   Construction.constructor(this);
 
+  //what it made and cost on the last tick: the rules' to write (core/rules
+  //tick)
   this.producing = {};
   this.demanding = {};
 }
@@ -541,59 +531,6 @@ function onDispose(self, args, tickSubscriptionId) {
   updateEffectOnTileParams(self);
 }
 
-function checkFullfilRequirements(self) {
-  var world = self.world;
-  var data = BuildingData[self.buildingCode];
-  //turned round, the footprint's sides swap
-  var sizeX = Rotation.sizeX(data, self.rotation),
-    sizeY = Rotation.sizeY(data, self.rotation);
-
-  if (!world) throw "World is not set yet";
-
-  if (data.requirement === GatherReq.inGrassLand) {
-    var occupiedIterator = self.occupiedTiles();
-
-    while (!occupiedIterator.done) {
-      var tile = occupiedIterator.next();
-      var terrainType = world.terrain.getTerrainType(tile);
-      if (terrainType !== TerrainType.grass) return false;
-    }
-  } else if (data.requirement === GatherReq.nearTree) {
-    var iter = new TileIterator(
-      self.tile - Terrain.dx,
-      self.tile - Terrain.dy,
-      sizeX + 2,
-      sizeY + 2,
-    );
-    while (!iter.done) {
-      tile = iter.next();
-      var b = world.buildings.get(tile);
-
-      if (b === undefined && world.envService.hasTree(tile)) return true;
-      else if (b !== null) {
-        var d = BuildingData[b.buildingCode];
-        if (d.classCode === BuildingClassCode.tree) return true;
-      }
-    }
-  } else if (data.requirement === GatherReq.nearWater) {
-    iter = new TileIterator(
-      self.tile - Terrain.dx,
-      self.tile - Terrain.dy,
-      sizeX + 2,
-      sizeY + 2,
-    );
-    while (!iter.done) {
-      tile = iter.next();
-      var t = world.terrain.getTerrainType(tile);
-      if (t === TerrainType.water || t === TerrainType.shore) {
-        return true;
-      }
-    }
-  }
-
-  return true;
-}
-
 /**
  * Updates params of tiles that are affected by effect of this building
  * @param self
@@ -633,70 +570,11 @@ function onTick(sender, args, self) {
   if (hazards(self, VTime.millisecondsPerTick / HOUR)) return;
   if (fallsLater(self)) return;
 
-  //coming down: nothing made, nothing wanted
-  if (self.demolishing) {
-    Resources.clear(self.producing);
-    Resources.clear(self.demanding);
-    return;
-  }
-
-  produce(self);
-  demand(self);
+  self.world.rules.tick(self);
 }
 
 function onStateChange(sender, args, self) {
   updateEffectOnTileParams(self);
-}
-
-function produce(self) {
-  Resources.clear(self.producing);
-
-  var data = BuildingData[self.buildingCode];
-  var city = self.getCity();
-
-  //before a city is founded there is no treasury to pay into
-  if (city === null) return;
-
-  //a shop with no street to it or no water in it takes nothing over the counter
-  if (city.missing(self) !== null) return;
-
-  if (
-    self._state == BuildingState.ready &&
-    (data.requirement === undefined ||
-      data.requirement === GatherReq.none ||
-      checkFullfilRequirements(self))
-  ) {
-    //a business makes what it makes only as far as it has the people for
-    //it - and a storey's worth more for every storey it has been upgraded
-    Resources.mul(
-      self.producing,
-      data.producing,
-      city.jobs.getStaffing(self) * Levels.share(data, self.level),
-    );
-    city.resources.add(self.producing);
-  }
-}
-
-function demand(self) {
-  Resources.clear(self.demanding);
-
-  var data = BuildingData[self.buildingCode];
-  var city = self.getCity();
-
-  if (city === null) return;
-
-  //a town nobody has moved into yet runs up no bills - the player gets to
-  //look around before the clock starts ticking
-  if (city.population.getPopulation() === 0) return;
-
-  //and what is cut off from it is not the city's to keep up
-  if (city.roadService.cutOff(self) !== null) return;
-
-  if (self._state == BuildingState.ready) {
-    Resources.add(self.demanding, self.demanding, data.demanding);
-
-    city.resources.sub(self.demanding);
-  }
 }
 
 //what of a building goes into its save, kept behind a setter that marks its

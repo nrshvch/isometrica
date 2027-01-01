@@ -47,6 +47,8 @@ It has no borders: all land is the city's (`Construction#getCity`).
 
 ## People, jobs, water
 
+(The people and the jobs are the game's, reached through the rules: rules.md.)
+
 - `core/city/citypopulation.js`: each house keeps how many live in it (saved
   by its tile; an old save with a head count only fills oldest first). The
   city grows into the room its houses have - beds, while they have a road,

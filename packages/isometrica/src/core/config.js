@@ -6,6 +6,8 @@ import namespace from "./namespace.js";
 var Core = namespace("Isometrica.Core");
 Core.Config = {
   tickDelay: 1000,
+  //the prices: asked of the world's rules, which alone read them here
+  //(core/rules prices)
   //what it costs to take one tile's worth of anything off the map, whether
   //that is a bulldozed tile or a tree or rock a construction site has to
   //make way for

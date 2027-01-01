@@ -182,6 +182,9 @@ OnWorker.prototype.open = function () {
   delete options.api;
   delete options.now;
   delete options.initialCity;
+  //and what cannot be posted: the worker has the rules of its own
+  //(isometrica core/serve)
+  delete options.rules;
   this.worker.postMessage({
     type: "open",
     options: options,

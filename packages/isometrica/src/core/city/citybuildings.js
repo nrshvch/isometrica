@@ -7,7 +7,6 @@ import BuildingData from "../../data/buildings";
 import BuildingClassCode from "../../data/classcode";
 import ErrorCode from "../errorcode";
 import Resource from "../resourcecode";
-import Config from "../config";
 import Building from "../building";
 import BuildingState from "../buildingstate";
 import Levels from "../levels";
@@ -131,30 +130,6 @@ CityBuildings.variantIn = variantIn;
 CityBuildings.variantOf = variantOf;
 
 /**
- * What putting code down costs: what the catalogue says - for a road, the
- * share of it what it is laid in costs (core/roadrules costShare).
- *
- * @param code {number}
- * @param [look] {Object} what it would look like - for a road, {material}
- * @returns {Object} resources
- */
-function costOf(code, look) {
-  var data = BuildingData[code],
-    cost = data.constructionCost || {},
-    out = {},
-    share;
-
-  if (data.classCode !== BuildingClassCode.road) return cost;
-
-  share = RoadRules.costShare(look);
-  for (var key in cost) out[key] = Math.round(cost[key] * share);
-
-  return out;
-}
-
-CityBuildings.costOf = costOf;
-
-/**
  * The road on tile that a road laid in look's material would be an upgrade
  * of - gravel to cobbles or asphalt, cobbles to asphalt (core/roadrules
  * MATERIALS) - or null. A road laid over one like that takes its place for
@@ -243,7 +218,7 @@ CityBuildings.prototype.buildBuilding = function (
       road !== null
         ? upgradeTest(this, code, look)
         : buildTest(this, code, tile, rotate, look),
-    cost = costOf(code, look);
+    cost = city.rules.costOf(code, look);
 
   if (road !== null && errorCode === ErrorCode.NONE) {
     upgrade(this, road, look, cost);
@@ -328,7 +303,7 @@ CityBuildings.prototype.buildBuilding = function (
  * want of money only - its price is still worth knowing.
  *
  * A road laid over a lesser one is quoted at a road's price (upgradeOf) -
- * and a road at what it is laid in costs (costOf).
+ * and a road at what it is laid in costs (core/rules costOf).
  *
  * @param code {number}
  * @param anchors {number[]} the tile each building would stand on
@@ -395,7 +370,7 @@ function quote(context, code, anchors, rotation, looks) {
 
   for (i = 0; i < anchors.length; i++) {
     tile = anchors[i];
-    cost = costOf(code, looks ? looks[i] : undefined);
+    cost = context.world.rules.costOf(code, looks ? looks[i] : undefined);
 
     //a road paved over is there already, on ground that took it
     upgrading =
@@ -483,7 +458,7 @@ CityBuildings.prototype.buildRoad = function (code, tile0, tile1) {
 
     root.buildings.build(building);
 
-    city.resources.sub(costOf(code));
+    city.resources.sub(city.rules.costOf(code));
 
     this._buildings.push(building);
 
@@ -987,7 +962,7 @@ function clearingCost(world, code, tile, rotation) {
     if (world.envService.hasScenery(TileIterator.next(iter))) cleared++;
   }
 
-  return cleared * Config.clearTileCost;
+  return cleared * world.rules.prices.clearTile;
 }
 
 function onBuildingRemoved(sender, building, self) {
@@ -1007,7 +982,7 @@ function upgradeTest(self, code, look) {
 
   if (city.laboratoryService.getAvailableBuildings()[code] !== true)
     return ErrorCode.BUILDING_NOT_AVAIL;
-  if (!city.resources.hasEnough(costOf(code, look)))
+  if (!city.resources.hasEnough(city.rules.costOf(code, look)))
     return ErrorCode.NOT_ENOUGH_RES;
 
   return ErrorCode.NONE;
@@ -1020,7 +995,7 @@ function buildTest(self, code, tile, rotation, look) {
 
   var city = self.city;
 
-  var cost = costOf(code, look),
+  var cost = city.rules.costOf(code, look),
     availableBuildingList = city.laboratoryService.getAvailableBuildings();
 
   if (availableBuildingList[code] !== true) return ErrorCode.BUILDING_NOT_AVAIL;
