@@ -3,12 +3,13 @@
 What things cost, who lives and works where and the treasury are the game's.
 The world asks them of one object, `Logic` options `rules` (`world.rules`,
 `city.rules`), by the calls below and no others, and has none of its own: without
-the option `Logic` throws, in the page and on a worker alike. The city builder's
-are `packages/city-sim-rules` (`/economy`; how they go: its skill `economy`);
-`fixtures/freerules.js` is the least a world goes on, everything free, and
-`core/rules.test.js` plays one on it. What is made of them is the world's still:
-`City` reads its services by the names it always had, so a save, a digest and
-a screen read the same.
+the option a city throws - made, opened or its founding quoted, in the page and on
+a worker alike - and a world with no city in it goes on, whatever stands there.
+The city builder's are `packages/city-sim-rules` (`/economy`; how they go: its
+skill `economy`); `fixtures/freerules.js` is the least a world goes on, everything
+free, and `core/rules.test.js` plays one on it. What is made of them is the
+world's still: `City` reads its services by the names it always had, so a save, a
+digest and a screen read the same.
 
 | call                                                           | what it gives                                                                                                                                 | who asks                                                                                                                          |
 | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,7 +18,7 @@ a screen read the same.
 | `costOf(code, look)`                                           | resources to put it up; a variant's by its own code, a road's by `look.material`                                                              | `citybuildings` (test, quote, build, pave), `City` replace; the view, what floats up over one with no `expense` (`view/tools.js`) |
 | `upgradeCost(code, level)`                                     | money to the next level, -1 for none                                                                                                          | `City#quoteUpgrade`                                                                                                               |
 | `open(city)`                                                   | the services below, made, listening to nothing: `City` calls `init`, stats first, then its own water and roads, population, its own buildings | `City`                                                                                                                            |
-| `tick(building)`                                               | nothing: pays and charges for a tick of it, `producing` and `demanding` on it written. Every building every tick: hot                         | `building.js` onTick, once burnt, fallen and the like are seen to                                                                 |
+| `tick(building)`                                               | nothing: pays and charges for a tick of it, `producing` and `demanding` on it written. Every building of a city every tick: hot               | `building.js` onTick, once burnt, fallen and the like are seen to                                                                 |
 | `income(city, building)`, `budget(city)`                       | the last tick's money, of a building and of all                                                                                               | `City#getBuildingIncome`, `#getBudget`, for the screens                                                                           |
 | `want(city, building)`                                         | what it goes without, a word of the game's, or null                                                                                           | the view, over the building (`view/labels.js`); the cities' check (`fixtures/cities/check.js`)                                    |
 | `wordFor(want)`                                                | that in words                                                                                                                                 | the view (`view/labels.js`)                                                                                                       |

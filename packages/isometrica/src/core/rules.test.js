@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 import generate from "../citygen/index";
 import FREE from "../../fixtures/freerules";
 import BuildingData from "../data/buildings";
+import Building from "./building";
+import BuildingState from "./buildingstate";
 import City from "./city";
 import ErrorCode from "./errorcode";
 import Logic from "./logic";
@@ -137,6 +139,40 @@ describe("a world on rules of its own", function () {
         open(FREE, made).persistence.snapshot(),
       ),
     ).toThrow("given no rules");
+  });
+
+  // a house, one going up, one the bulldozers are at, one on fire, one falling
+  // down: whoever put them there, no city did
+  it("ticks a building of no city and asks no rules of it, given any or not", function () {
+    [undefined, FREE].forEach(function (given) {
+      var asked = 0,
+        rules = given && Object.assign({}, given, { tick: () => void asked++ }),
+        world = open(rules, null),
+        spot = Terrain.convertToIndex(31979, 27187),
+        [house, site, going, fire, wreck] = [true, 0, true, true, true].map(
+          function (progress, i) {
+            var b = new Building();
+
+            b.init(world, 4013, Terrain.off(spot, i * 4, 0), 0, progress);
+            world.buildings.build(b);
+
+            return b;
+          },
+        );
+
+      going.demolishing = true;
+      fire.ignite(world.time.now);
+      wreck.health = 1;
+      world.advance(200 * 1000);
+
+      expect(world.cities.getCities()).toEqual([]);
+      expect(house.getState()).toBe(BuildingState.ready);
+      expect(site.getProgress()).toBe(1);
+      expect(going.getState()).toBe(BuildingState.ready);
+      expect(fire.getState()).toBe(BuildingState.ruin);
+      expect(world.buildings.get(wreck.tile)).toBe(wreck);
+      expect(asked).toBe(0);
+    });
   });
 
   // (the city builder's are no more and no less: city-sim-rules' economy.test.js)

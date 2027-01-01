@@ -118,7 +118,7 @@ InThread.prototype.check = function () {
  * @param options {Object} what the world was made with (Logic options):
  *        the worker's is made the same, but for its rules
  * @param worker {Worker} the game's own, on core/serve with the game's rules:
- *        they cannot be posted to it, and it opens no world without them
+ *        they cannot be posted to it, and no city opens there without them
  */
 export function OnWorker(world, options, worker) {
   var self = this;

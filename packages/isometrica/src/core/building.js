@@ -563,13 +563,14 @@ function updateEffectOnTileParams(self) {
 }
 
 function onTick(sender, args, self) {
-  self.getCity();
   self.burn(self.world.time.now);
   //come down by itself: gone
   if (hazards(self, VTime.millisecondsPerTick / HOUR)) return;
   if (fallsLater(self)) return;
 
-  self.world.rules.tick(self);
+  //of no city, it pays nobody and nobody pays for it: no rules are asked, and
+  //the world may have none
+  if (self.getCity() !== null) self.world.rules.tick(self);
 }
 
 function onStateChange(sender, args, self) {

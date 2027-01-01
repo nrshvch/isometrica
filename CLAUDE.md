@@ -54,7 +54,7 @@ The packages:
 - `packages/city-sim-rules/` - the city builder's rules, headless, for the
   game and its server alike: the tick, going on while away, the choice of a
   start, the city's area, a replacement's price, and the economy: prices, taxes,
-  people, jobs, the treasury (`/economy`; its skill `economy`). No world goes
+  people, jobs, the treasury (`/economy`; its skill `economy`). No city goes
   without one, and isometrica has none of its own. No screens (its `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
