@@ -320,16 +320,23 @@ function crown(tree, skin, sides, rings, open, area) {
   return seen;
 }
 
+// @hot a model made: every face of it
 function areaOf(a, b, c) {
-  var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-    v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  return area(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+}
+
+// a triangle's area by its corners' numbers
+// @hot a model made: every face of it
+function area(ax, ay, az, bx, by, bz, cx, cy, cz) {
+  var u0 = bx - ax,
+    u1 = by - ay,
+    u2 = bz - az,
+    v0 = cx - ax,
+    v1 = cy - ay,
+    v2 = cz - az;
 
   return (
-    Math.hypot(
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ) / 2
+    Math.hypot(u1 * v2 - u2 * v1, u2 * v0 - u0 * v2, u0 * v1 - u1 * v0) / 2
   );
 }
 
@@ -348,23 +355,23 @@ function seenOf(up) {
 }
 
 function normalOf(a, b, c, from) {
-  var u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-    v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
-    n = [
-      u[1] * v[2] - u[2] * v[1],
-      u[2] * v[0] - u[0] * v[2],
-      u[0] * v[1] - u[1] * v[0],
-    ],
-    l = Math.hypot(n[0], n[1], n[2]) || 1,
+  var u0 = b[0] - a[0],
+    u1 = b[1] - a[1],
+    u2 = b[2] - a[2],
+    v0 = c[0] - a[0],
+    v1 = c[1] - a[1],
+    v2 = c[2] - a[2],
+    n0 = u1 * v2 - u2 * v1,
+    n1 = u2 * v0 - u0 * v2,
+    n2 = u0 * v1 - u1 * v0,
+    l = Math.hypot(n0, n1, n2) || 1,
     s =
-      n[0] * (a[0] - from[0]) +
-        n[1] * (a[1] - from[1]) +
-        n[2] * (a[2] - from[2]) <
-      0
+      n0 * (a[0] - from[0]) + n1 * (a[1] - from[1]) + n2 * (a[2] - from[2]) < 0
         ? -1 / l
         : 1 / l;
 
-  return [n[0] * s, n[1] * s, n[2] * s];
+  // alloc: the normal, its caller's to keep
+  return [n0 * s, n1 * s, n2 * s];
 }
 
 // a crown a few pixels tall: a top of n corners over a rim of n (four),
@@ -1162,50 +1169,72 @@ var fat = 1;
  * round it at 40 degrees up, in quarters of a unit: what hides behind
  * another part of it or is under the ground is not counted.
  */
+// @hot a model made to be as much of the picture as another: six times
 export function coverOf(g) {
-  var N = 160,
+  var N = COVER,
     p = g.positions,
+    index = g.indices,
+    seen = COVERED,
     all = 0,
     up = Math.sin((40 * Math.PI) / 180),
-    out = Math.cos((40 * Math.PI) / 180);
+    out = Math.cos((40 * Math.PI) / 180),
+    i,
+    o,
+    x,
+    y,
+    z;
 
   for (var way = 0; way < 4; way++) {
     var c = Math.cos(way * (Math.PI / 2) + 0.4),
-      s = Math.sin(way * (Math.PI / 2) + 0.4),
-      seen = new Uint8Array(N * N);
+      s = Math.sin(way * (Math.PI / 2) + 0.4);
 
-    for (var t = 0; t < g.indices.length; t += 3) {
-      var q = [0, 1, 2].map(function (i) {
-          var o = g.indices[t + i] * 3,
-            x = (p[o] * c - p[o + 2] * s) * TILE,
-            z = (p[o] * s + p[o + 2] * c) * TILE,
-            y = p[o + 1] * TILE;
+    seen.fill(0);
+    for (var t = 0; t < index.length; t += 3) {
+      // the triangle's corners a, b, d in the picture, and how high each is
+      o = index[t] * 3;
+      x = (p[o] * c - p[o + 2] * s) * TILE;
+      z = (p[o] * s + p[o + 2] * c) * TILE;
+      y = p[o + 1] * TILE;
 
-          return [x * 2 + N / 2, (y * out - z * up) * 2 + N / 3, y];
-        }),
-        a = q[0],
-        b = q[1],
-        d = q[2],
-        area = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+      var ax = x * 2 + N / 2,
+        ay = (y * out - z * up) * 2 + N / 3,
+        az = y;
+
+      o = index[t + 1] * 3;
+      x = (p[o] * c - p[o + 2] * s) * TILE;
+      z = (p[o] * s + p[o + 2] * c) * TILE;
+      y = p[o + 1] * TILE;
+
+      var bx = x * 2 + N / 2,
+        by = (y * out - z * up) * 2 + N / 3,
+        bz = y;
+
+      o = index[t + 2] * 3;
+      x = (p[o] * c - p[o + 2] * s) * TILE;
+      z = (p[o] * s + p[o + 2] * c) * TILE;
+      y = p[o + 1] * TILE;
+
+      var dx = x * 2 + N / 2,
+        dy = (y * out - z * up) * 2 + N / 3,
+        dz = y,
+        area = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
 
       if (Math.abs(area) < 1e-9) continue;
       for (
-        var j = Math.max(0, Math.ceil(Math.min(a[1], b[1], d[1])));
-        j <= Math.min(N - 1, Math.max(a[1], b[1], d[1]));
+        var j = Math.max(0, Math.ceil(Math.min(ay, by, dy)));
+        j <= Math.min(N - 1, Math.max(ay, by, dy));
         j++
       )
         for (
-          var i = Math.max(0, Math.ceil(Math.min(a[0], b[0], d[0])));
-          i <= Math.min(N - 1, Math.max(a[0], b[0], d[0]));
+          i = Math.max(0, Math.ceil(Math.min(ax, bx, dx)));
+          i <= Math.min(N - 1, Math.max(ax, bx, dx));
           i++
         ) {
-          var u =
-              ((i - a[0]) * (d[1] - a[1]) - (j - a[1]) * (d[0] - a[0])) / area,
-            v =
-              ((b[0] - a[0]) * (j - a[1]) - (b[1] - a[1]) * (i - a[0])) / area;
+          var u = ((i - ax) * (dy - ay) - (j - ay) * (dx - ax)) / area,
+            v = ((bx - ax) * (j - ay) - (by - ay) * (i - ax)) / area;
 
           if (u < 0 || v < 0 || u + v > 1) continue;
-          if (a[2] + (b[2] - a[2]) * u + (d[2] - a[2]) * v < 0) continue;
+          if (az + (bz - az) * u + (dz - az) * v < 0) continue;
           seen[j * N + i] = 1;
         }
     }
@@ -1214,6 +1243,10 @@ export function coverOf(g) {
 
   return all / 4;
 }
+
+// coverOf's picture, a side, and what of it is covered
+var COVER = 160,
+  COVERED = new Uint8Array(COVER * COVER);
 
 // level k of a heap of stones or a saguaro as much of the picture as its
 // nearest: its stones, its posts so much wider
@@ -1277,15 +1310,16 @@ function make(name, k, leaves, whole) {
 // a crown's snow made to lie on as much of what is seen of it as there is
 // (trees.js: at a share s down to 0.95 (1 - sqrt(s)), a tier's own): how
 // high its corners are said to be, by how much of the crown is higher
+// @hot a broadleaf's model made
 function evened(g) {
   var d = g.details,
     p = g.positions,
     STEPS = 8,
-    BINS = 256;
+    BINS = 256,
+    over = OVER;
 
   for (var pass = 0; pass < 4; pass++) {
-    var over = new Float64Array(BINS + 1);
-
+    over.fill(0);
     for (var t = 0; t < g.indices.length; t += 3) {
       var a = g.indices[t],
         b = g.indices[t + 1],
@@ -1293,8 +1327,18 @@ function evened(g) {
 
       if (d[a * 4] !== MATERIAL.LEAVES) continue;
 
-      var q = [a, b, c].map((v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]]),
-        size = areaOf(q[0], q[1], q[2]) * seenOf(g.normals[a * 3 + 1] / 127);
+      var size =
+        area(
+          p[a * 3],
+          p[a * 3 + 1],
+          p[a * 3 + 2],
+          p[b * 3],
+          p[b * 3 + 1],
+          p[b * 3 + 2],
+          p[c * 3],
+          p[c * 3 + 1],
+          p[c * 3 + 2],
+        ) * seenOf(g.normals[a * 3 + 1] / 127);
 
       for (var i = 0; i < STEPS; i++)
         for (var j = 0; j < STEPS - i; j++) {
@@ -1320,6 +1364,9 @@ function evened(g) {
       }
   }
 }
+
+// evened's: how much of a crown is as high or higher, by how high
+var OVER = new Float64Array(257);
 
 function boundsOf(g) {
   var b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
