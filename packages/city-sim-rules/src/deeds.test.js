@@ -6,9 +6,11 @@
  * to be: the failed test says what to write in fixtures/deedpins.
  */
 import { describe, expect, it } from "vitest";
+import Events from "shared/events";
+import { tileDown } from "isometrica/core/clearing";
 import Terrain from "isometrica/core/terrain";
 import { useTerragen } from "isometrica/land/index";
-import { HILL, at, said, scene } from "../fixtures/deeds";
+import { HILL, at, said, scene, short } from "../fixtures/deeds";
 import PINS from "../fixtures/deedpins";
 
 var OAK = 0,
@@ -312,6 +314,23 @@ describe("cleared", function () {
     return s.lines;
   });
 
+  // (nobody comes for it: it is done with so long after it was begun)
+  pinned("a site called off, its ground by the clock", function () {
+    var s = scene(RICH),
+      since = () =>
+        Object.keys(s.world.terrain.clearing)
+          .map((t) => said(+t, "tile") + " " + s.world.terrain.clearing[t])
+          .join("; ");
+
+    s.does({ type: "build", code: BIG, tile: at(2, 0), rotation: 0 });
+    s.wait(2, true);
+    s.say(since());
+    clear(s, [2, 0]);
+    s.say(since());
+
+    return s.lines;
+  });
+
   pinned("for who has no money written down", function () {
     var s = scene();
 
@@ -424,6 +443,39 @@ describe("put up in the place of another", function () {
     s.say("on");
     s.world.tick();
     s.ask("halls", quoteOf(s, HALL, [20], 0));
+
+    return s.lines;
+  });
+
+  // (up as one of its kinds, picked as it is asked for; by its turned size)
+  pinned("by its type, and turned", function () {
+    var s = scene(RICH);
+
+    for (var x of [1, 3, 5, 7]) {
+      s.stand(LODGE, x, 0);
+      replace(s, TREE, x, 0);
+    }
+    s.does({ type: "build", code: FARM, tile: at(10, 0), rotation: 1 });
+    s.wait(30, true);
+    replace(s, OFFICE, 10, 0);
+    replace(s, OFFICE, 11, 0, 1);
+    s.say(said(s.city.saveHead().replacing));
+    s.wait(20, true);
+    for (x of [1, 3, 5, 7]) s.say(s.row(x, 0));
+
+    return s.lines;
+  });
+
+  // (ground done with that nobody told of: whoever asks next, it goes up)
+  pinned("up as another is asked for", function () {
+    var s = scene(RICH);
+
+    s.stand(LODGE, 5, 0);
+    s.stand(LODGE, 9, 0);
+    replace(s, LODGE, 5, 0);
+    s.world.terrain.clear(at(5, 0));
+    delete s.world.terrain.clearing[at(5, 0)];
+    replace(s, LODGE, 9, 0);
 
     return s.lines;
   });
@@ -916,6 +968,37 @@ describe("fire, a blast, a fall", function () {
     return s.lines;
   });
 
+  // (what is down is hit no more; a shell, by its yard alone in reach, falls)
+  pinned("a blast by what is down, and a shell behind its yard", function () {
+    var s = scene(0);
+
+    s.stand(LODGE, 0, 0);
+    s.stand(BIG, 3, 0);
+    for (var x of [-5, 4]) s.stand(BIG, x, 4);
+    for (x of [-5, 4]) s.does({ type: "fire", tile: at(x, 4) });
+    s.wait(90, true);
+    s.stand(BIG, 0, 3);
+    s.world.buildings.get(at(0, 3)).down = [at(0, 3)];
+    s.world.buildings.get(at(3, 0)).down = [at(3, 0), at(3, 1)];
+    s.world.buildings.get(at(-5, 4)).yards = [at(-4, 4), at(-4, 5)];
+    s.world.buildings.get(at(4, 4)).yards = [at(4, 4), at(5, 4)];
+    s.does({ type: "explode", tile: at(0, 0) });
+
+    return s.lines.concat(round(s));
+  });
+
+  // (a heap of rubble is no tree to go over)
+  pinned("a blast by a tree turned round, and by rubble", function () {
+    var s = scene(RICH);
+
+    s.does({ type: "build", code: 1, tile: at(2, 0), rotation: 3 });
+    s.stand(6901, 0, 1, { pile: 3 });
+    s.stand(LODGE, 0, 0);
+    s.does({ type: "explode", tile: at(0, 0) });
+
+    return s.lines.concat(round(s));
+  });
+
   // both chances of it, and what is told before and after
   pinned("one that falls by itself", function () {
     var s = scene(0);
@@ -955,6 +1038,48 @@ describe("fire, a blast, a fall", function () {
 
     return s.lines.concat(round(s));
   });
+});
+
+// (the price floats up over it as it is told of)
+it("what a building cost is on it by the time it is told of", function () {
+  var s = scene(RICH),
+    b = s.world.buildings,
+    told = [];
+
+  Events.on(b, b.events.buildingBuilt, (sender, site) =>
+    told.push(short(site) + " " + site.expense),
+  );
+  for (var [code, x] of [
+    [FARM, 1],
+    [HALL, 3],
+    [ROAD, 5],
+  ])
+    s.does({ type: "build", code: code, tile: at(x, 0), rotation: 0 });
+  expect(told).toEqual(["4012@1,0 4500", "3@3,0 0", "4@5,0 1000"]);
+});
+
+it("a tile down is down once, and the building's region told of", function () {
+  var s = scene(RICH),
+    world = s.world,
+    touch = world.touch,
+    touched = [],
+    b = s.stand(FARM, 1, 0);
+
+  s.does({ type: "clear", tiles: [at(1, 0)] });
+  world.touch = function (tile) {
+    touched.push(tile);
+    touch.call(world, tile);
+  };
+  tileDown(world, at(1, 1));
+  tileDown(world, at(1, 1));
+  expect(b.down).toEqual([at(1, 1)]);
+  // (the building's, the ground's, the building's state)
+  expect(touched).toEqual([at(1, 0), at(1, 1), at(1, 0)]);
+  tileDown(world, at(1, 0));
+  tileDown(world, at(1, 0));
+  expect(world.buildings.get(at(1, 1))).toBe(null);
+  // (of ground bare by then nothing is down)
+  expect(b.down).toEqual([at(1, 1), at(1, 0)]);
 });
 
 it("a word nobody knows throws", function () {

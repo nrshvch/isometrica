@@ -39,7 +39,7 @@ var TILES = ["tile", "tiles", "cleared", "blocked", "held", "planted", "down"],
 
 // a building as it is called in a line: a name of its own would tell of every
 // building before it
-function short(b) {
+export function short(b) {
   return b.buildingCode + "@" + nameOf(b.tile);
 }
 

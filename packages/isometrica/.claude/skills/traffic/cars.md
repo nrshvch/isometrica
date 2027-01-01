@@ -31,7 +31,7 @@ client only draws them (below). The general rules this keeps are
 `docs/decisions.md`.
 
 - A call: a building of a city's on fire (core/fire `Fire.of`), looked for
-  every second, or one blown up (core/city explode, Responders#blast). The
+  every second, or one blown up (`core/blast` explode, Responders#blast). The
   police pull in at a road by it (sceneRoad: one the road goes straight
   through, if one does).
 - The fire engine: from the nearest of the city's fire stations whose reach

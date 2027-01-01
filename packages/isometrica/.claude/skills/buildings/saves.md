@@ -27,7 +27,7 @@ Its terrain edits (the ground store's rows, `Terrain#saveAt`: grid points
 moved, `own`, `lean`, `spans` dug, `sides`; the `names` of what is dug, a
 tile's in the order of its spans; tiles cleared, bare ground still
 growing over), the buildings standing on it (by the tile they were put down
-on; `CityBuildings#row`, as the whole save has them), who lives in each
+on; `world.sites.row`, as the whole save has them), who lives in each
 house, and the bulldozers in it and the tiles waiting for them - each with
 its place in the works' own order, so put together they are stepped in the
 order they were. A frame of `world-sync/replica`: numbers as Int32 or Float64

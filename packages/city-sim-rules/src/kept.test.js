@@ -14,7 +14,15 @@ import Terrain from "isometrica/core/terrain";
 import { ensureStops } from "isometrica/traffic/cars";
 import CoreRoads from "isometrica/traffic/coreroads";
 import { at, quietly, said, scene } from "../fixtures/deeds";
-import { DAY, SECOND, hash, moneyOf, opened, stand } from "../fixtures/play";
+import {
+  DAY,
+  SECOND,
+  hash,
+  moneyOf,
+  newWorld,
+  opened,
+  stand,
+} from "../fixtures/play";
 import PINS from "../fixtures/keptpins";
 
 var HALL = 3,
@@ -160,6 +168,41 @@ describe("a save's rows, to the byte", function () {
 
     return out.concat(names(), lines(saved(world)));
   });
+});
+
+// (its ground kept though a tile of it is done with; a storey more on one coming
+// down not begun, so nobody is told of it)
+pinned("what waits for a building coming down, opened again", function () {
+  var s = scene(1e6),
+    out = [],
+    save,
+    world;
+
+  s.stand(BIG, 1, 0);
+  s.stand(OFFICE, 5, 0);
+  s.does({ type: "replace", tile: at(1, 0), code: BLOCK, rotation: 0 });
+  while (s.world.buildings.get(at(1, 0)).down.length < 2)
+    s.world.advance(SECOND);
+  save = saved(s.world);
+  Object.assign(
+    save.city.buildings.find((r) => r.code === OFFICE),
+    { upgrade: 0.5, demolition: { down: [] } },
+  );
+  world = newWorld(() => DAY);
+  Events.on(
+    world.buildings,
+    world.buildings.events.buildingStateChange,
+    (sender, b) => out.push("told of " + said(b)),
+  );
+  world.persistence.open("economy00001", save);
+  out.push(
+    "kept " + said(Object.keys(world.buildings.held).map(Number), "tiles"),
+  );
+  out.push(
+    said(cityOf(world).quoteTerraform([save.city.buildings[0].tile], 1)),
+  );
+
+  return out;
 });
 
 // over the edge of a region: it is where it stands that it is written

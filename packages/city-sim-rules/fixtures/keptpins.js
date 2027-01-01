@@ -147,4 +147,8 @@ export default {
     '{"id":0,"name":"Testville","tile":-2092928896,"established":0,"resources":{"money":1000000},"population":{"residents":{},"joining":0},"research":{"0":0,"1":0,"2":0,"3":0}}',
     "by region 105771052 98433fd5e29e032c",
   ],
+  "what waits for a building coming down, opened again": [
+    "kept [1,0 2,0 1,1 2,1]",
+    "{error 14, tile 1,0, cost 0}",
+  ],
 };

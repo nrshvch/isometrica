@@ -28,7 +28,7 @@ saved.
   (`replaceLater`, `settle`), a road paved, rubble left. What goes up later or
   is left lying it tells of (`settled`), by the owner it was asked for;
   `core/blast.js` - blown up, hit, fallen by itself, set on fire (`explode`,
-  `blast`, `falls`, `hit`, `collapse`, `fireUp`).
+  `blast`, `falls`, `collapse`, `fireUp`).
 - `core/city.js` - every change to a city, quoted and asked for, priced and
   paid, and then done as above: `clearTile`, `replace`, `upgrade`, `terraform`,
   `dig`, `explode`, `quoteFounding`.
