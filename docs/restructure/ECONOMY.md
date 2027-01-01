@@ -31,14 +31,16 @@ What B needs: a worker entry of the app's own (functions are not posted to a
 worker); `city-sim-rules/economy` apart from `index.js`, which stays without
 imports; the view's price tags and wants asked of the world's rules; the lab
 allowed to import `city-sim-rules`; the played headless tests given the rules.
-The order of listeners is behaviour (tick: stats, population, city, buildings;
-`buildingRemoved`: water, roads, population, buildings): `open` does no `init`.
+The order of listeners is behaviour (tick: stats, population, buildings, city,
+then each building as it went up; `buildingRemoved`: water, roads, population,
+buildings): `open` does no `init`.
 
 ## Steps, each green by itself
 
-1. Pins, no code moved: costs, income, upkeep, tax, upgrades of every code;
-   two Earth towns tick by tick; hashes of the frames, on the worker and in
-   shares; the listeners' order.
+1. [x] Pins, no code moved: costs, income, upkeep, tax, upgrades of every code;
+       two Earth towns tick by tick; hashes of the frames, on the worker and in
+       shares; the listeners' order. In `city-sim-rules` (its `CLAUDE.md`), asked of
+       a city, so that they stand while the code moves; the frames in `test:earth` too.
 2. The seam, the code of today behind it as the default.
 3. The app's worker entry; the view asks `world.rules`.
 4. The test tools take the rules; isometrica keeps one town played on rules

@@ -1217,6 +1217,7 @@ async function served(mods, save, threaded) {
     plan = planOf(copy, mods.Replacement, true).plan,
     frames = Math.round((hours * 3600000) / TICK) * (1000 / FRAME),
     stats = { frames: 0, bytes: 0, answered: 0 },
+    sent = createHash("sha256"),
     ids = 0,
     send,
     run,
@@ -1225,6 +1226,7 @@ async function served(mods, save, threaded) {
   function played(bytes) {
     stats.frames++;
     stats.bytes += bytes.byteLength;
+    sent.update(new Uint8Array(bytes));
     mirror.apply(bytes);
   }
 
@@ -1317,11 +1319,13 @@ async function served(mods, save, threaded) {
   stats.diverged = mirror.diverged;
   stats.dropped = mirror.dropped;
   stats.sent = plan.length;
+  stats.frameHash = sent.digest("hex").slice(0, 16);
 
   return stats;
 }
 
-function reportServed(how, r) {
+//was: why the frames are not what they were, or "", or null for nothing known
+function reportServed(how, r, was) {
   check(
     r.same && r.diverged === 0 && r.dropped === 0 && r.answered === r.sent,
     "over the protocol, " +
@@ -1343,6 +1347,14 @@ function reportServed(how, r) {
       ", " +
       Math.round(r.ms) +
       " ms",
+  );
+  if (was === null) return;
+
+  var other = was(r.frameHash);
+
+  check(
+    other === "",
+    "the frames what they were before" + (other ? ": " + other : ""),
   );
 }
 
@@ -1417,13 +1429,13 @@ try {
 
     for (var [name, place] of Object.entries(Earth.PLACES))
       if (place.played !== undefined)
-        await townOf(name, Earth.cityOn(place), function (hash) {
-          return hours === 36 ? Earth.pinned(place, "played", hash) : "";
+        await townOf(name, Earth.cityOn(place), function (what, hash) {
+          return hours === 36 ? Earth.pinned(place, what, hash) : "";
         });
   }
 
-  //a generated town put through all of it; was: why what it came to is not
-  //what it was, or ""
+  //a generated town put through all of it; was(what, hash): why what it came
+  //to is not what it was, or ""
   async function townOf(name, out, was) {
     var t0 = performance.now(),
       a = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
@@ -1479,7 +1491,7 @@ try {
         " bytes)",
     );
     if (was !== null) {
-      var other = was(hash(a.save));
+      var other = was("played", hash(a.save));
 
       check(other === "", "what it was before" + (other ? ": " + other : ""));
     }
@@ -1683,10 +1695,13 @@ try {
       Mirror: (await server.ssrLoadModule("/src/core/mirror.js")).default,
     };
 
-    reportServed("in this thread", await served(mods, out.save, false));
+    var frames = was && ((hash) => was("frames", hash));
+
+    reportServed("in this thread", await served(mods, out.save, false), frames);
     reportServed(
       "the server on a worker thread",
       await served(mods, out.save, true),
+      frames,
     );
   }
 } catch (e) {

@@ -256,6 +256,9 @@ function run(made) {
     bounds: Regions.TREE.bounds,
   };
 
+  //every frame sent to them, as it goes out
+  var sent = createHash("sha256");
+
   function client(name, box) {
     var inbox = [],
       outbox = [],
@@ -286,6 +289,7 @@ function run(made) {
       },
     );
     c.who = hub.connect(function (m) {
+      if (m.type === "frame") sent.update(new Uint8Array(m.bytes));
       inbox.push(m);
     });
 
@@ -480,6 +484,7 @@ function run(made) {
     answers: A.answers.concat(B.answers),
     bytes: A.shares.bytes + B.shares.bytes,
     state: hash(all.join("\n")),
+    frames: sent.digest("hex").slice(0, 16),
   };
 
   hub.close();
@@ -498,8 +503,8 @@ function summary(r) {
   return "?";
 }
 
-//a generated town in shares, twice, and checked; was: why what it came to is
-//not what it was, or ""
+//a generated town in shares, twice, and checked; was(what, hash): why what it
+//came to is not what it was, or ""
 function shared(name, made, was) {
   var t0 = performance.now(),
     a = run(made),
@@ -584,7 +589,7 @@ function shared(name, made, was) {
     "the same twice: the shares' records " + a.state + " / " + b.state,
   );
   if (was !== null) {
-    var other = was(a.state);
+    var other = was("shared", a.state) || was("sent", a.frames);
 
     check(other === "", "what it was before" + (other ? ": " + other : ""));
   }
@@ -598,8 +603,8 @@ try {
 
     for (let [name, place] of Object.entries(Earth.PLACES))
       if (place.shared !== undefined)
-        shared(name + ": ", Earth.cityOn(place), function (state) {
-          return Earth.pinned(place, "shared", state);
+        shared(name + ": ", Earth.cityOn(place), function (what, is) {
+          return Earth.pinned(place, what, is);
         });
   }
 } catch (e) {

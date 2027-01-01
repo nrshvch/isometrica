@@ -37,6 +37,23 @@ core in it, and the server's bundle no citygen.
 - `tick` is how fast buildings go up and days go by, on the page and on the
   server alike.
 
+## The economy's pins
+
+What prices, taxes, people and jobs come to, held by value, asked of a city as
+the player and the world ask it and never read from where it is kept, so that
+the economy's code can move and the tests stand (`docs/restructure/ECONOMY.md`).
+The worlds they play are in `fixtures/` (`play.js`, `towns.js`), the values in
+`fixtures/prices.js` and `townpins.js`: changed and meant to be, the failed test
+says what to write there.
+
+- `prices.test.js` - what every code costs, clears, makes, holds, is upgraded
+  for; roads by material, the ground, what a city starts with, maintenance.
+- `towns.test.js` - two towns on the Earth, a tick at a time, cut off, short of
+  jobs, water and money, away; the frames one goes out in, from the page's
+  server, a worker's and its shares'. (More of them: `test:earth`.)
+- `order.test.js` - who of a city is told of a tick, or of a building gone,
+  before whom: that is how the game goes, and nothing else holds it.
+
 ## Commands (here, or `-w city-sim-rules`)
 
 - `npm test`.

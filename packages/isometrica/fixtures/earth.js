@@ -5,8 +5,9 @@
  *
  * Each: size, seed, near and spread as citygen takes them (a first town's are
  * what the game draws: city-sim-rules firstTown); what it comes to, held by
- * value - `city` the save generated, and where a test plays it `played`
- * (test:core), `shared` (test:shares), `driven` (test:traffic). Changed and
+ * value - `city` the save generated, and where a test plays it `played` and the
+ * `frames` it goes out in (test:core), `shared` and the frames `sent`
+ * (test:shares), `driven` (test:traffic). Changed and
  * meant to be: the failed test says what to write here. `known`: what is wrong
  * with it today, to the word - a fault of the world's, not of the test: green
  * while it is so and no worse; put right, `known` goes. (All three are one:
@@ -20,7 +21,9 @@ export var PLACES = {
   "first town, hills": {
     city: "4aca710e93afc8d5",
     played: "602e77af7e1dcaa2",
+    frames: "fa73859c323180ea",
     shared: "ac9fe5d20d337a4f",
+    sent: "c7805c5b78053e28",
     driven: "139 there, 7/96/0 round",
     size: "town",
     seed: 2693262067,
@@ -30,6 +33,7 @@ export var PLACES = {
   "first town, level": {
     city: "12e24e41aff27f21",
     played: "40b44ed757b439c2",
+    frames: "3381e1ece93afe52",
     size: "town",
     seed: 3093350482,
     near: [38747, 30438],
@@ -38,6 +42,7 @@ export var PLACES = {
   "first town, scarp": {
     city: "fab77703735be86e",
     shared: "eeccb13b8db4b702",
+    sent: "88047852d3c92152",
     driven: "191 there, 10/127/0 round",
     size: "town",
     seed: 853534204,
@@ -58,6 +63,7 @@ export var PLACES = {
   "town, coast": {
     city: "3baf710c5458d061",
     played: "8600a91c06c5e297",
+    frames: "880251eeda99cd43",
     driven: "143 there, 7/62/0 round",
     size: "town",
     seed: 1,
