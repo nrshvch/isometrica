@@ -1,6 +1,6 @@
 /**
- * What answers a fire or a blast in a city, as the world's agents: the fire
- * engines of its fire stations and the police - records on the world's
+ * What answers a fire or a blast, as the world's agents: the fire engines of the
+ * fire stations of its network's owner (core/networks) and the police - records on the world's
  * clock, as core/works' bulldozers are: called out, there, and back, done
  * whether anybody looks or not, the same for every player, saved with the
  * world. A fire engine there fights the fire (core/fire fight); a police car
@@ -15,6 +15,7 @@ import BuildingState from "./buildingstate";
 import ErrorCode from "./errorcode";
 import Fire from "./fire";
 import Closures from "./closures";
+import { networkAt, networkNamed, networkOf } from "./networks";
 import RoadGraph from "./roadgraph";
 import * as RoadRules from "./roadrules";
 import KINDS from "../data/responders";
@@ -28,7 +29,7 @@ var HOUR = 3600000;
 var SPEED = 1.4,
   CALL_SPEED = 1.8;
 
-//how often the cities are looked over for fires, and a call with nobody on
+//how often the buildings are looked over for fires, and a call with nobody on
 //it sent somebody again, of the world's clock, ms
 var LOOK_EVERY = 1000,
   CALL_AGAIN = 4000;
@@ -99,7 +100,7 @@ function distance(a, b) {
 }
 
 /**
- * @param world {Logic} its cities, buildings, roads, closures and clock
+ * @param world {Logic} its networks, buildings, roads, closures and clock
  */
 function Responders(world) {
   this.world = world;
@@ -161,11 +162,12 @@ Responders.OUT_STAY = OUT_STAY;
  * Something called in: a building on fire, or blown up - the road by it the
  * police pull in at, what of it there was, who is sent and who is there.
  */
-function Call(kind, tile, tiles, city, at, clock) {
+function Call(kind, tile, tiles, network, at, clock) {
   this.kind = kind;
   this.tile = tile;
   this.tiles = tiles;
-  this.city = city;
+  //the id of the network it is answered by
+  this.network = network;
   //when it was called in, game time - and of the world's clock
   this.at = at;
   this.calledAt = clock;
@@ -203,7 +205,7 @@ function owned(self, tile) {
 
 /**
  * Moves the clock on, ms: every car driven on as far as it gets, and now
- * and then the cities looked over for fires and every call seen to.
+ * and then the buildings looked over for fires and every call seen to.
  */
 Responders.prototype.tick = function (dt) {
   var store = this.store;
@@ -241,33 +243,33 @@ Responders.prototype.catchUp = function (ms) {
 
 /**
  * A building blown up (core/blast explode): the police and a fire engine
- * called to it, those of the city that blew it up - nobody, for none.
+ * called to it, by the network of whoever blew it up - nobody, for none.
  *
  * @param tile {number} its corner
  * @param tiles {number[]} what of it went up
- * @param owner {number} the city's name
+ * @param owner {number} (core/networks)
  */
 Responders.prototype.blast = function (tile, tiles, owner) {
-  var city = cityNamed(this, owner);
+  var network = networkNamed(this.world, owner);
 
-  if (city === null || !owned(this, tile) || this.calls.has(tile)) return;
+  if (network === null || !owned(this, tile) || this.calls.has(tile)) return;
 
   var call = new Call(
     BLAST,
     tile,
     tiles.slice(),
-    city._id,
+    network.id,
     now(this),
     this.clock,
   );
 
-  call.posts[POLICE] = sceneRoad(this, tiles, city);
+  call.posts[POLICE] = sceneRoad(this, tiles, network);
   this.calls.set(tile, call);
 };
 
 /**
  * One of a kind sent to what was called in at tile, from start - for what is
- * sent another way than the city's fire stations and the police: a fire
+ * sent another way than the fire stations and the police: a fire
  * helicopter, a game's own (data/responders: by the roads, or straight over
  * them to the building). Fighting fires, it fights this one as an engine
  * does (core/fire fight).
@@ -341,10 +343,12 @@ Responders.prototype.spotOut = function (station, spot) {
  * tile of it next to the road it comes out onto, the nearest first - or
  * none for no road.
  *
+ * @param station {Building}
+ * @param network {Network} (core/networks)
  * @returns {{road: number, spots: number[]}|null}
  */
-Responders.prototype.apronOf = function (station, city) {
-  var road = stationRoad(this, station, city);
+Responders.prototype.apronOf = function (station, network) {
+  var road = stationRoad(this, station, network);
 
   if (road === -1) return null;
 
@@ -360,33 +364,33 @@ Responders.prototype.apronOf = function (station, city) {
 
 //------------------------------------------------------------------ calls
 
-//every fire in a city a call, once; and each call seen to - somebody sent
+//every fire of a network's a call, once; and each call seen to - somebody sent
 //to it, or, it over, everybody sent back
 function look(self) {
   var t = now(self),
-    cities = self.world.cities.getCities(),
+    networks = self.world.networks,
+    buildings = self.world.buildings.all,
     i;
 
-  for (i = 0; i < cities.length; i++) {
-    var buildings = cities[i].buildingService.getBuildings();
-
+  for (i = 0; i < networks.length; i++) {
     for (var k = 0; k < buildings.length; k++) {
       var b = buildings[k];
 
       if (self.calls.has(b.tile) || !owned(self, b.tile)) continue;
       if (Fire.of(b, t) === null) continue;
+      if (networkOf(self.world, b) !== networks[i]) continue;
 
       var call = new Call(
         FIRE,
         b.tile,
         b.tiles(),
-        cities[i]._id,
+        networks[i].id,
         t,
         self.clock,
       );
 
       call.fire = b.fire;
-      call.posts[POLICE] = sceneRoad(self, call.tiles, cities[i]);
+      call.posts[POLICE] = sceneRoad(self, call.tiles, networks[i]);
       self.calls.set(b.tile, call);
     }
   }
@@ -402,15 +406,6 @@ function look(self) {
     standDown(self, over[i]);
     self.calls.delete(over[i].tile);
   }
-}
-
-function cityNamed(self, id) {
-  var cities = self.world.cities.getCities();
-
-  for (var i = 0; i < cities.length; i++)
-    if (cities[i]._id === id) return cities[i];
-
-  return null;
 }
 
 //whether a call is still on: a fire till it is out - put out, a while
@@ -439,9 +434,9 @@ function going(self, call, t) {
 function send(self, call) {
   if (call.posts[POLICE] === -1) return;
 
-  var city = cityNamed(self, call.city);
+  var network = networkNamed(self.world, call.network);
 
-  if (city === null) return;
+  if (network === null) return;
 
   for (var n = 0; n < SENT.length; n++) {
     var k = SENT[n];
@@ -454,21 +449,21 @@ function send(self, call) {
 
     var slot =
       k === ENGINE
-        ? sendEngine(self, call, city)
-        : sendPolice(self, call, city);
+        ? sendEngine(self, call, network)
+        : sendPolice(self, call, network);
 
     if (slot !== -1) call.cars[k] = self.store.cols.name[slot];
   }
 }
 
 /**
- * A fire engine sent to a call from the nearest of the city's fire stations
+ * A fire engine sent to a call from the nearest of its network's fire stations
  * that reaches it (data/civic station reach) with an engine in and a way
- * there by the city's roads - not one on an island. It pulls in where its
+ * there by its roads - not one on an island. It pulls in where its
  * way first comes by the building, short of the police's road. -1 for none.
  */
-function sendEngine(self, call, city) {
-  var buildings = city.buildingService.getBuildings(),
+function sendEngine(self, call, network) {
+  var buildings = self.world.buildings.all,
     stations = [],
     i;
 
@@ -482,7 +477,8 @@ function sendEngine(self, call, city) {
       b.demolishing ||
       !owned(self, b.tile) ||
       distance(b.tile, call.tile) > station.reach ||
-      self.outOf(b.tile) >= station.engines
+      self.outOf(b.tile) >= station.engines ||
+      networkOf(self.world, b) !== network
     )
       continue;
 
@@ -497,7 +493,7 @@ function sendEngine(self, call, city) {
   });
 
   for (i = 0; i < stations.length; i++) {
-    var apron = self.apronOf(stations[i], city);
+    var apron = self.apronOf(stations[i], network);
 
     if (apron === null) continue;
 
@@ -550,12 +546,12 @@ function postOn(self, way, call) {
 }
 
 /**
- * A police car sent to a call from out of sight: a road of the city's
+ * A police car sent to a call from out of sight: a road of its network's
  * POLICE_FROM tiles off, one of them by chance - the same for everybody -
  * with a way to it. -1 for none.
  */
-function sendPolice(self, call, city) {
-  var roads = city.roads.networkTiles(),
+function sendPolice(self, call, network) {
+  var roads = network.tiles(),
     near = [],
     i;
 
@@ -632,7 +628,8 @@ function slotNamed(self, name) {
 function goBack(self, slot) {
   var cols = self.store.cols,
     here = hereOf(self, slot),
-    city = cityOfCall(self, cols.call[slot]) || cityAt(self, here),
+    network =
+      networkOfCall(self, cols.call[slot]) || networkAt(self.world, here),
     route = [];
 
   openUp(self, slot);
@@ -641,7 +638,9 @@ function goBack(self, slot) {
   if (cols.station[slot] !== -1) {
     var station = self.world.buildingService.get(cols.station[slot]),
       apron =
-        station !== null && city !== null ? self.apronOf(station, city) : null;
+        station !== null && network !== null
+          ? self.apronOf(station, network)
+          : null;
 
     if (apron !== null && apron.spots.length > cols.spot[slot]) {
       route = findWay(self, here, headingOf(self, slot), apron.road, null);
@@ -654,7 +653,7 @@ function goBack(self, slot) {
     }
   }
 
-  route = awayFrom(self, slot, here, city);
+  route = awayFrom(self, slot, here, network);
   if (route.length < 2) {
     remove(self, slot);
     return;
@@ -664,11 +663,11 @@ function goBack(self, slot) {
   setRoute(self, slot, route);
 }
 
-//a way off from where it is to a road of the city's LEAVE_FAR tiles off
-function awayFrom(self, slot, here, city) {
-  if (city === null) return [];
+//a way off from where it is to a road of the network's LEAVE_FAR tiles off
+function awayFrom(self, slot, here, network) {
+  if (network === null) return [];
 
-  var roads = city.roads.networkTiles(),
+  var roads = network.tiles(),
     far = [],
     cols = self.store.cols;
 
@@ -696,20 +695,10 @@ function awayFrom(self, slot, here, city) {
   return [];
 }
 
-//the city whose roads a tile is of, or null
-function cityAt(self, tile) {
-  var cities = self.world.cities.getCities();
-
-  for (var i = 0; i < cities.length; i++)
-    if (cities[i].roads.inNetwork(tile)) return cities[i];
-
-  return null;
-}
-
-function cityOfCall(self, tile) {
+function networkOfCall(self, tile) {
   var call = self.calls.get(tile);
 
-  return call ? cityNamed(self, call.city) : null;
+  return call ? networkNamed(self.world, call.network) : null;
 }
 
 //------------------------------------------------------------------ driving
@@ -1110,12 +1099,12 @@ function straight(roads, t) {
   return mask === 3 || mask === 12;
 }
 
-//a road of the city's - one the network has, finished - by tiles, as near
+//a road of a network's, finished, by tiles, as near
 //as there is (SCENE_NEAR), where the road goes straight through if one
 //does; -1 for none
 var NEAR = [];
 
-function sceneRoad(self, tiles, city) {
+function sceneRoad(self, tiles, network) {
   var best = -1;
 
   for (var r = 1; r <= SCENE_NEAR; r++) {
@@ -1130,7 +1119,7 @@ function sceneRoad(self, tiles, city) {
             var t = NEAR[n];
 
             if (
-              !city.roads.inNetwork(t) ||
+              !network.has(t) ||
               self.roads.getRoad(t) === null ||
               !owned(self, t)
             )
@@ -1147,9 +1136,9 @@ function sceneRoad(self, tiles, city) {
   return -1;
 }
 
-//the road a fire station's engines come out onto: one of the city's by it
-function stationRoad(self, station, city) {
-  return sceneRoad(self, station.tiles(), city);
+//the road a fire station's engines come out onto: one of the network's by it
+function stationRoad(self, station, network) {
+  return sceneRoad(self, station.tiles(), network);
 }
 
 //------------------------------------------------------------------ rows
@@ -1219,7 +1208,7 @@ Responders.prototype.save = function () {
       c.kind,
       c.tile,
       c.tiles.slice(),
-      c.city,
+      c.network,
       c.at,
       c.fire,
       c.fought,

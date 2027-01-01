@@ -53,7 +53,8 @@ middle of tile (x, y) is (x, y).
   `traffic.js` with nothing of the game round it.
 - `client/road.js` (wayOf, goes, isStop, materialAt), `client/roadman.js`
   (the loaded roads: bus stops, lorries' starts), `core/city/cityroads.js`
-  inNetwork, networkTiles (which roads are the city's).
+  inNetwork, networkTiles (which roads are the city's); `core/networks.js`: as
+  the world, which knows no city, is told of them (`Logic#networks`).
 - Testbed: `fixtures/trafficbed/bed.js`, `scenarios.js`, `city.json`;
   `apps/lab/traffic.html` (`apps/lab/traffic/Traffic.jsx`, `view.js`);
   `tools/traffictest.mjs`.

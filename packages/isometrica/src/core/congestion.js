@@ -1,13 +1,14 @@
 /**
  * How busy the roads are, where the traffic is not driven car by car: how
  * much of its own pace something driving keeps on a road at a game time -
- * all of it on empty roads, less at the rush hours, and the less the more
- * people its city has for its roads. What the world's own cars
+ * all of it on empty roads, less at the rush hours, and the less the busier
+ * its network gets (core/networks). What the world's own cars
  * (core/responders) go at. Where the traffic is driven in full and the
  * world knows it (once the cars are all the world's agents), that is what
  * counts instead (measured). Skill traffic, cars.md (Called out).
  */
 import { mod } from "shared/scalar";
+import { networkAt } from "./networks";
 
 var HOUR = 3600000,
   DAY = 24 * HOUR;
@@ -20,10 +21,8 @@ var RUSH = [8, 17.5],
   DAYTIME = 0.35,
   NIGHT = 0.05;
 
-//how many people a road tile takes before its roads are as busy as they
-//get at the rush hours; and how much of its pace a car loses then at most
-var PEOPLE_PER_ROAD = 8,
-  MOST = 0.6;
+//how much of its pace a car loses at most, its roads as busy as they get
+var MOST = 0.6;
 
 //how busy the roads are at that hour of the day, 0..1, as busy as a city's
 //are at the height of the rush hour
@@ -45,30 +44,12 @@ function Congestion(world) {
   //the pace measured where the traffic is driven in full, or null: a
   //function(tile, now) -> 0..1, or -1 for not known there
   this.measured = null;
-  //how busy each city is, by its id, worked out again each tick (now)
+  //how busy each network is, by its id, worked out again each tick (now)
   this._busy = new Map();
   this._busyAt = -1;
 }
 
 Congestion.rush = rush;
-
-//how full of people a city is for its roads, 0..1
-function busyOf(city) {
-  var roads = city.roads.getNetworkSize(),
-    people = city.population.getPopulation();
-
-  return roads > 0 ? Math.min(1, people / (roads * PEOPLE_PER_ROAD)) : 0;
-}
-
-//the city whose roads a tile is of, or null
-function cityOf(world, tile) {
-  var cities = world.cities.getCities();
-
-  for (var i = 0; i < cities.length; i++)
-    if (cities[i].roads.inNetwork(tile)) return cities[i];
-
-  return null;
-}
 
 /**
  * The share of its own pace something keeps driving onto tile at the
@@ -84,19 +65,19 @@ Congestion.prototype.pace = function (tile, now) {
     if (m >= 0) return m;
   }
 
-  var city = cityOf(this.world, tile);
+  var network = networkAt(this.world, tile);
 
-  if (city === null) return 1;
+  if (network === null) return 1;
 
   if (now !== this._busyAt) {
     this._busy.clear();
     this._busyAt = now;
   }
 
-  var busy = this._busy.get(city._id),
+  var busy = this._busy.get(network.id),
     hour = mod(now, DAY) / HOUR;
 
-  if (busy === undefined) this._busy.set(city._id, (busy = busyOf(city)));
+  if (busy === undefined) this._busy.set(network.id, (busy = network.busy()));
 
   return 1 - MOST * rush(hour) * busy;
 };

@@ -1,5 +1,5 @@
 /**
- * The testbed's "city" scenario on the roads of a city open in the core, as
+ * The testbed's "city" scenario on the roads of a town open in the core, as
  * they lie: the surfaces and ramps its ground gave them (core/roadgraph). A
  * file of its own: the lab's page takes in the others, and no core.
  */
@@ -9,13 +9,11 @@ import { SCENARIOS } from "./scenarios.js";
 
 var KINDS = ["car", "car", "car", "small", "van", "lorry", "truck"];
 
-// a city's finished roads, a row each as bed.js World takes them
+// its finished roads, a row each as bed.js World takes them
 function roadsOf(core) {
   var graph = new RoadGraph(core);
 
-  return core.cities
-    .getCities()[0]
-    .buildingService.getBuildings()
+  return core.buildings.all
     .map((b) => b.tile)
     .filter((tile) => graph.getRoad(tile) !== null)
     .sort((a, b) => a - b)

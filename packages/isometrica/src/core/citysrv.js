@@ -19,6 +19,7 @@ function addCity(self, city) {
     self._citiesByName[city.name()] = city;
     self._citiesByTile[city.tile()] = city;
     self._citiesById[city.id()] = city;
+    self.root.networks.push(city.roads.network());
     //what stands pays and is paid for from the first city on
     if (self._cities.length === 1)
       self.root.buildings.ticked = function (building) {

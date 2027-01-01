@@ -4,11 +4,12 @@
 
 A car for every four of the city's road tiles in the chunks drawn through
 the day - the roads joining its buildings and out to its villages, not those
-leading nowhere (`core/city/cityroads.js` inNetwork), the core's - counted
+leading nowhere: the core's road networks (`core/networks.js`, `Logic#networks`;
+the city's is `core/city/cityroads.js`') - counted
 against the cars in those chunks (agents.md) - more in the rush hours: about
 one for every two and a half at eight in the morning and five in the evening.
 A gravel lane counts for a quarter of a road and is a quarter as likely to be
-set out from (GRAVEL_SHARE), so village lanes stay quiet. No city, no traffic.
+set out from (GRAVEL_SHARE), so village lanes stay quiet. No network, no traffic.
 
 ## Why they are out (PURPOSES, CarScript#purpose)
 
@@ -30,24 +31,25 @@ same for every player, saved with the world (buildings skill, core.md). The
 client only draws them (below). The general rules this keeps are
 `docs/decisions.md`.
 
-- A call: a building of a city's on fire (core/fire `Fire.of`), looked for
-  every second, or one blown up (`core/blast` explode, Responders#blast). The
+- A call: a building of a network's owner (`core/networks.js` networkOf) on fire
+  (core/fire `Fire.of`), looked for every second, or one blown up (`core/blast` explode, Responders#blast). The
   police pull in at a road by it (sceneRoad: one the road goes straight
   through, if one does).
-- The fire engine: from the nearest of the city's fire stations whose reach
+- The fire engine: from the nearest of its owner's fire stations whose reach
   covers the call (data/civic `station`: `engines` 2, `reach` 32 tiles, as
-  the crow flies) with an engine in and a way there by the city's roads -
+  the crow flies) with an engine in and a way there by the network's roads -
   not one on an island (sendEngine). It sets out from its space on the
   apron (Responders#apronOf) and pulls in at the first road of its way by
   the building, short of the police's (postOn). None to be had: no engine,
   and what burns burns down.
-- The police car: one put on a road of the city's 16-28 tiles off, out of
+- The police car: one put on a road of the network's 16-28 tiles off, out of
   sight there, picked by the world's chance - the same for everybody
   (sendPolice). The city's own police cars going about the streets are the
   traffic's, on each screen its own, so none of them can be the one sent.
 - On their way they go at 1.8 times their pace, at the pace the roads are
   driven at then (core/congestion: all of it at night, less at the rush
-  hours, the less the more people a city has for its roads; `measured` is
+  hours, the less the busier the network says it gets - of a city, the more people for
+  its roads; `measured` is
   the seam for the pace of the traffic driven car by car, once every car is
   the world's). Each knows its way as it set out, and sees a road gone or
   made one way against it only three tiles ahead (wayOn): then it finds

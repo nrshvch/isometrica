@@ -10,6 +10,7 @@ import Traffic from "./traffic";
 import * as RoadRules from "../core/roadrules";
 import VTime from "../core/vtime";
 import CoreConfig from "../core/config";
+import { networkOf } from "../core/networks";
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";
 import CoreRoads from "./coreroads";
@@ -2782,17 +2783,16 @@ var STOP_APART = 7,
   ROADS_TO_A_STOP = 45;
 
 /**
- * A city with no bus stops in it - one built before there were any - is
- * given a few: on straight streets of its road network with something built
- * along them, the nearest the middle of town first, none too close to
- * another. Kept with the roads in the save, like anything else about them.
+ * A road network with no bus stops in it - of a town built before there were
+ * any - is given a few: on straight streets of it with something built along
+ * them, the nearest its middle first, none too close to another. Kept with the roads in the save, like anything else about them.
  */
 function ensureStops(root) {
-  var city = root.core.cities.getCities()[0];
+  var network = root.core.networks[0];
 
-  if (!city) return;
+  if (network === undefined) return;
 
-  var buildings = city.buildings.getBuildings(),
+  var buildings = root.core.buildings.all,
     roads = new Map(),
     built = new Set(),
     i;
@@ -2801,6 +2801,7 @@ function ensureStops(root) {
     var b = buildings[i],
       data = BuildingData[b.buildingCode];
 
+    if (networkOf(root.core, b) !== network) continue;
     if (data && data.classCode === BuildingClassCode.road) {
       if (b.look && b.look.stop) return;
       roads.set(b.tile, b);
@@ -2829,7 +2830,7 @@ function ensureStops(root) {
     );
   }
 
-  var c = city.center(),
+  var c = network.center(),
     candidates = [];
 
   roads.forEach(function (b, tile) {
@@ -2839,7 +2840,7 @@ function ensureStops(root) {
       d = roads.has(beside(tile, 3));
 
     if (((l && r && !u && !d) || (u && d && !l && !r)) && flat(b) && near(tile))
-      if (city.roads.inNetwork(tile)) candidates.push(tile);
+      if (network.has(tile)) candidates.push(tile);
   });
 
   candidates.sort(function (a, b) {

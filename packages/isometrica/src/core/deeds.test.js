@@ -240,3 +240,54 @@ it("tells the game of a building before the next has its tick", function () {
   ]);
   expect(second.owner).toBe(NOBODY);
 });
+
+// what has no city has roads, and an engine: a game's own network of them
+it("has its fires answered by the network there is, by its owner", function () {
+  var { world, at } = bare(),
+    road = Array.from({ length: 40 }, (_, x) => at(x - 8, 2)),
+    networkOf = (id) => ({
+      id: id,
+      tiles: () => road,
+      has: (tile) => road.includes(tile),
+      version: () => 1,
+      busy: () => 0,
+      center: () => ({ x: 0, y: 0 }),
+    }),
+    calls = () =>
+      world.responders
+        .save()
+        .calls.map((c) => c[1] + " " + c[3])
+        .sort();
+
+  road.forEach((t) => world.sites.restore({ code: ROAD, tile: t }));
+  world.sites.restore({ code: 9322, tile: at(12, 0) }, NOBODY);
+
+  // one's own, another's, nobody's, and of somebody with no roads
+  var burning = [NOBODY + 1, NOBODY, undefined, 99].map(function (owner, i) {
+    var b = world.sites.restore({ code: FARM, tile: at(i * 3, 0) }, owner);
+
+    b.ignite(world.time.now);
+
+    return b;
+  });
+
+  world.advance(1000);
+  expect(calls()).toEqual([]);
+  world.networks.push(networkOf(NOBODY), networkOf(NOBODY + 1));
+  world.advance(1000);
+  expect(calls()).toEqual(
+    [
+      burning[1].tile + " " + NOBODY,
+      burning[2].tile + " " + NOBODY,
+      burning[0].tile + " " + (NOBODY + 1),
+    ].sort(),
+  );
+  for (var i = 0; i < 60; i++) world.advance(1000);
+  // (put out by the engine of its own network's, and nobody at the others)
+  expect(burning.map((b) => b.fire === null)).toEqual([
+    false,
+    true,
+    true,
+    false,
+  ]);
+});

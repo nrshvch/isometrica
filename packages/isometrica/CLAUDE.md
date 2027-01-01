@@ -43,7 +43,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   (the fire engines and police as the world's agents, records like the
   bulldozers), `fire.js` (a fire to fight, whoever fights it),
   `closures.js` (roads shut), `congestion.js` (how busy the roads are where
-  nobody drives them), `roadgraph.js` (the roads as cars read them);
+  nobody drives them), `roadgraph.js` (the roads as cars read them),
+  `networks.js` (which of them go together: the game adds them, one a city);
   `data/responders.js` the kinds.
 - `namespace.js` - `namespace("Isometrica.X")`: the old global `Isometrica`,
   which the core and the data hang their parts on.

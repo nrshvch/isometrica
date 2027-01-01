@@ -72,7 +72,7 @@ and `Driver` themselves, and must give the same output to the byte.
   (`data` the core model, `typeCode` its ramp or flat, `surface()`), so a car
   out of sight drives on and nothing is taken off for a chunk let go of.
 - How many: as many as the city's road tiles in the chunks drawn call for -
-  the core's (`CityRoads#networkTiles`, sorted by region in
+  the core's (`core/networks.js` tiles, sorted by region in
   `CoreRoads#cityTiles`) in `tilesman.list` - counted against the cars in
   those regions (`counted`, `Carman.out`); new ones are put on there.
   Destinations are there too, so a car that wanders off heads back in.

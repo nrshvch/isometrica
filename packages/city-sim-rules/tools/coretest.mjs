@@ -895,7 +895,8 @@ function responds(Logic, M, save) {
       return station !== null;
     });
 
-  out.station = station !== null && R.apronOf(station, city) !== null;
+  out.station =
+    station !== null && R.apronOf(station, world.networks[0]) !== null;
   if (!out.station) return out;
 
   var reach = station.data.station.reach,

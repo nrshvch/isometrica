@@ -228,6 +228,7 @@ function remove(self, building) {
     }
 
     delete self.buildings[id];
+    self.all.splice(self.all.indexOf(building), 1);
     unlist(self, building);
     touch(self, building);
 
@@ -273,6 +274,9 @@ function touch(self, building) {
 function Buildings(world) {
   this.world = world;
   this.buildings = Object.create(null);
+  //every one of them, in the order they were put up (by name they lose it, past
+  //2^32: a share's names are counted far apart)
+  this.all = [];
   this.byTile = Object.create(null);
   //the buildings of each region (core/persistence/regions), by its key
   this.regions = new Map();
@@ -322,6 +326,7 @@ Buildings.prototype.build = function (building) {
     iter = building.occupiedTiles();
 
   this.buildings[building.id] = building;
+  this.all.push(building);
   list(this, building);
   touch(this, building);
 

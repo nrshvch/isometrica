@@ -14,6 +14,7 @@ import Terrain from "isometrica/core/terrain";
 import BuildingState from "isometrica/core/buildingstate";
 import BuildingClassCode from "isometrica/data/classcode";
 import BuildingCode from "isometrica/data/buildingcode";
+import { networkAt } from "isometrica/core/networks";
 import Rotation from "isometrica/core/rotation";
 import * as RoadRules from "isometrica/core/roadrules";
 import { regionOf, SIZE as REGION } from "isometrica/core/persistence/regions";
@@ -106,7 +107,7 @@ export default function Buildings(core, fov, height) {
   // the sites drawn as a model's stage: tile -> the stage drawn (update
   // has the chunk rebuilt when the core's progress is past it)
   this.sites = new Map();
-  // the cities' road networks last drawn by (networks)
+  // the road networks last drawn by (networks)
   this.network = 0;
 }
 
@@ -427,16 +428,11 @@ function roadAt(core, tile) {
 
 /**
  * Whether the road on tile is a street, with pavements (2D's Roadman
- * paved): one of a city's road network with a building next to it,
+ * paved): one of a road network (core/networks) with a building next to it,
  * alongside or at a corner. Out in the country it is plain.
  */
 export function paved(core, tile) {
-  var cities = core.cities.getCities(),
-    i;
-
-  for (i = 0; i < cities.length; i++)
-    if (cities[i].roads.inNetwork(tile)) break;
-  if (i === cities.length) return false;
+  if (networkAt(core, tile) === null) return false;
 
   for (var dy = -1; dy <= 1; dy++)
     for (var dx = -1; dx <= 1; dx++) {
@@ -613,14 +609,13 @@ Buildings.prototype.read = function (feed, ground) {
   }
 };
 
-// the cities' road networks as one number: changed when a road joined one
+// the road networks as one number: changed when a road joined one
 // or left it, and with it which roads are streets (paved)
 function networks(core) {
-  var cities = core.cities.getCities(),
-    v = cities.length;
+  var v = core.networks.length;
 
-  for (var i = 0; i < cities.length; i++)
-    v = (Math.imul(v, 31) + cities[i].roads.version()) | 0;
+  for (var i = 0; i < core.networks.length; i++)
+    v = (Math.imul(v, 31) + core.networks[i].version()) | 0;
   return v;
 }
 
@@ -633,7 +628,7 @@ Buildings.prototype.update = function (x, y, z) {
     lod = this.lod,
     self = this;
 
-  // a road in or out of a city's network: plain or a street from now on
+  // a road in or out of a network: plain or a street from now on
   var net = networks(this.core);
 
   if (net !== this.network) {

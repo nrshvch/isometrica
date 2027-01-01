@@ -77,6 +77,8 @@ function Logic(options) {
   this.sites = new Sites(this);
   this.envService = new EnvService(this);
   this.tileParams = new TileParamsMan(this);
+  //its road networks, as the game played in it has them (core/networks)
+  this.networks = [];
   this.cities = new CityService(this);
   //the bulldozers out, clearing and bringing down (core/works)
   this.works = new Works(this);

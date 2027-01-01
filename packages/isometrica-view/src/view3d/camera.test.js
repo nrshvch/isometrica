@@ -13,7 +13,7 @@ function view() {
     v = new View3D({
       buildings: {},
       terrain: t,
-      cities: { getCities: none },
+      networks: [],
       buildingService: {
         get: function () {
           return null;

@@ -39,6 +39,10 @@ CityRoads.AREA = AREA;
 var REACH = shared(AREA);
 CityRoads.REACH = REACH;
 
+//how many people a road tile takes before its roads are as busy as they
+//get at the rush hours (core/congestion)
+var PEOPLE_PER_ROAD = 8;
+
 //every [x, y] whose distance from [0, 0], rounded, is r at most
 function within(r) {
   var out = [],
@@ -178,6 +182,38 @@ CityRoads.prototype.getNetworkSize = function () {
   update(this);
 
   return Object.keys(this._network).length;
+};
+
+/**
+ * The network as the world is told of it (core/networks): one for good.
+ *
+ * @returns {Network}
+ */
+CityRoads.prototype.network = function () {
+  var self = this,
+    city = this.city;
+
+  return {
+    id: city.id(),
+    tiles: function () {
+      return self.networkTiles();
+    },
+    has: function (tile) {
+      return self.inNetwork(tile);
+    },
+    version: function () {
+      return self.version();
+    },
+    busy: function () {
+      var roads = self.getNetworkSize(),
+        people = city.population.getPopulation();
+
+      return roads > 0 ? Math.min(1, people / (roads * PEOPLE_PER_ROAD)) : 0;
+    },
+    center: function () {
+      return city.center();
+    },
+  };
 };
 
 /**
