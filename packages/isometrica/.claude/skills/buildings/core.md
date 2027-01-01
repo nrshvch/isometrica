@@ -57,6 +57,19 @@ second, and what they start takes its time.
   (`Logic#away`: what `resume` does). Before step 7 the clock went by the
   engine's frame time, capped at 200 ms: under 5 frames a second (headless, 2) the world went slower than real time.
 
+## The game's time, catching up
+
+- `core/vtime.js`: the game's time moves a tick every second of the world's
+  clock (`Logic#advance`, core.md) - five minutes a tick in city-sim (a day
+  in under five minutes).
+- `core/logic.js` catchUp (city-sim only): opened again or back in sight,
+  the world plays out the missed ticks at once - as many as seconds went by,
+  a game day at most - by the shorter of the browser's and the server's
+  clock (`CitySync#awayFor`); back in sight, what was going up and the
+  bulldozers are brought on by all of it (core.md).
+- `data/initialcity.js` (Peepstown, denied for reading - 179 KB): built
+  entirely of generated buildings, each facing its street.
+
 ## Chance
 
 - `Logic#chance(where, what, when, salt)`: `shared/random` toss of the
@@ -84,7 +97,7 @@ second, and what they start takes its time.
   saved as its 11th field) has one; a save's are kept, and saves from
   before (no `id` on a building row, no `named`) get new ones, saved from
   then on.
-- A city's id is the world's own count from 0 (`CityService#nameCity`),
+- A city's id is the world's own count from 0 (city-sim-rules `CityService#nameCity`),
   saved with the city (`id`): saves from before are city 0, as the client's
   `getCity(0)` expects.
 
@@ -123,7 +136,7 @@ word it does not know and at a save with a city.
 ...})`, a set of its own (`core/commands.js`). Three are the world's: `look`
   (tile, look: a block's parts picked, a bus stop), `release`, `adopt`
   (shares.md). The rest the game adds (`Logic#commands` add); a word nobody added
-  throws, on a worker too. The city's (`core/city/citycommands.js`): `build` (code, tile, rotation, look,
+  throws, on a worker too. The city's (`packages/city-sim-rules`, skill `city`, `citycommands.js`): `build` (code, tile, rotation, look,
   surface), `clear` (tiles: ground and buildings, the bulldozers sent;
   gives `{cleared, cost}`), `replace` (tile, code, rotation, look), `explode`
   (tile, yards: the tiles that are only yards, as drawn), `fire` (tile),

@@ -115,6 +115,10 @@ in it (one game's catalogue or several), its rules (one city a player is
 the owner's for city-sim, O3 - a world's rule or a game's?); who creates one and
 hands it over (the game, its deployment); how a game names the world it
 joins; how an offline world on a worker is one more instance (O2).
+Since 2027-01-01 the rules are not among it: a world knows none (INTENT.md). Whatever
+runs one is handed the game's `make(options)` (`serve`, `Share`, `ShareHub`,
+`ShareClient`), which adds the game to it - so one city a player is the game's, run
+by the server because it makes the same world. Left: the id, the clock, the ground.
 
 ### R10 - Borders the server can check _blocks M1-M5_
 
@@ -122,7 +126,7 @@ A player cannot affect anything inside another city's borders (O4,
 decided), but a border exists only on screen: city-sim's client works out a
 city's area to draw it (`packages/city-sim-rules/src/cityarea.js`, from the core's
 `CityRoads.AREA`); the core keeps none ("there are no borders",
-`core/city.js:298`; old saves' bought land, `data.area`, dropped at
+city-sim-rules `city/city.js`; old saves' bought land, `data.area`, dropped at
 `:1450`). The owner's rules: what stands outside every city's borders is
 nobody's, and claimed by the city whose borders grow round it (O9); one city
 a player, whose centre and borders migrate with what it has, what is left
@@ -131,7 +135,11 @@ the world's own state, kept by region and checked by the server; how it
 grows, and what happens where two meet; what "affect" covers - build, clear,
 demolish, terraform, a fire spreading, a blast's reach, a bulldozer crew
 crossing, a road joined to it; what a city's centre is and when it moves;
-which of it is the engine's hook, isometrica's rule, or a game's. Decided by
+which of it is the engine's hook or a game's (isometrica has no rules since
+2027-01-01, INTENT.md: a border is a game's, run by the server, a refusal its
+command's before the world does anything; the world carries an `owner` on a building,
+gives it back and never reads it, and the game adds its own network, digest row and part
+of the save). Decided by
 the owner too: what a player builds away from the city is nobody's the
 moment it stands outside the borders, and earns nothing. So settle how O3's
 migration then happens - the centre and borders moving to where the player

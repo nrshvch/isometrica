@@ -1,7 +1,7 @@
 /**
  * Ground cleared and buildings brought down a tile at a time, as the world does
  * it: for nothing, whoever asks. What it costs and who may is asked before
- * (core/city). See packages/isometrica/.claude/skills/buildings/coming-down.md.
+ * (the game's). See packages/isometrica/.claude/skills/buildings/coming-down.md.
  */
 import Events from "shared/events";
 import BuildingClassCode from "../data/classcode";

@@ -20,7 +20,7 @@ export default function commandsOf(cities) {
   return {
     /**
      * {type: "build", code, tile, rotation, look, surface} - something put up
-     * (core/city/citybuildings buildBuilding): a building, a road.
+     * (city/citybuildings buildBuilding): a building, a road.
      */
     build: function (world, c) {
       return cityOf(c).buildingService.buildBuilding(

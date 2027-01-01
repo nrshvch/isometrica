@@ -4,7 +4,8 @@ What the game decides and its server has to decide the same, or a screen has
 to tell the same as the world does: numbers and ids, headless. Its `src` may
 import `isometrica` and `shared` alone, and takes no global of a browser or of
 node, by `globalThis` neither (`npm run lint` fails otherwise). No words, no screens, no saving to a place.
-The economy (prices, taxes, people, jobs) is the most of it: the skill
+The cities themselves are `src/city/`, in a world of isometrica's that knows
+nothing of them (skill `city`). The economy (prices, taxes, people, jobs) is the most of the rest: the skill
 `economy` here says how it goes and where each part is. What it is made of is
 imported by nobody else: by the entries below alone (lint).
 
@@ -29,7 +30,7 @@ imported by nobody else: by the entries below alone (lint).
   than is taken.
 - `city-sim-rules/world` - `newWorld(options)`: isometrica's world, which knows no
   game, with the city builder's cities in it on its economy (`economy.js`, no
-  entry of its own; isometrica's skill `buildings`, core.md and rules.md). Every
+  entry of its own; skill `city`), `citiesOf(world)` and `playOf(cities)`, what the view asks of them). Every
   world of the game is made by it: the page's, its worker's
   (`apps/city-sim/src/server.worker.js`), the server's shares and their copies, the
   lab's. The whole core comes with it.
@@ -71,6 +72,10 @@ says what to write there.
 - `player.test.js` - a player who does whatever comes to hand, 40 minutes of it
   hashed: what none of the others thought of.
 - `economy.test.js` - it has all a world asks of its rules, and nothing else.
+- `rules.test.js` (`fixtures/freerules.js`) - cities on an economy that asks nothing:
+  what they ask of one, on the page, a worker and in shares. `ground.mirror.test.js`:
+  the ground a player shapes and digs, the same in a copy. `play.test.js`: what the
+  view is told.
 - `worth.test.js` - a building's card and the word over it, whatever it goes
   without.
 - `deeds.test.js` (`fixtures/deeds.js`, `deedpins.js`) - every command's whole

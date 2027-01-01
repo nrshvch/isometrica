@@ -43,7 +43,7 @@ The packages:
 - `packages/ground/` - the ground in three axes: its store (`ground`: what is
   shaped, dug and heaped) and its mesh (`ground/mesh`), apart, so that the
   core loads no mesher (its `CLAUDE.md`).
-- `packages/isometrica/` - the world, headless: terrain, buildings, roads,
+- `packages/isometrica/` - the world, headless, knowing no game: terrain, buildings, roads,
   traffic, the generators (the box models the buildings, roads and vehicles
   are made of, the sounds), city generation. Runs on a server. No game and no
   screens of its own.
@@ -55,7 +55,8 @@ The packages:
   game and its server alike: the tick, going on while away, the choice of a
   start, the city's area, a replacement's price, and the economy: prices, taxes,
   people, jobs, the treasury (its skill `economy`). The world knows none of it:
-  the game's worlds are made here (`/world` newWorld), its cities put in. No screens (its `CLAUDE.md`).
+  the game's worlds are made here (`/world` newWorld), its cities (`src/city/`, skill
+  `city`) put in. No screens (its `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
 - `apps/server/` - the world's server on Cloudflare: a share of a city's
@@ -91,7 +92,7 @@ belongs:
   in `packages/isometrica-view/go3d/`.
 - The world on a server → `apps/server/` (how a share of it works →
   `packages/isometrica/`, skill `buildings`).
-- The game's screens, saves, deploy → `apps/city-sim/`. Its rules and its
+- The game's screens, saves, deploy → `apps/city-sim/`. Its cities, rules and
   economy → `packages/city-sim-rules/`. Never in another package.
 
 The code is being cut into `apps/` and `packages/`, a branch a phase

@@ -142,3 +142,8 @@ Throughout:
   off-screen congestion model to the true traffic model. Made while the
   fire engines and police were built as the world's agents; the general
   decisions taken with it are `docs/decisions.md`.
+- 2027-01-01 - The world knows no rules. "The world knows nothing of rules, it just
+  is, and games are built in it; the city's rules must not be handed to the world,
+  the world is used by the city." So where this file says isometrica builds cities,
+  their owners and what a player may do, that is a game's, built on isometrica's
+  world (`docs/restructure/CITY.md`).

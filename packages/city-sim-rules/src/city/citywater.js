@@ -1,6 +1,6 @@
 /**
  * How far the water reaches: coverage round each tower, nothing banked.
- * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
+ * See packages/city-sim-rules/.claude/skills/city (People, jobs, water).
  */
 import Events from "shared/events";
 import BuildingData from "isometrica/data/buildings";
@@ -111,7 +111,7 @@ function update(self) {
 
     if (radius <= 0 || building.getState() !== BuildingState.ready) continue;
 
-    //one cut off from the city is nobody's to run (core/city/cityroads)
+    //one cut off from the city is nobody's to run (city/cityroads)
     if (self.city.roadService.cutOff(building) !== null) continue;
 
     towers++;

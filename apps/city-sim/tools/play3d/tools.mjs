@@ -649,7 +649,7 @@ export function helpers3() {
     // joined to the city's network: the first in it, and each driven to
     // from the one before, both ways (core/roadrules). Not the city's
     // members: a road that leads nowhere yet is pruned from those
-    // (core/city/cityroads prune) until something stands on it
+    // (city-sim-rules cityroads prune) until something stands on it
     joined: function (run) {
       var tr = w.traffic.traffic,
         T = tr.constructor;

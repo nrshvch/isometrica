@@ -28,7 +28,7 @@ on every card.
   tiles 56 jobs $38,000; markets 2 tiles 20 jobs $12,000. Old town: lane 1x2
   $6,000 10 jobs ... centre 3x3 $31,000 52 jobs.
 - Roads wanted: everything must stand with the city
-  (`core/city/cityroads` linked); houses in town, shops, offices, the town
+  (city-sim-rules `cityroads` linked); houses in town, shops, offices, the town
   hall and the firehouse also want at least a cobbled street right alongside (asphalt will do;
   `core/roadrules` serves) - "no road (cobble)" on the card. The village, the
   old town, the church, a square, a park, a water tower and a pump station

@@ -66,7 +66,7 @@ it away.
 ## The border (`city-sim-rules/cityarea`, `ui/hold.js` border)
 
 One outline round the city's area along the tiles' edges (isometrica
-`core/city/cityroads` AREA), a highlight of the view's, drawn again when
+`city-sim-rules cityroads` AREA), a highlight of the view's, drawn again when
 the city's roads changed. (2D's border also showed the area a placing
 would make, what stood apart, and town limit signs: not yet on 3D.)
 

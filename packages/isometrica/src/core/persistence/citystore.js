@@ -1,6 +1,6 @@
 /**
  * Where city saves live in localStorage: a row per city, and a directory.
- * See packages/isometrica/.claude/skills/buildings/city.md (Saves).
+ * See packages/isometrica/.claude/skills/buildings/saves.md.
  */
 import namespace from "../namespace.js";
 import {

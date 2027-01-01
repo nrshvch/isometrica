@@ -1,7 +1,7 @@
 /**
  * Keeps a city's save on the server as well as in the browser, and settles
  * which wins when both changed (#reconcile).
- * See packages/isometrica/.claude/skills/buildings/city.md (Saves).
+ * See packages/isometrica/.claude/skills/buildings/saves.md.
  */
 import namespace from "../namespace.js";
 

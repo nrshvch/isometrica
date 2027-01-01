@@ -339,7 +339,7 @@ Building.prototype.restoreFire = function (at) {
 //highest corner under it as it went up - kept as the ground is shaped under
 //it (core/shaping), and in the save. Null for a tree
 Building.prototype.surface = null;
-//a demolition under way (City#clearTile): paid for, fenced off, the building
+//a demolition under way (core/clearing): paid for, fenced off, the building
 //coming down a tile at a time as the bulldozers get to it - nobody in it,
 //nothing made or wanted of it - its tiles down already as down has them
 //(core/clearing tileDown), the ground bare there. Kept in the save: after a reload it
@@ -358,7 +358,7 @@ Building.prototype.events = events;
 
 /**
  * Its tiles not down - its yard as well as the building itself: what of it a
- * demolition is still to bring down (City#clearTile).
+ * demolition is still to bring down (core/clearing).
  *
  * @returns {number[]}
  */
@@ -398,8 +398,7 @@ Building.prototype.dispose = function () {
 };
 
 /**
- * Has a storey more go up on it - an upgrade to the next level (City#upgrade,
- * core/levels), paid for: it goes on standing as it is, its people and jobs
+ * Has a storey more go up on it - an upgrade to the next level (core/levels), paid for: it goes on standing as it is, its people and jobs
  * in it, for Levels.timeOf on the world's clock, and is a level up once that
  * is over (finish, by Buildings#due) - and whoever draws it told.
  *

@@ -210,7 +210,7 @@ function buildings() {
         buildingCode: code(house),
         classCode: BuildingClassCode.house,
         //a village's house needs nothing of the town but to stand with it,
-        //as everything does (core/city/cityroads) - its fields in its
+        //as everything does (city-sim-rules cityroads) - its fields in its
         //footprint, a well of its own; a house in town a cobbled street at
         //least, and the mains
         requires: village ? undefined : { road: "cobble", water: true },

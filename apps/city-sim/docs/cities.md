@@ -18,7 +18,7 @@ Alaska was five families in 1968, on land bought with a grant
 - The first house is the city on its own: a family moves in as soon as it is
   finished, and pays its taxes from then on - no road needed.
 - The one picked is put down like any building, and priced out of what a
-  city starts with (`City.quoteFounding` in `packages/isometrica/src/core/city.js`).
+  city starts with (`City.quoteFounding` in `packages/city-sim-rules/src/city/city.js`).
   Done asks for the city's name; the city is founded where the first of them
   goes up, and they are built in it (`found` in
   `packages/isometrica-view/src/view/tools.js`). Cancelling the name goes back to
@@ -44,7 +44,7 @@ there is, at $20 a head. The numbers are to be tuned.
 ## What the city is
 
 **Done.** There is no land to buy. The city's area says where the city is
-(`packages/isometrica/src/core/city/cityroads.js`):
+(`packages/city-sim-rules/src/city/cityroads.js`):
 
 1. Every building has an area round it: what is
    within two tiles of each of its tiles (`CityRoads.RADIUS`, `AREA`) -
@@ -163,7 +163,7 @@ times does not change it, so it does not flip back and forth.
 ## The centre
 
 **Done.** Where the city's name goes and where Home takes the camera
-(`City#center` in `packages/isometrica/src/core/city.js`):
+(`City#center` in `packages/city-sim-rules/src/city/city.js`):
 
 - the town hall the city goes by, if there is one;
 - otherwise the middle of what is part of the city, the roads left out;

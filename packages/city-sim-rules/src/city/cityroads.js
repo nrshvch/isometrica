@@ -1,7 +1,7 @@
 /**
  * What holds the city together - every building's area, the roads that join
  * them, the part that is the city and its road network - and what is cut off.
- * See packages/isometrica/.claude/skills/buildings/city.md (Area and road network).
+ * See packages/city-sim-rules/.claude/skills/city (Area and road network).
  */
 import Events from "shared/events";
 import * as RoadRules from "isometrica/core/roadrules";

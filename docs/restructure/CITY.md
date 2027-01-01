@@ -55,16 +55,16 @@ already: the game, the server, its tests; the lab is let in to one entry more. T
 (`play`). The traffic's test needs roads, not a city. A package of its own between the two would have one user today; the city
 keeps taking the economy as an argument (`new City(cities, rules, ...)`), so that a second game can have it cut out later by
 moving one folder. `citygen` stays the world's: it builds land, roads and houses, asks no rule. `freerules` and
-`core/rules.test.js` go with the city; isometrica gets `fixtures/freegame.js`, a small game with no city.
+`core/rules.test.js` went with the city; isometrica gets `fixtures/freegame.js`, a small game with no city.
 
 ## How it is put together
 
     newWorld(options):  world = new Logic(options)      // ground, buildings, works, clock
                         cities = new Cities(world, economy)  // adds commands, networks,
-                        return {world, cities}               // rows, the section, the tick
+                        return world                         // rows, the section, the tick
 
-- As it is since step 4: `newWorld` gives back the world itself, `world.cities` hung on it, since `make` has to be one function
-  from options to a world for everybody who runs one; `{world, cities}` can come with step 5, when nobody reads it there.
+- As it is: `newWorld` gives back the world itself, since `make` has to be one function from options to a world for everybody
+  who runs one; whose cities are in it is asked of `citiesOf(world)`.
 - The save's section is the first city's made once the saving is on; what puts it back is set before there is any.
 - Made after `Logic`, before `start` and the save's opening: the city hears a tick after the clock and the saves, as now.
   `options.rules` and `world.rules` are gone.
@@ -140,13 +140,21 @@ save is (R2, R3, R9).
        `citizenCapacity`, `jobs` left `Building`; the city's methods that only passed a deed on are gone. A world with no game
        is whole (`core/deeds.test.js`): what fell only for a city falls.
 4. [x] `make` in place of `rules`; `city-sim-rules/world`, the economy's own entry gone with its last reader; `Logic` makes no
-       cities and knows no rules, `world.cities` hung on it by the game for now. Page, worker, server, lab, tools through it.
+       cities and knows no rules. Page, worker, server, lab, tools through it.
        Lint: nothing of `src/` but the city's files has a `cities`, `getCity` or `rules`. `fixtures/freegame.js`, a game with
-       no city, and `core/game.test.js` came here, with what they try; `freerules.js` makes cities' worlds (`worldOn`) till 6.
-5. [ ] The view asks `play`; then `world.cities` goes, its 70 lines by a script.
-6. [ ] `git mv` to `city-sim-rules/src/city`, in its commit the imports' paths alone; then lint (isometrica and the view may not
-       name it), `freegame`, `test:alone`, `test:deploys`.
-7. [ ] Notes: skills `city.md`, `rules.md`, the maps, `INTENT.md` (the owner's word, dated), R9, R10.
+       no city, and `core/game.test.js` came here, with what they try.
+5. [x] The view asks `play` (`src/play.js` playOf: mine, ownerOf, standing, quoteBuild, quoteClear, quoteGround, costOf, wantOf,
+       reachOf, watered); `world.cities` is gone. Nothing of the game hangs on a world: `citiesOf(world)` tells its cities, a
+       WeakMap in `citysrv.js`, as copies and shares are made by `make` and have cities too. The page's `world3d.cities`.
+6. [x] `git mv` to `city-sim-rules/src/city`, the imports' paths and the old global names no one read; lint (isometrica and the
+       view may not name it, nor have a `cities`, `getCity` or `rules`). `rules.test.js`, `freerules.js` and
+       `ground.mirror.test.js` went with it; that isometrica has no price stays there (`core/prices.test.js`). The traffic's
+       towns are opened by `freegame`.
+7. [x] Notes: the skill `city` in `city-sim-rules` (area, water, rules.md), the maps, `INTENT.md` (the owner's word, dated), R9, R10.
+
+Still of a city in the world, by design B: the save's word `city` and its fields (`regions.js` headerOf, splittable, assemble), a
+share's `header.city.tile`, the names in `persistence/`, `plan`'s four command words in `share.js`, catalogue facts
+(`townHall`, `requires`, `waterRadius`, `servicecode.js`, two error codes), `initialcity`, `citygen`.
 
 A verifier compares: every pin unedited; `test:earth`, `core`, `cities`, `shares`, `traffic`, `server`; saves and frames of both
 builds byte by byte, old saves in new code and back; play3d by check name; first load and bundles; the tick's ms; and breaks on

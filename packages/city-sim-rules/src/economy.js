@@ -3,7 +3,7 @@
  * the treasury, people, jobs, what a building makes and costs. Given to those of
  * every world of the game (world.js). All of the world's
  * core comes with it, so not out of index.js: a page's first load has none.
- * Each call and who asks it: isometrica's skill `buildings`, rules.md; how it
+ * Each call and who asks it: skill `city`, rules.md; how it
  * goes: the skill `economy` here.
  */
 import BuildingClassCode from "isometrica/data/classcode";

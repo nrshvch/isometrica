@@ -2,7 +2,7 @@
  * What goes up in the world and what is left lying in it: a building put up on a
  * site of its own, out of a save, in the place of another once the ground is
  * clear, and the rubble of one come down - for nothing, whoever asks. What it
- * costs and who may is asked before (core/city). What goes up later, or by
+ * costs and who may is asked before (the game's). What goes up later, or by
  * itself, is told of (settled), with the owner it was asked for: a number the
  * world never looks into, null for nobody. Somebody's goes up as they ask for it
  * (settle), nobody's every tick. See packages/isometrica/.claude/skills/buildings/going-up.md.

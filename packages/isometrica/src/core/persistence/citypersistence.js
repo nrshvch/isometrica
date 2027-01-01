@@ -1,7 +1,7 @@
 /**
  * Keeps the player's city in localStorage, and on the server too for a game
  * that has one (CitySync); decides which city opens (#open).
- * See packages/isometrica/.claude/skills/buildings/city.md (Saves).
+ * See packages/isometrica/.claude/skills/buildings/saves.md.
  */
 import Events from "shared/events";
 import CityStore from "./citystore";

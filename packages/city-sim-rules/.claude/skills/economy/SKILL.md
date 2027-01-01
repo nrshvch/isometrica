@@ -7,7 +7,7 @@ description: The city builder's economy - what everything costs, makes, keeps an
 
 What things cost, who lives and works where and the treasury: the game's, handed
 to the cities of every world of it (`src/world.js`). What they ask of them, call
-by call, and who asks: isometrica's skill `buildings`, rules.md. What a building
+by call, and who asks: skill `city`, rules.md. What a building
 holds (`citizenCapacity`, `jobs`, `needsJobs` of its data), what it wants (a road, water) and
 how long it takes to go up are the world's: citygen and the traffic go by them.
 

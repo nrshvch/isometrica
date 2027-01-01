@@ -1,4 +1,42 @@
+---
+name: city
+description: The city builder's cities in isometrica's world - founding, area and road network, what is cut off, people's beds and jobs, water, every order quoted, paid and done (build, clear, replace, upgrade, terraform, dig), what they add to a world (commands, network, digest row, the save's section, a building's tick), what the view asks of them (play), and the economy's rules call by call. Load before changing src/city, src/world.js, src/play.js, cityarea, or what the cities ask of the economy.
+---
+
 # The city
+
+The cities of the game, played in isometrica's world, which knows nothing of them:
+it does what is done to it for nothing (its skill `buildings`), the city asks
+whether it may be, pays and takes it on.
+
+## Where (`src/`)
+
+- `world.js` - `newWorld(options)`: a world with cities in it on the economy;
+  `citiesOf(world)`, the only way from a world to them; `playOf(cities)`.
+- `city/citysrv.js` - `CityService`: the cities, and what they add to the world
+  (isometrica's skill `buildings`, core.md, A game in it): the commands, a network
+  and a digest row a city, the save's section (the first's), `buildings.ticked`.
+  `#of(building)`: the first, whoever put it up - so beds, jobs and the treasury a
+  second city's buildings go by are the first's. Kept as it was.
+- `city/city.js` - every change to a city, quoted and asked for, priced and paid,
+  then done by the world: `clearTile`, `replace`, `upgrade`, `terraform`, `dig`,
+  `quoteFounding`; `missing`, `bedsOf`, `jobsOf`; `save`, `load`.
+- `city/` - `citybuildings.js` (what stands in it, buildBuilding, its bill),
+  `cityroads.js` (area, network, cut off), `citywater.js`, `citytilesparams.js`,
+  `citycommands.js` (the ten words a player has; isometrica's core.md, Commands).
+- `play.js` - what the view asks (isometrica-view `view/tools` play): whose a
+  building is, what an order would come to, the words over it, a tower's reach.
+- `cityarea.js` - the border's tiles.
+- The economy they are on: [rules.md](rules.md), call by call; how it goes, the
+  skill `economy`.
+
+## Must hold
+
+- Paid before anybody is told: a demolition, an upgrade, a road paved over; after:
+  ground cleared and moved, digging, a new building. `deeds.test.js` holds it, and
+  which refusal comes first.
+- Who is told of a tick first (`order.test.js`): `City` starts its services in it.
+- No question takes a name (`Logic#name`).
 
 ## Founding
 
@@ -10,7 +48,7 @@ takes the camera to another spot with room for a town hall
 It has no borders: all land is the city's (`CityService#of`: the
 first, of a building wherever it stands).
 
-## Area and road network (`core/city/cityroads.js`)
+## Area and road network (`city/cityroads.js`)
 
 - Every building has an area round it: within RADIUS (two tiles,
   middle to middle, rounded - along a row two out and one to either side of
@@ -49,11 +87,11 @@ first, of a building wherever it stands).
 ## People, jobs, water
 
 - People and jobs are the game's, asked of the rules (rules.md; how the city
-  builder's come, leave and work: `packages/city-sim-rules`, skill `economy`).
-  The world's is the room there is: a house's beds and a business' jobs by its
-  level (`City#bedsOf`, `#jobsOf`), none while it is going up, cut off
+  builder's come, leave and work: `skill `economy`).
+The world's is the room there is: a house's beds and a business' jobs by its
+level (`City#bedsOf`, `#jobsOf`), none while it is going up, cut off
   or without the road or water it wants.
-- `core/city/citywater.js`: a tower waters everything within its radius
+- `city/citywater.js`: a tower waters everything within its radius
   (its building data, also shown while placing). Coverage only, nothing
   banked. A building counts by the tile it was put down on.
 
@@ -66,45 +104,3 @@ tapped building outlined and what it is worth handed to the game's screens
 (its play's `inspecting`). Labels live and die with the building views. A
 tap on nothing, nothing looked at, puts the words and the grid away; the
 next brings them back.
-
-## Time, catching up, the start
-
-- `core/vtime.js`: the game's time moves a tick every second of the world's
-  clock (`Logic#advance`, core.md) - five minutes a tick in city-sim (a day
-  in under five minutes).
-- `core/logic.js` catchUp (city-sim only): opened again or back in sight,
-  the world plays out the missed ticks at once - as many as seconds went by,
-  a game day at most - by the shorter of the browser's and the server's
-  clock (`CitySync#awayFor`); back in sight, what was going up and the
-  bulldozers are brought on by all of it (core.md).
-- `data/initialcity.js` (Peepstown, denied for reading - 179 KB): built
-  entirely of generated buildings, each facing its street.
-
-## Saves (`core/persistence/`)
-
-- `citystore.js`: a city kept by region - a header row
-  `<prefix>.city.<id>`, a row a region, the list of them (saves.md) - and
-  a directory row `<prefix>.cities` (which key per id, which city opens
-  when the address names none). Each game has its own prefix, so one never
-  opens the other's. Ids are 12 chars of [0-9A-Za-z] (older ones 6). With
-  a server, the directory also keeps the server revision each save was
-  made on and whether it changed since.
-- `citypersistence.js` `open`: a saved id → load it; an unknown id → blank
-  city under it; no id → the active city, else the initial city under a
-  fresh id; "start from the initial city" → under the named or a fresh id.
-  `prepare` first settles server vs local. Saves every few ticks and on the
-  way out - the regions changed since, and the header (saves.md); a city
-  never founded is never written. A save holds the time, the world's
-  `seed` and last name given (`named`), the terrain, the city (its `id`,
-  each building's `id`) and the bulldozers out (`works`, `core/works`
-  save: opened again, brought on by the time since it was saved). A save
-  of one row, from a build before, is moved over by region as it opens.
-- `citysync.js` (a game with a server): the browser save is still the one
-  played; it goes up whole (the regions put together, `CityStore#read`)
-  half a minute after a change, when the page is put
-  away, and when back online, on top of the server revision it was made on,
-  taken only if that is still the latest; otherwise the player picks.
-  `reconcile` on the way in: nothing here → server's; server empty → here,
-  up as new; here on the latest → here; here unchanged, server moved →
-  server's; both changed → the player chooses. The last save sent as the
-  page closed with no answer is recognised as ours (#ours).

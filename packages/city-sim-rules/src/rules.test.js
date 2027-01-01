@@ -1,6 +1,6 @@
 /**
  * The seam between the cities and the economy of the game played in a world
- * (CityService; skill buildings, rules.md): the world has none of its own, and
+ * (CityService; skill city, rules.md): the world has none of its own, and
  * they go on any. What the city builder's comes to is held in city-sim-rules.
  */
 import { describe, expect, it } from "vitest";

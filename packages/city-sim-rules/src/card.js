@@ -19,7 +19,7 @@ text[NO_WORKERS] = "no workers";
 //and a house whose people would have nowhere to work
 var NO_JOBS = "noJobs";
 text[NO_JOBS] = "no jobs";
-//and anything that wants to be part of the city and is not (core/city/
+//and anything that wants to be part of the city and is not (city/
 //cityroads cutOff): abandoned, till it is joined up again
 var CUT_OFF = "cutOff";
 text[CUT_OFF] = "cut off";

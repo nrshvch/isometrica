@@ -144,9 +144,10 @@ count`, `who` a counter of sockets in the Durable Object
 
 - **Commands carry no actor.** The server does any well-formed command; the
   only refusal is `release`/`adopt` from a client (`core/share.js` plan).
-- **A command without a city is the first city's** (`core/commands.js:11`
+- **A command without a city is the first city's** (city-sim-rules `citycommands.js`
   cityOf → `getCities()[0]`).
-- **Buildings know their city** (`Building#getCity`), roads too. The ground
+- **Buildings carry an owner** (`Building` owner, a number the world never reads; the
+  game goes by the first city: `CityService#of`), roads too. The ground
   does not: "anything standing is the city's to clear - there are no borders"
   (`core/city.js:298`). Trees, cleared and shaped ground are nobody's.
 - **Borders are only drawn.** The owner's rule - nothing inside another
@@ -167,7 +168,8 @@ count`, `who` a counter of sockets in the Durable Object
 - **The game's rules for this exist on paper only**: city-sim's
   `docs/multiplayer.md` (one player one city, played or abandoned, joining
   roads only to an abandoned city, decay). They are city-sim's; the world
-  needs a place for a game to plug such rules in.
+  has the place for a game to plug such rules in since 2027-01-01 (skill
+  `buildings`, core.md, A game in it).
 
 ## Saves and single player
 

@@ -61,7 +61,7 @@ function sectionOf(city) {
  * part of the save; the first, what a tick of a building is to its treasury.
  *
  * @param root {Logic}
- * @param rules {Object} the economy they are on (skill buildings, rules.md): none
+ * @param rules {Object} the economy they are on (skill city, rules.md): none
  *        is made without
  * @constructor
  */

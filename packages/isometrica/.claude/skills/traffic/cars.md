@@ -5,7 +5,7 @@
 A car for every four of the city's road tiles in the chunks drawn through
 the day - the roads joining its buildings and out to its villages, not those
 leading nowhere: the core's road networks (`core/networks.js`, `Logic#networks`;
-the city's is `core/city/cityroads.js`') - counted
+the city's is city-sim-rules `cityroads.js`') - counted
 against the cars in those chunks (agents.md) - more in the rush hours: about
 one for every two and a half at eight in the morning and five in the evening.
 A gravel lane counts for a quarter of a road and is a quarter as likely to be

@@ -114,7 +114,7 @@ City.prototype.missing = function (building) {
   var requires = BuildingData[building.buildingCode].requires;
 
   //part of the city first, standing near enough to it - whatever it is, and
-  //all a village's house wants (core/city/cityroads)
+  //all a village's house wants (city/cityroads)
   if (this.roadService.cutOff(building) !== null) return ServiceCode.linked;
 
   if (requires === undefined) return null;

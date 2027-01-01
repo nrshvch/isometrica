@@ -100,7 +100,7 @@ function buildings() {
     };
 
     if (civic.jobs) data.jobs = civic.jobs;
-    //where the city is: its part of the roads, and its middle (core/city/
+    //where the city is: its part of the roads, and its middle (city-sim-rules
     //cityroads)
     if (civic.townHall) data.townHall = true;
     //a fire station: what it sends out to a fire (core/responders)

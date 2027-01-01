@@ -42,8 +42,7 @@
 - Roundabout = one-way loop <= 12 tiles (traffic `loopOf`). Ours: 8-tile ring
   round a 1x1 island, ways copied from Peepstown's: top +x, right +y, bottom
   -x, left -y (corners take the way they are left by).
-- A road is the city's only where it links building areas (`core/city/
-cityroads`, radius 2); dead ends past the last house are fine.
+- A road is the city's only where it links building areas (city-sim-rules `cityroads`, radius 2); dead ends past the last house are fine.
 
 ## Water, jobs, people
 

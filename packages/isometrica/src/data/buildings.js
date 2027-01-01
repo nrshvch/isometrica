@@ -123,13 +123,13 @@ buildingData[BuildingCode.cityHall] = {
   constructionTime: 30000,
   name: "town hall",
   //never drawn: no city has one put up any more - a city is founded with
-  //its first house (core/city), and puts up a town hall of data/civic's -
+  //its first house (city-sim-rules), and puts up a town hall of data/civic's -
   //kept for the saves of before that have one
   sprites: [],
 };
 
 //What the houses in town need. It waters the ground around it - see
-//core/city/citywater - so where it goes matters.
+//city-sim-rules citywater - so where it goes matters.
 buildingData[BuildingCode.waterTower] = {
   sizeX: 1,
   sizeY: 1,

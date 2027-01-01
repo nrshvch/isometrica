@@ -24,8 +24,8 @@
 
 ## Clearing ground
 
-- Ground cleared (a `clear` command, `core/city/citycommands.js`, sent by
-  `client/clearworks.js` clear; `core/city.js` clearTile pays,
+- Ground cleared (a `clear` command, sent by
+  `client/clearworks.js` clear; the city (city-sim-rules, `City#clearTile`) pays,
   `core/clearing.js` does it)
   is gone from the world as soon as it is paid for; what stood on it in
   sight - trees, stones, a planted tree, a road - stays standing
@@ -156,7 +156,7 @@ reload it goes on from as far along as it was.
   earth dug out over the first half, a bed of crushed stone rolled in over
   the second (`client/road.js` stage, `shared/gen/roads.js` works, "dug" and
   "bed"). Nothing drives on it and it is no part of the network
-  (`core/city/cityroads.js`) till finished (`client/roadman.js` keeps the
+  (city-sim-rules `cityroads.js`) till finished (`client/roadman.js` keeps the
   roads being laid apart).
 - Each stretch that hangs together is a section closed off with barriers -
   striped boards, an amber lamp blinking each end - where it meets a

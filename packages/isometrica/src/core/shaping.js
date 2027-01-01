@@ -2,7 +2,7 @@
  * The ground raised, lowered and pulled, and the rock under it dug out and put
  * back, as the world does it: for nothing, whoever asks. Worked out first, with
  * what is in the way and how much there is to pay for, if anybody does
- * (core/city), then done. See packages/isometrica/.claude/skills/buildings/going-up.md.
+ * (the game's), then done. See packages/isometrica/.claude/skills/buildings/going-up.md.
  */
 import BuildingClassCode from "../data/classcode";
 import BuildingData from "../data/buildings";

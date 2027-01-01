@@ -1,6 +1,6 @@
 /**
  * What can go up in the place of a building that comes down for it
- * (City#replace): whatever covers just the ground it stands on, turned one
+ * (core/sites replaceLater): whatever covers just the ground it stands on, turned one
  * way or another - and which way it is turned to.
  *
  * A building faces -y as it is drawn, unturned; a quarter turn has it face

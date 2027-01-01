@@ -36,7 +36,7 @@ HUD keeping clear of the notch and home bar by `env(safe-area-inset-*)`.
 ## Saves
 
 - Played from localStorage (isometrica `core/persistence`, see its buildings
-  skill, city.md and saves.md): there a city is kept a region at a time,
+  skill, saves.md): there a city is kept a region at a time,
   only the regions changed written. Kept on the server too, as one whole
   save - the regions put together - half a minute after a change, when the
   page is put away, and when back online; one that comes down is taken

@@ -261,7 +261,7 @@ function wanted(kind, data) {
 /*
  * Every car is out for a reason: it sets out from somewhere and goes
  * somewhere - only ever into the city, onto the roads that join its buildings
- * (core/city/cityroads inNetwork), never down a road that leads nowhere.
+ * (core/networks has), never down a road that leads nowhere.
  * Where there is no city there is no traffic: nowhere to go, nowhere to come
  * from.
  *
@@ -3138,7 +3138,7 @@ Cars.prototype.getDestinations = function (kind) {
 
 /**
  * The roads of the city - of any city: the roads that join its buildings
- * (core/city/cityroads inNetwork), not those that lead nowhere - the core's,
+ * (core/networks has), not those that lead nowhere - the core's,
  * in the regions whose chunks are drawn. Worked out again every so often, as
  * roads and buildings come and go.
  *

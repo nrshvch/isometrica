@@ -1,6 +1,6 @@
 # isometrica - the world
 
-Terrain and climate, buildings and roads, cities, the traffic, and the
+Terrain and climate, buildings and roads, the traffic, and the
 generators (the box models buildings, roads and vehicles are made of, the
 sounds and the music): headless, it runs on a server. What draws it and plays
 it is `packages/isometrica-view`, and nothing here - sources, tests, fixtures,
@@ -17,21 +17,17 @@ its tools for others' own (`isometrica/tools/args`, `isometrica/tools/world/page
 `core/` - the world's state and rules, headless - nothing of a view nor
 a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 
-- What is done to the world, for nothing, asking no city and no rules (lint):
+- What is done to the world, for nothing, asking nobody (lint):
   `clearing.js` (ground cleared, a building brought down), `shaping.js` (the
   ground moved, rock dug and put back), `sites.js` (`world.sites`: put up, in
   another's place, out of a save; rubble), `blast.js` (blown up, hit, fallen, set
   on fire).
-- `city.js` + `city/` (buildings, roads, water, its commands): a city and every
-  change made to it - build, clear, explode, replace: may it, what it costs, paid, done. The
-  game's, on its way out (`docs/restructure/CITY.md`): nothing else of `src/`
-  takes it in but what makes and saves one (lint).
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
-- A game is played in a world by what it adds to one (skill `buildings`, core.md):
-  nothing here asks for it. The cities are on its economy - prices, money, people,
-  jobs (rules.md) -, no file here: the city builder's is
-  `packages/city-sim-rules`, which makes its worlds.
+- No city, no economy, no owner it would know: a game is played in a world by what
+  it adds to one (skill `buildings`, core.md, A game in it), and nothing here asks for
+  it but there. The city builder's cities are `packages/city-sim-rules`, which makes
+  its worlds.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
   every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),
@@ -97,10 +93,9 @@ into sprites - their next use is to be converted to 3D models, go3d step
 ## fixtures/
 
 What the headless tests play on, also shown by the lab
-(`isometrica/fixtures/<path>`): `freerules.js` (an economy that asks nothing,
-and a world with cities on it), `freegame.js` (a game with no city), `trafficbed/` (the traffic testbed's world,
-its scenarios), `cities/check.js` (`test:cities`'s check, told how
-the game makes its world), `earth.js` (places on the Earth
+(`isometrica/fixtures/<path>`): `freegame.js` (a game with no city), `trafficbed/` (the traffic testbed's world,
+its scenarios), `cities/check.js` (`test:cities`'s check, told by
+the game what goes without), `earth.js` (places on the Earth
 players stand on: `test:earth`). And `pins.js`: how
 the tests hold what is made of `Math.sin` the same on every machine.
 
@@ -138,9 +133,8 @@ The pages to look at all this without a game are an app of their own:
 ## Skills (`.claude/skills/`)
 
 - `buildings` - buildings and roads going up and coming down (sites,
-  clearing, roadworks, demolition, blasts, fire, ruins), and the city: area,
-  road network, water, what it asks of the economy; the core's clock, chance, names and
-  commands (core.md); the world as a local server (server.md); saves a
+  clearing, roadworks, demolition, blasts, fire, ruins); the core's clock, chance, names, a game in
+  it, commands (core.md); the world as a local server (server.md); saves a
   region at a time (saves.md); the world in shares on servers (shares.md).
 - `citygen` - city generation: `src/citygen`, its check (`fixtures/cities`),
   `test:cities`.
