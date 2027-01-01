@@ -1046,15 +1046,18 @@ Driver.prototype.jammedAt = function () {
     return null;
 
   //as far ahead as it looks for one as it drives (step)
-  var junction = this.junctionAhead(
-      this.length / 2 + MIN_GAP + this.v0 * HEADWAY + 2.4,
-    ),
+  NUM[FAR] = this.length / 2 + MIN_GAP + this.v0 * HEADWAY + 2.4;
+
+  var junction = this.junctionAhead(),
     wps = this.wps,
     k;
 
   if (junction === null || junction.out < 0 || junction.stop < 0) return null;
 
-  var exit = this.scan(junction.out, junction.out + this.length + MIN_GAP * 2);
+  NUM[FROM] = junction.out;
+  NUM[TO] = junction.out + this.length + MIN_GAP * 2;
+
+  var exit = this.scan();
 
   if (exit === null || drivingAway(this, exit)) return null;
 
@@ -1193,9 +1196,27 @@ Driver.prototype.aim = function () {
 var SEG = [],
   SEG_N = 0;
 
+//the numbers a step hands to what it calls and is handed back, in a typed
+//array in place of arguments and results: a fraction passed to a function
+//the engine has not inlined, or returned by one, is boxed - some dozen boxes
+//a car a tick. Set just before the call, read at once on the way in or back
+var NUM = new Float64Array(6),
+  //how far along its way ahead, junctionAhead and crossingAhead look
+  FAR = 0,
+  //ahead's answer: how long the way is that it found, as far as that
+  END = 1,
+  //between where along its way scan looks
+  FROM = 2,
+  TO = 3,
+  //scan's answer: how far along its way what it found is, from its middle
+  ALONG = 4,
+  //how far move takes it, tiles
+  STEP = 5;
+
 // @hot every tick, a car, a few times: the pieces of its way ahead
-function ahead(self, far) {
+function ahead(self) {
   var wps = self.wps,
+    far = NUM[FAR],
     n = 0,
     at = 0,
     ax = self.x,
@@ -1227,8 +1248,7 @@ function ahead(self, far) {
   }
 
   SEG_N = n;
-
-  return at;
+  NUM[END] = at;
 }
 
 //how far along SEG a point is that lies on it, within CORRIDOR either side
@@ -1259,26 +1279,26 @@ function onWay(px, py, from, to) {
   return best;
 }
 
-//how far along its way what scan last found is, from its middle
-var scanAlong = 0,
-  //a look round (scan, laneClear, mergeBlocker, mayEnter) marks the drivers
-  //it has seen with its number (Driver#seenAt): nothing to clear, none kept
-  seenGen = 0;
+//a look round (scan, laneClear, mergeBlocker, mayEnter) marks the drivers it
+//has seen with its number (Driver#seenAt): nothing to clear, none kept
+var seenGen = 0;
 
 /**
- * The nearest thing on its way between from and to, or null: how far along
- * its way it is, measured from its middle, is left in scanAlong, to be read
- * at once. Something parked at the kerb is not in the way, nor the car it
+ * The nearest thing on its way between NUM[FROM] and NUM[TO] along it, or
+ * null: how far along its way it is, measured from its middle, is left in
+ * NUM[ALONG]. Something parked at the kerb is not in the way, nor the car it
  * is going round.
  */
 // @hot every tick, a car: what is in front of it
-Driver.prototype.scan = function (from, to) {
+Driver.prototype.scan = function () {
   var traffic = this.traffic,
+    from = NUM[FROM],
+    to = NUM[TO],
     index = traffic.index,
     best = null,
     bestAlong = 0,
     seen = ++seenGen,
-    n = traffic.tilesAlong(this, to),
+    n = traffic.tilesAlong(this),
     tiles = traffic._tiles,
     i,
     j,
@@ -1339,7 +1359,7 @@ Driver.prototype.scan = function (from, to) {
     }
   }
 
-  scanAlong = bestAlong;
+  NUM[ALONG] = bestAlong;
 
   return best;
 };
@@ -1387,8 +1407,8 @@ var MERGE_LOOK = 1.2,
  * one-way road - not to or from the kerb, nor round in a turn.
  */
 // @hot every tick, a car: the change of lane ahead of it
-function crossingAhead(self, far) {
-  ahead(self, far);
+function crossingAhead(self) {
+  ahead(self);
 
   for (var i = 0; i < SEG_N; i++) {
     var sg = SEG[i],
@@ -1629,7 +1649,8 @@ Driver.prototype.signal = function () {
 function laneChange(self) {
   var most = 0;
 
-  ahead(self, SIGNAL_AHEAD);
+  NUM[FAR] = SIGNAL_AHEAD;
+  ahead(self);
 
   for (var i = 0; i < SEG_N; i++) {
     var sg = SEG[i],
@@ -1750,8 +1771,9 @@ function junctionTile(p) {
  * be read before the next is asked for - or null.
  */
 // @hot every tick, a car: the junction it is coming up to
-Driver.prototype.junctionAhead = function (far) {
+Driver.prototype.junctionAhead = function () {
   var traffic = this.traffic,
+    far = NUM[FAR],
     wps = this.wps,
     at = 0,
     ax = this.x,
@@ -1774,23 +1796,35 @@ Driver.prototype.junctionAhead = function (far) {
     if (found === null) {
       if (p.tile === current && i === this.target && p.din !== null) {
         //already on it: what it was not given there it takes now
-        if (!held && traffic.isJunction(p.tile)) return junctionAt(p, -1);
+        if (!held && traffic.isJunction(p.tile)) return junctionAt(p);
         continue;
       }
 
       if (held || !traffic.isJunction(p.tile)) continue;
 
-      if (p.din === null) return junctionAt(p, -1);
+      if (p.din === null) return junctionAt(p);
 
-      found = junctionAt(p, at - edgeIn(p));
+      found = junctionAt(p);
+      //how far into its tile the point is, from the edge it came in at,
+      //behind it
+      found.stop =
+        at -
+        ((p.x - Terrain.extractX(p.tile)) * p.din[0] +
+          (p.y - Terrain.extractY(p.tile)) * p.din[1] +
+          0.5);
       found.open = p.dout === null;
     } else if (p.tile !== found.tiles[found.n - 1]) {
       if (!held && traffic.isJunction(p.tile)) {
         junctionTile(p);
         if (p.dout === null) found.open = true;
       } else {
-        //the first point past them: the edge it came out at is behind it
-        found.out = at - edgeIn(p);
+        //the first point past them: the edge it came out at is behind it,
+        //as far as the point is into its tile
+        found.out =
+          at -
+          ((p.x - Terrain.extractX(p.tile)) * p.din[0] +
+            (p.y - Terrain.extractY(p.tile)) * p.din[1] +
+            0.5);
         return found;
       }
     }
@@ -1799,25 +1833,17 @@ Driver.prototype.junctionAhead = function (far) {
   return found;
 };
 
-//JUNCTION as the one junction a point of its way is on, gone in at stop
-function junctionAt(p, stop) {
+//JUNCTION as the one junction a point of its way is on, it on it already
+function junctionAt(p) {
   var j = JUNCTION;
 
   j.n = 0;
-  j.stop = stop;
+  j.stop = -1;
   j.out = -1;
   j.open = false;
   junctionTile(p);
 
   return j;
-}
-
-//how far into its tile a point is, from the edge it came in at
-function edgeIn(p) {
-  var cx = Terrain.extractX(p.tile),
-    cy = Terrain.extractY(p.tile);
-
-  return (p.x - cx) * p.din[0] + (p.y - cy) * p.din[1] + 0.5;
 }
 
 /**
@@ -1858,14 +1884,25 @@ Driver.prototype.step = function (dt) {
     return;
   }
 
-  var look = this.length / 2 + MIN_GAP + this.v0 * HEADWAY + 0.9,
-    end = ahead(this, look + 3.5),
-    lead = this.scan(0, look),
-    //how far along its way that is (scan)
-    leadAt = scanAlong,
+  var look = this.length / 2 + MIN_GAP + this.v0 * HEADWAY + 0.9;
+
+  NUM[FAR] = look + 3.5;
+  ahead(this);
+
+  var end = NUM[END];
+
+  NUM[FROM] = 0;
+  NUM[TO] = look;
+
+  var lead = this.scan(),
+    //how far along its way that is
+    leadAt = NUM[ALONG],
     gap = lead === null ? Infinity : leadAt - this.length / 2,
-    held = lead === null ? "" : "queue",
-    junction = this.junctionAhead(look + 1.5);
+    held = lead === null ? "" : "queue";
+
+  NUM[FAR] = look + 1.5;
+
+  var junction = this.junctionAhead();
 
   this.leader = lead;
 
@@ -1875,8 +1912,11 @@ Driver.prototype.step = function (dt) {
     //asked for only once the way through it is known
     if (junction.open && !this.stopAtEnd && this.owner.nearEnd) {
       this.owner.nearEnd(this);
-      end = ahead(this, look + 3.5);
-      junction = this.junctionAhead(look + 1.5);
+      NUM[FAR] = look + 3.5;
+      ahead(this);
+      end = NUM[END];
+      NUM[FAR] = look + 1.5;
+      junction = this.junctionAhead();
       front = junction === null ? 0 : junction.stop - this.length / 2;
     }
 
@@ -1884,7 +1924,7 @@ Driver.prototype.step = function (dt) {
     //hold the junction for a turn it cannot take yet
     if (
       junction !== null &&
-      !((lead === null || leadAt > junction.stop) && this.ask(junction, front))
+      !((lead === null || leadAt > junction.stop) && this.ask(junction))
     ) {
       var stop = front + MIN_GAP - 0.02;
 
@@ -1905,7 +1945,9 @@ Driver.prototype.step = function (dt) {
     !this.pullingOver &&
     !this.stopAtEnd
   ) {
-    var m = crossingAhead(this, look + 1);
+    NUM[FAR] = look + 1;
+
+    var m = crossingAhead(this);
 
     if (m !== null) {
       this.merging = m;
@@ -1934,13 +1976,16 @@ Driver.prototype.step = function (dt) {
       }
     }
 
-    ahead(this, look + 3.5);
+    NUM[FAR] = look + 3.5;
+    ahead(this);
   }
 
   //going round something, a good deal quicker, to be past it soon - and
   //slower over cobbles or gravel than on asphalt
+  onRoad(this);
+
   var v0 =
-      (this.overtaking !== null ? this.v0 * PASS_BOOST : this.v0) * this.pace(),
+      (this.overtaking !== null ? this.v0 * PASS_BOOST : this.v0) * this.paceOf,
     vt = Math.max(0, Math.min(v0, (gap - MIN_GAP) / HEADWAY));
 
   //on the brakes: slowing down, or standing in the traffic - kept on a
@@ -1967,7 +2012,8 @@ Driver.prototype.step = function (dt) {
   if (lead !== null && (lead.passable || this.trailed > TRAIL_FOR))
     this.overtake(lead, leadAt);
 
-  this.move(step);
+  NUM[STEP] = step;
+  this.move();
 };
 
 /**
@@ -1975,23 +2021,31 @@ Driver.prototype.step = function (dt) {
  * (RoadRules.paceOf) - looked up again only once it is on another tile.
  */
 Driver.prototype.pace = function () {
-  var here = this.here();
-
-  if (here !== this.paceAt) {
-    var road = this.traffic.roadman.getRoad(here);
-
-    this.paceAt = here;
-    this.paceOf = road === null ? 1 : RoadRules.paceOf(road.data);
-  }
+  onRoad(this);
 
   return this.paceOf;
 };
 
+//its paceOf, for the tile it is on now
+// @hot every tick, a car: the road under it
+function onRoad(self) {
+  var here = self.here();
+
+  if (here !== self.paceAt) {
+    var road = self.traffic.roadman.getRoad(here);
+
+    self.paceAt = here;
+    self.paceOf = road === null ? 1 : RoadRules.paceOf(road.data);
+  }
+}
+
 /**
- * Moves it on along its way by step tiles.
+ * Moves it on along its way by NUM[STEP] tiles.
  */
-Driver.prototype.move = function (step) {
+// @hot every tick, a car: on along its way
+Driver.prototype.move = function () {
   var wps = this.wps,
+    step = NUM[STEP],
     wp,
     dx,
     dy,
@@ -2083,8 +2137,10 @@ Driver.prototype.arrive = function () {
  * them. Whether it has them.
  */
 // @hot every tick, a car coming up to a junction
-Driver.prototype.ask = function (junction, front) {
-  var traffic = this.traffic;
+Driver.prototype.ask = function (junction) {
+  var traffic = this.traffic,
+    //how far short of them its front is
+    front = junction.stop - this.length / 2;
 
   //already in it, or starting in it: it is let through
   if (junction.stop < 0 || front < -0.05) {
@@ -2102,14 +2158,15 @@ Driver.prototype.ask = function (junction, front) {
   //else on the way out, what is there is driving on out of it, the way it
   //goes, with nothing ahead of it: it follows that through
   var going = goingOut(this, junction),
-    exit =
-      junction.out < 0
-        ? null
-        : this.scan(
-            junction.out,
-            junction.out + (this.length + MIN_GAP * 2) * (going + 1),
-          ),
-    ready = exit === null || (going === 0 && drivingAway(this, exit));
+    exit = null;
+
+  if (junction.out >= 0) {
+    NUM[FROM] = junction.out;
+    NUM[TO] = junction.out + (this.length + MIN_GAP * 2) * (going + 1);
+    exit = this.scan();
+  }
+
+  var ready = exit === null || (going === 0 && drivingAway(this, exit));
 
   //onto a roundabout: only with room enough on it, and after what is going
   //round already
@@ -3059,12 +3116,13 @@ Traffic.prototype.laneFree = function (tile, d) {
 };
 
 /**
- * The tiles the pieces of a way ahead (SEG) go through, as far as far along
- * it, each once: how many, in _tiles.
+ * The tiles the pieces of a way ahead (SEG) go through, as far as NUM[TO]
+ * along it, each once: how many, in _tiles.
  */
 // @hot every tick, a car: the tiles it looks for others on
-Traffic.prototype.tilesAlong = function (driver, far) {
+Traffic.prototype.tilesAlong = function (driver) {
   var out = this._tiles,
+    far = NUM[TO],
     roadman = this.roadman,
     from = driver.tile(),
     n = 0,
