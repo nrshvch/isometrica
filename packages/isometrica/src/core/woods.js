@@ -196,7 +196,9 @@ var CODES = Trees.codesByKind();
 //woodAt's weights, a wood each, and kindAt's scores, a kind of a wood each:
 //their own, written over every time
 var WEIGHTS = new Float64Array(WOODS.length),
-  SCORES = new Float64Array(0);
+  SCORES = new Float64Array(0),
+  //the thickest any wood stands (its density)
+  DENSEST = 0;
 
 WOODS.forEach(function (wood, w) {
   wood.kinds = Object.keys(wood.trees);
@@ -204,6 +206,7 @@ WOODS.forEach(function (wood, w) {
   wood.at = [w * 97.3 + 11.1, w * -61.7 + 5.3];
   if (wood.kinds.length > SCORES.length)
     SCORES = new Float64Array(wood.kinds.length);
+  if (wood.density > DENSEST) DENSEST = wood.density;
 });
 
 /**
@@ -370,6 +373,11 @@ function treeAt(x, y, low, high) {
       density *=
         1 - flora.thin[2] * smoothstep(flora.thin[0], flora.thin[1], heat);
   }
+
+  //grows' own chance against the most any wood could ask of it, however
+  //thick it stands: under that no wood's tree grows here, and which wood it
+  //is (a dozen noises) need not be asked
+  if (hash(x, y, 22) >= DENSEST * density) return null;
 
   var w = woodAt(x, y, low);
 
