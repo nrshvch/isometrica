@@ -60,9 +60,9 @@ function sectionOf(city) {
 }
 
 /**
- * The cities of a world: made in it, it is played by what they add to it - its
- * commands, and a city's network, its row of the digest, its part of the save and
- * what a tick of a building is to it.
+ * The cities of a world, which knows none: they add to it what a player can do
+ * (its commands), and each city its road network, its row of the digest and its
+ * part of the save; the first, what a tick of a building is to its treasury.
  *
  * @param root {Logic}
  * @param rules {Object} the economy they are on (skill buildings, rules.md): none

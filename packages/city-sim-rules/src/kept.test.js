@@ -224,6 +224,19 @@ pinned("a building coming down writes its region anew", function () {
   return [out.join(" ")];
 });
 
+// (the lab's worlds: a city of nobody's, never saved)
+it("a city there before the saving is on is not saved", function () {
+  var world = newWorld(() => DAY),
+    found = (x) =>
+      world.command({ type: "found", tile: at(x, 0), name: "At " + x });
+
+  found(0);
+  world.persistence.open("economy00001");
+  expect(world.persistence.snapshot()).toBe(null);
+  found(9);
+  expect(world.persistence.snapshot().city.name).toBe("At 9");
+});
+
 // (a day at most is made up for)
 pinned("what was made while it was away", function () {
   var save = generate({ size: "tiny", seed: 3, near: [31979, 27187] }).save,
@@ -512,6 +525,62 @@ describe("two cities in one world", function () {
       return t.out;
     },
   );
+
+  // (gutted to its frame, some hours after: and the second's own no more)
+  it("what burnt down long ago falls to the first too", function () {
+    var t = two(),
+      [first, second] = t.cities.map((c) => c.buildings);
+
+    for (var x = 30; x < 46; x += 2)
+      stand(t.cities[1], OFFICE, at(x, 0)).ignite(t.world.time.now);
+    t.wait(400);
+    expect(second.getBuildings().length).toBeLessThan(8);
+    expect(first.getBuildings().length).toBe(
+      (8 - second.getBuildings().length) * 2,
+    );
+  });
+
+  it("have a network each, the first's first, and it has the stops", function () {
+    var t = two(),
+      put = [];
+
+    // (the second's built first)
+    for (var [i, x] of [
+      [1, 30],
+      [0, 0],
+    ]) {
+      for (var dx of [0, 8, 16]) stand(t.cities[i], BIG, at(x + dx, 1));
+      for (dx = 0; dx < 18; dx++)
+        stand(t.cities[i], ROAD, at(x + dx, 0), { stop: i === 1 });
+    }
+    t.world.tick();
+    expect(t.world.networks.map((n) => n.id)).toEqual([0, 1]);
+    expect(t.world.networks.map((n) => n.has(at(4, 0)))).toEqual([true, false]);
+    ensureStops({
+      core: t.world,
+      roadman: { getRoad: () => null },
+      look: (b) => put.push(said(b.tile, "tile")),
+    });
+    expect(put.length).toBeGreaterThan(1);
+    put.forEach((tile) => expect(parseInt(tile, 10)).toBeLessThan(18));
+
+    // (and it says when it is another: who sorts its roads goes by that)
+    var was = t.world.networks.map((n) => n.version());
+
+    t.world.terrain.clear(at(17, 0));
+    expect(t.world.networks[0].version()).toBeGreaterThan(was[0]);
+    expect(t.world.networks[0].tiles()).not.toContain(at(17, 0));
+
+    var ids = [];
+
+    digest(t.world, {
+      set: (row, col, v) => row > 0 && col === 0 && ids.push([row, v]),
+    });
+    expect(ids).toEqual([
+      [1, 0],
+      [2, 1],
+    ]);
+  });
 
   it("are told of a tick one after the other", function () {
     var t = two(),

@@ -194,13 +194,18 @@ it("goes on by itself: a site up, a building down, a ruin fallen", function () {
     old = office(3),
     left = [],
     ruins = [6, 9, 12, 15].map(office),
+    wreck = world.sites.restore({ code: FARM, tile: at(18, 0), health: 0 }),
     somebodys = world.sites.putUp({ code: FARM, tile: at(-5, 0) }, NOBODY),
-    ticked = [];
+    ticked = [],
+    gone = 0;
 
   clear(world, old.tile);
   world.sites.replaceLater(FARM, old.tile, 0);
   ruins.forEach((b) => b.ignite(world.time.now));
-  world.buildings.ticked = (b) => ticked.push(b);
+  world.buildings.ticked = function (b) {
+    ticked.push(b);
+    if (world.buildings.get(b.tile) !== b) gone++;
+  };
   for (var i = 0; i < 700; i++) {
     ticked.length = 0;
     world.advance(1000);
@@ -212,11 +217,17 @@ it("goes on by itself: a site up, a building down, a ruin fallen", function () {
   });
   // (some stand on, gutted: core/burning)
   expect(left.length).toBeLessThan(4);
-  expect(settled[0]).toBe("null " + FARM);
-  expect(settled.length).toBe(1 + (4 - left.length) * 2);
+  expect(world.buildings.get(wreck.tile).look.of.code).toBe(FARM);
+  expect(settled).toContain("null " + FARM);
+  expect(settled.length).toBe(1 + 2 + (4 - left.length) * 2);
+  // (the list of them, in the order they were put up: none gone in it)
+  expect(new Set(world.buildings.all)).toEqual(
+    new Set(Object.values(world.buildings.buildings)),
+  );
   // (who was asked for by somebody waits for them to ask)
   expect(somebodys.clearing()).toBe(true);
-  // each told of once a tick
+  // each told of once a tick, and none come down in it
+  expect(gone).toBe(0);
   expect(new Set(ticked).size).toBe(ticked.length);
   expect(ticked).toContain(site);
 });
@@ -260,7 +271,9 @@ it("has its fires answered by the network there is, by its owner", function () {
         .sort();
 
   road.forEach((t) => world.sites.restore({ code: ROAD, tile: t }));
-  world.sites.restore({ code: 9322, tile: at(12, 0) }, NOBODY);
+  // (two engines each: enough of them for every fire)
+  for (var x of [12, 18])
+    world.sites.restore({ code: 9322, tile: at(x, 0) }, NOBODY);
 
   // one's own, another's, nobody's, and of somebody with no roads
   var burning = [NOBODY + 1, NOBODY, undefined, 99].map(function (owner, i) {

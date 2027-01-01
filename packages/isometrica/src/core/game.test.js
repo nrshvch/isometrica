@@ -186,6 +186,7 @@ describe("a world with a game of its own", function () {
         recordsOf(share.world),
       ),
     );
+    client.copies.forEach((copy) => expect(copy.mirror.diverged).toBe(0));
     client.close();
     hub.close();
   });
