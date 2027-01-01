@@ -379,7 +379,7 @@ function laneCount(route, din, i, lane) {
 
   for (var j = i; j < route.length && j <= i + LANE_LOOK; j++) {
     var index = laneTraffic.index,
-      slot = index.find(route[j]),
+      slot = index.slotOf(route[j]),
       here = slot === -1 ? null : index.lists[slot],
       count = slot === -1 ? 0 : index.counts[slot],
       d = j === 0 ? din : direction(route[j - 1], route[j]);
@@ -1316,7 +1316,7 @@ Driver.prototype.scan = function () {
     k;
 
   for (i = 0; i < n; i++) {
-    var slot = index.find(tiles[i]);
+    var slot = index.slotOf(tiles[i]);
 
     if (slot === -1) continue;
 
@@ -1410,6 +1410,11 @@ var MERGE_LOOK = 1.2,
   //changing lanes, ms (keepLane)
   MERGE_WAIT = 2500;
 
+//a driver's own record of the change of lane ahead of it (mergeKept)
+function newMerge() {
+  return { at: 0, x: 0, y: 0, hx: 0, hy: 0, lane: 1, waiting: false };
+}
+
 /**
  * The change of lane just ahead of it along its way, as far as far, if any:
  * where it starts, along its way from its middle; where it ends, in the
@@ -1441,16 +1446,7 @@ function crossingAhead(self) {
       //next step
       var m = self.mergeKept;
 
-      if (m === null)
-        m = self.mergeKept = {
-          at: 0,
-          x: 0,
-          y: 0,
-          hx: 0,
-          hy: 0,
-          lane: 1,
-          waiting: false,
-        }; // alloc: once a driver
+      if (m === null) m = self.mergeKept = newMerge(); // alloc: once a driver
 
       m.at = sg[4];
       m.x = sg[2];
@@ -2233,7 +2229,7 @@ function mayEnter(self, junction) {
     k;
 
   for (i = 0; i < tiles.length; i++) {
-    var slot = index.find(tiles[i]);
+    var slot = index.slotOf(tiles[i]);
 
     if (slot === -1) continue;
 
@@ -2882,7 +2878,7 @@ function hashOf(tile) {
 
 /** The slot of a tile this frame, or -1: lists[slot][0..counts[slot]). */
 // @hot every tick, a car: who is on a tile
-TileIndex.prototype.find = function (tile) {
+TileIndex.prototype.slotOf = function (tile) {
   var mask = this.size - 1,
     stamps = this.stamps,
     keys = this.keys,
@@ -2900,7 +2896,7 @@ TileIndex.prototype.find = function (tile) {
 /** Puts a driver on a tile, once. */
 // @hot every tick, a car: every tile some part of it is on
 TileIndex.prototype.add = function (tile, d) {
-  var slot = this.find(tile),
+  var slot = this.slotOf(tile),
     j;
 
   if (slot === -1) {
@@ -3117,7 +3113,7 @@ function prune(j, tile, all) {
  * going that way, standing or crawling.
  */
 Traffic.prototype.laneFree = function (tile, d) {
-  var slot = this.index.find(tile);
+  var slot = this.index.slotOf(tile);
 
   if (slot === -1) return true;
 
@@ -3426,7 +3422,7 @@ Traffic.prototype.laneClear = function (x, y, hx, hy, from, to, self, also) {
     j;
 
   for (a = from - 0.5; a <= to + 0.5; a += 0.5) {
-    var slot = index.find(self.cellAt(x + hx * a, y + hy * a));
+    var slot = index.slotOf(self.cellAt(x + hx * a, y + hy * a));
 
     if (slot === -1) continue;
 
@@ -3469,7 +3465,7 @@ Traffic.prototype.mergeBlocker = function (self, m) {
     j;
 
   for (a = -2.5; a <= 1.5; a += 0.5) {
-    var slot = index.find(self.cellAt(m.x + m.hx * a, m.y + m.hy * a));
+    var slot = index.slotOf(self.cellAt(m.x + m.hx * a, m.y + m.hy * a));
 
     if (slot === -1) continue;
 
@@ -3522,7 +3518,7 @@ Traffic.prototype.roomAt = function (tile, x, y, length) {
 
   for (dx = -1; dx <= 1; dx++)
     for (dy = -1; dy <= 1; dy++) {
-      var slot = this.index.find(Terrain.off(t, dx, dy));
+      var slot = this.index.slotOf(Terrain.off(t, dx, dy));
 
       if (slot === -1) continue;
 
