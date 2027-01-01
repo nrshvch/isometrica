@@ -15,6 +15,7 @@ import {
   opened,
   stand,
 } from "../fixtures/play";
+import { citiesOf } from "./world";
 
 var ROAD = 4,
   SHOP = 3312, // twenty jobs, by a lane
@@ -50,7 +51,7 @@ function saved(world) {
   return JSON.parse(JSON.stringify(world.persistence.snapshot()));
 }
 
-var cityOf = (world) => world.cities.getCities()[0],
+var cityOf = (world) => citiesOf(world).getCities()[0],
   houses = (city) =>
     city.buildings.getBuildings().filter((b) => b.buildingCode === FARM),
   who = (city) => houses(city).map((b) => city.population.getResidents(b));

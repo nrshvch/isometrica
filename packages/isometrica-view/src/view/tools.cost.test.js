@@ -1,26 +1,30 @@
 /**
  * What floats up over a building that went up: what it cost, as the world or
- * its rules have it - and nothing for one that came for nothing.
+ * the game has it - and nothing for one that came for nothing.
  */
 import { expect, it } from "vitest";
 import Events from "shared/events";
 import Terrain from "isometrica/core/terrain";
-import FREE, { worldOn } from "isometrica/fixtures/freerules";
+import FREE, { citiesOf, worldOn } from "isometrica/fixtures/freerules";
 import Tools from "./tools";
 
 it("what went up floats what it cost, and nothing if it cost nothing", function () {
   var price = {},
-    world = worldOn(Object.assign({}, FREE, { costOf: () => price }))({
+    world = worldOn(FREE)({
       initialCity: null,
       storage: null,
     }),
-    tools = new Tools({ core: world, view: {} }),
+    tools = new Tools({
+      core: world,
+      view: {},
+      play: { costOf: () => price.money || 0 },
+    }),
     tile = Terrain.convertToIndex(48 * 600, 48 * 700);
 
-  world.cities.establishCity(tile, "Testville");
+  citiesOf(world).establishCity(tile, "Testville");
 
   var buildings = world.buildings,
-    city = world.cities.getCities()[0],
+    city = citiesOf(world).getCities()[0],
     b = city.buildings.restore({ code: 4012, tile: tile }),
     say = function (expense) {
       b.expense = expense;
@@ -32,7 +36,7 @@ it("what went up floats what it cost, and nothing if it cost nothing", function 
 
   expect(say(4750)).toEqual(["-$4,750"]);
   expect(say(0)).toEqual([]);
-  // (never told what was paid for it: by the rules)
+  // (never told what was paid for it: by the game)
   expect(say(undefined)).toEqual([]);
   price = { money: 1000 };
   expect(say(undefined)).toEqual(["-$1,000"]);

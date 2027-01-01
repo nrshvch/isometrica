@@ -30,7 +30,7 @@ import { takes, whole } from "isometrica/tools/args";
 import { flag, launch, seeded } from "isometrica/tools/world/page";
 import { loader } from "isometrica/tools/coreloader";
 import { worldOptions } from "city-sim-rules";
-import { makerIn } from "city-sim-rules/tools/world";
+import { gameIn } from "city-sim-rules/tools/world";
 
 takes(["--seed=", "--edge="], true);
 
@@ -182,7 +182,7 @@ async function open(browser, path, random) {
   if (random !== undefined) await page.addInitScript(seeded(random));
   await page.goto(url + path);
   await page.waitForFunction(
-    "window.world3d && world3d.core && world3d.core.persistence.cityId() && world3d.core.cities.getCities().length > 0",
+    "window.world3d && world3d.core && world3d.core.persistence.cityId() && world3d.cities.getCities().length > 0",
     null,
     { timeout: 240000 },
   );
@@ -202,7 +202,7 @@ async function tiles(page) {
       page.evaluate(function (ROAD) {
         var core = world3d.core,
           T = core.terrain.constructor,
-          c = core.cities.getCities()[0].tile(),
+          c = world3d.cities.getCities()[0].tile(),
           x = T.extractX(c),
           y = T.extractY(c),
           out = [];
@@ -218,7 +218,7 @@ async function tiles(page) {
         return { tiles: out, city: c, save: core.persistence.snapshot() };
       }, ROAD),
     ),
-    newWorld = await makerIn(vite),
+    { newWorld } = await gameIn(vite),
     { shareOfTile } = await vite.ssrLoadModule("/src/core/share.js"),
     world = newWorld({
       tick: worldOptions().tick,
@@ -305,11 +305,12 @@ async function overTheEdge(id, apart) {
   var Share = await vite.ssrLoadModule("/src/core/share.js"),
     ShareClient = (await vite.ssrLoadModule("/src/core/shareclient.js"))
       .default,
+    game = await gameIn(vite),
     sockets = new Map(),
     home = -1,
     client = new ShareClient(
       worldOptions(),
-      await makerIn(vite),
+      game.newWorld,
       function (m, share) {
         //any share's server does a command: the city's, for one of none here
         (sockets.get(share) || sockets.get(home)).send(JSON.stringify(m));
@@ -395,7 +396,7 @@ async function overTheEdge(id, apart) {
 
   var copy = (await connect(home), client.copy(home)),
     T = copy.terrain.constructor,
-    tile = copy.cities.getCities()[0].tile(),
+    tile = game.citiesOf(copy).getCities()[0].tile(),
     x0 = Math.floor(T.extractX(tile) / 384) * 384,
     y = T.extractY(tile),
     best = null;

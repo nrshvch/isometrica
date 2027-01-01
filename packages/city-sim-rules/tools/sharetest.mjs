@@ -24,7 +24,7 @@
 import { createHash } from "node:crypto";
 import { refuse, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
-import { makerIn } from "./world.mjs";
+import { gameIn } from "./world.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -74,7 +74,7 @@ var Gen = (await load("/src/citygen/index.js")).default,
   Interest = await load("world-sync/interest"),
   Shares = await load("world-sync/shares"),
   //the game's economy, which every world here is on
-  newWorld = await makerIn(vite);
+  { newWorld, citiesOf } = await gameIn(vite);
 
 var shareOfTile = ShareMod.shareOfTile,
   recordsOf = ShareMod.recordsOf,
@@ -97,7 +97,7 @@ function townSave(real, out) {
   world.start();
   world.persistence.open("sharetest0001", out.save);
 
-  var city = world.cities.getCities()[0];
+  var city = citiesOf(world).getCities()[0];
 
   city.resourcesModule.addResource("money", 10000000);
 

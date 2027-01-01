@@ -806,22 +806,22 @@ City.prototype.toJSON = function () {
  * quotes, out of what a city is founded with, for anything that is offered to
  * be built.
  *
- * @param world
+ * @param cities {CityService}
  * @param code {number}
  * @param anchors {number[]}
  * @param [rotation] {number}
  * @returns {Array} as CityBuildings#quoteSelection
  */
-City.quoteFounding = function (world, code, anchors, rotation) {
+City.quoteFounding = function (cities, code, anchors, rotation) {
   var data = BuildingData[code];
 
   if (data === undefined || data.hidden) return [];
 
   return CityBuildings.quote(
     {
-      world: world,
-      rules: rulesOf(world.cities),
-      resources: world.cities.rules.start,
+      world: cities.root,
+      rules: rulesOf(cities),
+      resources: cities.rules.start,
       available: null,
       cityHall: false,
     },

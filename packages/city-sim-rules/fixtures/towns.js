@@ -9,6 +9,7 @@ import { materialOf, serves } from "isometrica/core/roadrules";
 import { PLACES, cityOn } from "isometrica/fixtures/earth";
 import { useTerragen } from "isometrica/land/index";
 import { SECOND, founded, moneyOf, newWorld, opened } from "./play.js";
+import { citiesOf } from "../src/world.js";
 
 var ROAD = 4;
 
@@ -100,7 +101,7 @@ function did(city, c) {
  */
 export function play(world, plan, seconds, each) {
   for (var s = 0; s < seconds; s++) {
-    var city = world.cities.getCities()[0],
+    var city = citiesOf(world).getCities()[0],
       done = counted(
         (plan[s] || []).flatMap((c) =>
           []

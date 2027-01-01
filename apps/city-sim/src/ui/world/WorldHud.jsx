@@ -85,7 +85,7 @@ function useDescribed(inspected) {
 
       function read() {
         var b = core.buildingService.get(inspected.tile),
-          next = b !== null ? describe(core.cities.of(b), b) : null;
+          next = b !== null ? describe(client.cities.of(b), b) : null;
 
         setSeen(function (was) {
           return JSON.stringify(was) === JSON.stringify(next) ? was : next;

@@ -4,7 +4,7 @@
  * a player's tools change it, by commands (core/commands).
  */
 import Core from "isometrica/core/main";
-import { newWorld } from "city-sim-rules/world";
+import { citiesOf, newWorld } from "city-sim-rules/world";
 
 var Terrain = Core.Terrain,
   PURSE = 1e9,
@@ -29,7 +29,7 @@ function World(core, x, y) {
   this.core = core;
   this.x = x;
   this.y = y;
-  this.city = core.cities.restoreCity({
+  this.city = citiesOf(core).restoreCity({
     tile: Terrain.convertToIndex(x, y),
     name: "",
     resources: { money: PURSE },

@@ -24,6 +24,7 @@ import {
   stand,
 } from "../fixtures/play";
 import PINS from "../fixtures/keptpins";
+import { citiesOf } from "./world";
 
 var HALL = 3,
   ROAD = 4,
@@ -39,7 +40,7 @@ function pinned(name, does) {
   });
 }
 
-var cityOf = (world) => world.cities.getCities()[0],
+var cityOf = (world) => citiesOf(world).getCities()[0],
   saved = (world) => JSON.parse(JSON.stringify(world.persistence.snapshot())),
   // what of a save is of the city, a building a line
   lines = (save) =>
@@ -499,7 +500,7 @@ describe("two cities in one world", function () {
         rows = {},
         b = stand(second, BIG, at(31, 0));
 
-      t.out.push(said(t.world.cities.of(b).id()));
+      t.out.push(said(citiesOf(t.world).of(b).id()));
       b.health = 0;
       stand(second, FARM, at(36, 0));
       for (var x = 30; x < 42; x++) stand(second, ROAD, at(x, -1));

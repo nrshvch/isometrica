@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import { refuse, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
 import { HEADLESS, graph, strangers } from "isometrica/tools/modulegraph";
-import { makerIn } from "./world.mjs";
+import { gameIn } from "./world.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -114,7 +114,7 @@ function memory() {
  * money for it (a world's own, so done in each world that plays it).
  */
 function planOf(world, Replacement, funded) {
-  var city = world.cities.getCities()[0];
+  var city = citiesOf(world).getCities()[0];
 
   if (!funded) city.resourcesModule.addResource("money", 10000000);
 
@@ -229,7 +229,7 @@ function play(newWorld, Replacement, save) {
   world.start();
   world.persistence.open("coretest0001", save);
 
-  var city = world.cities.getCities()[0],
+  var city = citiesOf(world).getCities()[0],
     frames = Math.round((hours * 3600000) / TICK) * (1000 / FRAME),
     sent = [],
     log = { done: {} },
@@ -352,7 +352,7 @@ function reopen(newWorld, save, away) {
   var caught = world.persistence.caughtUp,
     names = {};
 
-  world.cities
+  citiesOf(world)
     .getCities()[0]
     .buildingService.getBuildings()
     .forEach(function (b) {
@@ -403,7 +403,7 @@ function floors(newWorld, T, RoadRules, RoadGraph, ErrorCode, save) {
 
   var world = open(save),
     terrain = world.terrain,
-    city = world.cities.getCities()[0],
+    city = citiesOf(world).getCities()[0],
     X = T.extractX(city.tile()) + 60,
     Y = T.extractY(city.tile()) + 60,
     at = function (x, y) {
@@ -562,7 +562,7 @@ function floors(newWorld, T, RoadRules, RoadGraph, ErrorCode, save) {
 
   // brought down by a bulldozer in there, the one over it left standing
   world = again;
-  city = world.cities.getCities()[0];
+  city = citiesOf(world).getCities()[0];
   terrain = world.terrain;
 
   var house = cell(8, 6, LOW);
@@ -720,7 +720,7 @@ function upgradesOverReload(newWorld, Replacement, Levels, ErrorCode, save) {
 
   if (!out.found) return out;
 
-  var city = world.cities.getCities()[0],
+  var city = citiesOf(world).getCities()[0],
     tile = block.tile,
     data = block.data,
     level = block.level,
@@ -780,7 +780,7 @@ function upgradesOverReload(newWorld, Replacement, Levels, ErrorCode, save) {
     b.jobsAtLevel() === Levels.scaled(data, level + 1, data.jobs);
   out.beds = beds + " -> " + b.bedsAtLevel();
   out.jobs = jobs + " -> " + b.jobsAtLevel();
-  out.next = again.cities.getCities()[0].quoteUpgrade(tile).cost === price;
+  out.next = citiesOf(again).getCities()[0].quoteUpgrade(tile).cost === price;
 
   again.pause();
   again.persistence.halt();
@@ -848,7 +848,7 @@ function responds(newWorld, M, save) {
   }
 
   var world = open(save),
-    city = world.cities.getCities()[0],
+    city = citiesOf(world).getCities()[0],
     R = world.responders,
     roads = city.roads.networkTiles(),
     out = {},
@@ -994,7 +994,7 @@ function responds(newWorld, M, save) {
 
   //beyond its reach: no engine, the police all the same
   var f = beyond[0],
-    c2 = again.cities.getCities()[0],
+    c2 = citiesOf(again).getCities()[0],
     st2 = again.buildingService.get(station.tile);
 
   st2.data.station.reach = short;
@@ -1049,7 +1049,7 @@ function pacedSites(newWorld, save) {
   world.start();
   world.persistence.open("coretest0001", save);
 
-  var going = world.cities
+  var going = citiesOf(world)
       .getCities()[0]
       .buildingService.getBuildings()
       .filter(function (b) {
@@ -1372,7 +1372,7 @@ function reportServed(how, r, was) {
 
 try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
-    newWorld = await makerIn(server),
+    { newWorld, citiesOf } = await gameIn(server),
     Replacement = (await server.ssrLoadModule("/src/core/replacement.js"))
       .default,
     Data = (await server.ssrLoadModule("/src/data/buildings.js")).default,

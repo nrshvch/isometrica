@@ -5,7 +5,7 @@
  * (core/rules.test.js). And a world with cities on it, or on another.
  */
 import BuildingData from "../src/data/buildings";
-import CityService from "../src/core/citysrv";
+import CityService, { citiesOf } from "../src/core/citysrv";
 import Logic from "../src/core/logic";
 
 function nothing() {}
@@ -69,6 +69,8 @@ var FREE = {
   }),
 };
 
+export { citiesOf };
+
 /**
  * A world made with cities on rules, the way a game makes its own.
  *
@@ -79,7 +81,7 @@ export function worldOn(rules) {
   return function (options) {
     var world = new Logic(options);
 
-    world.cities = new CityService(world, rules);
+    new CityService(world, rules);
 
     return world;
   };

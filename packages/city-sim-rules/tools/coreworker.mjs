@@ -4,7 +4,7 @@
  */
 import { parentPort, workerData } from "node:worker_threads";
 import { loader } from "isometrica/tools/coreloader";
-import { makerIn } from "./world.mjs";
+import { gameIn } from "./world.mjs";
 
 var server = await loader(),
   // on the Earth, if the test's world is (coretest --earth)
@@ -17,7 +17,7 @@ var server = await loader(),
       parentPort.postMessage(message, transfer);
     },
     false,
-    await makerIn(server),
+    (await gameIn(server)).newWorld,
   );
 
 parentPort.on("message", function (m) {

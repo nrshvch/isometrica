@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Random from "shared/random";
-import FREE, { worldOn } from "../../fixtures/freerules";
+import FREE, { citiesOf, worldOn } from "../../fixtures/freerules";
 import Mirror from "./mirror";
 import Server from "./server";
 import Terrain from "./terrain";
@@ -97,7 +97,7 @@ describe("a copy of a world whose ground is dug and shaped", () => {
       theirs = server.world,
       ours = world(),
       mirror = new Mirror(ours, false),
-      city = theirs.cities.getCities()[0].id(),
+      city = citiesOf(theirs).getCities()[0].id(),
       done = 0,
       most = 0;
 

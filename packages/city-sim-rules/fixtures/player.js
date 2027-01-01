@@ -8,6 +8,7 @@ import Terrain from "isometrica/core/terrain";
 import Replacement from "isometrica/core/replacement";
 import { SECOND, moneyOf, opened } from "./play.js";
 import { booksOf } from "./towns.js";
+import { citiesOf } from "../src/world.js";
 
 var codes = Object.keys(Data).map(Number),
   ROAD = 4,
@@ -189,7 +190,7 @@ function played(save, seconds, each) {
   }
 
   for (var s = 0; s < seconds; s++) {
-    city = world.cities.getCities()[0];
+    city = citiesOf(world).getCities()[0];
     if (any(4) === 0) {
       var turn = one(turns);
 

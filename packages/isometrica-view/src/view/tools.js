@@ -16,7 +16,6 @@
 import Events from "shared/events";
 import Core from "isometrica/core/main";
 import BuildingState from "isometrica/core/buildingstate";
-import Resource from "isometrica/core/resourcecode";
 import BuildingClassCode from "isometrica/data/classcode";
 import BuildingData from "isometrica/data/buildings";
 import { variantOf } from "isometrica/core/sites";
@@ -33,7 +32,6 @@ import { handleMarks, handlesOf, touched } from "./handles";
 import Plane from "./plane";
 import * as Shaping from "./shaping";
 import * as RoadPlan from "./roadplan";
-import CityWater from "isometrica/core/city/citywater";
 import Surface from "isometrica/core/surface";
 import Hidden from "./hidden";
 import Labels from "./labels";
@@ -84,7 +82,10 @@ var RAY = new Float64Array(6),
 /**
  * @param world {{core, host, view, ui, play}} the world (core/logic), where
  *   it runs (view/host), its view (view/contract), the game's screens'
- *   ui (gameScreen()) and the game's part (play: placing, inspecting)
+ *   ui (gameScreen()) and the game's part. Its play answers what the world
+ *   does not know - mine, ownerOf, standing, quoteBuild, quoteClear,
+ *   quoteGround, costOf, wantOf, reachOf, watered (city-sim-rules play.js) -
+ *   and may listen to what is done: placing, inspecting
  */
 export default function Tools(world) {
   this.world = world;
@@ -139,9 +140,7 @@ export default function Tools(world) {
   // up, clear of how far along it is (2D buildman showConstructionCost)
   this._built = function (sender, b) {
     var cost =
-      b.expense !== undefined
-        ? b.expense
-        : core.cities.rules.costOf(b.buildingCode)[Resource.money];
+      b.expense !== undefined ? b.expense : world.play.costOf(b.buildingCode);
 
     if (!cost) return;
     say(
@@ -304,14 +303,14 @@ Tools.prototype.income = function (tile, amount) {
 // whether there is anything to show for a building clicked: not for a
 // tree or a road, nor before it has a city (2D serviceman hasInfo) - but a
 // water tower's reach always
-function shows(core, building) {
+function shows(play, building) {
   var c = building.data.classCode;
 
   return (
-    CityWater.radius(building) > 0 ||
+    play.reachOf(building.buildingCode) > 0 ||
     (c !== BuildingClassCode.tree &&
       c !== BuildingClassCode.road &&
-      core.cities.of(building) !== null)
+      play.ownerOf(building) !== null)
   );
 }
 
@@ -333,8 +332,9 @@ Tools.prototype.click = function (sx, sy) {
   // the ground's tile
   var looking = this.looked !== null,
     core = this.world.core,
+    play = this.world.play,
     told = function (b) {
-      return shows(core, b);
+      return shows(play, b);
     },
     b =
       castSolids(
@@ -387,11 +387,9 @@ Tools.prototype.inspect = function (building, noReach) {
   if (view.ghost) view.ghost("looked", null);
   this.looked = keep;
   if (keep !== null) {
-    var radius = CityWater.radius(keep);
-
-    if (radius > 0 && !noReach)
+    if (w.play.reachOf(keep.buildingCode) > 0 && !noReach)
       this.lookedTokens.push(
-        view.highlight(CityWater.coverage(keep.tile, radius), REACH),
+        view.highlight(w.play.watered(keep.buildingCode, keep.tile), REACH),
       );
     // the line round its lot, the building itself covering what of it
     // lies behind (2D drew the building once more over the line, and both
@@ -419,7 +417,7 @@ Tools.prototype.inspect = function (building, noReach) {
       view.highlight(tilesOf(keep), covers ? LOOKED_COVERED : LOOKED_AT),
     );
   }
-  if (w.play && w.play.inspecting) w.play.inspecting(keep);
+  if (w.play.inspecting) w.play.inspecting(keep);
 };
 
 /** The building looked at, or null (2D serviceman's inspected). */
@@ -446,7 +444,7 @@ function send(self, command, done) {
 Tools.prototype.demolish = function (tile) {
   var self = this,
     b = this.world.core.buildingService.get(tile),
-    order = Orders.clearOf(this.world.core, tile);
+    order = Orders.clearOf(this.world.core, this.world.play, tile);
 
   if (order.error !== ErrorCode.NONE) {
     say(this, tile, Orders.errorText[order.error] || "can't clear", b);
@@ -460,10 +458,10 @@ Tools.prototype.demolish = function (tile) {
   return ErrorCode.NONE;
 };
 
-// an order on the building on tile: command made of its city, or the
+// an order on the building on tile: command made of whose it is, or the
 // error. keep: it stays looked at, as it is now (2D serviceman reinspect)
 function act(self, tile, make, keep) {
-  var t = Orders.target(self.world.core, tile);
+  var t = Orders.target(self.world.core, self.world.play, tile);
 
   if (t.error !== ErrorCode.NONE) {
     say(self, tile, Orders.errorText[t.error]);
@@ -503,7 +501,7 @@ Tools.prototype.explode = function (tile) {
   return act(this, tile, function (t) {
     if (t.building.demolishing) return null;
 
-    return { type: "explode", city: t.city.id(), tile: t.building.tile };
+    return { type: "explode", city: t.owner, tile: t.building.tile };
   });
 };
 
@@ -515,7 +513,7 @@ Tools.prototype.fireUp = function (tile) {
     this,
     tile,
     function (t) {
-      return { type: "fire", city: t.city.id(), tile: tile };
+      return { type: "fire", city: t.owner, tile: tile };
     },
     function () {
       reinspect(self);
@@ -530,14 +528,14 @@ Tools.prototype.fireUp = function (tile) {
 Tools.prototype.upgrade = function (tile) {
   var self = this,
     b = this.world.core.buildingService.get(tile),
-    city = b !== null ? this.world.core.cities.of(b) : null;
+    owner = b !== null ? this.world.play.ownerOf(b) : null;
 
-  if (!city) {
+  if (owner === null) {
     say(this, tile, Orders.errorText[ErrorCode.CANT_UPGRADE]);
     return ErrorCode.CANT_UPGRADE;
   }
   this.world.host.command(
-    { type: "upgrade", city: city.id(), tile: tile },
+    { type: "upgrade", city: owner, tile: tile },
     function (result) {
       var error = Orders.errorOf(result);
 
@@ -560,7 +558,7 @@ Tools.prototype.upgrade = function (tile) {
  */
 Tools.prototype.replace = function (tile, code) {
   var core = this.world.core,
-    t = Orders.target(core, tile);
+    t = Orders.target(core, this.world.play, tile);
 
   if (t.error !== ErrorCode.NONE) return t.error;
 
@@ -572,7 +570,7 @@ Tools.prototype.replace = function (tile, code) {
   }
   send(this, {
     type: "replace",
-    city: t.city.id(),
+    city: t.owner,
     tile: t.building.tile,
     code: variantOf(parseInt(code, 10)),
     rotation: rotation,
@@ -595,12 +593,13 @@ Tools.prototype.build = function (code, options) {
   var self = this,
     w = this.world,
     core = w.core,
+    play = w.play,
     view = w.view,
     gameScreen = w.ui.gameScreen(),
     worldScreen = gameScreen.worldScreen(),
     data = BuildingData[code],
     // what a tower of this kind would water (0: not one)
-    waterRadius = CityWater.radius(code),
+    waterRadius = play.reachOf(code),
     isRoad = data.classCode === BuildingClassCode.road,
     material = (options && options.material) || this.lastRoad.material,
     way = !isRoad ? "two" : (options && options.way) || this.lastRoad.way,
@@ -687,15 +686,12 @@ Tools.prototype.build = function (code, options) {
   }
 
   function quote(anchors) {
-    return Orders.founding(core)
-      ? Orders.quoteOf(core, code, anchors, rotation)
-      : Orders.quoteOf(
-          core,
-          code,
-          anchors,
-          rotation,
-          isRoad ? looks(anchors) : undefined,
-        );
+    return play.quoteBuild(
+      code,
+      anchors,
+      rotation,
+      isRoad ? looks(anchors) : undefined,
+    );
   }
 
   // what is drawn over the world beside the marks, gone: the ghosts, the
@@ -705,7 +701,7 @@ Tools.prototype.build = function (code, options) {
     fade(self, null);
     if (view.ghost) view.ghost("placing", null);
     self.planned = null;
-    if (w.play && w.play.placing) w.play.placing(null);
+    if (play.placing) play.placing(null);
   }
 
   function update() {
@@ -779,7 +775,7 @@ Tools.prototype.build = function (code, options) {
       can[q.tile] = q.error === ErrorCode.NONE;
     });
     self.planned = null;
-    if (isRoad && !Orders.founding(core)) {
+    if (isRoad && !Orders.founding(play)) {
       // a road's run where it will lie: each new tile's planned surface -
       // level across a slope, a ramp up one - its pieces joined to each
       // other and the roads there
@@ -845,13 +841,13 @@ Tools.prototype.build = function (code, options) {
       tokens.push(
         view.highlight(
           anchors.reduce(function (all, t) {
-            return all.concat(CityWater.coverage(t, waterRadius));
+            return all.concat(play.watered(code, t));
           }, []),
           REACH,
         ),
       );
-    if (w.play && w.play.placing)
-      w.play.placing({ code: code, anchors: anchors, sizeX: sx, sizeY: sy });
+    if (play.placing)
+      play.placing({ code: code, anchors: anchors, sizeX: sx, sizeY: sy });
 
     var cost = 0;
 
@@ -877,7 +873,7 @@ Tools.prototype.build = function (code, options) {
       if (q.error === ErrorCode.NONE) cost += q.cost || 0;
     });
     worldScreen.showHint(
-      Orders.founding(core)
+      Orders.founding(play)
         ? "What goes up first founds the city - drag it where it should be!"
         : ok.length === 0
           ? "Nothing of it can go up here - drag it elsewhere!"
@@ -954,6 +950,7 @@ Tools.prototype.build = function (code, options) {
     Orders.build(
       core,
       w.host,
+      play,
       code,
       anchors,
       rotation,
@@ -1012,7 +1009,7 @@ Tools.prototype.build = function (code, options) {
   controls.onSubmit = function () {
     var anchors = anchorsOf();
 
-    if (Orders.founding(core)) {
+    if (Orders.founding(play)) {
       found(anchors);
       return;
     }
@@ -1331,10 +1328,6 @@ Tools.prototype.shape = function (mode) {
 
   busy(this);
 
-  function city() {
-    return core.cities.getCity(0);
-  }
-
   // other tiles are picked: what was pulled of the last is let go
   function picked() {
     pulled = [];
@@ -1470,11 +1463,13 @@ Tools.prototype.shape = function (mode) {
     // would be
     on = plane.split(core.terrain, sel.tiles()).on;
 
-    var c = city(),
+    var founded = w.play.mine() !== null,
       q =
-        !c || on.length === 0 || (pending !== "clear" && pulled.length === 0)
+        !founded ||
+        on.length === 0 ||
+        (pending !== "clear" && pulled.length === 0)
           ? null
-          : Shaping.quote(c, pending, on, pulled, self.smooth),
+          : Shaping.quote(w.play, pending, on, pulled, self.smooth),
       plan = Shaping.planned(core.terrain, on, pulled, self.smooth, q),
       // what is in the way: the ground is torn there
       held = (q && q.held) || new Set(),
@@ -1559,7 +1554,7 @@ Tools.prototype.shape = function (mode) {
     // so that a tower in front of the picked ground does not hide it
     fade(self, sel.tiles());
     self.quote = null;
-    if (!c) {
+    if (!founded) {
       worldScreen.showHint("Found a city first!");
       controls.canSubmit(false);
       return;
@@ -1656,12 +1651,12 @@ Tools.prototype.shape = function (mode) {
   if (controls.canShuffle) controls.canShuffle(false);
   // done, what is picked stays picked, to be pulled on
   controls.onSubmit = function () {
-    var c = city(),
+    var owner = w.play.mine(),
       place = Shaping.areaOf(sel.bounds()).tile,
       moves = pulled;
 
     if (
-      !c ||
+      owner === null ||
       sent ||
       on.length === 0 ||
       (pending !== "clear" && moves.length === 0)
@@ -1670,7 +1665,7 @@ Tools.prototype.shape = function (mode) {
     sent = true;
     controls.canSubmit(false);
     w.host.command(
-      Shaping.command(c, pending, on, moves, self.smooth),
+      Shaping.command(owner, pending, on, moves, self.smooth),
       function (result) {
         var failed = result && result.error ? result.error : ErrorCode.NONE;
 
@@ -1712,7 +1707,7 @@ Tools.prototype.shape = function (mode) {
       if (pulled.length === 0 || hold !== null || sent || self.quote === null)
         return;
 
-      var q = Shaping.quote(city(), pending, on, pulled, self.smooth);
+      var q = Shaping.quote(w.play, pending, on, pulled, self.smooth);
 
       if (q.error !== self.quote.error || q.cost !== self.quote.cost) update();
     },

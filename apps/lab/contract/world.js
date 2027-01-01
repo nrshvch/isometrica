@@ -5,7 +5,7 @@
  * See apps/lab/.claude/skills/lab/SKILL.md (The contract page).
  */
 import Core from "isometrica/core/main";
-import { newWorld } from "city-sim-rules/world";
+import { citiesOf, newWorld } from "city-sim-rules/world";
 import Climate from "isometrica/core/climate";
 import Host from "isometrica-view/view/host";
 import BuildingData from "isometrica/data/buildings";
@@ -71,7 +71,7 @@ export function open() {
   core.time.setTime(TEN);
 
   var host = new Host.InThread(core),
-    city = core.cities.restoreCity({
+    city = citiesOf(core).restoreCity({
       tile: MIDDLE,
       name: "",
       resources: { money: PURSE },

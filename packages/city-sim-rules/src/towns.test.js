@@ -25,7 +25,7 @@ import {
 } from "../fixtures/towns";
 import { DAY, hash, opened, options } from "../fixtures/play";
 import { FRAMES, TOWNS } from "../fixtures/townpins";
-import { newWorld as made } from "./world";
+import { citiesOf, newWorld as made } from "./world";
 import { worldOptions } from "./index";
 
 // played, then on after it was away in every way it can be
@@ -41,7 +41,7 @@ function story(world, plan, seconds) {
     if (second % 30 === 0) is.push(second + " " + b.line);
   }
   function say(what) {
-    var b = booksOf(world.cities.getCities()[0]);
+    var b = booksOf(citiesOf(world).getCities()[0]);
 
     all.push(b.all);
     is.push(what + " " + b.line);
@@ -67,14 +67,14 @@ function story(world, plan, seconds) {
 describe("towns on the Earth, tick by tick", function () {
   it("a generated one, its people moving in", function () {
     var world = opened(emptied(COAST)),
-      tile = world.cities.getCities()[0].tile();
+      tile = citiesOf(world).getCities()[0].tile();
 
     expect(story(world, coastPlan(tile), 540)).toEqual(TOWNS.opened);
   });
 
   it("one founded and built by hand", function () {
     var world = foundTown(),
-      tile = world.cities.getCities()[0].tile();
+      tile = citiesOf(world).getCities()[0].tile();
 
     expect(story(world, foundPlan(tile), 700)).toEqual(TOWNS.founded);
   });
@@ -109,7 +109,7 @@ describe("the frames a town goes out in, to the byte", function () {
   // played on a copy
   function served(receive, frames, copy) {
     var mirror = new Mirror(copy, false),
-      commands = sent(copy.cities.getCities()[0].tile()),
+      commands = sent(citiesOf(copy).getCities()[0].tile()),
       out = [],
       answers = [];
 

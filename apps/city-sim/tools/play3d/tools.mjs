@@ -477,7 +477,7 @@ export function helpers3() {
     },
     // a free tile near x, y where code quotes well, flat or sloped
     spot: function (code, x, y, sloped, avoid) {
-      var city = core().cities.getCity(0),
+      var city = window.world3d.cities.getCity(0),
         c = [0, 0, 0, 0];
 
       for (var r = 2; r < 40; r++)
@@ -527,7 +527,7 @@ export function helpers3() {
     // a flat tile of land near x, y that the city can raise (nothing in
     // its way): [tile, x, y]
     raisable: function (x, y, avoid) {
-      var city = core().cities.getCity(0),
+      var city = window.world3d.cities.getCity(0),
         c = [0, 0, 0, 0];
 
       for (var r = 2; r < 40; r++)
@@ -571,7 +571,7 @@ export function helpers3() {
     // `far` tiles round it, every tile there land the city may raise, the
     // ground under them not all at one height
     slope: function (x, y, far) {
-      var city = core().cities.getCity(0),
+      var city = window.world3d.cities.getCity(0),
         c = [0, 0, 0, 0];
 
       for (var r = 6; r < 60; r++)
@@ -654,7 +654,8 @@ export function helpers3() {
       var tr = w.traffic.traffic,
         T = tr.constructor;
 
-      if (!core().cities.getCity(0).roads.inNetwork(run[0])) return false;
+      if (!window.world3d.cities.getCity(0).roads.inNetwork(run[0]))
+        return false;
       for (var i = 1; i < run.length; i++)
         if (
           T.neighbours(tr.roadman, run[i - 1], []).indexOf(run[i]) < 0 ||
@@ -1495,7 +1496,7 @@ export async function tools(o) {
 
     // off one of the city's own roads (a road of no part of it
     // joins nothing to the network)
-    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+    if (!window.world3d.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
       return null;
 
     // the surface a road has on a tile (core/surface natural): the
@@ -1557,7 +1558,7 @@ export async function tools(o) {
 
     // and a road can go on each (not every slope takes one): the
     // quote of the road beside it, laid there
-    var city = core.cities.getCity(0),
+    var city = window.world3d.cities.getCity(0),
       code = core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
       quote = city.buildingService.quoteSelection(
         code,
@@ -1782,7 +1783,7 @@ export async function tools(o) {
       tiles = [],
       tilted = 0;
 
-    if (!core.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
+    if (!window.world3d.cities.getCity(0).roads.inNetwork((q[1] << 16) ^ q[0]))
       return null;
     for (var n = 1; n <= 3; n++) {
       var x = q[0] + q[2] * n,
@@ -1804,7 +1805,7 @@ export async function tools(o) {
     }
     if (tilted < 2) return null;
 
-    var quote = core.cities.getCity(0).buildingService.quoteSelection(
+    var quote = window.world3d.cities.getCity(0).buildingService.quoteSelection(
       core.buildingService.get((q[1] << 16) ^ q[0]).buildingCode,
       tiles.map((a) => a[0]),
       0,

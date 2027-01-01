@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import Terrain from "isometrica/core/terrain";
 import { worldOptions } from "../src/index.js";
-import { newWorld as made } from "../src/world.js";
+import { citiesOf, newWorld as made } from "../src/world.js";
 
 //an arbitrary day: how long a world was away goes by it alone
 export var DAY = Date.UTC(2026, 0, 1);
@@ -75,7 +75,7 @@ export function opened(save, away) {
 export function founded(world, tile) {
   world.command({ type: "found", tile: tile, name: "Testville" });
 
-  return world.cities.getCities()[0];
+  return citiesOf(world).getCities()[0];
 }
 
 /** One of code standing finished on tile, put there for nothing. */

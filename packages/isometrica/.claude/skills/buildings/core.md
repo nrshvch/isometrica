@@ -108,8 +108,8 @@ game's own; the world asks for nothing else:
 All of it in one function, `make(options)`, which gives back the world: who runs
 a world is handed it (`serve`, `Share`, `ShareHub`, `ShareClient`, `copyOf`,
 `wholeSave`), so the copies are the same. The city builder's is
-`city-sim-rules/world` (`newWorld`: a `CityService` on its economy, hung on the
-world as `cities`, which nothing in the world reads); `fixtures/freegame.js`, a game
+`city-sim-rules/world` (`newWorld`: cities on its economy, which `citiesOf(world)`
+tells and the world does not; `playOf`, what the view asks of them); `fixtures/freegame.js`, a game
 with no city, is the least (`core/game.test.js`). A world with no game throws at a
 word it does not know and at a save with a city.
 

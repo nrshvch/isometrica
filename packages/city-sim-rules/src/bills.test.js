@@ -17,6 +17,7 @@ import {
   opened,
   stand,
 } from "../fixtures/play";
+import { citiesOf } from "./world";
 
 var OAK = 0,
   HALL = 3,
@@ -477,7 +478,7 @@ describe("the treasury out of a save", function () {
     if (resources === undefined) delete data.city.resources;
     else data.city.resources = resources;
 
-    return opened(data).cities.getCities()[0];
+    return citiesOf(opened(data)).getCities()[0];
   }
 
   it("is what was saved of what the city keeps books on", function () {

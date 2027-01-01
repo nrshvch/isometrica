@@ -948,7 +948,7 @@ function helpers(table) {
       w.host.command(
         {
           type: "build",
-          city: core().cities.getCity(0).id(),
+          city: window.world3d.cities.getCity(0).id(),
           code: table.trees.find((t) => /^oak/.test(t[1]))[0],
           tile: planted,
           rotation: 0,
@@ -1011,7 +1011,7 @@ function helpers(table) {
         seen = { fell: 0, dust: 0, lay: 0 },
         r = null,
         grown = grove.filter((t) => E.getTree(t) !== null),
-        city = core().cities.getCity(0);
+        city = window.world3d.cities.getCity(0);
 
       city.addMoney && city.addMoney(1e6);
       view.reaching = function (tile, heading) {
@@ -1095,7 +1095,7 @@ function helpers(table) {
             b.data.sizeY > 2 ||
             b.data.classCode === 1 ||
             b.data.classCode === 2 ||
-            !core().cities.of(b)
+            !window.world3d.cities.of(b)
           )
             continue;
 
@@ -1127,7 +1127,7 @@ function helpers(table) {
       w.host.command(
         {
           type: "explode",
-          city: core().cities.getCity(0).id(),
+          city: window.world3d.cities.getCity(0).id(),
           tile: target,
         },
         (q) => {

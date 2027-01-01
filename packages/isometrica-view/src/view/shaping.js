@@ -82,7 +82,7 @@ export function pull(pulled, corner, by) {
 
 /**
  * The ground as it would be, tiles pulled so; as it is, if it cannot be. By
- * the city's own quote of it, if there is one: torn round what is in the way.
+ * the game's own quote of it, if there is one: torn round what is in the way.
  */
 export function planned(terrain, tiles, pulled, smooth, quote) {
   var plan =
@@ -98,11 +98,11 @@ export function planned(terrain, tiles, pulled, smooth, quote) {
   };
 }
 
-/** What mode would come to on tiles in city: {cost, error, blocked?}. */
-export function quote(city, mode, tiles, pulled, smooth) {
+/** What mode would come to on tiles, by the game: {cost, error, blocked?}. */
+export function quote(play, mode, tiles, pulled, smooth) {
   return mode === "clear"
-    ? city.quoteClear(tiles)
-    : city.quoteTerraform(tiles, 1, movesOf(smooth, pulled));
+    ? play.quoteClear(tiles)
+    : play.quoteGround(tiles, 1, movesOf(smooth, pulled));
 }
 
 // a tile's sides, -x, -y, +x, +y: the way over each, and its two corners
@@ -187,13 +187,13 @@ export function torn(moved, picked, held) {
   });
 }
 
-/** The command that does mode to tiles in city (core/commands). */
-export function command(city, mode, tiles, pulled, smooth) {
+/** The command that does mode to tiles, its owner's (play mine). */
+export function command(owner, mode, tiles, pulled, smooth) {
   return mode === "clear"
-    ? { type: "clear", city: city.id(), tiles: tiles }
+    ? { type: "clear", city: owner, tiles: tiles }
     : {
         type: "terraform",
-        city: city.id(),
+        city: owner,
         tiles: tiles,
         moves: movesOf(smooth, pulled),
       };

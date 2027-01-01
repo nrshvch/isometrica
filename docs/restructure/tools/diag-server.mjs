@@ -15,7 +15,7 @@ p.on("pageerror", (e) => console.log("pageerror", e.message));
 await p.addInitScript(seeded(+(process.argv[4] || 9)));
 await p.goto("http://localhost:8787/?debug=off" + process.argv[3]);
 await p.waitForFunction(
-  "window.world3d && world3d.core && world3d.core.cities.getCities()[0]",
+  "window.world3d && world3d.core && world3d.cities.getCities()[0]",
   null,
   { timeout: 120000 },
 );

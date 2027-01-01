@@ -234,7 +234,7 @@ function actionButtons(controls) {
 function idle(go, name) {
   var client = go.client();
 
-  if (name !== "build" && !client.core.cities.getCity(0))
+  if (name !== "build" && !client.player.city())
     return [
       {
         icon: "dice",

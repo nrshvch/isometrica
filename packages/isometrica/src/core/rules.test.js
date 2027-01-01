@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import generate from "../citygen/index";
-import FREE, { worldOn } from "../../fixtures/freerules";
+import FREE, { citiesOf, worldOn } from "../../fixtures/freerules";
 import BuildingData from "../data/buildings";
 import Building from "./building";
 import BuildingState from "./buildingstate";
@@ -120,14 +120,16 @@ describe("a world on rules of its own", function () {
 
     world.advance(5 * 1000);
     expect(world.clock).toBe(5 * 1000);
-    expect(world.cities.getCities()).toEqual([]);
+    expect(citiesOf(world).getCities()).toEqual([]);
 
     expect(() =>
       world.command({ type: "found", tile: tile, name: "None" }),
     ).toThrow(refused);
-    expect(() => City.quoteFounding(world, offered, [tile])).toThrow(refused);
+    expect(() => City.quoteFounding(citiesOf(world), offered, [tile])).toThrow(
+      refused,
+    );
     expect(() => open(undefined, made)).toThrow(refused);
-    expect(world.cities.getCities()).toEqual([]);
+    expect(citiesOf(world).getCities()).toEqual([]);
 
     expect(() =>
       wholeSave("rules0000001", made, options(), worldOn(), AT),
@@ -163,7 +165,7 @@ describe("a world on rules of its own", function () {
       wreck.health = 0;
       world.advance(200 * 1000);
 
-      expect(world.cities.getCities()).toEqual([]);
+      expect(citiesOf(world).getCities()).toEqual([]);
       expect(house.getState()).toBe(BuildingState.ready);
       expect(site.getProgress()).toBe(1);
       expect(going.getState()).toBe(BuildingState.ready);
@@ -176,7 +178,7 @@ describe("a world on rules of its own", function () {
   // (the city builder's are no more and no less: city-sim-rules' economy.test.js)
   it("asks them nothing but what fixtures/freerules has", function () {
     var world = open(FREE, made),
-      city = world.cities.getCities()[0],
+      city = citiesOf(world).getCities()[0],
       standing = city.buildings
         .getBuildings()
         .filter((b) => b.data.citizenCapacity > 0);
@@ -240,13 +242,15 @@ describe("a world on rules of its own", function () {
 
     hub.open(save);
     hub.run(1000);
-    hub.shares.forEach((share) => expect(share.world.cities.rules).toBe(FREE));
+    hub.shares.forEach((share) =>
+      expect(citiesOf(share.world).rules).toBe(FREE),
+    );
     hub.close();
   });
 
   // the world's own words for a city, which only somebody's console reads
   it("tells of its city by them", function () {
-    var city = open(FREE, made).cities.getCities()[0],
+    var city = citiesOf(open(FREE, made)).getCities()[0],
       { name, tile, ...told } = JSON.parse(JSON.stringify(city));
 
     expect([name, tile]).toEqual([city.name(), city.tile()]);
@@ -285,7 +289,7 @@ describe("a world on rules of its own", function () {
     hub.receive(who, { type: "subscribe", added: hub.keys() });
     expect(client.copies.size).toBe(hub.shares.size);
     client.copies.forEach((copy) =>
-      expect(copy.world.cities.rules).toBe(rules),
+      expect(citiesOf(copy.world).rules).toBe(rules),
     );
     expect(rules.cities).toBeGreaterThan(0);
     client.close();
@@ -310,7 +314,7 @@ describe("a world on rules of its own", function () {
         }),
         made,
       ),
-      city = world.cities.getCities()[0],
+      city = citiesOf(world).getCities()[0],
       build = (code, x) =>
         world.command({
           type: "build",

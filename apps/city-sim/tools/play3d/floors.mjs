@@ -275,7 +275,7 @@ function inPage(at) {
   }
 
   function city() {
-    return core.cities.getCity(0);
+    return window.world3d.cities.getCity(0);
   }
 
   function command(c) {

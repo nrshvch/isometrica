@@ -12,26 +12,21 @@ function building(o) {
       getProgress: () => 1,
       upgrading: () => false,
       upgradeProgress: () => 0,
-      getCity: () => null,
-      jobs: () => 0,
     },
     o,
   );
 }
 
 // (what the words are is the game's: city-sim-rules, worth.test.js)
-var city = {
-  rules: {
-    want: (of, b) => (of === city && b.wants !== undefined ? b.wants : null),
-    wordFor: (want) => "no " + want,
-  },
+var play = {
+  wantOf: (b) => (b.wants !== undefined ? "no " + b.wants : null),
 };
 
 describe("words over buildings (2D serviceman refresh)", () => {
   it("a site: how far along, white", () => {
     expect(
       wordsOver(
-        city,
+        play,
         building({
           getState: () => BuildingState.underConstruction,
           getProgress: () => 0.409,
@@ -43,7 +38,7 @@ describe("words over buildings (2D serviceman refresh)", () => {
   it("a storey more going up: its level before it", () => {
     expect(
       wordsOver(
-        city,
+        play,
         building({
           level: 2,
           upgrading: () => true,
@@ -54,17 +49,17 @@ describe("words over buildings (2D serviceman refresh)", () => {
   });
 
   it("coming down, on fire, a ruin: nothing", () => {
-    expect(wordsOver(city, building({ demolishing: true }))).toBe(null);
+    expect(wordsOver(play, building({ demolishing: true }))).toBe(null);
     expect(
-      wordsOver(city, building({ getState: () => BuildingState.burning })),
+      wordsOver(play, building({ getState: () => BuildingState.burning })),
     ).toBe(null);
     expect(
-      wordsOver(city, building({ getState: () => BuildingState.ruin })),
+      wordsOver(play, building({ getState: () => BuildingState.ruin })),
     ).toBe(null);
   });
 
   it("what it goes without, red", () => {
-    var w = wordsOver(city, building({ wants: "water" }));
+    var w = wordsOver(play, building({ wants: "water" }));
 
     expect(w).toEqual({ text: "no water", colour: WARNING });
   });

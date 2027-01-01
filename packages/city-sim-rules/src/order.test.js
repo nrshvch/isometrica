@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import Building from "isometrica/core/building";
 import Terrain from "isometrica/core/terrain";
 import { founded, newWorld, opened, stand } from "../fixtures/play";
+import { citiesOf } from "./world";
 
 var ORDER = {
   tick: [
@@ -53,7 +54,7 @@ function told(of, event, city) {
 }
 
 function orderOf(world) {
-  var city = world.cities.getCities()[0],
+  var city = citiesOf(world).getCities()[0],
     b = world.buildings,
     e = b.events;
 

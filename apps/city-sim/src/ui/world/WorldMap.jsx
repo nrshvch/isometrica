@@ -78,9 +78,9 @@ function within(m, width, height) {
 }
 
 //each city by its middle (City#center): a walk over its buildings
-function centres(core) {
-  return core && core.cities
-    ? core.cities.getCities().map(function (city) {
+function centres(client) {
+  return client
+    ? client.cities.getCities().map(function (city) {
         var mid = city.center();
 
         return { x: mid.x, y: mid.y, name: city.name() };
@@ -107,7 +107,7 @@ export default function WorldMap() {
       topo = keptMode() === "topo" ? 1 : 0,
       topoTo = topo,
       camera = cameraTile(),
-      cities = centres(core),
+      cities = centres(client),
       pointers = new Map(),
       //what is under way: a drag or a pinch, a glide, the way it was let go
       held = null,
@@ -436,7 +436,7 @@ export default function WorldMap() {
         }
       }, EVERY),
       builds = setInterval(function () {
-        cities = centres(core);
+        cities = centres(client);
         view.refresh();
         again();
       }, BUILT);

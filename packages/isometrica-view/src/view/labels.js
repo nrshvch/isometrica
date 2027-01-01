@@ -3,7 +3,7 @@
  * goes without, in red, how far along one going up is ("40%") and a
  * storey more ("L3 40%"), in white - over the middle of its footprint, a
  * tile above the ground (a quarter of one over a site's pit) - for the
- * player's city's buildings in the view's sight, worked out again a tick,
+ * player's buildings (the game's: play standing) in the view's sight, worked out again a tick,
  * put away while the overlays are hidden (view/hidden). Through a view's
  * label. See packages/isometrica-view/docs/view.md (Words).
  */
@@ -25,9 +25,10 @@ export var WARNING = "rgb(255,64,64)",
 var BOX = new Float64Array(4);
 
 /**
- * What is written over building b of city, or null: {text, colour}.
+ * What is written over building b, or null: {text, colour}. What it goes
+ * without the game says (play wantOf: in words, or null).
  */
-export function wordsOver(city, b) {
+export function wordsOver(play, b) {
   var state = b.getState();
 
   // nothing is missed of one coming down
@@ -47,15 +48,13 @@ export function wordsOver(city, b) {
   if (state === BuildingState.burning || state === BuildingState.ruin)
     return null;
 
-  var want = city.rules.want(city, b);
+  var want = play.wantOf(b);
 
-  return want === null
-    ? null
-    : { text: city.rules.wordFor(want), colour: WARNING };
+  return want === null ? null : { text: want, colour: WARNING };
 }
 
 /**
- * @param world {{core, view}} the world and its view
+ * @param world {{core, view, play}} the world, its view, the game's answers
  * @param hidden {Hidden} the overlays put away (view/hidden)
  * @param opacity {function(number): number} how see-through the building
  *   on a tile is drawn now (a word fades with its building: view/fade)
@@ -79,14 +78,13 @@ export default function Labels(world, hidden, opacity) {
 Labels.prototype.refresh = function () {
   var w = this.world,
     view = w.view,
-    city = w.core.cities.getCity(0),
     was = this.shown,
     now = new Map(),
     self = this;
 
   if (!view.label) return;
-  if (city && !this.hidden.hidden) {
-    var list = city.buildings.getBuildings(),
+  if (!this.hidden.hidden) {
+    var list = w.play.standing(),
       box = view.footprint(BOX);
 
     for (var i = 0; i < list.length; i++) {
@@ -117,7 +115,7 @@ Labels.prototype.refresh = function () {
       )
         continue;
 
-      var words = wordsOver(city, b);
+      var words = wordsOver(w.play, b);
 
       if (words === null) continue;
 

@@ -565,7 +565,7 @@ function inPage() {
     return [o[0] + r.left, o[1] + r.top];
   }
 
-  w.core.cities.getCity(0).resourcesModule.addMoney(1e9);
+  w.cities.getCity(0).resourcesModule.addMoney(1e9);
   window.__s = {
     // level ground clear of everything, 9 by 9: [x, y, height]
     flat: function () {
@@ -740,9 +740,7 @@ function inPage() {
               )
               .every((h) => h === a[2]);
         if (!level) continue;
-        w.core.cities
-          .getCity(0)
-          .buildingService.buildBuilding(4012, tile(x, y), 0);
+        w.cities.getCity(0).buildingService.buildBuilding(4012, tile(x, y), 0);
 
         return [x, y];
       }

@@ -53,24 +53,9 @@ export function errorOf(result) {
   return typeof result === "number" ? result : result.error;
 }
 
-/** Before there is a city, what goes up first founds it. */
-export function founding(core) {
-  return !core.cities.getCity(0);
-}
-
-/**
- * What each building of a selection would cost and whether it can go up:
- * founding a city (City.quoteFounding) or in the player's.
- *
- * @param [looks] {Object[]} a road's, per tile (core/sites lesserRoad)
- */
-export function quoteOf(core, code, tiles, rotation, looks) {
-  if (founding(core))
-    return Core.City.quoteFounding(core.world, code, tiles, rotation);
-
-  return core.cities
-    .getCity(0)
-    .buildingService.quoteSelection(code, tiles, rotation, looks);
+/** Before the player has anything, what goes up first founds it. */
+export function founding(play) {
+  return play.mine() === null;
 }
 
 /**
@@ -78,6 +63,7 @@ export function quoteOf(core, code, tiles, rotation, looks) {
  * not go in was turned down - each reason once, where it first came up;
  * "occupied" only when nothing went in at all.
  *
+ * @param play {Object} the game's answers (view/tools): whose it all is
  * @param codes {number[]} what goes up on each (a type's variant)
  * @param looks {Array<Object|null>} its look (client/compoundbuilding)
  * @param [surfaces] {Array<number[]>} a road's planned surface (Road.plan)
@@ -87,6 +73,7 @@ export function quoteOf(core, code, tiles, rotation, looks) {
 export function build(
   core,
   host,
+  play,
   code,
   anchors,
   rotation,
@@ -151,7 +138,7 @@ export function build(
       host.command(
         {
           type: "build",
-          city: 0,
+          city: play.mine(),
           code: codes[i],
           tile: anchors[i],
           rotation: rotation,
@@ -167,35 +154,35 @@ export function build(
   }
 }
 
-/** A city founded on tile, named: done(city or null). */
+/** What the player has founded on tile, named: done(it or null). */
 export function found(host, tile, name, done) {
   host.command({ type: "found", tile: tile, name: name }, done);
 }
 
 /**
- * The building on tile that a tool may act on, and its city - or the error
+ * The building on tile that a tool may act on, and whose it is - or the error
  * why not (nothing there that can be cleared or replaced).
  *
- * @returns {{building: Object, city: Object, error: number}}
+ * @returns {{building: Object, owner: number, error: number}}
  */
-export function target(core, tile) {
+export function target(core, play, tile) {
   var building = core.buildingService.get(tile),
-    city = building !== null ? core.cities.of(building) : null;
+    owner = building !== null ? play.ownerOf(building) : null;
 
-  if (!city || building === null || !Replacement.replaceable(building))
-    return { building: null, city: null, error: ErrorCode.NOTHING_TO_CLEAR };
+  if (owner === null || !Replacement.replaceable(building))
+    return { building: null, owner: null, error: ErrorCode.NOTHING_TO_CLEAR };
 
-  return { building: building, city: city, error: ErrorCode.NONE };
+  return { building: building, owner: owner, error: ErrorCode.NONE };
 }
 
 /**
- * Clearing the building on tile away (core/city quoteClear, the "clear"
+ * Clearing the building on tile away (play quoteClear, the "clear"
  * command): the command to send, or the error why not.
  *
  * @returns {{error: number, building: Object, command: Object}}
  */
-export function clearOf(core, tile) {
-  var t = target(core, tile),
+export function clearOf(core, play, tile) {
+  var t = target(core, play, tile),
     tiles = [],
     quote;
 
@@ -205,11 +192,11 @@ export function clearOf(core, tile) {
 
   while (!iter.done) tiles.push(TileIterator.next(iter));
 
-  quote = t.city.quoteClear(tiles);
+  quote = play.quoteClear(tiles);
   t.error = quote.error;
   t.command = {
     type: "clear",
-    city: t.city.id(),
+    city: t.owner,
     tiles: [t.building.tile],
   };
 

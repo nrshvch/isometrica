@@ -154,7 +154,7 @@ function Info({ city }) {
 }
 
 export default function CityScreen() {
-  var city = getClient().core.cities.getCity(0);
+  var city = getClient().player.city();
 
   return (
     <Screen title={city ? city.name() : "The city"} onClose={goWorld}>

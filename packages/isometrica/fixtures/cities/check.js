@@ -75,8 +75,8 @@ export function map(plan) {
   return rows.join("\n");
 }
 
-//make: the game's way of making a world, whose economy tells what goes without
-export function check(out, make) {
+//game: {newWorld, citiesOf} its worlds and their cities, who tell what goes without
+export function check(out, game) {
   var plan = out.plan,
     problems = [],
     graded = plan.graded,
@@ -106,7 +106,7 @@ export function check(out, make) {
     opened = null;
 
   if (out.save) {
-    opened = open(out.save, make);
+    opened = open(out.save, game);
     wants = opened.wants;
 
     ["cutOff", "road", "water"].forEach(function (w) {
@@ -298,8 +298,8 @@ export function worldOf(save, make) {
 }
 
 //opens the save and asks every building what it lacks
-export function open(save, make) {
-  var city = worldOf(save, make).cities.getCities()[0],
+export function open(save, game) {
+  var city = game.citiesOf(worldOf(save, game.newWorld)).getCities()[0],
     wants = {},
     beds = 0,
     jobs = 0;

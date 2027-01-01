@@ -4,7 +4,7 @@ import ErrorCode from "isometrica/core/errorcode";
 import Replacement from "isometrica/core/replacement";
 import Terrain from "isometrica/core/terrain";
 import { worldOptions } from "./index";
-import { newWorld } from "./world";
+import { citiesOf, newWorld } from "./world";
 import { costOf } from "./prices";
 import { clearingCost, replacementCost } from "./replacing";
 
@@ -16,9 +16,9 @@ var X = 48 * 600,
 function city() {
   var world = newWorld(Object.assign(worldOptions(), { initialCity: null }));
 
-  world.cities.establishCity(Terrain.convertToIndex(X, Y), "Testville");
+  citiesOf(world).establishCity(Terrain.convertToIndex(X, Y), "Testville");
 
-  var c = world.cities.getCities()[0];
+  var c = citiesOf(world).getCities()[0];
 
   c.resourcesModule.addResource("money", 1e9);
 

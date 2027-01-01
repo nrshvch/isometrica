@@ -2,7 +2,7 @@
  * Created by denis on 9/17/14.
  */
 import City from "./city";
-import commands from "./city/citycommands";
+import commandsOf from "./city/citycommands";
 import namespace from "./namespace.js";
 import Events from "shared/events";
 
@@ -83,13 +83,25 @@ function CityService(root, rules) {
 
   var self = this;
 
-  root.commands.add(commands);
+  CITIES.set(root, this);
+  root.commands.add(commandsOf(this));
   root.persistence.opens = function (data) {
     self.restoreCity(data);
   };
 }
 
 CityService.events = events;
+
+//a world's cities: the game's to know, not the world's
+var CITIES = new WeakMap();
+
+/**
+ * @param world {Logic} made with cities in it
+ * @returns {CityService}
+ */
+export function citiesOf(world) {
+  return CITIES.get(world);
+}
 
 /**
  * A city's name, for good: the one it had (a save), or the next - from 0,
@@ -112,6 +124,14 @@ CityService.prototype.establishCity = function (tile, name) {
   Events.fire(this, events.cityNew, city);
   city.init();
   return city;
+};
+
+/**
+ * What putting code down on each of anchors would come to as the first of a
+ * city (City.quoteFounding).
+ */
+CityService.prototype.quoteFounding = function (code, anchors, rotation) {
+  return City.quoteFounding(this, code, anchors, rotation);
 };
 
 /**

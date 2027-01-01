@@ -103,6 +103,7 @@ function startSpot() {
 }
 
 var core = null,
+  cities = null,
   client = null,
   //Terragen, the world's terrain (isometrica land)
   land = null,
@@ -430,7 +431,7 @@ function load() {
     var Host = modules[1].default,
       //the game's way of making a world, the page's and its copies': the worker
       //and the server have it of their own (server.worker.js, apps/server)
-      newWorld = modules[6].newWorld;
+      game = modules[6];
 
     hold = modules[0];
     bigCity = modules[3] ? modules[3].default : null;
@@ -447,14 +448,15 @@ function load() {
       initialCity: modules[2] ? modules[2].default : undefined,
     });
 
-    core = newWorld(options);
+    core = game.newWorld(options);
+    cities = game.citiesOf(core);
     client = hold.world(
       core,
       //the world on a worker, its copy here (isometrica-view view/host) - asked
       //for with ?worker=on; on the server, a share of it a Durable Object
       //(apps/server), with ?server=on; in the page otherwise
       inAddress("server")
-        ? new Host.OnServer(core, options, newWorld, Game.api + "/worlds")
+        ? new Host.OnServer(core, options, game.newWorld, Game.api + "/worlds")
         : inAddress("worker")
           ? new Host.OnWorker(core, options, worldWorker())
           : null,
@@ -536,8 +538,6 @@ export function start(requestedId) {
       return core.persistence.open(requestedId, fromInitial(requestedId));
     })
     .then(function (id) {
-      var cities = core.cities;
-
       //in the address bar, so the tab can be bookmarked or shared - the
       //screen it asked for, if any, kept after it
       store.setState({ cityId: id });
@@ -591,7 +591,7 @@ var WELCOME_AFTER = 60000;
  */
 export function showCaughtUp() {
   var caught = core === null ? null : core.persistence.caughtUp,
-    city = core === null ? null : core.cities.getCity(0);
+    city = cities === null ? null : cities.getCity(0);
 
   if (caught === null || !city) return;
 
@@ -628,7 +628,7 @@ export function closeWelcome() {
 }
 
 function floatIncome(money) {
-  var city = core === null ? null : core.cities.getCity(0);
+  var city = cities === null ? null : cities.getCity(0);
 
   //the view's words (hold.js income)
   if (city && money >= 1) client.income(city, Math.round(money));

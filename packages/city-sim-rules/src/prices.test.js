@@ -13,6 +13,7 @@ import Economy from "./economy";
 import * as Prices from "./prices";
 import { founded, lots, moneyOf, newWorld, stand } from "../fixtures/play";
 import { MAINTENANCE, OTHER, PRICES } from "../fixtures/prices";
+import { citiesOf } from "./world";
 
 var ROAD = 4,
   PUMP = 11,
@@ -266,7 +267,7 @@ it("the rest of it: a road paved over, the ground, what a city starts with", fun
 
   // the first of a city, out of what it starts with
   is.foundingWithin = City.quoteFounding(
-    world,
+    citiesOf(world),
     4222,
     Array.from({ length: 8 }, () => lot.next().value),
   )

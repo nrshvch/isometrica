@@ -24,6 +24,7 @@ import {
   footprints,
   tilesOf,
 } from "city-sim-rules/cityarea";
+import { citiesOf, playOf } from "city-sim-rules/world";
 import { inspected } from "./inspected";
 import { warm } from "isometrica-view/view3d/remote";
 import { store, setDayNight } from "./store";
@@ -64,9 +65,15 @@ function lineOf(colour) {
  * @param ui {Object} the game's screens (bridge.js), for the tools
  */
 export function world(core, host, ui) {
+  var cities = citiesOf(core);
+
   //for the console and the tools
   return (window.world3d = {
     core: core,
+    // the cities in it, which it knows nothing of, and what the view asks of
+    // them (city-sim-rules play.js)
+    cities: cities,
+    play: playOf(cities),
     host: host || new Host.InThread(core),
     ui: ui,
     view: null,
@@ -96,7 +103,7 @@ export function world(core, host, ui) {
     },
     player: {
       city: function () {
-        return core.cities.getCity(0);
+        return cities.getCity(0);
       },
     },
   });
@@ -146,7 +153,7 @@ export function attach(client, el) {
   // what the tools tell the game: the building looked at (the buttons
   // along the bottom, the border of the part it stands apart in), what is
   // being put down and where (the border as it would be with it)
-  var play = {
+  var play = Object.assign({}, client.play, {
     inspecting: function (building) {
       inspected(building);
       if (play.border) play.border.inspecting(building);
@@ -155,7 +162,7 @@ export function attach(client, el) {
       if (play.border) play.border.placing(what);
     },
     border: null,
-  };
+  });
 
   client.buildman = new Tools({
     core: client.core,
@@ -260,8 +267,7 @@ export function input(client) {
 // standing apart a building looked at is in, amber. Other cities have no
 // border. Returns {placing(what), inspecting(building)}.
 function border(client) {
-  var core = client.core,
-    view = client.view,
+  var view = client.view,
     hidden = client.buildman.hidden,
     tokens = [0, 0, 0],
     version = -1,
@@ -364,7 +370,7 @@ function border(client) {
     if (!city) return;
     if (watched !== city) {
       watched = city;
-      Events.on(city, Core.City.events.update, draw);
+      Events.on(city, city.events.update, draw);
     }
     if (city.roads.version() === version) return;
     version = city.roads.version();
@@ -377,7 +383,7 @@ function border(client) {
   }
 
   draw();
-  core.cities.onNewCity().on(draw);
+  client.cities.onNewCity().on(draw);
   hidden.on(later);
 
   return {
@@ -401,11 +407,10 @@ function border(client) {
 // is on the HUD), again as one is made or renamed - put away with the
 // rest by the tap on nothing
 function names(client) {
-  var core = client.core,
-    hidden = client.buildman.hidden;
+  var hidden = client.buildman.hidden;
 
   function draw() {
-    var cities = core.cities.getCities(),
+    var cities = client.cities.getCities(),
       mine = client.player.city();
 
     for (var i = 0; i < cities.length; i++) {
@@ -422,7 +427,7 @@ function names(client) {
   }
 
   draw();
-  core.cities.onNewCity().on(draw);
+  client.cities.onNewCity().on(draw);
   hidden.on(draw);
 }
 
