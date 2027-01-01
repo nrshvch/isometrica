@@ -34,6 +34,16 @@ function smoother(u) {
 
 //the smooth mountain: {h, u} - u the trough, 0 on its floor .. 1 outside
 export function massifBase(seed, x, y, m, o = DEFAULTS) {
+  baseInto(seed, x, y, m, o);
+
+  return { h: BASE[0], u: BASE[1], smooth: BASE[2], wallAt: BASE[3] };
+}
+
+//massifBase's h, u, smooth and wallAt into BASE: five of them a height
+var BASE = new Float64Array(4);
+
+// @hot the smooth mountain, five times a height in the mountains
+function baseInto(seed, x, y, m, o) {
   var S = o.spacing,
     wx = x / S + 0.7 * fbm(seed + 3, x / 900, y / 900, 3),
     wy = y / S + 0.7 * fbm(seed + 4, x / 900 + 5.2, y / 900, 3),
@@ -121,36 +131,65 @@ export function massifBase(seed, x, y, m, o = DEFAULTS) {
     h -= o.river * (1 - c * c);
   }
 
-  return { h, u, smooth, wallAt };
+  BASE[0] = h;
+  BASE[1] = u;
+  BASE[2] = smooth;
+  BASE[3] = wallAt;
 }
 
+//massif's gullies' options: one object, set for each height (gullies only
+//reads them: what o.gully says, o's norm and round, how far up the mountain)
+var GULLY = {
+  size: 0.5,
+  amp: 0.5,
+  octaves: 0,
+  gain: 0.5,
+  slope: 0.5,
+  sharp: undefined,
+  norm: 0.5,
+  round: 0.5,
+  fade: 0.5,
+};
+
 //the mountain with its gullies, steps above the land round it
+// @hot every height in the mountains
 export function massif(seed, x, y, m, o = DEFAULTS) {
   if (m <= 0) return 0;
 
-  var b = massifBase(seed, x, y, m, o),
-    h = b.h,
-    //the slope of the smooth mountain over 3 tiles either way: no wall in
-    //it, no spinning on domes
-    gx =
-      (massifBase(seed, x + 3, y, m, o).smooth -
-        massifBase(seed, x - 3, y, m, o).smooth) /
-      6,
-    gy =
-      (massifBase(seed, x, y + 3, m, o).smooth -
-        massifBase(seed, x, y - 3, m, o).smooth) /
-      6,
-    peak = o.peak * m,
+  baseInto(seed, x, y, m, o);
+
+  var h = BASE[0],
+    smooth = BASE[2],
+    wallAt = BASE[3],
+    east,
+    south,
+    gx,
+    gy;
+
+  //the slope of the smooth mountain over 3 tiles either way: no wall in
+  //it, no spinning on domes
+  baseInto(seed, x + 3, y, m, o);
+  east = BASE[2];
+  baseInto(seed, x - 3, y, m, o);
+  gx = (east - BASE[2]) / 6;
+  baseInto(seed, x, y + 3, m, o);
+  south = BASE[2];
+  baseInto(seed, x, y - 3, m, o);
+  gy = (south - BASE[2]) / 6;
+
+  var peak = o.peak * m,
+    gully = o.gully,
+    G = GULLY,
     //gullies fade in up the mountain's foot, keep off the trough's wall
     //and its bench, and never make a slope past 3 a tile
     w =
       Math.min(1, h / (o.gullyFrom || 40)) *
       Math.min(1, 3 / Math.max(1e-6, D.hypot(gx, gy))) *
-      (b.wallAt < -0.04 || b.wallAt > 0.2
+      (wallAt < -0.04 || wallAt > 0.2
         ? 1
-        : b.wallAt < 0
-          ? (-0.04 - b.wallAt) / -0.04
-          : Math.max(0, (b.wallAt - 0.16) / 0.04)) *
+        : wallAt < 0
+          ? (-0.04 - wallAt) / -0.04
+          : Math.max(0, (wallAt - 0.16) / 0.04)) *
       //patchy: whole stretches of flank smooth, so no comb (round 04)
       (o.patch
         ? 0.25 +
@@ -166,6 +205,16 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
             )
         : 1);
 
+  G.size = gully.size;
+  G.amp = gully.amp;
+  G.octaves = gully.octaves;
+  G.gain = gully.gain;
+  G.slope = gully.slope;
+  G.sharp = gully.sharp;
+  G.norm = o.norm;
+  G.round = o.round;
+  G.fade = Math.min(1, (smooth / Math.max(1, peak)) * 2 - 1);
+
   return (
     h +
     w *
@@ -175,12 +224,7 @@ export function massif(seed, x, y, m, o = DEFAULTS) {
         y + (o.meander || 0) * fbm(seed + 18, x / 90 + 7.3, y / 90, 2),
         gx,
         gy,
-        {
-          ...o.gully,
-          norm: o.norm,
-          round: o.round,
-          fade: Math.min(1, (b.smooth / Math.max(1, peak)) * 2 - 1),
-        },
+        G,
       )
   );
 }

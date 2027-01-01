@@ -346,10 +346,15 @@ export function makeWorld(o = {}) {
   };
 }
 
+// @hot every height asked of the world
 export function heightOf(W, o, x, y) {
-  var { macro, seed } = W,
-    //coves and headlands: the land's base read a little off (warpB)
-    [bx, by] = warpB(W, o, x, y),
+  //coves and headlands: the land's base read a little off (warpB)
+  warpB(W, o, x, y);
+
+  var macro = W.macro,
+    seed = W.seed,
+    bx = WARPED[0],
+    by = WARPED[1],
     b = macro.sample(W.h, bx, by),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y))),
@@ -607,8 +612,8 @@ export function heightOf(W, o, x, y) {
     var best = 0;
 
     for (var sc = 0; sc < 3; sc++) {
-      var B = [70, 170, 420][sc],
-        keep = [0.3, 0.22, 0.15][sc],
+      var B = MESA_ACROSS[sc],
+        keep = MESA_KEPT[sc],
         mbx = Math.floor(x / B),
         mby = Math.floor(y / B);
 
@@ -628,7 +633,7 @@ export function heightOf(W, o, x, y) {
                 0.35 * fbm(seed + 81 + sc, x / (B * 0.35), y / (B * 0.35), 3)),
             hgt =
               (o.mesa ?? 26) *
-              [0.5, 1, 1.4][sc] *
+              MESA_HIGH[sc] *
               (0.6 + 0.6 * (((hb >>> 4) & 0xf) / 16));
 
           best = Math.max(best, hgt * smoothstep(rad + 1.5, rad - 0.5, dr));
@@ -722,6 +727,11 @@ export function heightOf(W, o, x, y) {
   return quant(o, x, y, h + (h > 0 ? lift * away : 0));
 }
 
+//heightOf's mesas of three sizes: how far apart, how many kept, how high
+var MESA_ACROSS = [70, 170, 420],
+  MESA_KEPT = [0.3, 0.22, 0.15],
+  MESA_HIGH = [0.5, 1, 1.4];
+
 //which landforms act at x, y (for finding them: concept sheets, review)
 export function landforms(W, x, y) {
   var s = W.seed;
@@ -779,18 +789,20 @@ export function valleyReach(o, d, flow) {
 //from a side valley's, 0 on the floor .. 1 out of it; L how big the main
 //river is (log2 of its flow over o.riverFlow); from o.drain (routed water,
 //rounds/03-massifs/drainage.mjs) when given, else the noise networks
+// @hot every height on the land
 function valleyDist(W, o, x, y, wet) {
   if (o.drain) {
     var q = o.drain(x, y),
-      L = D.log2(1 + q.fm / (o.riverFlow ?? 40));
+      L = D.log2(1 + q.fm / (o.riverFlow ?? 40)),
+      out = ROUTED;
 
-    return {
-      d1: smoothstep(0, 1, valleyReach(o, q.dm, q.fm)),
-      d2: smoothstep(3, 45, q.ds),
-      L,
-      dm: q.dm,
-      dc: q.dc,
-    };
+    out.d1 = smoothstep(0, 1, valleyReach(o, q.dm, q.fm));
+    out.d2 = smoothstep(3, 45, q.ds);
+    out.L = L;
+    out.dm = q.dm;
+    out.dc = q.dc;
+
+    return out;
   }
 
   var V = valleyField(W, x, y, wet);
@@ -803,6 +815,10 @@ function valleyDist(W, o, x, y, wet) {
     wide: V.wide,
   };
 }
+
+//valleyDist's answer by routed water: the same object every time, read
+//before it is asked again
+var ROUTED = { d1: 0.5, d2: 0.5, L: 0.5, dm: 0.5, dc: 0.5 };
 
 //the land's broad shape, for routing water over it (round 04): the base
 //as heightOf reads it, the slow swell, the hills' and the mountains' bulk
@@ -846,8 +862,12 @@ function escarpLift(W, o, x, y, inland) {
 }
 
 export function routeHeight(W, o, x, y) {
-  var { macro, seed } = W,
-    [bx, by] = warpB(W, o, x, y),
+  warpB(W, o, x, y);
+
+  var macro = W.macro,
+    seed = W.seed,
+    bx = WARPED[0],
+    by = WARPED[1],
     b = macro.sample(W.h, bx, by),
     m = Math.max(0, Math.min(1, macro.sample(W.belt, x, y))),
     hl = Math.max(0, Math.min(1, macro.sample(W.hills, x, y)));
@@ -888,24 +908,27 @@ export function routeHeight(W, o, x, y) {
 
 //where heightOf reads the land's base: o.coastWarp tiles at 350 and 110
 //tiles' scale, o.coves at 45, o.bigWarp at 2,500 so no continent's side
-//runs straight for thousands (round 04)
+//runs straight for thousands (round 04): x and y into WARPED, read at once
+var WARPED = new Float64Array(2);
+
+// @hot every height asked of the world
 function warpB(W, o, x, y) {
   var seed = W.seed,
     cw = o.coastWarp || 0,
     gw = o.bigWarp || 0;
 
-  return [
+  WARPED[0] =
     x +
-      gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
-      cw * fbm(seed + 91, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2) +
-      (o.coves ? 0.22 * cw * fbm(seed + 97, x / 45, y / 45, 2) : 0),
+    gw * fbm(seed + 95, x / 2500, y / 2500, 3) +
+    cw * fbm(seed + 91, x / 350, y / 350, 3) +
+    0.35 * cw * fbm(seed + 93, x / 110, y / 110, 2) +
+    (o.coves ? 0.22 * cw * fbm(seed + 97, x / 45, y / 45, 2) : 0);
+  WARPED[1] =
     y +
-      gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
-      cw * fbm(seed + 92, x / 350, y / 350, 3) +
-      0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2) +
-      (o.coves ? 0.22 * cw * fbm(seed + 98, x / 45, y / 45, 2) : 0),
-  ];
+    gw * fbm(seed + 96, x / 2500, y / 2500, 3) +
+    cw * fbm(seed + 92, x / 350, y / 350, 3) +
+    0.35 * cw * fbm(seed + 94, x / 110, y / 110, 2) +
+    (o.coves ? 0.22 * cw * fbm(seed + 98, x / 45, y / 45, 2) : 0);
 }
 
 //a river's water on a main valley's floor (round 04): drawn as water at

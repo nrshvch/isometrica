@@ -141,6 +141,7 @@ function cubic(p0, p1, p2, p3, t) {
 }
 
 //Catmull-Rom between cell centres: no creases along the cells
+// @hot a macro map read: a dozen times a height
 Macro.prototype.sample = function (ch, x, y) {
   var n = this.n,
     fx = x / this.cell - 0.5,
@@ -149,19 +150,25 @@ Macro.prototype.sample = function (ch, x, y) {
     iy = Math.floor(fy),
     tx = fx - ix,
     ty = fy - iy,
-    rows = [0, 0, 0, 0];
+    //the four columns, and the four rows' values a row at a time
+    x0 = Math.min(n - 1, Math.max(0, ix - 1)),
+    x1 = Math.min(n - 1, Math.max(0, ix)),
+    x2 = Math.min(n - 1, Math.max(0, ix + 1)),
+    x3 = Math.min(n - 1, Math.max(0, ix + 2)),
+    yy = Math.min(n - 1, Math.max(0, iy - 1)) * n,
+    r0 = cubic(ch[yy + x0], ch[yy + x1], ch[yy + x2], ch[yy + x3], tx),
+    r1,
+    r2,
+    r3;
 
-  for (var j = -1; j <= 2; j++) {
-    var yy = Math.min(n - 1, Math.max(0, iy + j)) * n,
-      v = [0, 0, 0, 0];
+  yy = Math.min(n - 1, Math.max(0, iy)) * n;
+  r1 = cubic(ch[yy + x0], ch[yy + x1], ch[yy + x2], ch[yy + x3], tx);
+  yy = Math.min(n - 1, Math.max(0, iy + 1)) * n;
+  r2 = cubic(ch[yy + x0], ch[yy + x1], ch[yy + x2], ch[yy + x3], tx);
+  yy = Math.min(n - 1, Math.max(0, iy + 2)) * n;
+  r3 = cubic(ch[yy + x0], ch[yy + x1], ch[yy + x2], ch[yy + x3], tx);
 
-    for (var i = -1; i <= 2; i++)
-      v[i + 1] = ch[yy + Math.min(n - 1, Math.max(0, ix + i))];
-
-    rows[j + 1] = cubic(v[0], v[1], v[2], v[3], tx);
-  }
-
-  return cubic(rows[0], rows[1], rows[2], rows[3], ty);
+  return cubic(r0, r1, r2, r3, ty);
 };
 
 //the value below which `share` of the cells lie

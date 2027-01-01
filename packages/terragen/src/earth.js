@@ -20,6 +20,10 @@ import { smoothstep, fbm } from "./lib.js";
 import { gullies } from "./gullies.js";
 import { makeDrainage } from "./drainage.js";
 
+//the four ways round a point (mesas)
+var ROUND_X = [1, -1, 0, 0],
+  ROUND_Y = [0, 0, 1, -1];
+
 //opt.seed: another world than the default one
 export function makeEarth(opt = {}) {
   //gullies and walls that wander (round 04)
@@ -69,12 +73,15 @@ export function makeEarth(opt = {}) {
       mesa: 0, //round 02's discs off: mesas() below (gate 14)
       //hill country (round 04): a smooth swell at 600 tiles with gullies
       //running down it (the erosion filter): valleys that branch, no grain
+      // @hot the hill country's height, every height on the land
       hills: (x, y, amp) => {
-        var f = (u, v) => fbm(W.seed + 17, u / 600, v / 600, 4, 0.5),
-          s = f(x, y),
+        var s = swell(x, y),
           k = (2.4 * amp) / 16 / 0.12, //slope, in 0.12-steps-a-tile units
-          gx = (f(x + 8, y) - f(x - 8, y)) * k,
-          gy = (f(x, y + 8) - f(x, y - 8)) * k;
+          gx = (swell(x + 8, y) - swell(x - 8, y)) * k,
+          gy = (swell(x, y + 8) - swell(x, y - 8)) * k;
+
+        HILL.amp = amp * 0.6;
+        HILL.fade = Math.max(-1, Math.min(1, s * 3));
 
         return (
           amp * (1 + 2.4 * s) +
@@ -85,16 +92,7 @@ export function makeEarth(opt = {}) {
             y + 35 * fbm(W.seed + 304, x / 110, y / 110, 2),
             gx,
             gy,
-            {
-              size: 260,
-              amp: amp * 0.6,
-              octaves: 3,
-              gain: 0.5,
-              slope: 1,
-              norm: 0.7,
-              round: 0.5,
-              fade: Math.max(-1, Math.min(1, s * 3)),
-            },
+            HILL,
           )
         );
       },
@@ -102,6 +100,23 @@ export function makeEarth(opt = {}) {
         //ranges on the belts' cores only: chains, not plateaus
         massif(W.seed, x, y, smoothstep(0.15, 0.6, m), M) * (1 - 0.4 * wet),
     };
+
+  //the hills' swell, and their gullies' options: one object, its amp and
+  //fade set for each height (gullies only reads them)
+  function swell(u, v) {
+    return fbm(W.seed + 17, u / 600, v / 600, 4, 0.5);
+  }
+
+  var HILL = {
+    size: 260,
+    amp: 0.5,
+    octaves: 3,
+    gain: 0.5,
+    slope: 1,
+    norm: 0.7,
+    round: 0.5,
+    fade: 0.5,
+  };
 
   //water routed over the land's broad shape, once (round 04): valleys and
   //rivers that branch like trees and run to the sea; the channels meander
@@ -116,16 +131,31 @@ export function makeEarth(opt = {}) {
       1.2 * fbm(W.seed + 222, x / 110, y / 110, 2),
   });
 
+  //O.drain's, made once: how a main valley's channels are ranked, what the
+  //three asks answer, and what it answers itself - the same object every
+  //time, read before it is asked again
+  var reach = (d, f) => valleyReach(O, d, f),
+    MAIN = { d: 0.5, flow: 0.5 },
+    SIDE = { d: 0.5, flow: 0.5 },
+    RILL = { d: 0.5, flow: 0.5 },
+    DRAINS = { dm: 0.5, fm: 0.5, ds: 0.5, dc: 0.5 };
+
+  // @hot the valleys at a point, every height on the land
   O.drain = (x, y) => {
     var wx = x + 34 * fbm(W.seed + 223, x / 120, y / 120, 2),
-      wy = y + 34 * fbm(W.seed + 224, x / 120, y / 120, 2),
-      //reach 5 cells (320 tiles): past the widest valley's profile, so no
-      //seam where the search window moves on
-      a = DR.query(wx, wy, 40, 5, (d, f) => valleyReach(O, d, f)),
-      b = DR.query(wx, wy, 6, 2),
-      c = DR.query(wx, wy, 2, 1);
+      wy = y + 34 * fbm(W.seed + 224, x / 120, y / 120, 2);
 
-    return { dm: a.d, fm: a.flow, ds: b.d, dc: c.d };
+    //reach 5 cells (320 tiles): past the widest valley's profile, so no
+    //seam where the search window moves on
+    DR.query(wx, wy, 40, 5, reach, MAIN);
+    DR.query(wx, wy, 6, 2, null, SIDE);
+    DR.query(wx, wy, 2, 1, null, RILL);
+    DRAINS.dm = MAIN.d;
+    DRAINS.fm = MAIN.flow;
+    DRAINS.ds = SIDE.d;
+    DRAINS.dc = RILL.d;
+
+    return DRAINS;
   };
 
   //the nearest channel of `min` cells' flow, warped as O.drain's: the
@@ -205,6 +235,29 @@ export function makeEarth(opt = {}) {
     return Math.round(Math.min(h, T));
   }
 
+  //the caprock's edge function at a point, of mesa country as much as mr:
+  //warped noise, minus the side streams' canyons (warped at ~150 tiles,
+  //notched) and the main rivers' valleys, so no edge runs ruler-straight
+  //and no mesa sits on a river
+  function edge(px, py, mr) {
+    var s0 = W.seed,
+      wx = px + 120 * fbm(s0 + 331, px / 250, py / 250, 2),
+      wy = py + 120 * fbm(s0 + 332, px / 250, py / 250, 2),
+      q = O.drain(
+        px + 45 * fbm(s0 + 336, px / 150, py / 150, 2),
+        py + 45 * fbm(s0 + 337, px / 150, py / 150, 2),
+      );
+
+    return (
+      fbm(s0 + 333, wx / 400, wy / 400, 3) +
+      0.25 * fbm(s0 + 334, wx / 120, wy / 120, 2) -
+      (0.55 - 0.2 * mr) -
+      0.4 * (1 - smoothstep(4, 14, q.ds)) -
+      0.6 * (1 - smoothstep(12, 40, q.dm)) -
+      0.18 * Math.abs(fbm(s0 + 338, px / 45, py / 45, 2))
+    );
+  }
+
   //mesas (gate 14): caprock, not discs - an outline from warped noise at
   //~400 tiles, notched by the side streams' canyons, buttes left standing
   //off it; the top flat, one wall of 10-18 steps over a talus slope, a
@@ -225,28 +278,7 @@ export function makeEarth(opt = {}) {
 
     if (mr <= 0.05) return h;
 
-    //the caprock's edge function at a point: warped noise, minus the
-    //side streams' canyons (warped at ~150 tiles, notched) and the main
-    //rivers' valleys, so no edge runs ruler-straight and no mesa sits on a
-    //river
-    var edge = (px, py) => {
-        var wx = px + 120 * fbm(s0 + 331, px / 250, py / 250, 2),
-          wy = py + 120 * fbm(s0 + 332, px / 250, py / 250, 2),
-          q = O.drain(
-            px + 45 * fbm(s0 + 336, px / 150, py / 150, 2),
-            py + 45 * fbm(s0 + 337, px / 150, py / 150, 2),
-          );
-
-        return (
-          fbm(s0 + 333, wx / 400, wy / 400, 3) +
-          0.25 * fbm(s0 + 334, wx / 120, wy / 120, 2) -
-          (0.55 - 0.2 * mr) -
-          0.4 * (1 - smoothstep(4, 14, q.ds)) -
-          0.6 * (1 - smoothstep(12, 40, q.dm)) -
-          0.18 * Math.abs(fbm(s0 + 338, px / 45, py / 45, 2))
-        );
-      },
-      sv = edge(x, y);
+    var sv = edge(x, y, mr);
 
     if (sv < -0.04) return h;
 
@@ -256,11 +288,11 @@ export function makeEarth(opt = {}) {
       narrow = Infinity;
 
     for (var d = 0; d < 4; d++) {
-      var dx = [1, -1, 0, 0][d],
-        dy = [0, 0, 1, -1][d];
+      var dx = ROUND_X[d],
+        dy = ROUND_Y[d];
 
-      near = Math.max(near, edge(x + 5 * dx, y + 5 * dy));
-      if (sv >= 0) narrow = Math.min(narrow, edge(x + 3 * dx, y + 3 * dy));
+      near = Math.max(near, edge(x + 5 * dx, y + 5 * dy, mr));
+      if (sv >= 0) narrow = Math.min(narrow, edge(x + 3 * dx, y + 3 * dy, mr));
     }
 
     var base = routeHeight(W, O, x, y),
