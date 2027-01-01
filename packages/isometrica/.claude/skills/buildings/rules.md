@@ -44,7 +44,9 @@ What `open` gives, and what of each the world calls:
 - Functions are not posted: a worker's world is given its rules by whoever
   starts it (`core/serve` third argument; the game's `server.worker.js`);
   `view/host.js` leaves them out of the options it sends; a worker given none
-  opens no world, and the page's console says so.
+  opens no city, and the page's console says so.
+- A world with no city needs none: `City` asks for them as it is made or its
+  founding quoted, and throws if there are none.
 - A page, its worker and its server each have them from
   `city-sim-rules/economy`; the view asks `world.rules`, the screens with no
   world yet `city-sim-rules/prices` and `/worth`.

@@ -28,7 +28,7 @@ var NOWHERE = {
  * @param [timer] {boolean} whether it moves on by the real clock (true), or
  *        only as run says
  * @param rules {Object} the game's economy (Logic options rules), which no
- *        message can bring: functions are not posted. Given none, no world opens
+ *        message can bring: functions are not posted. Given none, no city opens
  * @returns {function(Object)} what is given every message
  */
 export default function serve(post, timer, rules) {

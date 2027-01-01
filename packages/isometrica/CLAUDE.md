@@ -23,8 +23,8 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
 - The economy - prices, money, people, jobs - is no file here: the game's,
-  handed to `Logic` (options `rules`; skill `buildings`, rules.md), which throws
-  without. The city builder's is `packages/city-sim-rules`.
+  handed to `Logic` (options `rules`; skill `buildings`, rules.md), a city
+  throws without, a world with none does not. The city builder's is `packages/city-sim-rules`.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
   every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),

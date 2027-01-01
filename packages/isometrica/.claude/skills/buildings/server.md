@@ -74,7 +74,7 @@ same results at the same moments as before.
   its own timer (`STEP`); every frame is posted (transferred) and played
   on arrival.
 - The economy (rules.md) is no message's: the worker is the game's
-  own, built with its rules; with none `Logic` throws there, which the page
+  own, built with its rules; with none a city throws there, which the page
   hears of as the worker's error.
 - The page's world is a copy: `Logic#follows`. It has no timer and does not
   save on ticks; the client does not write to it: clearworks does not step

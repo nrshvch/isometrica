@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import generate from "../citygen/index";
 import FREE from "../../fixtures/freerules";
+import BuildingData from "../data/buildings";
+import City from "./city";
 import ErrorCode from "./errorcode";
 import Logic from "./logic";
 import Mirror from "./mirror";
@@ -110,9 +112,23 @@ describe("a world on rules of its own", function () {
   var made = generate({ size: "tiny", seed: 3, near: [31979, 27187] }).save;
 
   // none of its own to fall back on: that would be another game
-  it("is not made without them", function () {
-    expect(() => new Logic({ storage: null })).toThrow("given no rules");
-    expect(() => new Logic()).toThrow("given no rules");
+  it("goes on without them while no city is in it, and has none", function () {
+    var world = open(undefined, null),
+      tile = Terrain.convertToIndex(31979, 27187),
+      offered = Object.keys(BuildingData).find((c) => !BuildingData[c].hidden),
+      refused = "given no rules";
+
+    world.advance(5 * 1000);
+    expect(world.clock).toBe(5 * 1000);
+    expect(world.cities.getCities()).toEqual([]);
+
+    expect(() =>
+      world.command({ type: "found", tile: tile, name: "None" }),
+    ).toThrow(refused);
+    expect(() => City.quoteFounding(world, offered, [tile])).toThrow(refused);
+    expect(() => open(undefined, made)).toThrow(refused);
+    expect(world.cities.getCities()).toEqual([]);
+
     expect(() => wholeSave("rules0000001", made, options(), AT)).toThrow(
       "given no rules",
     );
@@ -309,7 +325,7 @@ describe("a world on rules of its own", function () {
   });
 
   // (the page hears of it: what its worker throws is the worker's error)
-  it("is not opened on a worker that was given none", function () {
+  it("has no city opened on a worker that was given none", function () {
     var told = [];
 
     expect(() =>

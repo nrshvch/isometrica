@@ -33,23 +33,17 @@ namespace("Isometrica.Core").Logic = Logic;
  *        while the game is away (#catchUp); the seed its chance comes from
  *        till a save brings its own (#chance), and the real clock, for how
  *        long it was away (Date.now unless said); and its economy, what
- *        things cost and who lives on what: no world goes without (skill
- *        buildings, rules.md)
+ *        things cost and who lives on what: no city goes without, a world
+ *        with none in it does (skill buildings, rules.md)
  */
 function Logic(options) {
   options = options || {};
-  //no economy of the world's own to fall back on: it would be another game
-  if (!options.rules)
-    throw new Error(
-      "A world is given no rules: what things cost and who lives on what are the game's (Logic options rules)",
-    );
-
   VTime.setTickLength(options.tick);
 
   this.world = this;
   //the game's economy: every question of prices, money, people and jobs the
   //world has goes to it (skill buildings, rules.md)
-  this.rules = options.rules;
+  this.rules = options.rules || null;
   this.catchesUp = options.catchUp === true;
   if (typeof options.now === "function") this.realNow = options.now;
 

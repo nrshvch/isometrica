@@ -26,9 +26,12 @@ and every pin the same; old faults stay; isometrica never imports the rules.
 - B, recommended. The economy an object given to `Logic` (`options.rules`:
   prices, costs, `open(city)` for treasury, population, jobs, lab, stats,
   `tick`, `want`); 1,400 lines moved, 300 rewritten. `City` reads `city.rules`
-  and keeps its property names. `Logic` throws without rules.
+  and keeps its property names. A city throws without rules.
 - C. The whole City out (6,000 lines): waits for the multiplayer program, whose
   open questions (R9, R10) say where City is cut.
+  The owner's direction since (2027-01-01): the world knows no rules, it is
+  there, and games are built in it - a city uses the world, the world is handed
+  nothing of a city. B's `options.rules` is a step on the way, not the end.
 
 What B needs: a worker entry of the app's own (functions are not posted to a
 worker); `city-sim-rules/economy` apart from `index.js`, which stays without
@@ -74,7 +77,8 @@ buildings): `open` does no `init`.
 6. [x] The services, `worth.js` (`card.js`), `produce` and `demand` (`books.js`),
        `core/resources.js` and the market, which nothing asks. `needsJobs` stays the
        world's (`data/houses`): citygen asks it too.
-7. [x] The default goes: `Logic` throws without rules, in the page and on a worker
+7. [x] The default goes: a city throws without rules (a world with none in it
+       goes on: the owner, 2027-01-01), in the page and on a worker
        alike, so that the page need not tell its worker to have some. Done first,
        then 6, then 5: while isometrica had a default it could not be without the code,
        nor the code, there, without the numbers. Lint keeps the economy's files out of

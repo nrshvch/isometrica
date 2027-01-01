@@ -34,6 +34,17 @@ var events =
       rename: 1,
     });
 
+//the economy of the game played in a world. None of the world's own to fall back
+//on: it would be another game
+function rulesOf(world) {
+  if (!world.rules)
+    throw new Error(
+      "A city is given no rules: what things cost and who lives on what are the game's (Logic options rules)",
+    );
+
+  return world.rules;
+}
+
 /**
  *
  * @param world
@@ -47,7 +58,7 @@ function City(world, tile, id) {
   this.rename = Events.event(events.rename);
 
   this.root = this.world = world;
-  this.rules = world.rules;
+  this.rules = rulesOf(world);
   this._id = world.cities.nameCity(id);
   this._tile = tile;
   //founded when, game time (VTime#now: saved, unlike Logic#clock); a save
@@ -1815,7 +1826,7 @@ City.quoteFounding = function (world, code, anchors, rotation) {
   return CityBuildings.quote(
     {
       world: world,
-      resources: world.rules.start,
+      resources: rulesOf(world).start,
       available: null,
       cityHall: false,
     },

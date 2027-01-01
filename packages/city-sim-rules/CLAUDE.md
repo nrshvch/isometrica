@@ -28,7 +28,7 @@ imported by nobody else: by the entries below alone (lint).
   was cleared, and a building coming down already. There the card tells more
   than is taken.
 - `city-sim-rules/economy` - the economy, as `Logic` takes it (`rules`;
-  isometrica's skill `buildings`, rules.md), without which no world opens: given
+  isometrica's skill `buildings`, rules.md), without which no city opens: given
   to every world of the game, the page's, its worker's
   (`apps/city-sim/src/server.worker.js`) and the server's. The whole core comes
   with it.
