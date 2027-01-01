@@ -778,6 +778,7 @@ function valleyField(W, x, y, wet) {
 //its floor's edge, 1 where it has risen to the land round it - bigger
 //rivers, wider floors and valleys (round 04); o.drain's rank, so where two
 //valleys meet the one reaching furthest counts, and they agree
+// @hot every height on the land
 export function valleyReach(o, d, flow) {
   var L = D.log2(1 + flow / (o.riverFlow ?? 40)),
     floor = 4 + 7 * L;
@@ -805,6 +806,7 @@ function valleyDist(W, o, x, y, wet) {
     return out;
   }
 
+  // cold: with no routed water only (the terrain program's earlier rounds)
   var V = valleyField(W, x, y, wet);
 
   // alloc: with no routed water only (the terrain program's earlier rounds)
@@ -828,6 +830,7 @@ var ROUTED = { d1: 0.5, d2: 0.5, L: 0.5, dm: 0.5, dc: 0.5 };
 //a height to its step (round 04): o.dither(x, y), under a step, moves
 //where each step's edge falls - contours ragged, the ground no lumpier;
 //not at the shore, which stays where the sea puts it
+// @hot every height asked of the world
 function quant(o, x, y, v) {
   //o.raw: the height unrounded, for routing water over (round 05)
   if (o.raw) return v;
@@ -836,6 +839,7 @@ function quant(o, x, y, v) {
   return Math.round(v);
 }
 
+// @hot every height on the land
 function escarpLift(W, o, x, y, inland) {
   var seed = W.seed;
 

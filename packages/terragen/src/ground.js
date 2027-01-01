@@ -54,6 +54,7 @@ export function workBlock(earth, bx, by) {
 }
 
 //a block's key: bx, by of a world 65536 tiles across
+// @hot every grid point anything reads of the ground
 function keyOf(bx, by) {
   return by * 4096 + bx;
 }
@@ -81,6 +82,7 @@ export function makeGround(earth) {
     counts = { worked: 0, put: 0 };
 
   //slot s out of the list
+  // @hot the asking gone on to another block kept
   function unlink(s) {
     var o = older[s],
       n = newer[s];
@@ -92,6 +94,7 @@ export function makeGround(earth) {
   }
 
   //slot s the most recently asked
+  // @hot the asking gone on to another block kept
   function latest(s) {
     older[s] = newest;
     newer[s] = -1;
@@ -125,8 +128,10 @@ export function makeGround(earth) {
       var b = blocks.get(key);
 
       if (b === undefined) {
+        // cold: a block not kept is worked out anew, milliseconds of it
         b = workBlock(earth, bx, by);
         counts.worked++;
+        // cold: and kept, once a block worked out
         keep(key, b);
       } else {
         var s = slots.get(key);

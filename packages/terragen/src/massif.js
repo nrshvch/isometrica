@@ -28,6 +28,7 @@ export var DEFAULTS = {
   gullyFrom: 40, //steps: the gullies whole from this high up the mountain
 };
 
+// @hot every height on a mountain belt
 function smoother(u) {
   return u * u * u * (u * (u * 6 - 15) + 10);
 }

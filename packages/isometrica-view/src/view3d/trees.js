@@ -450,6 +450,7 @@ function unshaded() {
   if (d.from + d.casts > 0) this.geometry.setDrawRange(0, d.shown);
 }
 
+// @hot a chunk's cells changing level
 function ranged(mesh, c) {
   var d = mesh.userData;
 
@@ -598,6 +599,7 @@ Trees.prototype.follow = function (ground) {
     var key = ground.wanted[n],
       i = this.slots.get(key);
 
+    // cold: a chunk wanted for the first time gets its slot
     if (i === undefined) i = slotOf(this, key);
     this.rank[i] = n;
   }
@@ -672,6 +674,7 @@ Trees.prototype.levelAt = function (tile) {
 };
 
 // whether chunk key is near enough the eye at x, z to cast
+// @hot every chunk held, every frame
 function casts(key, x, z) {
   var x0 = (key % ACROSS) * CHUNK - x,
     z0 = ((key / ACROSS) | 0) * CHUNK - z,

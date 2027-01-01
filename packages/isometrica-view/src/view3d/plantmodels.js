@@ -341,6 +341,7 @@ function area(ax, ay, az, bx, by, bz, cx, cy, cz) {
 }
 
 // what of a face shows from about it, 40 degrees up: its normal's rise `up`
+// @hot a model made: every face of its leaves
 function seenOf(up) {
   var flat = Math.sqrt(Math.max(0, 1 - up * up)),
     seen = 0;

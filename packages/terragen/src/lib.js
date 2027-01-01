@@ -129,6 +129,7 @@ Macro.prototype.at = function (i) {
   return [(x + 0.5) * this.cell, ((i - x) / this.n + 0.5) * this.cell];
 };
 
+// @hot a macro field read: five times a sample
 function cubic(p0, p1, p2, p3, t) {
   return (
     p1 +

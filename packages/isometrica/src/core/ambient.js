@@ -100,6 +100,7 @@ function lowest(self, tile) {
  * The tree the woods have on the tile (core/woods), as its building code, or
  * null - whether anything was built there or not.
  */
+// @hot every tile a chunk's trees are looked for on
 function treeAt(self, tile) {
   return Woods.treeAt(
     Terrain.extractX(tile),
@@ -117,6 +118,7 @@ function hasTree(self, tile) {
  * one next to it - which the noise is too smooth to be. Every salt gives
  * another one.
  */
+// @hot every tile a chunk's stones are looked for on
 function hash(x, y, salt) {
   var h =
     Math.imul(x, 0x27d4eb2d) ^
@@ -135,6 +137,7 @@ function hash(x, y, salt) {
  * and there a handful together. Both are bent out of round by the same
  * smaller noise.
  */
+// @hot every tile a chunk's stones are looked for on
 function rockField(x, y) {
   var warp = simplex.noise2D(x / 7 - 91.1, y / 7 + 433.9),
     field = simplex.noise2D(x / 40 + 311.7, y / 40 - 57.3) + warp * 0.15,
@@ -154,6 +157,7 @@ function rockField(x, y) {
  *
  * @param low {number} the height of the lowest corner of the tile
  */
+// @hot every sloped tile a chunk's stones are looked for on
 function slopeRocks(x, y, low) {
   return (
     SLOPE_ROCKS *

@@ -81,6 +81,7 @@ function oilDistribution(x, y) {
  * finest octaves go into the land and into the islands both, and are worked
  * out once for the two: the same numbers, added up in the same order.
  */
+// @hot a grid point of the noise's ground not in the window kept
 function calcZ(index) {
   var land = 0,
     island = 0;
@@ -139,6 +140,7 @@ keptAt[0] = 1;
 //its own blocks kept, heights past a byte
 var ground = null;
 
+// @hot every grid point anything reads where the ground was not shaped
 function noiseHeight(index) {
   if (ground !== null) return ground.pointHeight(index & 0xffff, index >>> 16);
 
@@ -332,6 +334,7 @@ Terrain.MAX_SLOPE = 4;
  */
 // @hot every tile anything reads the corners of, into the caller's out
 Terrain.prototype.tileCorners = function (tile, out) {
+  // cold: a cell under the ground, a tunnel's floor, which few tiles have
   if (tile !== (tile | 0) && Terrain.floorOf(tile) !== 0)
     return hollowCorners(this, tile, out);
 
@@ -364,6 +367,7 @@ Terrain.prototype.ownInto = function (tile, out) {
 };
 
 /** Whether any tile has (ownCorners). */
+// @hot every tile a chunk's ground, trees and stones are read at
 Terrain.prototype.hasOwn = function () {
   return this.store.own.keys > 0 || this.store.lean.keys > 0;
 };
@@ -1090,9 +1094,8 @@ var BARE_NAMES = 4096,
  * Whether any tile of x0..x1, y0..y1 lies bare or lately did (bareSince).
  * Past row 32767 a tile is no index of an object but a name, a string made at
  * every ask: there the names kept are gone through instead, while they are
- * few.
+ * few. Once a chunk looked over; the names listed are the one thing made.
  */
-// @hot a chunk's tiles looked over as it comes into view
 Terrain.prototype.anyBare = function (x0, y0, x1, y1) {
   var bare = this.bareSince,
     names = y1 > 32767,

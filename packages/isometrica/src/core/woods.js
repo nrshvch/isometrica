@@ -213,6 +213,7 @@ WOODS.forEach(function (wood, w) {
  * A number in [0, 1) for every tile, as good as random and nothing like the
  * one next to it. Every salt gives another one.
  */
+// @hot every tile a chunk's trees are looked for on
 function hash(x, y, salt) {
   var h =
     Math.imul(x, 0x27d4eb2d) ^

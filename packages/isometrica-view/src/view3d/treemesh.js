@@ -39,6 +39,8 @@ var NAME = new Map(),
     return r.path.replace("gen/scenery/", "").replace(/^snow/, "");
   }),
   LIES = /log|stump|stone|pear/,
+  STONE = /stone/,
+  SPRUCES = /^spruce/,
   // the kinds of the cold have snow on them whatever the climate says
   COLD = /^snow/;
 
@@ -61,8 +63,8 @@ function kindOf(name) {
   if (kind === undefined) {
     kind =
       (LIES.test(name) ? LYING : 0) |
-      (/stone/.test(name) ? STONES : 0) |
-      (/^spruce/.test(name) ? SPRUCE : 0) |
+      (STONE.test(name) ? STONES : 0) |
+      (SPRUCES.test(name) ? SPRUCE : 0) |
       (COLD.test(name) ? SNOWY : 0);
     KINDS.set(name, kind);
   }
@@ -127,6 +129,7 @@ var WAYS = { "x+": [1, 0], "x-": [-1, 0], "y+": [0, 1], "y-": [0, -1] };
  * thick as that is (gen/trees felled), turned `turns` before it fell -
  * into writer w, its foot at x, y, z, the ground sloping sx, sz.
  */
+// @hot a chunk's plants meshed: every tree lying of them
 export function felled(w, name, turns, way, angle, x, y, z, sx, sz) {
   var d = WAYS[way],
     m = wholeModel(name),
@@ -166,6 +169,7 @@ export function felled(w, name, turns, way, angle, x, y, z, sx, sz) {
  * on ground sloping sx, sz (tiles up a tile along), `lies` the snow there
  * (0..1); lying: it follows the slope.
  */
+// @hot a chunk's plants meshed: every one of them, a level
 export function plant(w, g, x, y, z, turns, lies, sx, sz, lying) {
   var v0 = w.v;
 
@@ -190,6 +194,7 @@ export function plain(w, v0, detailed) {
  * What the shader reads of the vertices from v0 on (trees.js snowy,
  * hillShaded): their material and the snow there, the slope they stand on.
  */
+// @hot a chunk's plants meshed: every one of them, a level
 export function dressed(w, v0, lies, sx, sz) {
   var d = w.details,
     snow = Math.round(Math.max(0, Math.min(1, lies)) * 255),
@@ -353,6 +358,7 @@ function find(core, cx, cy, i0, j0, size, except) {
 // darken its own faces (a spruce's tiers are its own)
 var SLIM = 0.84;
 
+// @hot a chunk's plants meshed: every one that casts, a level
 function slimmed(w, v0, x, y, z) {
   for (var v = v0; v < w.v; v++) {
     var p = v * 3;

@@ -103,6 +103,7 @@ export function makeEarth(opt = {}) {
 
   //the hills' swell, and their gullies' options: one object, its amp and
   //fade set for each height (gullies only reads them)
+  // @hot the hill country's height, five times a height on the land
   function swell(u, v) {
     return fbm(W.seed + 17, u / 600, v / 600, 4, 0.5);
   }

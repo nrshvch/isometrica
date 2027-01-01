@@ -296,6 +296,7 @@ function whole(g) {
 // the height, steps, of the top of the tile whose corners start at k, at
 // u, v across it (0..1): the two triangles shared/mesh's smooth ground
 // splits it into
+// @hot a chunk's ground meshed: every vertex of its skirt
 function topAt(k, u, v) {
   var a = corners[k],
     b = corners[k + 1],
@@ -340,6 +341,7 @@ function edgeAt(x, z, high) {
 }
 
 // whether the top of the tile whose corners start at k is two planes
+// @hot a chunk's ground meshed: every tile on its edge
 function twisted(k) {
   return corners[k] + corners[k + 3] !== corners[k + 1] + corners[k + 2];
 }

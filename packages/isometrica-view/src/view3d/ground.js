@@ -1028,7 +1028,9 @@ function rowUp(texture, x0, y) {
 }
 
 // room for one more in the wanted list
+// @hot every chunk wanted, every frame the camera moved
 function room(self) {
+  // alloc: the list grows, doubled
   if (self.count === self.wanted.length) {
     var w = new Int32Array(self.count * 2),
       o = new Float64Array(self.count * 2);
@@ -1375,6 +1377,7 @@ Ground.prototype.touched = function (key) {
   return (s & TOUCHED) !== 0;
 };
 
+// @hot a tile changed, a tile's grass grown back: its chunk to be meshed again
 function stale(self, x, y) {
   if (x < 0 || y < 0 || x > 0xffff || y > 0xffff) return;
 

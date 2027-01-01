@@ -90,6 +90,7 @@ var SORTED = new Float64Array(4),
   LEVEL = new Float64Array(4);
 
 //v into SORTED from the lowest, equals in the order they came (as a sort)
+// @hot a tile's corners read where the ground breaks
 function sorted(v) {
   var s = SORTED;
 
@@ -103,6 +104,7 @@ function sorted(v) {
 }
 
 //shapeTile(h, max, 0) into OWN, nothing made
+// @hot a tile's corners read where the ground breaks
 function ownInto(h, max) {
   var own = OWN,
     s = SORTED,
@@ -192,6 +194,7 @@ export function shapeLevelInto(h, max, out) {
   return out;
 }
 
+// @hot a tile's corners read where the ground breaks
 function broken(h, max) {
   return (
     Math.abs(h[0] - h[1]) > max ||

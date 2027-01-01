@@ -30,6 +30,7 @@ var one = null,
   NEED = [];
 
 /** An ask's id: the chunk and what of it. */
+// @hot every chunk asked for or looked up, every frame
 export function idOf(kind, key) {
   return key * 8 + kind;
 }
