@@ -18,13 +18,16 @@ change those there, not here.
 - `packages/city-sim-rules` (its `CLAUDE.md`) - what its server needs too:
   five minutes a tick, saves under `city-sim.v2.*` in localStorage, catching
   up while away (catchUp); the towns offered; the city's area, outlined by
-  the view as its border (`hold.js` border); a replacement's price.
+  the view as its border (`hold.js` border); a replacement's price; the
+  economy, for the page's world and its worker's alike (`/economy`), and what of
+  it the catalogue and a building's card tell (`/prices`, `/worth`).
 - `src/ui/` - React + Tailwind (`app.css`), routes (`router.jsx`): `/<id>`
   the world, `/<id>/catalogue[/<code>]`, `/<id>/city`, `/<id>/replace/<tile>`.
   - `session.js` - puts the world together once (the core, where it runs,
     Terragen, `hold.js`, the city opened), draws it into `WorldCanvas`;
     `startGenerated` for generated cities. `?worker=on` runs the world on a
-    worker (isometrica-view `view/host` OnWorker; isometrica's skill `buildings`,
+    worker (`src/server.worker.js`, built with the game's economy;
+    isometrica-view `view/host` OnWorker; isometrica's skill `buildings`,
     server.md), `?server=on` on the server, a share of it a Durable Object
     (OnServer; `apps/server`, its skill `server`), in the page otherwise.
   - `bridge.js` + `store.js` - isometrica-view's tools tell the screens what to

@@ -25,7 +25,7 @@ import Rotation from "./rotation";
 import Terrain from "./terrain";
 import TerrainType from "./terraintype";
 import TileIterator from "./tileiterator";
-import { wantOf } from "./worth";
+import { wantOf, wordFor } from "./worth";
 
 //what the ground costs, a tile (core/config)
 var prices = {
@@ -291,4 +291,6 @@ export default {
   budget: budget,
   //what a building goes without, a word of the game's, or null (core/worth)
   want: wantOf,
+  //and that in words, for over it
+  wordFor: wordFor,
 };

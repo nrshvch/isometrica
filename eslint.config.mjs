@@ -46,6 +46,10 @@ var ENGINE = "(^|/)engine(/|$)",
   ISOMETRICA_BY_PATH = "^\\.\\.?/(.*/)?isometrica(-view)?(/|$)",
   RULES = "(^|/)city-sim-rules(/|$)",
   RULES_BY_PATH = "^\\.\\.?/(.*/)?city-sim-rules(/|$)",
+  // the game's economy, in the world till it moves (docs/restructure/ECONOMY.md):
+  // the world's rules are asked, or city-sim-rules
+  ECONOMY =
+    "^isometrica/core/(rules|worth|gatherreq|research\\w+|city/(citypopulation|cityjobs|cityresources|citystats|laboratory))$",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
   // its name, and its folder from another app's; a file of a package may be
@@ -333,10 +337,14 @@ export default [
     [ISOMETRICA_VIEW, ENGINE, THREE, RULES, APPS, GROUND_BESIDE],
     "isometrica",
   ),
-  boundary(["packages/isometrica-view/**"], [RULES, APPS], "isometrica-view"),
+  boundary(
+    ["packages/isometrica-view/**"],
+    [RULES, APPS, ECONOMY],
+    "isometrica-view",
+  ),
   boundary(
     ["packages/isometrica-view/*.{js,mjs}"],
-    [RULES, APPS, GROUND_BESIDE],
+    [RULES, APPS, ECONOMY, GROUND_BESIDE],
     "isometrica-view",
   ),
   boundary(
@@ -353,11 +361,19 @@ export default [
     ),
     ignores: ["packages/city-sim-rules/src/**/*.{test,bench}.js"],
   },
-  boundary(["apps/city-sim/**"], [LAB, SERVER, SERVER_BESIDE], "city-sim"),
-  boundary(["apps/lab/**"], [CITY_SIM, SERVER, SERVER_BESIDE, RULES], "lab"),
+  boundary(
+    ["apps/city-sim/**"],
+    [LAB, SERVER, SERVER_BESIDE, ECONOMY],
+    "city-sim",
+  ),
+  boundary(
+    ["apps/lab/**"],
+    [CITY_SIM, SERVER, SERVER_BESIDE, RULES, ECONOMY],
+    "lab",
+  ),
   boundary(
     ["apps/server/**"],
-    [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB],
+    [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB, ECONOMY],
     "server",
   ),
   // (its tools take node, vite and Playwright)
@@ -367,6 +383,7 @@ export default [
       [
         "^(?!\\./|(shared|world-sync|isometrica)/|city-sim-rules(/|$)|cloudflare:workers$)",
         "/\\.\\.(/|$)",
+        ECONOMY,
       ],
       "server/src",
     ),
@@ -376,7 +393,7 @@ export default [
   // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(
     ["packages/isometrica-view/src/view/**"],
-    [ENGINE, THREE, VIEW3D, RULES, APPS],
+    [ENGINE, THREE, VIEW3D, RULES, APPS, ECONOMY],
     "isometrica-view/src/view",
   ),
 ];

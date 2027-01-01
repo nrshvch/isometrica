@@ -141,7 +141,7 @@ export default function Tools(world) {
     var cost =
       b.expense !== undefined
         ? b.expense
-        : b.data.constructionCost && b.data.constructionCost[Resource.money];
+        : core.rules.costOf(b.buildingCode)[Resource.money];
 
     if (!cost) return;
     say(

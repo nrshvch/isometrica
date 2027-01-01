@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import BuildingState from "isometrica/core/buildingstate";
-import ServiceCode from "isometrica/core/servicecode";
 import { wordsOver, WARNING, PROGRESS } from "./labels";
 
 function building(o) {
@@ -20,10 +19,12 @@ function building(o) {
   );
 }
 
+// (what the words are is the game's: city-sim-rules, worth.test.js)
 var city = {
-  missing: (b) => (b.wants === undefined ? null : b.wants),
-  roadService: { cutOff: () => null },
-  population: { isShortOfJobs: () => false },
+  rules: {
+    want: (of, b) => (of === city && b.wants !== undefined ? b.wants : null),
+    wordFor: (want) => "no " + want,
+  },
 };
 
 describe("words over buildings (2D serviceman refresh)", () => {
@@ -63,7 +64,7 @@ describe("words over buildings (2D serviceman refresh)", () => {
   });
 
   it("what it goes without, red", () => {
-    var w = wordsOver(city, building({ wants: ServiceCode.water }));
+    var w = wordsOver(city, building({ wants: "water" }));
 
     expect(w).toEqual({ text: "no water", colour: WARNING });
   });

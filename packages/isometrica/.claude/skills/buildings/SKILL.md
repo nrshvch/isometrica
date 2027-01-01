@@ -46,8 +46,8 @@ saved.
 - `core/logic.js` (the clock: `advance`, ticks, `catchUp`, `away`; `chance`,
   `name`, `command`), `core/commands.js` (what the player does, as plain
   objects).
-- `core/server.js`, `core/mirror.js`, `core/serve.js`, `view/host.js`,
-  `view/server.worker.js` - the world as a local server: commands in,
+- `core/server.js`, `core/mirror.js`, `core/serve.js`, `view/host.js` (and
+  the game's worker, `apps/city-sim/src/server.worker.js`) - the world as a local server: commands in,
   frames out, a copy the client reads (server.md).
 - `core/share.js`, `core/sharehub.js`, `core/shareclient.js`, `view/host.js`
   OnServer - the world in shares, a server each: subscribed by rings,
@@ -69,7 +69,8 @@ saved.
 - Painting they use: `shared/gen/sites.js`, `foundations.js`, `stones.js`
   (rubble, pile), `smoke.js` (dust, debris), `trees.js` (FALLS),
   `vehicles.js` (bulldozer, excavator, lorry), `isobox.js` (setRuin).
-- Words over the world: `view/tools.js` (inspecting), `core/worth.js`.
+- Words over the world: `view/tools.js` (inspecting), `view/labels.js`,
+  `core/worth.js`.
 
 ## Must hold
 

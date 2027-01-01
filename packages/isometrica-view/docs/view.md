@@ -515,7 +515,7 @@ All of it in this package, `packages/isometrica-view`; the world it is a view of
 (`core`, `data`, `land`, `traffic`, `shared/gen`) is `packages/isometrica`.
 
 - `src/view/` - the contract and the kept code over it: no view in it
-  (`selection`, `orders`, `tools`, `host`, `server.worker` from step 06;
+  (`selection`, `orders`, `tools`, `host` from step 06;
   `shaping` from step 07; `weather`, `wind`).
   Imports `core`, `data`, `terragen`, `ground`, `world-sync`, `shared` -
   never `view3d/`, the engine, three (`eslint.config.mjs`).

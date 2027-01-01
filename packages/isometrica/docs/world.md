@@ -205,7 +205,7 @@ What goes over everything now, and what each becomes:
 isometrica paints its pictures on a worker (`client/generator.worker.js`,
 on `OffscreenCanvas`), makes its sounds on another (`client/audio/audio.worker.js`),
 and can run the whole simulation on a third, as a local server
-(`view/server.worker.js`, `?worker=on`; step 7): the world there, the
+(the game's `server.worker.js`, `?worker=on`; step 7): the world there, the
 page's a copy playing its frames - commands in, frames out, the protocol
 the shares on servers use too (step 9). What is still to come there:
 a copy that takes state by region (typed tables, `Published` through shared

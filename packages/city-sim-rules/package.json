@@ -7,7 +7,10 @@
     ".": "./src/index.js",
     "./start": "./src/start.js",
     "./cityarea": "./src/cityarea.js",
-    "./replacing": "./src/replacing.js"
+    "./economy": "./src/economy.js",
+    "./prices": "./src/prices.js",
+    "./replacing": "./src/replacing.js",
+    "./worth": "./src/worth.js"
   },
   "scripts": {
     "test": "vitest run"

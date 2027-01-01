@@ -13,7 +13,6 @@ import Terrain from "isometrica/core/terrain";
 import BuildingState from "isometrica/core/buildingstate";
 import BuildingClassCode from "isometrica/data/classcode";
 import Rotation from "isometrica/core/rotation";
-import { wantOf, wordFor } from "isometrica/core/worth";
 
 /** A warning is red; how far along a building going up is, white. */
 export var WARNING = "rgb(255,64,64)",
@@ -48,9 +47,11 @@ export function wordsOver(city, b) {
   if (state === BuildingState.burning || state === BuildingState.ruin)
     return null;
 
-  var missing = wantOf(city, b);
+  var want = city.rules.want(city, b);
 
-  return missing === null ? null : { text: wordFor(missing), colour: WARNING };
+  return want === null
+    ? null
+    : { text: city.rules.wordFor(want), colour: WARNING };
 }
 
 /**

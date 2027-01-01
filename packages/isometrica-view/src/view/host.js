@@ -116,9 +116,12 @@ InThread.prototype.check = function () {
  * @param world {Logic} the page's, opened (CityPersistence#open) before
  *        #open
  * @param options {Object} what the world was made with (Logic options):
- *        the worker's is made the same
+ *        the worker's is made the same, but for its rules
+ * @param worker {Worker} the game's own, on core/serve with the game's rules:
+ *        they cannot be posted to it, and it refuses to open without them
+ *        where the page has some
  */
-export function OnWorker(world, options) {
+export function OnWorker(world, options, worker) {
   var self = this;
 
   this.world = world;
@@ -129,9 +132,7 @@ export function OnWorker(world, options) {
   this.checks = new Map();
   this.stats = counts();
 
-  this.worker = new Worker(new URL("./server.worker.js", import.meta.url), {
-    type: "module",
-  });
+  this.worker = worker;
   this.worker.onmessage = function (e) {
     receive(self, e.data);
   };
@@ -182,12 +183,13 @@ OnWorker.prototype.open = function () {
   delete options.api;
   delete options.now;
   delete options.initialCity;
-  //and what cannot be posted: the worker has the rules of its own
-  //(isometrica core/serve)
+  //and what cannot be posted: the worker has the rules of its own, and is
+  //told that it has to (isometrica core/serve)
   delete options.rules;
   this.worker.postMessage({
     type: "open",
     options: options,
+    ruled: this.options.rules !== undefined,
     opened: persistence.opened,
     view: persistence.view(),
   });

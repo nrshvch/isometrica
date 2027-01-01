@@ -4,8 +4,8 @@ What the game decides and its server has to decide the same, or a screen has
 to tell the same as the world does: numbers and ids, headless. Its `src` may
 import `isometrica` and `shared` alone, and takes no global of a browser or of
 node, by `globalThis` neither (`npm run lint` fails otherwise). No words, no screens, no saving to a place.
-Small on purpose: the economy (prices, taxes, people, jobs) is isometrica's
-until a phase of its own (`docs/restructure/PLAN.md`).
+The economy (prices, taxes, people, jobs) is on its way here, asked for by
+`/economy` already (`docs/restructure/ECONOMY.md`).
 
 ## Entries (by the name only, `src/`)
 
@@ -26,6 +26,14 @@ until a phase of its own (`docs/restructure/PLAN.md`).
   everything) but where clearing is free: a site called off before its ground
   was cleared, and a building coming down already. There the card tells more
   than is taken.
+- `city-sim-rules/economy` - the economy, as `Logic` takes it (`rules`;
+  isometrica's skill `buildings`, rules.md): given to every world of the game,
+  the page's, its worker's (`apps/city-sim/src/server.worker.js`) and the
+  server's. The whole core comes with it. Isometrica's own default still, handed
+  on, till it moves here (`docs/restructure/ECONOMY.md`, steps 5 and 6).
+- `city-sim-rules/prices`, `/worth` - what of it the screens tell with no world
+  loaded yet: a building's numbers by its code, for the catalogue; what one is
+  worth, for its card.
 
 An entry each, so that who needs one loads no more: a page's first load has no
 core in it, and the server's bundle no citygen.
@@ -58,6 +66,8 @@ says what to write there.
   likes (none is, in the game), marked for the next save; the laboratory.
 - `player.test.js` - a player who does whatever comes to hand, 40 minutes of it
   hashed: what none of the others thought of.
+- `worth.test.js` - a building's card and the word over it, whatever it goes
+  without.
 - `order.test.js` - who of a city is told of a tick, or of a building gone,
   before whom: that is how the game goes, and nothing else holds it.
 

@@ -53,7 +53,9 @@ The packages:
   numbers), the map of the world, sound. No game and no screens either.
 - `packages/city-sim-rules/` - the city builder's rules, headless, for the
   game and its server alike: the tick, going on while away, the choice of a
-  start, the city's area, a replacement's price. No screens (its `CLAUDE.md`).
+  start, the city's area, a replacement's price, and the economy as the world
+  asks for it (`/economy`; its code isometrica's still). No screens (its
+  `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
 - `apps/server/` - the world's server on Cloudflare: a share of a city's

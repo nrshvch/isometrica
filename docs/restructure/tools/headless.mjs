@@ -91,7 +91,7 @@ for (const c of [
 ])
   run("core/" + c, [`isometrica/src/core/${c}.js`]);
 run("view/host", ["isometrica-view/src/view/host.js"]);
-run("view/server.worker", ["isometrica-view/src/view/server.worker.js"]);
+run("city-sim's server.worker", ["city-sim/src/server.worker.js"]);
 run(
   "view all",
   [...new Set(files)].filter(
@@ -113,5 +113,13 @@ for (const w of ["index", "saves"])
   run("city-sim/worker/" + w, [`city-sim/worker/${w}.js`]);
 for (const w of ["index", "shares"]) run("server/" + w, [`server/src/${w}.js`]);
 if (files.some((f) => f.startsWith("city-sim-rules/")))
-  for (const w of ["index", "start", "cityarea", "replacing"])
+  for (const w of [
+    "index",
+    "start",
+    "cityarea",
+    "replacing",
+    "prices",
+    "worth",
+    "economy",
+  ])
     run("city-sim-rules/" + w, [`city-sim-rules/src/${w}.js`]);

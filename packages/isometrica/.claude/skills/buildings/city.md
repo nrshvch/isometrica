@@ -65,7 +65,7 @@ It has no borders: all land is the city's (`Construction#getCity`).
 ## Services on screen
 
 `client/serviceman.js`: a red word over what goes without, "no road" before
-"no water" (the least road wanted on its card, `client/worth.js` describe);
+"no water" (the least road wanted on its card, `core/worth.js` describe);
 a tower's reach outlined when tapped, and following one being placed; a
 tapped building outlined and what it is worth handed to the game's screens
 (its play's `inspecting`). Labels live and die with the building views. A

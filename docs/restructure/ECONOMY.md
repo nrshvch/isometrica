@@ -48,7 +48,12 @@ buildings): `open` does no `init`.
        the view (`view/labels.js`: `worth`; `view/tools.js`: `constructionCost`), the
        game (`ui/catalogue/buildings.js`, `ui/world/WorldHud.jsx`) and
        `city-sim-rules/replacing`.
-3. The app's worker entry (`core/serve` takes the rules by its third argument); the view asks `world.rules`.
+3. [x] `city-sim-rules/economy` handed to every world of the game: the page's,
+       its worker's (the app's own entry, `src/server.worker.js`; one with no rules
+       refuses a page that has some), the server's. The view asks `world.rules`
+       (`wordFor` added to them, a want in words). The screens up before any world
+       is ask `city-sim-rules/prices` and `/worth`, so that a page's first load
+       still has no core in it. Lint keeps the economy's files from everybody else.
 4. The test tools take the rules; isometrica keeps one town played on rules
    that charge nothing.
 5. The numbers move.

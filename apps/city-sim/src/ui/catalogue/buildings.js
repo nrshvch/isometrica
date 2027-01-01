@@ -7,7 +7,13 @@
 import Data from "isometrica/data/buildings";
 import BuildingCode from "isometrica/data/buildingcode";
 import BuildingClassCode from "isometrica/data/classcode";
-import CityPopulation from "isometrica/core/city/citypopulation";
+import {
+  costOf,
+  keepOf,
+  madeBy,
+  needsJobs,
+  taxOf,
+} from "city-sim-rules/prices";
 import Numeral from "numeral";
 
 var BuildingData = Data;
@@ -37,18 +43,20 @@ export function formatMoney(amount) {
   return "$" + Numeral(amount).format("0,0");
 }
 
-function getStats(b) {
-  var cost = [],
+function getStats(code) {
+  var b = BuildingData[code],
+    price = costOf(code),
+    made = madeBy(code),
+    keep = keepOf(code).money,
+    cost = [],
     needs = [],
     benefits = [],
     res;
   var requires = b.requires || {};
 
-  for (res in b.constructionCost) {
+  for (res in price) {
     cost.push(
-      res === "money"
-        ? formatMoney(b.constructionCost[res])
-        : res + " " + b.constructionCost[res],
+      res === "money" ? formatMoney(price[res]) : res + " " + price[res],
     );
   }
   //the least of a road it wants: "cobble road" - and nothing for standing
@@ -58,21 +66,17 @@ function getStats(b) {
       typeof requires.road === "string" ? requires.road + " road" : "road",
     );
   if (requires.water) needs.push("water");
-  if (b.citizenCapacity && CityPopulation.needsJobs(b)) needs.push("jobs");
+  if (b.citizenCapacity && needsJobs(code)) needs.push("jobs");
 
   if (b.citizenCapacity) {
     benefits.push(
-      "up to +" +
-        formatMoney(b.citizenCapacity * CityPopulation.taxPerResident(b)) +
-        "/tick tax",
+      "up to +" + formatMoney(b.citizenCapacity * taxOf(code)) + "/tick tax",
     );
   }
-  for (res in b.producing) {
+  for (res in made) {
     benefits.push(
       "+" +
-        (res === "money"
-          ? formatMoney(b.producing[res])
-          : res + " " + b.producing[res]) +
+        (res === "money" ? formatMoney(made[res]) : res + " " + made[res]) +
         "/tick" +
         (b.jobs ? " when staffed" : ""),
     );
@@ -87,10 +91,7 @@ function getStats(b) {
     jobs: b.jobs ? String(b.jobs) : "\u2014",
     needs: needs.length ? formatList(needs) : "nothing",
     //what it costs to keep, every tick - or null for nothing
-    upkeep:
-      b.demanding && b.demanding.money
-        ? formatMoney(b.demanding.money) + "/tick"
-        : null,
+    upkeep: keep ? formatMoney(keep) + "/tick" : null,
     benefits: formatList(benefits),
   };
 }
@@ -121,7 +122,7 @@ function startRank(code) {
       b.citizenCapacity ||
       b.waterRadius ||
       b.jobs ||
-      Object.keys(b.producing || {}).length > 0;
+      Object.keys(madeBy(code)).length > 0;
 
   if (requires.water) return 2;
 
@@ -152,10 +153,8 @@ function kindOf(code) {
 }
 
 //and within that, the cheaper first: the order a town gets built in
-function costOf(code) {
-  var cost = BuildingData[code].constructionCost || {};
-
-  return cost.money || 0;
+function moneyFor(code) {
+  return costOf(code).money || 0;
 }
 
 /**
@@ -174,7 +173,7 @@ export function buildings() {
       r.push({
         code: code,
         displayName: displayName(b),
-        stats: getStats(b),
+        stats: getStats(code),
       });
     }
   }
@@ -189,7 +188,7 @@ export function buildings() {
       startRank(a) - startRank(b) ||
       groupRank(a) - groupRank(b) ||
       kindOf(b).localeCompare(kindOf(a)) ||
-      costOf(a) - costOf(b) ||
+      moneyFor(a) - moneyFor(b) ||
       orderOf(a) - orderOf(b)
     );
   });

@@ -39,8 +39,8 @@ trees going over), `puffs.js` (dust, 2D's client/smoke), `shaping.js` (clearing 
 ground, pulling it up and down), `plane.js` (the plane that is done on, cliffs' rock left out),
 `handles.js` (a selection's handles, each on its tile's plane), `tools.js` (the player's tools over the contract),
 `weather.js` and `wind.js` (the weather and the wind as numbers by the
-clock: skill `rendering`), `host.js` + `server.worker.js` (where the world runs: in the
-page, on a worker - city-sim's `?worker=on` - or a share on a server,
+clock: skill `rendering`), `host.js` (where the world runs: in the
+page, on a worker - the game's own, `?worker=on` - or a share on a server,
 `?server=on`). No view in it: imports neither `view3d/`, three nor the
 engine.
 

@@ -368,4 +368,23 @@ describe("a world on rules of its own", function () {
     receive({ type: "close" });
     expect(asked).toBe(1);
   });
+
+  // a page on rules its worker was not built with: another game, if it went on
+  it("is not opened on a worker that was given none, where the page has some", function () {
+    var open = {
+      type: "open",
+      options: { tick: TICK, saves: "rulestest", catchUp: true },
+      ruled: true,
+      opened: { id: "rules0000001", data: made, saved: false, now: AT },
+    };
+
+    expect(() => serve(function () {}, false)(open)).toThrow(
+      "its worker was given none",
+    );
+
+    var receive = serve(function () {}, false, FREE);
+
+    receive(open);
+    receive({ type: "close" });
+  });
 });

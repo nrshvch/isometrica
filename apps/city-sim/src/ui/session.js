@@ -426,6 +426,7 @@ function load() {
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
     import("isometrica/land/index"),
+    import("city-sim-rules/economy"),
   ]).then(function (modules) {
     var Core = modules[1].default,
       Host = modules[2].default;
@@ -441,6 +442,9 @@ function load() {
     land.useTerragen();
 
     var options = Object.assign(worldOptions(), {
+      //the economy, the page's world's and its copies': the worker and the
+      //server have it of their own (server.worker.js, apps/server)
+      rules: modules[7].default,
       api: Game.api,
       initialCity: modules[3] ? modules[3].default : undefined,
     });
@@ -454,10 +458,18 @@ function load() {
       inAddress("server")
         ? new Host.OnServer(core, options, Game.api + "/worlds")
         : inAddress("worker")
-          ? new Host.OnWorker(core, options)
+          ? new Host.OnWorker(core, options, worldWorker())
           : null,
       bridge,
     );
+  });
+}
+
+//the game's own worker for its world: what it is built of has to be told here,
+//where the builder reads it
+function worldWorker() {
+  return new Worker(new URL("../server.worker.js", import.meta.url), {
+    type: "module",
   });
 }
 

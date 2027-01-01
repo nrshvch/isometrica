@@ -31,6 +31,7 @@ export default {
   income: none,
   budget: () => ({}),
   want: () => null,
+  wordFor: () => "",
   open: () => ({
     resources: {
       hasEnough: yes,

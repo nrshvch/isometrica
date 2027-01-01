@@ -43,6 +43,8 @@ describe("the world on a worker", () => {
       catchUp: true,
       seed: 7,
     });
+    // but that the worker is to have rules of its own
+    expect(open.ruled).toBe(true);
     expect(open.opened.id).toBe("hosttest0001");
     // what the page has is the page's still
     expect(typeof options.rules.tick).toBe("function");

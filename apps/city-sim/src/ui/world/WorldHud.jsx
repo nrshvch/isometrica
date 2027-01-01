@@ -8,7 +8,7 @@ import Events from "shared/events";
 import Data from "isometrica/data/buildings";
 import BuildingClassCode from "isometrica/data/classcode";
 import Replacement from "isometrica/core/replacement";
-import { describe } from "isometrica/core/worth";
+import { describe } from "city-sim-rules/worth";
 import Numeral from "numeral";
 import { displayName } from "../catalogue/buildings";
 import { BarButton, Container, Icon, cx } from "../kit";
@@ -61,7 +61,7 @@ function Hint({ text, on }) {
 }
 
 /**
- * What the building looked at is worth (isometrica core/worth
+ * What the building looked at is worth (city-sim-rules/worth
  * describe), read again every tick while it is looked at - or null, for
  * none, or one gone.
  *

@@ -9,6 +9,8 @@ import City from "isometrica/core/city";
 import ErrorCode from "isometrica/core/errorcode";
 import Replacement from "isometrica/core/replacement";
 import Terrain from "isometrica/core/terrain";
+import Economy from "./economy";
+import * as Prices from "./prices";
 import { founded, lots, moneyOf, newWorld, stand } from "../fixtures/play";
 import { MAINTENANCE, OTHER, PRICES } from "../fixtures/prices";
 
@@ -200,6 +202,23 @@ describe("what everything costs, brings in and holds", function () {
           return [t.producing.money || 0, t.bedsAtLevel(), t.jobsAtLevel()];
         })
         .join(" ");
+    });
+  });
+
+  // what the catalogue tells with no world there, by the same numbers
+  it("is what the catalogue says", function () {
+    codes.forEach(function (code) {
+      var row = is[code],
+        say = (n) => n || undefined;
+
+      expect(Prices.costOf(code)).toEqual(Economy.costOf(code));
+      expect(Prices.costOf(code).money || 0).toBe(row.cost);
+      if (row.jobs || row.made)
+        expect(say(Prices.madeBy(code).money)).toBe(row.made);
+      if (row.upkeep)
+        expect(Prices.keepOf(code)).toEqual({ money: row.upkeep });
+      if (row.tax) expect(Prices.taxOf(code)).toBe(row.tax);
+      if (isHouse(code)) expect(Prices.needsJobs(code)).toBe(!row.jobless);
     });
   });
 
