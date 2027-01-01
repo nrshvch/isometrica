@@ -83,4 +83,5 @@ says what to write there.
   held by value of them is isometrica's (`fixtures/earth.js`), how each works
   its skill `buildings` (core.md, shares.md) and `citygen`. `-- --earth`, and
   the traffic's: `npm run test:earth` at the root. `tools/rules.mjs` loads the
-  economy beside the world, for `apps/server`'s test too.
+  economy beside the world, for `apps/server`'s test too: for tools and tests
+  alone (lint).

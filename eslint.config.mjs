@@ -49,6 +49,8 @@ var ENGINE = "(^|/)engine(/|$)",
   // its entries: what the economy is made of is its own, asked for by /economy
   RULES_INSIDE =
     "^city-sim-rules/(?!(cityarea|economy|prices|replacing|start|worth|tools/rules)$)",
+  // for tools and tests, in no page and no server
+  RULES_TOOLS = "^city-sim-rules/tools(/|$)",
   // a world is made with the economy, and nothing else of the game is the lab's
   RULES_BUT_ECONOMY = "^city-sim-rules(?!/economy$)",
   // the economy's files, which were the world's: not its again, under any path
@@ -364,6 +366,14 @@ export default [
     ignores: ["packages/city-sim-rules/src/**/*.{test,bench}.js"],
   },
   boundary(["apps/city-sim/**"], [LAB, SERVER, SERVER_BESIDE], "city-sim"),
+  {
+    ...boundary(
+      ["apps/city-sim/{src,worker}/**"],
+      [LAB, SERVER, SERVER_BESIDE, RULES_TOOLS],
+      "city-sim/src",
+    ),
+    ignores: ["apps/city-sim/{src,worker}/**/*.{test,bench}.js"],
+  },
   boundary(
     ["apps/lab/**"],
     [CITY_SIM, SERVER, SERVER_BESIDE, RULES_BUT_ECONOMY],
@@ -381,6 +391,7 @@ export default [
       [
         "^(?!\\./|(shared|world-sync|isometrica)/|city-sim-rules(/|$)|cloudflare:workers$)",
         "/\\.\\.(/|$)",
+        RULES_TOOLS,
       ],
       "server/src",
     ),
