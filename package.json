@@ -27,6 +27,7 @@
     "test:server": "npm run test:server -w server --",
     "multiplayer:status": "node packages/isometrica/tools/multiplayerstatus.mjs",
     "lint": "eslint .",
+    "test:lint-rules": "node --test tools/eslint/hot.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:3d": "npm run test:3d -w lab --",

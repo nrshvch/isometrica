@@ -23,6 +23,7 @@ import { readdirSync } from "node:fs";
 import js from "@eslint/js";
 import globals from "globals";
 import react from "eslint-plugin-react";
+import hot from "./tools/eslint/hot.mjs";
 
 // What each package may not import, by name or by a relative path into it.
 var ENGINE = "(^|/)engine(/|$)",
@@ -172,6 +173,14 @@ export default [
   },
 
   js.configs.recommended,
+
+  // a function marked @hot allocates nothing (tools/eslint/hot.mjs, the root
+  // skill `allocation`)
+  {
+    files: ["**/*.{js,mjs,jsx}"],
+    plugins: { hot: hot },
+    rules: { "hot/no-alloc": "error" },
+  },
 
   // everything runs in the browser unless said otherwise below
   {

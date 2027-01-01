@@ -35,6 +35,10 @@ jobs:
       - run: npm ci
       - name: Lint
         run: npm run lint
+      # the repository's own rule, on what it refuses and lets be
+      - name: Lint rules
+        if: ${{ !cancelled() }}
+        run: npm run test:lint-rules
       - name: Formatting
         if: ${{ !cancelled() }}
         run: npm run format:check
