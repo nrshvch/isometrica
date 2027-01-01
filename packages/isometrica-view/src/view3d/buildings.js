@@ -305,6 +305,7 @@ function ruinOf(b, look) {
 }
 
 // which of its site's stages a building going up is drawn as
+// @hot every frame, a site
 function stageOf(b) {
   return b.getProgress() < 0.5 ? 1 : 2;
 }
@@ -611,6 +612,7 @@ Buildings.prototype.read = function (feed, ground) {
 
 // the road networks as one number: changed when a road joined one
 // or left it, and with it which roads are streets (paved)
+// @hot every frame
 function networks(core) {
   var v = core.networks.length;
 
@@ -619,51 +621,66 @@ function networks(core) {
   return v;
 }
 
+// whose chunks update is looking over: what its functions below, made
+// once and not a frame, are told of
+var OF = null;
+
+// a road in or out of a network: every chunk with a road made again
+// @hot a chunk
+function street(i) {
+  if (OF.counts[i * 4 + 1] > 0) OF.stale.add(i);
+}
+
+// a site's stage follows the core's construction progress
+// @hot every frame, a site
+function staged(stage, tile) {
+  var self = OF,
+    b = self.core.buildingService.get(tile),
+    i = self.slots.get(
+      (((tile >>> 16) / CHUNK) | 0) * ACROSS + (((tile & 0xffff) / CHUNK) | 0),
+    );
+
+  if (
+    i === undefined ||
+    b === null ||
+    b.tile !== tile ||
+    b.getState() !== BuildingState.underConstruction
+  )
+    self.sites.delete(tile);
+  else if (stageOf(b) !== stage) {
+    self.sites.set(tile, stageOf(b));
+    self.stale.add(i);
+  }
+}
+
+// @hot a chunk changed
+function again(i) {
+  OF.lod.invalidate(i);
+}
+
 /**
  * Levels picked for the eye at (x, y, z), changed chunks rebuilt. Whether
  * anything drawn changed.
+ * @hot every frame
  */
 Buildings.prototype.update = function (x, y, z) {
   var changed = false,
     lod = this.lod,
-    self = this;
+    // a road in or out of a network: plain or a street from now on
+    net = networks(this.core);
 
-  // a road in or out of a network: plain or a street from now on
-  var net = networks(this.core);
-
+  OF = this;
   if (net !== this.network) {
     this.network = net;
-    this.slots.forEach(function (i) {
-      if (self.counts[i * 4 + 1] > 0) self.stale.add(i);
-    });
+    this.slots.forEach(street);
   }
-  // a site's stage follows the core's construction progress
-  this.sites.forEach(function (stage, tile) {
-    var b = self.core.buildingService.get(tile),
-      i = self.slots.get(
-        (((tile >>> 16) / CHUNK) | 0) * ACROSS +
-          (((tile & 0xffff) / CHUNK) | 0),
-      );
-
-    if (
-      i === undefined ||
-      b === null ||
-      b.tile !== tile ||
-      b.getState() !== BuildingState.underConstruction
-    )
-      self.sites.delete(tile);
-    else if (stageOf(b) !== stage) {
-      self.sites.set(tile, stageOf(b));
-      self.stale.add(i);
-    }
-  });
+  if (this.sites.size > 0) this.sites.forEach(staged);
   if (this.stale.size > 0) {
-    this.stale.forEach(function (i) {
-      lod.invalidate(i);
-    });
+    this.stale.forEach(again);
     this.stale.clear();
     changed = true;
   }
+  OF = null;
 
   return lod.update(x, y, z) > 0 || changed;
 };

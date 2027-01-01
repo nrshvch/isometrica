@@ -303,17 +303,36 @@ function known(self, i, j) {
   );
 }
 
+// where a height is asked, x and y, and what it is there (top): numbers
+// handed over in an array are not boxed, as arguments and results are
+// (skill code-perf)
+var AT = new Float64Array(3);
+
+// the height at AT's x, y on the tile they are on, tiles, into AT[2]
+// @hot every frame the camera moves, a tile of the way to the eye
+function top(self) {
+  var x = AT[0],
+    y = AT[1],
+    i = Math.floor(x),
+    j = Math.floor(y);
+
+  if (i < 0 || j < 0 || i > 0xffff || j > 0xffff) AT[2] = 0;
+  else if (!known(self, i, j))
+    AT[2] = self.core.terrain.getRoughHeight(i, j) * STEP;
+  else {
+    self.core.terrain.tileCorners(Terrain.convertToIndex(i, j), CORNERS);
+    AT[2] = heightAt(CORNERS, x - i, y - j) * STEP;
+  }
+}
+
 // the height at u, v on the tile x, y is on, tiles
 // @hot every frame
 function topAt(self, x, y) {
-  var i = Math.floor(x),
-    j = Math.floor(y);
+  AT[0] = x;
+  AT[1] = y;
+  top(self);
 
-  if (i < 0 || j < 0 || i > 0xffff || j > 0xffff) return 0;
-  if (!known(self, i, j)) return self.core.terrain.getRoughHeight(i, j) * STEP;
-  self.core.terrain.tileCorners(Terrain.convertToIndex(i, j), CORNERS);
-
-  return heightAt(CORNERS, x - i, y - j) * STEP;
+  return AT[2];
 }
 
 // how high the look at the ground at x, y goes over it, tiles: its own
@@ -323,31 +342,35 @@ function topAt(self, x, y) {
 // @hot every frame the camera moves
 function seenAt(self, x, y) {
   var o = self.orbit,
-    top = topAt(self, x, y),
+    seen = topAt(self, x, y),
     flat = Math.cos(o.tilt * RAD) * o.distance,
     down = Math.tan(o.tilt * RAD),
     wx = Math.sin(o.yaw * RAD),
     wy = Math.cos(o.yaw * RAD),
     s = 0;
 
-  if (o.tilt > 89) return top;
+  if (o.tilt > 89) return seen;
   // tile by tile towards the eye: where it comes into one, and out of it
   while (s < flat) {
     var px = x + wx * (s + 1e-4),
       py = y + wy * (s + 1e-4),
       tx = wx === 0 ? Infinity : (Math.floor(px) + (wx > 0 ? 1 : 0) - x) / wx,
       ty = wy === 0 ? Infinity : (Math.floor(py) + (wy > 0 ? 1 : 0) - y) / wy,
-      next = Math.max(s + 1e-3, Math.min(tx, ty, flat));
+      next = Math.max(s + 1e-3, Math.min(tx, ty, flat)),
+      into;
 
-    top = Math.max(
-      top,
-      topAt(self, px, py) - s * down,
-      topAt(self, x + wx * (next - 1e-4), y + wy * (next - 1e-4)) - next * down,
-    );
+    AT[0] = px;
+    AT[1] = py;
+    top(self);
+    into = AT[2] - s * down;
+    AT[0] = x + wx * (next - 1e-4);
+    AT[1] = y + wy * (next - 1e-4);
+    top(self);
+    seen = Math.max(seen, into, AT[2] - next * down);
     s = next;
   }
 
-  return top;
+  return seen;
 }
 
 // the orbit's point where the walker is, `went` tiles on from where it was:

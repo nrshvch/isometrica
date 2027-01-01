@@ -160,6 +160,8 @@ export function onCamera(fn) {
 //how long after it last moved it is kept, ms
 var tiltKept = null,
   keepTimer = null,
+  //when it is to be kept, by the page's clock, if it moves no more
+  keepAt = 0,
   KEEP_AFTER = 300,
   CAM = cameraRecord();
 
@@ -229,12 +231,23 @@ function openWhereLeft() {
   return to.x !== undefined;
 }
 
+// @hot every frame the camera moves
 function cameraMoved() {
   for (var i = 0; i < watchers.length; i++) watchers[i]();
 
-  //how it is left is how it opens next time: kept once it rests
-  clearTimeout(keepTimer);
-  keepTimer = setTimeout(keepCamera, KEEP_AFTER);
+  //how it is left is how it opens next time: kept once it rests - one
+  //timer waited out and asked again, not one made a frame
+  keepAt = performance.now() + KEEP_AFTER;
+  if (keepTimer === null) keepTimer = setTimeout(keepRested, KEEP_AFTER);
+}
+
+//the camera kept if it has rested since, or waited for the rest of it
+function keepRested() {
+  var left = keepAt - performance.now();
+
+  keepTimer = null;
+  if (left > 1) keepTimer = setTimeout(keepRested, left);
+  else keepCamera();
 }
 
 //and as the page is put away, how it is looked at then: still moving, or

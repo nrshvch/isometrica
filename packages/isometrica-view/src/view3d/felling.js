@@ -112,6 +112,11 @@ export default function Felling(core, trees, clothe, light) {
   this.dust = null;
   this.dustMaterial = light(thick(new MeshLambertMaterial()));
   this.stepped = 0;
+  // the point looked at (update), and whether a tile is in reach of it: a
+  // function made once, not a frame
+  this.x = 0;
+  this.y = 0;
+  this.seen = seen.bind(null, this);
   // which level each cell of the trees had when the standing were drawn
   this.levels = "";
   this.count = 0;
@@ -191,6 +196,16 @@ Felling.prototype.read = function (feed) {
     if (feed.kinds[r] === CHANGE.GROUND && this.fells.has(feed.tiles[r]))
       this.fells.still = true;
 };
+
+// whether tile is in reach of the point looked at, and its trees drawn
+// @hot a tree going over, every frame
+function seen(self, tile) {
+  return (
+    Math.abs(Terrain.extractX(tile) - self.x) < REACH &&
+    Math.abs(Terrain.extractY(tile) - self.y) < REACH &&
+    self.trees.levelAt(tile) >= 0
+  );
+}
 
 // the levels the held ones' chunks show, as one string: another, and they
 // are drawn again
@@ -477,37 +492,35 @@ function drawDust(self, now) {
  * over and blows about moved on by the time gone; before the trees' own
  * update, which draws what is let go of here. Whether anything drawn
  * changed.
+ * @hot every frame
  */
 Felling.prototype.update = function (now, x, y) {
   var fells = this.fells,
     trees = this.trees,
-    self = this,
     dt = this.stepped > 0 ? Math.min(STEP_MOST, now - this.stepped) : 0,
     dusty = this.puffs.rows.count > 0,
     changed;
 
   this.stepped = now;
-  changed = fells.step(now, dt, function (tile) {
-    return (
-      Math.abs(Terrain.extractX(tile) - x) < REACH &&
-      Math.abs(Terrain.extractY(tile) - y) < REACH &&
-      trees.levelAt(tile) >= 0
-    );
-  });
-  fells.tiles.forEach(function (tile) {
-    trees.touch(tile);
-  });
+  this.x = x;
+  this.y = y;
+  changed = fells.step(now, dt, this.seen);
+  for (var i = 0; i < fells.tiles.length; i++) trees.touch(fells.tiles[i]);
   fells.tiles.length = 0;
 
-  var levels = fells.on.size === 0 ? "" : levelsOf(self);
+  // cold: while a tree is held or going over
+  var levels = fells.on.size === 0 ? "" : levelsOf(this);
 
+  // cold: a tree held, let go of, or its chunk at another level
   if (fells.still || levels !== this.levels) {
     this.levels = levels;
     fells.still = false;
     drawStill(this);
     changed = true;
   }
+  // cold: while a tree goes over - its mesh written again
   if (changed) this.count = drawMoving(this);
+  // cold: while dust blows
   if (dusty || this.puffs.rows.count > 0) {
     drawDust(this, now);
     changed = true;
