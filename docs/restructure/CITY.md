@@ -2,8 +2,8 @@
 
 The owner's word, 2027-01-01: the world knows nothing of rules, it just is; games are built in it, and the city uses the world.
 Branch `claude/packages-9`, after phase 8 is accepted. Read at `96dd6df4`; paths under `packages/isometrica/src/core/` unless
-said. Must hold: the game, its saves, frames, digests and every pin the same, old faults too; nothing new. Recommended: design
-B, into `city-sim-rules`.
+said. Must hold: the game, its saves, frames, digests and every pin the same, old faults too; nothing new. The owner picked
+design B, into `city-sim-rules`; of the questions at the end 2 and 3 go as recommended, 1 is left to the multiplayer program.
 
 ## Whose is what, in the code (lines with their comments)
 

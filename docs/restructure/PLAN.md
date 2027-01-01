@@ -13,7 +13,7 @@ the last commit of the one before, to be merged as one chain:
 Status: **phases 0 to 8 done** (8, the economy: `ECONOMY.md`). Next, by the owner's
 word of 2027-01-01, a phase of its own on `claude/packages-9`: the city out of
 the world, which knows no rules and is there for games to be built in
-(`CITY.md`, a plan; the owner is yet to pick its design).
+(`CITY.md`): **phase 9, by its design B, under way** (the owner's pick).
 
 ## The target
 
