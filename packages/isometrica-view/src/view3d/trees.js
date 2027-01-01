@@ -393,7 +393,8 @@ Trees.prototype.build = function (i, k) {
       var data = far.get(TREES + k, key);
 
       if (data === undefined) {
-        far.ask(TREES + k, key, this.rank[i] + 0.5);
+        if (far.wants(TREES + k, key))
+          far.ask(TREES + k, key, this.rank[i] + 0.5);
 
         return WAIT;
       }
@@ -619,7 +620,8 @@ function ahead(self, x, y, z) {
       dy = Math.max(0, Math.abs(y) - SPREAD),
       k = levelFor(Math.sqrt(dx * dx + dy * dy + dz * dz), -1, self.limits, 0);
 
-    far.ask(TREES + k, key, AHEAD + ground.aheadOrder[n] + 0.5);
+    if (far.wants(TREES + k, key))
+      far.ask(TREES + k, key, AHEAD + ground.aheadOrder[n] + 0.5);
   }
 }
 

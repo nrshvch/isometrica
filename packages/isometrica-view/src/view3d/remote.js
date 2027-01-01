@@ -166,16 +166,24 @@ Remote.prototype.get = function (kind, key) {
  */
 // @hot every chunk still to come, every frame
 Remote.prototype.ask = function (kind, key, urgency) {
+  if (this.wants(kind, key))
+    this.jobs.ask(idOf(kind, key), urgency, this.frame);
+};
+
+/**
+ * Whether an ask for chunk key's `kind` would go anywhere: it is not kept
+ * nor in flight. Asked first, an urgency that is no whole number need not be
+ * made for an ask that comes to nothing.
+ */
+// @hot every chunk a turn away, every frame
+Remote.prototype.wants = function (kind, key) {
   var id = idOf(kind, key);
 
-  if (this.jobs.flies(id)) return;
-  if (
-    kind === BLOCKS
-      ? need(key).length === 0
-      : (kind === GROUND ? this.kept : this.keptTrees).has(id)
-  )
-    return;
-  this.jobs.ask(id, urgency, this.frame);
+  if (this.jobs.flies(id)) return false;
+
+  return kind === BLOCKS
+    ? need(key).length !== 0
+    : !(kind === GROUND ? this.kept : this.keptTrees).has(id);
 };
 
 /**

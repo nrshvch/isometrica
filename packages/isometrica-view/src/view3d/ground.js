@@ -1027,7 +1027,8 @@ function rowUp(texture, x0, y) {
   texture.needsUpdate = true;
 }
 
-function push(self, key, d) {
+// room for one more in the wanted list
+function room(self) {
   if (self.count === self.wanted.length) {
     var w = new Int32Array(self.count * 2),
       o = new Float64Array(self.count * 2);
@@ -1037,9 +1038,6 @@ function push(self, key, d) {
     self.wanted = w;
     self.order = o;
   }
-  self.wanted[self.count] = key;
-  self.order[self.count] = d;
-  self.count++;
 }
 
 // the wanted list sorted nearest first (insertion sort: a few hundred)
@@ -1137,8 +1135,11 @@ Ground.prototype.want = function (camera, ex, ey, reach, tx, ty) {
         continue;
       }
 
+      // (its distance put down here: handed on, a number made a chunk)
       state[key] |= WANTED;
-      push(this, key, mx * mx + my * my);
+      room(this);
+      this.wanted[this.count] = key;
+      this.order[this.count++] = mx * mx + my * my;
       if (x0 < box[0]) box[0] = x0;
       if (y0 < box[1]) box[1] = y0;
       if (x1 > box[2]) box[2] = x1;
@@ -1277,9 +1278,10 @@ Ground.prototype.update = function () {
   if (far !== null)
     for (i = 0; i < this.aheadCount; i++) {
       key = this.ahead[i];
-      if (far.get(GROUND, key) === undefined)
-        far.ask(GROUND, key, AHEAD + this.aheadOrder[i]);
-      else if (!far.grounded(key))
+      if (far.get(GROUND, key) === undefined) {
+        if (far.wants(GROUND, key))
+          far.ask(GROUND, key, AHEAD + this.aheadOrder[i]);
+      } else if (far.wants(BLOCKS, key))
         far.ask(BLOCKS, key, AHEAD + this.aheadOrder[i]);
     }
 
