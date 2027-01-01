@@ -41,10 +41,16 @@ export default {
       save: () => ({}),
       load: nothing,
     },
-    stats: { init: nothing },
+    stats: {
+      init: nothing,
+      getCityResourceProduce: () => ({}),
+      getCityResourceDemand: () => ({}),
+      getCityBuildingMaintenanceCost: () => ({}),
+    },
     population: {
       init: nothing,
       getPopulation: none,
+      getCapacity: none,
       getResidents: none,
       getJoining: none,
       save: () => ({ residents: {}, joining: 0 }),

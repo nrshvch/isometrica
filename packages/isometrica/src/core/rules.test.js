@@ -14,9 +14,11 @@ import Logic from "./logic";
 import Mirror from "./mirror";
 import Rules from "./rules";
 import Server from "./server";
+import ShareClient from "./shareclient";
 import ShareHub from "./sharehub";
 import Terrain from "./terrain";
 import serve from "./serve";
+import { wholeSave } from "./share";
 
 var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../.."),
   // the economy's own files (docs/restructure/ECONOMY.md), and what of the
@@ -251,6 +253,100 @@ describe("a world on rules of its own", function () {
     hub.run(1000);
     hub.shares.forEach((share) => expect(share.world.rules).toBe(FREE));
     hub.close();
+  });
+
+  // the world's own words for a city, which only somebody's console reads
+  it("tells of its city by them", function () {
+    var city = open(FREE, made).cities.getCities()[0],
+      { name, tile, ...told } = JSON.parse(JSON.stringify(city));
+
+    expect([name, tile]).toEqual([city.name(), city.tile()]);
+    expect(told).toEqual({
+      population: 0,
+      maxPopulation: 0,
+      resources: {},
+      resourceProduce: {},
+      resourceDemand: {},
+      maintenanceCost: {},
+    });
+  });
+
+  // rules counted: how many cities were opened on them
+  function counted() {
+    var rules = Object.assign({}, FREE, {
+      cities: 0,
+      open: function () {
+        rules.cities++;
+
+        return FREE.open();
+      },
+    });
+
+    return rules;
+  }
+
+  it("is copied on them, a share of it at a time", function () {
+    var hub = new ShareHub(options(FREE), () => AT),
+      rules = counted(),
+      client = new ShareClient(options(rules), function () {}),
+      who;
+
+    hub.open(open(FREE, made).persistence.snapshot());
+    who = hub.connect((m) => client.receive(m, 0));
+    hub.receive(who, { type: "subscribe", added: hub.keys() });
+    expect(client.copies.size).toBe(hub.shares.size);
+    client.copies.forEach((copy) => expect(copy.world.rules).toBe(rules));
+    expect(rules.cities).toBeGreaterThan(0);
+    client.close();
+    hub.close();
+  });
+
+  // what the shares are cut from, of a save of before or a city made ahead
+  it("is made whole on them, out of a save of another shape", function () {
+    var rules = counted(),
+      whole = wholeSave("rules0000001", made, options(rules), AT);
+
+    expect(whole.city.buildings.length).toBe(made.city.buildings.length);
+    expect(rules.cities).toBe(1);
+  });
+
+  // going up, a storey more going up, coming down: all but what burns
+  it("asks them of every building, every tick", function () {
+    var ticked = new Map(),
+      world = open(
+        Object.assign({}, FREE, {
+          tick: (b) => ticked.set(b, (ticked.get(b) || 0) + 1),
+        }),
+        made,
+      ),
+      city = world.cities.getCities()[0],
+      build = (code, x) =>
+        world.command({
+          type: "build",
+          code: code,
+          tile: Terrain.off(city.tile(), x, -12),
+          rotation: 0,
+        }),
+      at = (x) => world.buildings.get(Terrain.off(city.tile(), x, -12)),
+      homes = city.buildings.getBuildings().filter((b) => b.data.jobs);
+
+    build(130, 24);
+    for (var i = 0; i < 400; i++) world.advance(500);
+    expect(at(24).getProgress()).toBe(1);
+    world.command({ type: "upgrade", tile: at(24).tile });
+    world.command({ type: "clear", tiles: [homes[0].tile] });
+    build(130, 30);
+
+    var site = at(30);
+
+    ticked.clear();
+    for (i = 0; i < 3; i++) world.tick();
+    expect(at(24).upgrading()).toBe(true);
+    expect(site.getProgress()).toBeLessThan(1);
+    expect(homes[0].demolishing).toBe(true);
+    expect(
+      [at(24), site, homes[0], homes[1]].map((b) => ticked.get(b)),
+    ).toEqual([3, 3, 3, 3]);
   });
 
   it("is told them by whoever starts it on a worker, by no message", function () {

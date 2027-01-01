@@ -42,7 +42,7 @@ core in it, and the server's bundle no citygen.
 What prices, taxes, people and jobs come to, held by value, asked of a city as
 the player and the world ask it and never read from where it is kept, so that
 the economy's code can move and the tests stand (`docs/restructure/ECONOMY.md`).
-The worlds they play are in `fixtures/` (`play.js`, `towns.js`), the values in
+The worlds they play are in `fixtures/` (`play.js`, `towns.js`, `player.js`), the values in
 `fixtures/prices.js` and `townpins.js`: changed and meant to be, the failed test
 says what to write there.
 
@@ -51,6 +51,13 @@ says what to write there.
 - `towns.test.js` - two towns on the Earth, a tick at a time, cut off, short of
   jobs, water and money, away; the frames one goes out in, from the page's
   server, a worker's and its shares'. (More of them: `test:earth`.)
+- `bills.test.js` - what is charged and refused round those: nothing counted
+  twice, exactly enough money and a dollar less, trees in the way, ground
+  pulled and hollows, a treasury out of a save of any age.
+- `people.test.js` - people out of a save of any age, leaving a town nobody
+  likes (none is, in the game), marked for the next save; the laboratory.
+- `player.test.js` - a player who does whatever comes to hand, 40 minutes of it
+  hashed: what none of the others thought of.
 - `order.test.js` - who of a city is told of a tick, or of a building gone,
   before whom: that is how the game goes, and nothing else holds it.
 
