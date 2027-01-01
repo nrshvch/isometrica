@@ -257,4 +257,24 @@ Construction.prototype.occupiedTiles = function () {
   );
 };
 
+/**
+ * The same through an iterator of the caller's, set up again: none made.
+ *
+ * @param iter {TileIterator}
+ * @returns {TileIterator} iter
+ */
+// @hot every tick, a building: the tiles it stands on, gone through
+Construction.prototype.occupiedInto = function (iter) {
+  var sizeX = Rotation.sizeX(this.data, this.rotation),
+    sizeY = Rotation.sizeY(this.data, this.rotation);
+
+  TileIterator.setup(
+    iter,
+    this.tile,
+    this.tile + (sizeX - 1) + (sizeY - 1) * Terrain.dy,
+  );
+
+  return iter;
+};
+
 export default Construction;

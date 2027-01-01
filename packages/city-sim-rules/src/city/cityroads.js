@@ -117,14 +117,16 @@ CityRoads.prototype.init = function () {
  * @returns {boolean} whether the city's streets reach it: a road of the
  *          network right alongside it
  */
+// @hot every tick, a building: whether a street of the city's is beside it
 CityRoads.prototype.reaches = function (building, least) {
   update(this);
 
   var world = this.city.world,
-    sides = alongside(building),
+    n = alongside(building),
+    sides = SIDES,
     i;
 
-  for (i = 0; i < sides.length; i++) {
+  for (i = 0; i < n; i++) {
     if (
       this._network[sides[i]] === true &&
       RoadRules.serves(
@@ -403,46 +405,60 @@ CityRoads.isTownHall = function (building) {
   return BuildingData[building.buildingCode].townHall === true;
 };
 
-/**
- * The tiles that run alongside a building - its footprint grown by one to each
- * side, corners left out, which is what "neighbouring, but not diagonal" means
- * for something bigger than a single tile.
- *
- * @param building {Building}
- * @returns {number[]}
- */
-function alongside(building) {
-  var iter = building.occupiedTiles(),
-    footprint = {},
-    tiles = [],
-    sides = [],
-    tile,
-    i;
-
-  while (!iter.done) {
-    tile = TileIterator.next(iter);
-    footprint[tile] = true;
-    tiles.push(tile);
-  }
-
-  for (i = 0; i < tiles.length; i++) {
-    tile = tiles[i];
-
-    WAYS.forEach(function (side) {
-      var next = building.world.terrain.beside(tile, side);
-
-      if (next !== -1) offer(sides, footprint, next);
-    });
-  }
-
-  return sides;
-}
+//what alongside last found: SIDES[0..n), n its answer - read at once, kept
+//by nobody; the footprint it was found round; the iterator gone through it
+var SIDES = [],
+  FOOT = [],
+  FOOT_ITER = new TileIterator(0, 0);
 
 //+x, -x, +y, -y (core/terrain step)
 var WAYS = [2, 0, 3, 1];
 
-function offer(sides, footprint, tile) {
-  if (footprint[tile] !== true && sides.indexOf(tile) === -1) sides.push(tile);
+/**
+ * The tiles that run alongside a building - its footprint grown by one to each
+ * side, corners left out, which is what "neighbouring, but not diagonal" means
+ * for something bigger than a single tile: how many, in SIDES.
+ *
+ * @param building {Building}
+ * @returns {number}
+ */
+// @hot every tick, a building: the tiles a street could reach it from
+function alongside(building) {
+  var terrain = building.world.terrain,
+    iter = building.occupiedInto(FOOT_ITER),
+    foot = FOOT,
+    sides = SIDES,
+    feet = 0,
+    n = 0,
+    next,
+    i,
+    w,
+    k;
+
+  while (!iter.done) {
+    next = TileIterator.next(iter);
+    if (feet === foot.length) foot.push(next);
+    else foot[feet] = next;
+    feet++;
+  }
+
+  for (i = 0; i < feet; i++)
+    for (w = 0; w < WAYS.length; w++) {
+      next = terrain.beside(foot[i], WAYS[w]);
+      if (next === -1) continue;
+
+      //not under it, and not told already
+      for (k = 0; k < feet && foot[k] !== next; k++);
+      if (k < feet) continue;
+      for (k = 0; k < n && sides[k] !== next; k++);
+      if (k < n) continue;
+
+      if (n === sides.length) sides.push(next);
+      else sides[n] = next;
+      n++;
+    }
+
+  return n;
 }
 
 //the ground what is worked out now stands on (workOut), and the floors of a
