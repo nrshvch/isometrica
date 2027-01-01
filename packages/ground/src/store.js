@@ -12,7 +12,7 @@
  * See packages/isometrica-view/docs/view.md (The ground in three axes).
  */
 import { Rows } from "shared/rows";
-import { shapeLevel } from "./shape.js";
+import { shapeLevelInto } from "./shape.js";
 import {
   WIDE,
   boundOf,
@@ -89,17 +89,15 @@ function gridCorners(self, x, y, out) {
 }
 
 /** Corners as they are drawn: past `slope` a tile keeps to one side. */
+// @hot a tile's corners by its grid points, every tile read
 export function broken(c, slope) {
   if (
     Math.abs(c[0] - c[1]) > slope ||
     Math.abs(c[0] - c[2]) > slope ||
     Math.abs(c[1] - c[3]) > slope ||
     Math.abs(c[2] - c[3]) > slope
-  ) {
-    var t = shapeLevel(c, slope);
-
-    for (var k = 0; k < 4; k++) c[k] = t[k];
-  }
+  )
+    shapeLevelInto(c, slope, c);
 
   return c;
 }

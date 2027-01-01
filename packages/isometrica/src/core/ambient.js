@@ -76,12 +76,17 @@ var ROCKS = {
   polar: { kind: "temperate", more: 0.1 },
 };
 
+//a tile's corners of its own, read and let go of at once
+var OWN = [0, 0, 0, 0];
+
 //the height of the lowest corner of the tile
+// @hot every tile a chunk's trees are looked for on
 function lowest(self, tile) {
   var terrain = self.root.terrain,
-    own = terrain.ownCorners(tile);
+    own = OWN;
 
-  if (own !== null) return Math.min(own[0], own[1], own[2], own[3]);
+  if (terrain.ownInto(tile, own))
+    return Math.min(own[0], own[1], own[2], own[3]);
 
   return Math.min(
     terrain.getGridPointHeight(tile),
@@ -104,7 +109,7 @@ function treeAt(self, tile) {
 }
 
 function hasTree(self, tile) {
-  return self._usedTiles[tile] === undefined && treeAt(self, tile) !== null;
+  return !self._usedTiles.has(+tile) && treeAt(self, tile) !== null;
 }
 
 /**
@@ -162,6 +167,7 @@ function slopeRocks(x, y, low) {
  * sloped or not, and never a tile anything was built on or cleared - but
  * for ever: what lay there before.
  */
+// @hot every tile a chunk's trees and stones are looked for on
 function rockAt(self, tile, ever) {
   var terrain = self.root.terrain,
     x = Terrain.extractX(tile),
@@ -175,14 +181,18 @@ function rockAt(self, tile, ever) {
     density,
     kinds;
 
-  if (!ever && self._usedTiles[tile] !== undefined) return null;
+  if (!ever && self._usedTiles.has(+tile)) return null;
 
   a = terrain.getGridPointHeight(tile);
   b = terrain.getGridPointHeight(tile + Terrain.dx);
   c = terrain.getGridPointHeight(tile + Terrain.dy);
   d = terrain.getGridPointHeight(tile + Terrain.dx + Terrain.dy);
-  if (terrain.ownCorners(tile) !== null)
-    [a, b, c, d] = terrain.ownCorners(tile);
+  if (terrain.ownInto(tile, OWN)) {
+    a = OWN[0];
+    b = OWN[1];
+    c = OWN[2];
+    d = OWN[3];
+  }
   low = Math.min(a, b, c, d);
 
   //on the shore they would lie half in the water
@@ -215,9 +225,9 @@ function rockAt(self, tile, ever) {
  */
 function clear(self, tile) {
   if (Terrain.isUnder(tile)) return;
-  if (self._usedTiles[tile] !== undefined) return;
+  if (self._usedTiles.has(+tile)) return;
 
-  self._usedTiles[tile] = true;
+  self._usedTiles.add(+tile);
   Events.fire(self, events.sceneryRemove, tile);
 }
 
@@ -233,7 +243,10 @@ function onConstructionBuilt(buildman, building, self) {
 
 function Ambient(root) {
   this.root = root;
-  this._usedTiles = {};
+  //the tiles built on or cleared, by their numbers (a Set: asked of every
+  //tile of every chunk, and a tile past row 32767 is no index of an object,
+  //a string made every time it is asked for)
+  this._usedTiles = new Set();
 }
 
 Ambient.events = events;
@@ -247,11 +260,13 @@ Ambient.events = events;
  * @param tileIdx
  * @returns {number|null}
  */
+// @hot every tile a chunk's ground and trees are looked for on
 Ambient.prototype.getTree = function (tile) {
-  return this._usedTiles[tile] === undefined ? treeOn(this, tile) : null;
+  return this._usedTiles.has(+tile) ? null : treeOn(this, tile);
 };
 
 //the tree the world grew on the tile, whatever was done there since
+// @hot every tile a chunk's ground and trees are looked for on
 function treeOn(self, tile) {
   var world = self.root,
     terrain = world.terrain,
@@ -283,8 +298,9 @@ Ambient.prototype.had = function (tile) {
  * Whether the tile was built on or cleared: nothing of the world's own
  * stands or grows there any more.
  */
+// @hot every tile of a chunk looked over (view3d/chunkmesh touched)
 Ambient.prototype.used = function (tile) {
-  return this._usedTiles[tile] !== undefined;
+  return this._usedTiles.has(+tile);
 };
 
 Ambient.prototype.hasTree = function (tile) {
@@ -299,6 +315,7 @@ Ambient.prototype.hasTree = function (tile) {
  * @param tile {number}
  * @returns {number|null}
  */
+// @hot every tile a chunk's stones are looked for on
 Ambient.prototype.getRock = function (tile) {
   return rockAt(this, tile);
 };

@@ -5,7 +5,7 @@ import DepositCode from "./depositcode";
 import TerrainType from "./terraintype";
 import Events from "shared/events";
 import Simplex from "./seeded-simplex";
-import { shapeLevel } from "ground/shape";
+import { shapeLevelInto } from "ground/shape";
 import { cornerAt } from "terragen/cliffs";
 import Climate from "./climate";
 import Hollows from "./hollows";
@@ -328,10 +328,12 @@ Terrain.MAX_SLOPE = 4;
  * @param [out] {number[]}
  * @returns {number[]}
  */
+// @hot every tile anything reads the corners of, into the caller's out
 Terrain.prototype.tileCorners = function (tile, out) {
   if (tile !== (tile | 0) && Terrain.floorOf(tile) !== 0)
     return hollowCorners(this, tile, out);
 
+  // alloc: only for a caller that hands no out in
   out = out || [0, 0, 0, 0];
 
   return this.store.ownAt(tile & 0xffff, tile >>> 16, out)
@@ -349,6 +351,14 @@ Terrain.prototype.ownCorners = function (tile) {
   var out = [0, 0, 0, 0];
 
   return this.store.ownAt(tile & 0xffff, tile >>> 16, out) ? out : null;
+};
+
+/**
+ * ownCorners into out, nothing made: whether tile has corners of its own.
+ */
+// @hot every tile a chunk's ground, trees and stones are read at
+Terrain.prototype.ownInto = function (tile, out) {
+  return this.hasOwn() && this.store.ownAt(tile & 0xffff, tile >>> 16, out);
 };
 
 /** Whether any tile has (ownCorners). */
@@ -419,6 +429,7 @@ Terrain.prototype.plainCorners = function (tile, out) {
 };
 
 //a tile's corners by the grid points
+// @hot every tile anything reads the corners of
 function gridCorners(self, tile, out) {
   var a = self.getGridPointHeight(tile),
     b = self.getGridPointHeight(tile + 1),
@@ -432,12 +443,12 @@ function gridCorners(self, tile, out) {
     Math.abs(b - d) > m ||
     Math.abs(c - d) > m
   ) {
-    var t = shapeLevel([a, b, c, d], m);
+    broke[0] = a;
+    broke[1] = b;
+    broke[2] = c;
+    broke[3] = d;
 
-    a = t[0];
-    b = t[1];
-    c = t[2];
-    d = t[3];
+    return shapeLevelInto(broke, m, out);
   }
   out[0] = a;
   out[1] = b;
@@ -446,6 +457,9 @@ function gridCorners(self, tile, out) {
 
   return out;
 }
+
+//gridCorners' own: the grid points of a tile the ground breaks on
+var broke = [0, 0, 0, 0];
 
 /**
  * Whether tile is not whole: a corner of it stands alone over a cliff and is
@@ -457,7 +471,7 @@ Terrain.prototype.isCut = function (tile) {
   var seed = this.rock();
 
   //(one with corners of its own is drawn whole)
-  if (seed === null || this.ownCorners(tile) !== null) return false;
+  if (seed === null || this.ownInto(tile, ownOut)) return false;
 
   var own = this.tileCorners(tile, []),
     x = Terrain.extractX(tile),
@@ -490,9 +504,10 @@ function ownsRound(self, x, y) {
   if (!self.hasOwn()) return false;
   for (var q = 0; q < 4; q++)
     if (
-      self.ownCorners(
+      self.ownInto(
         Terrain.convertToIndex(x - 1 + (q & 1), y - 1 + (q >> 1)),
-      ) !== null
+        ownOut,
+      )
     )
       return true;
 
@@ -504,6 +519,8 @@ function ownsRound(self, x, y) {
  * x, y is, the tile's own (tileCorners).
  */
 var cornersOut = [0, 0, 0, 0],
+  //ownInto's, where only whether there are any is asked
+  ownOut = [0, 0, 0, 0],
   point = [0];
 
 Terrain.prototype.cornerHeight = function (x, y, k) {
@@ -1283,11 +1300,12 @@ Terrain.prototype.getTerrainTypes = function (x0, y0, w, l) {
   return result;
 };
 
+// @hot every grid point anything reads: a tile's corners, four of them
 Terrain.prototype.getGridPointHeight = function (indexOrX, y) {
   var index = indexOrX;
   var x = indexOrX;
 
-  if (arguments.length === 2) index = (y << 16) ^ x;
+  if (y !== undefined) index = (y << 16) ^ x;
 
   //(asked millions of times: shapedHeight, by hand)
   var store = this.store,
@@ -1343,7 +1361,7 @@ Terrain.prototype.getTerrainType = function (idxOrX, y) {
 
   if (idxOrX === undefined) throw "first argument is mandatory";
 
-  if (arguments.length === 2) idx = Terrain.convertToIndex(idxOrX, y);
+  if (y !== undefined) idx = Terrain.convertToIndex(idxOrX, y);
   else idx = idxOrX;
 
   this.tileCorners(idx, cornersOut);
@@ -1421,7 +1439,7 @@ Terrain.prototype.resourceDistribution = function (x, y) {
 Terrain.prototype.getResource = function (idxOrX, y) {
   var x;
 
-  if (arguments.length === 1) {
+  if (y === undefined) {
     if (Terrain.isUnder(idxOrX)) return null;
     x = Terrain.extractX(idxOrX);
     y = Terrain.extractY(idxOrX);

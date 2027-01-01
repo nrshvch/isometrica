@@ -88,21 +88,116 @@ var BESIDE = [
  * has the same there, so the two meet.
  */
 export function shapeLevel(h, max) {
-  var own = shapeTile(h, max, 0),
-    out = own.map(function (v, i) {
-      if (h[i] === v) return v;
+  return shapeLevelInto(h, max, [0, 0, 0, 0]);
+}
 
-      var near = BESIDE[i].filter((n) => h[n] === own[n]).map((n) => own[n]);
+//shapeLevelInto's own: the corners sorted, the tile's own (shapeTile at no
+//reach), and levelled
+var SORTED = new Float64Array(4),
+  OWN = new Float64Array(4),
+  LEVEL = new Float64Array(4);
 
-      if (near.length === 0) return v;
+//v into SORTED from the lowest, equals in the order they came (as a sort)
+function sorted(v) {
+  var s = SORTED;
 
-      return Math.max(
-        Math.min.apply(null, near),
-        Math.max.apply(null, near) - max,
-      );
-    });
+  for (var i = 0; i < 4; i++) {
+    var x = v[i],
+      j = i - 1;
 
-  return broken(out, max) ? own : out;
+    for (; j >= 0 && s[j] > x; j--) s[j + 1] = s[j];
+    s[j + 1] = x;
+  }
+}
+
+//shapeTile(h, max, 0) into OWN, nothing made
+function ownInto(h, max) {
+  var own = OWN,
+    s = SORTED,
+    i;
+
+  for (i = 0; i < 4; i++) own[i] = h[i];
+  if (!broken(own, max)) return;
+
+  sorted(own);
+
+  //the groups, split where the corners are more than max apart: the
+  //biggest's first and last, the first of them on a tie
+  var g0 = 0,
+    gn = 0,
+    from = 0,
+    last = false;
+
+  for (i = 1; i <= 4; i++)
+    if (i === 4 || s[i] - s[i - 1] > max) {
+      if (i - from > gn) {
+        g0 = from;
+        gn = i - from;
+        last = i === 4 && from > 0;
+      }
+      from = i;
+    }
+
+  var lo, hi;
+
+  if (last) {
+    hi = s[g0 + gn - 1];
+    lo = Math.min(s[g0], hi - 0);
+  } else {
+    lo = s[g0];
+    hi = Math.max(s[g0 + gn - 1], lo + 0);
+  }
+  for (i = 0; i < 4; i++) own[i] = Math.min(hi, Math.max(lo, own[i]));
+  if (!broken(own, max)) return;
+
+  sorted(own);
+
+  var most = 0;
+
+  for (i = 0; i < 4; i++) {
+    var n = 0;
+
+    for (var k = 0; k < 4; k++) if (s[k] >= s[i] && s[k] <= s[i] + max) n++;
+    if (n > most) {
+      most = n;
+      lo = s[i];
+      hi = s[i + n - 1];
+    }
+  }
+  for (i = 0; i < 4; i++) own[i] = Math.min(hi, Math.max(lo, own[i]));
+}
+
+/** shapeLevel into out (h itself may be it), nothing made. */
+// @hot a tile's corners read where the ground breaks: every cliff's tile
+export function shapeLevelInto(h, max, out) {
+  var own = OWN,
+    level = LEVEL,
+    i;
+
+  ownInto(h, max);
+  for (i = 0; i < 4; i++) {
+    var v = own[i];
+
+    if (h[i] !== v) {
+      //the corners beside it (BESIDE) that the tile keeps
+      var p = i === 0 || i === 3 ? 1 : 0,
+        q = i === 0 || i === 3 ? 2 : 3,
+        hasP = h[p] === own[p],
+        hasQ = h[q] === own[q];
+
+      if (hasP && hasQ)
+        v = Math.max(Math.min(own[p], own[q]), Math.max(own[p], own[q]) - max);
+      else if (hasP) v = Math.max(own[p], own[p] - max);
+      else if (hasQ) v = Math.max(own[q], own[q] - max);
+    }
+    level[i] = v;
+  }
+
+  var from = broken(level, max) ? own : level;
+
+  for (i = 0; i < 4; i++) out[i] = from[i];
+
+  return out;
 }
 
 function broken(h, max) {

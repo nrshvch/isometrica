@@ -193,10 +193,17 @@ var simplex = new Simplex("woods");
 
 var CODES = Trees.codesByKind();
 
+//woodAt's weights, a wood each, and kindAt's scores, a kind of a wood each:
+//their own, written over every time
+var WEIGHTS = new Float64Array(WOODS.length),
+  SCORES = new Float64Array(0);
+
 WOODS.forEach(function (wood, w) {
   wood.kinds = Object.keys(wood.trees);
   //every wood's field and every kind's clumps somewhere else in the noise
   wood.at = [w * 97.3 + 11.1, w * -61.7 + 5.3];
+  if (wood.kinds.length > SCORES.length)
+    SCORES = new Float64Array(wood.kinds.length);
 });
 
 /**
@@ -221,10 +228,11 @@ function hash(x, y, salt) {
  *
  * @param low {number} the height of the lowest corner of the tile
  */
+// @hot every tile a chunk's trees are looked for on
 function woodAt(x, y, low) {
   var bx = simplex.noise2D(x / BEND + 401.3, y / BEND - 77.9) * 0.18,
     by = simplex.noise2D(x / BEND - 233.1, y / BEND + 512.7) * 0.18,
-    weights = [],
+    weights = WEIGHTS,
     sum = 0,
     w;
 
@@ -261,6 +269,7 @@ function woodAt(x, y, low) {
  * thicker in places, and in a glade none do; and where the climate has it,
  * only so many of them (FLORA density).
  */
+// @hot every tile a chunk's trees are looked for on
 function grows(x, y, w, density) {
   var thick = clamp(
     0.8 + 0.7 * simplex.noise2D(x / GLADE + 71.9, y / GLADE - 301.3),
@@ -275,6 +284,7 @@ function grows(x, y, w, density) {
  * What a kind of tree of the woods is in a zone of the climate (FLORA), on
  * the tile at x, y, as warm as it is there - or null for nothing.
  */
+// @hot every tile of a chunk a tree grows on, out of the green
 function climateKind(flora, kind, x, y, heat) {
   var k = flora.kinds[kind];
 
@@ -302,9 +312,10 @@ function climateKind(flora, kind, x, y, heat) {
  * Which kind of tree of the wood w grows on the tile at x, y: each kind as
  * likely as the wood has it, overall, but in clumps of its own.
  */
+// @hot every tile of a chunk a tree grows on
 function kindAt(x, y, w) {
   var wood = WOODS[w],
-    scores = [],
+    scores = SCORES,
     sum = 0,
     k;
 
@@ -336,6 +347,7 @@ function kindAt(x, y, w) {
  * @param [high] {number} how high it is for the climate, where that is known:
  *        nothing asked of the ground, nothing kept (Climate.zoneFor)
  */
+// @hot every tile a chunk's trees are looked for on
 function treeAt(x, y, low, high) {
   var flora =
       FLORA[
