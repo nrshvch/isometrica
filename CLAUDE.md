@@ -16,8 +16,8 @@ Who may import whom (`npm run lint` fails otherwise):
   engine, no three, nothing of `isometrica-view`.
 - `isometrica-view` - from `isometrica`, `engine` and what `isometrica` may.
 - `city-sim-rules` - from `isometrica` and `shared`.
-- `apps/city-sim` - from every package; `apps/lab` too, of `city-sim-rules` its
-  economy alone (`/economy`); `apps/server` - from `city-sim-rules`,
+- `apps/city-sim` - from every package; `apps/lab` too, of `city-sim-rules`
+  `/world` alone; `apps/server` - from `city-sim-rules`,
   `isometrica`, `world-sync` and `shared`.
 - Each by its name, never by a path.
 - No package imports an app, no app another app.
@@ -54,8 +54,8 @@ The packages:
 - `packages/city-sim-rules/` - the city builder's rules, headless, for the
   game and its server alike: the tick, going on while away, the choice of a
   start, the city's area, a replacement's price, and the economy: prices, taxes,
-  people, jobs, the treasury (`/economy`; its skill `economy`). No city goes
-  without one, and isometrica has none of its own. No screens (its `CLAUDE.md`).
+  people, jobs, the treasury (its skill `economy`). The world knows none of it:
+  the game's worlds are made here (`/world` newWorld), its cities put in. No screens (its `CLAUDE.md`).
 - `apps/city-sim/` - the city builder (React, Tailwind, zustand; a Cloudflare
   Worker keeps the saves), drawn by the 3D view. https://peeps.land
 - `apps/server/` - the world's server on Cloudflare: a share of a city's

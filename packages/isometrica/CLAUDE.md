@@ -28,9 +28,10 @@ a browser (`npm run test:core` plays it in node; skill `buildings`, core.md):
   takes it in but what makes and saves one (lint).
 - A building's life: `building.js`, `buildings.js`, `construction.js`,
   `levels.js` (upgrades), `burning.js`, `replacement.js`, `buildingstate.js`.
-- The economy - prices, money, people, jobs - is no file here: the game's,
-  handed to `Logic` (options `rules`; skill `buildings`, rules.md), a city
-  throws without, a world with none does not. The city builder's is `packages/city-sim-rules`.
+- A game is played in a world by what it adds to one (skill `buildings`, core.md):
+  nothing here asks for it. The cities are on its economy - prices, money, people,
+  jobs (rules.md) -, no file here: the city builder's is
+  `packages/city-sim-rules`, which makes its worlds.
 - Ground: `terrain.js` (tile index, heights; a cell - a tile and a floor;
   every edit kept in `packages/ground`'s store, `Terrain#store`),
   `scree.js` (what a wall made by hand gets once done),
@@ -97,9 +98,9 @@ into sprites - their next use is to be converted to 3D models, go3d step
 
 What the headless tests play on, also shown by the lab
 (`isometrica/fixtures/<path>`): `freerules.js` (an economy that asks nothing,
-for a world without a game), `trafficbed/` (the traffic testbed's world,
-its scenarios), `cities/check.js` (`test:cities`'s check, told the
-economy), `earth.js` (places on the Earth
+and a world with cities on it), `freegame.js` (a game with no city), `trafficbed/` (the traffic testbed's world,
+its scenarios), `cities/check.js` (`test:cities`'s check, told how
+the game makes its world), `earth.js` (places on the Earth
 players stand on: `test:earth`). And `pins.js`: how
 the tests hold what is made of `Math.sin` the same on every machine.
 

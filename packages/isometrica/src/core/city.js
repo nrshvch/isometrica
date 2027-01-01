@@ -29,32 +29,34 @@ var events =
       rename: 1,
     });
 
-//the economy of the game played in a world. None of the world's own to fall back
-//on: it would be another game
-function rulesOf(world) {
-  if (!world.rules)
+//the economy its cities are on. None to fall back on: it would be another game
+function rulesOf(cities) {
+  if (!cities.rules)
     throw new Error(
-      "A city is given no rules: what things cost and who lives on what are the game's (Logic options rules)",
+      "A city is given no rules: what things cost and who lives on what are the game's (CityService)",
     );
 
-  return world.rules;
+  return cities.rules;
 }
 
 /**
  *
- * @param world
+ * @param cities {CityService} of the world it is in
  * @param tile
  * @param [id] {number} its name, from a save: the world's next otherwise
  *        (CityService#nameCity)
  * @constructor
  */
-function City(world, tile, id) {
+function City(cities, tile, id) {
+  var world = cities.root;
+
   this.update = Events.event(events.update);
   this.rename = Events.event(events.rename);
 
   this.root = this.world = world;
-  this.rules = rulesOf(world);
-  this._id = world.cities.nameCity(id);
+  this.cities = cities;
+  this.rules = rulesOf(cities);
+  this._id = cities.nameCity(id);
   this._tile = tile;
   //founded when, game time (VTime#now: saved, unlike Logic#clock); a save
   //puts its own back (#load)
@@ -91,7 +93,7 @@ City.events = events;
 
 City.prototype._name = "";
 City.prototype.world = null;
-//the game's economy, its world's (Logic options rules)
+//the game's economy, its cities' (CityService)
 City.prototype.rules = null;
 City.prototype._tile = -1;
 
@@ -169,7 +171,7 @@ function inUse(self, building) {
   return (
     building.getState() === BuildingState.ready &&
     !building.demolishing &&
-    self.world.cities.of(building).missing(building) === null
+    self.cities.of(building).missing(building) === null
   );
 }
 
@@ -818,7 +820,8 @@ City.quoteFounding = function (world, code, anchors, rotation) {
   return CityBuildings.quote(
     {
       world: world,
-      resources: rulesOf(world).start,
+      rules: rulesOf(world.cities),
+      resources: world.cities.rules.start,
       available: null,
       cityHall: false,
     },
@@ -832,13 +835,13 @@ City.quoteFounding = function (world, code, anchors, rotation) {
  * A city, founded where the first of it is to go up - which the founder
  * builds then, as any other.
  *
- * @param world
+ * @param cities {CityService}
  * @param tile
  * @param name
  * @returns {City}
  */
-City.establish = function (world, tile, name) {
-  var city = new City(world, tile);
+City.establish = function (cities, tile, name) {
+  var city = new City(cities, tile);
   city.name(name);
   return city;
 };

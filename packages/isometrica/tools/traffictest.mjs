@@ -59,14 +59,15 @@ try {
     var Check = await server.ssrLoadModule("/fixtures/cities/check.js"),
       City = await server.ssrLoadModule("/fixtures/trafficbed/ofcity.js"),
       //(the roads are all that is asked of them)
-      free = (await server.ssrLoadModule("/fixtures/freerules.js")).default;
+      Free = await server.ssrLoadModule("/fixtures/freerules.js"),
+      make = Free.worldOn(Free.default);
 
     scenarios = Object.keys(Earth.PLACES)
       .filter((name) => Earth.PLACES[name].driven !== undefined)
       .map((name) =>
         City.cityOf(
           name,
-          Check.worldOf(Earth.cityOn(Earth.PLACES[name]).save, free),
+          Check.worldOf(Earth.cityOn(Earth.PLACES[name]).save, make),
         ),
       );
   }

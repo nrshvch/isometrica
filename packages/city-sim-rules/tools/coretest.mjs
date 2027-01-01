@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 import { refuse, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
 import { HEADLESS, graph, strangers } from "isometrica/tools/modulegraph";
-import { rulesIn } from "./rules.mjs";
+import { makerIn } from "./world.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -78,9 +78,7 @@ function check(ok, what) {
   },
 );
 
-var server = await loader(),
-  //the game's economy, which every world here is on
-  RULES = await rulesIn(server);
+var server = await loader();
 
 //a Storage kept in memory, for the saves (core/persistence/citystore):
 //what is written to it counted
@@ -213,10 +211,9 @@ function planOf(world, Replacement, funded) {
  * The town opened in a world of its own, played for hours of game time a
  * frame at a time with the commands sent on the way: what it came to.
  */
-function play(Logic, Replacement, save) {
+function play(newWorld, Replacement, save) {
   var real = Date.UTC(2026, 0, 1),
-    world = new Logic({
-      rules: RULES,
+    world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -334,10 +331,9 @@ function play(Logic, Replacement, save) {
  * A save opened again away ms after it was made, as the game does on
  * coming back: what it caught up, and the names of what stands, by tile.
  */
-function reopen(Logic, save, away) {
+function reopen(newWorld, save, away) {
   var data = JSON.parse(save),
-    world = new Logic({
-      rules: RULES,
+    world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -374,7 +370,7 @@ function reopen(Logic, save, away) {
  * and one on the hill over that - the core's side of building at several
  * heights over a tile. {what: whether} of all that is to be so.
  */
-function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
+function floors(newWorld, T, RoadRules, RoadGraph, ErrorCode, save) {
   var real = Date.UTC(2026, 0, 1),
     // data/buildingcode road
     ROAD = 4,
@@ -382,8 +378,7 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
     out = {};
 
   function open(data) {
-    var world = new Logic({
-      rules: RULES,
+    var world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -599,12 +594,11 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
  * again at once: still waiting, then up once the bulldozers are done
  * (citybuildings restore, clearing).
  */
-function waitsOverReload(Logic, Replacement, save) {
+function waitsOverReload(newWorld, Replacement, save) {
   var real = Date.UTC(2026, 0, 1);
 
   function open(data) {
-    var world = new Logic({
-      rules: RULES,
+    var world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -677,12 +671,11 @@ function waitsOverReload(Logic, Replacement, save) {
  * as they were meanwhile - saved halfway and opened again, it goes on from
  * there, and is a level up at the end, holding a storey's worth more.
  */
-function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
+function upgradesOverReload(newWorld, Replacement, Levels, ErrorCode, save) {
   var real = Date.UTC(2026, 0, 1);
 
   function open(data) {
-    var world = new Logic({
-      rules: RULES,
+    var world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -731,7 +724,7 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
     tile = block.tile,
     data = block.data,
     level = block.level,
-    price = RULES.costOf(block.buildingCode).money,
+    price = city.rules.costOf(block.buildingCode).money,
     time = Levels.timeOf(data),
     beds = block.bedsAtLevel(),
     jobs = block.jobsAtLevel(),
@@ -805,12 +798,11 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
  * sent no engine; and the same fire fought by a kind that keeps off the
  * roads (a fire helicopter, dispatch) - the fire's hook, whoever fights it.
  */
-function responds(Logic, M, save) {
+function responds(newWorld, M, save) {
   var real = Date.UTC(2026, 0, 1);
 
   function open(data) {
-    var world = new Logic({
-      rules: RULES,
+    var world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -1044,9 +1036,8 @@ function responds(Logic, M, save) {
  * buildings' heap of due times stays as big as what goes up, not growing
  * by an entry a site a frame (Buildings#schedule).
  */
-function pacedSites(Logic, save) {
-  var world = new Logic({
-    rules: RULES,
+function pacedSites(newWorld, save) {
+  var world = newWorld({
     tick: TICK,
     saves: "coretest",
     storage: memory(),
@@ -1103,10 +1094,9 @@ function pacedSites(Logic, save) {
  * of the shape before step 8 (one row) opened: moved over by region,
  * nothing lost, not counted as a change.
  */
-function byRegion(Logic, storage, at, save) {
+function byRegion(newWorld, storage, at, save) {
   function open(store, now) {
-    var world = new Logic({
-      rules: RULES,
+    var world = newWorld({
       tick: TICK,
       saves: "coretest",
       storage: store,
@@ -1198,8 +1188,7 @@ async function served(mods, save, threaded) {
     data = funded(save);
 
   function make() {
-    var w = new mods.Logic({
-      rules: RULES,
+    var w = mods.newWorld({
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -1383,7 +1372,7 @@ function reportServed(how, r, was) {
 
 try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
-    Logic = (await server.ssrLoadModule("/src/core/logic.js")).default,
+    newWorld = await makerIn(server),
     Replacement = (await server.ssrLoadModule("/src/core/replacement.js"))
       .default,
     Data = (await server.ssrLoadModule("/src/data/buildings.js")).default,
@@ -1464,9 +1453,9 @@ try {
   //to is not what it was, or ""
   async function townOf(name, out, was) {
     var t0 = performance.now(),
-      a = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
+      a = play(newWorld, Replacement, JSON.parse(JSON.stringify(out.save))),
       took = performance.now() - t0,
-      b = play(Logic, Replacement, JSON.parse(JSON.stringify(out.save))),
+      b = play(newWorld, Replacement, JSON.parse(JSON.stringify(out.save))),
       hash = function (s) {
         return createHash("sha256").update(s).digest("hex").slice(0, 16);
       };
@@ -1541,7 +1530,7 @@ try {
         " KB",
     );
 
-    var regions = byRegion(Logic, a.storage, a.savedAt, a.save);
+    var regions = byRegion(newWorld, a.storage, a.savedAt, a.save);
 
     check(
       regions.same && regions.rows === 2,
@@ -1559,7 +1548,7 @@ try {
         "to the byte, not a change for the server",
     );
 
-    var again = reopen(Logic, a.save, 120000),
+    var again = reopen(newWorld, a.save, 120000),
       saved = {},
       kept = 0,
       all = 0;
@@ -1583,7 +1572,7 @@ try {
     );
 
     var site = waitsOverReload(
-      Logic,
+      newWorld,
       Replacement,
       JSON.parse(JSON.stringify(out.save)),
     );
@@ -1611,7 +1600,7 @@ try {
     );
 
     var up = upgradesOverReload(
-      Logic,
+      newWorld,
       Replacement,
       Levels,
       ErrorCode,
@@ -1646,7 +1635,7 @@ try {
     );
 
     var fires = responds(
-      Logic,
+      newWorld,
       {
         Building: Building,
         BuildingState: BuildingState,
@@ -1682,7 +1671,7 @@ try {
     );
 
     var levels = floors(
-        Logic,
+        newWorld,
         (await server.ssrLoadModule("/src/core/terrain.js")).default,
         await server.ssrLoadModule("/src/core/roadrules.js"),
         (await server.ssrLoadModule("/src/core/roadgraph.js")).default,
@@ -1701,7 +1690,7 @@ try {
         (wrong.length > 0 ? " - not: " + wrong.join(", ") : ""),
     );
 
-    var paced = pacedSites(Logic, JSON.parse(JSON.stringify(out.save)));
+    var paced = pacedSites(newWorld, JSON.parse(JSON.stringify(out.save)));
 
     check(
       paced.left === 0 && paced.most <= 2 * paced.sites + 64,
@@ -1715,7 +1704,7 @@ try {
     );
 
     var mods = {
-      Logic: Logic,
+      newWorld: newWorld,
       Replacement: Replacement,
       Server: (await server.ssrLoadModule("/src/core/server.js")).default,
       Mirror: (await server.ssrLoadModule("/src/core/mirror.js")).default,

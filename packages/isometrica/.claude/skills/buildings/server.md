@@ -21,7 +21,7 @@ table)`: the numbers a copy is checked by.
 - `core/mirror.js` - `Mirror(world, same)`: plays frames onto a world;
   answers commands (`waiting`, by id); checks the digest after every tick.
 - `core/serve.js` - the server on a worker: messages in, frames and saves
-  out. The game's own entry puts it on a Web Worker, with its rules
+  out. The game's own entry puts it on a Web Worker, made its own way
   (`apps/city-sim/src/server.worker.js`);
   city-sim-rules' `tools/coreworker.mjs` on a node thread (`test:core`).
 - `view/host.js` - `InThread` (default), `OnWorker`, `OnServer` (a
@@ -73,9 +73,10 @@ same results at the same moments as before.
   time: the two are the same from there. The worker's world moves on by
   its own timer (`STEP`); every frame is posted (transferred) and played
   on arrival.
-- The economy (rules.md) is no message's: the worker is the game's
-  own, built with its rules; with none a city throws there, which the page
-  hears of as the worker's error.
+- How the game makes its world (core.md, A game in it) is no message's: the worker
+  is the game's own, built with its `make`. Made with no game a save's city throws
+  there, which the page hears of as the worker's error, and a command is said to
+  be none (`console.error`), the page's copy told apart by its digest.
 - The page's world is a copy: `Logic#follows`. It has no timer and does not
   save on ticks; the client does not write to it: clearworks does not step
   its bulldozers (the frames' `Works#tick` does, so they move a second at a

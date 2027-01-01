@@ -1,4 +1,3 @@
-import Logic from "./logic";
 import Server, { STEP } from "./server";
 
 //a Storage with nothing in it, that keeps nothing
@@ -27,11 +26,12 @@ var NOWHERE = {
  * @param post {function(Object, Array=)} postMessage
  * @param [timer] {boolean} whether it moves on by the real clock (true), or
  *        only as run says
- * @param rules {Object} the game's economy (Logic options rules), which no
- *        message can bring: functions are not posted. Given none, no city opens
+ * @param make {function(Object): Logic} the game's own way of making a world,
+ *        given Logic's options - which no message can bring: functions are not
+ *        posted
  * @returns {function(Object)} what is given every message
  */
-export default function serve(post, timer, rules) {
+export default function serve(post, timer, make) {
   var world = null,
     server = null,
     last = 0,
@@ -58,12 +58,11 @@ export default function serve(post, timer, rules) {
     var opened = m.opened,
       now = null;
 
-    world = new Logic(
+    world = make(
       Object.assign({}, m.options, {
         //nothing kept here: saves go to the page (#saver)
         storage: NOWHERE,
         api: null,
-        rules: rules,
         //as it was when the page opened its copy, while this one is opened
         now: function () {
           return now !== null ? now : Date.now();

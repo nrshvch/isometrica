@@ -1,20 +1,19 @@
 /**
- * The seam between the world and the economy of the game played in it (Logic
- * options rules; skill buildings, rules.md): the world has none of its own, and
- * goes on any. What the city builder's comes to is held in city-sim-rules.
+ * The seam between the cities and the economy of the game played in a world
+ * (CityService; skill buildings, rules.md): the world has none of its own, and
+ * they go on any. What the city builder's comes to is held in city-sim-rules.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import generate from "../citygen/index";
-import FREE from "../../fixtures/freerules";
+import FREE, { worldOn } from "../../fixtures/freerules";
 import BuildingData from "../data/buildings";
 import Building from "./building";
 import BuildingState from "./buildingstate";
 import City from "./city";
 import ErrorCode from "./errorcode";
-import Logic from "./logic";
 import Mirror from "./mirror";
 import Server from "./server";
 import ShareClient from "./shareclient";
@@ -67,19 +66,18 @@ it("the world has no price, tax or keep of its own", function () {
 var AT = Date.UTC(2026, 0, 1),
   TICK = 300000;
 
-function options(rules) {
+function options() {
   return {
     tick: TICK,
     saves: "rulestest",
     catchUp: true,
     initialCity: null,
     storage: null,
-    rules: rules,
   };
 }
 
 function open(rules, save) {
-  var world = new Logic(Object.assign(options(rules), { now: () => AT }));
+  var world = worldOn(rules)(Object.assign(options(), { now: () => AT }));
 
   world.driveBy();
   world.start();
@@ -131,11 +129,11 @@ describe("a world on rules of its own", function () {
     expect(() => open(undefined, made)).toThrow(refused);
     expect(world.cities.getCities()).toEqual([]);
 
-    expect(() => wholeSave("rules0000001", made, options(), AT)).toThrow(
-      "given no rules",
-    );
     expect(() =>
-      new ShareHub(options(), () => AT).open(
+      wholeSave("rules0000001", made, options(), worldOn(), AT),
+    ).toThrow("given no rules");
+    expect(() =>
+      new ShareHub(options(), worldOn(), () => AT).open(
         open(FREE, made).persistence.snapshot(),
       ),
     ).toThrow("given no rules");
@@ -238,11 +236,11 @@ describe("a world on rules of its own", function () {
     expect(again.city.buildings).toEqual(save.city.buildings);
 
     // and in shares: every world of them on the same rules
-    var hub = new ShareHub(options(FREE), () => AT);
+    var hub = new ShareHub(options(), worldOn(FREE), () => AT);
 
     hub.open(save);
     hub.run(1000);
-    hub.shares.forEach((share) => expect(share.world.rules).toBe(FREE));
+    hub.shares.forEach((share) => expect(share.world.cities.rules).toBe(FREE));
     hub.close();
   });
 
@@ -277,16 +275,18 @@ describe("a world on rules of its own", function () {
   }
 
   it("is copied on them, a share of it at a time", function () {
-    var hub = new ShareHub(options(FREE), () => AT),
+    var hub = new ShareHub(options(), worldOn(FREE), () => AT),
       rules = counted(),
-      client = new ShareClient(options(rules), function () {}),
+      client = new ShareClient(options(), worldOn(rules), function () {}),
       who;
 
     hub.open(open(FREE, made).persistence.snapshot());
     who = hub.connect((m) => client.receive(m, 0));
     hub.receive(who, { type: "subscribe", added: hub.keys() });
     expect(client.copies.size).toBe(hub.shares.size);
-    client.copies.forEach((copy) => expect(copy.world.rules).toBe(rules));
+    client.copies.forEach((copy) =>
+      expect(copy.world.cities.rules).toBe(rules),
+    );
     expect(rules.cities).toBeGreaterThan(0);
     client.close();
     hub.close();
@@ -295,7 +295,7 @@ describe("a world on rules of its own", function () {
   // what the shares are cut from, of a save of before or a city made ahead
   it("is made whole on them, out of a save of another shape", function () {
     var rules = counted(),
-      whole = wholeSave("rules0000001", made, options(rules), AT);
+      whole = wholeSave("rules0000001", made, options(), worldOn(rules), AT);
 
     expect(whole.city.buildings.length).toBe(made.city.buildings.length);
     expect(rules.cities).toBe(1);
@@ -349,7 +349,7 @@ describe("a world on rules of its own", function () {
           return FREE.open();
         },
       }),
-      receive = serve(function () {}, false, rules);
+      receive = serve(function () {}, false, worldOn(rules));
 
     receive({
       type: "open",
@@ -368,6 +368,7 @@ describe("a world on rules of its own", function () {
       serve(
         (m) => told.push(m),
         false,
+        worldOn(),
       )({
         type: "open",
         options: { tick: TICK, saves: "rulestest", catchUp: true },

@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Logic from "isometrica/core/logic";
-import FREE from "isometrica/fixtures/freerules";
 import { OnWorker } from "./host";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -24,7 +23,6 @@ describe("the world on a worker", () => {
         initialCity: null,
         storage: null,
         now: () => 1000,
-        rules: FREE,
       },
       world = new Logic(Object.assign({}, options, { api: null })),
       host = new OnWorker(world, options, new FakeWorker());
@@ -44,6 +42,6 @@ describe("the world on a worker", () => {
     });
     expect(open.opened.id).toBe("hosttest0001");
     // what the page has is the page's still
-    expect(options.rules).toBe(FREE);
+    expect(options.api).toBe("/api");
   });
 });

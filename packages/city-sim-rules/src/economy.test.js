@@ -1,6 +1,6 @@
 /**
- * The economy as it is handed to a world: all a world asks of its rules, by the
- * least one goes on (isometrica fixtures/freerules), and nothing it does not.
+ * The economy as it is handed to cities: all they ask of their rules, by the
+ * least they go on (isometrica fixtures/freerules), and nothing it does not.
  */
 import { expect, it } from "vitest";
 import Terrain from "isometrica/core/terrain";

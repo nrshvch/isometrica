@@ -18,9 +18,9 @@ change those there, not here.
 - `packages/city-sim-rules` (its `CLAUDE.md`) - what its server needs too:
   five minutes a tick, saves under `city-sim.v2.*` in localStorage, catching
   up while away (catchUp); the towns offered; the city's area, outlined by
-  the view as its border (`hold.js` border); a replacement's price; the
-  economy, for the page's world and its worker's alike (`/economy`), and what of
-  it the catalogue and a building's card tell (`/prices`, `/worth`).
+  the view as its border (`hold.js` border); a replacement's price; how
+  its world is made, the page's and its worker's alike (`/world`), its economy in
+  it, and what of that the catalogue and a building's card tell (`/prices`, `/worth`).
 - `src/ui/` - React + Tailwind (`app.css`), routes (`router.jsx`): `/<id>`
   the world, `/<id>/catalogue[/<code>]`, `/<id>/city`, `/<id>/replace/<tile>`.
   - `session.js` - puts the world together once (the core, where it runs,

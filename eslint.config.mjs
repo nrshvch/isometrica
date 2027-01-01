@@ -10,7 +10,7 @@
 //   isometrica-view <- isometrica, engine, ground, terragen, world-sync, shared
 //   city-sim-rules <- isometrica, shared
 //   city-sim    <- every package
-//   lab         <- every package; of city-sim-rules, its economy
+//   lab         <- every package; of city-sim-rules, its world
 //   server      <- city-sim-rules, isometrica, world-sync, shared
 //
 // - no package imports an app, no app another; and inside isometrica-view, the view contract (packages/isometrica-view/docs/view.md):
@@ -46,13 +46,13 @@ var ENGINE = "(^|/)engine(/|$)",
   ISOMETRICA_BY_PATH = "^\\.\\.?/(.*/)?isometrica(-view)?(/|$)",
   RULES = "(^|/)city-sim-rules(/|$)",
   RULES_BY_PATH = "^\\.\\.?/(.*/)?city-sim-rules(/|$)",
-  // its entries: what the economy is made of is its own, asked for by /economy
+  // its entries: what the economy is made of is its own, in the worlds of /world
   RULES_INSIDE =
-    "^city-sim-rules/(?!(cityarea|economy|prices|replacing|start|worth|tools/rules)$)",
+    "^city-sim-rules/(?!(cityarea|prices|replacing|start|world|worth|tools/world)$)",
   // for tools and tests, in no page and no server
   RULES_TOOLS = "^city-sim-rules/tools(/|$)",
-  // a world is made with the economy, and nothing else of the game is the lab's
-  RULES_BUT_ECONOMY = "^city-sim-rules(?!/economy$)",
+  // the lab's worlds are the game's, and nothing else of the game is the lab's
+  RULES_BUT_WORLD = "^city-sim-rules(?!/world$)",
   // the economy's files, which were the world's: not its again, under any path
   // (src/core/rules.test.js holds that it has no number of it either)
   ECONOMY =
@@ -347,8 +347,8 @@ export default [
     [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, GROUND_BESIDE],
     "isometrica",
   ),
-  // the world is there without a city: what makes one and its tests alone take
-  // it in
+  // the world is there without a city: its tests alone take it in, and the old
+  // names (main)
   {
     ...boundary(
       ["packages/isometrica/src/**"],
@@ -358,21 +358,27 @@ export default [
     ignores: [
       "packages/isometrica/src/core/city{,srv}.js",
       "packages/isometrica/src/core/city/**",
-      "packages/isometrica/src/core/{logic,main}.js",
+      "packages/isometrica/src/core/main.js",
       "packages/isometrica/src/**/*.test.js",
     ],
   },
-  // what is done to the world is done for nothing: whose it is and what it costs
-  // is the city's to ask
+  // and asks nobody: whose it is and what it costs is the game's, which adds
+  // what it has to say (Logic). (The saves' list of them is of cities: citystore)
   {
-    files: ["packages/isometrica/src/core/{blast,clearing,shaping,sites}.js"],
+    files: ["packages/isometrica/src/**"],
+    ignores: [
+      "packages/isometrica/src/core/city{,srv}.js",
+      "packages/isometrica/src/core/city/**",
+      "packages/isometrica/src/core/persistence/citystore.js",
+      "packages/isometrica/src/**/*.test.js",
+    ],
     rules: {
       "no-restricted-properties": [
         "error",
         ...["cities", "getCity", "rules"].map((property) => ({
           property: property,
           message:
-            "The world's deeds ask no city and no rules (docs/restructure/CITY.md).",
+            "The world asks no city and no rules (docs/restructure/CITY.md).",
         })),
       ],
     },
@@ -408,7 +414,7 @@ export default [
   },
   boundary(
     ["apps/lab/**"],
-    [CITY_SIM, SERVER, SERVER_BESIDE, RULES_BUT_ECONOMY],
+    [CITY_SIM, SERVER, SERVER_BESIDE, RULES_BUT_WORLD],
     "lab",
   ),
   boundary(

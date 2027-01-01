@@ -1,9 +1,8 @@
 import { expect, it } from "vitest";
-import Logic from "isometrica/core/logic";
 import { SIZES as GENERATED } from "isometrica/citygen/index";
-import rules from "./economy";
 import { TICK, worldOptions } from "./index";
 import { SIZES, START_SPREAD, firstTown } from "./start";
+import { newWorld } from "./world";
 
 it("the world's options: what players' cities are saved under and go by", function () {
   expect(worldOptions()).toEqual({
@@ -17,7 +16,7 @@ it("the world's options: what players' cities are saved under and go by", functi
 });
 
 it("the world takes them", function () {
-  var world = new Logic(Object.assign(worldOptions(), { rules: rules }));
+  var world = newWorld(worldOptions());
 
   expect(world.catchesUp).toBe(true);
   world.driveBy();

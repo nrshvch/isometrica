@@ -28,20 +28,20 @@ clearingCost buildTest`. The city's, 209: its list, its town hall, `quoteSelecti
 
 ## Where the world reaches a city, and what instead
 
-| where                                                                                       | asks for                                        | instead                                                                                       |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `building.js` hazards, fallsLater; `works.js` reach                                         | `city.collapse`, `city.tileDown`                | the world's own deeds                                                                         |
-| `building.js` citizenCapacity, jobs                                                         | `city.missing`                                  | the city's `bedsOf(b)`, `jobsOf(b)`; `bedsAtLevel`, `jobsAtLevel` stay                        |
-| `building.js` onTick                                                                        | `world.rules.tick(b)`                           | one slot, `buildings.ticked`, called where it is now                                          |
-| `construction.js` getCity                                                                   | the first city there is                         | gone; the game's `cities.of(b)`, the first still                                              |
-| `responders.js` look, sendEngine                                                            | each city's buildings                           | the world's, in the order put up                                                              |
-| `responders.js` roads; `congestion.js`; `traffic/coreroads.js`; `view3d/buildings.js` paved | `networkTiles inNetwork version`, people        | `world.networks`, a list the game adds to: `{id, tiles(), has(tile), version(), busy()}`      |
-| `traffic/cars.js` ensureStops                                                               | first city's buildings, roads, middle           | the world's buildings; the network's and its `center()`                                       |
-| `commands.js`                                                                               | city, `prices`                                  | a set the game adds its commands to, by the same words                                        |
-| `server.js` digest                                                                          | a row a city                                    | rows added by the game: id, money, people, buildings                                          |
-| `citypersistence.js`, `regions.js` gather                                                   | `cityNew`, `saveHead`, `save`, residents, money | one section added by the game: head, whole, load, numbers by region, what was made while away |
-| `logic.js`; `share.js` (3 worlds), `serve.js` (1)                                           | `new Logic` with `rules`                        | `make(options)`, the game's maker of a world                                                  |
-| `isometrica-view`: `orders tools shaping labels`                                            | quotes, `rules.want`, `rules.costOf`            | `play`, the object the game hands it already                                                  |
+| where                                                                                       | asks for                                        | instead                                                                                            |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `building.js` hazards, fallsLater; `works.js` reach                                         | `city.collapse`, `city.tileDown`                | the world's own deeds                                                                              |
+| `building.js` citizenCapacity, jobs                                                         | `city.missing`                                  | the city's `bedsOf(b)`, `jobsOf(b)`; `bedsAtLevel`, `jobsAtLevel` stay                             |
+| `building.js` onTick                                                                        | `world.rules.tick(b)`                           | one slot, `buildings.ticked`, called where it is now, filled as the first city comes               |
+| `construction.js` getCity                                                                   | the first city there is                         | gone; the game's `cities.of(b)`, the first still                                                   |
+| `responders.js` look, sendEngine                                                            | each city's buildings                           | the world's, in the order put up                                                                   |
+| `responders.js` roads; `congestion.js`; `traffic/coreroads.js`; `view3d/buildings.js` paved | `networkTiles inNetwork version`, people        | `world.networks`, a list the game adds to: `{id, tiles(), has(tile), version(), busy(), center()}` |
+| `traffic/cars.js` ensureStops                                                               | first city's buildings, roads, middle           | the world's buildings; the network's and its `center()`                                            |
+| `commands.js`                                                                               | city, `prices`                                  | `world.commands`, a set the game adds its own to, by the same words                                |
+| `server.js` digest                                                                          | a row a city                                    | `world.digests`, a function a row, added by the game: id, money, people, buildings                 |
+| `citypersistence.js`, `regions.js` gather                                                   | `cityNew`, `saveHead`, `save`, residents, money | one section (`persistence.keep`, `opens`): head, whole, load, numbers by region, made while away   |
+| `logic.js`; `share.js` (3 worlds), `serve.js` (1)                                           | `new Logic` with `rules`                        | `make(options)`, the game's maker of a world                                                       |
+| `isometrica-view`: `orders tools shaping labels`                                            | quotes, `rules.want`, `rules.costOf`            | `play`, the object the game hands it already                                                       |
 
 Of no city already: `terrain hollows scree surface closures fire burning levels roadgraph`. `citygen` imports none (`roadrules
 surface terrain` alone): it makes a save. Outside isometrica some 70 lines say `.cities` or `getCity()`, 30 of them play3d's
@@ -63,11 +63,14 @@ moving one folder. `citygen` stays the world's: it builds land, roads and houses
                         cities = new Cities(world, economy)  // adds commands, networks,
                         return {world, cities}               // rows, the section, the tick
 
+- As it is since step 4: `newWorld` gives back the world itself, `world.cities` hung on it, since `make` has to be one function
+  from options to a world for everybody who runs one; `{world, cities}` can come with step 5, when nobody reads it there.
+- The save's section is the first city's made once the saving is on; what puts it back is set before there is any.
 - Made after `Logic`, before `start` and the save's opening: the city hears a tick after the clock and the saves, as now.
   `options.rules` and `world.rules` are gone.
 - The page (`ui/session.js`), its worker's entry and `apps/server` each call it; `serve(post, timer, make)`, `Share`,
-  `ShareHub`, `ShareClient`, `copyOf`, `wholeSave` take `make`. No function is posted: the worker is built with its own, as
-  today.
+  `ShareHub`, `ShareClient`, `copyOf`, `wholeSave` take `make`, after the options. No function is posted: the worker
+  is built with its own, as today.
 - A command goes as the same JSON, in the same frame; the world looks its word up in the set. A word nobody added throws, as an
   unknown one does. Copies and mirrors play it through a world made the same way.
 - A world with no game: ground, weather, bulldozers, fires, and no commands but its three. What can be done to it is there as
@@ -98,14 +101,17 @@ save is (R2, R3, R9).
   tile, name, clock, salt): keep the salts 1-4, 7, 11+.
 - Which refusal comes first when several hold: room after "not available" and the hall but before money, in `quoteReplace`.
 - The sites are the world's, one list, but each city settles its own in its place in the tick and as a tile is done with
-  (`sites.settle(owner)`): of two cities the first's go up first, whoever asked first (pinned). The owner is an argument yet:
-  rubble is whose the blast was, not whose the house was, so `Building` carrying it (step 3) must not give it to the rubble of a
-  blast. Of what falls by itself it is the first city's.
+  (`sites.settle(owner)`): of two cities the first's go up first, whoever asked first (pinned). Nobody's (owner null) go up
+  after the tick, by the world itself: no listener for it, or `order.test.js` would have one more.
+- A building carries its `owner` from `sites`, before anybody is told of it. Two things are not its: the rubble of a blast is
+  whose the blast was; and what falls by itself leaves rubble of nobody, whoever put it up, which the first city takes on
+  (`settled` with owner null) - so a second city's ruin becomes the first's, as it did.
 - What goes up is told of by the world (`settled`) only where nobody has it in hand: rubble, what goes up in another's place. A
   building put up or out of a save is handed to who asked, who pays and takes it on.
-- Left asking a city, for step 3: `building.js` (`hazards`, `fallsLater`) and `works.js` (`reach`), so that with no city nothing
-  falls and no demolition ends. `core/rules.test.js` holds the first of it (a wreck of no city stands): it changes there, meant.
-  `Responders#blast` takes the owner and looks the city up; for none nobody is called.
+- Whose beds and jobs are in use is asked of the first city, whichever asks (`City#bedsOf`, `#jobsOf`), and its treasury is
+  paid by every building: `CityService#of`, one place for the old fault, kept.
+- The networks' fires go a network at a time, its own buildings in the order they were put up (`networkOf`), or the calls of two
+  cities come in another order, with other names.
 - The world needs its buildings in a list, not an object by name: in a share names go up by 65,536 and pass 2^32, where an
   object's keys lose their order.
 - Prices are whole numbers, so a bill may be summed in another order; `sub` of nothing in a city with no money written is not (rules.md).
@@ -130,10 +136,13 @@ save is (R2, R3, R9).
        `core/clearing.js`, `shaping.js`, `sites.js`, `blast.js`: each a plan (what is in the way, how much there is to pay for)
        and the doing of it, for nothing. Lint keeps the city out of the rest of `src/`, and cities and rules out of those four;
        `core/deeds.test.js` does it all in a world with no city.
-3. [ ] The seams, with the city behind them still in isometrica: networks, tick, rows, section, commands, `owner`. `getCity`,
-       `citizenCapacity`, `jobs` leave `Building`.
-4. [ ] `make` in place of `rules`; `city-sim-rules/world`; `Logic` makes no cities, `world.cities` hung on it by the game for
-       now. Page, worker, server, lab, tools through it.
+3. [x] The seams, with the city behind them still in isometrica: networks, tick, rows, section, commands, `owner`. `getCity`,
+       `citizenCapacity`, `jobs` left `Building`; the city's methods that only passed a deed on are gone. A world with no game
+       is whole (`core/deeds.test.js`): what fell only for a city falls.
+4. [x] `make` in place of `rules`; `city-sim-rules/world`, the economy's own entry gone with its last reader; `Logic` makes no
+       cities and knows no rules, `world.cities` hung on it by the game for now. Page, worker, server, lab, tools through it.
+       Lint: nothing of `src/` but the city's files has a `cities`, `getCity` or `rules`. `fixtures/freegame.js`, a game with
+       no city, and `core/game.test.js` came here, with what they try; `freerules.js` makes cities' worlds (`worldOn`) till 6.
 5. [ ] The view asks `play`; then `world.cities` goes, its 70 lines by a script.
 6. [ ] `git mv` to `city-sim-rules/src/city`, in its commit the imports' paths alone; then lint (isometrica and the view may not
        name it), `freegame`, `test:alone`, `test:deploys`.

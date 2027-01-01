@@ -1,10 +1,12 @@
 /**
- * An economy that asks nothing of anybody: all of it the world needs to be given
- * (Logic options rules) and no more, everything free, nobody living anywhere. A
- * world goes on it as on the game's, so whatever the world asks besides fails a
- * test (core/rules.test.js).
+ * An economy that asks nothing of anybody: all of it cities need to be given
+ * (CityService) and no more, everything free, nobody living anywhere. They go on
+ * it as on the game's, so whatever they ask besides fails a test
+ * (core/rules.test.js). And a world with cities on it, or on another.
  */
 import BuildingData from "../src/data/buildings";
+import CityService from "../src/core/citysrv";
+import Logic from "../src/core/logic";
 
 function nothing() {}
 
@@ -22,7 +24,7 @@ Object.keys(BuildingData).forEach(function (code) {
   everything[code] = true;
 });
 
-export default {
+var FREE = {
   start: {},
   prices: { clearTile: 0, digTile: 0, terraformTile: 0, terraformWater: 1 },
   costOf: () => ({}),
@@ -66,3 +68,21 @@ export default {
     },
   }),
 };
+
+/**
+ * A world made with cities on rules, the way a game makes its own.
+ *
+ * @param rules {Object}
+ * @returns {function(Object): Logic} given Logic's options
+ */
+export function worldOn(rules) {
+  return function (options) {
+    var world = new Logic(options);
+
+    world.cities = new CityService(world, rules);
+
+    return world;
+  };
+}
+
+export default FREE;

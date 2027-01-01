@@ -16,7 +16,7 @@
 import { fileURLToPath } from "node:url";
 import { oneOf, refuse, spot, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
-import { rulesIn } from "./rules.mjs";
+import { makerIn } from "./world.mjs";
 
 //the modules only look for a window to hang a namespace on
 globalThis.window = globalThis;
@@ -46,7 +46,7 @@ var server = await loader();
 
 var failures = 0;
 
-//a fixture of this package's, beside the world (rules.mjs)
+//a fixture of this package's, beside the world (world.mjs)
 function mine(name) {
   return server.ssrLoadModule(
     "/@fs" +
@@ -57,8 +57,8 @@ function mine(name) {
 try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
     Check = await server.ssrLoadModule("/fixtures/cities/check.js"),
-    //the game's economy: what a city opened in the game goes without
-    rules = await rulesIn(server);
+    //the game's world: what a city opened in it goes without
+    newWorld = await makerIn(server);
 
   var Earth = earth && (await server.ssrLoadModule("/fixtures/earth.js")),
     //what the game's economy makes of each of them, held too
@@ -83,7 +83,7 @@ try {
         ? Earth.cityOn(run)
         : Gen.default({ size: run.size, seed: run.seed, near: at }),
       took = performance.now() - started,
-      report = Check.check(out, rules),
+      report = Check.check(out, newWorld),
       known = false;
 
     if (earth) {
@@ -106,7 +106,7 @@ try {
         report.problems.push(changed);
       }
 
-      var world = Check.worldOf(out.save, rules);
+      var world = Check.worldOf(out.save, newWorld);
 
       world.tick();
 

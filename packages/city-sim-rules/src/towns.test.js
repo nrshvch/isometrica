@@ -25,7 +25,7 @@ import {
 } from "../fixtures/towns";
 import { DAY, hash, opened, options } from "../fixtures/play";
 import { FRAMES, TOWNS } from "../fixtures/townpins";
-import rules from "./economy";
+import { newWorld as made } from "./world";
 import { worldOptions } from "./index";
 
 // played, then on after it was away in every way it can be
@@ -177,7 +177,7 @@ describe("the frames a town goes out in, to the byte", function () {
           if (m.type === "check") saves.push(m.save);
         },
         false,
-        rules,
+        made,
       ),
       send = (m) => receive(through(m));
 
@@ -197,6 +197,7 @@ describe("the frames a town goes out in, to the byte", function () {
       at = 0,
       hub = new ShareHub(
         options(() => DAY + at),
+        made,
         () => DAY + at,
       ),
       out = [],

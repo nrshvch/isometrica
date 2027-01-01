@@ -4,17 +4,15 @@
  */
 import { expect, it } from "vitest";
 import Events from "shared/events";
-import Logic from "isometrica/core/logic";
 import Terrain from "isometrica/core/terrain";
-import FREE from "isometrica/fixtures/freerules";
+import FREE, { worldOn } from "isometrica/fixtures/freerules";
 import Tools from "./tools";
 
 it("what went up floats what it cost, and nothing if it cost nothing", function () {
   var price = {},
-    world = new Logic({
+    world = worldOn(Object.assign({}, FREE, { costOf: () => price }))({
       initialCity: null,
       storage: null,
-      rules: Object.assign({}, FREE, { costOf: () => price }),
     }),
     tools = new Tools({ core: world, view: {} }),
     tile = Terrain.convertToIndex(48 * 600, 48 * 700);

@@ -11,7 +11,7 @@ locally only: **never deployed** - no workflow, no address; keep it so.
 - `tools/graphtest.mjs` - its modules, held to what a server may have;
   `tools/servertest.mjs` - two pages and a node client against it.
 
-Its `src` imports `city-sim-rules` (the world's options and economy), `isometrica`,
+Its `src` imports `city-sim-rules` (the world's options and how it is made), `isometrica`,
 `world-sync`, `shared` and `cloudflare:workers` alone: no view, no three,
 nothing of an app or of node (`npm run lint` fails otherwise). How a share of a world works is isometrica's (skill `buildings`,
 shares.md); what the server is to become is the multiplayer program's (root

@@ -35,8 +35,9 @@ saved.
 - `core/city.js` - every change to a city, quoted and asked for, priced and
   paid, and then done as above: `clearTile`, `replace`, `upgrade`, `terraform`,
   `dig`, `explode`, `quoteFounding`.
-- The economy - prices, money, people, jobs - is the game's, asked of
-  `world.rules` (`Logic` options rules; rules.md).
+- The economy - prices, money, people, jobs - is the game's, asked of the cities'
+  rules (`CityService`; rules.md), the world knowing of neither. What a game adds to
+  a world, any game: core.md, A game in it.
 - `core/city/` - `citybuildings.js` (what stands in it, buildBuilding, its
   bill), `cityroads.js` (area, network, cut off), `citywater.js`,
   `citycommands.js`. `core/citysrv.js` - the cities, and what they add to the world
@@ -122,7 +123,8 @@ saved.
   explosion, fire on `lab/bench/world.js`) were deleted in go3d step 08;
   city-sim's `npm run test:play3d` plays building, roads and demolish on 3D.
 - What plays a town on the game's economy is in `packages/city-sim-rules/tools`;
-  here `core/rules.test.js` plays one on an economy that asks nothing.
+  here `core/rules.test.js` plays one on an economy that asks nothing,
+  `core/game.test.js` a game with no city, `core/deeds.test.js` a world with no game.
 - `npm run test:cities` opens generated cities in the real core (cut off,
   wants, network). `npm run test:core` plays one in node, twice the same,
   saved by region and put together the world to the byte, and over the
@@ -141,7 +143,7 @@ saved.
 - [coming-down.md](coming-down.md) - demolition, blasts, collapse, fire,
   ruins and rubble, health.
 - [core.md](core.md) - the core in node: one clock, seeded chance, names
-  that last, commands; `test:core`.
+  that last, a game in a world, commands; `test:core`.
 - [server.md](server.md) - the world as a local server: the host in the
   page or on a worker, frames, the copy the client reads.
 - [shares.md](shares.md) - the world in shares, a server each: what a
@@ -149,8 +151,8 @@ saved.
   subscribed by their rings, a little behind; `test:shares`.
 - [city.md](city.md) - founding, area and network, people, jobs, water,
   services, catching up, the clock, saves.
-- [rules.md](rules.md) - the economy, as the world asks for it: every call and
-  who asks, what a world goes on with.
+- [rules.md](rules.md) - the economy, as the cities ask for it: every call and
+  who asks, what they go on with.
 - [saves.md](saves.md) - a save a region at a time: the header and the
   regions' records, what marks a region changed, the rows, the cars, an
   older save moved over, the server's whole save.

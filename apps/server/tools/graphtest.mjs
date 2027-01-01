@@ -23,6 +23,7 @@ var here = path.dirname(fileURLToPath(import.meta.url)),
   whole = [
     "apps/server/src/shares.js",
     "packages/city-sim-rules/src/index.js",
+    "packages/city-sim-rules/src/world.js",
     "packages/city-sim-rules/src/economy.js",
     "packages/isometrica/src/core/share.js",
     "packages/ground/src/store.js",

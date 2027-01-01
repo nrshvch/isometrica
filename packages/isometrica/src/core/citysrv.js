@@ -65,10 +65,13 @@ function sectionOf(city) {
  * what a tick of a building is to it.
  *
  * @param root {Logic}
+ * @param rules {Object} the economy they are on (skill buildings, rules.md): none
+ *        is made without
  * @constructor
  */
-function CityService(root) {
+function CityService(root, rules) {
   this.root = root;
+  this.rules = rules || null;
   this._cities = [];
   this._citiesByName = {};
   this._citiesByTile = {};
@@ -103,7 +106,7 @@ CityService.prototype.nameCity = function (id) {
 };
 
 CityService.prototype.establishCity = function (tile, name) {
-  var city = City.establish(this.root, tile, name);
+  var city = City.establish(this, tile, name);
   if (city === null) return false;
   addCity(this, city);
   Events.fire(this, events.cityNew, city);
@@ -120,7 +123,7 @@ CityService.prototype.establishCity = function (tile, name) {
  * @returns {City}
  */
 CityService.prototype.restoreCity = function (data) {
-  var city = new City(this.root, data.tile, data.id);
+  var city = new City(this, data.tile, data.id);
 
   addCity(this, city);
   Events.fire(this, events.cityNew, city);

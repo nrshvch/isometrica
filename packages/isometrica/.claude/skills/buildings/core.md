@@ -88,6 +88,31 @@ second, and what they start takes its time.
   saved with the city (`id`): saves from before are city 0, as the client's
   `getCity(0)` expects.
 
+## A game in it
+
+`new Logic(options)` is a world and no game: ground, what stands on it, the
+bulldozers, fires, clock and chance - whole by itself (`core/deeds.test.js`). A game
+is played in it by whoever makes it, adding before it is started what is the
+game's own; the world asks for nothing else:
+
+- `commands.add(words)` (below); what they do to the world is its deeds, for
+  nothing (`sites`, `clearing.js`, `shaping.js`, `blast.js`), and whether it may be
+  and what it costs is asked there, before.
+- `networks` - a road network a whoever (`core/networks.js`).
+- `buildings.ticked` - one function, what a tick of a building is to it.
+- `digests` - a function a row of what a copy is checked by (server.md).
+- `persistence.opens` and `keep` - its part of the save (saves.md).
+- listeners, told in the order they came: after the clock's and the saves'
+  (`city-sim-rules` `order.test.js`). `sites.settle(owner)` is its to call.
+
+All of it in one function, `make(options)`, which gives back the world: who runs
+a world is handed it (`serve`, `Share`, `ShareHub`, `ShareClient`, `copyOf`,
+`wholeSave`), so the copies are the same. The city builder's is
+`city-sim-rules/world` (`newWorld`: a `CityService` on its economy, hung on the
+world as `cities`, which nothing in the world reads); `fixtures/freegame.js`, a game
+with no city, is the least (`core/game.test.js`). A world with no game throws at a
+word it does not know and at a save with a city.
+
 ## Commands
 
 - **A cell, not a tile**: whatever says `tile` in the core is a cell - a tile,

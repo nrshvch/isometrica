@@ -12,11 +12,13 @@ import Share, { byShare, plan, shareOfTile } from "./share";
  * one share a server. See packages/isometrica/.claude/skills/buildings/shares.md.
  *
  * @param options {Object} the game's Logic options
+ * @param make {function(Object): Logic} the game's way of making a world
  * @param now {function(): number} the real clock
  * @constructor
  */
-function ShareHub(options, now) {
+function ShareHub(options, make, now) {
   this.options = options;
+  this.make = make;
   this.now = now;
   this.header = null;
   //what is kept of each share not open yet: rows by region
@@ -66,7 +68,7 @@ ShareHub.prototype.share = function (key) {
 
   if (share !== undefined) return share;
 
-  share = new Share(key, this.options, this.now);
+  share = new Share(key, this.options, this.make, this.now);
   this.shares.set(key, share);
   share.open(this.header, this.kept.get(key) || new Map());
   this.kept.delete(key);

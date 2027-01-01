@@ -4,10 +4,9 @@
  * Headless, nothing kept: no storage, and the real clock the world's own.
  */
 import { createHash } from "node:crypto";
-import Logic from "isometrica/core/logic";
 import Terrain from "isometrica/core/terrain";
-import rules from "../src/economy.js";
 import { worldOptions } from "../src/index.js";
+import { newWorld as made } from "../src/world.js";
 
 //an arbitrary day: how long a world was away goes by it alone
 export var DAY = Date.UTC(2026, 0, 1);
@@ -35,7 +34,6 @@ function memory() {
 /** What the game's world is made with, its real clock now(). */
 export function options(now) {
   return Object.assign(worldOptions(), {
-    rules: rules,
     initialCity: null,
     storage: memory(),
     now: now,
@@ -44,7 +42,7 @@ export function options(now) {
 
 /** A world of the game's with nobody in it, moved on by whoever holds it. */
 export function newWorld(now) {
-  var world = new Logic(
+  var world = made(
     options(now || (() => DAY + (world === undefined ? 0 : world.clock))),
   );
 

@@ -182,9 +182,6 @@ OnWorker.prototype.open = function () {
   delete options.api;
   delete options.now;
   delete options.initialCity;
-  //and what cannot be posted: the worker has the rules of its own
-  //(isometrica core/serve)
-  delete options.rules;
   this.worker.postMessage({
     type: "open",
     options: options,
@@ -264,9 +261,10 @@ OnWorker.prototype.check = function () {
  *
  * @param world {Logic} the page's, not opened yet: #connect opens it
  * @param options {Object} what the world was made with (Logic options)
+ * @param make {function(Object): Logic} and by: any other copy is too
  * @param url {string} where the shares are: <url>/<city id>/shares/<share>
  */
-export function OnServer(world, options, url) {
+export function OnServer(world, options, make, url) {
   var self = this;
 
   this.world = world;
@@ -276,7 +274,7 @@ export function OnServer(world, options, url) {
   this.home = -1;
   this.socket = null;
   this.stats = counts();
-  this.client = new ShareClient(options, function (m) {
+  this.client = new ShareClient(options, make, function (m) {
     if (self.socket !== null && self.socket.readyState === 1)
       self.socket.send(JSON.stringify(m));
   });

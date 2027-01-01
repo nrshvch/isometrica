@@ -4,7 +4,7 @@
  * a player's tools change it, by commands (core/commands).
  */
 import Core from "isometrica/core/main";
-import rules from "city-sim-rules/economy";
+import { newWorld } from "city-sim-rules/world";
 
 var Terrain = Core.Terrain,
   PURSE = 1e9,
@@ -13,11 +13,9 @@ var Terrain = Core.Terrain,
 
 /** The world up, its city at tile x, y. */
 export function open(x, y) {
-  var core = new Core.Logic({
+  var core = newWorld({
     tick: 300000,
     saves: "lab.ground",
-    //the city builder's economy: what its tools' price tags tell
-    rules: rules,
   });
 
   // its clock is moved on by `pass` alone, never by a timer

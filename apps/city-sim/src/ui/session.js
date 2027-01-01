@@ -420,21 +420,22 @@ function containerReady() {
 function load() {
   return Promise.all([
     import("./hold"),
-    import("isometrica/core/main"),
     import("isometrica-view/view/host"),
     Game.initialCity ? Game.initialCity() : null,
     Game.bigCity ? Game.bigCity() : null,
     Game.generator ? Game.generator() : null,
     import("isometrica/land/index"),
-    import("city-sim-rules/economy"),
+    import("city-sim-rules/world"),
   ]).then(function (modules) {
-    var Core = modules[1].default,
-      Host = modules[2].default;
+    var Host = modules[1].default,
+      //the game's way of making a world, the page's and its copies': the worker
+      //and the server have it of their own (server.worker.js, apps/server)
+      newWorld = modules[6].newWorld;
 
     hold = modules[0];
-    bigCity = modules[4] ? modules[4].default : null;
-    generator = modules[5] || null;
-    land = modules[6];
+    bigCity = modules[3] ? modules[3].default : null;
+    generator = modules[4] || null;
+    land = modules[5];
     //the world's ground Terragen's Earth, made once (a few seconds), before
     //anything of the world asks how high it is; the chunks' worker makes
     //its own meanwhile (isometrica-view view3d/remote)
@@ -442,21 +443,18 @@ function load() {
     land.useTerragen();
 
     var options = Object.assign(worldOptions(), {
-      //the economy, the page's world's and its copies': the worker and the
-      //server have it of their own (server.worker.js, apps/server)
-      rules: modules[7].default,
       api: Game.api,
-      initialCity: modules[3] ? modules[3].default : undefined,
+      initialCity: modules[2] ? modules[2].default : undefined,
     });
 
-    core = new Core.Logic(options);
+    core = newWorld(options);
     client = hold.world(
       core,
       //the world on a worker, its copy here (isometrica-view view/host) - asked
       //for with ?worker=on; on the server, a share of it a Durable Object
       //(apps/server), with ?server=on; in the page otherwise
       inAddress("server")
-        ? new Host.OnServer(core, options, Game.api + "/worlds")
+        ? new Host.OnServer(core, options, newWorld, Game.api + "/worlds")
         : inAddress("worker")
           ? new Host.OnWorker(core, options, worldWorker())
           : null,

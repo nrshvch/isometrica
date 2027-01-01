@@ -6,7 +6,7 @@ description: The city builder's economy - what everything costs, makes, keeps an
 # The economy
 
 What things cost, who lives and works where and the treasury: the game's, handed
-to every world of it as `Logic` options `rules`. What the world asks of them, call
+to the cities of every world of it (`src/world.js`). What they ask of them, call
 by call, and who asks: isometrica's skill `buildings`, rules.md. What a building
 holds (`citizenCapacity`, `jobs`, `needsJobs` of its data), what it wants (a road, water) and
 how long it takes to go up are the world's: citygen and the traffic go by them.
@@ -64,7 +64,7 @@ it makes and charged its keep.
 - `prices.js`, `card.js` and what they import take in nothing of the world but its
   data and small files of its core (`levels`, `servicecode`, `buildingstate`): a
   page's first load has them in it, and no core.
-- The screens show a price by `/prices` with no world yet, by `world.rules` once
+- The screens show a price by `/prices` with no world yet, by `cities.rules` once
   there is one.
 
 ## Not right, left as it is

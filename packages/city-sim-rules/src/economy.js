@@ -1,7 +1,7 @@
 /**
- * The game's economy, as a world asks for it (`Logic` options rules): prices,
- * the treasury, people, jobs, what a building makes and costs. Given to every
- * world of the game: the page's, its worker's, the server's. All of the world's
+ * The game's economy, as its cities ask for it (isometrica CityService): prices,
+ * the treasury, people, jobs, what a building makes and costs. Given to those of
+ * every world of the game (world.js). All of the world's
  * core comes with it, so not out of index.js: a page's first load has none.
  * Each call and who asks it: isometrica's skill `buildings`, rules.md; how it
  * goes: the skill `economy` here.

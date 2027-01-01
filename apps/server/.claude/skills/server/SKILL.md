@@ -19,8 +19,8 @@ deployed; the game plays as before without `?server=on`.
   `/api/worlds/<city id>/shares/<share | home>` (a WebSocket) to it.
 - `src/index.js` - the Worker: `/api/worlds/*` to `handleShares`, anything
   else to the game's own Worker (`GAME`).
-- `packages/city-sim-rules` - the world's options (`worldOptions`) and the
-  economy (`/economy`), the same the page starts its own with.
+- `packages/city-sim-rules` - the world's options (`worldOptions`) and how
+  it is made (`/world` newWorld), the same the page starts its own with.
 - The game's `apps/city-sim/src/ui/session.js` - `?server=on`: isometrica-view's `view/host` OnServer,
   handed `Game.api + "/worlds"`; the city the page would have opened
   (`CityPersistence#pick`) is sent as the first save, and the page's world

@@ -7,11 +7,11 @@
     ".": "./src/index.js",
     "./start": "./src/start.js",
     "./cityarea": "./src/cityarea.js",
-    "./economy": "./src/economy.js",
     "./prices": "./src/prices.js",
     "./replacing": "./src/replacing.js",
+    "./world": "./src/world.js",
     "./worth": "./src/card.js",
-    "./tools/rules": "./tools/rules.mjs"
+    "./tools/world": "./tools/world.mjs"
   },
   "scripts": {
     "test": "vitest run",

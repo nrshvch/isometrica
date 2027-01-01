@@ -24,7 +24,7 @@
 import { createHash } from "node:crypto";
 import { refuse, takes, whole } from "isometrica/tools/args";
 import { loader } from "isometrica/tools/coreloader";
-import { rulesIn } from "./rules.mjs";
+import { makerIn } from "./world.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -66,7 +66,6 @@ var vite = await loader(),
   };
 
 var Gen = (await load("/src/citygen/index.js")).default,
-  Logic = (await load("/src/core/logic.js")).default,
   ShareMod = await load("/src/core/share.js"),
   ShareHub = (await load("/src/core/sharehub.js")).default,
   ShareClient = (await load("/src/core/shareclient.js")).default,
@@ -75,7 +74,7 @@ var Gen = (await load("/src/citygen/index.js")).default,
   Interest = await load("world-sync/interest"),
   Shares = await load("world-sync/shares"),
   //the game's economy, which every world here is on
-  RULES = await rulesIn(vite);
+  newWorld = await makerIn(vite);
 
 var shareOfTile = ShareMod.shareOfTile,
   recordsOf = ShareMod.recordsOf,
@@ -84,8 +83,7 @@ var shareOfTile = ShareMod.shareOfTile,
 //the town, opened once in a world of its own and saved: the world the
 //shares are cut from (a save of today's shape, names and all)
 function townSave(real, out) {
-  var world = new Logic({
-    rules: RULES,
+  var world = newWorld({
     tick: TICK,
     saves: "sharetest",
     storage: memory(),
@@ -245,7 +243,8 @@ function run(made) {
     roadA = roadAt(world, hx + 22, ys.slice(0, 30));
 
   var hub = new ShareHub(
-    { rules: RULES, tick: TICK, saves: "sharetest", catchUp: true },
+    { tick: TICK, saves: "sharetest", catchUp: true },
+    newWorld,
     now,
   );
 
@@ -287,7 +286,8 @@ function run(made) {
 
     c.observer = c.interest.observer();
     c.shares = new ShareClient(
-      { rules: RULES, tick: TICK, saves: "sharetest", catchUp: true },
+      { tick: TICK, saves: "sharetest", catchUp: true },
+      newWorld,
       function (m) {
         outbox.push(m);
       },

@@ -1,4 +1,3 @@
-import Logic from "./logic";
 import Server from "./server";
 import { refusal } from "./persistence/refusal";
 import { Feed, Shares } from "world-sync/shares";
@@ -114,14 +113,15 @@ export function byShare(data) {
  * @param id {string} the city's
  * @param data {Object|null} a save, or a city ({city} or as data/initialcity)
  * @param options {Object} the game's Logic options
+ * @param make {function(Object): Logic} the game's way of making a world
  * @param now {number} the real time, ms
  * @returns {Object|null} as CityPersistence#snapshot
  */
-export function wholeSave(id, data, options, now) {
+export function wholeSave(id, data, options, make, now) {
   if (data === null || data === undefined) return null;
   if (splittable(data)) return data;
 
-  var world = new Logic(
+  var world = make(
     Object.assign({}, options, {
       storage: NOWHERE,
       api: null,
@@ -235,14 +235,16 @@ export function plan(c) {
 /**
  * @param key {number} the share
  * @param options {Object} the game's Logic options (tick, saves, catchUp)
+ * @param make {function(Object): Logic} the game's way of making a world
  * @param now {function(): number} the real clock
  * @param [most] {number} bytes of frames since its base before it is
  *        opened again (#rebase; world-sync/shares Feed: 1 MB)
  * @constructor
  */
-export function Share(key, options, now, most) {
+export function Share(key, options, make, now, most) {
   this.key = key;
   this.options = options || {};
+  this.make = make;
   this.now = now || Date.now;
   this.world = null;
   this.server = null;
@@ -287,7 +289,7 @@ Share.prototype.open = function (header, rows) {
       now: at,
       regions: [],
     },
-    world = new Logic(
+    world = this.make(
       Object.assign(worldOptions(this.key, this.options), {
         now: function () {
           return pinned !== null ? pinned : self.now();
@@ -430,13 +432,14 @@ Share.prototype.close = function () {
  *
  * @param base {Object}
  * @param options {Object} the game's Logic options
+ * @param make {function(Object): Logic} the game's way of making a world
  * @param [world] {Logic} the world to put it in (a page's), made otherwise
  * @returns {Logic}
  */
-export function copyOf(base, options, world) {
+export function copyOf(base, options, make, world) {
   var o = worldOptions(base.share, options);
 
-  if (world === undefined || world === null) world = new Logic(o);
+  if (world === undefined || world === null) world = make(o);
   else {
     world.owns = o.owns;
     world.nameEvery = o.names.every;

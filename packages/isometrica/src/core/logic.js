@@ -8,7 +8,6 @@ import EnvService from "./ambient";
 import Config from "./config";
 import TileParamsMan from "./world/tileparamsmanager";
 import MessagingService from "./msgsrv";
-import CityService from "./citysrv";
 import Sites from "./sites";
 import CityPersistence from "./persistence/citypersistence";
 import CityStore from "./persistence/citystore";
@@ -23,28 +22,27 @@ import namespace from "./namespace.js";
 namespace("Isometrica.Core").Logic = Logic;
 
 /**
+ * A world: ground, what stands on it, what goes on with it. It knows no game. One
+ * is played in it by whoever makes it and adds to it what is the game's:
+ * `commands` (add), `networks`, `digests`, `buildings.ticked`, and of its save
+ * `persistence` opens and keep (skill buildings, core.md, A game in it).
+ *
  * @param options {{tick: number, saves: string, api: string,
  *        catchUp: boolean, seed: number, storage: Storage,
- *        now: function(): number, rules: Object}} what the game played in
- *        the world wants
+ *        now: function(): number}} what the game played in the world wants
  *        of it: how much game time a tick of it is worth, ms
  *        (VTime.setTickLength), what its cities are saved under (CityStore;
  *        in storage, localStorage unless said), where on its server they are
  *        kept as well, if it has one (CitySync), and whether its city goes on
  *        while the game is away (#catchUp); the seed its chance comes from
  *        till a save brings its own (#chance), and the real clock, for how
- *        long it was away (Date.now unless said); and its economy, what
- *        things cost and who lives on what: no city goes without, a world
- *        with none in it does (skill buildings, rules.md)
+ *        long it was away (Date.now unless said)
  */
 function Logic(options) {
   options = options || {};
   VTime.setTickLength(options.tick);
 
   this.world = this;
-  //the game's economy: every question of prices, money, people and jobs the
-  //world has goes to it (skill buildings, rules.md)
-  this.rules = options.rules || null;
   this.catchesUp = options.catchUp === true;
   if (typeof options.now === "function") this.realNow = options.now;
 
@@ -103,7 +101,6 @@ function Logic(options) {
     options.api ? new CitySync(options.api, store) : null,
     options.initialCity,
   );
-  this.cities = new CityService(this);
 }
 
 var events =

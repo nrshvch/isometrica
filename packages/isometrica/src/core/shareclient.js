@@ -14,13 +14,15 @@ import ErrorCode from "./errorcode";
  * (client/host OnServer). See packages/isometrica/.claude/skills/buildings/shares.md.
  *
  * @param options {Object} the game's Logic options
+ * @param make {function(Object): Logic} the game's way of making a world
  * @param send {function(Object, number=)} a message to the shares - to the
  *        share named, for one that goes to one
  * @param [delay] {number} ms a frame is played after it came (DELAY)
  * @constructor
  */
-function ShareClient(options, send, delay) {
+function ShareClient(options, make, send, delay) {
   this.options = options;
+  this.make = make;
   this.send = send;
   this.delay = delay === undefined ? DELAY : delay;
   this.who = 0;
@@ -94,7 +96,7 @@ ShareClient.prototype.open = function (share, base, frames) {
     given = undefined;
     if (this.reopen !== null) this.reopen(share);
   }
-  world = copyOf(base, this.options, given);
+  world = copyOf(base, this.options, this.make, given);
 
   var mirror = new Mirror(world, false),
     copy = {

@@ -5,7 +5,6 @@
 import { ROAD, LOT, WATER, KEPT } from "../../src/citygen/plan";
 import { info } from "../../src/citygen/catalogue";
 import * as RoadRules from "../../src/core/roadrules";
-import Logic from "../../src/core/logic";
 
 var WAYS = ["<", "^", ">", "v"];
 
@@ -76,8 +75,8 @@ export function map(plan) {
   return rows.join("\n");
 }
 
-//rules: the economy the city is opened on (Logic options rules), whose wants it tells
-export function check(out, rules) {
+//make: the game's way of making a world, whose economy tells what goes without
+export function check(out, make) {
   var plan = out.plan,
     problems = [],
     graded = plan.graded,
@@ -107,7 +106,7 @@ export function check(out, rules) {
     opened = null;
 
   if (out.save) {
-    opened = open(out.save, rules);
+    opened = open(out.save, make);
     wants = opened.wants;
 
     ["cutOff", "road", "water"].forEach(function (w) {
@@ -274,8 +273,8 @@ function memory() {
   };
 }
 
-//the world a save is of, opened as the game does, on an economy
-export function worldOf(save, rules) {
+//the world a save is of, opened as the game does
+export function worldOf(save, make) {
   globalThis.localStorage = globalThis.localStorage || memory();
   globalThis.addEventListener = globalThis.addEventListener || function () {};
   globalThis.removeEventListener =
@@ -285,11 +284,10 @@ export function worldOf(save, rules) {
     removeEventListener: function () {},
   };
 
-  var world = new Logic({
+  var world = make({
     tick: 300000,
     saves: "citytest",
     initialCity: null,
-    rules: rules,
   });
   world.start();
   world.pause();
@@ -300,8 +298,8 @@ export function worldOf(save, rules) {
 }
 
 //opens the save and asks every building what it lacks
-export function open(save, rules) {
-  var city = worldOf(save, rules).cities.getCities()[0],
+export function open(save, make) {
+  var city = worldOf(save, make).cities.getCities()[0],
     wants = {},
     beds = 0,
     jobs = 0;

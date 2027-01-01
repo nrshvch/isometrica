@@ -24,7 +24,7 @@ import Share, {
 import { STEP } from "isometrica/core/server";
 import { readRow, rowOf } from "isometrica/core/persistence/regions";
 import { worldOptions } from "city-sim-rules";
-import rules from "city-sim-rules/economy";
+import { newWorld } from "city-sim-rules/world";
 
 var PATH =
   /^\/api\/worlds\/([0-9A-Za-z]{6}(?:[0-9A-Za-z]{6})?)\/shares\/(\d+|home)$/;
@@ -37,9 +37,8 @@ var ID = 1 << 20;
 //second; past it the share is opened again, and every page on it reloads
 var MOST = 4 << 20;
 
-//the world's options, the same as the page's (city-sim src/ui/session.js), the
-//economy too
-var OPTIONS = Object.assign(worldOptions(), { rules: rules });
+//the world's options, the same as the page's (city-sim src/ui/session.js)
+var OPTIONS = worldOptions();
 
 /**
  * @param request {Request}
@@ -201,7 +200,8 @@ export class WorldShare extends DurableObject {
       if (data === null) {
         data =
           (await savedCity(this.env, this.world)) ||
-          (seed && wholeSave(this.world, seed, OPTIONS, Date.now())) ||
+          (seed &&
+            wholeSave(this.world, seed, OPTIONS, newWorld, Date.now())) ||
           null;
         if (data !== null) data = await dir.first(data);
       }
@@ -226,7 +226,7 @@ export class WorldShare extends DurableObject {
       if (row !== null) rows.set(+k.slice(7), row);
     });
 
-    var share = new Share(this.key, OPTIONS, Date.now, MOST),
+    var share = new Share(this.key, OPTIONS, newWorld, Date.now, MOST),
       self = this;
 
     share.keep = function (batch) {

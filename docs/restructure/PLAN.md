@@ -50,7 +50,7 @@ Who may import whom (lint; everything not listed is refused):
 | city-sim-rules               | isometrica, shared                             |
 | apps/server                  | city-sim-rules, isometrica, world-sync, shared |
 | apps/city-sim                | every package                                  |
-| apps/lab                     | every package; of city-sim-rules, its economy  |
+| apps/lab                     | every package; of city-sim-rules, its world    |
 
 No package imports an app, no app another app. The generators
 (`shared/gen`) are numbers without three, and the traffic needs the vehicles'

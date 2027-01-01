@@ -17,8 +17,8 @@ the page as before unless city-sim is asked `?server=on`.
   levels), `Feed` (a share's last base and the frames since), `Follower`
   (frames played `delay` ms after they came), `Owners` (who owns an agent
   as it is handed over). Its skill `world-sync`.
-- `core/share.js` - `Share(key, options, now)`: a share's world (a `Logic`
-  of its own) under a `core/server`, opened from its header and its rows
+- `core/share.js` - `Share(key, options, make, now)`: a share's world (a `Logic`
+  of its own, made as the game makes its: core.md) under a `core/server`, opened from its header and its rows
   (`open`), moved on (`run` - and the bulldozers to hand over), commands
   (`command`), frames (`flush`, kept in `feed`), opened again when they
   come to too much (`rebase`); `keep(batch)` hears its rows as they are
@@ -31,7 +31,7 @@ the page as before unless city-sim is asked `?server=on`.
   stepped by the same real time, commands planned, bulldozers handed over
   (`Owners`), clients subscribed (hello, base, frame); `audit` (every
   bulldozer against its owner).
-- `core/shareclient.js` - `ShareClient(options, send, delay)`: a copy a
+- `core/shareclient.js` - `ShareClient(options, make, send, delay)`: a copy a
   share subscribed to, from its base and the frames since, then its frames
   through a `Follower` (`DELAY`, 100 ms); a version missed asks for the
   base again (`resync`); commands to the share of their first tile.
@@ -53,7 +53,7 @@ client's coarse ring (three to four regions out) takes in one to four of
 them; 256 region records at most to a server's storage. Its key is the
 quadtree's (level 8 of the regions' tree).
 
-Its world is a `Logic` like any other, made with `worldOptions`:
+Its world is a `Logic` like any other, made by `make` with `worldOptions`:
 
 - `owns(tile)` - its own tiles: a bulldozer does not drive on to another
   share's (`Works` holds it at the edge), and a site sweeps only its own.

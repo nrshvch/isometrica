@@ -27,11 +27,12 @@ imported by nobody else: by the entries below alone (lint).
   everything) but where clearing is free: a site called off before its ground
   was cleared, and a building coming down already. There the card tells more
   than is taken.
-- `city-sim-rules/economy` - the economy, as `Logic` takes it (`rules`;
-  isometrica's skill `buildings`, rules.md), without which no city opens: given
-  to every world of the game, the page's, its worker's
-  (`apps/city-sim/src/server.worker.js`) and the server's. The whole core comes
-  with it.
+- `city-sim-rules/world` - `newWorld(options)`: isometrica's world, which knows no
+  game, with the city builder's cities in it on its economy (`economy.js`, no
+  entry of its own; isometrica's skill `buildings`, core.md and rules.md). Every
+  world of the game is made by it: the page's, its worker's
+  (`apps/city-sim/src/server.worker.js`), the server's shares and their copies, the
+  lab's. The whole core comes with it.
 - `city-sim-rules/prices`, `/worth` (`card.js`) - what of it the screens tell
   with no world loaded yet: a building's numbers by its code, for the
   catalogue; what one is worth, for its card.
@@ -88,6 +89,6 @@ says what to write there.
   headless tests that play a town as the game does, on its economy: what is
   held by value of them is isometrica's (`fixtures/earth.js`), how each works
   its skill `buildings` (core.md, shares.md) and `citygen`. `-- --earth`, and
-  the traffic's: `npm run test:earth` at the root. `tools/rules.mjs` loads the
-  economy beside the world, for `apps/server`'s test too: for tools and tests
+  the traffic's: `npm run test:earth` at the root. `tools/world.mjs` loads
+  `newWorld` beside the core, for `apps/server`'s test too: for tools and tests
   alone (lint).

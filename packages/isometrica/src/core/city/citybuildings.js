@@ -64,7 +64,7 @@ CityBuildings.prototype.init = function () {
     function (sender, args, self) {
       if (
         args.owner === null
-          ? world.cities.of(args.building) === self.city
+          ? self.city.cities.of(args.building) === self.city
           : args.owner === self.city.id()
       )
         take(self, args.building);
@@ -158,7 +158,7 @@ CityBuildings.prototype.buildBuilding = function (
   var clearing =
     code === BuildingCode.cityHall
       ? 0
-      : clearingCost(world, code, tile, rotate);
+      : clearingCost(world, city.rules, code, tile, rotate);
 
   var building = world.sites.putUp(
     {
@@ -209,6 +209,7 @@ CityBuildings.prototype.quoteSelection = function (
   return quote(
     {
       world: world,
+      rules: this.city.rules,
       resources: this.city.resources.getResources(),
       available: this.city.laboratoryService.getAvailableBuildings(),
       cityHall: this.cityHall !== null,
@@ -228,7 +229,7 @@ CityBuildings.prototype.quoteSelection = function (
  * buildings put down would found (City.quoteFounding): what it would have,
  * what it could put up, and the world they would go up in.
  *
- * @param context {{world: Logic, resources: Object, available: Object|null,
+ * @param context {{world: Logic, rules: Object, resources: Object, available: Object|null,
  *        cityHall: boolean, upgrade: function|undefined}} available null for
  *        anything at all
  * @returns {Array} as #quoteSelection
@@ -256,7 +257,7 @@ function quote(context, code, anchors, rotation, looks) {
 
   for (i = 0; i < anchors.length; i++) {
     tile = anchors[i];
-    cost = context.world.rules.costOf(code, looks ? looks[i] : undefined);
+    cost = context.rules.costOf(code, looks ? looks[i] : undefined);
 
     //a road paved over is there already, on ground that took it
     upgrading =
@@ -280,7 +281,7 @@ function quote(context, code, anchors, rotation, looks) {
     //nothing to clear under a road there already
     clearing = upgrading
       ? 0
-      : clearingCost(context.world, code, tile, rotation);
+      : clearingCost(context.world, context.rules, code, tile, rotation);
     money = (cost[Resource.money] || 0) + clearing;
 
     enough =
@@ -376,10 +377,8 @@ CityBuildings.prototype.getBuildings = function () {
  *
  * @returns {number}
  */
-function clearingCost(world, code, tile, rotation) {
-  return (
-    Sites.sceneryOn(world, code, tile, rotation) * world.rules.prices.clearTile
-  );
+function clearingCost(world, rules, code, tile, rotation) {
+  return Sites.sceneryOn(world, code, tile, rotation) * rules.prices.clearTile;
 }
 
 function onBuildingRemoved(sender, building, self) {
@@ -423,7 +422,7 @@ function buildTest(self, code, tile, rotation, look) {
     !city.resources.hasEnoughResource(
       Resource.money,
       (cost[Resource.money] || 0) +
-        clearingCost(city.world, code, tile, rotation),
+        clearingCost(city.world, city.rules, code, tile, rotation),
     )
   )
     return ErrorCode.NOT_ENOUGH_RES;
