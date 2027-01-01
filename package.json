@@ -32,7 +32,8 @@
     "test:3d": "npm run test:3d -w lab --",
     "test:contract": "npm run test:contract -w lab --",
     "test:play3d": "npm run test:play3d -w city-sim --",
-    "test:pan3d": "npm run test:pan3d -w city-sim --"
+    "test:pan3d": "npm run test:pan3d -w city-sim --",
+    "test:alloc3d": "npm run test:alloc3d -w city-sim --"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
