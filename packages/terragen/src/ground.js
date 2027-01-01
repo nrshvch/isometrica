@@ -63,20 +63,59 @@ function keyOf(bx, by) {
  * @returns {{pointHeight: function(number, number): number, blocks: Map}}
  */
 export function makeGround(earth) {
-  //the least recently used first; reordered only when the asking moves on
-  //to another block, not on every point (the hot path: tileCorners)
+  //the blocks kept, and their order, the least recently asked first: a list
+  //through the slots they have (older, newer), moved in only when the asking
+  //goes on to another block, not on every point (the hot path: tileCorners).
+  //Nothing is made as a block is asked again.
   var blocks = new Map(),
+    slots = new Map(),
+    keys = new Int32Array(KEEP),
+    older = new Int32Array(KEEP),
+    newer = new Int32Array(KEEP),
+    oldest = -1,
+    newest = -1,
     lastKey = -1,
     last = null,
     //blocks worked out here, on the asking thread, and handed in (put):
     //for the tests and the pan's measure (tools/pan3d)
     counts = { worked: 0, put: 0 };
 
-  function keep(key, b) {
-    if (blocks.size >= KEEP) blocks.delete(blocks.keys().next().value);
-    blocks.set(key, b);
+  //slot s out of the list
+  function unlink(s) {
+    var o = older[s],
+      n = newer[s];
+
+    if (o < 0) oldest = n;
+    else newer[o] = n;
+    if (n < 0) newest = o;
+    else older[n] = o;
   }
 
+  //slot s the most recently asked
+  function latest(s) {
+    older[s] = newest;
+    newer[s] = -1;
+    if (newest < 0) oldest = s;
+    else newer[newest] = s;
+    newest = s;
+  }
+
+  function keep(key, b) {
+    var s = blocks.size;
+
+    if (s >= KEEP) {
+      s = oldest;
+      blocks.delete(keys[s]);
+      slots.delete(keys[s]);
+      unlink(s);
+    }
+    keys[s] = key;
+    blocks.set(key, b);
+    slots.set(key, s);
+    latest(s);
+  }
+
+  // @hot every grid point anything reads of the ground
   function pointHeight(x, y) {
     var bx = x >> 6,
       by = y >> 6,
@@ -90,8 +129,12 @@ export function makeGround(earth) {
         counts.worked++;
         keep(key, b);
       } else {
-        blocks.delete(key);
-        blocks.set(key, b);
+        var s = slots.get(key);
+
+        if (s !== newest) {
+          unlink(s);
+          latest(s);
+        }
       }
       lastKey = key;
       last = b;
