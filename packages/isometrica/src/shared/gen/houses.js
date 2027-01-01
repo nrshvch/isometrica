@@ -4218,8 +4218,20 @@ export function houseBoxes(id) {
  * of an animal may be (pen).
  */
 export function pensOf(id) {
-  return house(id).pens || [];
+  var pens = PENS.get(id);
+
+  if (pens === undefined) {
+    pens = house(id).pens || [];
+    PENS.set(id, pens);
+  }
+
+  return pens;
 }
+
+// every house's pens asked for, kept for good: a few numbers a house, asked
+// again and again by whoever keeps animals in them, and the whole house need
+// not be painted anew for them once it is out of `whole`
+var PENS = new Map();
 
 /** What a house goes up as at a stage (1, 2): its frame's name. */
 export function frameOf(id, stage) {

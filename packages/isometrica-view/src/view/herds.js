@@ -137,10 +137,18 @@ Herds.prototype.count = function () {
  * they are.
  */
 Herds.prototype.penned = function (owner, pens, z) {
-  var made = JSON.stringify(pens) + "@" + z,
-    had = this.owners.get(owner);
+  var had = this.owners.get(owner);
 
-  if (had !== undefined && had.made === made) return;
+  // the very pens it has, on the same ground: nothing to put into words
+  if (had !== undefined && had.from === pens && had.z === z) return;
+
+  var made = JSON.stringify(pens) + "@" + z;
+
+  if (had !== undefined && had.made === made) {
+    had.from = pens;
+    had.z = z;
+    return;
+  }
 
   this.release(owner);
   if (pens.length === 0) return;
@@ -151,7 +159,7 @@ Herds.prototype.penned = function (owner, pens, z) {
   pens.forEach(function (pen, k) {
     handles.push(fill(self, pen, z, owner, k));
   });
-  this.owners.set(owner, { made: made, pens: handles });
+  this.owners.set(owner, { made: made, from: pens, z: z, pens: handles });
 };
 
 /** The owner's pens gone, and their animals. */

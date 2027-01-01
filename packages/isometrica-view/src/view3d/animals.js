@@ -118,6 +118,12 @@ export default function Animals(core) {
   this.farms = new Set();
   // the regions whose wild ones are out
   this.regions = new Set();
+  // the two sets of the time before, to read the next into (farmsNear)
+  this.farmsWas = new Set();
+  this.regionsWas = new Set();
+  // each farm's pens in the world, by its tile, and the reads so far
+  this.farmPens = new Map();
+  this.reads = 0;
   this.read = -Infinity;
   this.stepped = 0;
   this.near = false;
@@ -212,19 +218,21 @@ function sight(self, camera) {
 
 // whether any animal of range p is in sight (FRUSTUM)
 function inSight(herds, p) {
-  var a = herds.animals;
+  var a = herds.animals,
+    cols = a.cols,
+    herd = herds.herd[p];
 
-  return herds.herd[p].some(function (h) {
-    var s = a.slot(h),
-      x = a.cols.x[s] + 0.5,
-      z = a.cols.y[s] + 0.5,
-      y = a.cols.z[s] * STEP;
+  for (var i = 0; i < herd.length; i++) {
+    var s = a.slot(herd[i]),
+      x = cols.x[s] + 0.5,
+      z = cols.y[s] + 0.5,
+      y = cols.z[s] * STEP;
 
     BOX.min.set(x - SHADE, y, z - SHADE);
     BOX.max.set(x + SHADE, y + HIGH, z + SHADE);
-
-    return FRUSTUM.intersectsBox(BOX);
-  });
+    if (FRUSTUM.intersectsBox(BOX)) return true;
+  }
+  return false;
 }
 
 // pool p made, or made bigger, its instances kept
@@ -325,14 +333,48 @@ function floorOf(terrain, b) {
   return high;
 }
 
+// a farm's pens in the world as last worked out: the same array as long as
+// it has the same look turned the same way, so that the herds know them at a
+// glance (view/herds penned) and no house is painted to ask for them again
+function pensAt(self, b, look, gen) {
+  var data = b.data,
+    turns = Rotation.turns(b.rotation),
+    had = self.farmPens.get(b.tile);
+
+  if (had === undefined) {
+    had = { look: null, data: null, turns: -1, pens: null, read: 0 };
+    self.farmPens.set(b.tile, had);
+  }
+  if (had.look !== look || had.data !== data || had.turns !== turns) {
+    had.look = look;
+    had.data = data;
+    had.turns = turns;
+    had.pens = pensFor(
+      look,
+      data.sizeX,
+      data.sizeY,
+      turns,
+      Terrain.extractX(b.tile),
+      Terrain.extractY(b.tile),
+    );
+  }
+  had.read = gen;
+  return had.pens;
+}
+
 // the farms standing within REACH regions of x, y: their pens out, the
-// others' let go
+// others' let go (now and then: EVERY)
 function farmsNear(self, x, y) {
   var buildings = self.core.buildings,
     terrain = self.core.terrain,
-    seen = new Set(),
-    regions = new Set();
+    gen = ++self.reads,
+    // last time's sets, emptied, for this time's
+    seen = self.farmsWas,
+    regions = self.regionsWas,
+    was;
 
+  seen.clear();
+  regions.clear();
   for (var j = -REACH; j <= REACH; j++)
     for (var i = -REACH; i <= REACH; i++) {
       var region = regionOf(x + i * REGION, y + j * REGION),
@@ -352,13 +394,11 @@ function farmsNear(self, x, y) {
         )
           continue;
 
-        var pens = pensFor(
+        var pens = pensAt(
+          self,
+          b,
           lookOf(b.look, b.tile, data.buildingCode),
-          data.sizeX,
-          data.sizeY,
-          Rotation.turns(b.rotation),
-          Terrain.extractX(b.tile),
-          Terrain.extractY(b.tile),
+          gen,
         );
 
         if (pens.length === 0) continue;
@@ -367,14 +407,17 @@ function farmsNear(self, x, y) {
         self.herds.penned(b.tile, pens, floorOf(terrain, b) + 1 / UNITS / STEP);
       }
     }
-  self.farms.forEach(function (tile) {
-    if (!seen.has(tile)) self.herds.release(tile);
-  });
+  was = self.farms;
+  for (var tile of was) if (!seen.has(tile)) self.herds.release(tile);
   self.farms = seen;
-  self.regions.forEach(function (region) {
-    if (!regions.has(region)) self.herds.tame(region);
-  });
+  self.farmsWas = was;
+  was = self.regions;
+  for (var left of was) if (!regions.has(left)) self.herds.tame(left);
   self.regions = regions;
+  self.regionsWas = was;
+  // and the pens of what was not read this time forgotten
+  for (var kept of self.farmPens)
+    if (kept[1].read !== gen) self.farmPens.delete(kept[0]);
 }
 
 /**
