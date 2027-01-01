@@ -93,7 +93,8 @@ into sprites - their next use is to be converted to 3D models, go3d step
 What the headless tests play on, also shown by the lab
 (`isometrica/fixtures/<path>`): `freerules.js` (an economy that asks nothing,
 for a world without a game), `trafficbed/` (the traffic testbed's world,
-its scenarios), `cities/check.js` (`test:cities`'s check), `earth.js` (places on the Earth
+its scenarios), `cities/check.js` (`test:cities`'s check, told the
+economy), `earth.js` (places on the Earth
 players stand on: `test:earth`). And `pins.js`: how
 the tests hold what is made of `Math.sin` the same on every machine.
 
@@ -102,8 +103,11 @@ The pages to look at all this without a game are an app of their own:
 
 ## Commands (here, or `-w isometrica` at the root)
 
-- `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
-  `npm run test:shares` - headless tests (`test:core`: nothing of
+- `npm run test:traffic` - the traffic, headless, on the testbed's roads;
+  `-- --earth` on those of cities on Terragen's Earth.
+- `npm run test:cities`, `npm run test:core`, `npm run test:shares` (at the
+  root, or `-w city-sim-rules`) - headless tests too, in `city-sim-rules`, as the
+  towns they play are on the game's economy (`test:core`: nothing of
   `src/` takes in a view, three or the ground's mesher, however far down, and
   every file of it loads in node; a
   town played in node, twice the same, saved by region and put together the world to the
@@ -111,7 +115,7 @@ The pages to look at all this without a game are an app of their own:
   `test:shares`: the town in shares, two clients' copies the shares' to
   the byte, bulldozers handed over an edge). They stand on the core's own
   noise.
-- `npm run test:earth` - the same four on Terragen's Earth, the ground players
+- `npm run test:earth` (at the root) - the four on Terragen's Earth, the ground players
   stand on (`-- --earth` of each): twelve cities in places of different kinds,
   some played, driven and shared, what comes of each held by value
   (`fixtures/earth.js`, which says how that is put right when it was meant).

@@ -74,3 +74,9 @@ says what to write there.
 ## Commands (here, or `-w city-sim-rules`)
 
 - `npm test`.
+- `npm run test:core`, `test:cities`, `test:shares` (`tools/`) - the world's
+  headless tests that play a town as the game does, on its economy: what is
+  held by value of them is isometrica's (`fixtures/earth.js`), how each works
+  its skill `buildings` (core.md, shares.md) and `citygen`. `-- --earth`, and
+  the traffic's: `npm run test:earth` at the root. `tools/rules.mjs` loads the
+  economy beside the world, for `apps/server`'s test too.

@@ -1,6 +1,6 @@
 {
   "name": "city-sim-rules",
-  "description": "The city builder's rules, for the game and its server alike: what its world is started with, how a city is started, where a city is, what a replacement costs - no screens",
+  "description": "The city builder's rules, for the game and its server alike: what its world is started with, how a city is started, where a city is, what a replacement costs, its economy - no screens",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,10 +10,14 @@
     "./economy": "./src/economy.js",
     "./prices": "./src/prices.js",
     "./replacing": "./src/replacing.js",
-    "./worth": "./src/worth.js"
+    "./worth": "./src/worth.js",
+    "./tools/rules": "./tools/rules.mjs"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:core": "node tools/coretest.mjs",
+    "test:shares": "node tools/sharetest.mjs",
+    "test:cities": "node tools/citytest.mjs"
   },
   "dependencies": {
     "isometrica": "file:../isometrica"

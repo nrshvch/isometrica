@@ -108,7 +108,7 @@ share may keep a record of a neighbour's region for it).
 
 ## Measuring
 
-`npm run test:shares` (`tools/sharetest.mjs`): a generated town cut into
+`npm run test:shares` (city-sim-rules' `tools/sharetest.mjs`): a generated town cut into
 shares in one thread, two clients looking at different parts (one over
 the share's edge), commands from both, a frame lost and a share opened
 again on the way, wooded ground cleared over an edge - twice, the same.

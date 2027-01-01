@@ -29,7 +29,7 @@ All in `packages/isometrica/src/citygen/` unless a path says otherwise:
   first town; `apps/city-sim/src/ui/world/Hud.jsx` menu rows; `apps/city-sim/src/ui/session.js`
   `startGenerated` (seed + spot in sessionStorage over the reload, generated
   in `fromInitial`)
-- `packages/isometrica/tools/citytest.mjs` + `fixtures/cities/check.js` -
+- `packages/city-sim-rules/tools/citytest.mjs` + `fixtures/cities/check.js` -
   headless test (the lab's bench was 2D, deleted in go3d step 08)
 - Player-facing write-up: `apps/city-sim/docs/cities.md#generated-cities`
 
@@ -65,7 +65,7 @@ the first round that levels nothing. Three are held as they are by
 
 ## Testing
 
-- `npm run test:cities` (root or isometrica): 12 seeds x every size, real core.
+- `npm run test:cities` (root or city-sim-rules): 12 seeds x every size, real core.
   Flags, after `--`: `--size=tiny,town,city,metropolis --seed=N --seeds=N --at=x,y --map`.
   `--map` letters: `#` asphalt `%` cobble `:` gravel, arrows one-way, `~`
   water, `+` kept; `--earth`: the cities of `fixtures/earth.js` on Terragen's

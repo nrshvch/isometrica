@@ -11,6 +11,7 @@
     "test:contract": "node tools/contract.mjs"
   },
   "dependencies": {
+    "city-sim-rules": "file:../../packages/city-sim-rules",
     "engine": "file:../../packages/engine",
     "isometrica": "file:../../packages/isometrica",
     "isometrica-view": "file:../../packages/isometrica-view",

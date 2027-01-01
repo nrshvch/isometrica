@@ -25,6 +25,7 @@ import {
 } from "../fixtures/towns";
 import { DAY, hash, opened, options } from "../fixtures/play";
 import { FRAMES, TOWNS } from "../fixtures/townpins";
+import rules from "./economy";
 import { worldOptions } from "./index";
 
 // played, then on after it was away in every way it can be
@@ -170,15 +171,20 @@ describe("the frames a town goes out in, to the byte", function () {
       saves = [],
       copy = copied(),
       through = (m) => deserialize(serialize(m)),
-      receive = serve(function (m) {
-        if (m.type === "frame") frames.push(through(m).bytes);
-        if (m.type === "check") saves.push(m.save);
-      }, false),
+      receive = serve(
+        function (m) {
+          if (m.type === "frame") frames.push(through(m).bytes);
+          if (m.type === "check") saves.push(m.save);
+        },
+        false,
+        rules,
+      ),
       send = (m) => receive(through(m));
 
     send({
       type: "open",
       options: worldOptions(),
+      ruled: true,
       opened: copy.persistence.opened,
     });
     expect(served(send, frames, copy)).toBe(FRAMES.served);

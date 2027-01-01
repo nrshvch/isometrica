@@ -3,7 +3,8 @@
  * game has it on a Web Worker: what test:core sends it the protocol over.
  */
 import { parentPort, workerData } from "node:worker_threads";
-import { loader } from "./coreloader.mjs";
+import { loader } from "isometrica/tools/coreloader";
+import { rulesIn } from "./rules.mjs";
 
 var server = await loader(),
   // on the Earth, if the test's world is (coretest --earth)
@@ -11,9 +12,13 @@ var server = await loader(),
     workerData?.earth &&
     (await server.ssrLoadModule("/src/land/index.js")).useTerragen(),
   serve = (await server.ssrLoadModule("/src/core/serve.js")).default,
-  receive = serve(function (message, transfer) {
-    parentPort.postMessage(message, transfer);
-  }, false);
+  receive = serve(
+    function (message, transfer) {
+      parentPort.postMessage(message, transfer);
+    },
+    false,
+    await rulesIn(server),
+  );
 
 parentPort.on("message", function (m) {
   if (m.type === "quit") {

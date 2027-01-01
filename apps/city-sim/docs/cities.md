@@ -400,7 +400,7 @@ but laid out the way a big city is (`SIZES.metropolis`):
 It takes about half a second to make, and it opens in the game the way the
 others do.
 
-`npm run test:cities` (isometrica's `tools/citytest.mjs`) generates twelve
+`npm run test:cities` (city-sim-rules' `tools/citytest.mjs`) generates twelve
 of every size headless and opens each in isometrica's own world, as the game
 opens it, asking every building what it goes without; none goes without
 anything.

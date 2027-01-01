@@ -4,6 +4,7 @@ import Logic from "isometrica/core/logic";
 import ErrorCode from "isometrica/core/errorcode";
 import Replacement from "isometrica/core/replacement";
 import Terrain from "isometrica/core/terrain";
+import rules from "./economy";
 import { worldOptions } from "./index";
 import { clearingCost, replacementCost } from "./replacing";
 
@@ -13,7 +14,9 @@ var X = 48 * 600,
 
 // a rich city on land nobody shaped, with nothing in it but what a test puts up
 function city() {
-  var world = new Logic(Object.assign(worldOptions(), { initialCity: null }));
+  var world = new Logic(
+    Object.assign(worldOptions(), { initialCity: null, rules: rules }),
+  );
 
   world.cities.establishCity(Terrain.convertToIndex(X, Y), "Testville");
 

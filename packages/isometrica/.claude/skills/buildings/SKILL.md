@@ -104,6 +104,8 @@ saved.
 - The lab benches that ran the 2D client (buildings, demolition, replace,
   explosion, fire on `lab/bench/world.js`) were deleted in go3d step 08;
   city-sim's `npm run test:play3d` plays building, roads and demolish on 3D.
+- What plays a town on the game's economy is in `packages/city-sim-rules/tools`;
+  here `core/rules.test.js` plays one on an economy that asks nothing.
 - `npm run test:cities` opens generated cities in the real core (cut off,
   wants, network). `npm run test:core` plays one in node, twice the same,
   saved by region and put together the world to the byte, and over the

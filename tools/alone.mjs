@@ -3,7 +3,7 @@
  * package and what it may import: each is copied, by itself, to a folder of its
  * own with the packages under it (MAY: docs/restructure/PLAN.md's table), every
  * one of them given what its package.json declares and no more, and its tests
- * run there - isometrica's headless ones too. An import of anything else,
+ * run there - the world's headless ones too. An import of anything else,
  * however it is written, finds nothing. Exits 1 if any fails.
  *
  *   node tools/alone.mjs [name ...] [--keep]
@@ -34,7 +34,8 @@ var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."),
   // what is run of each but its npm test (test:earth is these again, with the
   // same files and terragen)
   MORE = {
-    isometrica: ["test:core", "test:cities", "test:traffic", "test:shares"],
+    isometrica: ["test:traffic"],
+    "city-sim-rules": ["test:core", "test:cities", "test:shares"],
   },
   args = process.argv.slice(2),
   keep = args.includes("--keep"),

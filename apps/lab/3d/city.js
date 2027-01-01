@@ -32,7 +32,7 @@ import { World, Bed, TYPES } from "isometrica/fixtures/trafficbed/bed";
 // a ground step and a storey, in tiles (city-data.md, Units)
 export var STEP = 0.25,
   STOREY = 0.375,
-  // where citygen's own test puts its cities (tools/citytest.mjs)
+  // where citygen's own test puts its cities (city-sim-rules tools/citytest.mjs)
   NEAR = [31979, 27187];
 
 // plan.at's colours: free, road, lot, water, kept

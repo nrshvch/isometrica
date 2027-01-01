@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Random from "shared/random";
+import FREE from "../../fixtures/freerules";
 import Logic from "./logic";
 import Mirror from "./mirror";
 import Server from "./server";
@@ -18,6 +19,7 @@ function at(x, y) {
 function world() {
   var rows = new Map(),
     w = new Logic({
+      rules: FREE,
       tick: 300000,
       saves: "mirror",
       storage: {

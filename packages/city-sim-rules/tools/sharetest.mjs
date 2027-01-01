@@ -1,5 +1,5 @@
 /**
- * The world's shares, headless, with no server: a generated town's world
+ * npm run test:shares - the world's shares, headless, with no server: a generated town's world
  * cut into shares (core/share, 384 tiles across), several of them run in
  * this thread by core/sharehub, and two clients (core/shareclient) looking
  * at different parts of it, subscribed to the shares their rings
@@ -15,15 +15,16 @@
  *   node tools/sharetest.mjs [--seconds=150] [--seed=3]
  *   node tools/sharetest.mjs --earth
  *
- * --earth: the towns of fixtures/earth.js that say what is `shared` of them,
+ * --earth: the towns of isometrica's fixtures/earth.js that say what is `shared` of them,
  * on the ground players stand on - the shares' too, as no server has it yet
  * (docs/restructure/PLAN.md) - each held to it.
  *
  * See packages/isometrica/.claude/skills/buildings/shares.md.
  */
 import { createHash } from "node:crypto";
-import { refuse, takes, whole } from "./args.mjs";
-import { loader } from "./coreloader.mjs";
+import { refuse, takes, whole } from "isometrica/tools/args";
+import { loader } from "isometrica/tools/coreloader";
+import { rulesIn } from "./rules.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -72,7 +73,9 @@ var Gen = (await load("/src/citygen/index.js")).default,
   Regions = await load("/src/core/persistence/regions.js"),
   ErrorCode = (await load("/src/core/errorcode.js")).default,
   Interest = await load("world-sync/interest"),
-  Shares = await load("world-sync/shares");
+  Shares = await load("world-sync/shares"),
+  //the game's economy, which every world here is on
+  RULES = await rulesIn(vite);
 
 var shareOfTile = ShareMod.shareOfTile,
   recordsOf = ShareMod.recordsOf,
@@ -82,6 +85,7 @@ var shareOfTile = ShareMod.shareOfTile,
 //shares are cut from (a save of today's shape, names and all)
 function townSave(real, out) {
   var world = new Logic({
+    rules: RULES,
     tick: TICK,
     saves: "sharetest",
     storage: memory(),
@@ -241,7 +245,7 @@ function run(made) {
     roadA = roadAt(world, hx + 22, ys.slice(0, 30));
 
   var hub = new ShareHub(
-    { tick: TICK, saves: "sharetest", catchUp: true },
+    { rules: RULES, tick: TICK, saves: "sharetest", catchUp: true },
     now,
   );
 
@@ -283,7 +287,7 @@ function run(made) {
 
     c.observer = c.interest.observer();
     c.shares = new ShareClient(
-      { tick: TICK, saves: "sharetest", catchUp: true },
+      { rules: RULES, tick: TICK, saves: "sharetest", catchUp: true },
       function (m) {
         outbox.push(m);
       },

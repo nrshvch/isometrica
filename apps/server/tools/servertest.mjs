@@ -30,6 +30,7 @@ import { takes, whole } from "isometrica/tools/args";
 import { flag, launch, seeded } from "isometrica/tools/world/page";
 import { loader } from "isometrica/tools/coreloader";
 import { worldOptions } from "city-sim-rules";
+import { rulesIn } from "city-sim-rules/tools/rules";
 
 takes(["--seed=", "--edge="], true);
 
@@ -220,6 +221,7 @@ async function tiles(page) {
     Logic = (await vite.ssrLoadModule("/src/core/logic.js")).default,
     { shareOfTile } = await vite.ssrLoadModule("/src/core/share.js"),
     world = new Logic({
+      rules: await rulesIn(vite),
       tick: worldOptions().tick,
       saves: "servertest",
       storage: {
@@ -307,7 +309,7 @@ async function overTheEdge(id, apart) {
     sockets = new Map(),
     home = -1,
     client = new ShareClient(
-      worldOptions(),
+      Object.assign(worldOptions(), { rules: await rulesIn(vite) }),
       function (m, share) {
         //any share's server does a command: the city's, for one of none here
         (sockets.get(share) || sockets.get(home)).send(JSON.stringify(m));

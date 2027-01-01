@@ -16,9 +16,8 @@ Who may import whom (`npm run lint` fails otherwise):
   engine, no three, nothing of `isometrica-view`.
 - `isometrica-view` - from `isometrica`, `engine` and what `isometrica` may.
 - `city-sim-rules` - from `isometrica` and `shared`.
-- `apps/city-sim` - from every package; `apps/lab` - from every one but
-  `city-sim-rules`; `apps/server` - from `city-sim-rules`, `isometrica`,
-  `world-sync` and `shared`.
+- `apps/city-sim`, `apps/lab` - from every package; `apps/server` - from
+  `city-sim-rules`, `isometrica`, `world-sync` and `shared`.
 - Each by its name, never by a path.
 - No package imports an app, no app another app.
 - Inside `isometrica-view`, the view contract (`packages/isometrica-view/docs/view.md`):
@@ -151,7 +150,9 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run build` (the game; also `build:city-sim`), `build:lab`.
   The packages are imported from source.
 - `npm run test:traffic`, `npm run test:cities`, `npm run test:core`,
-  `npm run test:shares` - isometrica's headless tests, on the core's noise.
+  `npm run test:shares` - the world's headless tests, on the core's noise: the
+  traffic's in `isometrica`, those that play a town on the game's economy in
+  `city-sim-rules`.
 - `npm run test:earth` - the same on Terragen's Earth, seed 1, the ground
   players stand on: cities, towns played, driven and shared at places of
   different kinds, held by value (`packages/isometrica/fixtures/earth.js`;
@@ -168,7 +169,7 @@ Many files are 20-120 KB, a third of it comments.
 - `npm run lint`, `npm test` (the unit tests of every package, one after the
   other, and what `apps/server` is made of), `npm run bench`. The game and the
   lab have no tests of their own there: theirs are driven in a browser, below.
-- `npm run test:alone` - the same tests and isometrica's headless ones, each
+- `npm run test:alone` - the same tests and the world's headless ones, each
   package in a folder with only what it may import and what its `package.json`
   declares (`tools/alone.mjs`; `-- <name>` one; a minute; CI runs it): a new
   package gets a row there.

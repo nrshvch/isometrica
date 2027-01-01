@@ -1,5 +1,5 @@
 /**
- * The core run headless, in node, with no browser: a generated town opened,
+ * npm run test:core - the core run headless, in node, with no browser: a generated town opened,
  * its clock moved on a frame at a time for some game hours, with commands
  * sent on the way (ground cleared, a building demolished, one put up, one
  * replaced, a block upgraded) - twice, and the two saves the same to the byte; fires
@@ -19,7 +19,7 @@
  *   node tools/coretest.mjs [--size=town] [--seed=3] [--hours=36]
  *   node tools/coretest.mjs --earth [--hours=36]
  *
- * --earth: the towns of fixtures/earth.js that say what is `played` on them,
+ * --earth: the towns of isometrica's fixtures/earth.js that say what is `played` on them,
  * on the ground players stand on, each held to it (of 36 hours). Under 32
  * hours the plan is not over (planOf): refused.
  *
@@ -30,11 +30,10 @@ import { Worker } from "node:worker_threads";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { refuse, takes, whole } from "./args.mjs";
-import { loader } from "./coreloader.mjs";
-import { HEADLESS, graph, strangers } from "./modulegraph.mjs";
-
-var here = path.dirname(fileURLToPath(import.meta.url));
+import { refuse, takes, whole } from "isometrica/tools/args";
+import { loader } from "isometrica/tools/coreloader";
+import { HEADLESS, graph, strangers } from "isometrica/tools/modulegraph";
+import { rulesIn } from "./rules.mjs";
 
 var flag = function (name, dflt) {
     var a = process.argv.find(function (x) {
@@ -79,7 +78,9 @@ function check(ok, what) {
   },
 );
 
-var server = await loader();
+var server = await loader(),
+  //the game's economy, which every world here is on
+  RULES = await rulesIn(server);
 
 //a Storage kept in memory, for the saves (core/persistence/citystore):
 //what is written to it counted
@@ -215,6 +216,7 @@ function planOf(world, Replacement, funded) {
 function play(Logic, Replacement, save) {
   var real = Date.UTC(2026, 0, 1),
     world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -335,6 +337,7 @@ function play(Logic, Replacement, save) {
 function reopen(Logic, save, away) {
   var data = JSON.parse(save),
     world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -380,6 +383,7 @@ function floors(Logic, T, RoadRules, RoadGraph, ErrorCode, save) {
 
   function open(data) {
     var world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -600,6 +604,7 @@ function waitsOverReload(Logic, Replacement, save) {
 
   function open(data) {
     var world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -677,6 +682,7 @@ function upgradesOverReload(Logic, Replacement, Levels, ErrorCode, save) {
 
   function open(data) {
     var world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -804,6 +810,7 @@ function responds(Logic, M, save) {
 
   function open(data) {
     var world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -1034,6 +1041,7 @@ function responds(Logic, M, save) {
  */
 function pacedSites(Logic, save) {
   var world = new Logic({
+    rules: RULES,
     tick: TICK,
     saves: "coretest",
     storage: memory(),
@@ -1093,6 +1101,7 @@ function pacedSites(Logic, save) {
 function byRegion(Logic, storage, at, save) {
   function open(store, now) {
     var world = new Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: store,
@@ -1185,6 +1194,7 @@ async function served(mods, save, threaded) {
 
   function make() {
     var w = new mods.Logic({
+      rules: RULES,
       tick: TICK,
       saves: "coretest",
       storage: memory(),
@@ -1274,6 +1284,7 @@ async function served(mods, save, threaded) {
     worker.postMessage({
       type: "open",
       options: { tick: TICK, saves: "coretest", catchUp: true },
+      ruled: true,
       opened: copy.persistence.opened,
     });
     send = function (c) {
@@ -1381,7 +1392,10 @@ try {
 
   //every file of the world and all they take in: no view, no engine, no three,
   //not the ground's mesher
-  var sources = path.join(here, "../src"),
+  var sources = path.join(
+      path.dirname(fileURLToPath(import.meta.resolve("isometrica/core/logic"))),
+      "..",
+    ),
     files = readdirSync(sources, { recursive: true }).filter(function (file) {
       return (
         /\.js$/.test(file) &&

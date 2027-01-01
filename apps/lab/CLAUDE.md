@@ -10,7 +10,8 @@ file, its folder, an entry in `ui/pages.js` and in `vite.config.js`'s inputs.
 - Imports isometrica, isometrica-view, the engine and `shared` by name, one way for each
   module (`isometrica/<path under src>`,
   `isometrica-view/<path under src>`): two copies of one would split the
-  world's state. Nothing imports the lab.
+  world's state. Nothing imports the lab. Of `city-sim-rules` only the economy
+  (`/economy`), which a world is made with.
 - `test:3d` and `test:contract` drive the pages 3d, models, ground and
   contract in Chromium (`tools/`): run them after a change to one, or to how
   the world is drawn.

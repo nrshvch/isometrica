@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import Logic from "isometrica/core/logic";
 import Terrain from "isometrica/core/terrain";
+import rules from "../src/economy.js";
 import { worldOptions } from "../src/index.js";
 
 //an arbitrary day: how long a world was away goes by it alone
@@ -34,6 +35,7 @@ function memory() {
 /** What the game's world is made with, its real clock now(). */
 export function options(now) {
   return Object.assign(worldOptions(), {
+    rules: rules,
     initialCity: null,
     storage: memory(),
     now: now,

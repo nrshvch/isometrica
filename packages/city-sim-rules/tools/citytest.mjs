@@ -1,26 +1,25 @@
 /**
- * Generates cities headless and checks them (fixtures/cities/check.js); exits 1
+ * npm run test:cities - generates cities headless and checks them (isometrica's
+ * fixtures/cities/check.js), opened on the game's economy; exits 1
  * on any failure, and on a size or a flag there is none of.
  *
  *   node tools/citytest.mjs [--size=tiny,town,city,metropolis] [--seed=N]
  *                           [--seeds=N] [--at=x,y] [--map]
  *   node tools/citytest.mjs --earth [--map]
  *
- * --earth: the cities of fixtures/earth.js instead, on the ground players
+ * --earth: the cities of isometrica's fixtures/earth.js instead, on the ground players
  * stand on, each held to what it was.
  *
  * See packages/isometrica/.claude/skills/citygen.
  */
-import { createServer } from "vite";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { oneOf, refuse, spot, takes, whole } from "./args.mjs";
+import { oneOf, refuse, spot, takes, whole } from "isometrica/tools/args";
+import { loader } from "isometrica/tools/coreloader";
+import { rulesIn } from "./rules.mjs";
 
 //the modules only look for a window to hang a namespace on
 globalThis.window = globalThis;
 
-var here = path.dirname(fileURLToPath(import.meta.url)),
-  args = process.argv.slice(2),
+var args = process.argv.slice(2),
   flag = function (name, dflt) {
     var a = args.findLast(function (x) {
       return x.indexOf("--" + name + "=") === 0;
@@ -41,20 +40,15 @@ if (earth && args.some((a) => /^--(size|seed|seeds|at)=/.test(a)))
 whole("seed", seed, 0);
 whole("seeds", seeds, 1);
 
-var server = await createServer({
-  root: path.join(here, ".."),
-  configFile: false,
-  logLevel: "error",
-  appType: "custom",
-  server: { middlewareMode: true, hmr: false, watch: null },
-  optimizeDeps: { noDiscovery: true, include: [] },
-});
+var server = await loader();
 
 var failures = 0;
 
 try {
   var Gen = await server.ssrLoadModule("/src/citygen/index.js"),
-    Check = await server.ssrLoadModule("/fixtures/cities/check.js");
+    Check = await server.ssrLoadModule("/fixtures/cities/check.js"),
+    //the game's economy: what a city opened in the game goes without
+    rules = await rulesIn(server);
 
   var Earth = earth && (await server.ssrLoadModule("/fixtures/earth.js"));
 
@@ -76,7 +70,7 @@ try {
         ? Earth.cityOn(run)
         : Gen.default({ size: run.size, seed: run.seed, near: at }),
       took = performance.now() - started,
-      report = Check.check(out),
+      report = Check.check(out, rules),
       known = false;
 
     if (earth) {

@@ -74,8 +74,7 @@ npm run build        # into dist/
 npm run dev:worker   # built, and served by the Worker with its saves, http://localhost:8787
 ```
 
-The generated cities are checked by isometrica's `npm run test:cities`
-(`npm run test:cities` at the root).
+The generated cities are checked by `npm run test:cities` at the root.
 
 ### Saves
 

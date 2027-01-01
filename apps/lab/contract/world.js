@@ -5,6 +5,7 @@
  * See apps/lab/.claude/skills/lab/SKILL.md (The contract page).
  */
 import Core from "isometrica/core/main";
+import rules from "city-sim-rules/economy";
 import Climate from "isometrica/core/climate";
 import Host from "isometrica-view/view/host";
 import BuildingData from "isometrica/data/buildings";
@@ -61,7 +62,12 @@ export function open() {
     return GREEN;
   });
 
-  var core = new Core.Logic({ tick: 300000, saves: "lab.contract" });
+  var core = new Core.Logic({
+    tick: 300000,
+    saves: "lab.contract",
+    //the city builder's economy: what its tools' price tags tell
+    rules: rules,
+  });
 
   core.start();
   core.time.setTime(TEN);

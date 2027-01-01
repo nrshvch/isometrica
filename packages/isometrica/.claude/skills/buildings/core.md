@@ -1,7 +1,7 @@
 # The core: one clock, chance, names, commands
 
 `core/` is the world with no browser in it: `npm run test:core`
-(`tools/coretest.mjs`) runs it in node - a generated town opened, the clock
+(city-sim-rules' `tools/coretest.mjs`: on the game's economy) runs it in node - a generated town opened, the clock
 moved on a frame at a time for game hours with commands sent on the way,
 twice, and the two saves the same to the byte; saved by region on the way
 and put together again the world to the byte, opened again from its

@@ -76,7 +76,8 @@ export function map(plan) {
   return rows.join("\n");
 }
 
-export function check(out) {
+//rules: the economy the city is opened on (core/rules), whose wants it tells
+export function check(out, rules) {
   var plan = out.plan,
     problems = [],
     graded = plan.graded,
@@ -106,7 +107,7 @@ export function check(out) {
     opened = null;
 
   if (out.save) {
-    opened = open(out.save);
+    opened = open(out.save, rules);
     wants = opened.wants;
 
     ["cutOff", "road", "water"].forEach(function (w) {
@@ -273,8 +274,8 @@ function memory() {
   };
 }
 
-//the world a save is of, opened as the game does
-export function worldOf(save) {
+//the world a save is of, opened as the game does, on an economy
+export function worldOf(save, rules) {
   globalThis.localStorage = globalThis.localStorage || memory();
   globalThis.addEventListener = globalThis.addEventListener || function () {};
   globalThis.removeEventListener =
@@ -284,7 +285,12 @@ export function worldOf(save) {
     removeEventListener: function () {},
   };
 
-  var world = new Logic({ tick: 300000, saves: "citytest", initialCity: null });
+  var world = new Logic({
+    tick: 300000,
+    saves: "citytest",
+    initialCity: null,
+    rules: rules,
+  });
   world.start();
   world.pause();
   world.persistence.open(null, save);
@@ -294,8 +300,8 @@ export function worldOf(save) {
 }
 
 //opens the save and asks every building what it lacks
-export function open(save) {
-  var city = worldOf(save).cities.getCities()[0],
+export function open(save, rules) {
+  var city = worldOf(save, rules).cities.getCities()[0],
     wants = {},
     beds = 0,
     jobs = 0;

@@ -54,8 +54,18 @@ buildings): `open` does no `init`.
        (`wordFor` added to them, a want in words). The screens up before any world
        is ask `city-sim-rules/prices` and `/worth`, so that a page's first load
        still has no core in it. Lint keeps the economy's files from everybody else.
-4. The test tools take the rules; isometrica keeps one town played on rules
-   that charge nothing.
+4. [x] The test tools take the rules, each world made in a test or a tool given
+       them by name: nothing but `core/rules.test.js` is on the default any more.
+       `test:core`, `test:cities` and `test:shares` are `city-sim-rules`' now
+       (`tools/`): what they hold by value (treasuries, people, wants, saves, frames)
+       is a town's on the game's economy, which isometrica may not import, and one
+       named to them by a flag would have been the same import unseen. Their
+       checks of the world alone went with them, whole, rather than be cut in two.
+       Their places and pins stay (`isometrica/fixtures/earth.js`), and so does
+       `test:traffic`, on an economy that asks nothing: of a city it drives the roads
+       alone, and its pins held. The lab may import `city-sim-rules`.
+       What isometrica plays by itself: `core/rules.test.js`, a town on free rules
+       played, mirrored, saved, on a worker and in shares.
 5. The numbers move.
 6. The services, `worth.js`, `produce` and `demand` move.
 7. The default goes; lint, `CLAUDE.md`s, skills.

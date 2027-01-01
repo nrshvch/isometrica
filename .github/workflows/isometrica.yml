@@ -40,7 +40,7 @@ on:
       - "!packages/isometrica/terrain/**"
       - "!packages/isometrica-view/go3d/**"
       - "!packages/isometrica-view/sound-design/**"
-      - "!packages/city-sim-rules/**"
+      - "!packages/city-sim-rules/fixtures/**"
       - "!apps/lab/tools/**"
       - "package.json"
       - "package-lock.json"

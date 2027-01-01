@@ -23,7 +23,7 @@ table)`: the numbers a copy is checked by.
 - `core/serve.js` - the server on a worker: messages in, frames and saves
   out. The game's own entry puts it on a Web Worker, with its rules
   (`apps/city-sim/src/server.worker.js`);
-  `tools/coreworker.mjs` on a node thread (`test:core`).
+  city-sim-rules' `tools/coreworker.mjs` on a node thread (`test:core`).
 - `view/host.js` - `InThread` (default), `OnWorker`, `OnServer` (a
   share of the world on a server: shares.md), `Still` (a lab stage with no
   world). `client/vkaria.js` makes the host (or is handed

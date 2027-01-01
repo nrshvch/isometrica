@@ -10,7 +10,7 @@
 //   isometrica-view <- isometrica, engine, ground, terragen, world-sync, shared
 //   city-sim-rules <- isometrica, shared
 //   city-sim    <- every package
-//   lab         <- every package but city-sim-rules
+//   lab         <- every package
 //   server      <- city-sim-rules, isometrica, world-sync, shared
 //
 // - no package imports an app, no app another; and inside isometrica-view, the view contract (packages/isometrica-view/docs/view.md):
@@ -67,7 +67,7 @@ var ENGINE = "(^|/)engine(/|$)",
     "^(events|namespace|engine-three|engine-packages|reactive-property)(/|$)|^shared/(replica|shares|interest|schedule)(/|$)";
 
 var ORDER =
-  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps; isometrica <- city-sim-rules <- city-sim, server; each by its name (see CLAUDE.md, Packages).";
+  "Dependencies go shared <- world-sync, engine, terragen <- ground <- isometrica <- isometrica-view (from engine too) <- the apps; isometrica <- city-sim-rules <- city-sim, lab, server; each by its name (see CLAUDE.md, Packages).";
 
 // no-restricted-imports for import and export ... from; no-restricted-syntax
 // for require() - CommonJS tools - and import(), by a string or by a template
@@ -366,11 +366,7 @@ export default [
     [LAB, SERVER, SERVER_BESIDE, ECONOMY],
     "city-sim",
   ),
-  boundary(
-    ["apps/lab/**"],
-    [CITY_SIM, SERVER, SERVER_BESIDE, RULES, ECONOMY],
-    "lab",
-  ),
+  boundary(["apps/lab/**"], [CITY_SIM, SERVER, SERVER_BESIDE, ECONOMY], "lab"),
   boundary(
     ["apps/server/**"],
     [ISOMETRICA_VIEW, ENGINE, TERRAGEN, GROUND, THREE, CITY_SIM, LAB, ECONOMY],
