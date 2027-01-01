@@ -53,8 +53,10 @@ var LANE = 0.15,
   //how long one waiting for a junction, held up by what is going through
   //it, lets others whose ways cross its own go first, ms
   PATIENCE = 4000,
-  //how long whether a tile is a junction is taken as found, ms
+  //how long whether a tile is a junction is taken as found, ms - and how
+  //many tiles' answers are kept before the lot is let go
   JUNCTION_TTL = 1000,
+  JUNCTIONS_KEPT = 16384,
   //how far past what it overtakes it goes before pulling back in, and how
   //far ahead the other lane has to be clear on top of that
   PASS_CLEAR = 0.2,
@@ -2910,7 +2912,11 @@ function Traffic(roadman) {
   //junction tile -> {holders: [{d, i, o}], waiting: [{d, i, o, since, at,
   //ready}]}
   this.junctions = new Map();
+  //whether a tile is a junction, as found: tile -> twice the number of the
+  //time it was found in (_junctionGen), and one more for a junction - so a
+  //new time forgets them all with nothing cleared
   this._isJunction = new Map();
+  this._junctionGen = 1;
   this._loops = new Map();
   this._junctionAt = 0;
   //the tiles a driver looks along (tilesAlong), kept
@@ -2992,8 +2998,10 @@ Traffic.prototype.frame = function (now) {
   this.index.clear();
 
   if (now - this._junctionAt > JUNCTION_TTL) {
-    this._isJunction.clear();
-    this._loops.clear();
+    this._junctionGen++;
+    //(emptied only once it has grown past a town's worth of tiles)
+    if (this._isJunction.size > JUNCTIONS_KEPT) this._isJunction.clear();
+    if (this._loops.size > 0) this._loops.clear();
     this._junctionAt = now;
   }
 
@@ -3103,7 +3111,8 @@ Traffic.prototype.tilesAlong = function (driver, far) {
 Traffic.prototype.isJunction = function (tile) {
   var known = this._isJunction.get(tile);
 
-  if (known !== undefined) return known;
+  if (known !== undefined && known >> 1 === this._junctionGen)
+    return (known & 1) === 1;
 
   var n = 0,
     oneWay = false,
@@ -3126,7 +3135,7 @@ Traffic.prototype.isJunction = function (tile) {
   }
 
   known = n >= 3 || (n === 2 && oneWay && bothWays);
-  this._isJunction.set(tile, known);
+  this._isJunction.set(tile, this._junctionGen * 2 + (known ? 1 : 0));
 
   return known;
 };

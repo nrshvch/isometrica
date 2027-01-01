@@ -376,6 +376,8 @@ function look(self) {
     for (var k = 0; k < buildings.length; k++) {
       var b = buildings[k];
 
+      //nearly all of them, and nothing read of one but whether it burns
+      if (!Fire.alight(b, t)) continue;
       if (self.calls.has(b.tile) || !owned(self, b.tile)) continue;
       if (Fire.of(b, t) === null) continue;
       if (networkOf(self.world, b) !== networks[i]) continue;
@@ -394,6 +396,9 @@ function look(self) {
       self.calls.set(b.tile, call);
     }
   }
+
+  //no call on, as nearly always: nothing to see to
+  if (self.calls.size === 0) return;
 
   var over = [];
 

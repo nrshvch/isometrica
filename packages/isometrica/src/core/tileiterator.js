@@ -31,6 +31,7 @@ function isInt(c) {
 
 TileIterator.prototype = Object.create(null);
 
+// @hot every tick, a building: the next tile it stands on
 TileIterator.next = function (iterator) {
   if (iterator.done === true) return -1;
 
