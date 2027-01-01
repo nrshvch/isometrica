@@ -15,19 +15,19 @@ In the order they are to be taken: what was measured to cost most first,
 then what is not measured yet by how many players it reaches. A brief each
 in `phases/`.
 
-|     | phase                                                   | costs (measured)                                                | state                                        | branch                                       |
-| --- | ------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------- |
-| 00  | the tools and the standard                              | -                                                               | **done**                                     | the program's                                |
-| 01  | the ground read and meshed on the page's thread         | 250-640 KB a frame over new ground, 130-360 collections a phase | **in hand** (2027-01-01)                     | a worktree of the first session; see the log |
-| 02  | the traffic and the roads' rules                        | 25-49 KB a frame, always                                        | **in hand** (2027-01-01)                     | a worktree of the first session; see the log |
-| 03  | the view's frame                                        | 7-20 KB a frame of its own, 9 KB of three's                     | **mostly done**; its brief says what is left | the program's                                |
-| 04  | the worker's thread                                     | not measured: the tool first                                    | open                                         |                                              |
-| 05  | what the world does by the clock (tick, economy, saves) | 2 KB a frame at a town; a city not measured                     | open                                         |                                              |
-| 06  | a model's first build, a chunk of buildings             | one freeze found and fixed; the rest not measured               | open                                         |                                              |
-| 07  | the player's tools and the overlays                     | not measured                                                    | open                                         |                                              |
-| 08  | a world on many machines (world-sync, shares, server)   | not measured                                                    | open                                         |                                              |
-| 09  | what runs once (a city generated, loading)              | not measured                                                    | open                                         |                                              |
-| 10  | holding the line (the budget in CI, the marks' reach)   | -                                                               | open; beside the others                      |                                              |
+|     | phase                                                   | costs (measured)                                                                      | state                                                                    | branch        |
+| --- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------- |
+| 00  | the tools and the standard                              | -                                                                                     | **done**                                                                 | the program's |
+| 01  | the ground read and meshed on the page's thread         | 200-620 KB a frame over new ground, 57-285 collections a phase (was 250-640, 130-360) | **a first pass in; open** - its brief says what is left, `touched` first |               |
+| 02  | the traffic and the roads' rules                        | 8 KB a frame at rest (was 25)                                                         | **a first pass in; open** - its brief says what is left                  |               |
+| 03  | the view's frame                                        | 7-20 KB a frame of its own, 9 KB of three's                                           | **mostly done**; its brief says what is left                             | the program's |
+| 04  | the worker's thread                                     | not measured: the tool first                                                          | open                                                                     |               |
+| 05  | what the world does by the clock (tick, economy, saves) | 2 KB a frame at a town; a city not measured                                           | open                                                                     |               |
+| 06  | a model's first build, a chunk of buildings             | one freeze found and fixed; the rest not measured                                     | open                                                                     |               |
+| 07  | the player's tools and the overlays                     | not measured                                                                          | open                                                                     |               |
+| 08  | a world on many machines (world-sync, shares, server)   | not measured                                                                          | open                                                                     |               |
+| 09  | what runs once (a city generated, loading)              | not measured                                                                          | open                                                                     |               |
+| 10  | holding the line (the budget in CI, the marks' reach)   | -                                                                                     | open; beside the others                                                  |               |
 
 04-09 do not touch each other's files and can be taken by sessions side by
 side. 01 and 04 share files (the ground's code runs on both threads): 04
@@ -44,5 +44,10 @@ after 01.
   (`2824835`), the view's frame to the standard (`6a8362d` and after),
   `test:same3d`, the scan, this program. At rest now 66 KB a frame, one
   collection; of it 19 KB three.js's own and 25 KB the traffic's (phase 02).
-  Phases 01 and 02 were started by two agents on worktrees of this session:
-  what they brought back is in the ledger below this line once merged.
+  Phases 01 and 02 had a first pass each by an agent on a worktree of this
+  session, merged here: at rest 51 KB a frame now, a turn 48 KB and no
+  collection, new ground 200-620 KB (the ledger). The game's pictures at six
+  stops are the bytes they were at `1c7bdae` after all of it. Two things
+  found on the way are the next to do: a chunk's every tile asked by its
+  number, which Chrome boxes (phase 01's brief; audit, 9), and the way
+  points' two shapes (phase 02's).

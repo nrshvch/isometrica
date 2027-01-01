@@ -5,13 +5,25 @@ frame on the page's thread, the phase's mean; c = young collections in the
 phase. A row a change that moved a number. The raw outputs are not kept:
 run it again at the commit.
 
-| at        | what                                                                                        |        rest |   pan slow |     pan near |      turn |         zoom |      pan far |
-| --------- | ------------------------------------------------------------------------------------------- | ----------: | ---------: | -----------: | --------: | -----------: | -----------: |
-| `1c7bdae` | before (not warmed)                                                                         | 345,952 c40 |    486,737 |      686,188 |   551,557 |    1,921,155 |    1,100,915 |
-| `a2b4b9f` | a farm's pens kept (not warmed)                                                             |     112,502 |            |              |           |              |              |
-| `692faf5` | the tool warms a phase up: the numbers from here on                                         |   80,790 c0 | 102,540 c1 | 250,620 c134 | 88,701 c1 | 605,457 c362 | 637,768 c210 |
-| `6a8362d` | pools' depth programs put, one upload range, the frame's closure                            |   65,762 c1 |            |              |           |              |              |
-| phase 03  | `seenAt` by a typed scratch, the camera's timer re-armed, buildings' and felling's closures |             |  93,722 c0 |              |           |              |              |
+| at            | what                                                                                        |        rest |   pan slow |     pan near |      turn |         zoom |      pan far |
+| ------------- | ------------------------------------------------------------------------------------------- | ----------: | ---------: | -----------: | --------: | -----------: | -----------: |
+| `1c7bdae`     | before (not warmed)                                                                         | 345,952 c40 |    486,737 |      686,188 |   551,557 |    1,921,155 |    1,100,915 |
+| `a2b4b9f`     | a farm's pens kept (not warmed)                                                             |     112,502 |            |              |           |              |              |
+| `692faf5`     | the tool warms a phase up: the numbers from here on                                         |   80,790 c0 | 102,540 c1 | 250,620 c134 | 88,701 c1 | 605,457 c362 | 637,768 c210 |
+| `6a8362d`     | pools' depth programs put, one upload range, the frame's closure                            |   65,762 c1 |            |              |           |              |              |
+| phase 03      | `seenAt` by a typed scratch, the camera's timer re-armed, buildings' and felling's closures |             |  93,722 c0 |              |           |              |              |
+| phases 01, 02 | the traffic's and the ground's first pass, all together                                     |   51,348 c1 |  63,255 c2 |  203,651 c57 | 48,395 c0 | 469,657 c285 | 617,453 c129 |
+
+The same as shares of where it started, warmed (`692faf5`): rest 64%, pan
+slow 62%, pan near 81%, turn 55%, zoom 78%, pan far 97%. Over new ground a
+phase's bytes go with the worker's pace - how many chunks came in its
+frames - so a function's own row is to be trusted before the phase's sum.
+
+Headless, by the agents' own harnesses (node, not kept in the repository):
+the traffic and the tick for 106 cars 189,305 -> 22,696 bytes a frame, 1.70 ->
+0.49 ms; a chunk looked over (`touched`) 52,116 -> 1,971 bytes; a chunk's
+trees 4.0 -> 2.4 MB of heap and 13.1 -> 4.7 MB of buffers at level 0; a
+height of the Earth 33 -> 16 KB.
 
 What else was learnt:
 
