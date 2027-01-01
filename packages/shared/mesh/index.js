@@ -917,9 +917,16 @@ export function addPlaced(w, src, x, y, z, yaw, sx, sy, sz) {
   w.t += src.indices.length;
 }
 
+// @hot a geometry copied into a writer: every plant of a chunk
 function copyDetails(w, src, v0, n) {
-  if (!src.details) return;
-  w.details.set(src.details.subarray(0, n * 4), v0 * 4);
+  var from = src.details,
+    to = w.details,
+    o = v0 * 4;
+
+  if (!from) return;
+  // (no view of it made where it is as long as its vertices say)
+  if (from.length === n * 4) to.set(from, o);
+  else for (var i = 0; i < n * 4; i++) to[o + i] = from[i];
   w.detailed = true;
 }
 

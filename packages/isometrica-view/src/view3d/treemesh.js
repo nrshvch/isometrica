@@ -6,7 +6,7 @@
  * those in the buildings' own list: a tree planted, one knocked down by a
  * blast (treesOf). See trees.js, which draws them.
  */
-import { reset, finish, writer, addTurned } from "shared/mesh";
+import { reset, finish, room, writer, addTurned } from "shared/mesh";
 import Terrain from "isometrica/core/terrain";
 import Climate from "isometrica/core/climate";
 import Rotation from "isometrica/core/rotation";
@@ -46,6 +46,29 @@ TREES.TREES.forEach(function (t) {
   NAME.set(t.code, t.sprite);
 });
 
+// what a name says of its plant, read once a name: it lies, is stones, a
+// spruce, of the cold
+var KINDS = new Map(),
+  LYING = 1,
+  STONES = 2,
+  SPRUCE = 4,
+  SNOWY = 8;
+
+// @hot every plant of a chunk put down
+function kindOf(name) {
+  var kind = KINDS.get(name);
+
+  if (kind === undefined) {
+    kind =
+      (LIES.test(name) ? LYING : 0) |
+      (/stone/.test(name) ? STONES : 0) |
+      (/^spruce/.test(name) ? SPRUCE : 0) |
+      (COLD.test(name) ? SNOWY : 0);
+    KINDS.set(name, kind);
+  }
+  return kind;
+}
+
 /** A tree's model's name by its code, undefined for no tree. */
 export function nameOf(code) {
   return NAME.get(code);
@@ -58,7 +81,7 @@ export function rockOf(code) {
 
 /** The snow on a plant `name` of tile tx, ty, 0..1. */
 export function snowOn(name, tx, ty) {
-  return COLD.test(name) ? 0.85 : Climate.snowAt(tx, ty);
+  return kindOf(name) & SNOWY ? 0.85 : Climate.snowAt(tx, ty);
 }
 
 /** Whether a plant lies on the ground, however that slopes. */
@@ -341,11 +364,13 @@ function slimmed(w, v0, x, y, z) {
 }
 
 // what was found at level k; casting: what casts for it there instead
+// @hot a chunk's plants meshed: every one of them, a level
 function put(w, k, casting) {
   var F = found;
 
   for (var n = 0; n < F.n; n++) {
     var name = F.name[n],
+      kind = kindOf(name),
       v0 = w.v,
       model;
 
@@ -368,7 +393,7 @@ function put(w, k, casting) {
     // (a heap's dark sides are what its stones cast on one another: till they
     // are a few pixels)
     model = casting
-      ? castModel(name, k > (/stone/.test(name) ? 2 : 1))
+      ? castModel(name, k > (kind & STONES ? 2 : 1))
       : plantModel(name, k);
     if (model === null) continue;
     plant(
@@ -381,9 +406,9 @@ function put(w, k, casting) {
       F.lies[n],
       F.sx[n],
       F.sz[n],
-      LIES.test(name),
+      (kind & LYING) !== 0,
     );
-    if (casting && !/^spruce/.test(name))
+    if (casting && !(kind & SPRUCE))
       slimmed(w, v0, F.x[n] + 0.5, F.high[n], F.y[n] + 0.5);
   }
 }
@@ -412,7 +437,7 @@ export function treesOf(core, key, k, w, count, except) {
   if (k > 0) {
     find(core, cx, cy, 0, 0, CHUNK, except);
     all = found.n;
-    put(w, k);
+    put(w, k, false);
     cast = w.t;
     seen = w.v;
     put(w, k, true);
@@ -435,9 +460,9 @@ export function treesOf(core, key, k, w, count, except) {
       );
       all += found.n;
       cells[c] = w.t;
-      put(w, 0);
+      put(w, 0, false);
       cells[n + c] = rest[0].t;
-      put(rest[0], 1);
+      put(rest[0], 1, false);
       cells[n * 2 + c] = rest[1].t;
       put(rest[1], 1, true);
     }
@@ -445,35 +470,82 @@ export function treesOf(core, key, k, w, count, except) {
     // each lot after all of the one before
     for (var l = 0; l < 2; l++) {
       for (c = 0; c < n; c++) cells[n * (l + 1) + c] += w.t;
-      if (rest[l].t > 0) addTurned(w, finish(rest[l]), 0, 0, 0, 0, 0, 0);
+      if (rest[l].t > 0) after(w, rest[l]);
     }
     cells[n * 3] = w.t;
   }
   count[0] = all;
   if (w.t === 0) return null;
 
-  var g = finish(w);
+  // the writer's geometry (shared/mesh finish), each array made once, as long
+  // as it is kept. What only casts is where it is and no more (a shadow's
+  // draw reads nothing else): the rest of a corner is over two thirds of its
+  // bytes
+  var kept = Math.min(seen, w.v),
+    indices = w.v <= 65536 ? new Uint16Array(w.t) : new Uint32Array(w.t),
+    g = {
+      positions: wholes(w.positions, w.v * 3),
+      normals: w.normals.slice(0, kept * 3),
+      colors: w.colors.slice(0, kept * 3),
+      indices: indices,
+      vertices: w.v,
+      triangles: w.t / 3,
+    };
 
-  g.positions = wholes(g.positions);
-  // what only casts is where it is and no more (a shadow's draw reads
-  // nothing else): the rest of a corner is over two thirds of its bytes
-  if (seen < g.vertices) {
-    g.normals = g.normals.slice(0, seen * 3);
-    g.colors = g.colors.slice(0, seen * 3);
-    if (g.details) g.details = g.details.slice(0, seen * 4);
-  }
+  if (w.detailed) g.details = w.details.slice(0, kept * 4);
+  for (var i = 0; i < w.t; i++) indices[i] = w.indices[i];
   if (cells !== null) g.cells = cells;
   if (cast >= 0) g.cast = cast;
   return g;
 }
 
-// positions in UNITs
-function wholes(p) {
-  var out = new Int16Array(p.length);
+// the first n of positions p in UNITs
+function wholes(p, n) {
+  var out = new Int16Array(n);
 
-  for (var i = 0; i < p.length; i++) out[i] = Math.round(p[i] / UNIT);
+  for (var i = 0; i < n; i++) out[i] = Math.round(p[i] / UNIT);
 
   return out;
+}
+
+// writer src's geometry after w's, where it is: what addTurned makes of it
+// finished, unturned, with no copy of it made between
+// @hot a chunk's nearest plants meshed: every vertex of its second level
+function after(w, src) {
+  var n = src.v,
+    count = src.t,
+    v0 = w.v,
+    t0 = w.t,
+    i;
+
+  room(w, n, count);
+
+  var sp = src.positions,
+    sn = src.normals,
+    sc = src.colors,
+    sd = src.details,
+    si = src.indices,
+    wp = w.positions,
+    wn = w.normals,
+    wc = w.colors,
+    wd = w.details,
+    wi = w.indices,
+    o = v0 * 3;
+
+  for (i = 0; i < n * 3; i++) {
+    // (0 + : a -0 comes out 0, as it did turned)
+    wp[o + i] = 0 + sp[i];
+    wn[o + i] = sn[i];
+    wc[o + i] = sc[i];
+  }
+  for (i = 0; i < n; i++) wd[(v0 + i) * 4 + 2] = -1;
+  if (src.detailed) {
+    for (i = 0; i < n * 4; i++) wd[v0 * 4 + i] = sd[i];
+    w.detailed = true;
+  }
+  for (i = 0; i < count; i++) wi[t0 + i] = v0 + si[i];
+  w.v = v0 + n;
+  w.t = t0 + count;
 }
 
 var CELLS = [writer(1 << 12, 1 << 13), writer(1 << 12, 1 << 13)];

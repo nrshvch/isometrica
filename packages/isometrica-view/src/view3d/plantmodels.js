@@ -1132,8 +1132,26 @@ function stoneFace(s, a, b, c, from, high, side) {
 
 /* --- Levels ------------------------------------------------------------- */
 
+// a name's models made: the whole one, what casts near and far, then its
+// levels (undefined: not made yet; what casts may be null)
 var MADE = new Map(),
-  GROWN = new Map();
+  GROWN = new Map(),
+  WHOLE = 0,
+  NEAR = 1,
+  FAR = 2,
+  LEVEL = 3;
+
+function madeOf(name) {
+  var made = MADE.get(name);
+
+  if (made === undefined) {
+    // alloc: once a name
+    made = new Array(LEVEL + LEVELS).fill(undefined);
+    MADE.set(name, made);
+  }
+
+  return made;
+}
 
 // how much wider than its own sums say a level's stones or posts are made
 // (sized)
@@ -1324,10 +1342,10 @@ function lightOf(ny) {
  * its tiers and tufts, which nothing sees of one that stands.
  */
 export function wholeModel(name) {
-  var key = name + "/whole",
-    g = MADE.get(key);
+  var made = madeOf(name),
+    g = made[WHOLE];
 
-  if (g === undefined) MADE.set(key, (g = make(name, 0, false, true)));
+  if (g === undefined) made[WHOLE] = g = make(name, 0, false, true);
 
   return g;
 }
@@ -1339,15 +1357,16 @@ export function wholeModel(name) {
  * on tier, as near by: no line of shade goes out at the switch. Null: none.
  */
 export function castModel(name, far) {
-  var key = name + (far ? "/far" : "/near"),
-    g = MADE.get(key);
+  var made = madeOf(name),
+    slot = far ? FAR : NEAR,
+    g = made[slot];
 
   if (g !== undefined) return g;
   if (/^spruce/.test(name)) g = make(name, far ? 3 : 1, true);
   else if (/^pine/.test(name)) g = far ? make(name, 3, true) : make(name, 2);
   else if (far && /stone|log|stump/.test(name)) g = null;
   else g = make(name, 3, far);
-  MADE.set(key, g);
+  made[slot] = g;
   return g;
 }
 
@@ -1405,8 +1424,8 @@ function matched(g, first, dim) {
  * closed on every side, for one lying (`foot`: how thick its trunk is).
  */
 export function plantModel(name, k) {
-  var key = name + "/" + k,
-    g = MADE.get(key);
+  var made = madeOf(name),
+    g = made[LEVEL + k];
 
   if (g === undefined) {
     g =
@@ -1418,7 +1437,7 @@ export function plantModel(name, k) {
     if (k === 3 && /^spruce/.test(name))
       matched(g, castModel(name, false), 0.96);
     else if (k > 0) matched(g, plantModel(name, 0), 1);
-    MADE.set(key, g);
+    made[LEVEL + k] = g;
   }
   return g;
 }
