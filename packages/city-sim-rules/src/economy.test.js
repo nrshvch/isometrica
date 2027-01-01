@@ -1,10 +1,10 @@
 /**
  * The economy as it is handed to cities: all they ask of their rules, by the
- * least they go on (isometrica fixtures/freerules), and nothing it does not.
+ * least they go on (fixtures/freerules), and nothing it does not.
  */
 import { expect, it } from "vitest";
 import Terrain from "isometrica/core/terrain";
-import FREE from "isometrica/fixtures/freerules";
+import FREE from "../fixtures/freerules";
 import { founded, newWorld } from "../fixtures/play";
 import rules from "./economy";
 

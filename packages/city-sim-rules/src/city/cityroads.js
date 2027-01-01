@@ -4,16 +4,12 @@
  * See packages/isometrica/.claude/skills/buildings/city.md (Area and road network).
  */
 import Events from "shared/events";
-import * as RoadRules from "../roadrules";
-import BuildingData from "../../data/buildings";
-import BuildingClassCode from "../../data/classcode";
-import BuildingState from "../buildingstate";
-import Terrain from "../terrain";
-import TileIterator from "../tileiterator";
-
-import namespace from "../namespace.js";
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Roads = CityRoads;
+import * as RoadRules from "isometrica/core/roadrules";
+import BuildingData from "isometrica/data/buildings";
+import BuildingClassCode from "isometrica/data/classcode";
+import BuildingState from "isometrica/core/buildingstate";
+import Terrain from "isometrica/core/terrain";
+import TileIterator from "isometrica/core/tileiterator";
 
 /**
  * How far a building's area, or a road tile's, reaches round each of its

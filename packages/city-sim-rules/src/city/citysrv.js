@@ -2,12 +2,8 @@
  * Created by denis on 9/17/14.
  */
 import City from "./city";
-import commandsOf from "./city/citycommands";
-import namespace from "./namespace.js";
+import commandsOf from "./citycommands";
 import Events from "shared/events";
-
-var Core = namespace("Isometrica.Core");
-Core.CityService = CityService;
 
 var events = {
   cityNew: 0,

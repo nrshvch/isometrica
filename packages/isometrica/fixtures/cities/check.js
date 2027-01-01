@@ -75,8 +75,8 @@ export function map(plan) {
   return rows.join("\n");
 }
 
-//game: {newWorld, citiesOf} its worlds and their cities, who tell what goes without
-export function check(out, game) {
+//open: the game's: a save opened, and what every building of it goes without (wants)
+export function check(out, open) {
   var plan = out.plan,
     problems = [],
     graded = plan.graded,
@@ -106,7 +106,7 @@ export function check(out, game) {
     opened = null;
 
   if (out.save) {
-    opened = open(out.save, game);
+    opened = open(out.save);
     wants = opened.wants;
 
     ["cutOff", "road", "water"].forEach(function (w) {
@@ -295,33 +295,4 @@ export function worldOf(save, make) {
   world.persistence.halt();
 
   return world;
-}
-
-//opens the save and asks every building what it lacks
-export function open(save, game) {
-  var city = game.citiesOf(worldOf(save, game.newWorld)).getCities()[0],
-    wants = {},
-    beds = 0,
-    jobs = 0;
-
-  city.buildingService.getBuildings().forEach(function (b) {
-    var want = city.rules.want(city, b);
-
-    if (want !== null)
-      (wants[want] || (wants[want] = [])).push(
-        (b.tile & 0xffff) + "," + (b.tile >>> 16) + ":" + b.buildingCode,
-      );
-
-    beds += city.bedsOf(b);
-    jobs += city.jobsOf(b);
-  });
-
-  return {
-    wants: wants,
-    population: city.population.getPopulation(),
-    capacity: city.population.getCapacity(),
-    beds: beds,
-    jobs: jobs,
-    budget: city.getBudget(),
-  };
 }

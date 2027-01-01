@@ -62,7 +62,7 @@ try {
 
   var Earth = earth && (await server.ssrLoadModule("/fixtures/earth.js")),
     //what the game's economy makes of each of them, held too
-    Towns = earth && (await mine("towns")),
+    Towns = await mine("towns"),
     BOOKS = earth && (await mine("townpins")).BOOKS;
 
   var all = earth ? [] : sizes ? sizes.split(",") : Object.keys(Gen.SIZES),
@@ -83,7 +83,7 @@ try {
         ? Earth.cityOn(run)
         : Gen.default({ size: run.size, seed: run.seed, near: at }),
       took = performance.now() - started,
-      report = Check.check(out, game),
+      report = Check.check(out, Towns.wantsOf),
       known = false;
 
     if (earth) {

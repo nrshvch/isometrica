@@ -2,15 +2,12 @@
  * Created by User on 19.08.2014.
  */
 import Events from "shared/events";
-import BuildingCode from "../../data/buildingcode";
-import ErrorCode from "../errorcode";
-import Resource from "../resourcecode";
-import * as Sites from "../sites";
-import Terrain from "../terrain";
-import namespace from "../namespace.js";
-
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Buildings = CityBuildings;
+import BuildingCode from "isometrica/data/buildingcode";
+import ErrorCode from "isometrica/core/errorcode";
+import Core from "isometrica/core/main";
+import Resource from "isometrica/core/resourcecode";
+import * as Sites from "isometrica/core/sites";
+import Terrain from "isometrica/core/terrain";
 
 /**
  * @param city {City}
@@ -139,7 +136,7 @@ CityBuildings.prototype.buildBuilding = function (
   if (errorCode !== ErrorCode.NONE) {
     world.messagingService.sendTileMessage(
       tile,
-      Isometrica.Core.MessageType.tileError,
+      Core.MessageType.tileError,
       errorCode,
     );
     return;

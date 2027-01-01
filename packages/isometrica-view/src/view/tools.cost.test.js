@@ -5,12 +5,12 @@
 import { expect, it } from "vitest";
 import Events from "shared/events";
 import Terrain from "isometrica/core/terrain";
-import FREE, { citiesOf, worldOn } from "isometrica/fixtures/freerules";
+import Logic from "isometrica/core/logic";
 import Tools from "./tools";
 
 it("what went up floats what it cost, and nothing if it cost nothing", function () {
   var price = {},
-    world = worldOn(FREE)({
+    world = new Logic({
       initialCity: null,
       storage: null,
     }),
@@ -21,11 +21,8 @@ it("what went up floats what it cost, and nothing if it cost nothing", function 
     }),
     tile = Terrain.convertToIndex(48 * 600, 48 * 700);
 
-  citiesOf(world).establishCity(tile, "Testville");
-
   var buildings = world.buildings,
-    city = citiesOf(world).getCities()[0],
-    b = city.buildings.restore({ code: 4012, tile: tile }),
+    b = world.sites.restore({ code: 4012, tile: tile }),
     say = function (expense) {
       b.expense = expense;
       tools.words.length = 0;

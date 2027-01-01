@@ -6,10 +6,11 @@
 import Data from "isometrica/data/buildings";
 import Terrain from "isometrica/core/terrain";
 import { materialOf, serves } from "isometrica/core/roadrules";
+import { worldOf } from "isometrica/fixtures/cities/check";
 import { PLACES, cityOn } from "isometrica/fixtures/earth";
 import { useTerragen } from "isometrica/land/index";
 import { SECOND, founded, moneyOf, newWorld, opened } from "./play.js";
-import { citiesOf } from "../src/world.js";
+import { citiesOf, newWorld as made } from "../src/world.js";
 
 var ROAD = 4;
 
@@ -287,4 +288,33 @@ export function foundPlan(tile) {
 /** A world saved, and opened again ms later as the player's own. */
 export function away(world, ms) {
   return opened(world.persistence.snapshot(), ms);
+}
+
+/** A save opened, and every building asked what it lacks (test:cities). */
+export function wantsOf(save) {
+  var city = citiesOf(worldOf(save, made)).getCities()[0],
+    wants = {},
+    beds = 0,
+    jobs = 0;
+
+  city.buildingService.getBuildings().forEach(function (b) {
+    var want = city.rules.want(city, b);
+
+    if (want !== null)
+      (wants[want] || (wants[want] = [])).push(
+        (b.tile & 0xffff) + "," + (b.tile >>> 16) + ":" + b.buildingCode,
+      );
+
+    beds += city.bedsOf(b);
+    jobs += city.jobsOf(b);
+  });
+
+  return {
+    wants: wants,
+    population: city.population.getPopulation(),
+    capacity: city.population.getCapacity(),
+    beds: beds,
+    jobs: jobs,
+    budget: city.getBudget(),
+  };
 }

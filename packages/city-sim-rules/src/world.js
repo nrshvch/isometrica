@@ -4,7 +4,7 @@
  * made here - the page's, its worker's, the server's shares and their copies -
  * or they would not be the same. All of the core comes with it.
  */
-import Cities, { citiesOf } from "isometrica/core/citysrv";
+import Cities, { citiesOf } from "./city/citysrv";
 import Logic from "isometrica/core/logic";
 import economy from "./economy";
 import { playOf } from "./play";

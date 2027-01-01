@@ -2,11 +2,11 @@
  * Where the city is, tile by tile, for its border (city-sim ui/hold): the
  * area round everything that is part of it - each of its buildings' tiles,
  * and its roads' where they join them, with what is within two tiles of it
- * (isometrica core/city/cityroads AREA), all of it together. And the same for
+ * (city/cityroads AREA), all of it together. And the same for
  * what stands apart from it, and for what is being put down.
  */
 import Core from "isometrica/core/main";
-import CityRoads from "isometrica/core/city/cityroads";
+import CityRoads from "./city/cityroads";
 import TileIterator from "isometrica/core/tileiterator";
 
 var Terrain = Core.Terrain;

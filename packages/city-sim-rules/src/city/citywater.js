@@ -3,13 +3,9 @@
  * See packages/isometrica/.claude/skills/buildings/city.md (People, jobs, water).
  */
 import Events from "shared/events";
-import BuildingData from "../../data/buildings";
-import BuildingState from "../buildingstate";
-import TileIteratorRadial from "../tileiteratorradial";
-
-import namespace from "../namespace.js";
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.Water = CityWater;
+import BuildingData from "isometrica/data/buildings";
+import BuildingState from "isometrica/core/buildingstate";
+import TileIteratorRadial from "isometrica/core/tileiteratorradial";
 
 /**
  * @param city {City}

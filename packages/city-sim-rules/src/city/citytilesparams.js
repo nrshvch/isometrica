@@ -1,11 +1,7 @@
 /**
  * Created by User on 25.08.2014.
  */
-import TileParam from "../world/tileparam";
-import namespace from "../namespace.js";
-
-var CityService = namespace("Isometrica.Core.CityService");
-CityService.TileParams = CityTilesParams;
+import TileParam from "isometrica/core/world/tileparam";
 
 function CityTilesParams(city) {
   this.city = city;

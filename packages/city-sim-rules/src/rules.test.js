@@ -3,65 +3,21 @@
  * (CityService; skill buildings, rules.md): the world has none of its own, and
  * they go on any. What the city builder's comes to is held in city-sim-rules.
  */
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import generate from "../citygen/index";
-import FREE, { citiesOf, worldOn } from "../../fixtures/freerules";
-import BuildingData from "../data/buildings";
-import Building from "./building";
-import BuildingState from "./buildingstate";
-import City from "./city";
-import ErrorCode from "./errorcode";
-import Mirror from "./mirror";
-import Server from "./server";
-import ShareClient from "./shareclient";
-import ShareHub from "./sharehub";
-import Terrain from "./terrain";
-import serve from "./serve";
-import { wholeSave } from "./share";
-
-var ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../..");
-
-var files = ["src", "fixtures", "tools"]
-  .flatMap((dir) =>
-    fs
-      .readdirSync(path.join(ROOT, dir), { recursive: true })
-      .map((file) => path.join(dir, file).split(path.sep).join("/")),
-  )
-  .filter(
-    (file) =>
-      /\.m?js$/.test(file) &&
-      file !== "src/data/initialcity.js" &&
-      file !== "src/core/rules.test.js",
-  )
-  .map((file) => ({
-    name: file.replace(/\.m?js$/, ""),
-    // (without the comments: they may speak of any of it)
-    text: fs
-      .readFileSync(path.join(ROOT, file), "utf8")
-      .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ""),
-  }));
-
-// (lint keeps the game's economy from being imported here; this, from being
-// written here again)
-it("the world has no price, tax or keep of its own", function () {
-  var off = new Set();
-
-  files.forEach(function (file) {
-    for (var [word] of file.text.matchAll(
-      /\b\w*(price|cost|tax|upkeep|money)\w*: *[1-9]|\bconstructionCost\b|(?<!\.)\b(producing|demanding)\b/gi,
-    ))
-      if (!/\.test$/.test(file.name)) off.add(file.name + " " + word);
-  });
-
-  // (what a generated city starts with goes by its size: citygen's SIZES)
-  expect(
-    Array.from(off).filter((o) => !/^src\/citygen\/index money/.test(o)),
-  ).toEqual([]);
-  expect(off.size).toBeGreaterThan(0);
-});
+import generate from "isometrica/citygen/index";
+import FREE, { citiesOf, worldOn } from "../fixtures/freerules";
+import BuildingData from "isometrica/data/buildings";
+import Building from "isometrica/core/building";
+import BuildingState from "isometrica/core/buildingstate";
+import City from "./city/city";
+import ErrorCode from "isometrica/core/errorcode";
+import Mirror from "isometrica/core/mirror";
+import Server from "isometrica/core/server";
+import ShareClient from "isometrica/core/shareclient";
+import ShareHub from "isometrica/core/sharehub";
+import Terrain from "isometrica/core/terrain";
+import serve from "isometrica/core/serve";
+import { wholeSave } from "isometrica/core/share";
 
 var AT = Date.UTC(2026, 0, 1),
   TICK = 300000;

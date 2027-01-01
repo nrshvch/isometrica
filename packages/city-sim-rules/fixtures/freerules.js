@@ -2,11 +2,11 @@
  * An economy that asks nothing of anybody: all of it cities need to be given
  * (CityService) and no more, everything free, nobody living anywhere. They go on
  * it as on the game's, so whatever they ask besides fails a test
- * (core/rules.test.js). And a world with cities on it, or on another.
+ * (src/rules.test.js). And a world with cities on it, or on another.
  */
-import BuildingData from "../src/data/buildings";
-import CityService, { citiesOf } from "../src/core/citysrv";
-import Logic from "../src/core/logic";
+import BuildingData from "isometrica/data/buildings";
+import CityService, { citiesOf } from "../src/city/citysrv.js";
+import Logic from "isometrica/core/logic";
 
 function nothing() {}
 

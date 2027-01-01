@@ -1,9 +1,10 @@
+/* global console */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Random from "shared/random";
-import FREE, { citiesOf, worldOn } from "../../fixtures/freerules";
-import Mirror from "./mirror";
-import Server from "./server";
-import Terrain from "./terrain";
+import FREE, { citiesOf, worldOn } from "../fixtures/freerules";
+import Mirror from "isometrica/core/mirror";
+import Server from "isometrica/core/server";
+import Terrain from "isometrica/core/terrain";
 
 var X = 35100,
   Y = 40000,

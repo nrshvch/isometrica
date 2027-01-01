@@ -4,7 +4,7 @@
  * far a tower waters. The view knows no city and no price. What the screens hear
  * of the view (placing, inspecting) is theirs to add.
  */
-import CityWater from "isometrica/core/city/citywater";
+import CityWater from "./city/citywater";
 import Resource from "isometrica/core/resourcecode";
 
 /**

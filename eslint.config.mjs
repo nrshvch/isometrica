@@ -54,10 +54,10 @@ var ENGINE = "(^|/)engine(/|$)",
   // the lab's worlds are the game's, and nothing else of the game is the lab's
   RULES_BUT_WORLD = "^city-sim-rules(?!/world$)",
   // the economy's files, which were the world's: not its again, under any path
-  // (src/core/rules.test.js holds that it has no number of it either)
+  // (src/core/prices.test.js holds that it has no number of it either)
   ECONOMY =
     "(^|/)(rules|worth|gatherreq|research(direction|state)|marketsrv|city(population|jobs|resources|stats)|laboratory)(\\.js)?$",
-  // the city, which is the game's and on its way out (docs/restructure/CITY.md)
+  // the city, which is the game's: nor that
   CITY = "(^|/)city(srv|buildings|commands|roads|water|tilesparams)?(\\.js)?$",
   CITY_SIM = "(^|/)(apps|city-sim)(/|$)",
   LAB = "(^|/)(apps|lab)(/|$)",
@@ -339,54 +339,38 @@ export default [
   },
   boundary(
     ["packages/isometrica/**"],
-    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS],
+    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, CITY, APPS],
     "isometrica",
   ),
   boundary(
     ["packages/isometrica/*.{js,mjs}"],
-    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, GROUND_BESIDE],
+    [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, CITY, APPS, GROUND_BESIDE],
     "isometrica",
   ),
-  // the world is there without a city: its tests alone take it in, and the old
-  // names (main)
+  // the world and its view ask nobody whose it is and what it costs: that is the
+  // game's, which adds what it has to say (Logic; view/tools play). (The saves' list of them is of cities: citystore)
   {
-    ...boundary(
-      ["packages/isometrica/src/**"],
-      [ISOMETRICA_VIEW, ENGINE, THREE, RULES, ECONOMY, APPS, CITY],
-      "the world (isometrica/src but its city)",
-    ),
-    ignores: [
-      "packages/isometrica/src/core/city{,srv}.js",
-      "packages/isometrica/src/core/city/**",
-      "packages/isometrica/src/core/main.js",
-      "packages/isometrica/src/**/*.test.js",
-    ],
-  },
-  // and asks nobody: whose it is and what it costs is the game's, which adds
-  // what it has to say (Logic). (The saves' list of them is of cities: citystore)
-  {
-    files: ["packages/isometrica/src/**"],
-    ignores: [
-      "packages/isometrica/src/core/city{,srv}.js",
-      "packages/isometrica/src/core/city/**",
-      "packages/isometrica/src/core/persistence/citystore.js",
-      "packages/isometrica/src/**/*.test.js",
-    ],
+    files: ["packages/isometrica{,-view}/src/**"],
+    ignores: ["packages/isometrica/src/core/persistence/citystore.js"],
     rules: {
       "no-restricted-properties": [
         "error",
         ...["cities", "getCity", "rules"].map((property) => ({
           property: property,
           message:
-            "The world asks no city and no rules (docs/restructure/CITY.md).",
+            "The world and its view know no city and no rules (docs/restructure/CITY.md).",
         })),
       ],
     },
   },
-  boundary(["packages/isometrica-view/**"], [RULES, APPS], "isometrica-view"),
+  boundary(
+    ["packages/isometrica-view/**"],
+    [RULES, CITY, APPS],
+    "isometrica-view",
+  ),
   boundary(
     ["packages/isometrica-view/*.{js,mjs}"],
-    [RULES, APPS, GROUND_BESIDE],
+    [RULES, CITY, APPS, GROUND_BESIDE],
     "isometrica-view",
   ),
   boundary(
@@ -439,7 +423,7 @@ export default [
   // (packages/isometrica-view/docs/view.md, Where things live)
   boundary(
     ["packages/isometrica-view/src/view/**"],
-    [ENGINE, THREE, VIEW3D, RULES, APPS],
+    [ENGINE, THREE, VIEW3D, RULES, CITY, APPS],
     "isometrica-view/src/view",
   ),
 ];

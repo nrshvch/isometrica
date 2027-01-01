@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import Data from "isometrica/data/buildings";
-import City from "isometrica/core/city";
+import City from "./city/city";
 import ErrorCode from "isometrica/core/errorcode";
 import Replacement from "isometrica/core/replacement";
 import Terrain from "isometrica/core/terrain";

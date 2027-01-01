@@ -3,7 +3,7 @@
  * shaped, blown up, founded. A command names its city, or is the first's.
  * See packages/isometrica/.claude/skills/buildings/core.md (Commands).
  */
-import * as Blast from "../blast";
+import * as Blast from "isometrica/core/blast";
 
 /**
  * @param cities {CityService} whose they are

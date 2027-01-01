@@ -1,25 +1,20 @@
-import namespace from "./namespace.js";
 import Events from "shared/events";
-import CityBuildings from "./city/citybuildings";
-import CityTilesParams from "./city/citytilesparams";
-import CityWater from "./city/citywater";
-import CityRoads from "./city/cityroads";
-import ServiceCode from "./servicecode";
-import Resource from "./resourcecode";
-import BuildingCode from "../data/buildingcode";
-import BuildingClassCode from "../data/classcode";
-import BuildingData from "../data/buildings";
-import * as Clearing from "./clearing";
-import * as Shaping from "./shaping";
-import * as Sites from "./sites";
-import Terrain from "./terrain";
-import ErrorCode from "./errorcode";
-import Rotation from "./rotation";
-import BuildingState from "./buildingstate";
-
-var Core = namespace("Isometrica.Core");
-
-Core.City = City;
+import CityBuildings from "./citybuildings";
+import CityTilesParams from "./citytilesparams";
+import CityWater from "./citywater";
+import CityRoads from "./cityroads";
+import ServiceCode from "isometrica/core/servicecode";
+import Resource from "isometrica/core/resourcecode";
+import BuildingCode from "isometrica/data/buildingcode";
+import BuildingClassCode from "isometrica/data/classcode";
+import BuildingData from "isometrica/data/buildings";
+import * as Clearing from "isometrica/core/clearing";
+import * as Shaping from "isometrica/core/shaping";
+import * as Sites from "isometrica/core/sites";
+import Terrain from "isometrica/core/terrain";
+import ErrorCode from "isometrica/core/errorcode";
+import Rotation from "isometrica/core/rotation";
+import BuildingState from "isometrica/core/buildingstate";
 
 var events =
   (City.events =
