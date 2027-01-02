@@ -64,6 +64,12 @@ tester.run("hot/no-alloc", hot.rules["no-alloc"], {
     `import { far } from "./far";
      // @hot every frame
      function f(a) { return Math.max(far(a), a.indexOf(1)); }`,
+    // this.add() in Index's method is Index's add, whatever Traffic's is
+    `// @hot a tile
+     Index.prototype.add = function (t) { this.n += t; };
+     Traffic.prototype.add = function (car) { this.cars = [car]; };
+     // @hot a tile
+     Index.prototype.put = function (t) { this.add(t); };`,
     // talk of the mark is no mark
     "// what is marked @hot allocates nothing\nvar n = 0;",
     // a string as it stands, a plain template, numbers added
@@ -137,6 +143,35 @@ tester.run("hot/no-alloc", hot.rules["no-alloc"], {
         code: `// @hot every frame
                function frame(self) { late(self); }
                function late(self) { self.n++; }`,
+        errors: [call],
+      },
+      // a waiver at a line's end is that line's, not the next one's too
+      {
+        code: `// @hot every frame
+               function f(self) {
+                 self.n++; // alloc: grows
+                 self.list = [1, 2, 3];
+               }`,
+        errors: [alloc],
+      },
+      // a function made in a hot one is made every time, marked or not
+      {
+        code: `// @hot every frame
+               function f(self) {
+                 self.list.forEach(
+                   // @hot an item
+                   function (x) { x.n = 0; },
+                 );
+               }`,
+        errors: [alloc],
+      },
+      // two go by the name and one is cold: which is called cannot be told
+      {
+        code: `// @hot a tile
+               Index.prototype.add = function (t) { this.n += t; };
+               Traffic.prototype.add = function (car) { this.cars = [car]; };
+               // @hot every frame
+               function step(self, index) { self.add(1); }`,
         errors: [call],
       },
       // a mark with no function under it marks nothing

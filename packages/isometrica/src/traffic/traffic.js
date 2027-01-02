@@ -3251,7 +3251,8 @@ var MINES = [];
 function junctionOf(self, tile) {
   var j = self.junctions.get(tile);
 
-  // alloc: a junction tile's first time, kept for good
+  // alloc: a junction's record, made when a car comes to one that stood
+  // idle - prune drops the record of one nobody holds or waits at
   if (j === undefined) {
     j = { holders: [], waiting: [] };
     self.junctions.set(tile, j);

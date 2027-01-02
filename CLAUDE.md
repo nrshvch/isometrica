@@ -183,7 +183,7 @@ Many files are 20-120 KB, a third of it comments.
   thread, by who allocated, and its collections: at rest, panned, turned,
   zoomed, frames of 16 ms by a held clock (`apps/city-sim/tools/alloc3d.mjs`;
   `-- --brief`, `--phase=<name>`, `--stacks=<n>`, `--check`; skill
-  `code-perf`). `npm run test:same3d` - the game's pictures at six stops of
+  `code-perf`). `npm run test:same3d` - the game's pictures at eight stops of
   the camera, of two trees, held to the same bytes (`-- --out=<dir>` on one,
   `-- --against=<dir>` on the other): a change that is to draw nothing
   differently. `npm run code-perf:scan` - the constructs that allocate,

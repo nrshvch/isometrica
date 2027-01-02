@@ -97,7 +97,7 @@ brief may have moved.
   `--stacks=<n>` the ways there, `--libs` three's and React's functions too,
   `--json=<file>`, `--check` against its budget. About a minute a phase.
 - `npm run test:same3d -- --out=<dir>` on one tree, `-- --against=<dir>` on
-  another: six stops of the game's camera held to the same bytes. Two
+  another: eight stops of the game's camera held to the same bytes. Two
   minutes a tree. The other tree is a `git worktree` with its own
   `npm install`.
 - `npm run code-perf:scan` - the counts (`-- --files=<n>`, `--area=<name>`).

@@ -34,4 +34,4 @@ What else was learnt:
   warm, once the page's clock stands still while it loads and three.js's
   ids have a stream of chance of their own; before either, it did not.
 - `a2b4b9f`, `6a8362d` and phase 03's commit each draw the same bytes as
-  `1c7bdae` at all six stops.
+  `1c7bdae` at all eight stops.

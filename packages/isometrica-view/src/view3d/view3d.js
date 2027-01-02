@@ -873,7 +873,7 @@ View3D.prototype.frame = function () {
   this.dirty = false;
   this.moved = false;
   // the shaders for a look into the ground made ready ahead of it
-  // cold: once
+  // cold: its work is done once; after it, it returns at its first line
   if (this.ground.dug.size > 0) ready(this);
   if (moved && this.input !== null && typeof this.input.camera === "function")
     this.input.camera();

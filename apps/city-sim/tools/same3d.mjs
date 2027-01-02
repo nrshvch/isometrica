@@ -52,7 +52,8 @@ if (!out === !against) {
   process.exit(2);
 }
 
-// a name and the camera, from the one the game opens with (c0)
+// a name, the camera from the one the game opens with (c0), and the hour
+// the light is held at from there on (none: the world's own)
 var STOPS = [
   ["town", "return {};"],
   ["near", "return { scale: c0.scale * 2.5, tilt: 35, yaw: c0.yaw + 40 };"],
@@ -63,6 +64,17 @@ var STOPS = [
     "return { x: c0.x + 90, y: c0.y - 60, scale: c0.scale, tilt: c0.tilt, yaw: c0.yaw + 300 };",
   ],
   ["back", "return { x: c0.x, y: c0.y, yaw: c0.yaw, tilt: c0.tilt };"],
+  // the hour held: a low sun's long shadows of what stands and drives, a night
+  [
+    "evening",
+    "return { scale: c0.scale * 2.5, tilt: 40, yaw: c0.yaw + 40 };",
+    18.5,
+  ],
+  [
+    "night",
+    "return { scale: c0.scale * 1.5, tilt: 35, yaw: c0.yaw + 130 };",
+    23,
+  ],
 ];
 
 var server = await createServer({
@@ -90,7 +102,7 @@ function apart() {
   Math.random = function () {
     var at = new Error().stack.split("\n")[2] || "";
 
-    if (at.indexOf("/three") < 0) return world();
+    if (at.indexOf("/deps/three") < 0) return world();
     s = (Math.imul(s, 1664525) + 1013904223) | 0;
     return (s >>> 0) / 4294967296;
   };
@@ -157,9 +169,12 @@ try {
 
     await page.evaluate(
       function (a) {
-        window.world3d.view.setCamera(new Function("c0", a[0])(a[1]));
+        var v = window.world3d.view;
+
+        v.setCamera(new Function("c0", a[0])(a[1]));
+        if (a[2] !== null) v.setHours(false, a[2]);
       },
-      [STOPS[s][1], c0],
+      [STOPS[s][1], c0, STOPS[s][2] === undefined ? null : STOPS[s][2]],
     );
     await frames(page, STOP);
     if (!(await page.evaluate("window.world3d.view.progress() >= 1"))) {

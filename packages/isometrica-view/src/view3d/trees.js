@@ -592,7 +592,7 @@ function unwanted(i, key) {
 // @hot every frame the camera moved
 Trees.prototype.follow = function (ground) {
   followed = ground;
-  // alloc: none (a Map's own forEach, what it calls made once)
+  // (a Map's own forEach, what it calls made once: nothing made)
   this.slots.forEach(unwanted, this);
   followed = null;
   for (var n = 0; n < ground.count; n++) {
@@ -722,7 +722,7 @@ Trees.prototype.update = function (x, y, z) {
   this.eye[2] = z;
   if (this.stale.size > 0) {
     this.must = true;
-    // alloc: none (a Set's own forEach, what it calls made once; as below)
+    // (a Set's own forEach, what it calls made once: nothing made; as below)
     this.stale.forEach(renew, this);
     this.must = false;
     this.stale.clear();
@@ -730,9 +730,9 @@ Trees.prototype.update = function (x, y, z) {
   }
   if (lod.update(x, y, z) > 0) changed = true;
   cutAny = false;
-  this.cells.forEach(recut, this); // alloc: none
+  this.cells.forEach(recut, this);
   if (cutAny) changed = true;
-  this.slots.forEach(shadowed, this); // alloc: none
+  this.slots.forEach(shadowed, this);
   if (this.remote !== null) ahead(this, x, y, z);
 
   return changed;

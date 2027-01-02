@@ -70,7 +70,9 @@ function filesUnder(dir, out) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach(function (e) {
     var at = path.join(dir, e.name);
 
-    if (SKIP.test(at + (e.isDirectory() ? "/" : ""))) return;
+    // (by its place in the repository: wherever that is checked out)
+    if (SKIP.test("/" + path.relative(root, at) + (e.isDirectory() ? "/" : "")))
+      return;
     if (e.isDirectory()) filesUnder(at, out);
     else if (/\.(js|jsx|mjs)$/.test(e.name)) out.push(at);
   });
@@ -144,7 +146,9 @@ function count(ast, c) {
   })(ast, 0);
 }
 
-var rows = [];
+var rows = [],
+  // files that did not parse: told, never left out in silence
+  unread = [];
 
 filesUnder(root, []).forEach(function (file) {
   var source = fs.readFileSync(file, "utf8"),
@@ -163,6 +167,7 @@ filesUnder(root, []).forEach(function (file) {
       comment: true,
     });
   } catch {
+    unread.push(row.file);
     return;
   }
   row.hot = ast.comments.filter(function (c) {
@@ -255,5 +260,9 @@ if (FILES > 0) {
           r.file,
       );
     });
+}
+if (unread.length) {
+  console.log("\nnot read (did not parse): " + unread.join(", "));
+  process.exitCode = 1;
 }
 if (JSON_TO) fs.writeFileSync(JSON_TO, JSON.stringify(rows));

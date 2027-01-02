@@ -99,6 +99,25 @@ function nameOf(node) {
   return null;
 }
 
+// whose method a function is: X of `X.prototype.m = function`, null of any other
+function ownerOf(node) {
+  var p = node.parent,
+    of = p.type === "AssignmentExpression" && p.right === node ? p.left : null;
+
+  if (
+    of !== null &&
+    of.type === "MemberExpression" &&
+    of.object.type === "MemberExpression" &&
+    !of.object.computed &&
+    of.object.property.type === "Identifier" &&
+    of.object.property.name === "prototype" &&
+    of.object.object.type === "Identifier"
+  )
+    return of.object.object.name;
+
+  return null;
+}
+
 var noAlloc = {
   meta: {
     type: "problem",
@@ -118,15 +137,22 @@ var noAlloc = {
 
   create: function (context) {
     var source = context.sourceCode,
-      // every function of the module by its name, and those marked
+      // the functions of the module by name - more than one may go by a
+      // name (two classes' methods) - and those marked
       named = new Map(),
       hot = new Set(),
       marks = new Set(),
       // the calls out of hot functions, looked at when all are known
       calls = [];
 
+    // the comments over a node: not one at the end of the line before,
+    // which is of what stands on that line
     function comments(node) {
-      return source.getCommentsBefore(node);
+      return source.getCommentsBefore(node).filter(function (c) {
+        var before = source.getTokenBefore(c);
+
+        return !before || before.loc.end.line < c.loc.start.line;
+      });
     }
 
     function marked(node) {
@@ -190,10 +216,13 @@ var noAlloc = {
     function enter(node) {
       var name = nameOf(node);
 
-      if (name !== null && !named.has(name)) named.set(name, node);
+      if (name !== null) {
+        if (!named.has(name)) named.set(name, []);
+        named.get(name).push(node);
+      }
       if (marked(node)) hot.add(node);
-      // made anew each time the hot function round it runs
-      else report(node, "A function made here");
+      // made anew each time the hot function round it runs, marked or not
+      report(node, "A function made here");
     }
 
     return {
@@ -297,15 +326,34 @@ var noAlloc = {
               (callee.object.type === "Identifier" &&
                 callee.object.name === "self"))
           )
-            calls.push({ node: node, name: "." + callee.property.name });
+            calls.push({
+              node: node,
+              name: "." + callee.property.name,
+              // this.m() in X's method is X's m, where X has one
+              owner:
+                callee.object.type === "ThisExpression"
+                  ? ownerOf(hotOf(node))
+                  : null,
+            });
         }
       },
 
       "Program:exit": function () {
         calls.forEach(function (call) {
-          var to = named.get(call.name);
+          var all = named.get(call.name),
+            own;
 
-          if (to === undefined || hot.has(to)) return;
+          if (all === undefined) return;
+          own = all.filter(function (f) {
+            return call.owner && ownerOf(f) === call.owner;
+          });
+          // which of them it is cannot be told: every one is to be marked
+          if (
+            (own.length > 0 ? own : all).every(function (f) {
+              return hot.has(f);
+            })
+          )
+            return;
           if (waived(call.node, hotOf(call.node))) return;
           context.report({
             node: call.node,

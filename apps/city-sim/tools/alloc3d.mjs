@@ -184,16 +184,28 @@ function rows(map, frames, n) {
     .map((r) => ({ bytes: Math.round(r[1] / frames), at: r[0] }));
 }
 
-// the trace's collections on the page's thread: how many, how long
+// the trace's collections on the page's thread - not its workers' - how
+// many, how long: the threads named CrRendererMain are the pages' own
 function collections(events) {
   var minor = 0,
     major = 0,
     ms = 0,
-    worst = 0;
+    worst = 0,
+    mains = new Set(),
+    e;
 
-  for (var e of events) {
+  for (e of events)
+    if (
+      e.ph === "M" &&
+      e.name === "thread_name" &&
+      e.args &&
+      e.args.name === "CrRendererMain"
+    )
+      mains.add(e.pid + ":" + e.tid);
+  for (e of events) {
     if (e.ph !== "X") continue;
     if (e.name !== "MinorGC" && e.name !== "MajorGC") continue;
+    if (mains.size > 0 && !mains.has(e.pid + ":" + e.tid)) continue;
     if (e.name === "MinorGC") minor++;
     else major++;
     ms += e.dur / 1000;
@@ -283,6 +295,10 @@ try {
       ],
     ];
 
+  if (only !== "" && !phases.some((ph) => ph[0] === only))
+    throw new Error(
+      "no phase " + only + ": " + phases.map((ph) => ph[0]).join(", "),
+    );
   for (var ph of phases) {
     if (only !== "" && ph[0] !== only) continue;
     // from the start, all of its ground there, the clock going; then held
