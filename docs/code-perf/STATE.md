@@ -43,10 +43,15 @@ after 01.
   rate or resolution cut.
 - **2027-01-02.** What a person finds easy to read is not a limit on the
   standard: the code is worked on by sessions, not read by people. The
-  limits left are gain, the risk of a wrong result, and formats that are
-  fixed. (`standard.md` still says "what reads best" of cold code and
+  limits left are gain and the risk of a wrong result. (`standard.md` still says "what reads best" of cold code and
   "costs the reading" in rule 11: to be rewritten with the review's
   findings.)
+
+- **2027-01-02.** Old saves are not to be kept: a save's shape and a
+  message's may change, no migration owed. So a tile's number may be
+  another (audit, 9 and 10 - no longer a question for the owner), and the
+  world's stores by tile (`buildings.byTile` and `held`, `terrain.bareSince`)
+  may be typed.
 
 ## The log
 

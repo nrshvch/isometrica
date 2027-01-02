@@ -138,8 +138,9 @@ Each is a class, with the place it was first seen.
    number stayed, nothing moved. What moves it is not to hand the number
    over at all: a chunk asked once (`anyBare` is the model), or x and y.
 10. **A tile numbered some other way** is the question behind 9: the number
-    is in every save and message, so it is the owner's to decide, and
-    phase 05's to ask with what it costs in the tick.
+    is in every save and message. The owner has said old saves are not to be
+    kept (STATE.md, 2027-01-02), so it is free to change: what it costs in
+    the tick and what to number by is phase 05's to measure.
 11. **One stream of chance for everything.** The traffic draws from
     `Math.random` (21 places in `traffic/cars.js`), and so does three.js for
     every object's id: a mesh more or less made moves every car after it.
