@@ -1,8 +1,9 @@
 # 01 - the ground read and meshed on the page's thread
 
-**Why first.** Over new ground a frame allocates 250-640 KB and the phase
-sees 130-360 young collections in 32-40 frames: it is what is felt while
-panning and zooming. At rest the same code allocates nothing.
+**Why first.** Over new ground a frame allocates 250-640 KB, the most there
+is: it is what is felt while panning and zooming. At rest the same code
+allocates nothing. (The 130-360 collections a phase first written here were
+the page's and the worker's together: the ledger.)
 
 **Whose.** `packages/isometrica/src/core/{terrain,woods,ambient,climate}.js`,
 `packages/isometrica-view/src/view3d/{chunkmesh,fieldmesh,ground,treemesh,
@@ -35,9 +36,8 @@ left is named in the ledger with why.
 **State.** The first pass is in (2027-01-01, ten commits from `e2c1308`'s
 pick on): results by hash the same as before, old code against new, for a
 chunk's ground, its stand-in, its trees at four levels, the Earth's heights
-and all 58 plant models. Over new ground: pan near 251 -> 204 KB a frame
-(134 -> 57 collections), zoom 605 -> 470 (362 -> 285), pan far 638 -> 617
-(210 -> 129).
+and all 58 plant models. Over new ground: pan near 251 -> 204 KB a frame, zoom 605 -> 470, pan far
+638 -> 617.
 
 **Left, by what it costs now** (bytes a frame, pan near / zoom / pan far):
 

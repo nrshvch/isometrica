@@ -19,6 +19,23 @@ slow 62%, pan near 81%, turn 55%, zoom 78%, pan far 97%. Over new ground a
 phase's bytes go with the worker's pace - how many chunks came in its
 frames - so a function's own row is to be trusted before the phase's sum.
 
+**The collections above are not the page's alone.** Till `e9dcd52` the tool
+counted every thread's, the worker's among them: the c of the table is the
+page and its worker together, and most of it over new ground was the
+worker's. The page's thread alone, both trees by the one tool (2027-01-02;
+bytes a frame, young + old collections, the longest pause):
+
+| at        |               rest |           pan slow |           pan near |               turn |               zoom |            pan far |
+| --------- | -----------------: | -----------------: | -----------------: | -----------------: | -----------------: | -----------------: |
+| `1c7bdae` | 305,241 0+3 15.6ms | 436,691 1+1 12.7ms | 437,017 0+2 20.5ms | 500,292 1+1 13.7ms | 923,763 2+1 21.4ms | 673,355 0+2 27.1ms |
+| `e9dcd52` |   56,996 0+1 7.3ms |  66,418 2+1 11.1ms | 194,775 2+2 15.5ms |  59,753 1+1 11.9ms | 467,826 5+1 16.3ms | 622,713 2+2 14.4ms |
+
+So the bytes are down to 19%, 15%, 45%, 12%, 51% and 92% of what they were,
+and the page's thread collects a handful of times a phase either way: a
+pause there is 7-27 ms, once or twice in 32-60 frames. What a freeze is made
+of beyond that - the worker's collections, a chunk's upload, a program
+compiled - this tool does not tell; phase 04 is to measure the worker.
+
 Headless, by the agents' own harnesses (node, not kept in the repository):
 the traffic and the tick for 106 cars 189,305 -> 22,696 bytes a frame, 1.70 ->
 0.49 ms; a chunk looked over (`touched`) 52,116 -> 1,971 bytes; a chunk's

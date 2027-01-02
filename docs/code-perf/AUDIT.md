@@ -56,6 +56,9 @@ Bytes a frame, and the young collections in the phase (32-60 frames):
 | zoomed out and in           |    1,921,155 |                        605,457 | to measure | - -> 362                |
 | panned far off              |    1,100,915 |                        637,768 | to measure | - -> 210                |
 
+(The collections of the last column are the page's and its worker's
+together, as the tool counted then: the page's alone are in the ledger.)
+
 (The first column has what the later ones leave out: a farm's house painted
 anew every 700 ms, 12 MB a time, and code not yet compiled boxing its
 numbers. The tool has warmed each phase up since `692faf5`.)
