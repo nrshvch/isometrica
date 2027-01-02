@@ -33,6 +33,21 @@ in `phases/`.
 side. 01 and 04 share files (the ground's code runs on both threads): 04
 after 01.
 
+## What the owner decided
+
+- **2027-01-02.** Two tasks, apart. One: the code to a standard close to
+  low-level, memory managed by hand in typed arrays wherever it can be, held
+  by mechanical checks, so that a later session writes it so at once. Two:
+  the bottlenecks, by any means: a high frame rate, no freeze, a phone's
+  battery spared, a weak device served - nothing drawn differently, no frame
+  rate or resolution cut.
+- **2027-01-02.** What a person finds easy to read is not a limit on the
+  standard: the code is worked on by sessions, not read by people. The
+  limits left are gain, the risk of a wrong result, and formats that are
+  fixed. (`standard.md` still says "what reads best" of cold code and
+  "costs the reading" in rule 11: to be rewritten with the review's
+  findings.)
+
 ## The log
 
 - **2027-01-01, the first session.** The owner's ask: the code to one
