@@ -11,27 +11,45 @@ elsewhere, this line is changed.
 
 ## The phases
 
-In the order they are to be taken: what was measured to cost most first,
-then what is not measured yet by how many players it reaches. A brief each
-in `phases/`.
+Reordered on 2027-01-02 by an independent review (`REVIEW.md`): the first
+session ordered them by bytes allocated a frame, and that is not what the
+long frames are made of. Three tracks; a brief each in `phases/`.
 
-|     | phase                                                   | costs (measured)                                  | state                                                                    | branch        |
-| --- | ------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ | ------------- |
-| 00  | the tools and the standard                              | -                                                 | **done**                                                                 | the program's |
-| 01  | the ground read and meshed on the page's thread         | 195-620 KB a frame over new ground (was 440-920)  | **a first pass in; open** - its brief says what is left, `touched` first |               |
-| 02  | the traffic and the roads' rules                        | 8 KB a frame at rest (was 25)                     | **a first pass in; open** - its brief says what is left                  |               |
-| 03  | the view's frame                                        | 7-20 KB a frame of its own, 9 KB of three's       | **mostly done**; its brief says what is left                             | the program's |
-| 04  | the worker's thread                                     | not measured: the tool first                      | open                                                                     |               |
-| 05  | what the world does by the clock (tick, economy, saves) | 2 KB a frame at a town; a city not measured       | open                                                                     |               |
-| 06  | a model's first build, a chunk of buildings             | one freeze found and fixed; the rest not measured | open                                                                     |               |
-| 07  | the player's tools and the overlays                     | not measured                                      | open                                                                     |               |
-| 08  | a world on many machines (world-sync, shares, server)   | not measured                                      | open                                                                     |               |
-| 09  | what runs once (a city generated, loading)              | not measured                                      | open                                                                     |               |
-| 10  | holding the line (the budget in CI, the marks' reach)   | -                                                 | open; beside the others                                                  |               |
+**T - the yardsticks.** Before anything of B.
 
-04-09 do not touch each other's files and can be taken by sessions side by
-side. 01 and 04 share files (the ground's code runs on both threads): 04
-after 01.
+|     | phase                      | why                                                                                                        | state                                                         |
+| --- | -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 00  | the tools and the standard | the lint rule, `alloc3d`, `same3d`, the scan                                                               | **done**                                                      |
+| T1  | the yardsticks             | time on the page's thread, long tasks, buffers, held memory, the worker, the start - as tools with budgets | open; the reviewer's scripts are in `tools/code-perf/review/` |
+
+**B - the bottlenecks**, by what was measured (the processor four times
+slower, as a weak device's).
+
+|     | phase                                  | costs (measured)                                                                                               | state                                                           |
+| --- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| B1  | a chunk arriving, on the page's thread | panned: 69-105 tasks over 16 ms of 100-120 frames, 14 over 50, worst 135-268 ms; bounding volumes 20-27% of it | open; a first pass at its allocation is in (was 01)             |
+| B2  | a model's first build                  | the worst frames of a pan (135 ms), 470 ms of the first frame                                                  | open                                                            |
+| B3  | the start                              | one task of 3.85 s on the page's thread, the world made twice; about 15 s frozen at four times slower          | open                                                            |
+| B4  | buffers made, kept and held            | an old collection of 5-21 ms every 2-6 s while streaming; 144 MB of typed arrays held                          | open                                                            |
+| B5  | the worker's pace                      | 46% busy panned far, tasks to 203 ms; 44% `detmath`, 29% terragen                                              | open                                                            |
+| B6  | the traffic                            | 0.5 ms a frame at rest; 8 KB a frame (was 25)                                                                  | a first pass in (was 02); open                                  |
+| B7  | the view's frame                       | 3.1 ms of script a frame at rest; all drawn again every frame                                                  | mostly done (was 03); what is left is the GPU's and the owner's |
+| B8  | the player's tools and the overlays    | not measured                                                                                                   | open: measure first                                             |
+| B9  | world-sync and the server              | not measured                                                                                                   | open: measure first                                             |
+
+**A - the standard held**, so that a later session writes to it at once.
+
+|     | phase                                          | what                                                                                                                             | state                        |
+| --- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| A1  | the marks asked for by measurement, five rules | 27% of what a frame runs is marked; 445 marks, 304 findings; 54 fields set late                                                  | open                         |
+| A2  | hot by directory                               | every function of the hot directories checked, `@cold` the exception: about 1,200 findings                                       | open; after A1's rules       |
+| A3  | the stores by tile                             | typed grids by chunk for `byTile`, `_usedTiles`, `bareSince`, `clearedTiles`: `touched`'s 200 KB a frame and 173 -> 28 ns a tile | open; a save's shape changes |
+| A4  | the world's things in columns                  | not shown to pay: 1.4 MB of objects, 0.1-0.5 ms a tick at a town                                                                 | open: measure a city first   |
+
+T1 first. Then B1-B5 in order, A1 beside them (it touches the lint rule and
+CI, not the game). A3 and B1 share `chunkmesh.touched` and the core's
+stores: one after the other. B1 and B5 share the ground's code on both
+threads: B5 after B1. B3 and B4 both move the world's fields: B3 first.
 
 ## What the owner decided
 
@@ -81,3 +99,12 @@ after 01.
   `test:pan3d -- --brief`, `test:traffic`, `core`, `cities`, `shares`,
   `earth`, `alone`, `deploys`, `test:same3d` against `1c7bdae`. Not run:
   `test:play3d`, the GPU runner. Nothing is in hand: any phase may be taken.
+- **2027-01-02, the plan reviewed.** An agent that wrote none of it checked
+  the conclusions (`REVIEW.md`): the long frames are a chunk's arrival and
+  the start, not collections; bytes a frame is no yardstick to order by; the
+  marks hold a quarter of what a frame runs; a tile's number need not
+  change, the stores that box it must. The phases reordered and renamed
+  (01 -> B1, 02 -> B6, 03 -> B7, 04 -> B5, 05 -> A4, 06 -> B2, 09 -> B3,
+  10 -> A1; new T1, B4, A2, A3), the standard's rules 2, 6, 7 and 11 put
+  right and a fourth line added: no call on the page's thread over a
+  budget of ms.

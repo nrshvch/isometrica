@@ -1,4 +1,12 @@
-# 02 - the traffic and the roads' rules
+# B6 - the traffic
+
+**Where it stands.** After its first pass the traffic is 0.5 ms of a
+frame's 3.1 ms of script at rest, 2-4% of the long tasks (REVIEW.md, 1):
+what is left below is worth doing for the steady frame and the battery,
+after B1-B5. Its headless figure (189 -> 22 KB) was node's, which does not
+box what Chrome does.
+
+## The brief as first written (2027-01-01)
 
 **Why.** 25 KB a frame at rest and 18-49 KB moving, every frame of every
 player with a town in sight: after three.js's own the largest part of a
@@ -43,10 +51,10 @@ a frame of 51 (was 25 of 81).
   frame headless. One shape; it is the way's data model.
 - `Driver.scan`, `onWay`, `Driver.junctionAhead`, `Driver.here` 0.5-2.8 KB
   each in the game: the tile's number boxed (audit, 9).
-- `core/buildings.js` `Buildings#get` behind `modelOf`: 1-1.5 KB (phase 05's
+- `core/buildings.js` `Buildings#get` behind `modelOf`: 1-1.5 KB (phase A3's
   file).
 - A route planned (`pickDestination`, `route`, `tileWaypoints`, `planLanes`,
   `neighbours`): 3 KB a frame for 106 cars, a route at a time.
 - `Traffic#grant`'s holder record, one a car a junction tile: a free list
   fed by `release`.
-- `world-sync/interest` `settle` 0.9 KB a frame (phase 08's).
+- `world-sync/interest` `settle` 0.9 KB a frame (phase B9's).

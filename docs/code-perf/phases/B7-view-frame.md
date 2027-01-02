@@ -1,4 +1,14 @@
-# 03 - the view's frame
+# B7 - the view's frame
+
+**Where it stands.** A frame at rest is 3.1 ms of script here (three's
+`render` 0.74, the traffic 0.5), and the whole scene and its shadow map are
+drawn again every frame - 561,006 triangles, 54 calls - because the cars
+and the day's light move every frame. Not drawing what cannot have changed
+is the battery's largest saving and is not this program's to decide: it is
+the GPU's (`/gpu-test`) and the owner's word, since nothing may be drawn
+differently. What is left of the script is below.
+
+## The brief as first written (2027-01-01)
 
 **Why.** What runs every frame whatever is in sight: the view's own 7-20 KB
 and whatever it makes three.js do again.

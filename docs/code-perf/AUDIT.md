@@ -78,6 +78,13 @@ Not measured yet: the worker's thread (the ground and trees meshed there,
 Terragen's blocks, the relief's shadow), the world's tick on a big city, a
 model's first build, the tools under a drag, the server.
 
+## Read with the review
+
+`REVIEW.md` checked each of these (its section 3). They describe the code
+truly; what they cost is another matter: the long frames are made of a
+chunk's arrival and the start, which this audit - ordered by bytes a frame -
+did not look at, and 1, 4 and 5 are not shown to cost what is said here.
+
 ## The main problems
 
 Each is a class, with the place it was first seen.
@@ -100,7 +107,7 @@ Each is a class, with the place it was first seen.
 4. **The world's data is objects.** `isometrica/core` makes 9 typed arrays
    in 431 KB; buildings, sites, works, responders, networks are objects in
    Maps and lists, gone over by callbacks, keyed here and there by strings
-   (`JSON.stringify` 15 times in `core`, 25 in `city-sim-rules`). The
+   (`JSON.stringify` 15 times in `core`; none in what `city-sim-rules` ships - its 19 are its tests'). The
    traffic's cars show the other way in the same package (records by
    region). It costs little at a town's size; it is what a tick is made of
    at a city's.
@@ -123,24 +130,26 @@ Each is a class, with the place it was first seen.
    9). Way points are still made as two different literals
    (`traffic.js`), and `Driver.step` falls out of compiled code for it.
    The same is to be looked for wherever an object is made in two places.
-9. **A tile's number is not a small integer in Chrome, and as an object's
-   key it is a string.** A tile is `(y << 16) ^ x`
-   (`Terrain.convertToIndex`): for y of 16384 and more - three quarters of
-   the world - it is past the 31 bits Chrome keeps a whole number in without
-   the heap, so it is 12 bytes wherever it is handed to a function not put
-   inline, kept in a field or asked of a Map or Set; past row 32767 it is
-   negative, and as an object's key (`buildings.byTile`, `terrain.bareSince`,
-   `buildings.held`) a string of 28 bytes a look. Node keeps 32 bits: a
-   headless measurement sees neither. Measured: `chunkmesh.touched` asks
-   four things of each of a chunk's tiles by the tile's number - 200 KB a
-   frame panned far, the largest single thing left over new ground.
-   `byTile` as a Map was tried and put back: the string went, the boxed
-   number stayed, nothing moved. What moves it is not to hand the number
-   over at all: a chunk asked once (`anyBare` is the model), or x and y.
-10. **A tile numbered some other way** is the question behind 9: the number
-    is in every save and message. The owner has said old saves are not to be
-    kept (STATE.md, 2027-01-02), so it is free to change: what it costs in
-    the tick and what to number by is phase 05's to measure.
+9. **A tile's number is boxed in Chrome by what keeps it.** A tile is
+   `(y << 16) ^ x` (`Terrain.convertToIndex`): for y of 16384 and more -
+   three quarters of the world - it is past the 31 bits Chrome keeps a whole
+   number in without the heap. Measured by the review (REVIEW.md, 2): 12
+   bytes when handed to a function not put inline, asked of a Set, used as a
+   plain object's key (36 past row 32767: a string too) or kept in a field
+   that has held a `null`; nothing asked of a Map, in a typed array, or in a
+   field of numbers alone. Node boxes none of it: a headless measurement
+   does not see it. `chunkmesh.touched`'s 200 KB a frame panned far is this:
+   half of it `terrain.anyBare`'s own loop, `bare[row ^ x]` on a plain
+   object for each of a chunk's 3,136 tiles, the rest a box a tile for
+   `byTile[idx]` and `Set.has`. (`byTile` as a Map alone moved nothing for
+   that reason; this audit first said a Map boxed too, and held `anyBare`
+   up as the model - both wrong.)
+10. **The tile's number stays; the stores that box it go** (phase A3):
+    `buildings.byTile`, `ambient._usedTiles`, `terrain.bareSince`,
+    `clearedTiles` as typed grids by chunk with a count each. An int32 is
+    the right key for a Map and an `Int32Array`; numbering tiles another
+    way would touch about 370 places in 40 files for nothing measured, and
+    `>>> 0` on a tile makes it worse.
 11. **One stream of chance for everything.** The traffic draws from
     `Math.random` (21 places in `traffic/cars.js`), and so does three.js for
     every object's id: a mesh more or less made moves every car after it.
@@ -154,7 +163,5 @@ Each is a class, with the place it was first seen.
 
 ## What follows
 
-The order of the phases (`STATE.md`) is the measured cost first, then what
-is not measured yet by how many players it reaches: the ground streamed and
-the traffic (every frame, every player), the view's frame, the worker, the
-tick, a model's first build, the tools, the server, and last what runs once.
+The order of the phases is not this audit's any more: `STATE.md` has it, by
+what the review measured the long frames to be made of.

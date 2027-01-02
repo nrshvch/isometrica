@@ -25,8 +25,11 @@ The files:
   allocates, the main problems.
 - `docs/code-perf/STATE.md` - the phases, whose each is, where each stands,
   the run log. **Start here.**
-- `docs/code-perf/phases/NN-slug.md` - a phase's brief: why, whose files,
-  what was measured, what to do, what holds it, done when.
+- `docs/code-perf/REVIEW.md` - the independent review of the first
+  session's conclusions: what the long frames are made of, measured.
+- `docs/code-perf/phases/<id>-slug.md` - a phase's brief: why, whose files,
+  what was measured, what to do, what holds it, done when. Three tracks:
+  T the yardsticks, B the bottlenecks, A the standard held.
 - `docs/code-perf/LEDGER.md` - every measurement that moved, by commit.
 
 ## Invocation
@@ -35,7 +38,7 @@ The files:
   Changes nothing.
 - `/code-perf` - take the next phase that is open (STATE.md's order), or go
   on with the one this branch is on.
-- `/code-perf <NN>` - that phase.
+- `/code-perf <id>` - that phase (`T1`, `B1`..`B9`, `A1`..`A4`).
 
 ## A run
 
@@ -45,13 +48,14 @@ brief may have moved.
 
 1. **Take it.** Read `standard.md`, STATE.md, the phase's brief. Work on a
    branch of this phase alone, cut from the program's branch (STATE.md names
-   it): the session's own branch, or `claude/code-perf-NN-slug`. Write the
+   it): the session's own branch, or `claude/code-perf-<id>-slug`. Write the
    branch and the date into the phase's row in STATE.md first, so two
    sessions do not take one phase.
 2. **Measure before.** The brief says with what; where the tool does not
    exist yet, the phase's first work is to make it. Keep the output beside
    you (the scratchpad), the numbers for the ledger. Never start from a
-   count of constructs: a count says where to look.
+   count of constructs: a count says where to look. For B, time on the
+   page's thread at `--slow=4` comes before bytes (`REVIEW.md`, 4).
 3. **Change the worst first**, a function or a few at a time, by the
    standard. Mark what now passes `@hot`. Lint after each
    (`npx eslint <files>`); the package's unit tests when a group is done -
@@ -83,7 +87,7 @@ brief may have moved.
   is never switched off for a line, a file or a rule.
 - What cannot be held mechanically is not yet done: a phase that finds a
   new way to go wrong adds it to the lint rule or to a measured budget
-  (phase 10).
+  (phases T1, A1).
 - Where it is three.js's own, leave it and say so (`standard.md`, What is
   not ours).
 - The slow tests are for the end of a group of changes. A real GPU

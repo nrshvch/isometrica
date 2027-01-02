@@ -1,4 +1,10 @@
-# 08 - a world on many machines
+# B9 - world-sync and the server
+
+**Not measured.** `world-sync` has none of its 12-15 functions a frame
+marked (REVIEW.md, 5): A2 takes it as a directory. Its cost on a server is
+unmeasured.
+
+## The brief as first written (2027-01-01)
 
 **Why.** A message and a tick on the server and on each client of a shared
 world. Not deployed yet (`apps/server`), so last of what runs often.

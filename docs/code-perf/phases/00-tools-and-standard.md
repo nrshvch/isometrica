@@ -16,4 +16,4 @@ What the later phases stand on:
 
 `BUDGET` in `alloc3d.mjs` holds rest, pan slow and turn at what they
 measured on 2027-01-01 and half as much again (`-- --brief --check`); it is
-not in CI yet (phase 10).
+not in CI yet (phases T1, A1).

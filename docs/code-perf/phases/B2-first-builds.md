@@ -1,4 +1,18 @@
-# 06 - a model's first build, and a chunk of buildings
+# B2 - a model's first build
+
+**Why here.** The worst single frames of a pan are a plant's model first
+built on the page (`Trees.build` -> `treesOf` -> `plantModel`: 31 ms, 135
+at four times slower), and the first frame has `Buildings.build` ->
+`lookModels` -> `convert` 470 ms (REVIEW.md, 1). The generators run once a
+kind: they are not to be rewritten to the standard, their run is to leave
+the page's thread - on the worker, or made ahead at the build and loaded -
+or be spread under a budget of ms a frame.
+
+**Done when.** No model's first build is a task over 16 ms on the page's
+thread at four times slower; the models the same by value
+(`view3d/pins.test.js`).
+
+## The brief as first written (2027-01-01)
 
 **Why.** The generators (`isometrica/src/shared/gen`, 944 KB - the most
 allocating code in the repository by count) run when a kind of building,

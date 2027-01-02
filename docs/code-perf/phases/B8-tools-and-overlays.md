@@ -1,4 +1,9 @@
-# 07 - the player's tools and the overlays
+# B8 - the tools and the overlays
+
+**Not measured.** Nothing yet says what a drag costs: measure first (T1's
+tool with a drag's phases), then decide whether this is worth a phase.
+
+## The brief as first written (2027-01-01)
 
 **Why.** A drag of a selection, a road's run previewed, the ground pulled:
 a frame's work for as long as a finger is down. `view/tools.js` alone has

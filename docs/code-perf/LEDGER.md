@@ -34,13 +34,20 @@ So the bytes are down to 19%, 15%, 45%, 12%, 51% and 92% of what they were,
 and the page's thread collects a handful of times a phase either way: a
 pause there is 7-27 ms, once or twice in 32-60 frames. What a freeze is made
 of beyond that - the worker's collections, a chunk's upload, a program
-compiled - this tool does not tell; phase 04 is to measure the worker.
+compiled - this tool does not tell; the review did (REVIEW.md), and phase T1 makes it a tool.
 
 Headless, by the agents' own harnesses (node, not kept in the repository):
 the traffic and the tick for 106 cars 189,305 -> 22,696 bytes a frame, 1.70 ->
 0.49 ms; a chunk looked over (`touched`) 52,116 -> 1,971 bytes; a chunk's
 trees 4.0 -> 2.4 MB of heap and 13.1 -> 4.7 MB of buffers at level 0; a
 height of the Earth 33 -> 16 KB.
+
+**Time, not bytes** (the review's, 2027-01-02, `b2391be`; REVIEW.md, 1):
+the script's ms a frame on the page's thread, the tasks over 16 / 50 ms, the
+worst - rest 3.1, 1/0, 19.5; pan near 7.4, 4/0, 31; pan far 10.6, 6/0, 30;
+four times slower pan near 29.6, 69/14, 135; pan far 47.8, 105/14, 268. The
+start: one task of 3.85 s. Held: 144 MB of typed arrays. These are what the
+phases of B are measured by from here on (phase T1 makes the tool).
 
 What else was learnt:
 

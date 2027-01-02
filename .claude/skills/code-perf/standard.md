@@ -27,16 +27,26 @@ pixels (`npm run test:same3d`).
 - **Memory next to memory.** A typed array read in order is in the cache; a
   list of objects is a pointer followed for each.
 
-## Three kinds of code
+## Three kinds of code, and one line across them
 
-How often a function runs says what it may do. Say which it is when writing
-it; mark the first kind.
+How often a function runs says what it may do. What a person finds easy to
+read is no limit here (the owner's word, `docs/code-perf/STATE.md`): the
+limits are what is gained and the risk of a wrong result.
 
-|          | runs                                                                                                         | may allocate                                                       | is                                     |
-| -------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------- |
-| **hot**  | every frame, every tick, or once for each of many (a car, an animal, a tile of a chunk, a vertex, a message) | nothing                                                            | marked `@hot`, held by lint            |
-| **warm** | once for a chunk built, a model first seen, a gesture's event, a tick's own work done once                   | a fixed few objects a call - never some for each item it goes over | written by the rules below, not marked |
-| **cold** | once a session or at a click: loading, generating a city, a screen opened, tools, tests                      | what reads best                                                    | written to be read                     |
+|          | runs                                                                                                         | may allocate                                                       | is                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| **hot**  | every frame, every tick, or once for each of many (a car, an animal, a tile of a chunk, a vertex, a message) | nothing                                                            | marked `@hot`, or in a hot directory; held by lint               |
+| **warm** | once for a chunk built, a model first seen, a gesture's event, a tick's own work done once                   | a fixed few objects a call - never some for each item it goes over | written by the rules below                                       |
+| **cold** | once a session or at a click: loading, generating a city, a screen opened, tools, tests                      | as it needs                                                        | by the rules where they cost nothing; React's screens by React's |
+
+**The line across them: no call holds the page's thread long.** A freeze
+is one call that took too long, whatever its kind - a chunk arriving, a
+model first built, the world made at the start are warm and cold, and are
+what the long frames are made of (`docs/code-perf/REVIEW.md`). Work that
+grows with a chunk, a model or the world is done on the worker, or made
+ahead, or spread under a budget of ms a frame; nothing on the page's thread
+is one task over 50 ms with the processor four times slower
+(`test:frames3d`, phase T1).
 
 A cold function called from a hot one is either not cold or is behind a
 test that is seldom true - and says so (`// cold: <why>`).
@@ -50,9 +60,12 @@ test that is seldom true - and says so (`// cold: <why>`).
    `JSON.stringify`.
 2. **Memory is made once and grown.** What a function works in is made at
    the module's or the object's start, at a guessed size; when it is too
-   small it is made again larger (doubled) and the old copied over, and never
-   made smaller. The growing is the one place `new` stands, under
-   `// alloc: <why>`.
+   small it is made again larger (doubled) and the old copied over. The
+   growing is the one place `new` stands, under `// alloc: <why>`. Working
+   room has a cap it is let go above (12 MB of writers' room was held for
+   good without one), and a buffer that goes to another thread or the GPU
+   comes back to be used again: typed arrays made and dropped are what old
+   collections come of, and no profile of the heap shows them.
 3. **Results go where the caller says.** A function that gives more than one
    number writes them into an array it was handed (`out`), or into the
    module's scratch, and gives back nothing or a count - never a fresh pair.
@@ -65,12 +78,23 @@ test that is seldom true - and says so (`// cold: <why>`).
 5. **A count and a stamp, not a clearing.** A list is emptied by setting its
    count to 0; a set of "seen this time" is a column of stamps held against
    the time's number - neither is filled with zeros nor made anew.
-6. **Keys are numbers.** A tile is `(y << 16) ^ x`, a pair of small numbers
-   one number; never `x + "," + y`. A Map or Set is asked by whole numbers
-   (a fraction as a key is boxed to be looked up).
-7. **Whole numbers by bits.** `| 0`, `>> n`, `<< n`, `& mask`, `>>> 0`
-   where the value is a whole number in range; flags as bits of one number
-   (`mask &= code`), a test of many at once as one `&`.
+6. **Keys are numbers, kept where a number is not boxed.** A tile is
+   `(y << 16) ^ x`, a pair of small numbers one number; never
+   `x + "," + y`. In Chrome a whole number past 31 bits - a tile of row
+   16384 and on - is 12 bytes of heap when it is handed to a function not
+   put inline, asked of a **Set**, used as a plain object's key (a string
+   too, past row 32767) or kept in a field that has held anything but
+   numbers. It is free asked of a **Map**, read from or written to a typed
+   array, and kept in a field of numbers alone. So: what is kept by tile is
+   a typed grid by chunk, or a Map - never a Set, never a plain object; and
+   a function of a tile takes x and y, or is small enough to be put inline.
+   Node does not box these: measure in Chromium
+   (`tools/code-perf/review/smi.mjs`).
+7. **Whole numbers by bits.** `| 0`, `>> n`, `<< n`, `& mask` where the
+   value is a whole number in range; flags as bits of one number
+   (`mask &= code`), a test of many at once as one `&`. Never `>>> 0` on a
+   tile or on anything that may be negative: it makes a number past 31
+   bits, boxed, and a Map loses its fast path for it.
 8. **Out early.** What rules most cases out is tested first and leaves
    (`continue`, `return`); the costly test is last.
 9. **One shape.** An object of a kind has the same fields, set in the same
@@ -86,7 +110,9 @@ test that is seldom true - and says so (`// cold: <why>`).
 11. **Fractions across a call.** Where a hot function hands fractions to
     another that is not put inline (it shows as a function's own bytes in
     `test:alloc3d`), they go through a `Float64Array` of the module's, as
-    `AT` in `view3d/view3d.js`. Only where measured: it costs the reading.
+    `AT` in `view3d/view3d.js`. A scratch is one function's, or the
+    caller's handed in - never shared by two functions of which one may
+    call the other: that is the wrong result this standard risks most.
 12. **Nothing kept that thrashes.** A cache has room for what is asked of it
     in turn, or is not a cache: what is read every frame is kept for good,
     by key (`pensOf` in `shared/gen/houses.js`).
@@ -137,12 +163,16 @@ test:lint-rules`) fails on anything of rule 1 inside it, and on a call to a
   read at review: a waiver with no reason is a finding.
 - A mark with no function under it fails lint.
 - What lint cannot see - a call into another file, a method of another
-  object, a fraction boxed - is seen by measuring: `npm run test:alloc3d`
-  (bytes a frame by who allocated, the collections and their pauses;
-  `-- --check` against its budget).
-- New hot code is marked when written. Old code is marked as its phase
-  reaches it (`docs/code-perf/STATE.md`): a mark is put on a function only
-  once it passes.
+  object, a number boxed, a Set asked by a tile - is seen by measuring:
+  `npm run test:alloc3d` (bytes a frame by who allocated; `-- --check`
+  against its budget) and, for time, phase T1's `test:frames3d`.
+- **A mark is asked for by measurement, not left to the writer** (phase
+  A1): the functions a frame runs are found by playing the game under
+  coverage, and one that is neither marked nor waived with a reason fails.
+  Till that is in CI the marks cover about a quarter of what a frame runs,
+  and new code is marked when written.
+- **Hot by directory** (phase A2): in the directories that are hot by what
+  they are, every function is checked and `@cold <why>` is the exception.
 
 ## What is not ours
 
