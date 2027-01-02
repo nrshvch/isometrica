@@ -1,0 +1,129 @@
+fatal: not a git repository (or any of the parent directories): .git
+the game standing at its start (seed 9, a town in sight): JS heap used 18.3 MB (of 57.9), typed arrays' and buffers' bytes 165.1 MB, embedder 1.9 MB
+   view.stats: {"calls":54,"triangles":561006,"wanted":10,"meshed":10,"builds":10,"here":2,"hits":2,"roughs":8,"kept":36801207,"reach":104,"chunk":48,"bytes":29550540,"standing":{"buildings":85,"roads":106,"sites":0,"rubble":0,"chunks":2,"pending":0},"levels":[1,1,0],"cars":23,"animals":193,"trees":12445,"shades":3,"treeLevels":[3,2,2,3]}
+
+snapshot at the start: 407303 heap nodes, 190.4 MB self size in the snapshot
+  by type: native 173.4 MB/46765; code 10.6 MB/96800; array 1.7 MB/20252; string 1.6 MB/98306; object 1.4 MB/46689; object shape 0.8 MB/15563; number 0.5 MB/66227; closure 0.4 MB/13503; concatenated string 0.1 MB/2693; sliced string 0.0 MB/323
+  the largest kinds (MB, how many)
+     145.32     2618  native system / JSArrayBufferData
+      25.49     1511  native system / ExternalStringData
+      10.60    96800  code
+       1.56    98306  string
+       0.77    13515  array (object elements)
+       0.53    66227  number
+       0.51    16752  object Object
+       0.49     5265  array 
+       0.44    11059  object shape system / Map
+       0.40     1244  array (object properties)
+       0.33     3007  object shape system / DescriptorArray
+       0.25    15772  object Array
+       0.24     3729  native system / FunctionTemplateInfo
+       0.17      338  native system / ArrayList
+       0.16     2066  native system / WeakArrayList
+       0.15      324  native JSModuleScript
+       0.14     2610  object ArrayBuffer
+       0.10      327  native blink::NetworkResourcesData::ResourceData
+       0.09     3343  native system / PropertyArray
+       0.08      324  native ModuleMap::Entry
+       0.07      922  native blink::ImmutableCSSPropertyValueSet
+       0.07     1183  object Uint8Array
+       0.06     2015  closure 
+       0.06      782  native blink::StyleRule
+       0.05     2693  concatenated string
+       0.05     1669  native system / SourceTextModuleInfoEntry
+       0.05     2503  native system / PropertyCell
+       0.05     2472  native system / StackFrameInfo
+       0.05        1  native system / DoubleStringCache
+       0.05      435  native ArrayBuffer
+  the most numerous objects
+       16752    0.51 MB  object Object
+       15772    0.25 MB  object Array
+       11059    0.44 MB  object shape system / Map
+        3007    0.33 MB  object shape system / DescriptorArray
+        2610    0.14 MB  object ArrayBuffer
+        2015    0.06 MB  closure 
+        1183    0.07 MB  object Uint8Array
+        1001    0.03 MB  object Subscription
+         811    0.02 MB  closure get
+         749    0.01 MB  object system / Context / scope @283123
+         650    0.03 MB  object Generator
+         602    0.01 MB  object _Vector3
+         565    0.03 MB  object Float32Array
+         447    0.02 MB  object shape system / PrototypeInfo
+         401    0.01 MB  object Event
+         302    0.01 MB  object shape (enum cache)
+         292    0.02 MB  object shape system / TransitionArray
+         287    0.00 MB  object _Matrix3
+         286    0.02 MB  object BufferAttribute
+         272    0.01 MB  object SingleUniform
+         270    0.02 MB  object Int16Array
+         262    0.00 MB  object _Matrix4
+         259    0.01 MB  object SimplexNoise
+         258    0.01 MB  closure native_bind
+         241    0.01 MB  object Uint16Array
+
+after 150 frames panned far (1800 tiles), standing there: JS heap used 19.8 MB (of 36.4), typed arrays' and buffers' bytes 165.6 MB, embedder 2.0 MB
+   view.stats: {"calls":87,"triangles":533539,"wanted":36,"meshed":36,"builds":221,"here":2,"hits":12,"roughs":348,"kept":60322023,"reach":312,"chunk":48,"bytes":26659320,"standing":{"buildings":0,"roads":0,"sites":0,"rubble":0,"chunks":0,"pending":0},"levels":[0,0,0],"cars":0,"animals":193,"trees":54656,"shades":44,"treeLevels":[0,0,1,35]}
+back at the start: JS heap used 20.0 MB (of 40.1), typed arrays' and buffers' bytes 178.3 MB, embedder 1.9 MB
+   view.stats: {"calls":53,"triangles":550228,"wanted":9,"meshed":9,"builds":230,"here":4,"hits":12,"roughs":356,"kept":59965815,"reach":104,"chunk":48,"bytes":25512399,"standing":{"buildings":85,"roads":106,"sites":0,"rubble":0,"chunks":2,"pending":0},"levels":[1,1,0],"cars":23,"animals":193,"trees":11940,"shades":46,"treeLevels":[2,2,2,3]}
+
+snapshot back at the start: 435942 heap nodes, 202.4 MB self size in the snapshot
+  by type: native 183.7 MB/52241; code 11.9 MB/100373; array 1.9 MB/21606; string 1.6 MB/105588; object 1.5 MB/50272; object shape 0.8 MB/15602; number 0.6 MB/73437; closure 0.4 MB/13615; concatenated string 0.1 MB/2703; sliced string 0.0 MB/323
+  the largest kinds (MB, how many)
+     155.31     3946  native system / JSArrayBufferData
+      25.49     1524  native system / ExternalStringData
+      11.86   100373  code
+       1.57   105588  string
+       0.84    14855  array (object elements)
+       0.63     5273  array 
+       0.62    73437  number
+       0.55    17792  object Object
+       0.45    11084  object shape system / Map
+       0.41     1250  array (object properties)
+       0.33     3011  object shape system / DescriptorArray
+       0.27    17000  object Array
+       0.24     3786  native system / FunctionTemplateInfo
+       0.21     2580  native system / WeakArrayList
+       0.18     1691  native ArrayBuffer
+       0.17      345  native system / ArrayList
+       0.15      324  native JSModuleScript
+       0.15     2814  object ArrayBuffer
+       0.10     3824  native system / PropertyArray
+       0.10      328  native blink::NetworkResourcesData::ResourceData
+       0.09     1464  object Uint8Array
+       0.08      324  native ModuleMap::Entry
+       0.07      922  native blink::ImmutableCSSPropertyValueSet
+       0.06     2019  closure 
+       0.06      782  native blink::StyleRule
+       0.05     2703  concatenated string
+       0.05     1669  native system / SourceTextModuleInfoEntry
+       0.05     2503  native system / PropertyCell
+       0.05      429  native Uint#Array
+       0.05     2473  native system / StackFrameInfo
+  the most numerous objects
+       17792    0.55 MB  object Object
+       17000    0.27 MB  object Array
+       11084    0.45 MB  object shape system / Map
+        3011    0.33 MB  object shape system / DescriptorArray
+        2814    0.15 MB  object ArrayBuffer
+        2019    0.06 MB  closure 
+        1464    0.09 MB  object Uint8Array
+        1001    0.03 MB  object Subscription
+         812    0.02 MB  closure get
+         749    0.01 MB  object system / Context / scope @283123
+         671    0.02 MB  object _Vector3
+         651    0.04 MB  object Float32Array
+         650    0.03 MB  object Generator
+         530    0.03 MB  object Int16Array
+         449    0.02 MB  object shape system / PrototypeInfo
+         401    0.01 MB  object Event
+         346    0.01 MB  object _Matrix4
+         325    0.01 MB  object _Matrix3
+         313    0.01 MB  object SingleUniform
+         306    0.02 MB  object Uint16Array
+         302    0.01 MB  object shape (enum cache)
+         296    0.02 MB  object shape system / TransitionArray
+         268    0.02 MB  object Int8Array
+         263    0.02 MB  object BufferAttribute
+         259    0.01 MB  object SimplexNoise
+exit 0

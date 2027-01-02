@@ -1,0 +1,282 @@
+# pan-near-slow4.json
+   (16738 ms of this thread's tasks is Commit - waiting for the GPU process, software GL - in 121 commits, median 135 ms: taken out of every task below)
+## CrRendererMain (tid 2822): 20.7 s traced, busy 3548 ms (17%)
+   tasks: 1321; over 16 ms: 69; over 50 ms: 14; over 100 ms: 2; worst 135.3 ms; over 8 ms: 130; of those over 1 ms: median 9.3, p90 33.2, p99 99.5
+   collections on this thread: 4 minor, 6 major, 121.6 ms in all, the longest 19.1 ms
+   all of it - 3551 ms of samples
+     by kind (self time)
+       1052.5 ms  30%  three.js script
+        562.4 ms  16%  (program): native, no script on the stack
+        430.8 ms  12%  packages/isometrica-view/view3d
+        401.6 ms  11%  GL calls (native; software GL inflates)
+        188.7 ms   5%  React
+        149.8 ms   4%  GC
+        128.2 ms   4%  packages/isometrica/traffic
+        111.6 ms   3%  packages/shared
+         93.1 ms   3%  other natives (postMessage)
+         78.7 ms   2%  packages/world-sync
+         64.3 ms   2%  packages/isometrica/core
+         34.6 ms   1%  packages/engine
+         27.2 ms   1%  other natives (run)
+         26.1 ms   1%  apps/city-sim
+     by function (self time)
+        562.4 ms  (program)  (native)
+        475.4 ms  setFromBufferAttribute  three.js:9179
+        172.8 ms  getCenter  three.js:9278
+        149.8 ms  (garbage collector)  (native)
+        140.0 ms  bufferData  (native)
+         93.1 ms  postMessage  (native)
+         91.2 ms  lot  packages/isometrica-view/src/view3d/trees.js:481
+         80.0 ms  exports.jsxDEV  react_jsx-dev-runtime.js:241
+         62.8 ms  bufferSubData  (native)
+         44.1 ms  texSubImage2D  (native)
+         36.6 ms  Remote.worker.onmessage  packages/isometrica-view/src/view3d/remote.js:80
+         33.4 ms  celled  packages/isometrica-view/src/view3d/trees.js:422
+         32.5 ms  bindVertexArray  (native)
+         31.6 ms  setProgram  three.js:43026
+         30.9 ms  touched  packages/isometrica-view/src/view3d/chunkmesh.js:894
+         27.2 ms  run  (native)
+         23.9 ms  fbm  packages/terragen/src/lib.js:70
+         22.0 ms  now  (native)
+     by function (with what it calls)
+       2150.0 ms  owner.<computed>  (native)
+       2022.3 ms  View3D.frame  packages/isometrica-view/src/view3d/view3d.js:770
+        873.3 ms  Trees.update  packages/isometrica-view/src/view3d/trees.js:715
+        809.7 ms  ChunkLod.update  packages/engine/three/chunklod.js:248
+        786.4 ms  ChunkLod.ensure  packages/engine/three/chunklod.js:203
+        720.3 ms  render  packages/engine/three/stage.js:90
+        712.8 ms  WebGLRenderer.render  three.js:42629
+        670.9 ms  geometryOf  packages/engine/three/chunkbatch.js:24
+        562.4 ms  (program)  (native)
+        475.4 ms  setFromBufferAttribute  three.js:9179
+        421.9 ms  computeBoundingSphere  three.js:11046
+        394.2 ms  WebGLRenderer.renderBufferDirect  three.js:42433
+        335.0 ms  frame  apps/city-sim/src/ui/hold.js:122
+        260.6 ms  performWorkUntilDeadline  react-dom_client.js:16
+        250.1 ms  WebGLShadowMap.render  three.js:37829
+        242.6 ms  renderScene  three.js:42797
+        240.5 ms  renderObjects  three.js:42877
+        240.4 ms  update  three.js:32409
+        239.6 ms  computeBoundingBox  three.js:11003
+        236.0 ms  renderObject  three.js:42891
+        220.9 ms  run  (native)
+        214.6 ms  performWorkOnRootViaSchedulerTask  react-dom_client.js:14623
+        214.4 ms  performWorkOnRoot  react-dom_client.js:12740
+        208.4 ms  renderObject  three.js:38068
+        202.8 ms  Cars.frame  packages/isometrica/src/traffic/cars.js:3413
+        202.8 ms  setProgram  three.js:43026
+        186.9 ms  renderRootSync  react-dom_client.js:13403
+        182.1 ms  getCenter  three.js:9278
+        181.5 ms  runWithFiberInDEV  react-dom_client.js:1129
+        168.3 ms  workLoopSync  react-dom_client.js:13460
+   the 69 tasks over 16 ms together (2428 ms) - 2380 ms of samples
+     by kind (self time)
+        919.7 ms  39%  three.js script
+        327.4 ms  14%  packages/isometrica-view/view3d
+        320.9 ms  13%  GL calls (native; software GL inflates)
+        200.2 ms   8%  (program): native, no script on the stack
+        147.6 ms   6%  GC
+         85.5 ms   4%  packages/isometrica/traffic
+         63.2 ms   3%  packages/shared
+         62.0 ms   3%  other natives (postMessage)
+         47.5 ms   2%  packages/world-sync
+         43.6 ms   2%  packages/isometrica/core
+         28.3 ms   1%  packages/engine
+         23.3 ms   1%  packages/terragen/lib.js
+         15.6 ms   1%  other natives (now)
+         12.3 ms   1%  other natives (requestAnimationFrame)
+     by function (self time)
+        469.6 ms  setFromBufferAttribute  three.js:9179
+        200.2 ms  (program)  (native)
+        170.3 ms  getCenter  three.js:9278
+        147.6 ms  (garbage collector)  (native)
+        138.4 ms  bufferData  (native)
+         70.6 ms  lot  packages/isometrica-view/src/view3d/trees.js:481
+         62.0 ms  postMessage  (native)
+         44.1 ms  texSubImage2D  (native)
+         36.6 ms  bufferSubData  (native)
+         33.2 ms  celled  packages/isometrica-view/src/view3d/trees.js:422
+         30.9 ms  touched  packages/isometrica-view/src/view3d/chunkmesh.js:894
+         23.4 ms  setProgram  three.js:43026
+         22.8 ms  fbm  packages/terragen/src/lib.js:70
+         16.6 ms  bindVertexArray  (native)
+     by function (with what it calls)
+       1788.3 ms  owner.<computed>  (native)
+       1730.1 ms  View3D.frame  packages/isometrica-view/src/view3d/view3d.js:770
+        840.0 ms  Trees.update  packages/isometrica-view/src/view3d/trees.js:715
+        799.9 ms  ChunkLod.update  packages/engine/three/chunklod.js:248
+        778.5 ms  ChunkLod.ensure  packages/engine/three/chunklod.js:203
+        661.9 ms  geometryOf  packages/engine/three/chunkbatch.js:24
+        538.9 ms  render  packages/engine/three/stage.js:90
+        533.4 ms  WebGLRenderer.render  three.js:42629
+        469.6 ms  setFromBufferAttribute  three.js:9179
+        414.8 ms  computeBoundingSphere  three.js:11046
+        278.7 ms  WebGLRenderer.renderBufferDirect  three.js:42433
+        238.5 ms  computeBoundingBox  three.js:11003
+        218.0 ms  frame  apps/city-sim/src/ui/hold.js:122
+        206.1 ms  update  three.js:32409
+        200.2 ms  (program)  (native)
+        179.6 ms  getCenter  three.js:9278
+        178.3 ms  WebGLShadowMap.render  three.js:37829
+        174.9 ms  renderScene  three.js:42797
+        173.2 ms  renderObjects  three.js:42877
+        169.7 ms  renderObject  three.js:42891
+        151.7 ms  createBuffer  three.js:32318
+        150.8 ms  renderObject  three.js:38068
+        148.8 ms  update  three.js:35032
+        147.7 ms  setProgram  three.js:43026
+   worst task 1: 135.3 ms at +3729 ms  [FireAnimationFrame 134.6, v8.callFunction 134.6, FunctionCall 133.7, MajorGC 17.4, MinorGC 3.4, RunMicrotasks 0.8]
+     kinds: packages/isometrica-view/view3d 63.6; GC 27.0; three.js script 10.0; other natives (postMessage) 8.7; packages/shared 8.1; packages/isometrica/shared 4.7
+     with what it calls: View3D.frame view3d.js:770 106.8; owner.<computed> (native) 98.3; Trees.update trees.js:715 88.7; ChunkLod.update chunklod.js:248 86.7; ChunkLod.ensure chunklod.js:203 86.5; Trees.build trees.js:386 80.3; treesOf treemesh.js:432 80.3; put treemesh.js:374 59.5; plantModel plantmodels.js:1474 45.7; sized p
+   worst task 2: 103.1 ms at +4878 ms  [FireAnimationFrame 102.2, v8.callFunction 101.2, FunctionCall 101.1, RunMicrotasks 0.1, PrePaint 0.1, UpdateLayer 0.0]
+     kinds: three.js script 62.3; GL calls 26.2; packages/isometrica-view/view3d 6.2; other natives (postMessage) 1.0; packages/isometrica/core 0.7; packages/engine 0.1
+     with what it calls: View3D.frame view3d.js:770 95.8; owner.<computed> (native) 94.3; ChunkLod.update chunklod.js:248 63.3; Trees.update trees.js:715 63.3; ChunkLod.ensure chunklod.js:203 61.0; geometryOf chunkbatch.js:24 58.6; setFromBufferAttribute three.js:9179 41.2; computeBoundingSphere three.js:11046 35.5; WebGLRendere
+   worst task 3: 99.5 ms at +15611 ms  [FireAnimationFrame 97.5, v8.callFunction 93.0, FunctionCall 92.4, MajorGC 18.1, RunMicrotasks 0.2, PrePaint 0.1]
+     kinds: other natives (postMessage) 27.6; GC 20.1; three.js script 19.5; packages/isometrica-view/view3d 12.1; (program): native, no script on the stack 12.0; GL calls 5.0
+     with what it calls: View3D.frame view3d.js:770 69.8; owner.<computed> (native) 40.7; Remote.jobs.Jobs.flight remote.js:61 28.8; Jobs.pump index.js:105 28.8; Remote.pump remote.js:195 28.8; postMessage (native) 27.6; (garbage collector) (native) 20.1; Trees.update trees.js:715 18.5; ChunkLod.update chunklod.js:248 16.9; Chun
+## DedicatedWorker thread (tid 2858): 20.7 s traced, busy 5416 ms (26%)
+   tasks: 567; over 16 ms: 61; over 50 ms: 26; over 100 ms: 8; worst 192.5 ms; over 8 ms: 164; of those over 1 ms: median 8.0, p90 25.3, p99 149.5
+   collections on this thread: 232 minor, 1 major, 138.2 ms in all, the longest 3.2 ms
+   all of it - 5391 ms of samples
+     by kind (self time)
+       1986.1 ms  37%  packages/shared
+        922.4 ms  17%  packages/isometrica-view/view3d
+        817.2 ms  15%  packages/isometrica/core
+        532.0 ms  10%  other libraries
+        515.0 ms  10%  packages/terragen/lib.js
+        226.2 ms   4%  packages/terragen/drainage.js
+        151.6 ms   3%  GC
+         99.1 ms   2%  packages/terragen/ground.js
+         58.9 ms   1%  packages/terragen/world.js
+         31.7 ms   1%  packages/terragen/earth.js
+         27.9 ms   1%  packages/terragen/gullies.js
+         15.6 ms   0%  other natives (postMessage)
+          3.6 ms   0%  (program): native, no script on the stack
+          2.8 ms   0%  packages/terragen/cliffs.js
+     by function (self time)
+        713.3 ms  exp  packages/shared/detmath/index.js:120
+        692.3 ms  treesOf  packages/isometrica-view/src/view3d/treemesh.js:432
+        532.0 ms  noise2D  simplex-noise.js:202
+        433.0 ms  fbm  packages/terragen/src/lib.js:70
+        349.2 ms  room  packages/shared/mesh/index.js:713
+        301.5 ms  sin  packages/shared/detmath/index.js:74
+        297.4 ms  zoneAt  packages/isometrica/src/core/climate.js:213
+        264.6 ms  log  packages/shared/detmath/index.js:142
+        243.4 ms  cos  packages/shared/detmath/index.js:92
+        155.5 ms  curveDist  packages/terragen/src/drainage.js:116
+        151.6 ms  (garbage collector)  (native)
+        124.4 ms  woodAt  packages/isometrica/src/core/woods.js:236
+         94.9 ms  pointHeight  packages/terragen/src/ground.js:122
+         81.1 ms  Macro.sample  packages/terragen/src/lib.js:146
+         74.2 ms  plant  packages/isometrica-view/src/view3d/treemesh.js:173
+         73.6 ms  kindAt  packages/isometrica/src/core/woods.js:320
+         70.8 ms  query  packages/terragen/src/drainage.js:179
+         55.3 ms  rockAt  packages/isometrica/src/core/ambient.js:175
+     by function (with what it calls)
+       5233.6 ms  self.onmessage  packages/isometrica-view/src/view3d/world.worker.js:148
+       2543.3 ms  chunkOf  packages/isometrica-view/src/view3d/chunkmesh.js:214
+       2469.6 ms  treesOf  packages/isometrica-view/src/view3d/treemesh.js:432
+       2353.8 ms  Terrain.getGridPointHeight  packages/isometrica/src/core/terrain.js:1363
+       2344.6 ms  noiseHeight  packages/isometrica/src/core/terrain.js:144
+       2343.6 ms  pointHeight  packages/terragen/src/ground.js:122
+       2335.2 ms  height  packages/terragen/src/earth.js:321
+       2287.5 ms  heightOf  packages/terragen/src/world.js:350
+       2244.5 ms  workBlock  packages/terragen/src/ground.js:31
+       2028.6 ms  Terrain.tileCorners  packages/isometrica/src/core/terrain.js:336
+       2022.2 ms  gridCorners  packages/isometrica/src/core/terrain.js:439
+       1386.8 ms  hills  packages/terragen/src/earth.js:77
+       1283.1 ms  gullies  packages/terragen/src/gullies.js:28
+       1247.7 ms  find  packages/isometrica-view/src/view3d/treemesh.js:329
+       1209.9 ms  Ambient.getTree  packages/isometrica/src/core/ambient.js:268
+       1208.5 ms  treeOn  packages/isometrica/src/core/ambient.js:274
+       1164.9 ms  plantOn  packages/isometrica-view/src/view3d/treemesh.js:235
+        714.5 ms  exp  packages/shared/detmath/index.js:120
+        570.9 ms  tileOf  packages/isometrica-view/src/view3d/chunkmesh.js:89
+        556.3 ms  treeAt  packages/isometrica/src/core/ambient.js:104
+        554.5 ms  rockAt  packages/isometrica/src/core/ambient.js:175
+        532.0 ms  noise2D  simplex-noise.js:202
+        506.3 ms  treeAt  packages/isometrica/src/core/woods.js:355
+        494.9 ms  valleyDist  packages/terragen/src/world.js:794
+        492.9 ms  O.drain  packages/terragen/src/earth.js:145
+        466.8 ms  put  packages/isometrica-view/src/view3d/treemesh.js:374
+        456.7 ms  query  packages/terragen/src/drainage.js:179
+        433.0 ms  fbm  packages/terragen/src/lib.js:70
+        411.9 ms  plant  packages/isometrica-view/src/view3d/treemesh.js:173
+        407.8 ms  zoneAt  packages/isometrica/src/core/climate.js:213
+   the 61 tasks over 16 ms together (3261 ms) - 3236 ms of samples
+     by kind (self time)
+       1706.8 ms  53%  packages/shared
+        500.9 ms  15%  packages/terragen/lib.js
+        328.6 ms  10%  packages/isometrica-view/view3d
+        222.9 ms   7%  packages/terragen/drainage.js
+        171.4 ms   5%  packages/isometrica/core
+         95.4 ms   3%  other libraries
+         70.0 ms   2%  GC
+         56.5 ms   2%  packages/terragen/world.js
+         31.2 ms   1%  packages/terragen/earth.js
+         27.1 ms   1%  packages/terragen/gullies.js
+         19.4 ms   1%  packages/terragen/ground.js
+          2.8 ms   0%  packages/terragen/cliffs.js
+          2.8 ms   0%  other natives (postMessage)
+          0.5 ms   0%  (program): native, no script on the stack
+     by function (self time)
+        699.7 ms  exp  packages/shared/detmath/index.js:120
+        420.9 ms  fbm  packages/terragen/src/lib.js:70
+        293.9 ms  sin  packages/shared/detmath/index.js:74
+        259.7 ms  log  packages/shared/detmath/index.js:142
+        252.7 ms  treesOf  packages/isometrica-view/src/view3d/treemesh.js:432
+        239.0 ms  cos  packages/shared/detmath/index.js:92
+        159.3 ms  room  packages/shared/mesh/index.js:713
+        153.5 ms  curveDist  packages/terragen/src/drainage.js:116
+         95.4 ms  noise2D  simplex-noise.js:202
+         79.2 ms  Macro.sample  packages/terragen/src/lib.js:146
+         76.6 ms  zoneAt  packages/isometrica/src/core/climate.js:213
+         70.0 ms  (garbage collector)  (native)
+         69.4 ms  query  packages/terragen/src/drainage.js:179
+         45.9 ms  heightOf  packages/terragen/src/world.js:350
+     by function (with what it calls)
+       3165.1 ms  self.onmessage  packages/isometrica-view/src/view3d/world.worker.js:148
+       2419.2 ms  chunkOf  packages/isometrica-view/src/view3d/chunkmesh.js:214
+       2293.8 ms  height  packages/terragen/src/earth.js:321
+       2248.2 ms  Terrain.getGridPointHeight  packages/isometrica/src/core/terrain.js:1363
+       2247.8 ms  noiseHeight  packages/isometrica/src/core/terrain.js:144
+       2246.8 ms  pointHeight  packages/terragen/src/ground.js:122
+       2240.2 ms  heightOf  packages/terragen/src/world.js:350
+       2227.2 ms  workBlock  packages/terragen/src/ground.js:31
+       1929.8 ms  Terrain.tileCorners  packages/isometrica/src/core/terrain.js:336
+       1928.7 ms  gridCorners  packages/isometrica/src/core/terrain.js:439
+       1358.1 ms  hills  packages/terragen/src/earth.js:77
+       1256.4 ms  gullies  packages/terragen/src/gullies.js:28
+        700.9 ms  exp  packages/shared/detmath/index.js:120
+        602.3 ms  treesOf  packages/isometrica-view/src/view3d/treemesh.js:432
+        487.6 ms  valleyDist  packages/terragen/src/world.js:794
+        485.2 ms  O.drain  packages/terragen/src/earth.js:145
+        481.6 ms  tileOf  packages/isometrica-view/src/view3d/chunkmesh.js:89
+        449.5 ms  query  packages/terragen/src/drainage.js:179
+        420.9 ms  fbm  packages/terragen/src/lib.js:70
+        318.8 ms  rocky  packages/isometrica-view/src/view3d/chunkmesh.js:154
+        293.9 ms  sin  packages/shared/detmath/index.js:74
+        259.7 ms  log  packages/shared/detmath/index.js:142
+        239.0 ms  cos  packages/shared/detmath/index.js:92
+        225.4 ms  log2  packages/shared/detmath/index.js:173
+   worst task 1: 192.5 ms at +2086 ms  [HandlePostMessage 192.5, v8.callFunction 192.5, FunctionCall 192.5, MinorGC 4.1]
+     kinds: packages/shared 112.4; packages/terragen/lib.js 41.0; packages/terragen/drainage.js 22.9; packages/terragen/world.js 5.2; GC 4.2; packages/isometrica/core 3.8
+     with what it calls: chunkOf chunkmesh.js:214 193.2; self.onmessage world.worker.js:148 193.2; Terrain.getGridPointHeight terrain.js:1363 181.3; pointHeight ground.js:122 181.1; noiseHeight terrain.js:144 181.1; workBlock ground.js:31 178.7; height earth.js:321 178.5; heightOf world.js:350 177.2; hills earth.js:77 99.8; tile
+   worst task 2: 167.7 ms at +5803 ms  [HandlePostMessage 167.7, v8.callFunction 167.6, FunctionCall 166.6, MinorGC 4.1]
+     kinds: packages/shared 106.5; packages/terragen/lib.js 27.0; packages/terragen/drainage.js 14.1; GC 4.5; packages/isometrica/core 3.6; packages/terragen/world.js 3.4
+     with what it calls: self.onmessage world.worker.js:148 161.8; chunkOf chunkmesh.js:214 161.4; pointHeight ground.js:122 153.4; noiseHeight terrain.js:144 153.4; Terrain.getGridPointHeight terrain.js:1363 153.4; gridCorners terrain.js:439 153.1; Terrain.tileCorners terrain.js:336 153.1; workBlock ground.js:31 152.6; height e
+   worst task 3: 149.6 ms at +12807 ms  [HandlePostMessage 149.6, v8.callFunction 149.5, FunctionCall 149.5, MinorGC 2.1]
+     kinds: packages/shared 87.3; packages/terragen/lib.js 29.0; packages/terragen/drainage.js 17.3; packages/isometrica/core 4.7; packages/terragen/world.js 3.2; packages/terragen/gullies.js 1.7
+     with what it calls: chunkOf chunkmesh.js:214 146.3; self.onmessage world.worker.js:148 146.3; Terrain.getGridPointHeight terrain.js:1363 139.7; pointHeight ground.js:122 139.5; noiseHeight terrain.js:144 139.5; gridCorners terrain.js:439 139.3; Terrain.tileCorners terrain.js:336 139.3; workBlock ground.js:31 139.1; height e
+## frames (requestAnimationFrame to the next, wall ms - software GL decides): median 160, p90 210, worst 307; 120 frames in 20712 ms
+   the page's own work a frame by part, ms: median / p90 / worst / sum
+   ground.want         0.00    0.70    2.10      16
+   ground.update       0.10    3.50   33.50     185
+   ground.read         0.00    0.00    0.00       0
+   buildings           0.00    0.20   21.90      30
+   trees               1.50   29.20  115.10     943
+   cars.view           0.10    0.90    1.30      30
+   render              5.00   11.30   29.90     728
+   words               0.00    0.60    1.00      16
+   traffic             1.90    4.80   13.20     278
+   world.tick          0.10    1.70    5.20      59

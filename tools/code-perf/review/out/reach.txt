@@ -1,0 +1,170 @@
+fatal: not a git repository (or any of the parent directories): .git
+
+## rest - 60 frames
+  functions of the repository that ran: 517; marked @hot among them: 97
+  ran at least once a frame: 283, marked 79 (28%)
+  ran at least 20 times a frame: 115, marked 37 (32%)
+  calls in all: 1200785 (20013 a frame); into marked functions: 12%
+  at least once a frame, by area: functions / marked
+      66 /  20  packages/isometrica/src/core
+      60 /  23  packages/isometrica/src/traffic
+      46 /  27  packages/isometrica-view/src/view3d
+      37 /   2  packages/city-sim-rules/src
+      17 /   0  packages/shared/spatial
+      12 /   0  packages/shared/typed
+      11 /   0  packages/isometrica-view/src/view
+       9 /   5  packages/engine/three
+       6 /   0  packages/world-sync/interest
+       5 /   0  packages/world-sync/schedule
+       3 /   0  packages/shared/jobs
+       3 /   2  packages/terragen/src
+       2 /   0  packages/shared/lru
+       1 /   0  packages/shared/random
+       1 /   0  packages/shared/scalar
+       1 /   0  packages/ground/src
+       1 /   0  apps/city-sim/src
+       1 /   0  packages/world-sync/replica
+       1 /   0  packages/shared/records
+  the most called that are not marked (calls a frame)
+       1773  squeeze  packages/shared/spatial/index.js:107
+       1376  alive  packages/shared/typed/index.js:131
+       1376  slot  packages/shared/typed/index.js:93
+       1333  spread  packages/shared/spatial/index.js:97
+        535  hash  packages/shared/typed/index.js:351
+        534  find  packages/shared/typed/index.js:373
+        466  get  packages/shared/typed/index.js:413
+        443  mortonX  packages/shared/spatial/index.js:125
+        443  mortonZ  packages/shared/spatial/index.js:129
+        443  cellX  packages/shared/spatial/index.js:159
+        443  cellZ  packages/shared/spatial/index.js:163
+        360  Terrain.convertToIndex  packages/isometrica/src/core/terrain.js:536
+        356  Hollows.size  packages/isometrica/src/core/hollows.js:92
+        356  RoadGraph.floors  packages/isometrica/src/core/roadgraph.js:106
+        333  morton  packages/shared/spatial/index.js:117
+        333  key  packages/shared/spatial/index.js:151
+        311  Scheduler.now  packages/world-sync/schedule/index.js:90
+        292  get  packages/isometrica/src/core/building.js:573
+        289  sizeAt  packages/shared/spatial/index.js:167
+        288  wanted  packages/world-sync/interest/index.js:115
+        288  visit  packages/world-sync/interest/index.js:180
+        288  level  packages/shared/spatial/index.js:147
+        288  bounds  packages/shared/spatial/index.js:187
+        240  push  packages/shared/typed/index.js:167
+        240  settle  packages/world-sync/interest/index.js:144
+
+## pan near (new ground) - 32 frames
+  functions of the repository that ran: 670; marked @hot among them: 155
+  ran at least once a frame: 497, marked 136 (27%)
+  ran at least 20 times a frame: 227, marked 76 (33%)
+  calls in all: 1521390 (47543 a frame); into marked functions: 31%
+  at least once a frame, by area: functions / marked
+     152 /  52  packages/isometrica-view/src/view3d
+      92 /  35  packages/isometrica/src/core
+      65 /  25  packages/isometrica/src/traffic
+      32 /  17  packages/terragen/src
+      21 /   0  packages/isometrica/src/shared
+      20 /   0  packages/isometrica-view/src/view
+      17 /   0  packages/shared/spatial
+      16 /   0  packages/shared/typed
+      13 /   1  packages/shared/mesh
+      12 /   5  packages/engine/three
+      11 /   0  packages/shared/detmath
+       7 /   0  packages/shared/jobs
+       7 /   0  packages/world-sync/schedule
+       7 /   0  packages/world-sync/interest
+       5 /   0  packages/city-sim-rules/src
+       4 /   0  packages/shared/scalar
+       4 /   0  packages/shared/lru
+       4 /   0  packages/shared/skin
+       2 /   1  apps/city-sim/src
+       2 /   0  packages/shared/random
+       1 /   0  packages/isometrica/src/data
+       1 /   0  packages/ground/src
+       1 /   0  packages/world-sync/replica
+       1 /   0  packages/shared/records
+  the most called that are not marked (calls a frame)
+       1844  squeeze  packages/shared/spatial/index.js:107
+       1456  hash  packages/terragen/src/lib.js:18
+       1439  slot  packages/shared/typed/index.js:93
+       1439  alive  packages/shared/typed/index.js:131
+       1420  spread  packages/shared/spatial/index.js:97
+       1265  Buildings.get  packages/isometrica/src/core/buildings.js:318
+       1220  grad  packages/terragen/src/lib.js:44
+        610  fade  packages/terragen/src/lib.js:50
+        601  Terrain.convertToIndex  packages/isometrica/src/core/terrain.js:536
+        581  hash  packages/shared/typed/index.js:351
+        575  hypot  packages/shared/detmath/index.js:251
+        569  find  packages/shared/typed/index.js:373
+        489  get  packages/shared/typed/index.js:413
+        461  mortonX  packages/shared/spatial/index.js:125
+        461  mortonZ  packages/shared/spatial/index.js:129
+        461  cellX  packages/shared/spatial/index.js:159
+        461  cellZ  packages/shared/spatial/index.js:163
+        454  clamp  packages/shared/scalar/index.js:11
+        409  get  packages/isometrica/src/core/building.js:573
+        357  smoothstep  packages/shared/scalar/index.js:28
+        355  morton  packages/shared/spatial/index.js:117
+        355  key  packages/shared/spatial/index.js:151
+        351  Hollows.size  packages/isometrica/src/core/hollows.js:92
+        351  RoadGraph.floors  packages/isometrica/src/core/roadgraph.js:106
+        351  Scheduler.now  packages/world-sync/schedule/index.js:90
+
+## zoom out and in - 40 frames
+  functions of the repository that ran: 678; marked @hot among them: 146
+  ran at least once a frame: 504, marked 135 (27%)
+  ran at least 20 times a frame: 267, marked 86 (32%)
+  calls in all: 7592153 (189804 a frame); into marked functions: 45%
+  at least once a frame, by area: functions / marked
+     155 /  53  packages/isometrica-view/src/view3d
+      93 /  35  packages/isometrica/src/core
+      62 /  23  packages/isometrica/src/traffic
+      34 /  17  packages/terragen/src
+      19 /   0  packages/isometrica/src/shared
+      19 /   0  packages/isometrica-view/src/view
+      19 /   5  packages/engine/three
+      18 /   0  packages/shared/typed
+      17 /   0  packages/shared/spatial
+      14 /   1  packages/shared/mesh
+      11 /   0  packages/shared/detmath
+       7 /   0  packages/shared/jobs
+       7 /   0  packages/world-sync/schedule
+       7 /   0  packages/world-sync/interest
+       5 /   0  packages/city-sim-rules/src
+       4 /   0  packages/shared/scalar
+       4 /   0  packages/shared/lru
+       2 /   1  apps/city-sim/src
+       2 /   0  packages/ground/src
+       1 /   0  packages/shared/random
+       1 /   0  packages/isometrica/src/data
+       1 /   0  packages/world-sync/replica
+       1 /   0  packages/shared/records
+       1 /   0  packages/shared/skin
+  the most called that are not marked (calls a frame)
+      10190  hash  packages/terragen/src/lib.js:18
+       8765  grad  packages/terragen/src/lib.js:44
+       4382  fade  packages/terragen/src/lib.js:50
+       3366  Buildings.get  packages/isometrica/src/core/buildings.js:318
+       3295  hypot  packages/shared/detmath/index.js:251
+       3078  squeeze  packages/shared/spatial/index.js:107
+       2906  smoothstep  packages/shared/scalar/index.js:28
+       2325  Terrain.extractX  packages/isometrica/src/core/terrain.js:540
+       2325  Terrain.extractY  packages/isometrica/src/core/terrain.js:544
+       2284  alive  packages/shared/typed/index.js:131
+       2284  slot  packages/shared/typed/index.js:93
+       2191  noise  packages/terragen/src/lib.js:55
+       2081  spread  packages/shared/spatial/index.js:97
+       1979  Terrain.convertToIndex  packages/isometrica/src/core/terrain.js:536
+       1936  pow2  packages/shared/detmath/index.js:111
+       1839  Ground.ownAt  packages/ground/src/store.js:106
+       1831  cell  packages/isometrica/src/core/climate.js:117
+       1733  reduce  packages/shared/detmath/index.js:66
+       1706  zoneAt  packages/isometrica/src/core/climate.js:213
+       1619  clamp  packages/shared/scalar/index.js:11
+       1340  highOf  packages/isometrica-view/src/view3d/chunkmesh.js:141
+        968  exp  packages/shared/detmath/index.js:120
+        942  hash  packages/shared/typed/index.js:351
+        910  find  packages/shared/typed/index.js:373
+        879  fbm  packages/terragen/src/lib.js:70
+
+marked functions seen running in any phase: 165 of 191 marked in the repository
+exit 0

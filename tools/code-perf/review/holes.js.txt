@@ -1,0 +1,47 @@
+import { far } from "./other.js";
+var SCRATCH = [];
+function unmarkedHere(n) {
+  return [n];
+}
+// @hot every frame
+export function holes(other, a, b, list, map, set, t) {
+  var s = a + b; // 1 two strings joined, no literal
+  var k = "" + t; // 2 (caught)
+  list.push(t); // 3 a list growing
+  other.method(t); // 4 a method of another object: may allocate anything
+  far(t); // 5 an imported function, not marked
+  var u = map.get(t) || other.cache[t]; // 6 a tile's number as an object's key / boxed
+  set.has(t); // 7 Set.has boxes a number past 31 bits
+  list.sort(cmp); // 8 sort
+  var d = Date.now() / 1000; // 9 a fraction handed on
+  other.x = d; // 10 a fraction kept in a field
+  SCRATCH.length = 0; // 11
+  return s + k + u;
+}
+function cmp(a, b) {
+  return a - b;
+}
+// @hot every frame
+export async function promised(x) { // 12 a promise a call
+  await x;
+}
+// @hot every frame
+export function* gen(x) { // 13 a generator object a call
+  yield x;
+}
+// @hot every frame
+export function waived(list, n) {
+  // cold: said to be rare, and all of the loop is let be
+  for (var i = 0; i < n; i++) {
+    list[i] = { i: i, at: [i, i], f: function () {} }; // 14
+  }
+}
+// @hot every frame
+export function defaults(out = [0, 0], { x, y } = {}) { // 15 caught?
+  out[0] = x;
+  return unmarkedHere(y); // 16 caught (same file)
+}
+// @hot every frame
+export function getter(o) {
+  return o.corners + o.name.length; // 17 a getter that allocates cannot be seen
+}

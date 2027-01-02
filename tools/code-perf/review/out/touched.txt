@@ -1,0 +1,12 @@
+fatal: not a git repository (or any of the parent directories): .git
+chunkmesh.touched in the game: bytes a tile (3136 tiles a chunk) / microseconds a call, a fresh page a variant, every row warmed first
+
+as written             | y~30116 (the camera's): 24.4 B, 534 us [touched:894=24.1, Driver.step:1894=0.1] | y~1000: 0.4 B, 108 us [exports.jsxDEV:241=0.1, Driver.step:1894=0.0] | y~40000: 36.4 B, 1161 us [touched:894=36.2, Driver.step:1894=0.0]
+get trivial            | y~30116 (the camera's): 24.4 B, 463 us [touched:894=24.1, exports.jsxDEV:241=0.1] | y~1000: 0.1 B, 68 us [toSegment:400=0.0, Animals.update:435=0.0] | y~40000: 12.1 B, 246 us [touched:894=12.0, step:476=0.0]
+used trivial           | y~30116 (the camera's): 24.4 B, 459 us [touched:894=24.1, Driver.step:1894=0.1] | y~1000: 0.2 B, 72 us [toSegment:400=0.0, step:476=0.0] | y~40000: 36.6 B, 1080 us [touched:894=36.1, exports.jsxDEV:241=0.1]
+both trivial           | y~30116 (the camera's): 24.3 B, 408 us [touched:894=24.2, toSegment:400=0.0] | y~1000: 0.3 B, 32 us [exports.jsxDEV:241=0.1, toSegment:400=0.0] | y~40000: 12.1 B, 187 us [touched:894=12.0, toSegment:400=0.0]
+get a Map              | y~30116 (the camera's): 24.4 B, 472 us [touched:894=24.0, exports.jsxDEV:241=0.1] | y~1000: 0.2 B, 85 us [Vehicles.update:264=0.0, Driver.scan:1317=0.0] | y~40000: 12.5 B, 284 us [touched:894=12.2, exports.jsxDEV:241=0.1]
+used a Map             | y~30116 (the camera's): 24.5 B, 534 us [touched:894=24.1, exports.jsxDEV:241=0.1] | y~1000: 0.4 B, 117 us [toText:185=0.1, Driver.step:1894=0.0] | y~40000: 36.5 B, 1221 us [touched:894=36.2, Driver.step:1894=0.0]
+both Maps              | y~30116 (the camera's): 24.3 B, 523 us [touched:894=24.2, invert:5762=0.0] | y~1000: 0.4 B, 96 us [exports.jsxDEV:241=0.1, Driver.step:1894=0.0] | y~40000: 12.3 B, 440 us [touched:894=12.1, Driver.step:1894=0.0]
+both Maps + x,y row    | y~30116 (the camera's): 24.5 B, 605 us [touched:894=24.1, toText:185=0.1] | y~1000: 0.4 B, 113 us [push:0=0.0, Driver.step:1894=0.0] | y~40000: 36.5 B, 1239 us [touched:894=36.1, exports.jsxDEV:241=0.1]
+exit 0

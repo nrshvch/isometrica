@@ -1,0 +1,110 @@
+# rest-still.json
+   (18962 ms of this thread's tasks is Commit - waiting for the GPU process, software GL - in 120 commits, median 155 ms: taken out of every task below)
+## CrRendererMain (tid 2561): 19.5 s traced, busy 483 ms (2%)
+   tasks: 964; over 16 ms: 1; over 50 ms: 1; over 100 ms: 0; worst 88.1 ms; over 8 ms: 1; of those over 1 ms: median 2.3, p90 3.3, p99 7.9
+   collections on this thread: 9 minor, 0 major, 9.5 ms in all, the longest 2.0 ms
+   all of it - 385 ms of samples
+     by kind (self time)
+         78.4 ms  20%  (program): native, no script on the stack
+         76.0 ms  20%  three.js script
+         39.8 ms  10%  React
+         33.8 ms   9%  GL calls (native; software GL inflates)
+         31.4 ms   8%  packages/isometrica/traffic
+         22.7 ms   6%  packages/isometrica-view/view3d
+         15.5 ms   4%  packages/isometrica/core
+         13.7 ms   4%  packages/world-sync
+         11.1 ms   3%  apps/city-sim
+          9.6 ms   3%  GC
+          7.1 ms   2%  other natives (requestAnimationFrame)
+          6.8 ms   2%  packages/shared
+          5.6 ms   1%  packages/engine
+          4.7 ms   1%  other natives (run)
+     by function (self time)
+         78.4 ms  (program)  (native)
+         14.8 ms  exports.jsxDEV  react_jsx-dev-runtime.js:241
+          9.6 ms  (garbage collector)  (native)
+          8.4 ms  bufferSubData  (native)
+          7.1 ms  requestAnimationFrame  (native)
+          6.8 ms  Scheduler.now  packages/world-sync/schedule/index.js:90
+          6.6 ms  bindVertexArray  (native)
+          5.3 ms  keepRested  apps/city-sim/src/ui/session.js:245
+          5.0 ms  recursivelyTraversePassiveUnmountEffects  react-dom_client.js:12478
+          4.7 ms  run  (native)
+          4.4 ms  frame  apps/city-sim/src/ui/hold.js:122
+          4.1 ms  now  (native)
+          3.8 ms  setProgram  three.js:43026
+          3.6 ms  updateMatrixWorld  three.js:7335
+          3.3 ms  needsUpdate  three.js:33431
+          3.2 ms  CarAgent.findWay  packages/isometrica/src/traffic/cars.js:1191
+          3.2 ms  ahead  packages/isometrica/src/traffic/traffic.js:1241
+          3.2 ms  wanted  packages/world-sync/interest/index.js:115
+     by function (with what it calls)
+        197.2 ms  owner.<computed>  (native)
+        139.4 ms  View3D.frame  packages/isometrica-view/src/view3d/view3d.js:770
+        103.7 ms  render  packages/engine/three/stage.js:90
+        102.5 ms  WebGLRenderer.render  three.js:42629
+         81.5 ms  frame  apps/city-sim/src/ui/hold.js:122
+         78.4 ms  (program)  (native)
+         60.4 ms  WebGLRenderer.renderBufferDirect  three.js:42433
+         51.4 ms  Cars.frame  packages/isometrica/src/traffic/cars.js:3413
+         47.8 ms  performWorkUntilDeadline  react-dom_client.js:16
+         44.1 ms  renderScene  three.js:42797
+         43.9 ms  renderObjects  three.js:42877
+         43.0 ms  renderObject  three.js:42891
+         42.4 ms  run  packages/world-sync/schedule/index.js:122
+         40.6 ms  full  packages/world-sync/schedule/index.js:202
+         32.5 ms  (anonymous)  packages/isometrica/src/traffic/cars.js:2297
+         32.4 ms  run  (native)
+         32.3 ms  setProgram  three.js:43026
+         31.8 ms  performWorkOnRoot  react-dom_client.js:12740
+         31.8 ms  performWorkOnRootViaSchedulerTask  react-dom_client.js:14623
+         31.8 ms  stepRegion  packages/isometrica/src/traffic/cars.js:2143
+         29.1 ms  CarAgent.step  packages/isometrica/src/traffic/cars.js:1897
+         28.3 ms  renderRootSync  react-dom_client.js:13403
+         27.8 ms  runWithFiberInDEV  react-dom_client.js:1129
+         27.1 ms  performUnitOfWork  react-dom_client.js:13596
+         27.1 ms  workLoopSync  react-dom_client.js:13460
+         27.1 ms  WebGLShadowMap.render  three.js:37829
+         25.3 ms  beginWork  react-dom_client.js:8726
+         22.3 ms  updateFunctionComponent  react-dom_client.js:7745
+         21.4 ms  renderWithHooks  react-dom_client.js:5902
+         21.2 ms  react_stack_bottom_frame  react-dom_client.js:20255
+   the 1 tasks over 16 ms together (88 ms) - 1 ms of samples
+     by kind (self time)
+          0.4 ms  45%  (program): native, no script on the stack
+          0.3 ms  36%  other natives ()
+          0.2 ms  19%  other natives (_promiseAwareJsonValueNoThrow)
+     by function (self time)
+          0.4 ms  (program)  (native)
+          0.3 ms  (anonymous)  (native)
+          0.2 ms  _promiseAwareJsonValueNoThrow  (native)
+     by function (with what it calls)
+          0.5 ms  (anonymous)  (native)
+          0.4 ms  (program)  (native)
+          0.2 ms  _promiseAwareJsonValueNoThrow  (native)
+          0.2 ms  evaluate  (native)
+   worst task 1: 88.1 ms at +0 ms  []
+     kinds: (program): native, no script on the stack 0.4; other natives () 0.3; other natives (_promiseAwareJsonValueNoThrow) 0.2
+     with what it calls: (anonymous) (native) 0.5; (program) (native) 0.4; _promiseAwareJsonValueNoThrow (native) 0.2; evaluate (native) 0.2
+   worst task 2: 7.9 ms at +4812 ms  [FireAnimationFrame 6.8, v8.callFunction 6.3, FunctionCall 5.5, RunMicrotasks 0.5, PrePaint 0.2, UpdateLayer 0.1]
+     kinds: GL calls 2.0; (program): native, no script on the stack 1.7; three.js script 1.3; packages/isometrica-view/view3d 0.9; packages/world-sync 0.7; packages/isometrica/traffic 0.6
+     with what it calls: owner.<computed> (native) 5.2; View3D.frame view3d.js:770 3.8; WebGLRenderer.render three.js:42629 3.0; render stage.js:90 3.0; WebGLRenderer.renderBufferDirect three.js:42433 2.1; (program) (native) 1.7; setProgram three.js:43026 1.6; frame hold.js:122 1.5; Cars.frame cars.js:3413 1.3; renderObject thre
+   worst task 3: 7.7 ms at +12382 ms  [FireAnimationFrame 7.3, v8.callFunction 7.2, FunctionCall 5.5, RunMicrotasks 1.6, MinorGC 1.3, PrePaint 0.2]
+     kinds: three.js script 2.3; GC 1.4; GL calls 0.7; packages/world-sync 0.5; packages/isometrica-view/view3d 0.5; packages/isometrica-view/view 0.4
+     with what it calls: owner.<computed> (native) 4.9; View3D.frame view3d.js:770 3.3; WebGLRenderer.render three.js:42629 2.4; render stage.js:90 2.4; frame hold.js:122 2.2; (garbage collector) (native) 1.4; WebGLRenderer.renderBufferDirect three.js:42433 1.4; WebGLShadowMap.render three.js:37829 1.0; renderObjects three.js:42
+## DedicatedWorker thread (tid 2619): 0.0 s traced, busy 0 ms (100%)
+   tasks: 1; over 16 ms: 0; over 50 ms: 0; over 100 ms: 0; worst 0.0 ms; over 8 ms: 0; of those over 1 ms: median 0.0, p90 0.0, p99 0.0
+   collections on this thread: 0 minor, 0 major, 0.0 ms in all, the longest 0.0 ms
+   (no CPU profile of this thread in the trace)
+## frames (requestAnimationFrame to the next, wall ms - software GL decides): median 159, p90 174, worst 213; 120 frames in 19591 ms
+   the page's own work a frame by part, ms: median / p90 / worst / sum
+   ground.want         0.00    0.10    0.10       2
+   ground.update       0.00    0.10    0.10       2
+   ground.read         0.00    0.00    0.00       0
+   buildings           0.00    0.10    0.10       1
+   trees               0.00    0.10    0.10       1
+   cars.view           0.10    0.20    0.50       9
+   render              0.80    1.10    2.80      96
+   words               0.00    0.10    0.50       3
+   traffic             0.40    0.80    2.20      63
+   world.tick          0.10    0.50    1.00      17

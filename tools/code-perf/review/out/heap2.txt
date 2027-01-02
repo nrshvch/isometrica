@@ -1,0 +1,50 @@
+fatal: not a git repository (or any of the parent directories): .git
+2596 array buffers, 143.8 MB
+by size: <1KB: 1401 buffers 0.6 MB; <16KB: 761 buffers 4.1 MB; <128KB: 278 buffers 10.7 MB; <1MB: 117 buffers 48.5 MB; <8MB: 39 buffers 79.9 MB; <inf: 0 buffers 0.0 MB
+by who holds them (the typed array's holder and up), MB / buffers
+     32.6   231  three BufferAttribute (geometry in the scene or kept by a view)
+     26.5   186  shared/lru cache (the worker's chunks kept, models)
+     12.6     4  view3d Shade (the relief's shadow fields)
+      8.4     3  terragen's world fields (module scope)
+      7.9     5  a mesh writer's working room: Trees
+      4.5     5  a mesh writer's working room: Buildings
+      4.2     1  view3d Ground: .kinds of object:Ground
+      4.2     1  .flow of object:Object < .DR of object:system / Context / scope < .context of closure:height
+      4.2     1  .to of object:Object < .DR of object:system / Context / scope < .context of closure:height
+      3.8     4  a texture's pixels kept on the CPU
+      2.8     6  three BufferAttribute (geometry in the scene or kept by a view) - ChunkLod
+      2.4     2  .positions of object:Object < [i] of object:Array < .CELLS of object:system / Context / scope
+      1.9     1  view3d Ground: .state of object:Ground
+      1.6     2  .details of object:Object < [i] of object:Array < .CELLS of object:system / Context / scope
+      1.2    42  .data of object:Chart < [i] of object:Array < .variants of object:Object
+      1.0     1  .keptAt of object:system / Context / scope < .context of closure:Terrain < .constructor of object shape:system / Map
+      1.0     1  .h of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .wet of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .axs of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .coast of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .hills of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .axc of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .belt of object:Object < .W of object:system / Context / scope < .context of closure:height
+      1.0     1  .all of object:Object < .12 of array: < .table of object:Map
+      1.0     1  .all of object:Object < .15 of array: < .table of object:Map
+      0.9     1  .all of object:Object < .18 of array: < .table of object:Map
+      0.8     2  .indices of object:Object < [i] of object:Array < .CELLS of object:system / Context / scope
+      0.6     2  .normals of object:Object < [i] of object:Array < .CELLS of object:system / Context / scope
+      0.6     2  .colors of object:Object < [i] of object:Array < .CELLS of object:system / Context / scope
+      0.6     3  [i] of native:system / PropertyArray < .properties of object:Object < .trees of object:Object
+      0.6     1  .normals of object:Object < .g of object:Object < .SMOOTH of object:system / Context / scope
+      0.6     1  .positions of object:Object < .g of object:Object < .SMOOTH of object:system / Context / scope
+      0.5     1  .GY of object:system / Context / scope < .context of closure:noise < .value of native:system / Cell
+      0.5     1  .GX of object:system / Context / scope < .context of closure:noise < .value of native:system / Cell
+      0.4     1  view3d Ground: .data of object:Object
+      0.4     1  .all of object:Object < .27 of array: < .table of object:Map
+      0.4    14  .positions of object:Object < .0 of array:(object elements) < .elements of object:Array
+      0.3     1  .indices of object:Object < .g of object:Object < .SMOOTH of object:system / Context / scope
+      0.3     1  .kept of object:system / Context / scope < .context of closure:Terrain < .constructor of object shape:system / Map
+      0.3     1  .cellHeight of object:system / Context / scope < .context of closure:zoneAt < .zoneAt of object:system / Context / scope
+      0.3     1  .cellKey of object:system / Context / scope < .context of closure:zoneAt < .zoneAt of object:system / Context / scope
+      0.3     9  .data of object:Chart < .chart of object:Object < .a of object:Object
+      0.3    13  .details of object:Object < .0 of array:(object elements) < .elements of object:Array
+      0.2    16  .positions of object:Object < .1 of array:(object elements) < .elements of object:Array
+      0.2     9  .data of object:Chart < .chart of object:Object < .top of object:Object
+exit 0
